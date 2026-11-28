@@ -26,7 +26,7 @@ let package = Package(
         .library(name: "PixerateChartUI", targets: ["PixerateChartUI"]),
     ],
     targets: [
-        // Foundation only: no SwiftUI, AppKit or UIKit (the UI targets are the only ones that import them).
+        // Foundation + Network (+ optional SwiftUI behind `#if canImport(SwiftUI)` for MCP settings views); no AppKit/UIKit dependency required for core models.
         .target(name: "PixerateCore", path: "packages/swift/Sources/PixerateCore", swiftSettings: settings),
         // The @pixerate/conformance files (contracts and recorded scenarios), bundled as they are.
         .target(
