@@ -94,7 +94,33 @@ export const TEXT_MECHANICS_LEXICON: Readonly<Record<string, TextMechanicsWordCl
 	dog: 'noun',
 	like: 'verb',
 	id: 'verb',
-	ill: 'pronoun'
+	ill: 'pronoun',
+	does: 'verb',
+	finish: 'verb',
+	finishes: 'verb',
+	keeps: 'verb',
+	point: 'noun',
+	whole: 'adjective',
+	fixes: 'verb',
+	are: 'verb',
+	easy: 'adjective',
+	add: 'verb',
+	much: 'adjective',
+	harder: 'adverb',
+	stable: 'adjective',
+	old: 'adjective',
+	watch: 'verb',
+	graphs: 'noun',
+	post: 'verb',
+	report: 'noun',
+	check: 'verb',
+	tomorrow: 'noun',
+	will: 'verb',
+	effects: 'noun',
+	rather: 'adverb',
+	still: 'adverb',
+	help: 'verb',
+	its: 'determiner'
 };
 
 /** A tagger that reads words from a lexicon (for scenarios and tests). */
@@ -351,7 +377,27 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'no comma in not … but', typed: 'not red but blue ' },
 	{ name: 'no comma in nothing but', typed: 'I have nothing but the best ' },
 	{ name: 'no second comma', typed: 'It works, but it is slow ' },
-	{ name: 'Ok stays', typed: 'Ok so ' }
+	{ name: 'Ok stays', typed: 'Ok so ' },
+
+	// Disambiguated its/it's, ill/I'll, id/I'd and closing-sentence terminal punctuation (SWA-40)
+	{ name: 'its before a plural-noun verb homograph stays', typed: 'whether its fixes are ' },
+	{ name: 'Its before a predicative adjective + to', typed: 'Its easy to add ' },
+	{ name: 'its before a predicative adjective + pronoun contraction', typed: 'if its stable weve ' },
+	{ name: 'its before much', typed: 'I tried but its much harder ' },
+	{ name: 'its before ok', typed: 'I tried and its ok ' },
+	{ name: 'its before a line-ending adjective', typed: 'I think its fine\n' },
+	{ name: 'its before an attributive adjective + noun stays', typed: 'its old colour is red ' },
+	{ name: 'question then declarative statement gets a full stop', typed: 'How does this work? That is the whole point\n' },
+	{ name: 'subordinate When clause gets a full stop', typed: 'when a sentence finishes, it keeps pace\n' },
+	{ name: 'interrogative When question gets a question mark', typed: 'when does a sentence finish\n' },
+	{ name: 'feel ill before when stays ill', typed: 'I feel ill when it fails ' },
+	{ name: 'no ill will stays ill', typed: 'no ill will here ' },
+	{ name: 'ill effects stays ill', typed: 'ill effects are rare ', lexicon: { ill: 'adjective' } },
+	{ name: 'subject ill before bare verb when tagged adjective', typed: '- ill post the report ', lexicon: { ill: 'adjective' } },
+	{ name: 'sentence-start ill before bare verb when tagged noun', typed: 'Done. ill check tomorrow ', lexicon: { ill: 'noun' } },
+	{ name: 'chat: subject id before like when tagged interjection', typed: 'id like to help ', profile: 'chat', lexicon: { id: 'interjection', like: 'interjection' } },
+	{ name: 'subject Id before rather when tagged noun', typed: 'id rather wait here ', lexicon: { id: 'noun' } },
+	{ name: 'user id before is stays id', typed: 'user id is empty ', lexicon: { id: 'pronoun' } }
 ];
 
 /** Ranges shown as being checked at a boundary. */
