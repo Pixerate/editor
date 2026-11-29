@@ -211,49 +211,44 @@ const PRONOUN_CONTRACTIONS: Readonly<Record<string, string>> = {
 	Ill: "I'll"
 };
 
+const ITS_BLOCKING_PREVIOUS = new Set(['in', 'of', 'with', 'for', 'from', 'by', 'at', 'on', 'into', 'has', 'have', 'had']);
+const ITS_PREDICATE_WORDS = new Set(['ok', 'okay', 'much', 'too', 'very', 'quite', 'enough']);
+const ITS_PREDICATE_FOLLOWERS = new Set(['preposition', 'conjunction', 'pronoun', 'determiner', 'verb', 'adverb']);
+
+const CLAUSE_CONNECTORS = new Set([
+	'and', 'but', 'or', 'yet', 'if', 'when', 'while', 'once', 'since', 'because', 'though', 'although',
+	'unless', 'until', 'where', 'whether', 'that', 'then', 'now', 'think', 'know', 'hope', 'guess', 'bet',
+	'say', 'said', 'sure'
+]);
+
+const ILL_COLLOCATIONS = new Set([
+	'will', 'health', 'effect', 'effects', 'intent', 'intentions', 'temper', 'humor', 'humour',
+	'fortune', 'luck', 'fate', 'repute', 'fame', 'wind', 'omen', 'feeling', 'feelings', 'treatment',
+	'use', 'ease', 'at', 'equipped', 'advised', 'suited', 'conceived', 'fated', 'informed',
+	'prepared', 'timed', 'defined', 'gotten', 'bred', 'mannered', 'natured', 'starred'
+]);
+
+const BARE_INFINITIVE_ED_EXCEPTIONS = new Set(['need', 'feed', 'seed', 'heed', 'bleed', 'breed', 'speed', 'shed', 'shred', 'tread', 'spread', 'embed']);
+const BARE_INFINITIVE_ING_EXCEPTIONS = new Set(['bring', 'sing', 'ring', 'swing', 'cling', 'fling', 'sting', 'string', 'wring', 'ping']);
+const ID_FOLLOWING_WORDS = new Set(['like', 'rather', 'still', 'just', 'prefer', 'love', 'hate', 'want', 'need', 'hope', 'wish']);
+const ID_EXCLUDED_FOLLOWERS = new Set(['is', 'was', 'are', 'were', 'has', 'does', 'goes']);
+
 const EXCEPT_BEFORE_BUT = new Set(['nothing', 'anything', 'everything', 'all', 'none', 'nobody', 'anyone', 'everyone', 'no', 'any', 'every', 'last', 'next', 'not', 'only']);
 
 const ABBREVIATIONS = new Set(['e.g', 'i.e', 'etc', 'vs', 'cf', 'approx', 'mr', 'mrs', 'ms', 'dr', 'st', 'no', 'fig', 'ca', 'al']);
 
-const QUESTION_WORDS = new Set([
-	'who',
-	'what',
-	'when',
-	'where',
-	'why',
-	'how',
-	'which',
-	'whose',
-	'whom',
-	'is',
-	'are',
-	'am',
-	'was',
-	'were',
-	'do',
-	'does',
-	'did',
-	'can',
-	'could',
-	'would',
-	'should',
-	'will',
-	'shall',
-	'may',
-	'might',
-	'have',
-	'has',
-	'had',
-	"isn't",
-	"aren't",
-	"don't",
-	"doesn't",
-	"didn't",
-	"can't",
-	"won't",
-	"wouldn't",
-	"shouldn't",
-	"couldn't"
+const AUXILIARY_WORDS = new Set([
+	'is', 'are', 'am', 'was', 'were', 'do', 'does', 'did', 'can', 'could', 'would', 'should', 'will', 'shall',
+	'may', 'might', 'have', 'has', 'had', "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't",
+	"can't", "won't", "wouldn't", "shouldn't", "couldn't", "haven't", "hasn't", "hadn't"
+]);
+const CONTRACTED_WH_WORDS = new Set(["who's", "what's", "when's", "where's", "why's", "how's", "which's"]);
+const HOW_MODIFIERS = new Set(['many', 'much', 'long', 'often', 'far', 'old', 'soon', 'well', 'come', 'about']);
+const NOMINAL_SUBJECT_PRONOUNS = new Set([
+	'i', 'you', 'we', 'they', 'he', 'she', 'it',
+	"i'm", "i've", "i'll", "i'd", "you're", "you've", "you'll", "you'd",
+	"we're", "we've", "we'll", "we'd", "they're", "they've", "they'll", "they'd",
+	"he's", "he'll", "he'd", "she's", "she'll", "she'd", "it's", "it'll", "it'd"
 ]);
 
 /** What the checks read: the text and where its prose is. */
@@ -446,30 +441,104 @@ function previousWord(text: string, start: number, word: string) {
 
 const tagAt = (tagger: TextMechanicsTagger, line: string, offset: number) => tagger(line).find((t) => t.from <= offset && offset < t.to)?.tag;
 
-/** `its` before an adverb, determiner, verb or pronoun ("its really", "its a") is "it's"; before a noun or adjective it stays. */
-function itsBefore(source: Source, word: string, start: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
-	const previous = previousWord(source.text, start, word);
-	if (!previous || previous.to - previous.from !== 3 || previous.text.toLowerCase() !== 'its' || !isProse(source, previous.from, previous.to)) return null;
-	const tag = tagAt(tagger, previous.line, start - (previous.from - previous.offsetInLine));
-	if (!tag || !['adverb', 'determiner', 'verb', 'pronoun'].includes(tag)) return null;
-	const fixed = previous.text === 'its' ? "it's" : previous.text === 'ITS' ? "IT'S" : previous.text === 'Its' ? "It's" : null;
-	return fixed
-		? {
-				from: previous.from,
-				to: previous.to,
-				replacement: fixed,
-				checks: ['contractions']
-			}
-		: null;
+function itsReplacement(text: string): string | null {
+	return text === 'its' ? "it's" : text === 'ITS' ? "IT'S" : text === 'Its' ? "It's" : null;
 }
 
-/** `id` and `ill` read as a pronoun or verb in their line ("id like", "ill be") are "I'd" and "I'll"; as a noun or adjective they stay. */
+function isBlockedBeforeIts(text: string, itsFrom: number, itsText: string): boolean {
+	const before = previousWord(text, itsFrom, itsText);
+	return before ? ITS_BLOCKING_PREVIOUS.has(before.text.toLowerCase()) : false;
+}
+
+/** `its` before an adverb, determiner, non-3sg verb, pronoun, predicate word or confirmed predicative adjective is "it's". */
+function itsBefore(source: Source, word: string, start: number, typed: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
+	const { text } = source;
+	const wordLower = word.toLowerCase();
+	const previous = previousWord(text, start, word);
+	if (previous && previous.to - previous.from === 3 && previous.text.toLowerCase() === 'its' && isProse(source, previous.from, previous.to)) {
+		if (!isBlockedBeforeIts(text, previous.from, previous.text)) {
+			const tag = tagAt(tagger, previous.line, start - (previous.from - previous.offsetInLine));
+			const isVerb = tag === 'verb' && !(wordLower.endsWith('s') && !wordLower.endsWith('ss'));
+			const isImmediate =
+				(tag !== undefined && (tag === 'adverb' || tag === 'determiner' || tag === 'pronoun' || isVerb)) ||
+				ITS_PREDICATE_WORDS.has(wordLower) ||
+				(typed === NEWLINE && tag === 'adjective' && wordLower !== 'own');
+			if (isImmediate) {
+				const fixed = itsReplacement(previous.text);
+				if (fixed) return { from: previous.from, to: previous.to, replacement: fixed, checks: ['contractions'] };
+			}
+		}
+		return null;
+	}
+	if (!previous || previous.text.toLowerCase() === 'own') return null;
+	const itsWord = previousWord(text, previous.from, previous.text);
+	if (!itsWord || itsWord.to - itsWord.from !== 3 || itsWord.text.toLowerCase() !== 'its' || !isProse(source, itsWord.from, itsWord.to)) return null;
+	if (isBlockedBeforeIts(text, itsWord.from, itsWord.text)) return null;
+	const adjTag = tagAt(tagger, previous.line, previous.offsetInLine);
+	if (adjTag !== 'adjective') return null;
+	const wordTag = tagAt(tagger, previous.line, start - (previous.from - previous.offsetInLine));
+	const confirmsPredicative =
+		(wordTag !== undefined && ITS_PREDICATE_FOLLOWERS.has(wordTag)) ||
+		wordLower === 'to' ||
+		word.includes("'") ||
+		word.includes('’') ||
+		Boolean(TEXT_MECHANICS_CONTRACTIONS[wordLower] || PRONOUN_FORMS[wordLower]);
+	if (!confirmsPredicative) return null;
+	const fixed = itsReplacement(itsWord.text);
+	return fixed ? { from: itsWord.from, to: itsWord.to, replacement: fixed, checks: ['contractions'] } : null;
+}
+
+function isSubjectPosition(source: Source, from: number): boolean {
+	if (startsSentence(source, from)) return true;
+	const { text } = source;
+	let i = from;
+	while (i > 0 && (text.charCodeAt(i - 1) === 0x20 || text.charCodeAt(i - 1) === 0x09)) i--;
+	if (i > 0) {
+		const c = text.charCodeAt(i - 1);
+		if (c === 0x2c || c === 0x3b || c === 0x2014 || c === 0x2013) return true;
+	}
+	if (from >= 2 && text.charCodeAt(from - 1) === 0x20) {
+		let wordStart = from - 1;
+		while (wordStart > 0 && isTextMechanicsWordCharacter(text.charCodeAt(wordStart - 1))) wordStart--;
+		if (wordStart < from - 1 && CLAUSE_CONNECTORS.has(text.slice(wordStart, from - 1).toLowerCase())) return true;
+	}
+	return false;
+}
+
+function isBareInfinitive(wordLower: string, wordTag: TextMechanicsWordClass | undefined, probeTag: TextMechanicsWordClass | undefined): boolean {
+	if (wordLower.endsWith('s') && !wordLower.endsWith('ss')) return false;
+	if (wordLower.endsWith('ed') && !BARE_INFINITIVE_ED_EXCEPTIONS.has(wordLower)) return false;
+	if (wordLower.endsWith('ing') && !BARE_INFINITIVE_ING_EXCEPTIONS.has(wordLower)) return false;
+	return wordTag === 'verb' || probeTag === 'verb';
+}
+
+/** `id` and `ill` in subject position before a compatible verb/adverb become `I'd` and `I'll`. */
 function pronounContractionBefore(source: Source, word: string, start: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
 	const previous = previousWord(source.text, start, word);
 	const fixed = previous ? PRONOUN_CONTRACTIONS[previous.text] : undefined;
 	if (!previous || !fixed || !isProse(source, previous.from, previous.to)) return null;
-	const tag = tagAt(tagger, previous.line, previous.offsetInLine);
-	if (tag !== 'pronoun' && tag !== 'verb') return null;
+	if (!isSubjectPosition(source, previous.from)) return null;
+	const wordLower = word.toLowerCase();
+	const prevLower = previous.text.toLowerCase();
+	const wordTag = tagAt(tagger, previous.line, start - (previous.from - previous.offsetInLine));
+	if (prevLower === 'ill') {
+		if (ILL_COLLOCATIONS.has(wordLower)) return null;
+		const probeTag = tagAt(tagger, `I will ${word}`, 7);
+		if (!isBareInfinitive(wordLower, wordTag, probeTag)) return null;
+	} else {
+		if (ID_EXCLUDED_FOLLOWERS.has(wordLower)) return null;
+		const prevTag = tagAt(tagger, previous.line, previous.offsetInLine);
+		const probeTag = tagAt(tagger, `I would ${word}`, 8);
+		const validFollower =
+			ID_FOLLOWING_WORDS.has(wordLower) ||
+			wordTag === 'verb' ||
+			wordTag === 'adverb' ||
+			probeTag === 'verb' ||
+			probeTag === 'adverb' ||
+			prevTag === 'pronoun' ||
+			prevTag === 'verb';
+		if (!validFollower) return null;
+	}
 	return {
 		from: previous.from,
 		to: previous.to,
@@ -507,10 +576,49 @@ function commaBeforeBut(source: Source, word: string, start: number, tagger: Tex
 	};
 }
 
+function closingSentenceStart(source: Source, lineStart: number, lineEnd: number): number {
+	const { text } = source;
+	let sentenceStart = lineStart;
+	for (let i = lineStart; i < lineEnd; i++) {
+		const c = text.charCodeAt(i);
+		if (c !== 0x2e && c !== 0x3f && c !== 0x21) continue;
+		if (!isProse(source, i, i + 1)) continue;
+		if (c === 0x2e) {
+			if (i > lineStart && text.charCodeAt(i - 1) === 0x2e) continue;
+			if (i + 1 < lineEnd && text.charCodeAt(i + 1) === 0x2e) continue;
+			if (i > lineStart && text.charCodeAt(i - 1) >= 0x30 && text.charCodeAt(i - 1) <= 0x39) continue;
+			let wordStart = i;
+			while (wordStart > lineStart && (isTextMechanicsWordCharacter(text.charCodeAt(wordStart - 1)) || text.charCodeAt(wordStart - 1) === 0x2e)) wordStart--;
+			const prev = text.slice(wordStart, i).toLowerCase();
+			if (ABBREVIATIONS.has(prev) || Array.from(prev).length === 1) continue;
+		}
+		let after = i + 1;
+		if (after < lineEnd && (text.charCodeAt(after) === 0x22 || text.charCodeAt(after) === 0x201d || text.charCodeAt(after) === 0x29)) after++;
+		if (after >= lineEnd || (text.charCodeAt(after) !== 0x20 && text.charCodeAt(after) !== 0x09)) continue;
+		while (after < lineEnd && (text.charCodeAt(after) === 0x20 || text.charCodeAt(after) === 0x09)) after++;
+		if (after < lineEnd) sentenceStart = after;
+	}
+	return sentenceStart;
+}
+
+const normalizeSentenceWord = (w: string) =>
+	w
+		.toLowerCase()
+		.replace(/^[^\p{L}'’]+|[^\p{L}'’]+$/gu, '')
+		.replace(/’/g, "'");
+
+function isClosingQuestion(w0: string, w1: string): boolean {
+	if (AUXILIARY_WORDS.has(w0) || CONTRACTED_WH_WORDS.has(w0)) return true;
+	if (w0 === 'when' || w0 === 'where' || w0 === 'why') return AUXILIARY_WORDS.has(w1);
+	if (w0 === 'how') return AUXILIARY_WORDS.has(w1) || HOW_MODIFIERS.has(w1);
+	if (w0 === 'who' || w0 === 'what' || w0 === 'which' || w0 === 'whose' || w0 === 'whom') return !NOMINAL_SUBJECT_PRONOUNS.has(w1);
+	return false;
+}
+
 /**
  * A full stop or question mark for the line ended at `lineEnd` (the newline): four or more words
- * of prose ending in a letter or digit, in a paragraph that isn't in a list item, alert or
- * footnote, and only when Enter ended the line rather than splitting it.
+ * of prose in the closing sentence, ending in a letter or digit, in a paragraph that isn't in a
+ * list item, alert or footnote, and only when Enter ended the line rather than splitting it.
  */
 function terminalPunctuation(source: Source, lineEnd: number, enterEndedLine?: boolean): TextMechanicsEdit | null {
 	const { text, map } = source;
@@ -524,16 +632,18 @@ function terminalPunctuation(source: Source, lineEnd: number, enterEndedLine?: b
 	if (!isProse(source, last, last + 1) || insideUnclosedSpan(text, last)) return null;
 	let lineStart = lineEnd;
 	while (lineStart > 0 && text.charCodeAt(lineStart - 1) !== NEWLINE) lineStart--;
+	const sentenceStart = closingSentenceStart(source, lineStart, lineEnd);
 	const words = text
-		.slice(lineStart, lineEnd)
+		.slice(sentenceStart, lineEnd)
 		.split(/[ \t]+/)
-		.filter(Boolean);
+		.filter((w) => /[\p{L}\p{N}]/u.test(w));
 	if (words.length < 4) return null;
-	const first = words[0].toLowerCase().replace(/^[^\p{L}'’]+|[^\p{L}'’]+$/gu, '');
+	const w0 = normalizeSentenceWord(words[0]);
+	const w1 = normalizeSentenceWord(words[1] ?? '');
 	return {
 		from: lineEnd,
 		to: lineEnd,
-		replacement: QUESTION_WORDS.has(first) ? '?' : '.',
+		replacement: isClosingQuestion(w0, w1) ? '?' : '.',
 		checks: ['terminal-punctuation']
 	};
 }
@@ -602,7 +712,7 @@ export function textMechanicsEditsAt(text: string, boundary: number, options: Te
 
 	if (options.tagger) {
 		if (on('contractions')) {
-			const its = itsBefore(source, word, start, options.tagger);
+			const its = itsBefore(source, word, start, typed, options.tagger);
 			if (its) edits.push(its);
 			const pronoun = pronounContractionBefore(source, word, start, options.tagger);
 			if (pronoun) edits.push(pronoun);

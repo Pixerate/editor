@@ -1168,5 +1168,213 @@
       "text": "Ok so ",
       "checks": []
     }
+  },
+  {
+    "name": "its before a plural-noun verb homograph stays",
+    "typed": "whether its fixes are ",
+    "expect": {
+      "text": "Whether its fixes are ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Its before a predicative adjective + to",
+    "typed": "Its easy to add ",
+    "expect": {
+      "text": "It's easy to add ",
+      "checks": [
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before a predicative adjective + pronoun contraction",
+    "typed": "if its stable weve ",
+    "expect": {
+      "text": "If it's stable we've ",
+      "checks": [
+        "sentence-case",
+        "contractions",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before much",
+    "typed": "I tried but its much harder ",
+    "expect": {
+      "text": "I tried, but it's much harder ",
+      "checks": [
+        "clause-comma",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before ok",
+    "typed": "I tried and its ok ",
+    "expect": {
+      "text": "I tried and it's OK ",
+      "checks": [
+        "capitals",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before a line-ending adjective",
+    "typed": "I think its fine\n",
+    "expect": {
+      "text": "I think it's fine.\n",
+      "checks": [
+        "terminal-punctuation",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before an attributive adjective + noun stays",
+    "typed": "its old colour is red ",
+    "expect": {
+      "text": "Its old colour is red ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "question then declarative statement gets a full stop",
+    "typed": "How does this work? That is the whole point\n",
+    "expect": {
+      "text": "How does this work? That is the whole point.\n",
+      "checks": [
+        "terminal-punctuation"
+      ]
+    }
+  },
+  {
+    "name": "subordinate When clause gets a full stop",
+    "typed": "when a sentence finishes, it keeps pace\n",
+    "expect": {
+      "text": "When a sentence finishes, it keeps pace.\n",
+      "checks": [
+        "sentence-case",
+        "terminal-punctuation"
+      ]
+    }
+  },
+  {
+    "name": "interrogative When question gets a question mark",
+    "typed": "when does a sentence finish\n",
+    "expect": {
+      "text": "When does a sentence finish?\n",
+      "checks": [
+        "sentence-case",
+        "terminal-punctuation"
+      ]
+    }
+  },
+  {
+    "name": "feel ill before when stays ill",
+    "typed": "I feel ill when it fails ",
+    "expect": {
+      "text": "I feel ill when it fails ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no ill will stays ill",
+    "typed": "no ill will here ",
+    "expect": {
+      "text": "No ill will here ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "ill effects stays ill",
+    "typed": "ill effects are rare ",
+    "lexicon": {
+      "ill": "adjective"
+    },
+    "expect": {
+      "text": "Ill effects are rare ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "subject ill before bare verb when tagged adjective",
+    "typed": "- ill post the report ",
+    "lexicon": {
+      "ill": "adjective"
+    },
+    "expect": {
+      "text": "- I'll post the report ",
+      "checks": [
+        "sentence-case",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "sentence-start ill before bare verb when tagged noun",
+    "typed": "Done. ill check tomorrow ",
+    "lexicon": {
+      "ill": "noun"
+    },
+    "expect": {
+      "text": "Done. I'll check tomorrow ",
+      "checks": [
+        "sentence-case",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "chat: subject id before like when tagged interjection",
+    "typed": "id like to help ",
+    "profile": "chat",
+    "lexicon": {
+      "id": "interjection",
+      "like": "interjection"
+    },
+    "expect": {
+      "text": "I'd like to help ",
+      "checks": [
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "subject Id before rather when tagged noun",
+    "typed": "id rather wait here ",
+    "lexicon": {
+      "id": "noun"
+    },
+    "expect": {
+      "text": "I'd rather wait here ",
+      "checks": [
+        "sentence-case",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "user id before is stays id",
+    "typed": "user id is empty ",
+    "lexicon": {
+      "id": "pronoun"
+    },
+    "expect": {
+      "text": "User id is empty ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
   }
 ]

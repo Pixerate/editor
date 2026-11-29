@@ -142,6 +142,35 @@ final class TextMechanicsTests: XCTestCase {
         let kept = TextMechanics.edits(at: (noun as NSString).length - 1, in: noun, document: MarkdownDocument.parse(noun),
                                        options: TextMechanicsOptions(tagger: TextMechanics.naturalLanguageTagger))
         XCTAssertFalse(kept.contains { $0.replacement == "I'd" })
+
+        func playWithSystemTagger(_ input: String) -> String {
+            let options = TextMechanicsOptions(tagger: TextMechanics.naturalLanguageTagger)
+            var text = ""
+            for scalar in input.unicodeScalars {
+                let ch = String(scalar)
+                text += ch
+                let boundary = text.utf16.count - ch.utf16.count
+                let edits = TextMechanics.edits(at: boundary, in: text, document: MarkdownDocument.parse(text), options: options)
+                text = TextMechanics.apply(edits, to: text)
+            }
+            return text
+        }
+
+        XCTAssertEqual(playWithSystemTagger("Its easy to "), "It's easy to ")
+        XCTAssertEqual(playWithSystemTagger("if its stable we've "), "If it's stable we've ")
+        XCTAssertEqual(playWithSystemTagger("I tried, but its much "), "I tried, but it's much ")
+        XCTAssertEqual(playWithSystemTagger("and its ok "), "And it's OK ")
+        XCTAssertEqual(playWithSystemTagger("whether its fixes "), "Whether its fixes ")
+        XCTAssertEqual(playWithSystemTagger("its old colour "), "Its old colour ")
+        XCTAssertEqual(playWithSystemTagger("- ill post "), "- I'll post ")
+        XCTAssertEqual(playWithSystemTagger("Done. Ill check "), "Done. I'll check ")
+        XCTAssertEqual(playWithSystemTagger("I feel ill when "), "I feel ill when ")
+        XCTAssertEqual(playWithSystemTagger("no ill will "), "No ill will ")
+        XCTAssertEqual(playWithSystemTagger("Id like "), "I'd like ")
+        XCTAssertEqual(playWithSystemTagger("Id rather "), "I'd rather ")
+        XCTAssertEqual(playWithSystemTagger("How does it work? That is the whole point\n"), "How does it work? That is the whole point.\n")
+        XCTAssertEqual(playWithSystemTagger("When a sentence finishes, the editor keeps pace\n"), "When a sentence finishes, the editor keeps pace.\n")
+        XCTAssertEqual(playWithSystemTagger("When does a sentence finish\n"), "When does a sentence finish?\n")
         #endif
     }
 }
