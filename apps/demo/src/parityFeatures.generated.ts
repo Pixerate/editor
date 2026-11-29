@@ -199,21 +199,21 @@ export const PARITY_AREAS: ParityArea[] = [
       },
       {
         "feature": "Table of Contents Block (`tableOfContents`, `[[toc]]`)",
-        "core": "✅",
+        "core": "✅ (agent: `insert_table_of_contents`, via `createRichTextToolProvider`)",
         "react": "✅",
         "svelte": "✅",
         "swift": "Planned (#546)"
       },
       {
         "feature": "Footnotes (`footnotes`, markdown `[^n]`)",
-        "core": "✅",
+        "core": "✅ (agent: `insert_footnote`, via `createRichTextToolProvider`)",
         "react": "✅",
         "svelte": "✅",
         "swift": "Planned (#546)"
       },
       {
         "feature": "Bookmarks & Cross-References (`bookmarks`, `crossReferences`)",
-        "core": "✅",
+        "core": "✅ (agent: `insert_cross_reference`, via `createRichTextToolProvider`)",
         "react": "✅",
         "svelte": "✅",
         "swift": "Planned (#546)"
