@@ -374,7 +374,8 @@ describe('canvas capture', () => {
 		const [paintWrapper, , inkWrapper] = children;
 		// Undo the live viewport (10, 20) × 2, then frame the rect at scale 1 (rect -200, -100).
 		expect(paintWrapper.style.transform).toBe('translate(200px, 100px) scale(0.5) translate(-10px, -20px)');
-		expect(paintWrapper.style.transformOrigin).toBe('0 0');
+		// jsdom 31 serializes `0 0` as `0px 0px`, as browsers do.
+		expect(paintWrapper.style.transformOrigin).toMatch(/^0(px)? 0(px)?$/);
 		expect(inkWrapper.style.zIndex).toBe('20');
 		expect(paintWrapper.querySelector('img, canvas')).not.toBeNull();
 		expect(inkWrapper.querySelector('path')).not.toBeNull();

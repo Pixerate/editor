@@ -105,7 +105,9 @@ describe('compositeCapture', () => {
 		expect(drawn).toContain('>Q1<');
 		expect(drawn).toContain('<circle');
 		expect(drawn).toContain('src="data:image/png;base64,R0w="');
-		expect(drawn).not.toContain('cursor');
+		// Not the bare word: inlined computed styles carry the CSS `cursor` property.
+		expect(drawn).not.toContain('agent-presence');
+		expect(drawn).not.toContain('>cursor<');
 		expect(context.fillRect).toHaveBeenCalled();
 	});
 
