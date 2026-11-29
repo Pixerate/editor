@@ -112,7 +112,25 @@ const EXPECTED: Record<string, string> = {
 	'chat: a word inside Slack strikethrough': "~can't~ ",
 	'chat: double underscores are emphasis': "__don't__ ",
 	'chat: an identifier with an underscore stays': 'file_dont ',
-	'no typography in chat': "wait -- don't "
+	'no typography in chat': "wait -- don't ",
+	'its before a plural-noun verb homograph stays': 'Whether its fixes are ',
+	'Its before a predicative adjective + to': "It's easy to add ",
+	'its before a predicative adjective + pronoun contraction': "If it's stable we've ",
+	'its before much': "I tried, but it's much harder ",
+	'its before ok': "I tried and it's OK ",
+	'its before a line-ending adjective': "I think it's fine.\n",
+	'its before an attributive adjective + noun stays': 'Its old colour is red ',
+	'question then declarative statement gets a full stop': 'How does this work? That is the whole point.\n',
+	'subordinate When clause gets a full stop': 'When a sentence finishes, it keeps pace.\n',
+	'interrogative When question gets a question mark': 'When does a sentence finish?\n',
+	'feel ill before when stays ill': 'I feel ill when it fails ',
+	'no ill will stays ill': 'No ill will here ',
+	'ill effects stays ill': 'Ill effects are rare ',
+	'subject ill before bare verb when tagged adjective': "- I'll post the report ",
+	'sentence-start ill before bare verb when tagged noun': "Done. I'll check tomorrow ",
+	'chat: subject id before like when tagged interjection': "I'd like to help ",
+	'subject Id before rather when tagged noun': "I'd rather wait here ",
+	'user id before is stays id': 'User id is empty '
 };
 
 describe('text mechanics typing scenarios', () => {
@@ -220,7 +238,7 @@ describe('textMechanicsWordEnd', () => {
 
 describe('textMechanicsFindings', () => {
 	it('finds every fix in a whole text, without overlaps, and they apply cleanly', () => {
-		const text = 'so i dont know. its really odd\n';
+		const text = 'so i dont know. its really odd now\n';
 		const findings = textMechanicsFindings(text, {
 			tagger: lexiconTagger(TEXT_MECHANICS_LEXICON)
 		});
@@ -232,7 +250,7 @@ describe('textMechanicsFindings', () => {
 			['', '.']
 		]);
 		expect(findings[0].message).toBe('Write "so" as "So".');
-		expect(applyTextMechanicsEdits(text, findings)).toBe("So I don't know. It's really odd.\n");
+		expect(applyTextMechanicsEdits(text, findings)).toBe("So I don't know. It's really odd now.\n");
 	});
 
 	it('leaves code, math and tables alone', () => {

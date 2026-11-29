@@ -35,14 +35,6 @@
           "sentence-case",
           "contractions"
         ]
-      },
-      {
-        "from": 30,
-        "to": 30,
-        "replacement": ".",
-        "checks": [
-          "terminal-punctuation"
-        ]
       }
     ]
   },

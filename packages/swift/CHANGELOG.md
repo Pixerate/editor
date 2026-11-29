@@ -1,5 +1,23 @@
 # @pixerate/swift
 
+## 0.90.1
+
+### Patch Changes
+
+- 16c6d40: `PaintSaveSnapshot.thumbnailPng()` now composites the thumbnail as well as encoding it, so `saveSnapshot(thumbnailMaxSide:)` only collects the layers to draw on the controller's thread. Before, it composited the whole canvas there, which was most of what a save still cost the main thread. The thumbnail is unchanged: still exactly what `exportPng(scale:)` returned when the snapshot was taken.
+
+## 0.90.0
+
+### Minor Changes
+
+- eb80393: Save without blocking the main thread: `PaintEditorController.saveSnapshot(strokeLog:thumbnailMaxSide:)` reads the document where the controller lives and leaves its PNGs to encode. `PaintSaveSnapshot.document()` then returns exactly what `toJSON(strokeLog:)` would have, and `thumbnailPng()` returns the same bytes as `exportPng(scale:)`. Both can run on any thread, and the PNGs encode in parallel. `PngDeferral` (PixerateRaster) is the mechanism underneath: inside `PngDeferral.run`, `pngDataUrl` records the pixels and returns a placeholder. The layer PNG cache and sticker thumbnails never keep a placeholder.
+
+## 0.89.1
+
+### Patch Changes
+
+- 6f3d9f0: Swift paint editor UI: `PaintCanvasView` redraws after every change again. Since 0.85.2 a change that was not a stroke (a new canvas, hiding a layer, opening a document, undo) left the old picture on screen until the next touch or view change, because the tiles moved into the `GeometryReader` content, which SwiftUI re-runs only when what it captures changes. It now captures the model's `revision`.
+
 ## 0.89.0
 
 ### Minor Changes
