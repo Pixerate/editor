@@ -81,6 +81,25 @@ final class PaintSaveSnapshotTests: XCTestCase {
         XCTAssertNil(c.saveSnapshot().thumbnailPng())
     }
 
+    func testThumbnailCompositesOffTheControllersThreadAsItWasWhenTaken() throws {
+        let c = try painting()
+        let expected = try c.exportPng(scale: 100.0 / 320)
+        let snapshot = c.saveSnapshot(thumbnailMaxSide: 100)
+        // Painting, a new layer and a hidden one after the snapshot don't reach its thumbnail.
+        try paint(c, "soft-pastel", 180)
+        _ = try c.addLayer(name: "Third")
+        try paint(c, "impasto-brush", 40)
+        let done = expectation(description: "composited")
+        var thumbnail: [UInt8]?
+        DispatchQueue.global(qos: .utility).async {
+            thumbnail = snapshot.thumbnailPng()
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 120)
+        XCTAssertEqual(thumbnail, expected)
+        XCTAssertNotEqual(try c.exportPng(scale: 100.0 / 320), expected)
+    }
+
     func testDeferralOnlyCoversItsOwnRun() {
         let pixels = [UInt8](repeating: 200, count: 4 * 4)
         let (url, encodes) = PngDeferral.run { pngDataUrl(2, 2, pixels) }
