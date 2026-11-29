@@ -35,9 +35,9 @@ export const StickerLibraryPicker: React.FC<StickerLibraryPickerProps> = ({ prov
   return (
     <div className={`flex flex-col gap-1 ${className ?? ''}`} data-testid="sticker-picker">
       <div className="flex items-center gap-1">
-        <input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder={`Search ${s.provider}`} value={s.query} onChange={(e) => void browser.setQuery(e.target.value)} className="min-w-0 flex-1 rounded bg-slate-800 px-1 py-0.5" />
+        <input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder={`Search ${s.provider}`} value={s.query} onChange={(e) => void browser.setQuery(e.target.value)} className="min-w-0 flex-1 rounded border border-input bg-background/80 px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
         {s.categories.length > 1 && (
-          <select aria-label="Sticker category" value={s.category} onChange={(e) => void browser.setCategory(e.target.value)} className="rounded bg-slate-800 px-1 py-0.5">
+          <select aria-label="Sticker category" value={s.category} onChange={(e) => void browser.setCategory(e.target.value)} className="rounded border border-input bg-background/80 px-1.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary">
             <option value="">All</option>
             {s.categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -47,7 +47,7 @@ export const StickerLibraryPicker: React.FC<StickerLibraryPickerProps> = ({ prov
           </select>
         )}
         {s.collections.length > 0 && (
-          <select aria-label="Sticker collection" value={s.collection} onChange={(e) => void browser.setCollection(e.target.value)} className="rounded bg-slate-800 px-1 py-0.5">
+          <select aria-label="Sticker collection" value={s.collection} onChange={(e) => void browser.setCollection(e.target.value)} className="rounded border border-input bg-background/80 px-1.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary">
             <option value="">All collections</option>
             {s.collections.map((c) => (
               <option key={c.id} value={c.id} title={c.description}>
@@ -66,13 +66,13 @@ export const StickerLibraryPicker: React.FC<StickerLibraryPickerProps> = ({ prov
               type="button"
               aria-pressed={on}
               title={tooltip(it)}
-              className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] ${on ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}`}
+              className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] transition-colors ${on ? 'bg-primary text-primary-foreground shadow-sm' : 'border border-border/50 bg-muted/60 text-foreground hover:bg-muted'}`}
               onClick={() => onPick(it)}
             >
               {it.thumbnail && <img src={it.thumbnail} alt="" className="h-4 w-4" />}
               {it.name}
               {it.aiGenerated && (
-                <span className="rounded bg-slate-700 px-0.5 text-[8px] text-slate-200" aria-label="AI-generated">
+                <span className="rounded border border-border/40 bg-muted-foreground/15 px-0.5 text-[8px] font-medium text-muted-foreground" aria-label="AI-generated">
                   AI
                 </span>
               )}
@@ -80,16 +80,16 @@ export const StickerLibraryPicker: React.FC<StickerLibraryPickerProps> = ({ prov
           );
         })}
       </div>
-      <div className="flex items-center justify-between text-[10px] text-slate-500">
+      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
         <span>{s.loading ? 'Loading…' : `${s.items.length} of ${s.total}`}</span>
         {s.hasMore && (
-          <button type="button" className="text-indigo-300" onClick={() => void browser.more()}>
+          <button type="button" className="font-medium text-primary hover:underline" onClick={() => void browser.more()}>
             More
           </button>
         )}
       </div>
       {s.error && (
-        <p role="alert" className="text-[11px] text-rose-400">
+        <p role="alert" className="text-[11px] text-destructive">
           {s.error}
         </p>
       )}

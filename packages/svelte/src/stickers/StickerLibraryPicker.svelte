@@ -33,15 +33,15 @@
 <div class={`flex flex-col gap-1 ${className}`} data-testid="sticker-picker">
   {#if s}
     <div class="flex items-center gap-1">
-      <input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder={`Search ${s.provider}`} value={s.query} oninput={(e) => void browser.setQuery(e.currentTarget.value)} class="min-w-0 flex-1 rounded bg-slate-800 px-1 py-0.5" />
+      <input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder={`Search ${s.provider}`} value={s.query} oninput={(e) => void browser.setQuery(e.currentTarget.value)} class="min-w-0 flex-1 rounded border border-input bg-background/80 px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
       {#if s.categories.length > 1}
-        <select aria-label="Sticker category" value={s.category} onchange={(e) => void browser.setCategory(e.currentTarget.value)} class="rounded bg-slate-800 px-1 py-0.5">
+        <select aria-label="Sticker category" value={s.category} onchange={(e) => void browser.setCategory(e.currentTarget.value)} class="rounded border border-input bg-background/80 px-1.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary">
           <option value="">All</option>
           {#each s.categories as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
         </select>
       {/if}
       {#if s.collections.length > 0}
-        <select aria-label="Sticker collection" value={s.collection} onchange={(e) => void browser.setCollection(e.currentTarget.value)} class="rounded bg-slate-800 px-1 py-0.5">
+        <select aria-label="Sticker collection" value={s.collection} onchange={(e) => void browser.setCollection(e.currentTarget.value)} class="rounded border border-input bg-background/80 px-1.5 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary">
           <option value="">All collections</option>
           {#each s.collections as c (c.id)}<option value={c.id} title={c.description}>{c.name} ({c.count})</option>{/each}
         </select>
@@ -53,18 +53,18 @@
           type="button"
           aria-pressed={selected.includes(it.ref)}
           title={tooltip(it)}
-          class={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] ${selected.includes(it.ref) ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'}`}
+          class={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] transition-colors ${selected.includes(it.ref) ? 'bg-primary text-primary-foreground shadow-sm' : 'border border-border/50 bg-muted/60 text-foreground hover:bg-muted'}`}
           onclick={() => onpick(it)}
         >
-          {#if it.thumbnail}<img src={it.thumbnail} alt="" class="h-4 w-4" />{/if}{it.name}{#if it.aiGenerated}<span class="rounded bg-slate-700 px-0.5 text-[8px] text-slate-200" aria-label="AI-generated">AI</span>{/if}
+          {#if it.thumbnail}<img src={it.thumbnail} alt="" class="h-4 w-4" />{/if}{it.name}{#if it.aiGenerated}<span class="rounded border border-border/40 bg-muted-foreground/15 px-0.5 text-[8px] font-medium text-muted-foreground" aria-label="AI-generated">AI</span>{/if}
         </button>
       {/each}
     </div>
-    <div class="flex items-center justify-between text-[10px] text-slate-500">
+    <div class="flex items-center justify-between text-[10px] text-muted-foreground">
       <span>{s.loading ? 'Loading…' : `${s.items.length} of ${s.total}`}</span>
-      {#if s.hasMore}<button type="button" class="text-indigo-300" onclick={() => void browser.more()}>More</button>{/if}
+      {#if s.hasMore}<button type="button" class="font-medium text-primary hover:underline" onclick={() => void browser.more()}>More</button>{/if}
     </div>
-    {#if s.error}<p role="alert" class="text-[11px] text-rose-400">{s.error}</p>{/if}
+    {#if s.error}<p role="alert" class="text-[11px] text-destructive">{s.error}</p>{/if}
   {/if}
   {@render footer?.()}
 </div>

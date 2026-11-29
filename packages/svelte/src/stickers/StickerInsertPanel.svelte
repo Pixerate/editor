@@ -30,10 +30,10 @@
         .finally(() => (busy = false));
     }}
   />
-  <label class="flex items-center gap-2">
-    <input type="checkbox" aria-label="Tint stickers" checked={tint !== null} onchange={(e) => (tint = e.currentTarget.checked ? '#2563eb' : null)} /> Tint
-    {#if tint !== null}<input type="color" aria-label="Sticker tint" value={tint} oninput={(e) => (tint = e.currentTarget.value)} />{/if}
-    {#if busy}<span class="text-slate-500">Inserting…</span>{/if}
+  <label class="flex cursor-pointer select-none items-center gap-2 text-xs text-foreground">
+    <input type="checkbox" aria-label="Tint stickers" checked={tint !== null} onchange={(e) => (tint = e.currentTarget.checked ? '#2563eb' : null)} class="rounded border-input text-primary focus:ring-primary" /> Tint
+    {#if tint !== null}<input type="color" aria-label="Sticker tint" value={tint} oninput={(e) => (tint = e.currentTarget.value)} class="h-5 w-6 cursor-pointer rounded border border-border bg-transparent p-0" />{/if}
+    {#if busy}<span class="text-xs text-muted-foreground">Inserting…</span>{/if}
   </label>
-  {#if error}<p role="alert" class="text-[11px] text-rose-400">{error}</p>{/if}
+  {#if error}<p role="alert" class="text-xs text-destructive">{error}</p>{/if}
 </div>
