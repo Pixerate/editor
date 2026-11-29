@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.90.1
+
+### Patch Changes
+
+- 16c6d40: `PaintSaveSnapshot.thumbnailPng()` now composites the thumbnail as well as encoding it, so `saveSnapshot(thumbnailMaxSide:)` only collects the layers to draw on the controller's thread. Before, it composited the whole canvas there, which was most of what a save still cost the main thread. The thumbnail is unchanged: still exactly what `exportPng(scale:)` returned when the snapshot was taken.
+
 ## 0.90.0
 
 ### Minor Changes
