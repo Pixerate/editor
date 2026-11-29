@@ -115,6 +115,33 @@ describe("useNavigationGuard", () => {
     expect(guardRef.showConfirm).toBe(false);
     expect(onNavigate).toHaveBeenCalledWith("https://example.com/other-page");
 
+    // One-shot bypass allows the subsequent navigation click without reopening dialog
+    onBlocked.mockClear();
+    await act(async () => {
+      const clickEvent = new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+      });
+      link.dispatchEvent(clickEvent);
+    });
+    expect(guardRef.showConfirm).toBe(false);
+    expect(onBlocked).not.toHaveBeenCalled();
+
+    // Programmatic intercept blocks again and cancelLeave resets state
+    let blocked = false;
+    await act(async () => {
+      blocked = guardRef.intercept("https://example.com/settings");
+    });
+    expect(blocked).toBe(true);
+    expect(guardRef.showConfirm).toBe(true);
+    expect(guardRef.pendingUrl).toBe("https://example.com/settings");
+
+    await act(async () => {
+      guardRef.cancelLeave();
+    });
+    expect(guardRef.showConfirm).toBe(false);
+    expect(guardRef.pendingUrl).toBe(null);
+
     await act(async () => {
       root.unmount();
     });

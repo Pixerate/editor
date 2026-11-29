@@ -18,6 +18,8 @@ export interface UseNavigationGuardReturn {
   setShowConfirm: (show: boolean) => void;
   /** The target URL that the user attempted to navigate to */
   pendingUrl: string | null;
+  /** Programmatically checks whether a navigation to `url` should be intercepted */
+  intercept: (url: string) => boolean;
   /** Proceeds with the blocked navigation and closes the dialog */
   confirmLeave: () => void;
   /** Cancels the navigation attempt and keeps the user on the current page */
@@ -26,7 +28,7 @@ export interface UseNavigationGuardReturn {
 
 /**
  * Hook to guard against navigation when there are unsaved changes.
- * Intercepts both external unloads (tab closing/refreshing) and internal link clicks.
+ * Intercepts external unloads (`beforeunload`), internal link clicks, and programmatic navigations.
  */
 export function useNavigationGuard({
   isDirty,
@@ -36,6 +38,7 @@ export function useNavigationGuard({
 }: UseNavigationGuardOptions): UseNavigationGuardReturn {
   const [showConfirm, setShowConfirm] = useState(false);
   const [pendingUrl, setPendingUrl] = useState<string | null>(null);
+  const bypassRef = useRef(false);
 
   const onNavigateRef = useRef(onNavigate);
   onNavigateRef.current = onNavigate;
@@ -49,6 +52,7 @@ export function useNavigationGuard({
     if (!enabled || !isDirty) return;
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (bypassRef.current) return;
       e.preventDefault();
       e.returnValue = "";
     };
@@ -66,6 +70,10 @@ export function useNavigationGuard({
     if (!enabled || !isDirty) return;
 
     const handleClick = (e: MouseEvent) => {
+      if (bypassRef.current) {
+        bypassRef.current = false;
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const anchor = target?.closest?.("a");
 
@@ -99,18 +107,39 @@ export function useNavigationGuard({
     };
   }, [enabled, isDirty]);
 
+  const intercept = useCallback(
+    (url: string): boolean => {
+      if (bypassRef.current) {
+        bypassRef.current = false;
+        return false;
+      }
+      if (enabled && isDirty) {
+        setPendingUrl(url);
+        setShowConfirm(true);
+        onBlockedRef.current?.(url);
+        return true;
+      }
+      return false;
+    },
+    [enabled, isDirty],
+  );
+
   const confirmLeave = useCallback(() => {
     setShowConfirm(false);
-    if (pendingUrl) {
+    const target = pendingUrl;
+    setPendingUrl(null);
+    if (target) {
+      bypassRef.current = true;
       if (onNavigateRef.current) {
-        onNavigateRef.current(pendingUrl);
+        onNavigateRef.current(target);
       } else if (typeof window !== "undefined") {
-        window.location.href = pendingUrl;
+        window.location.href = target;
       }
     }
   }, [pendingUrl]);
 
   const cancelLeave = useCallback(() => {
+    bypassRef.current = false;
     setShowConfirm(false);
     setPendingUrl(null);
   }, []);
@@ -119,6 +148,7 @@ export function useNavigationGuard({
     showConfirm,
     setShowConfirm,
     pendingUrl,
+    intercept,
     confirmLeave,
     cancelLeave,
   };

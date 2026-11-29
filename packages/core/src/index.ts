@@ -7,6 +7,7 @@ export * from "./serializers";
 export * from "./controller";
 export * from "./spreadsheet";
 export * from "./dirty";
+export * from "./activeEditor";
 export * from "./history";
 export * from "./slots";
 export * from "./import";
