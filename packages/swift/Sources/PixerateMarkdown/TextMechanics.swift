@@ -156,7 +156,7 @@ public enum TextMechanics {
         }
         if let tagger = options.tagger {
             if on(.contractions) {
-                if let edit = itsBefore(word: word, at: start, ns: ns, document: document, tagger: tagger) { edits.append(edit) }
+                if let edit = itsBefore(word: word, at: start, typed: typed, ns: ns, document: document, tagger: tagger) { edits.append(edit) }
                 if let edit = pronounContractionBefore(word: word, at: start, ns: ns, document: document, tagger: tagger) { edits.append(edit) }
             }
             if !chat, on(.clauseComma), let edit = commaBeforeBut(word: word, at: start, ns: ns, document: document, tagger: tagger) {
@@ -419,28 +419,132 @@ public enum TextMechanics {
         tagger(line).first { $0.range.location <= offset && offset < NSMaxRange($0.range) }?.tag
     }
 
-    /// `its` before an adverb, determiner, verb or pronoun ("its really", "its a") is "it's"; before a noun or adjective it stays.
-    private static func itsBefore(word: String, at start: Int, ns: NSString, document: MarkdownDocument, tagger: TextMechanicsTagger) -> TextMechanicsEdit? {
-        guard let previous = previousWord(before: start, word: word, ns: ns), previous.range.length == 3,
-              previous.text.lowercased() == "its", isProse(previous.range, ns: ns, document: document) else { return nil }
-        let lineStart = previous.range.location - previous.offsetInLine
-        guard let tag = tag(at: start - lineStart, in: previous.line, tagger: tagger), [.adverb, .determiner, .verb, .pronoun].contains(tag) else { return nil }
-        let fixed: String
-        switch previous.text {
-        case "its": fixed = "it's"
-        case "ITS": fixed = "IT'S"
-        case "Its": fixed = "It's"
+    private static let itsBlockingPrevious: Set<String> = ["in", "of", "with", "for", "from", "by", "at", "on", "into", "has", "have", "had"]
+    private static let itsPredicateWords: Set<String> = ["ok", "okay", "much", "too", "very", "quite", "enough"]
+    private static let itsPredicateFollowers: Set<TextMechanicsWordClass> = [.preposition, .conjunction, .pronoun, .determiner, .verb, .adverb]
+    private static let clauseConnectors: Set<String> = [
+        "and", "but", "or", "yet", "if", "when", "while", "once", "since", "because", "though", "although",
+        "unless", "until", "where", "whether", "that", "then", "now", "think", "know", "hope", "guess", "bet",
+        "say", "said", "sure"
+    ]
+    private static let illCollocations: Set<String> = [
+        "will", "health", "effect", "effects", "intent", "intentions", "temper", "humor", "humour",
+        "fortune", "luck", "fate", "repute", "fame", "wind", "omen", "feeling", "feelings", "treatment",
+        "use", "ease", "at", "equipped", "advised", "suited", "conceived", "fated", "informed",
+        "prepared", "timed", "defined", "gotten", "bred", "mannered", "natured", "starred"
+    ]
+    private static let bareInfinitiveEdExceptions: Set<String> = ["need", "feed", "seed", "heed", "bleed", "breed", "speed", "shed", "shred", "tread", "spread", "embed"]
+    private static let bareInfinitiveIngExceptions: Set<String> = ["bring", "sing", "ring", "swing", "cling", "fling", "sting", "string", "wring", "ping"]
+    private static let idFollowingWords: Set<String> = ["like", "rather", "still", "just", "prefer", "love", "hate", "want", "need", "hope", "wish"]
+    private static let idExcludedFollowers: Set<String> = ["is", "was", "are", "were", "has", "does", "goes"]
+
+    private static func itsReplacement(_ text: String) -> String? {
+        switch text {
+        case "its": return "it's"
+        case "ITS": return "IT'S"
+        case "Its": return "It's"
         default: return nil
         }
-        return TextMechanicsEdit(range: previous.range, replacement: fixed, checks: [.contractions])
     }
 
-    /// `id` and `ill` read as a pronoun or verb in their line ("id like", "ill be") are "I'd" and "I'll"; as a noun or adjective they stay.
+    private static func isBlockedBeforeIts(ns: NSString, itsRange: NSRange, itsText: String) -> Bool {
+        guard let before = previousWord(before: itsRange.location, word: itsText, ns: ns) else { return false }
+        return itsBlockingPrevious.contains(before.text.lowercased())
+    }
+
+    /// `its` before an adverb, determiner, non-3sg verb, pronoun, predicate word or confirmed predicative adjective is "it's".
+    private static func itsBefore(word: String, at start: Int, typed: unichar, ns: NSString, document: MarkdownDocument, tagger: TextMechanicsTagger) -> TextMechanicsEdit? {
+        let wordLower = word.lowercased()
+        let previous = previousWord(before: start, word: word, ns: ns)
+        if let previous, previous.range.length == 3, previous.text.lowercased() == "its",
+           isProse(previous.range, ns: ns, document: document) {
+            if !isBlockedBeforeIts(ns: ns, itsRange: previous.range, itsText: previous.text) {
+                let lineStart = previous.range.location - previous.offsetInLine
+                let tag = tag(at: start - lineStart, in: previous.line, tagger: tagger)
+                let isVerb = tag == .verb && !(wordLower.hasSuffix("s") && !wordLower.hasSuffix("ss"))
+                let isImmediate =
+                    (tag != nil && (tag == .adverb || tag == .determiner || tag == .pronoun || isVerb)) ||
+                    itsPredicateWords.contains(wordLower) ||
+                    (typed == newline && tag == .adjective && wordLower != "own")
+                if isImmediate, let fixed = itsReplacement(previous.text) {
+                    return TextMechanicsEdit(range: previous.range, replacement: fixed, checks: [.contractions])
+                }
+            }
+            return nil
+        }
+        guard let adj = previous, adj.text.lowercased() != "own",
+              let itsWord = previousWord(before: adj.range.location, word: adj.text, ns: ns),
+              itsWord.range.length == 3, itsWord.text.lowercased() == "its",
+              isProse(itsWord.range, ns: ns, document: document),
+              !isBlockedBeforeIts(ns: ns, itsRange: itsWord.range, itsText: itsWord.text) else { return nil }
+        guard tag(at: adj.offsetInLine, in: adj.line, tagger: tagger) == .adjective else { return nil }
+        let lineStart = adj.range.location - adj.offsetInLine
+        let wordTag = tag(at: start - lineStart, in: adj.line, tagger: tagger)
+        let confirmsPredicative =
+            (wordTag != nil && itsPredicateFollowers.contains(wordTag!)) ||
+            wordLower == "to" ||
+            word.contains("'") ||
+            word.contains("’") ||
+            contractions[wordLower] != nil ||
+            pronounForms[wordLower] != nil
+        guard confirmsPredicative, let fixed = itsReplacement(itsWord.text) else { return nil }
+        return TextMechanicsEdit(range: itsWord.range, replacement: fixed, checks: [.contractions])
+    }
+
+    private static func isSubjectPosition(at from: Int, ns: NSString, document: MarkdownDocument) -> Bool {
+        if startsSentence(at: from, ns: ns, document: document) { return true }
+        var i = from
+        while i > 0, ns.character(at: i - 1) == 0x20 || ns.character(at: i - 1) == 0x09 { i -= 1 }
+        if i > 0 {
+            let c = ns.character(at: i - 1)
+            if c == 0x2C || c == 0x3B || c == 0x2014 || c == 0x2013 { return true }
+        }
+        if from >= 2, ns.character(at: from - 1) == 0x20 {
+            var wordStart = from - 1
+            while wordStart > 0, isWordCharacter(ns.character(at: wordStart - 1)) { wordStart -= 1 }
+            if wordStart < from - 1 {
+                let prev = ns.substring(with: NSRange(location: wordStart, length: from - 1 - wordStart)).lowercased()
+                if clauseConnectors.contains(prev) { return true }
+            }
+        }
+        return false
+    }
+
+    private static func isBareInfinitive(_ wordLower: String, wordTag: TextMechanicsWordClass?, probeTag: TextMechanicsWordClass?) -> Bool {
+        if wordLower.hasSuffix("s"), !wordLower.hasSuffix("ss") { return false }
+        if wordLower.hasSuffix("ed"), !bareInfinitiveEdExceptions.contains(wordLower) { return false }
+        if wordLower.hasSuffix("ing"), !bareInfinitiveIngExceptions.contains(wordLower) { return false }
+        return wordTag == .verb || probeTag == .verb
+    }
+
+    /// `id` and `ill` in subject position before a compatible verb/adverb become `I'd` and `I'll`.
     private static func pronounContractionBefore(word: String, at start: Int, ns: NSString, document: MarkdownDocument, tagger: TextMechanicsTagger) -> TextMechanicsEdit? {
         guard let previous = previousWord(before: start, word: word, ns: ns) else { return nil }
         let forms = ["id": "I'd", "Id": "I'd", "ill": "I'll", "Ill": "I'll"]
         guard let fixed = forms[previous.text], isProse(previous.range, ns: ns, document: document),
-              let tag = tag(at: previous.offsetInLine, in: previous.line, tagger: tagger), tag == .pronoun || tag == .verb else { return nil }
+              isSubjectPosition(at: previous.range.location, ns: ns, document: document) else { return nil }
+        let wordLower = word.lowercased()
+        let prevLower = previous.text.lowercased()
+        let lineStart = previous.range.location - previous.offsetInLine
+        let wordTag = tag(at: start - lineStart, in: previous.line, tagger: tagger)
+        if prevLower == "ill" {
+            guard !illCollocations.contains(wordLower) else { return nil }
+            let probeTag = tag(at: 7, in: "I will \(word)", tagger: tagger)
+            guard isBareInfinitive(wordLower, wordTag: wordTag, probeTag: probeTag) else { return nil }
+        } else {
+            guard !idExcludedFollowers.contains(wordLower) else { return nil }
+            let prevTag = tag(at: previous.offsetInLine, in: previous.line, tagger: tagger)
+            let probeTag = tag(at: 8, in: "I would \(word)", tagger: tagger)
+            let validFollower =
+                idFollowingWords.contains(wordLower) ||
+                wordTag == .verb ||
+                wordTag == .adverb ||
+                probeTag == .verb ||
+                probeTag == .adverb ||
+                prevTag == .pronoun ||
+                prevTag == .verb
+            guard validFollower else { return nil }
+        }
         return TextMechanicsEdit(range: previous.range, replacement: fixed, checks: [.contractions])
     }
 
@@ -680,16 +784,65 @@ public enum TextMechanics {
 
     // MARK: Line ends
 
-    private static let questionWords: Set<String> = [
-        "who", "what", "when", "where", "why", "how", "which", "whose", "whom",
+    private static let auxiliaryWords: Set<String> = [
         "is", "are", "am", "was", "were", "do", "does", "did", "can", "could", "would", "should", "will", "shall",
-        "may", "might", "have", "has", "had", "isn't", "aren't", "don't", "doesn't", "didn't", "can't", "won't",
-        "wouldn't", "shouldn't", "couldn't",
+        "may", "might", "have", "has", "had", "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't",
+        "can't", "won't", "wouldn't", "shouldn't", "couldn't", "haven't", "hasn't", "hadn't"
+    ]
+    private static let contractedWhWords: Set<String> = ["who's", "what's", "when's", "where's", "why's", "how's", "which's"]
+    private static let howModifiers: Set<String> = ["many", "much", "long", "often", "far", "old", "soon", "well", "come", "about"]
+    private static let nominalSubjectPronouns: Set<String> = [
+        "i", "you", "we", "they", "he", "she", "it",
+        "i'm", "i've", "i'll", "i'd", "you're", "you've", "you'll", "you'd",
+        "we're", "we've", "we'll", "we'd", "they're", "they've", "they'll", "they'd",
+        "he's", "he'll", "he'd", "she's", "she'll", "she'd", "it's", "it'll", "it'd"
     ]
 
+    private static func closingSentenceStart(ns: NSString, lineStart: Int, lineEnd: Int, document: MarkdownDocument) -> Int {
+        var sentenceStart = lineStart
+        var i = lineStart
+        while i < lineEnd {
+            let c = ns.character(at: i)
+            if c != 0x2E && c != 0x3F && c != 0x21 { i += 1; continue }
+            guard isProse(NSRange(location: i, length: 1), ns: ns, document: document) else { i += 1; continue }
+            if c == 0x2E {
+                if i > lineStart, ns.character(at: i - 1) == 0x2E { i += 1; continue }
+                if i + 1 < lineEnd, ns.character(at: i + 1) == 0x2E { i += 1; continue }
+                if i > lineStart, ns.character(at: i - 1) >= 0x30, ns.character(at: i - 1) <= 0x39 { i += 1; continue }
+                var wordStart = i
+                while wordStart > lineStart, isWordCharacter(ns.character(at: wordStart - 1)) || ns.character(at: wordStart - 1) == 0x2E { wordStart -= 1 }
+                let prev = ns.substring(with: NSRange(location: wordStart, length: i - wordStart)).lowercased()
+                if abbreviations.contains(prev) || prev.count == 1 { i += 1; continue }
+            }
+            var after = i + 1
+            if after < lineEnd, ns.character(at: after) == 0x22 || ns.character(at: after) == 0x201D || ns.character(at: after) == 0x29 {
+                after += 1
+            }
+            guard after < lineEnd, ns.character(at: after) == 0x20 || ns.character(at: after) == 0x09 else { i += 1; continue }
+            while after < lineEnd, ns.character(at: after) == 0x20 || ns.character(at: after) == 0x09 { after += 1 }
+            if after < lineEnd { sentenceStart = after }
+            i += 1
+        }
+        return sentenceStart
+    }
+
+    private static func normalizeSentenceWord(_ word: Substring) -> String {
+        word.lowercased()
+            .trimmingCharacters(in: CharacterSet.letters.inverted.subtracting(CharacterSet(charactersIn: "'’")))
+            .replacingOccurrences(of: "’", with: "'")
+    }
+
+    private static func isClosingQuestion(w0: String, w1: String) -> Bool {
+        if auxiliaryWords.contains(w0) || contractedWhWords.contains(w0) { return true }
+        if w0 == "when" || w0 == "where" || w0 == "why" { return auxiliaryWords.contains(w1) }
+        if w0 == "how" { return auxiliaryWords.contains(w1) || howModifiers.contains(w1) }
+        if w0 == "who" || w0 == "what" || w0 == "which" || w0 == "whose" || w0 == "whom" { return !nominalSubjectPronouns.contains(w1) }
+        return false
+    }
+
     /// A full stop or question mark for the line ended at `lineEnd` (the newline): four or more
-    /// words of prose ending in a letter or digit, in a paragraph that isn't in a list item, table,
-    /// alert or footnote, and only when Enter ended the line rather than splitting it.
+    /// words of prose in the closing sentence, ending in a letter or digit, in a paragraph that
+    /// isn't in a list item, table, alert or footnote, and only when Enter ended the line.
     private static func terminalPunctuation(ns: NSString, lineEnd: Int, document: MarkdownDocument, enterEndedLine: Bool?) -> TextMechanicsEdit? {
         guard lineEnd > 0 else { return nil }
         let endedLine = enterEndedLine ?? (lineEnd + 1 >= ns.length || ns.character(at: lineEnd + 1) == newline)
@@ -714,11 +867,15 @@ public enum TextMechanics {
         guard isProse(NSRange(location: last, length: 1), ns: ns, document: document), !insideUnclosedSpan(before: last, ns: ns) else { return nil }
         var lineStart = lineEnd
         while lineStart > 0, ns.character(at: lineStart - 1) != newline { lineStart -= 1 }
-        let line = ns.substring(with: NSRange(location: lineStart, length: lineEnd - lineStart))
-        let words = line.split(whereSeparator: { $0 == " " || $0 == "\t" })
+        let sentenceStart = closingSentenceStart(ns: ns, lineStart: lineStart, lineEnd: lineEnd, document: document)
+        let sentence = ns.substring(with: NSRange(location: sentenceStart, length: lineEnd - sentenceStart))
+        let words = sentence.split(whereSeparator: { $0 == " " || $0 == "\t" }).filter { token in
+            token.unicodeScalars.contains { CharacterSet.alphanumerics.contains($0) }
+        }
         guard words.count >= 4 else { return nil }
-        let first = words[0].lowercased().trimmingCharacters(in: CharacterSet.letters.inverted.subtracting(CharacterSet(charactersIn: "'’")))
-        return TextMechanicsEdit(range: NSRange(location: lineEnd, length: 0), replacement: questionWords.contains(first) ? "?" : ".", checks: [.terminalPunctuation])
+        let w0 = normalizeSentenceWord(words[0])
+        let w1 = words.count > 1 ? normalizeSentenceWord(words[1]) : ""
+        return TextMechanicsEdit(range: NSRange(location: lineEnd, length: 0), replacement: isClosingQuestion(w0: w0, w1: w1) ? "?" : ".", checks: [.terminalPunctuation])
     }
 
     // MARK: Taggers
