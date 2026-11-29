@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && canImport(Network)
 import Foundation
+import PixerateCore
 import SwiftUI
 #if os(macOS)
 import AppKit

@@ -12,6 +12,7 @@ let package = Package(
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
         .library(name: "PixerateCore", targets: ["PixerateCore"]),
+        .library(name: "PixerateCoreUI", targets: ["PixerateCoreUI"]),
         .library(name: "PixerateContracts", targets: ["PixerateContracts"]),
         .library(name: "PixerateRaster", targets: ["PixerateRaster"]),
         .library(name: "PixeratePaint", targets: ["PixeratePaint"]),
@@ -26,8 +27,11 @@ let package = Package(
         .library(name: "PixerateChartUI", targets: ["PixerateChartUI"]),
     ],
     targets: [
-        // Foundation + Network (+ optional SwiftUI behind `#if canImport(SwiftUI)` for MCP settings views); no AppKit/UIKit dependency required for core models.
+        // Foundation only: no SwiftUI, AppKit or UIKit (the UI targets are the only ones that import them).
         .target(name: "PixerateCore", path: "packages/swift/Sources/PixerateCore", swiftSettings: settings),
+        // Shared SwiftUI views over PixerateCore: the MCP server settings (`MCPAgentServerSettingsView`)
+        // for an `MCPAppBridge`.
+        .target(name: "PixerateCoreUI", dependencies: ["PixerateCore"], path: "packages/swift/Sources/PixerateCoreUI", swiftSettings: settings),
         // The @pixerate/conformance files (contracts and recorded scenarios), bundled as they are.
         .target(
             name: "PixerateContracts",
