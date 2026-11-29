@@ -1,5 +1,13 @@
 # @pixerate/editor-svelte
 
+## 0.229.8
+
+### Patch Changes
+
+- 0eb6898: Accept `@dagrejs/dagre` 3 as a peer dependency (`^1.1.8 || ^3.1.4`). The layouts use only `graphlib.Graph` and `layout`, which both majors provide.
+- Updated dependencies [0eb6898]
+  - @pixerate/editor@0.349.2
+
 ## 0.229.7
 
 ### Patch Changes

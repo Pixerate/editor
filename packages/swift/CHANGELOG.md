@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.91.0
+
+### Minor Changes
+
+- e8e9e13: Add `MCPAppBridge` (`PixerateCore`) and reusable SwiftUI `MCPAgentServerSettingsSections` / `MCPAgentServerSettingsView` (new `PixerateCoreUI` library) to manage embedded MCP server settings, target lifecycle, and `initialize` client actor attribution.
+
 ## 0.90.2
 
 ### Patch Changes
