@@ -1,5 +1,11 @@
 # @pixerate/conformance
 
+## 0.5.4
+
+### Patch Changes
+
+- 454bf5d: Improve `TextMechanics` recall and precision on ambiguous contractions (`its`/`it's`, `ill`/`I'll`, `id`/`I'd`) and closing-sentence terminal punctuation (`?` vs `.`).
+
 ## 0.5.3
 
 ### Patch Changes

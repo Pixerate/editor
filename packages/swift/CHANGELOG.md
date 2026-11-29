@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.90.2
+
+### Patch Changes
+
+- 454bf5d: Improve `TextMechanics` recall and precision on ambiguous contractions (`its`/`it's`, `ill`/`I'll`, `id`/`I'd`) and closing-sentence terminal punctuation (`?` vs `.`).
+
 ## 0.90.1
 
 ### Patch Changes
