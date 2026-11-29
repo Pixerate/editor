@@ -4,16 +4,16 @@ import PixerateRaster
 
 /**
  * A save taken in two steps, so an app can keep its main thread free: `saveSnapshot` reads the
- * document where it lives (cheap: the JSON tree and the pixels to encode, copied on write), and
- * `document()` / `thumbnailPng()` do the slow PNG encoding on any thread, in parallel.
- * `document()` is exactly what `toJSON(strokeLog:)` would have returned when the snapshot was taken.
+ * document where it lives (cheap: the JSON tree, the pixels to encode and the layers to composite,
+ * all immutable or copied on write), and `document()` / `thumbnailPng()` do the slow work, PNG
+ * encoding and compositing, on any thread. `document()` is exactly what `toJSON(strokeLog:)` would
+ * have returned when the snapshot was taken, and `thumbnailPng()` what `exportPng(scale:)` would have.
  */
 public struct PaintSaveSnapshot: Sendable {
     /// The document with a placeholder for each PNG still to encode.
     let pending: JSONObject
     let encodes: PendingEncodes
-    let thumbnail: (width: Int, height: Int, data: [UInt8])?
-    let thumbnailSize: (width: Int, height: Int)?
+    let thumbnail: ThumbnailRender?
 
     /// PNGs the snapshot put off encoding.
     public var pendingPngCount: Int { encodes.pngs.count }
@@ -24,12 +24,23 @@ public struct PaintSaveSnapshot: Sendable {
     }
 
     /// The thumbnail asked for in `saveSnapshot(thumbnailMaxSide:)` as PNG bytes, as `exportPng(scale:)`
-    /// returns them; nil when none was asked for. Call it off the main thread.
+    /// returns them; nil when none was asked for. Composites and encodes: call it off the main thread.
     public func thumbnailPng() -> [UInt8]? {
-        guard let full = thumbnail, let size = thumbnailSize else { return nil }
-        if size.width == full.width, size.height == full.height { return encodePng(full.width, full.height, full.data) }
-        return encodePng(size.width, size.height, downsampleRgba(full.data, full.width, full.height, Double(size.width), Double(size.height)))
+        guard let t = thumbnail else { return nil }
+        let full = createPaintCompositor().composite(t.layers, RasterRect(x: 0, y: 0, width: t.width, height: t.height), t.sources)
+        if t.size.width == t.width, t.size.height == t.height { return encodePng(t.width, t.height, full) }
+        return encodePng(t.size.width, t.size.height, downsampleRgba(full, t.width, t.height, Double(t.size.width), Double(t.size.height)))
     }
+}
+
+/// What `compositePixels()` would composite, kept to composite later: the layers (immutable, with
+/// immutable surfaces), the canvas size, and the size to scale the thumbnail to.
+struct ThumbnailRender: @unchecked Sendable {
+    let layers: [ViewLayer]
+    let sources: BasicRasterSources
+    let width: Int
+    let height: Int
+    let size: (width: Int, height: Int)
 }
 
 extension PaintEditorController {
@@ -41,16 +52,16 @@ extension PaintEditorController {
      */
     public func saveSnapshot(strokeLog: StrokeLogOption = .all, thumbnailMaxSide: Double? = nil) -> PaintSaveSnapshot {
         let (json, encodes) = PngDeferral.run { toJSON(strokeLog: strokeLog) }
-        var thumbnail: (width: Int, height: Int, data: [UInt8])?
-        var size: (width: Int, height: Int)?
+        var thumbnail: ThumbnailRender?
         if let maxSide = thumbnailMaxSide, maxSide > 0 {
-            let full = compositePixels()
-            let s = Swift.min(1, maxSide / Double(Swift.max(1, Swift.max(full.width, full.height))))
-            thumbnail = full
-            size = s == 1
-                ? (full.width, full.height)
-                : (Swift.max(1, Int(JS.round(Double(full.width) * s))), Swift.max(1, Int(JS.round(Double(full.height) * s))))
+            // As `compositePixels()`, but only the cheap part here: the layers to draw.
+            let w = doc.canvas.width, h = doc.canvas.height
+            let s = Swift.min(1, maxSide / Double(Swift.max(1, Swift.max(w, h))))
+            let size = s == 1
+                ? (w, h)
+                : (Swift.max(1, Int(JS.round(Double(w) * s))), Swift.max(1, Int(JS.round(Double(h) * s))))
+            thumbnail = ThumbnailRender(layers: renderLayers(paper: nil, layerIds: nil, wet: "dried", age: nil), sources: sources(), width: w, height: h, size: size)
         }
-        return PaintSaveSnapshot(pending: json, encodes: encodes, thumbnail: thumbnail, thumbnailSize: size)
+        return PaintSaveSnapshot(pending: json, encodes: encodes, thumbnail: thumbnail)
     }
 }
