@@ -17,20 +17,20 @@
     "@tiptap/react": "^3.35.0",
     "@xyflow/react": "^12.12.1",
     "lottie-web": "5.13.0",
-    "lucide-react": "^1.70.0",
+    "lucide-react": "^1.82.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "0.186.1"
+    "three": "0.187.0"
   },
   "devDependencies": {
-    "@pixerate/flair": "^0.103.0",
-    "@types/react": "^19.3.0",
+    "@pixerate/flair": "^0.145.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "autoprefixer": "^10.6.2",
-    "postcss": "^8.5.32",
+    "autoprefixer": "^10.7.0",
+    "postcss": "^8.5.33",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3",
-    "vite": "^8.3.6"
+    "vite": "^8.4.0"
   }
 }
