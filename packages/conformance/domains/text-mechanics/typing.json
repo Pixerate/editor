@@ -1628,5 +1628,80 @@
         "pronoun-i"
       ]
     }
+  },
+  {
+    "name": "direct address Good morning Sam gets a comma",
+    "typed": "good morning Sam ",
+    "lexicon": {
+      "good": "adjective",
+      "morning": "noun",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Good morning, Sam ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening name before please gets a comma",
+    "typed": "Sam please wait ",
+    "lexicon": {
+      "sam": "noun",
+      "please": "interjection",
+      "wait": "verb"
+    },
+    "expect": {
+      "text": "Sam, please wait ",
+      "checks": [
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "welcome mid-sentence keeps the name without a comma",
+    "typed": "please welcome Sam to the team ",
+    "lexicon": {
+      "welcome": "verb",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Please welcome Sam to the team ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Good luck Monday stays without a comma",
+    "typed": "good luck Monday ",
+    "lexicon": {
+      "good": "adjective",
+      "luck": "noun",
+      "monday": "noun"
+    },
+    "expect": {
+      "text": "Good luck Monday ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening noun before a pronoun stays without a comma",
+    "typed": "people we met ",
+    "lexicon": {
+      "people": "noun",
+      "we": "pronoun",
+      "met": "verb"
+    },
+    "expect": {
+      "text": "People we met ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
   }
 ]

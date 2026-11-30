@@ -680,10 +680,18 @@ const NON_NAME_OPENERS: ReadonlySet<string> = new Set([
 	'september', 'october', 'november', 'december'
 ]);
 
-const START_VOCATIVE_FOLLOWERS: ReadonlySet<string> = new Set([
-	'i', "i'm", "i've", "i'll", "i'd", 'im', 'we', "we're", "we'll", "we'd", "we've",
-	'you', "you're", "you'll", "you'd", "you've", 'please', 'thanks', 'thank',
-	'sorry', 'hi', 'hello', 'hey'
+/**
+ * What may follow a sentence-opening name to make it direct address ("Sam, please wait").
+ * Pronouns are left out: "People we met" and "Things I like" open with a noun and a reduced
+ * relative clause, which a word tagger cannot tell from "John I think".
+ */
+const START_VOCATIVE_FOLLOWERS: ReadonlySet<string> = new Set(['please', 'thanks', 'thank', 'sorry', 'hi', 'hello', 'hey']);
+
+/** Days and months: capitalised nouns that are not people ("Good luck Monday"). */
+const CALENDAR_WORDS: ReadonlySet<string> = new Set([
+	'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+	'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
+	'september', 'october', 'november', 'december'
 ]);
 
 function isCapitalizedName(word: string, tag: TextMechanicsWordClass | undefined): boolean {
@@ -780,14 +788,14 @@ function openingComma(source: Source, word: string, start: number, tagger: TextM
 			}
 		}
 
-		// 3. Direct address after a two-word closing/greeting opener ("Thank you John", "Good morning Sam")
-		if (VOCATIVE_TWO_WORD_OPENERS.has(two) && isCapitalizedName(word, wordTag)) {
+		// 3. Direct address after a sentence-opening two-word closing/greeting ("Thank you John", "Good morning Sam")
+		if (VOCATIVE_TWO_WORD_OPENERS.has(two) && startsSentence(source, prev2.from) && isCapitalizedName(word, wordTag) && !CALENDAR_WORDS.has(wordLower)) {
 			return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
 		}
 	}
 
-	// 4. Direct address after a single-word closing/vocative opener ("Thanks John", "Sorry Sam")
-	if (VOCATIVE_SINGLE_OPENERS.has(prevLower) && isCapitalizedName(word, wordTag)) {
+	// 4. Direct address after a sentence-opening closing word ("Thanks John", "Sorry Sam"), not "Please welcome Sam"
+	if (VOCATIVE_SINGLE_OPENERS.has(prevLower) && startsSentence(source, prev.from) && isCapitalizedName(word, wordTag) && !CALENDAR_WORDS.has(wordLower)) {
 		return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
 	}
 

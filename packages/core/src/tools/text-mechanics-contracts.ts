@@ -416,7 +416,12 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'greeting Hi Sam gets a comma', typed: 'hi Sam ', lexicon: { hi: 'interjection', sam: 'noun' } },
 	{ name: 'greeting disabled keeps Hi Sam', typed: 'hi Sam ', disabled: ['greeting-comma'], lexicon: { hi: 'interjection', sam: 'noun' } },
 	{ name: 'opening-comma disabled keeps However', typed: 'however we tried ', disabled: ['opening-comma'], lexicon: { however: 'adverb' } },
-	{ name: 'chat keeps opening and greeting commas out', typed: 'yes i know. hi Sam ', profile: 'chat', lexicon: { yes: 'interjection', hi: 'interjection', sam: 'noun' } }
+	{ name: 'chat keeps opening and greeting commas out', typed: 'yes i know. hi Sam ', profile: 'chat', lexicon: { yes: 'interjection', hi: 'interjection', sam: 'noun' } },
+	{ name: 'direct address Good morning Sam gets a comma', typed: 'good morning Sam ', lexicon: { good: 'adjective', morning: 'noun', sam: 'noun' } },
+	{ name: 'opening name before please gets a comma', typed: 'Sam please wait ', lexicon: { sam: 'noun', please: 'interjection', wait: 'verb' } },
+	{ name: 'welcome mid-sentence keeps the name without a comma', typed: 'please welcome Sam to the team ', lexicon: { welcome: 'verb', sam: 'noun' } },
+	{ name: 'Good luck Monday stays without a comma', typed: 'good luck Monday ', lexicon: { good: 'adjective', luck: 'noun', monday: 'noun' } },
+	{ name: 'opening noun before a pronoun stays without a comma', typed: 'people we met ', lexicon: { people: 'noun', we: 'pronoun', met: 'verb' } }
 ];
 
 /** Ranges shown as being checked at a boundary. */

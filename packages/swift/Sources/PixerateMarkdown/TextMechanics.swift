@@ -657,10 +657,15 @@ public enum TextMechanics {
         "sunday", "january", "february", "march", "april", "june", "july", "august",
         "september", "october", "november", "december"
     ]
-    private static let startVocativeFollowers: Set<String> = [
-        "i", "i'm", "i've", "i'll", "i'd", "im", "we", "we're", "we'll", "we'd", "we've",
-        "you", "you're", "you'll", "you'd", "you've", "please", "thanks", "thank",
-        "sorry", "hi", "hello", "hey"
+    /// What may follow a sentence-opening name to make it direct address ("Sam, please wait").
+    /// Pronouns are left out: "People we met" and "Things I like" open with a noun and a reduced
+    /// relative clause, which a word tagger cannot tell from "John I think".
+    private static let startVocativeFollowers: Set<String> = ["please", "thanks", "thank", "sorry", "hi", "hello", "hey"]
+    /// Days and months: capitalised nouns that are not people ("Good luck Monday").
+    private static let calendarWords: Set<String> = [
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+        "january", "february", "march", "april", "may", "june", "july", "august",
+        "september", "october", "november", "december"
     ]
 
     private static func isCapitalizedName(_ word: String, tag: TextMechanicsWordClass?) -> Bool {
@@ -744,12 +749,14 @@ public enum TextMechanics {
                     return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
                 }
             }
-            if vocativeTwoWordOpeners.contains(two), isCapitalizedName(word, tag: wordTag) {
+            if vocativeTwoWordOpeners.contains(two), startsSentence(at: prev2.range.location, ns: ns, document: document),
+               isCapitalizedName(word, tag: wordTag), !calendarWords.contains(wordLower) {
                 return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
             }
         }
 
-        if vocativeSingleOpeners.contains(prevLower), isCapitalizedName(word, tag: wordTag) {
+        if vocativeSingleOpeners.contains(prevLower), startsSentence(at: prev.range.location, ns: ns, document: document),
+           isCapitalizedName(word, tag: wordTag), !calendarWords.contains(wordLower) {
             return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
         }
 

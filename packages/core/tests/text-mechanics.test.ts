@@ -147,7 +147,12 @@ const EXPECTED: Record<string, string> = {
 	'greeting Hi Sam gets a comma': 'Hi, Sam ',
 	'greeting disabled keeps Hi Sam': 'Hi Sam ',
 	'opening-comma disabled keeps However': 'However we tried ',
-	'chat keeps opening and greeting commas out': 'yes I know. hi Sam '
+	'chat keeps opening and greeting commas out': 'yes I know. hi Sam ',
+	'direct address Good morning Sam gets a comma': 'Good morning, Sam ',
+	'opening name before please gets a comma': 'Sam, please wait ',
+	'welcome mid-sentence keeps the name without a comma': 'Please welcome Sam to the team ',
+	'Good luck Monday stays without a comma': 'Good luck Monday ',
+	'opening noun before a pronoun stays without a comma': 'People we met '
 };
 
 describe('text mechanics typing scenarios', () => {
