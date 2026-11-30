@@ -198,7 +198,7 @@
     "@tiptap/pm": "^3.35.0",
     "@tiptap/starter-kit": "^3.35.0",
     "@xyflow/svelte": "^1.6.0",
-    "svelte": "^5.57.3"
+    "svelte": "^5.59.2"
   },
   "peerDependenciesMeta": {
     "@dagrejs/dagre": {
@@ -222,7 +222,7 @@
   },
   "devDependencies": {
     "@dagrejs/dagre": "^3.1.4",
-    "@sveltejs/package": "^3.0.2",
+    "@sveltejs/package": "^3.0.3",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@tiptap/core": "^3.35.0",
     "@tiptap/extension-bubble-menu": "^3.35.0",
@@ -230,9 +230,9 @@
     "@tiptap/starter-kit": "^3.35.0",
     "@types/dagre": "^0.7.52",
     "@xyflow/svelte": "^1.7.1",
-    "svelte": "^5.57.3",
+    "svelte": "^5.59.2",
     "svelte-check": "^4.7.8",
     "typescript": "^5.7.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
