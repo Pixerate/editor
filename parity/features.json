@@ -189,21 +189,21 @@
         },
         {
           "feature": "Table of Contents Block (`tableOfContents`, `[[toc]]`)",
-          "core": "✅",
+          "core": "\u2705 (agent: `insert_table_of_contents`, via `createRichTextToolProvider`)",
           "react": "✅",
           "svelte": "✅",
           "swift": "Planned (#546)"
         },
         {
           "feature": "Footnotes (`footnotes`, markdown `[^n]`)",
-          "core": "✅",
+          "core": "\u2705 (agent: `insert_footnote`, via `createRichTextToolProvider`)",
           "react": "✅",
           "svelte": "✅",
           "swift": "Planned (#546)"
         },
         {
           "feature": "Bookmarks & Cross-References (`bookmarks`, `crossReferences`)",
-          "core": "✅",
+          "core": "\u2705 (agent: `insert_cross_reference`, via `createRichTextToolProvider`)",
           "react": "✅",
           "svelte": "✅",
           "swift": "Planned (#546)"

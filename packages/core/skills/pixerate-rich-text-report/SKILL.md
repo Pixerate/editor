@@ -47,11 +47,18 @@ This skill is the method. `pixerate-rich-text` has the full tool reference; posi
    earlier positions stay valid (cell positions from `get_text` `blocks`).
    **Check:** the HTML has the header cells and rows in order.
 5. **Charts** for figures: `insert_chart` with the data; edit with `update_chart_in_document`.
-6. **Consistency pass.** Heading case, terms, numbers and dates written one way. With a
+6. **Notes and references.** For a long document, `insert_table_of_contents` just after the
+   title (`maxLevel` 2 or 3); it keeps itself current, so add it once the headings are set.
+   Put sources and asides in footnotes (`insert_footnote` at the `to` of the phrase they annotate),
+   not in brackets in the text. Refer to another section with `insert_cross_reference` to its
+   heading (ids from `list_cross_reference_targets`), not by typing its title, so the reference
+   follows renames; `add_bookmark` first to refer to a passage that is not a heading.
+   **Check:** `list_cross_reference_targets` shows no `broken` references.
+7. **Consistency pass.** Heading case, terms, numbers and dates written one way. With a
    house style, `check_rich_text_style` and `fix_rich_text_style`; otherwise `find_text` to
    find variants and `replace_text` to fix them (see `pixerate-rich-text-revise`).
    **Check:** `find_text` for the old variants returns no matches.
-7. **Read it through** once as the reader would (`get_text`), and report what changed.
+8. **Read it through** once as the reader would (`get_text`), and report what changed.
 
 ## Decision table
 
@@ -63,6 +70,9 @@ This skill is the method. `pixerate-rich-text` has the full tool reference; posi
 | Items, options, takeaways | `"bullet_list"` |
 | Things compared on several attributes | A table with a header row |
 | A trend or comparison of numbers | `insert_chart` |
+| A source, aside or definition | `insert_footnote` |
+| "See section X" | `insert_cross_reference` to the heading |
+| A long document's contents | `insert_table_of_contents` after the title |
 | A quotation | `blockquote` |
 | Code or commands | `"code_block"` |
 
@@ -84,6 +94,10 @@ last first.
 - **Several level-1 headings** flatten the outline; one title only.
 - **Bold paragraphs as headings** do not appear in the outline or navigation; use headings.
 - **Tables for prose** or one-column tables; use paragraphs or lists.
+- **Typed section titles** ("see Method above") go stale when the heading is renamed; use a
+  cross-reference.
+- **Editing a table of contents by hand**: it is generated from the headings; change the headings,
+  or its levels with `update_table_of_contents`.
 - **Rewriting the author's words** while restructuring; change structure, not content, unless
   asked.
 
@@ -95,5 +109,9 @@ last first.
 - `edit_table`: insert and shape tables
 - `insert_text`, `replace_range`, `replace_text`: fill cells, write and fix text
 - `insert_chart`, `update_chart_in_document`, `list_document_charts`: charts in the document
+- `insert_table_of_contents`, `update_table_of_contents`, `list_tables_of_contents`: a table of contents
+- `insert_footnote`, `update_footnote`, `remove_footnote`, `list_footnotes`: footnotes
+- `add_bookmark`, `remove_bookmark`, `list_bookmarks`: named passages to refer to
+- `insert_cross_reference`, `list_cross_reference_targets`: live references to headings and bookmarks
 - `undo_rich_text`: take back a step
 - `check_rich_text_style`, `fix_rich_text_style`: the house style's consistency checks and fixes

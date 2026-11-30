@@ -34,7 +34,9 @@ import {
 import type { AgentStep, EditorSnapshot } from './types.js';
 import { createDocumentChartTools } from './documentChartTools.js';
 import { createDocumentFormatTools } from './formatTools.js';
+import { createDocumentStructureTools } from './documentStructureTools.js';
 import type { CanvasEdge, CanvasNode } from '../canvas/types.js';
+import { DEFAULT_AGENT_CHECK_MS } from '../tools/agent-typing.js';
 import {
 	DEFAULT_AGENT_CARET_COLOR,
 	DEFAULT_AGENT_CARET_NAME,
@@ -164,6 +166,24 @@ function createTextPresence(editor: () => Editor, providerId: string, option: Ri
 			tint(ed, ranges);
 			touch();
 		},
+		/**
+		 * Sweeps the agent's `checking` treatment over each range it looked at before writing (a
+		 * tool that searches first, like replace_text), for `checkMs` each, when typing is on and the
+		 * page can animate. Up to three ranges, so a long find-and-replace doesn't crawl.
+		 */
+		async check(ranges: Array<{ from: number; to: number }>, signal?: AbortSignal) {
+			const ed = live();
+			if (!ed || !typing || !ranges.length || typeof document === 'undefined' || document.hidden) return;
+			const ms = typing.checkMs ?? DEFAULT_AGENT_CHECK_MS;
+			if (!(ms > 0)) return;
+			for (const range of ranges.slice(0, 3)) {
+				if (signal?.aborted) throw new Error('The edit was cancelled; the document is unchanged.');
+				if (ed.isDestroyed) return;
+				setAgentCaret(ed, { ...caret, from: range.from, stage: 'checking', check: range });
+				await new Promise<void>((resolve) => setTimeout(resolve, ms));
+			}
+			touch();
+		},
 		/** Replaces `from..to` with literal text, typed out when typing is on. Returns the inserted range. */
 		async write(ed: Editor, from: number, to: number, text: string, signal?: AbortSignal) {
 			if (live() && typing) {
@@ -225,7 +245,9 @@ function findMatches(
  * editable, `edit_table` when the
  * schema has tables (`createRichTextPreset`'s `table`), and the chart tools
  * (`list_document_charts`; `insert_chart`, `update_chart_in_document` and
- * `insert_sparkline` while editable) when it has charts (`chart`).
+ * `insert_sparkline` while editable) when it has charts (`chart`), and the
+ * document-structure tools (footnotes, bookmarks, cross-references, tables of
+ * contents; see `createDocumentStructureTools`) for the extensions it has.
  * Positions are ProseMirror document positions (as in `selection.from`), not
  * plain-text offsets; `find_text` and `get_text {blocks: true}` return them.
  * The provider re-announces its tool list when editability changes and
@@ -250,6 +272,7 @@ export function createRichTextToolProvider(
 				};
 	const presence = createTextPresence(editor, options.id, options.presence);
 	const formatting = createDocumentFormatTools(editor, (ranges) => presence.changed(ranges.filter((r) => r.from < r.to)));
+	const structure = createDocumentStructureTools(editor, (ranges) => presence.changed(ranges));
 
 	const getText: AgentTool = {
 		name: 'get_text',
@@ -398,13 +421,24 @@ export function createRichTextToolProvider(
 			idempotentHint: false,
 			openWorldHint: false
 		},
-		handler: ({ find, replace, occurrence, ...flags }) => {
-			const ed = editor();
-			const { matches } = findMatches(ed, find, flags);
-			if (matches.length === 0) throw new Error(`No match for ${JSON.stringify(find)}.`);
-			if (occurrence !== undefined && occurrence > matches.length) {
-				throw new Error(`Occurrence ${occurrence} requested, but there are only ${matches.length} matches.`);
-			}
+		handler: async ({ find, replace, occurrence, ...flags }, { signal }) => {
+			let ed = editor();
+			const search = () => {
+				const { matches } = findMatches(ed, find, flags);
+				if (matches.length === 0) throw new Error(`No match for ${JSON.stringify(find)}.`);
+				if (occurrence !== undefined && occurrence > matches.length) {
+					throw new Error(`Occurrence ${occurrence} requested, but there are only ${matches.length} matches.`);
+				}
+				return matches;
+			};
+			let matches = search();
+			const looked = occurrence !== undefined ? [matches[occurrence - 1]] : matches;
+			// With typing on, the agent is seen checking what it found before it writes.
+			const before = ed.state.doc;
+			await presence.check(looked.map((m) => ({ from: m.from, to: m.to })), signal);
+			ed = editor();
+			// The person may have typed during the sweep: search the current text again.
+			if (ed.state.doc !== before) matches = search();
 			// The replacement is literal text: `\r` / `\n` split paragraphs / insert line breaks.
 			const chosen = (occurrence !== undefined ? [matches[occurrence - 1]] : matches).map((m) => ({
 				...m,
@@ -571,14 +605,22 @@ export function createRichTextToolProvider(
 		id: options.id,
 		namespace: options.namespace,
 		title: 'Document',
-		description: 'A rich text document: read and find text, insert, replace and format it, tables, and charts in the document.',
+		description:
+			'A rich text document: read and find text, insert, replace and format it, tables, charts, footnotes, bookmarks, cross-references and tables of contents in the document.',
 		skill: 'pixerate-rich-text',
 		tools: () => {
 			const ed = editor();
 			if (!ed || ed.isDestroyed) return [];
-			if (!ed.isEditable) return [getText, findText, ...charts.read()];
+			if (!ed.isEditable) return [getText, findText, ...charts.read(), ...structure.read()];
 			const tools = [getText, findText, insertText, replaceText, replaceRange, replaceSelection, setSelection, ...formatting.tools(ed)];
-			return [...tools, ...(isTableEnabled(ed) ? [editTable] : []), ...charts.read(), ...charts.write().map(withCaret)];
+			return [
+				...tools,
+				...(isTableEnabled(ed) ? [editTable] : []),
+				...charts.read(),
+				...charts.write().map(withCaret),
+				...structure.read(),
+				...structure.write()
+			];
 		},
 		subscribe: (notify) => {
 			const ed = editor();

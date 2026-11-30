@@ -214,9 +214,9 @@ Every feature is available from core and from both framework packages, except wh
 | Transform-Aware Caret Scrolling (the caret stays in view when the editor's scroll container is drawn scaled: pan/zoom canvases, diagram nodes; `TransformAwareScroll`, on by default in the preset, `transformAwareScroll: false` turns it off) | `createTransformAwareScrollPlugin` | Via core | Via core | — (native text views scroll themselves) |
 | Smilies (`:)` -> `🙂`) & Hex Highlighter | ✅ | ✅ | ✅ | Planned (#546) |
 | Heading Outline & Navigation Panel (`outline`) | Headless (`createOutlineStore`) | `<OutlinePanel />` & `useOutline` | `<OutlinePanel />` & `createOutline` | Planned (#546) |
-| Table of Contents Block (`tableOfContents`, `[[toc]]`) | ✅ | ✅ | ✅ | Planned (#546) |
-| Footnotes (`footnotes`, markdown `[^n]`) | ✅ | ✅ | ✅ | Planned (#546) |
-| Bookmarks & Cross-References (`bookmarks`, `crossReferences`) | ✅ | ✅ | ✅ | Planned (#546) |
+| Table of Contents Block (`tableOfContents`, `[[toc]]`) | ✅ (agent: `insert_table_of_contents`, via `createRichTextToolProvider`) | ✅ | ✅ | Planned (#546) |
+| Footnotes (`footnotes`, markdown `[^n]`) | ✅ (agent: `insert_footnote`, via `createRichTextToolProvider`) | ✅ | ✅ | Planned (#546) |
+| Bookmarks & Cross-References (`bookmarks`, `crossReferences`) | ✅ (agent: `insert_cross_reference`, via `createRichTextToolProvider`) | ✅ | ✅ | Planned (#546) |
 | Autocorrect Rules & Exceptions (`autocorrect`) | ✅ | ✅ | ✅ | Planned (#546) |
 | Document-Structure Slash/Toolbar Items (`getDocumentStructureCommandItems`) | ✅ | Via core | Via core | Planned (#546) |
 | Paragraph styles (Normal, Title, Subtitle, Heading 1–6, Quote, Code, List Paragraph; `basedOn`, next style on Enter, linked character styles, user styles, `data-style` HTML) | `ParagraphStyles` (`paragraphStyles` preset option), `createStyleRegistry`, `createParagraphStylesStore` | `StylesGallery`, `useParagraphStyles` | `StylesGallery`, `createParagraphStyles` | Planned (#546) |
