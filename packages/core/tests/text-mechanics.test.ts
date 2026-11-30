@@ -130,7 +130,25 @@ const EXPECTED: Record<string, string> = {
 	'sentence-start ill before bare verb when tagged noun': "Done. I'll check tomorrow ",
 	'chat: subject id before like when tagged interjection': "I'd like to help ",
 	'subject Id before rather when tagged noun': "I'd rather wait here ",
-	'user id before is stays id': 'User id is empty '
+	'user id before is stays id': 'User id is empty ',
+	'non-leading I. splits sentence into a question': 'It was I. Where did everyone go?\n',
+	'quoted question before declarative statement gets a full stop': 'He said "Done?!" Then he left early.\n',
+	'inline code how opener gets a full stop': '`how` IS a keyword here.\n',
+	'closing sentence under four words gets no terminal punctuation': 'How does this work? Too short\n',
+	'I. Asimov stays a single sentence': 'Ask I. Asimov why this happened.\n',
+	'question mark inside link title is ignored': 'How about [guide](https://example.com "Wait? Here") today?\n',
+	'question mark inside inline code is ignored': 'See `a? b` when this runs.\n',
+	'blockquote subordinate When clause gets a full stop': '> When a sentence finishes, it keeps pace.\n',
+	'When with inline code placeholder and comma imperative gets a full stop': 'When `foo` is nil, return early.\n',
+	'When in doubt, do command gets a full stop': 'When in doubt, do the simplest thing.\n',
+	"When in doubt, don't command gets a full stop": "When in doubt, don't break the build.\n",
+	'Where possible, have command gets a full stop': 'Where possible, have the build run tests.\n',
+	"contracted When's question gets a question mark": "When's the next release coming?\n",
+	'adverb-modified When question gets a question mark': 'When exactly did the build fail?\n',
+	'prepositional Where question gets a question mark': 'Where in the world is Carmen?\n',
+	'parenthetical When, if ever, question gets a question mark': 'When, if ever, does this happen?\n',
+	'When in doubt, inverted do you question gets a question mark': 'When in doubt, do you call me?\n',
+	'When clause before inverted have participle question gets a question mark': 'When the rain stops, have the builds finished?\n'
 };
 
 describe('text mechanics typing scenarios', () => {
@@ -350,5 +368,45 @@ describe('createTextMechanicsToolProvider', () => {
 		reason = 'The document is locked.';
 		expect(() => fix.handler({}, {} as never)).toThrow('The document is locked.');
 		expect(tools(createTextMechanicsToolProvider({ getText: () => '' })).map((t) => t.name)).toEqual(['check_text_mechanics']);
+	});
+});
+
+describe('final-sentence boundary scanning and When/Where disambiguation', () => {
+	const terminalAtEnd = (line: string, tagger?: Parameters<typeof textMechanicsEditsAt>[2]['tagger']) => {
+		const text = `${line}\n`;
+		const edits = textMechanicsEditsAt(text, text.length - 1, { enterEndedLine: true, tagger });
+		return edits.find((e) => e.checks.includes('terminal-punctuation'))?.replacement ?? null;
+	};
+
+	it('scans non-leading I. as a sentence boundary while keeping J. Smith and I. Asimov intact', () => {
+		expect(terminalAtEnd('It was I. Where did everyone go')).toBe('?');
+		expect(terminalAtEnd('Ask I. Asimov why this happened')).toBe('.');
+		expect(terminalAtEnd('Ask J. Smith where everyone went')).toBe('.');
+	});
+
+	it('ignores mid-line .?! inside link titles, inline code, and closing delimiter runs', () => {
+		expect(terminalAtEnd('How about [guide](https://example.com "Wait? Here") today')).toBe('?');
+		expect(terminalAtEnd('`how` is a keyword in Python')).toBe('.');
+		expect(terminalAtEnd('He said "Done?!" Then he left early')).toBe('.');
+	});
+
+	it('disambiguates When/Where clauses with omitted or all-other taggers (Simulator fallback)', () => {
+		const otherTagger = (text: string) =>
+			Array.from(text.matchAll(/[\p{L}\p{N}'’]+/gu), (m) => ({
+				from: m.index!,
+				to: m.index! + m[0].length,
+				tag: 'other' as const
+			}));
+
+		for (const tagger of [undefined, otherTagger]) {
+			expect(terminalAtEnd('When a sentence finishes, it keeps pace', tagger)).toBe('.');
+			expect(terminalAtEnd('Where in the world is Carmen', tagger)).toBe('?');
+			expect(terminalAtEnd('When, if ever, does this happen', tagger)).toBe('?');
+			expect(terminalAtEnd('When exactly did the build fail', tagger)).toBe('?');
+			expect(terminalAtEnd('When in doubt, do the simplest thing', tagger)).toBe('.');
+			expect(terminalAtEnd('When in doubt, do you call me', tagger)).toBe('?');
+			expect(terminalAtEnd("When in doubt, don't break the build", tagger)).toBe('.');
+			expect(terminalAtEnd('When `foo` is nil, return early', tagger)).toBe('.');
+		}
 	});
 });

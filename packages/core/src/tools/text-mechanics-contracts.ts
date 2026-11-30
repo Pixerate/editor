@@ -120,7 +120,38 @@ export const TEXT_MECHANICS_LEXICON: Readonly<Record<string, TextMechanicsWordCl
 	rather: 'adverb',
 	still: 'adverb',
 	help: 'verb',
-	its: 'determiner'
+	its: 'determiner',
+	did: 'verb',
+	happened: 'verb',
+	return: 'verb',
+	early: 'adverb',
+	doubt: 'noun',
+	simplest: 'adjective',
+	thing: 'noun',
+	break: 'verb',
+	build: 'noun',
+	possible: 'adjective',
+	run: 'verb',
+	tests: 'noun',
+	exactly: 'adverb',
+	fail: 'verb',
+	world: 'noun',
+	ever: 'adverb',
+	happen: 'verb',
+	call: 'verb',
+	stops: 'verb',
+	rain: 'noun',
+	builds: 'noun',
+	finished: 'verb',
+	everyone: 'pronoun',
+	went: 'verb',
+	next: 'adjective',
+	release: 'noun',
+	coming: 'verb',
+	keyword: 'noun',
+	left: 'verb',
+	said: 'verb',
+	done: 'adjective'
 };
 
 /** A tagger that reads words from a lexicon (for scenarios and tests). */
@@ -397,7 +428,27 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'sentence-start ill before bare verb when tagged noun', typed: 'Done. ill check tomorrow ', lexicon: { ill: 'noun' } },
 	{ name: 'chat: subject id before like when tagged interjection', typed: 'id like to help ', profile: 'chat', lexicon: { id: 'interjection', like: 'interjection' } },
 	{ name: 'subject Id before rather when tagged noun', typed: 'id rather wait here ', lexicon: { id: 'noun' } },
-	{ name: 'user id before is stays id', typed: 'user id is empty ', lexicon: { id: 'pronoun' } }
+	{ name: 'user id before is stays id', typed: 'user id is empty ', lexicon: { id: 'pronoun' } },
+
+	// Final-sentence boundary scanning & When/Where clause disambiguation (SWA-116)
+	{ name: 'non-leading I. splits sentence into a question', typed: 'It was I. Where did everyone go\n' },
+	{ name: 'quoted question before declarative statement gets a full stop', typed: 'He said "Done?!" then he left early\n' },
+	{ name: 'inline code how opener gets a full stop', typed: '`how` IS a keyword here\n' },
+	{ name: 'closing sentence under four words gets no terminal punctuation', typed: 'How does this work? Too short\n' },
+	{ name: 'I. Asimov stays a single sentence', typed: 'Ask I. Asimov why this happened\n' },
+	{ name: 'question mark inside link title is ignored', typed: 'How about [guide](https://example.com "Wait? Here") today\n' },
+	{ name: 'question mark inside inline code is ignored', typed: 'See `a? b` when this runs\n' },
+	{ name: 'blockquote subordinate When clause gets a full stop', typed: '> when a sentence finishes, it keeps pace\n' },
+	{ name: 'When with inline code placeholder and comma imperative gets a full stop', typed: 'when `foo` is nil, return early\n' },
+	{ name: 'When in doubt, do command gets a full stop', typed: 'when in doubt, do the simplest thing\n' },
+	{ name: "When in doubt, don't command gets a full stop", typed: 'when in doubt, dont break the build\n' },
+	{ name: 'Where possible, have command gets a full stop', typed: 'where possible, have the build run tests\n' },
+	{ name: "contracted When's question gets a question mark", typed: "when's the next release coming\n" },
+	{ name: 'adverb-modified When question gets a question mark', typed: 'when exactly did the build fail\n' },
+	{ name: 'prepositional Where question gets a question mark', typed: 'where in the world is Carmen\n' },
+	{ name: 'parenthetical When, if ever, question gets a question mark', typed: 'when, if ever, does this happen\n' },
+	{ name: 'When in doubt, inverted do you question gets a question mark', typed: 'when in doubt, do you call me\n' },
+	{ name: 'When clause before inverted have participle question gets a question mark', typed: 'when the rain stops, have the builds finished\n' }
 ];
 
 /** Ranges shown as being checked at a boundary. */

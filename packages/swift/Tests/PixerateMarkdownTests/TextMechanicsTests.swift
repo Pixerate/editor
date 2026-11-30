@@ -171,6 +171,37 @@ final class TextMechanicsTests: XCTestCase {
         XCTAssertEqual(playWithSystemTagger("How does it work? That is the whole point\n"), "How does it work? That is the whole point.\n")
         XCTAssertEqual(playWithSystemTagger("When a sentence finishes, the editor keeps pace\n"), "When a sentence finishes, the editor keeps pace.\n")
         XCTAssertEqual(playWithSystemTagger("When does a sentence finish\n"), "When does a sentence finish?\n")
+        XCTAssertEqual(playWithSystemTagger("When exactly did the build fail\n"), "When exactly did the build fail?\n")
+        XCTAssertEqual(playWithSystemTagger("Where in the world is Carmen\n"), "Where in the world is Carmen?\n")
+        XCTAssertEqual(playWithSystemTagger("When, if ever, does this happen\n"), "When, if ever, does this happen?\n")
+        XCTAssertEqual(playWithSystemTagger("When in doubt, do the simplest thing\n"), "When in doubt, do the simplest thing.\n")
+        XCTAssertEqual(playWithSystemTagger("When in doubt, do you call me\n"), "When in doubt, do you call me?\n")
+        XCTAssertEqual(playWithSystemTagger("Where possible, have the build run tests\n"), "Where possible, have the build run tests.\n")
         #endif
+
+        // iOS Simulator nil / .other tagger fallback checks (SWA-116)
+        func playWithTagger(_ input: String, tagger: TextMechanicsTagger?) -> String {
+            let options = TextMechanicsOptions(tagger: tagger)
+            var text = ""
+            for scalar in input.unicodeScalars {
+                let ch = String(scalar)
+                text += ch
+                let boundary = text.utf16.count - ch.utf16.count
+                let edits = TextMechanics.edits(at: boundary, in: text, document: MarkdownDocument.parse(text), options: options)
+                text = TextMechanics.apply(edits, to: text)
+            }
+            return text
+        }
+        let emptyTagger: TextMechanicsTagger = { _ in [] }
+        let otherTagger: TextMechanicsTagger = TextMechanics.lexiconTagger([:])
+        for tagger in [nil, emptyTagger, otherTagger] as [TextMechanicsTagger?] {
+            XCTAssertEqual(playWithTagger("When a sentence finishes, it keeps pace\n", tagger: tagger), "When a sentence finishes, it keeps pace.\n")
+            XCTAssertEqual(playWithTagger("Where in the world is Carmen\n", tagger: tagger), "Where in the world is Carmen?\n")
+            XCTAssertEqual(playWithTagger("When, if ever, does this happen\n", tagger: tagger), "When, if ever, does this happen?\n")
+            XCTAssertEqual(playWithTagger("When exactly did the build fail\n", tagger: tagger), "When exactly did the build fail?\n")
+            XCTAssertEqual(playWithTagger("When in doubt, do the simplest thing\n", tagger: tagger), "When in doubt, do the simplest thing.\n")
+            XCTAssertEqual(playWithTagger("When in doubt, do you call me\n", tagger: tagger), "When in doubt, do you call me?\n")
+            XCTAssertEqual(playWithTagger("When `foo` is nil, return early\n", tagger: tagger), "When `foo` is nil, return early.\n")
+        }
     }
 }
