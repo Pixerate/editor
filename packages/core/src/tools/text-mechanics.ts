@@ -700,6 +700,14 @@ function isCapitalizedName(word: string, tag: TextMechanicsWordClass | undefined
 	return /^\p{Lu}$/u.test(chars[0] ?? '') && chars.slice(1).some((c) => /^\p{Ll}$/u.test(c));
 }
 
+/**
+ * A capitalised word after a greeting or closing ("Hi Sam", "Thanks John") is a name unless it is
+ * tagged as something else: taggers often leave names untagged ("Hey Alex" is `other` to NLTagger).
+ */
+function isAddressedName(word: string, tag: TextMechanicsWordClass | undefined): boolean {
+	return (tag === undefined || tag === 'other' || tag === 'noun') && isCapitalizedName(word, 'noun') && !CALENDAR_WORDS.has(word.toLowerCase());
+}
+
 /** A comma after a sentence-opening interjection, conjunctive adverb, or direct address. */
 function openingComma(source: Source, word: string, start: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
 	const { text } = source;
@@ -789,13 +797,13 @@ function openingComma(source: Source, word: string, start: number, tagger: TextM
 		}
 
 		// 3. Direct address after a sentence-opening two-word closing/greeting ("Thank you John", "Good morning Sam")
-		if (VOCATIVE_TWO_WORD_OPENERS.has(two) && startsSentence(source, prev2.from) && isCapitalizedName(word, wordTag) && !CALENDAR_WORDS.has(wordLower)) {
+		if (VOCATIVE_TWO_WORD_OPENERS.has(two) && startsSentence(source, prev2.from) && isAddressedName(word, wordTag)) {
 			return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
 		}
 	}
 
 	// 4. Direct address after a sentence-opening closing word ("Thanks John", "Sorry Sam"), not "Please welcome Sam"
-	if (VOCATIVE_SINGLE_OPENERS.has(prevLower) && startsSentence(source, prev.from) && isCapitalizedName(word, wordTag) && !CALENDAR_WORDS.has(wordLower)) {
+	if (VOCATIVE_SINGLE_OPENERS.has(prevLower) && startsSentence(source, prev.from) && isAddressedName(word, wordTag)) {
 		return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
 	}
 
@@ -809,7 +817,7 @@ function greetingComma(source: Source, word: string, start: number, tagger: Text
 	if (!prev || !isProse(source, prev.from, prev.to) || !startsSentence(source, prev.from)) return null;
 	if (!GREETING_WORDS.has(prev.text.toLowerCase())) return null;
 	const wordTag = tagAt(tagger, prev.line, start - (prev.from - prev.offsetInLine));
-	if (!isCapitalizedName(word, wordTag)) return null;
+	if (!isAddressedName(word, wordTag)) return null;
 	return { from: prev.to, to: prev.to, replacement: ',', checks: ['greeting-comma'] };
 }
 

@@ -152,7 +152,8 @@ const EXPECTED: Record<string, string> = {
 	'opening name before please gets a comma': 'Sam, please wait ',
 	'welcome mid-sentence keeps the name without a comma': 'Please welcome Sam to the team ',
 	'Good luck Monday stays without a comma': 'Good luck Monday ',
-	'opening noun before a pronoun stays without a comma': 'People we met '
+	'opening noun before a pronoun stays without a comma': 'People we met ',
+	'greeting before an untagged name gets a comma': 'Hey, Alex '
 };
 
 describe('text mechanics typing scenarios', () => {

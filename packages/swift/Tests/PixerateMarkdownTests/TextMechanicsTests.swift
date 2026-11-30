@@ -185,6 +185,8 @@ final class TextMechanicsTests: XCTestCase {
         XCTAssertEqual(playWithSystemTagger("thanks John "), "Thanks, John ")
         XCTAssertEqual(playWithSystemTagger("thanks for now "), "Thanks for now ")
         XCTAssertEqual(playWithSystemTagger("hi Sam "), "Hi, Sam ")
+        XCTAssertEqual(playWithSystemTagger("hey Alex "), "Hey, Alex ")
+        XCTAssertEqual(playWithSystemTagger("please welcome Sam "), "Please welcome Sam ")
         #endif
     }
 }

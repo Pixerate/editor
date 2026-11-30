@@ -674,6 +674,12 @@ public enum TextMechanics {
         return word.unicodeScalars.dropFirst().contains { CharacterSet.lowercaseLetters.contains($0) }
     }
 
+    /// A capitalised word after a greeting or closing ("Hi Sam", "Thanks John") is a name unless it is
+    /// tagged as something else: taggers often leave names untagged ("Hey Alex" is `.otherWord` to NLTagger).
+    private static func isAddressedName(_ word: String, tag: TextMechanicsWordClass?) -> Bool {
+        (tag == nil || tag == .other || tag == .noun) && isCapitalizedName(word, tag: .noun) && !calendarWords.contains(word.lowercased())
+    }
+
     private static func openingComma(word: String, at start: Int, ns: NSString, document: MarkdownDocument, tagger: TextMechanicsTagger) -> TextMechanicsEdit? {
         guard let prev = previousWord(before: start, word: word, ns: ns), isProse(prev.range, ns: ns, document: document) else { return nil }
         let prevLower = prev.text.lowercased()
@@ -750,13 +756,13 @@ public enum TextMechanics {
                 }
             }
             if vocativeTwoWordOpeners.contains(two), startsSentence(at: prev2.range.location, ns: ns, document: document),
-               isCapitalizedName(word, tag: wordTag), !calendarWords.contains(wordLower) {
+               isAddressedName(word, tag: wordTag) {
                 return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
             }
         }
 
         if vocativeSingleOpeners.contains(prevLower), startsSentence(at: prev.range.location, ns: ns, document: document),
-           isCapitalizedName(word, tag: wordTag), !calendarWords.contains(wordLower) {
+           isAddressedName(word, tag: wordTag) {
             return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
         }
 
@@ -769,7 +775,7 @@ public enum TextMechanics {
               startsSentence(at: prev.range.location, ns: ns, document: document),
               greetingWords.contains(prev.text.lowercased()) else { return nil }
         let wordTag = tag(at: start - (prev.range.location - prev.offsetInLine), in: prev.line, tagger: tagger)
-        guard isCapitalizedName(word, tag: wordTag) else { return nil }
+        guard isAddressedName(word, tag: wordTag) else { return nil }
         return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.greetingComma])
     }
 

@@ -421,7 +421,8 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'opening name before please gets a comma', typed: 'Sam please wait ', lexicon: { sam: 'noun', please: 'interjection', wait: 'verb' } },
 	{ name: 'welcome mid-sentence keeps the name without a comma', typed: 'please welcome Sam to the team ', lexicon: { welcome: 'verb', sam: 'noun' } },
 	{ name: 'Good luck Monday stays without a comma', typed: 'good luck Monday ', lexicon: { good: 'adjective', luck: 'noun', monday: 'noun' } },
-	{ name: 'opening noun before a pronoun stays without a comma', typed: 'people we met ', lexicon: { people: 'noun', we: 'pronoun', met: 'verb' } }
+	{ name: 'opening noun before a pronoun stays without a comma', typed: 'people we met ', lexicon: { people: 'noun', we: 'pronoun', met: 'verb' } },
+	{ name: 'greeting before an untagged name gets a comma', typed: 'hey Alex ', lexicon: { hey: 'interjection' } }
 ];
 
 /** Ranges shown as being checked at a boundary. */

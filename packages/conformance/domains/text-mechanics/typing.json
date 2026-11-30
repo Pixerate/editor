@@ -1703,5 +1703,19 @@
         "sentence-case"
       ]
     }
+  },
+  {
+    "name": "greeting before an untagged name gets a comma",
+    "typed": "hey Alex ",
+    "lexicon": {
+      "hey": "interjection"
+    },
+    "expect": {
+      "text": "Hey, Alex ",
+      "checks": [
+        "sentence-case",
+        "greeting-comma"
+      ]
+    }
   }
 ]
