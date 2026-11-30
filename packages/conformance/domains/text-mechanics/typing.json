@@ -1376,5 +1376,149 @@
         "sentence-case"
       ]
     }
+  },
+  {
+    "name": "a comma before and",
+    "typed": "I finished the draft and I sent it to Sam ",
+    "expect": {
+      "text": "I finished the draft, and I sent it to Sam ",
+      "checks": [
+        "clause-comma-and"
+      ]
+    }
+  },
+  {
+    "name": "a comma before or",
+    "typed": "We can leave now or we can wait until tomorrow ",
+    "expect": {
+      "text": "We can leave now, or we can wait until tomorrow ",
+      "checks": [
+        "clause-comma-or"
+      ]
+    }
+  },
+  {
+    "name": "a comma before so",
+    "typed": "It was late so we left ",
+    "expect": {
+      "text": "It was late, so we left ",
+      "checks": [
+        "clause-comma-so"
+      ]
+    }
+  },
+  {
+    "name": "a comma before yet",
+    "typed": "It is small yet it is fast ",
+    "expect": {
+      "text": "It is small, yet it is fast ",
+      "checks": [
+        "clause-comma-yet"
+      ]
+    }
+  },
+  {
+    "name": "a comma before for",
+    "typed": "He stayed home for he was ill ",
+    "lexicon": {
+      "ill": "adjective"
+    },
+    "expect": {
+      "text": "He stayed home, for he was ill ",
+      "checks": [
+        "clause-comma-for"
+      ]
+    }
+  },
+  {
+    "name": "no comma in short clauses with and",
+    "typed": "I tried and we left ",
+    "expect": {
+      "text": "I tried and we left ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in list with and",
+    "typed": "I bought apples and pears ",
+    "expect": {
+      "text": "I bought apples and pears ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in compound predicate with and",
+    "typed": "I went home and slept ",
+    "expect": {
+      "text": "I went home and slept ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in relative clause after and",
+    "typed": "I visited the museum and the park that opened yesterday ",
+    "expect": {
+      "text": "I visited the museum and the park that opened yesterday ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in short clauses with or",
+    "typed": "We can stay or we can go ",
+    "expect": {
+      "text": "We can stay or we can go ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in so that",
+    "typed": "I left early so that I could catch the train ",
+    "expect": {
+      "text": "I left early so that I could catch the train ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in not yet",
+    "typed": "It is not yet ready ",
+    "expect": {
+      "text": "It is not yet ready ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for as preposition",
+    "typed": "I waited for the bus to arrive ",
+    "expect": {
+      "text": "I waited for the bus to arrive ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for with object pronoun",
+    "typed": "I bought it for you today ",
+    "expect": {
+      "text": "I bought it for you today ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for with relative clause",
+    "typed": "I am looking for a job that pays well ",
+    "expect": {
+      "text": "I am looking for a job that pays well ",
+      "checks": []
+    }
+  },
+  {
+    "name": "clause-comma-and off",
+    "typed": "I finished the draft and I sent it to Sam ",
+    "disabled": [
+      "clause-comma-and"
+    ],
+    "expect": {
+      "text": "I finished the draft and I sent it to Sam ",
+      "checks": []
+    }
   }
 ]

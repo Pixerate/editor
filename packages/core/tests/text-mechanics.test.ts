@@ -130,7 +130,23 @@ const EXPECTED: Record<string, string> = {
 	'sentence-start ill before bare verb when tagged noun': "Done. I'll check tomorrow ",
 	'chat: subject id before like when tagged interjection': "I'd like to help ",
 	'subject Id before rather when tagged noun': "I'd rather wait here ",
-	'user id before is stays id': 'User id is empty '
+	'user id before is stays id': 'User id is empty ',
+	'a comma before and': 'I finished the draft, and I sent it to Sam ',
+	'a comma before or': 'We can leave now, or we can wait until tomorrow ',
+	'a comma before so': 'It was late, so we left ',
+	'a comma before yet': 'It is small, yet it is fast ',
+	'a comma before for': 'He stayed home, for he was ill ',
+	'no comma in short clauses with and': 'I tried and we left ',
+	'no comma in list with and': 'I bought apples and pears ',
+	'no comma in compound predicate with and': 'I went home and slept ',
+	'no comma in relative clause after and': 'I visited the museum and the park that opened yesterday ',
+	'no comma in short clauses with or': 'We can stay or we can go ',
+	'no comma in so that': 'I left early so that I could catch the train ',
+	'no comma in not yet': 'It is not yet ready ',
+	'no comma before for as preposition': 'I waited for the bus to arrive ',
+	'no comma before for with object pronoun': 'I bought it for you today ',
+	'no comma before for with relative clause': 'I am looking for a job that pays well ',
+	'clause-comma-and off': 'I finished the draft and I sent it to Sam '
 };
 
 describe('text mechanics typing scenarios', () => {

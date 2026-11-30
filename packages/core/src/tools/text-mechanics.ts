@@ -22,6 +22,11 @@ export type TextMechanicsCheckId =
 	| 'terminal-punctuation'
 	| 'capitals'
 	| 'clause-comma'
+	| 'clause-comma-and'
+	| 'clause-comma-or'
+	| 'clause-comma-so'
+	| 'clause-comma-yet'
+	| 'clause-comma-for'
 	| 'spelling'
 	| 'curly-quotes'
 	| 'dashes'
@@ -57,6 +62,31 @@ export const TEXT_MECHANICS_CHECKS: readonly {
 		id: 'clause-comma',
 		title: 'Commas before “but”',
 		description: 'A comma before "but" when it joins two clauses: "It works, but it is slow".'
+	},
+	{
+		id: 'clause-comma-and',
+		title: 'Commas before “and”',
+		description: 'A comma before "and" when it joins two clauses: "I finished the draft, and I sent it to Sam".'
+	},
+	{
+		id: 'clause-comma-or',
+		title: 'Commas before “or”',
+		description: 'A comma before "or" when it joins two clauses: "We can leave now, or we can wait until tomorrow".'
+	},
+	{
+		id: 'clause-comma-so',
+		title: 'Commas before “so”',
+		description: 'A comma before "so" when it joins two clauses: "It was late, so we left".'
+	},
+	{
+		id: 'clause-comma-yet',
+		title: 'Commas before “yet”',
+		description: 'A comma before "yet" when it joins two clauses: "It is small, yet it is fast".'
+	},
+	{
+		id: 'clause-comma-for',
+		title: 'Commas before “for”',
+		description: 'A comma before "for" when it joins two clauses: "He stayed home, for he was ill".'
 	},
 	{
 		id: 'spelling',
@@ -547,6 +577,129 @@ function pronounContractionBefore(source: Source, word: string, start: number, t
 	};
 }
 
+const CLAUSE_CONJUNCTION_CHECKS: Readonly<Record<string, TextMechanicsCheckId>> = {
+	and: 'clause-comma-and',
+	or: 'clause-comma-or',
+	so: 'clause-comma-so',
+	yet: 'clause-comma-yet',
+	for: 'clause-comma-for'
+};
+const COORDINATING_CONJUNCTIONS = new Set(['and', 'or', 'but', 'so', 'yet', 'for']);
+const OBJECT_PRONOUNS = new Set(['me', 'him', 'her', 'us', 'them', 'whom']);
+const RELATIVE_PRONOUNS = new Set(['that', 'which', 'who', 'whom', 'whose']);
+const SUBJECT_CONTRACTIONS = new Set([
+	"i'm", "i've", "i'd", "i'll", "it's", "it'd", "it'll", "we're", "we've", "we'd", "we'll",
+	"you're", "you've", "you'd", "you'll", "they're", "they've", "they'd", "they'll",
+	"he's", "he'd", "he'll", "she's", "she'd", "she'll", "that's", "there's", "here's"
+]);
+const SO_EXCLUDED_BEFORE = new Set(['and', 'or', 'but', 'so', 'yet', 'for', 'even', 'just', 'more', 'less', 'all', 'ever']);
+const SO_EXCLUDED_AFTER = new Set(['that', 'much', 'many', 'few', 'little', 'such']);
+const YET_EXCLUDED_BEFORE = new Set(['and', 'or', 'but', 'so', 'yet', 'for', 'not', 'as', 'just']);
+const FOR_EXCLUDED_BEFORE = new Set([
+	'and', 'or', 'but', 'so', 'yet', 'for',
+	'wait', 'waited', 'waiting', 'look', 'looked', 'looking', 'ask', 'asked', 'asking',
+	'hope', 'hoped', 'hoping', 'pay', 'paid', 'paying', 'search', 'searched', 'searching',
+	'care', 'cared', 'caring', 'thank', 'thanked', 'thanking', 'apologize', 'apologized',
+	'sorry', 'ready', 'good', 'bad', 'hard', 'easy', 'late', 'early', 'time', 'reason', 'need', 'plan', 'room', 'space'
+]);
+
+function isClauseBreak(c: number): boolean {
+	return c === NEWLINE || c === 0x2e || c === 0x3f || c === 0x21 || c === 0x3b || c === 0x3a || c === 0x2c;
+}
+
+/**
+ * `and`, `or`, `so`, `yet` and `for` (as a conjunction) take a comma when the clause before has
+ * a verb and at least two words, and the words after start a new clause (a subject pronoun or
+ * determiner followed by a verb). `and` and `or` leave short clauses (under five words each) alone.
+ */
+function commaBeforeConjunction(
+	source: Source,
+	start: number,
+	word: string,
+	tagger: TextMechanicsTagger,
+	on: (c: TextMechanicsCheckId) => boolean
+): TextMechanicsEdit | null {
+	const { text } = source;
+	const end = start + word.length;
+	let pos = start;
+	let conj: { from: number; to: number; text: string; lower: string } | null = null;
+	while (pos > 0) {
+		while (pos > 0 && (text.charCodeAt(pos - 1) === 0x20 || text.charCodeAt(pos - 1) === 0x09)) pos--;
+		if (pos === 0 || isClauseBreak(text.charCodeAt(pos - 1))) break;
+		let wStart = pos;
+		while (wStart > 0 && isTextMechanicsWordCharacter(text.charCodeAt(wStart - 1))) wStart--;
+		if (wStart === pos) break;
+		const wText = text.slice(wStart, pos);
+		const wLower = wText.toLowerCase();
+		if (wLower === 'but') break;
+		if (wLower in CLAUSE_CONJUNCTION_CHECKS) {
+			if (pos < start && text.charCodeAt(pos) === 0x20) {
+				conj = { from: wStart, to: pos, text: wText, lower: wLower };
+			}
+			break;
+		}
+		pos = wStart;
+	}
+	if (!conj || !isProse(source, conj.from, conj.to)) return null;
+	const checkId = CLAUSE_CONJUNCTION_CHECKS[conj.lower];
+	if (!on(checkId)) return null;
+	const before = previousWord(text, conj.from, conj.text);
+	if (!before) return null;
+	const beforeLower = before.text.toLowerCase();
+	if (conj.lower === 'so' && SO_EXCLUDED_BEFORE.has(beforeLower)) return null;
+	if (conj.lower === 'yet' && YET_EXCLUDED_BEFORE.has(beforeLower)) return null;
+	if (conj.lower === 'for' && FOR_EXCLUDED_BEFORE.has(beforeLower)) return null;
+	if ((conj.lower === 'and' || conj.lower === 'or') && COORDINATING_CONJUNCTIONS.has(beforeLower)) return null;
+
+	let clauseStart = before.from;
+	while (clauseStart > 0 && !isClauseBreak(text.charCodeAt(clauseStart - 1))) clauseStart--;
+	const clause1 = tagger(text.slice(clauseStart, before.to));
+	if (clause1.length < 2 || !clause1.some((t) => t.tag === 'verb')) return null;
+
+	const clause2Text = text.slice(conj.to + 1, end);
+	const clause2 = tagger(clause2Text);
+	if (clause2.length < 2) return null;
+	const firstText = clause2Text.slice(clause2[0].from, clause2[0].to).toLowerCase().replace(/’/g, "'");
+	const isSubjectContraction = SUBJECT_CONTRACTIONS.has(firstText);
+	const startsWithSubject =
+		(clause2[0].tag === 'pronoun' && !OBJECT_PRONOUNS.has(firstText)) ||
+		clause2[0].tag === 'determiner' ||
+		isSubjectContraction;
+	if (!startsWithSubject) return null;
+	if (conj.lower === 'so' && SO_EXCLUDED_AFTER.has(firstText)) return null;
+
+	let firstVerbIndex = clause2.findIndex((t) => t.tag === 'verb');
+	const contractedVerbOnly = firstVerbIndex === -1 && isSubjectContraction;
+	if (contractedVerbOnly) firstVerbIndex = 0;
+	if (firstVerbIndex === -1) return null;
+
+	if (firstVerbIndex > 0) {
+		const prevToken = clause2Text.slice(clause2[firstVerbIndex - 1].from, clause2[firstVerbIndex - 1].to).toLowerCase();
+		if (conj.lower === 'for' && prevToken === 'to') return null;
+		for (let i = 1; i < firstVerbIndex; i++) {
+			const midText = clause2Text.slice(clause2[i].from, clause2[i].to).toLowerCase();
+			if (RELATIVE_PRONOUNS.has(midText)) return null;
+			if (conj.lower === 'for' && clause2[0].tag === 'determiner' && clause2[i].tag === 'preposition') return null;
+		}
+	}
+
+	const isVerbCompletion = contractedVerbOnly ? clause2.length === 2 : firstVerbIndex === clause2.length - 1;
+	if (conj.lower === 'and' || conj.lower === 'or') {
+		if (clause1.length < 5 && clause2.length < 5) return null;
+		const shouldFire = clause1.length >= 5 ? isVerbCompletion : clause2.length === 5;
+		if (!shouldFire) return null;
+	} else if (!isVerbCompletion) {
+		return null;
+	}
+
+	return {
+		from: before.to,
+		to: before.to,
+		replacement: ',',
+		checks: [checkId]
+	};
+}
+
 /**
  * "but" starts a new clause when the word after it begins one (a pronoun, determiner,
  * preposition or adverb) and the clause before it has a verb and at least two words: a comma
@@ -719,6 +872,10 @@ export function textMechanicsEditsAt(text: string, boundary: number, options: Te
 		}
 		if (!chat && on('clause-comma')) {
 			const comma = commaBeforeBut(source, word, start, options.tagger);
+			if (comma) edits.push(comma);
+		}
+		if (!chat) {
+			const comma = commaBeforeConjunction(source, start, word, options.tagger, on);
 			if (comma) edits.push(comma);
 		}
 	}

@@ -23,6 +23,16 @@ public enum TextMechanicsCheck: String, CaseIterable, Codable, Sendable {
     case capitals
     /// A comma before "but" when it joins two clauses.
     case clauseComma = "clause-comma"
+    /// A comma before "and" when it joins two clauses.
+    case clauseCommaAnd = "clause-comma-and"
+    /// A comma before "or" when it joins two clauses.
+    case clauseCommaOr = "clause-comma-or"
+    /// A comma before "so" when it joins two clauses.
+    case clauseCommaSo = "clause-comma-so"
+    /// A comma before "yet" when it joins two clauses.
+    case clauseCommaYet = "clause-comma-yet"
+    /// A comma before "for" when it joins two clauses.
+    case clauseCommaFor = "clause-comma-for"
     /// Misspellings, as the host's spell checker corrects them.
     case spelling
     /// Straight quotes and apostrophes become curly in prose. Off unless turned on.
@@ -43,6 +53,11 @@ public enum TextMechanicsCheck: String, CaseIterable, Codable, Sendable {
         case .terminalPunctuation: return "Full stops and question marks"
         case .capitals: return "Capitals in OK"
         case .clauseComma: return "Commas before “but”"
+        case .clauseCommaAnd: return "Commas before “and”"
+        case .clauseCommaOr: return "Commas before “or”"
+        case .clauseCommaSo: return "Commas before “so”"
+        case .clauseCommaYet: return "Commas before “yet”"
+        case .clauseCommaFor: return "Commas before “for”"
         case .spelling: return "Spelling"
         case .curlyQuotes: return "Curly quotes"
         case .dashes: return "Dashes"
@@ -160,6 +175,9 @@ public enum TextMechanics {
                 if let edit = pronounContractionBefore(word: word, at: start, ns: ns, document: document, tagger: tagger) { edits.append(edit) }
             }
             if !chat, on(.clauseComma), let edit = commaBeforeBut(word: word, at: start, ns: ns, document: document, tagger: tagger) {
+                edits.append(edit)
+            }
+            if !chat, let edit = commaBeforeConjunction(word: word, at: start, ns: ns, document: document, tagger: tagger, on: on) {
                 edits.append(edit)
             }
         }
@@ -546,6 +564,121 @@ public enum TextMechanics {
             guard validFollower else { return nil }
         }
         return TextMechanicsEdit(range: previous.range, replacement: fixed, checks: [.contractions])
+    }
+
+    private static let clauseConjunctionChecks: [String: TextMechanicsCheck] = [
+        "and": .clauseCommaAnd,
+        "or": .clauseCommaOr,
+        "so": .clauseCommaSo,
+        "yet": .clauseCommaYet,
+        "for": .clauseCommaFor
+    ]
+    private static let coordinatingConjunctions: Set<String> = ["and", "or", "but", "so", "yet", "for"]
+    private static let objectPronouns: Set<String> = ["me", "him", "her", "us", "them", "whom"]
+    private static let relativePronouns: Set<String> = ["that", "which", "who", "whom", "whose"]
+    private static let subjectContractions: Set<String> = [
+        "i'm", "i've", "i'd", "i'll", "it's", "it'd", "it'll", "we're", "we've", "we'd", "we'll",
+        "you're", "you've", "you'd", "you'll", "they're", "they've", "they'd", "they'll",
+        "he's", "he'd", "he'll", "she's", "she'd", "she'll", "that's", "there's", "here's"
+    ]
+    private static let soExcludedBefore: Set<String> = ["and", "or", "but", "so", "yet", "for", "even", "just", "more", "less", "all", "ever"]
+    private static let soExcludedAfter: Set<String> = ["that", "much", "many", "few", "little", "such"]
+    private static let yetExcludedBefore: Set<String> = ["and", "or", "but", "so", "yet", "for", "not", "as", "just"]
+    private static let forExcludedBefore: Set<String> = [
+        "and", "or", "but", "so", "yet", "for",
+        "wait", "waited", "waiting", "look", "looked", "looking", "ask", "asked", "asking",
+        "hope", "hoped", "hoping", "pay", "paid", "paying", "search", "searched", "searching",
+        "care", "cared", "caring", "thank", "thanked", "thanking", "apologize", "apologized",
+        "sorry", "ready", "good", "bad", "hard", "easy", "late", "early", "time", "reason", "need", "plan", "room", "space"
+    ]
+
+    private static func isClauseBreak(_ c: unichar) -> Bool {
+        c == newline || c == 0x2E || c == 0x3F || c == 0x21 || c == 0x3B || c == 0x3A || c == 0x2C
+    }
+
+    private static func commaBeforeConjunction(
+        word: String,
+        at start: Int,
+        ns: NSString,
+        document: MarkdownDocument,
+        tagger: TextMechanicsTagger,
+        on: (TextMechanicsCheck) -> Bool
+    ) -> TextMechanicsEdit? {
+        let end = start + (word as NSString).length
+        var pos = start
+        var conj: (range: NSRange, text: String, lower: String)?
+        while pos > 0 {
+            while pos > 0, ns.character(at: pos - 1) == 0x20 || ns.character(at: pos - 1) == 0x09 { pos -= 1 }
+            if pos == 0 || isClauseBreak(ns.character(at: pos - 1)) { break }
+            var wStart = pos
+            while wStart > 0, isWordCharacter(ns.character(at: wStart - 1)) { wStart -= 1 }
+            if wStart == pos { break }
+            let wRange = NSRange(location: wStart, length: pos - wStart)
+            let wText = ns.substring(with: wRange)
+            let wLower = wText.lowercased()
+            if wLower == "but" { break }
+            if clauseConjunctionChecks[wLower] != nil {
+                if pos < start, ns.character(at: pos) == 0x20 {
+                    conj = (wRange, wText, wLower)
+                }
+                break
+            }
+            pos = wStart
+        }
+        guard let conj, isProse(conj.range, ns: ns, document: document),
+              let checkId = clauseConjunctionChecks[conj.lower], on(checkId),
+              let before = previousWord(before: conj.range.location, word: conj.text, ns: ns) else { return nil }
+        let beforeLower = before.text.lowercased()
+        if conj.lower == "so", soExcludedBefore.contains(beforeLower) { return nil }
+        if conj.lower == "yet", yetExcludedBefore.contains(beforeLower) { return nil }
+        if conj.lower == "for", forExcludedBefore.contains(beforeLower) { return nil }
+        if (conj.lower == "and" || conj.lower == "or"), coordinatingConjunctions.contains(beforeLower) { return nil }
+
+        var clauseStart = before.range.location
+        while clauseStart > 0, !isClauseBreak(ns.character(at: clauseStart - 1)) { clauseStart -= 1 }
+        let clause1 = tagger(ns.substring(with: NSRange(location: clauseStart, length: NSMaxRange(before.range) - clauseStart)))
+        guard clause1.count >= 2, clause1.contains(where: { $0.tag == .verb }) else { return nil }
+
+        let clause2Start = NSMaxRange(conj.range) + 1
+        guard clause2Start <= end else { return nil }
+        let clause2Text = ns.substring(with: NSRange(location: clause2Start, length: end - clause2Start))
+        let clause2Ns = clause2Text as NSString
+        let clause2 = tagger(clause2Text)
+        guard clause2.count >= 2 else { return nil }
+        let firstText = clause2Ns.substring(with: clause2[0].range).lowercased().replacingOccurrences(of: "’", with: "'")
+        let isSubjectContraction = subjectContractions.contains(firstText)
+        let startsWithSubject =
+            (clause2[0].tag == .pronoun && !objectPronouns.contains(firstText)) ||
+            clause2[0].tag == .determiner ||
+            isSubjectContraction
+        guard startsWithSubject else { return nil }
+        if conj.lower == "so", soExcludedAfter.contains(firstText) { return nil }
+
+        var firstVerbIndex = clause2.firstIndex { $0.tag == .verb }
+        let contractedVerbOnly = firstVerbIndex == nil && isSubjectContraction
+        if contractedVerbOnly { firstVerbIndex = 0 }
+        guard let verbIndex = firstVerbIndex else { return nil }
+
+        if verbIndex > 0 {
+            let prevToken = clause2Ns.substring(with: clause2[verbIndex - 1].range).lowercased()
+            if conj.lower == "for", prevToken == "to" { return nil }
+            for i in 1..<verbIndex {
+                let midText = clause2Ns.substring(with: clause2[i].range).lowercased()
+                if relativePronouns.contains(midText) { return nil }
+                if conj.lower == "for", clause2[0].tag == .determiner, clause2[i].tag == .preposition { return nil }
+            }
+        }
+
+        let isVerbCompletion = contractedVerbOnly ? clause2.count == 2 : verbIndex == clause2.count - 1
+        if conj.lower == "and" || conj.lower == "or" {
+            if clause1.count < 5 && clause2.count < 5 { return nil }
+            let shouldFire = clause1.count >= 5 ? isVerbCompletion : clause2.count == 5
+            guard shouldFire else { return nil }
+        } else if !isVerbCompletion {
+            return nil
+        }
+
+        return TextMechanicsEdit(range: NSRange(location: NSMaxRange(before.range), length: 0), replacement: ",", checks: [checkId])
     }
 
     /// Words before "but" that make it mean "except" ("nothing but the truth"): no comma.
