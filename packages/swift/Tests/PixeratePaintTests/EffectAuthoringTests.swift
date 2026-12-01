@@ -303,7 +303,7 @@ final class EffectAuthoringTests: XCTestCase {
         XCTAssertNil(s.exportDocument().provider)
     }
 
-    func testRefusesBadDocumentsNamingEachProblem() async throws {
+    @MainActor func testRefusesBadDocumentsNamingEachProblem() async throws {
         let good = try await open(.effect("fake.tint")).exportDocument().json
         func message(_ change: (inout JSONObject) -> Void) async -> String? {
             var d = good

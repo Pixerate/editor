@@ -99,3 +99,13 @@ public struct PaintEditorView: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Paint editor") {
+    PaintEditorView(model: paintPreviewModel(width: 640, height: 440)).frame(width: 960, height: 620)
+}
+
+#Preview("Paint editor, narrow side panel") {
+    PaintEditorView(model: paintPreviewModel(width: 480, height: 360), sideWidth: 200).frame(width: 760, height: 520)
+}
+#endif
