@@ -22,6 +22,8 @@ export type TextMechanicsCheckId =
 	| 'terminal-punctuation'
 	| 'capitals'
 	| 'clause-comma'
+	| 'opening-comma'
+	| 'greeting-comma'
 	| 'clause-comma-and'
 	| 'clause-comma-or'
 	| 'clause-comma-so'
@@ -62,6 +64,16 @@ export const TEXT_MECHANICS_CHECKS: readonly {
 		id: 'clause-comma',
 		title: 'Commas before “but”',
 		description: 'A comma before "but" when it joins two clauses: "It works, but it is slow".'
+	},
+	{
+		id: 'opening-comma',
+		title: 'Commas after opening words and names',
+		description: 'A comma after a sentence-opening interjection, conjunctive adverb, or direct address: "Yes, that\'s right", "However, we...", "Thanks, John".'
+	},
+	{
+		id: 'greeting-comma',
+		title: 'Commas in greetings',
+		description: 'A comma after a greeting before a name: "Hi, Sam".'
 	},
 	{
 		id: 'clause-comma-and',
@@ -653,11 +665,20 @@ function commaBeforeConjunction(
 
 	let clauseStart = before.from;
 	while (clauseStart > 0 && !isClauseBreak(text.charCodeAt(clauseStart - 1))) clauseStart--;
-	const clause1 = tagger(text.slice(clauseStart, before.to));
+	// Tag the whole line once: a tagger reads a clause on its own worse ("I sent" alone is a
+	// determiner and a number to NLTagger), so each clause takes its words from the line's tags.
+	let lineStart = clauseStart;
+	while (lineStart > 0 && text.charCodeAt(lineStart - 1) !== NEWLINE) lineStart--;
+	const lineTags = tagger(text.slice(lineStart, end));
+	const wordsIn = (from: number, to: number) =>
+		lineTags
+			.filter((t) => t.from >= from - lineStart && t.to <= to - lineStart)
+			.map((t) => ({ from: t.from + lineStart - from, to: t.to + lineStart - from, tag: t.tag }));
+	const clause1 = wordsIn(clauseStart, before.to);
 	if (clause1.length < 2 || !clause1.some((t) => t.tag === 'verb')) return null;
 
 	const clause2Text = text.slice(conj.to + 1, end);
-	const clause2 = tagger(clause2Text);
+	const clause2 = wordsIn(conj.to + 1, end);
 	if (clause2.length < 2) return null;
 	const firstText = clause2Text.slice(clause2[0].from, clause2[0].to).toLowerCase().replace(/’/g, "'");
 	const isSubjectContraction = SUBJECT_CONTRACTIONS.has(firstText);
@@ -679,6 +700,8 @@ function commaBeforeConjunction(
 		for (let i = 1; i < firstVerbIndex; i++) {
 			const midText = clause2Text.slice(clause2[i].from, clause2[i].to).toLowerCase();
 			if (RELATIVE_PRONOUNS.has(midText)) return null;
+			// "the article you sent": a pronoun after a noun phrase starts a reduced relative clause, not a new subject
+			if (clause2[0].tag === 'determiner' && clause2[i].tag === 'pronoun') return null;
 			if (conj.lower === 'for' && clause2[0].tag === 'determiner' && clause2[i].tag === 'preposition') return null;
 		}
 	}
@@ -727,6 +750,239 @@ function commaBeforeBut(source: Source, word: string, start: number, tagger: Tex
 		replacement: ',',
 		checks: ['clause-comma']
 	};
+}
+
+const OPENING_SUBJECT_FOLLOWERS: ReadonlySet<string> = new Set([
+	'i', "i'm", "i've", "i'll", "i'd", 'im', 'we', "we're", "we'll", "we'd", "we've",
+	'you', "you're", "you'll", "you'd", "you've", 'he', "he's", "he'll", "he'd",
+	'she', "she's", "she'll", "she'd", 'it', "it's", "it'll", "it'd", 'its',
+	'they', "they're", "they'll", "they'd", "they've", 'that', "that's", 'thats',
+	'this', 'there', "there's", 'theres'
+]);
+
+const WELL_FOLLOWERS: ReadonlySet<string> = new Set([
+	...OPENING_SUBJECT_FOLLOWERS,
+	'actually', 'yes', 'no', 'maybe', 'perhaps', 'probably', 'obviously', 'clearly',
+	'frankly', 'honestly', "let's", 'lets', 'what', 'how', 'why', 'when', 'where',
+	'who', 'if', 'then', 'so', 'thanks', 'thank'
+]);
+
+const NO_FOLLOWERS: ReadonlySet<string> = new Set([
+	...OPENING_SUBJECT_FOLLOWERS,
+	'thanks', 'thank', 'sorry', 'actually', 'really', 'of'
+]);
+
+const OH_EXCLUDED_FOLLOWERS: ReadonlySet<string> = new Set([
+	'my', 'dear', 'god', 'gosh', 'boy', 'lord', 'hell', 'man'
+]);
+
+const OK_FOLLOWERS: ReadonlySet<string> = new Set([
+	...OPENING_SUBJECT_FOLLOWERS,
+	"let's", 'lets', 'sounds', 'got', 'fair', 'great', 'good', 'cool', 'fine',
+	'sure', 'thanks', 'thank', 'then', 'now', 'well', 'here', 'wait'
+]);
+
+const SURE_FOLLOWERS: ReadonlySet<string> = new Set([
+	...OPENING_SUBJECT_FOLLOWERS,
+	"let's", 'lets', 'no', 'why', 'go', 'thanks', 'thank'
+]);
+
+const HOWEVER_DEGREE_WORDS: ReadonlySet<string> = new Set([
+	'hard', 'much', 'many', 'long', 'far', 'fast', 'often', 'soon', 'well',
+	'small', 'large', 'big', 'little', 'few', 'bad', 'badly', 'high', 'low',
+	'early', 'late'
+]);
+
+const UNAMBIGUOUS_CONJUNCTIVE_ADVERBS: ReadonlySet<string> = new Set([
+	'meanwhile', 'therefore', 'furthermore', 'moreover', 'nevertheless', 'nonetheless',
+	'consequently', 'accordingly', 'additionally'
+]);
+
+const SENTENCE_ADVERBS_LY: ReadonlySet<string> = new Set([
+	'unfortunately', 'fortunately', 'obviously', 'clearly', 'honestly', 'frankly',
+	'thankfully', 'hopefully', 'surprisingly', 'interestingly', 'naturally'
+]);
+
+const OPENING_TWO_WORD_PHRASES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+	['of course', new Set(['of', 'is', 'not'])],
+	['in fact', new Set(['of', 'is'])],
+	['for example', new Set(['of', 'is'])],
+	['for instance', new Set()],
+	['in addition', new Set(['to'])]
+]);
+
+const OPENING_THREE_WORD_PHRASES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+	['by the way', new Set()],
+	['as a result', new Set(['of'])]
+]);
+
+const GREETING_WORDS: ReadonlySet<string> = new Set(['hi', 'hello', 'hey']);
+
+const VOCATIVE_SINGLE_OPENERS: ReadonlySet<string> = new Set([
+	'thanks', 'sorry', 'welcome', 'bye', 'goodbye', 'cheers'
+]);
+
+const VOCATIVE_TWO_WORD_OPENERS: ReadonlySet<string> = new Set([
+	'thank you', 'good morning', 'good afternoon', 'good evening', 'good night', 'good luck'
+]);
+
+const NON_NAME_OPENERS: ReadonlySet<string> = new Set([
+	'i', 'may', 'will', 'can', 'could', 'would', 'should', 'do', 'did', 'does',
+	'are', 'is', 'was', 'were', 'have', 'has', 'had', 'let', 'please', 'mark',
+	'grant', 'hope', 'grace', 'art', 'bill', 'bob', 'pat', 'sue', 'rob', 'rich',
+	'frank', 'just', 'even', 'only', 'still', 'well', 'now', 'then', 'here', 'there',
+	'yes', 'no', 'oh', 'ah', 'hi', 'hey', 'hello', 'dear', 'the', 'a', 'an',
+	'this', 'that', 'these', 'those', 'my', 'our', 'your', 'his', 'her', 'its',
+	'their', 'we', 'you', 'he', 'she', 'it', 'they', 'one', 'two', 'all', 'some',
+	'many', 'most', 'few', 'each', 'every', 'both', 'either', 'neither', 'none',
+	'any', 'such', 'what', 'which', 'who', 'whom', 'whose', 'where', 'when', 'why',
+	'how', 'if', 'as', 'so', 'or', 'but', 'and', 'for', 'nor', 'yet', 'at', 'by',
+	'in', 'of', 'on', 'to', 'up', 'with', 'from', 'into', 'over', 'under', 'after',
+	'before', 'since', 'while', 'until', 'unless', 'because', 'although', 'though',
+	'whether', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday',
+	'sunday', 'january', 'february', 'march', 'april', 'june', 'july', 'august',
+	'september', 'october', 'november', 'december'
+]);
+
+/**
+ * What may follow a sentence-opening name to make it direct address ("Sam, please wait").
+ * Pronouns are left out: "People we met" and "Things I like" open with a noun and a reduced
+ * relative clause, which a word tagger cannot tell from "John I think".
+ */
+const START_VOCATIVE_FOLLOWERS: ReadonlySet<string> = new Set(['please', 'thanks', 'thank', 'sorry', 'hi', 'hello', 'hey']);
+
+/** Days and months: capitalised nouns that are not people ("Good luck Monday"). */
+const CALENDAR_WORDS: ReadonlySet<string> = new Set([
+	'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+	'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
+	'september', 'october', 'november', 'december'
+]);
+
+function isCapitalizedName(word: string, tag: TextMechanicsWordClass | undefined): boolean {
+	if (tag !== 'noun' || word.length < 2) return false;
+	const chars = Array.from(word);
+	return /^\p{Lu}$/u.test(chars[0] ?? '') && chars.slice(1).some((c) => /^\p{Ll}$/u.test(c));
+}
+
+/**
+ * A capitalised word after a greeting or closing ("Hi Sam", "Thanks John") is a name unless it is
+ * tagged as something else: taggers often leave names untagged ("Hey Alex" is `other` to NLTagger).
+ */
+function isAddressedName(word: string, tag: TextMechanicsWordClass | undefined): boolean {
+	return (tag === undefined || tag === 'other' || tag === 'noun') && isCapitalizedName(word, 'noun') && !CALENDAR_WORDS.has(word.toLowerCase());
+}
+
+/** A comma after a sentence-opening interjection, conjunctive adverb, or direct address. */
+function openingComma(source: Source, word: string, start: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
+	const { text } = source;
+	const prev = previousWord(text, start, word);
+	if (!prev || !isProse(source, prev.from, prev.to)) return null;
+	const prevLower = prev.text.toLowerCase();
+	const wordLower = word.toLowerCase();
+	const wordTag = tagAt(tagger, prev.line, start - (prev.from - prev.offsetInLine));
+
+	// 1. Single-word sentence-opening interjections, conjunctive adverbs, and start-of-sentence names
+	if (startsSentence(source, prev.from)) {
+		if (prevLower === 'yes') {
+			if (wordLower !== 'and' && wordLower !== 'or') {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (prevLower === 'no') {
+			if (NO_FOLLOWERS.has(wordLower)) {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (prevLower === 'well') {
+			if (WELL_FOLLOWERS.has(wordLower)) {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (prevLower === 'oh') {
+			if (!OH_EXCLUDED_FOLLOWERS.has(wordLower)) {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (prevLower === 'ok' || prevLower === 'okay') {
+			if (OK_FOLLOWERS.has(wordLower)) {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (prevLower === 'sure') {
+			if (SURE_FOLLOWERS.has(wordLower)) {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (prevLower === 'however') {
+			if (wordTag !== 'adjective' && !HOWEVER_DEGREE_WORDS.has(wordLower)) {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (prevLower === 'instead') {
+			if (wordLower !== 'of') {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (prevLower === 'otherwise') {
+			if (wordLower !== 'known') {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else if (UNAMBIGUOUS_CONJUNCTIVE_ADVERBS.has(prevLower)) {
+			return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+		} else if (SENTENCE_ADVERBS_LY.has(prevLower)) {
+			if (wordTag !== 'adjective' && wordTag !== 'verb') {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		} else {
+			const prevTag = tagAt(tagger, prev.line, prev.offsetInLine);
+			if (isCapitalizedName(prev.text, prevTag) && !NON_NAME_OPENERS.has(prevLower) && START_VOCATIVE_FOLLOWERS.has(wordLower)) {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		}
+	}
+
+	// 2. Multi-word sentence-opening transitional phrases
+	const prev2 = previousWord(text, prev.from, prev.text);
+	if (prev2 && isProse(source, prev2.from, prev2.to)) {
+		const two = `${prev2.text.toLowerCase()} ${prevLower}`;
+		if (startsSentence(source, prev2.from)) {
+			const excluded = OPENING_TWO_WORD_PHRASES.get(two);
+			if (excluded && !excluded.has(wordLower)) {
+				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+			}
+		}
+		const prev3 = previousWord(text, prev2.from, prev2.text);
+		if (prev3 && isProse(source, prev3.from, prev3.to)) {
+			const three = `${prev3.text.toLowerCase()} ${two}`;
+			if (startsSentence(source, prev3.from)) {
+				const excluded = OPENING_THREE_WORD_PHRASES.get(three);
+				if (excluded && !excluded.has(wordLower)) {
+					return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+				}
+			}
+			const prev4 = previousWord(text, prev3.from, prev3.text);
+			if (prev4 && isProse(source, prev4.from, prev4.to) && startsSentence(source, prev4.from)) {
+				if (`${prev4.text.toLowerCase()} ${three}` === 'on the other hand') {
+					return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+				}
+			}
+		}
+
+		// 3. Direct address after a sentence-opening two-word closing/greeting ("Thank you John", "Good morning Sam")
+		if (VOCATIVE_TWO_WORD_OPENERS.has(two) && startsSentence(source, prev2.from) && isAddressedName(word, wordTag)) {
+			return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+		}
+	}
+
+	// 4. Direct address after a sentence-opening closing word ("Thanks John", "Sorry Sam"), not "Please welcome Sam"
+	if (VOCATIVE_SINGLE_OPENERS.has(prevLower) && startsSentence(source, prev.from) && isAddressedName(word, wordTag)) {
+		return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+	}
+
+	return null;
+}
+
+/** A comma after a sentence-opening greeting before a name ("Hi, Sam"). */
+function greetingComma(source: Source, word: string, start: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
+	const { text } = source;
+	const prev = previousWord(text, start, word);
+	if (!prev || !isProse(source, prev.from, prev.to) || !startsSentence(source, prev.from)) return null;
+	if (!GREETING_WORDS.has(prev.text.toLowerCase())) return null;
+	const wordTag = tagAt(tagger, prev.line, start - (prev.from - prev.offsetInLine));
+	if (!isAddressedName(word, wordTag)) return null;
+	return { from: prev.to, to: prev.to, replacement: ',', checks: ['greeting-comma'] };
 }
 
 function closingSentenceStart(source: Source, lineStart: number, lineEnd: number): number {
@@ -876,6 +1132,14 @@ export function textMechanicsEditsAt(text: string, boundary: number, options: Te
 		}
 		if (!chat) {
 			const comma = commaBeforeConjunction(source, start, word, options.tagger, on);
+			if (comma) edits.push(comma);
+		}
+		if (!chat && on('opening-comma')) {
+			const comma = openingComma(source, word, start, options.tagger);
+			if (comma) edits.push(comma);
+		}
+		if (!chat && on('greeting-comma')) {
+			const comma = greetingComma(source, word, start, options.tagger);
 			if (comma) edits.push(comma);
 		}
 	}

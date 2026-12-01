@@ -64,9 +64,10 @@
     "name": "im",
     "typed": "Well im here ",
     "expect": {
-      "text": "Well I'm here ",
+      "text": "Well, I'm here ",
       "checks": [
-        "contractions"
+        "contractions",
+        "opening-comma"
       ]
     }
   },
@@ -1378,8 +1379,354 @@
     }
   },
   {
+    "name": "opening Yes gets a comma",
+    "typed": "yes that's right ",
+    "lexicon": {
+      "yes": "interjection",
+      "that's": "pronoun",
+      "right": "adjective"
+    },
+    "expect": {
+      "text": "Yes, that's right ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening No before pronoun gets a comma",
+    "typed": "no i think ",
+    "lexicon": {
+      "no": "interjection"
+    },
+    "expect": {
+      "text": "No, I think ",
+      "checks": [
+        "sentence-case",
+        "pronoun-i",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "No problem stays without a comma",
+    "typed": "no problem here ",
+    "lexicon": {
+      "no": "determiner",
+      "problem": "noun",
+      "here": "adverb"
+    },
+    "expect": {
+      "text": "No problem here ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening Well before pronoun gets a comma",
+    "typed": "well we tried ",
+    "lexicon": {
+      "well": "interjection"
+    },
+    "expect": {
+      "text": "Well, we tried ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "Well done stays without a comma",
+    "typed": "well done ",
+    "lexicon": {
+      "done": "adjective"
+    },
+    "expect": {
+      "text": "Well done ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening However gets a comma",
+    "typed": "however we tried ",
+    "lexicon": {
+      "however": "adverb"
+    },
+    "expect": {
+      "text": "However, we tried ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "However hard stays without a comma",
+    "typed": "however hard we tried ",
+    "lexicon": {
+      "however": "adverb",
+      "hard": "adjective"
+    },
+    "expect": {
+      "text": "However hard we tried ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening Therefore gets a comma",
+    "typed": "therefore it works ",
+    "lexicon": {
+      "therefore": "adverb"
+    },
+    "expect": {
+      "text": "Therefore, it works ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening Of course gets a comma",
+    "typed": "of course we can ",
+    "lexicon": {
+      "of": "preposition",
+      "course": "noun",
+      "can": "verb"
+    },
+    "expect": {
+      "text": "Of course, we can ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening In fact gets a comma",
+    "typed": "in fact it works ",
+    "lexicon": {
+      "fact": "noun"
+    },
+    "expect": {
+      "text": "In fact, it works ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening For example gets a comma",
+    "typed": "for example we see ",
+    "lexicon": {
+      "example": "noun"
+    },
+    "expect": {
+      "text": "For example, we see ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "direct address Thanks John gets a comma",
+    "typed": "thanks John ",
+    "lexicon": {
+      "thanks": "noun",
+      "john": "noun"
+    },
+    "expect": {
+      "text": "Thanks, John ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "Thanks for stays without a comma",
+    "typed": "thanks for now ",
+    "lexicon": {
+      "thanks": "noun"
+    },
+    "expect": {
+      "text": "Thanks for now ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "greeting Hi Sam gets a comma",
+    "typed": "hi Sam ",
+    "lexicon": {
+      "hi": "interjection",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Hi, Sam ",
+      "checks": [
+        "sentence-case",
+        "greeting-comma"
+      ]
+    }
+  },
+  {
+    "name": "greeting disabled keeps Hi Sam",
+    "typed": "hi Sam ",
+    "disabled": [
+      "greeting-comma"
+    ],
+    "lexicon": {
+      "hi": "interjection",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Hi Sam ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening-comma disabled keeps However",
+    "typed": "however we tried ",
+    "disabled": [
+      "opening-comma"
+    ],
+    "lexicon": {
+      "however": "adverb"
+    },
+    "expect": {
+      "text": "However we tried ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "chat keeps opening and greeting commas out",
+    "typed": "yes i know. hi Sam ",
+    "profile": "chat",
+    "lexicon": {
+      "yes": "interjection",
+      "hi": "interjection",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "yes I know. hi Sam ",
+      "checks": [
+        "pronoun-i"
+      ]
+    }
+  },
+  {
+    "name": "direct address Good morning Sam gets a comma",
+    "typed": "good morning Sam ",
+    "lexicon": {
+      "good": "adjective",
+      "morning": "noun",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Good morning, Sam ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening name before please gets a comma",
+    "typed": "Sam please wait ",
+    "lexicon": {
+      "sam": "noun",
+      "please": "interjection",
+      "wait": "verb"
+    },
+    "expect": {
+      "text": "Sam, please wait ",
+      "checks": [
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "welcome mid-sentence keeps the name without a comma",
+    "typed": "please welcome Sam to the team ",
+    "lexicon": {
+      "welcome": "verb",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Please welcome Sam to the team ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Good luck Monday stays without a comma",
+    "typed": "good luck Monday ",
+    "lexicon": {
+      "good": "adjective",
+      "luck": "noun",
+      "monday": "noun"
+    },
+    "expect": {
+      "text": "Good luck Monday ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening noun before a pronoun stays without a comma",
+    "typed": "people we met ",
+    "lexicon": {
+      "people": "noun",
+      "we": "pronoun",
+      "met": "verb"
+    },
+    "expect": {
+      "text": "People we met ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "greeting before an untagged name gets a comma",
+    "typed": "hey Alex ",
+    "lexicon": {
+      "hey": "interjection"
+    },
+    "expect": {
+      "text": "Hey, Alex ",
+      "checks": [
+        "sentence-case",
+        "greeting-comma"
+      ]
+    }
+  },
+  {
     "name": "a comma before and",
     "typed": "I finished the draft and I sent it to Sam ",
+    "lexicon": {
+      "finished": "verb",
+      "draft": "noun",
+      "sent": "verb",
+      "sam": "noun"
+    },
     "expect": {
       "text": "I finished the draft, and I sent it to Sam ",
       "checks": [
@@ -1390,6 +1737,13 @@
   {
     "name": "a comma before or",
     "typed": "We can leave now or we can wait until tomorrow ",
+    "lexicon": {
+      "can": "verb",
+      "leave": "verb",
+      "or": "conjunction",
+      "wait": "verb",
+      "until": "preposition"
+    },
     "expect": {
       "text": "We can leave now, or we can wait until tomorrow ",
       "checks": [
@@ -1400,6 +1754,11 @@
   {
     "name": "a comma before so",
     "typed": "It was late so we left ",
+    "lexicon": {
+      "late": "adjective",
+      "so": "conjunction",
+      "left": "verb"
+    },
     "expect": {
       "text": "It was late, so we left ",
       "checks": [
@@ -1410,6 +1769,11 @@
   {
     "name": "a comma before yet",
     "typed": "It is small yet it is fast ",
+    "lexicon": {
+      "small": "adjective",
+      "yet": "conjunction",
+      "fast": "adjective"
+    },
     "expect": {
       "text": "It is small, yet it is fast ",
       "checks": [
@@ -1421,6 +1785,9 @@
     "name": "a comma before for",
     "typed": "He stayed home for he was ill ",
     "lexicon": {
+      "he": "pronoun",
+      "stayed": "verb",
+      "home": "noun",
       "ill": "adjective"
     },
     "expect": {
@@ -1433,6 +1800,9 @@
   {
     "name": "no comma in short clauses with and",
     "typed": "I tried and we left ",
+    "lexicon": {
+      "left": "verb"
+    },
     "expect": {
       "text": "I tried and we left ",
       "checks": []
@@ -1441,6 +1811,11 @@
   {
     "name": "no comma in list with and",
     "typed": "I bought apples and pears ",
+    "lexicon": {
+      "bought": "verb",
+      "apples": "noun",
+      "pears": "noun"
+    },
     "expect": {
       "text": "I bought apples and pears ",
       "checks": []
@@ -1449,6 +1824,11 @@
   {
     "name": "no comma in compound predicate with and",
     "typed": "I went home and slept ",
+    "lexicon": {
+      "went": "verb",
+      "home": "noun",
+      "slept": "verb"
+    },
     "expect": {
       "text": "I went home and slept ",
       "checks": []
@@ -1457,6 +1837,13 @@
   {
     "name": "no comma in relative clause after and",
     "typed": "I visited the museum and the park that opened yesterday ",
+    "lexicon": {
+      "visited": "verb",
+      "museum": "noun",
+      "park": "noun",
+      "opened": "verb",
+      "yesterday": "noun"
+    },
     "expect": {
       "text": "I visited the museum and the park that opened yesterday ",
       "checks": []
@@ -1465,6 +1852,12 @@
   {
     "name": "no comma in short clauses with or",
     "typed": "We can stay or we can go ",
+    "lexicon": {
+      "can": "verb",
+      "stay": "verb",
+      "or": "conjunction",
+      "go": "verb"
+    },
     "expect": {
       "text": "We can stay or we can go ",
       "checks": []
@@ -1473,6 +1866,14 @@
   {
     "name": "no comma in so that",
     "typed": "I left early so that I could catch the train ",
+    "lexicon": {
+      "left": "verb",
+      "early": "adverb",
+      "so": "conjunction",
+      "could": "verb",
+      "catch": "verb",
+      "train": "noun"
+    },
     "expect": {
       "text": "I left early so that I could catch the train ",
       "checks": []
@@ -1481,6 +1882,10 @@
   {
     "name": "no comma in not yet",
     "typed": "It is not yet ready ",
+    "lexicon": {
+      "yet": "conjunction",
+      "ready": "adjective"
+    },
     "expect": {
       "text": "It is not yet ready ",
       "checks": []
@@ -1489,6 +1894,11 @@
   {
     "name": "no comma before for as preposition",
     "typed": "I waited for the bus to arrive ",
+    "lexicon": {
+      "waited": "verb",
+      "bus": "noun",
+      "arrive": "verb"
+    },
     "expect": {
       "text": "I waited for the bus to arrive ",
       "checks": []
@@ -1497,6 +1907,9 @@
   {
     "name": "no comma before for with object pronoun",
     "typed": "I bought it for you today ",
+    "lexicon": {
+      "bought": "verb"
+    },
     "expect": {
       "text": "I bought it for you today ",
       "checks": []
@@ -1505,6 +1918,12 @@
   {
     "name": "no comma before for with relative clause",
     "typed": "I am looking for a job that pays well ",
+    "lexicon": {
+      "am": "verb",
+      "looking": "verb",
+      "job": "noun",
+      "pays": "verb"
+    },
     "expect": {
       "text": "I am looking for a job that pays well ",
       "checks": []
@@ -1513,11 +1932,64 @@
   {
     "name": "clause-comma-and off",
     "typed": "I finished the draft and I sent it to Sam ",
+    "lexicon": {
+      "finished": "verb",
+      "draft": "noun",
+      "sent": "verb",
+      "sam": "noun"
+    },
     "disabled": [
       "clause-comma-and"
     ],
     "expect": {
       "text": "I finished the draft and I sent it to Sam ",
+      "checks": []
+    }
+  },
+  {
+    "name": "a comma before and with a noun-phrase subject",
+    "typed": "The meeting ran long and the team missed the train ",
+    "lexicon": {
+      "meeting": "noun",
+      "ran": "verb",
+      "long": "adverb",
+      "team": "noun",
+      "missed": "verb",
+      "train": "noun"
+    },
+    "expect": {
+      "text": "The meeting ran long, and the team missed the train ",
+      "checks": [
+        "clause-comma-and"
+      ]
+    }
+  },
+  {
+    "name": "no comma before and with a reduced relative clause",
+    "typed": "I finally read the book and the article you sent ",
+    "lexicon": {
+      "read": "verb",
+      "book": "noun",
+      "article": "noun",
+      "you": "pronoun",
+      "sent": "verb"
+    },
+    "expect": {
+      "text": "I finally read the book and the article you sent ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for with a reduced relative clause",
+    "typed": "I voted for the plan we discussed ",
+    "lexicon": {
+      "voted": "verb",
+      "plan": "noun",
+      "we": "pronoun",
+      "discussed": "verb"
+    },
+    "expect": {
+      "text": "I voted for the plan we discussed ",
       "checks": []
     }
   }
