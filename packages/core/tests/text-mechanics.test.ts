@@ -153,7 +153,26 @@ const EXPECTED: Record<string, string> = {
 	'welcome mid-sentence keeps the name without a comma': 'Please welcome Sam to the team ',
 	'Good luck Monday stays without a comma': 'Good luck Monday ',
 	'opening noun before a pronoun stays without a comma': 'People we met ',
-	'greeting before an untagged name gets a comma': 'Hey, Alex '
+	'greeting before an untagged name gets a comma': 'Hey, Alex ',
+	'a comma before and': 'I finished the draft, and I sent it to Sam ',
+	'a comma before or': 'We can leave now, or we can wait until tomorrow ',
+	'a comma before so': 'It was late, so we left ',
+	'a comma before yet': 'It is small, yet it is fast ',
+	'a comma before for': 'He stayed home, for he was ill ',
+	'no comma in short clauses with and': 'I tried and we left ',
+	'no comma in list with and': 'I bought apples and pears ',
+	'no comma in compound predicate with and': 'I went home and slept ',
+	'no comma in relative clause after and': 'I visited the museum and the park that opened yesterday ',
+	'no comma in short clauses with or': 'We can stay or we can go ',
+	'no comma in so that': 'I left early so that I could catch the train ',
+	'no comma in not yet': 'It is not yet ready ',
+	'no comma before for as preposition': 'I waited for the bus to arrive ',
+	'no comma before for with object pronoun': 'I bought it for you today ',
+	'no comma before for with relative clause': 'I am looking for a job that pays well ',
+	'clause-comma-and off': 'I finished the draft and I sent it to Sam ',
+	'a comma before and with a noun-phrase subject': 'The meeting ran long, and the team missed the train ',
+	'no comma before and with a reduced relative clause': 'I finally read the book and the article you sent ',
+	'no comma before for with a reduced relative clause': 'I voted for the plan we discussed '
 };
 
 describe('text mechanics typing scenarios', () => {

@@ -187,6 +187,10 @@ final class TextMechanicsTests: XCTestCase {
         XCTAssertEqual(playWithSystemTagger("hi Sam "), "Hi, Sam ")
         XCTAssertEqual(playWithSystemTagger("hey Alex "), "Hey, Alex ")
         XCTAssertEqual(playWithSystemTagger("please welcome Sam "), "Please welcome Sam ")
+        XCTAssertEqual(playWithSystemTagger("I finished the draft and I sent it to Sam "), "I finished the draft, and I sent it to Sam ")
+        XCTAssertEqual(playWithSystemTagger("It was late so we left "), "It was late, so we left ")
+        XCTAssertEqual(playWithSystemTagger("I went home and slept "), "I went home and slept ")
+        XCTAssertEqual(playWithSystemTagger("I finally read the book and the article you sent "), "I finally read the book and the article you sent ")
         #endif
     }
 }

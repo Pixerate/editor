@@ -1717,5 +1717,280 @@
         "greeting-comma"
       ]
     }
+  },
+  {
+    "name": "a comma before and",
+    "typed": "I finished the draft and I sent it to Sam ",
+    "lexicon": {
+      "finished": "verb",
+      "draft": "noun",
+      "sent": "verb",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "I finished the draft, and I sent it to Sam ",
+      "checks": [
+        "clause-comma-and"
+      ]
+    }
+  },
+  {
+    "name": "a comma before or",
+    "typed": "We can leave now or we can wait until tomorrow ",
+    "lexicon": {
+      "can": "verb",
+      "leave": "verb",
+      "or": "conjunction",
+      "wait": "verb",
+      "until": "preposition"
+    },
+    "expect": {
+      "text": "We can leave now, or we can wait until tomorrow ",
+      "checks": [
+        "clause-comma-or"
+      ]
+    }
+  },
+  {
+    "name": "a comma before so",
+    "typed": "It was late so we left ",
+    "lexicon": {
+      "late": "adjective",
+      "so": "conjunction",
+      "left": "verb"
+    },
+    "expect": {
+      "text": "It was late, so we left ",
+      "checks": [
+        "clause-comma-so"
+      ]
+    }
+  },
+  {
+    "name": "a comma before yet",
+    "typed": "It is small yet it is fast ",
+    "lexicon": {
+      "small": "adjective",
+      "yet": "conjunction",
+      "fast": "adjective"
+    },
+    "expect": {
+      "text": "It is small, yet it is fast ",
+      "checks": [
+        "clause-comma-yet"
+      ]
+    }
+  },
+  {
+    "name": "a comma before for",
+    "typed": "He stayed home for he was ill ",
+    "lexicon": {
+      "he": "pronoun",
+      "stayed": "verb",
+      "home": "noun",
+      "ill": "adjective"
+    },
+    "expect": {
+      "text": "He stayed home, for he was ill ",
+      "checks": [
+        "clause-comma-for"
+      ]
+    }
+  },
+  {
+    "name": "no comma in short clauses with and",
+    "typed": "I tried and we left ",
+    "lexicon": {
+      "left": "verb"
+    },
+    "expect": {
+      "text": "I tried and we left ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in list with and",
+    "typed": "I bought apples and pears ",
+    "lexicon": {
+      "bought": "verb",
+      "apples": "noun",
+      "pears": "noun"
+    },
+    "expect": {
+      "text": "I bought apples and pears ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in compound predicate with and",
+    "typed": "I went home and slept ",
+    "lexicon": {
+      "went": "verb",
+      "home": "noun",
+      "slept": "verb"
+    },
+    "expect": {
+      "text": "I went home and slept ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in relative clause after and",
+    "typed": "I visited the museum and the park that opened yesterday ",
+    "lexicon": {
+      "visited": "verb",
+      "museum": "noun",
+      "park": "noun",
+      "opened": "verb",
+      "yesterday": "noun"
+    },
+    "expect": {
+      "text": "I visited the museum and the park that opened yesterday ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in short clauses with or",
+    "typed": "We can stay or we can go ",
+    "lexicon": {
+      "can": "verb",
+      "stay": "verb",
+      "or": "conjunction",
+      "go": "verb"
+    },
+    "expect": {
+      "text": "We can stay or we can go ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in so that",
+    "typed": "I left early so that I could catch the train ",
+    "lexicon": {
+      "left": "verb",
+      "early": "adverb",
+      "so": "conjunction",
+      "could": "verb",
+      "catch": "verb",
+      "train": "noun"
+    },
+    "expect": {
+      "text": "I left early so that I could catch the train ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in not yet",
+    "typed": "It is not yet ready ",
+    "lexicon": {
+      "yet": "conjunction",
+      "ready": "adjective"
+    },
+    "expect": {
+      "text": "It is not yet ready ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for as preposition",
+    "typed": "I waited for the bus to arrive ",
+    "lexicon": {
+      "waited": "verb",
+      "bus": "noun",
+      "arrive": "verb"
+    },
+    "expect": {
+      "text": "I waited for the bus to arrive ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for with object pronoun",
+    "typed": "I bought it for you today ",
+    "lexicon": {
+      "bought": "verb"
+    },
+    "expect": {
+      "text": "I bought it for you today ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for with relative clause",
+    "typed": "I am looking for a job that pays well ",
+    "lexicon": {
+      "am": "verb",
+      "looking": "verb",
+      "job": "noun",
+      "pays": "verb"
+    },
+    "expect": {
+      "text": "I am looking for a job that pays well ",
+      "checks": []
+    }
+  },
+  {
+    "name": "clause-comma-and off",
+    "typed": "I finished the draft and I sent it to Sam ",
+    "lexicon": {
+      "finished": "verb",
+      "draft": "noun",
+      "sent": "verb",
+      "sam": "noun"
+    },
+    "disabled": [
+      "clause-comma-and"
+    ],
+    "expect": {
+      "text": "I finished the draft and I sent it to Sam ",
+      "checks": []
+    }
+  },
+  {
+    "name": "a comma before and with a noun-phrase subject",
+    "typed": "The meeting ran long and the team missed the train ",
+    "lexicon": {
+      "meeting": "noun",
+      "ran": "verb",
+      "long": "adverb",
+      "team": "noun",
+      "missed": "verb",
+      "train": "noun"
+    },
+    "expect": {
+      "text": "The meeting ran long, and the team missed the train ",
+      "checks": [
+        "clause-comma-and"
+      ]
+    }
+  },
+  {
+    "name": "no comma before and with a reduced relative clause",
+    "typed": "I finally read the book and the article you sent ",
+    "lexicon": {
+      "read": "verb",
+      "book": "noun",
+      "article": "noun",
+      "you": "pronoun",
+      "sent": "verb"
+    },
+    "expect": {
+      "text": "I finally read the book and the article you sent ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for with a reduced relative clause",
+    "typed": "I voted for the plan we discussed ",
+    "lexicon": {
+      "voted": "verb",
+      "plan": "noun",
+      "we": "pronoun",
+      "discussed": "verb"
+    },
+    "expect": {
+      "text": "I voted for the plan we discussed ",
+      "checks": []
+    }
   }
 ]
