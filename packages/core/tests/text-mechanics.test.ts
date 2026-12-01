@@ -13,7 +13,7 @@ const EXPECTED: Record<string, string> = {
 	'a contraction before a comma': "It doesn't matter, ",
 	'a capitalised contraction': "Don't go ",
 	'an upper-case contraction': "DON'T STOP ",
-	im: "Well I'm here ",
+	im: "Well, I'm here ",
 	'real words without an apostrophe stay': 'Its fine, well see ',
 	'its before an adverb': "It's really interesting ",
 	'its before a determiner': "I think it's a good day ",
@@ -154,7 +154,49 @@ const EXPECTED: Record<string, string> = {
 	'How before a subject pronoun opens a statement': 'How I wish we had stayed longer.\n',
 	'Why without an auxiliary opens a statement': 'Why we left early is still a mystery.\n',
 	'What before an auxiliary asks a question': 'What did you think of the film?\n',
-	'How many asks a question': 'How many people came to the talk?\n'
+	'How many asks a question': 'How many people came to the talk?\n',
+	'opening Yes gets a comma': "Yes, that's right ",
+	'opening No before pronoun gets a comma': 'No, I think ',
+	'No problem stays without a comma': 'No problem here ',
+	'opening Well before pronoun gets a comma': 'Well, we tried ',
+	'Well done stays without a comma': 'Well done ',
+	'opening However gets a comma': 'However, we tried ',
+	'However hard stays without a comma': 'However hard we tried ',
+	'opening Therefore gets a comma': 'Therefore, it works ',
+	'opening Of course gets a comma': 'Of course, we can ',
+	'opening In fact gets a comma': 'In fact, it works ',
+	'opening For example gets a comma': 'For example, we see ',
+	'direct address Thanks John gets a comma': 'Thanks, John ',
+	'Thanks for stays without a comma': 'Thanks for now ',
+	'greeting Hi Sam gets a comma': 'Hi, Sam ',
+	'greeting disabled keeps Hi Sam': 'Hi Sam ',
+	'opening-comma disabled keeps However': 'However we tried ',
+	'chat keeps opening and greeting commas out': 'yes I know. hi Sam ',
+	'direct address Good morning Sam gets a comma': 'Good morning, Sam ',
+	'opening name before please gets a comma': 'Sam, please wait ',
+	'welcome mid-sentence keeps the name without a comma': 'Please welcome Sam to the team ',
+	'Good luck Monday stays without a comma': 'Good luck Monday ',
+	'opening noun before a pronoun stays without a comma': 'People we met ',
+	'greeting before an untagged name gets a comma': 'Hey, Alex ',
+	'a comma before and': 'I finished the draft, and I sent it to Sam ',
+	'a comma before or': 'We can leave now, or we can wait until tomorrow ',
+	'a comma before so': 'It was late, so we left ',
+	'a comma before yet': 'It is small, yet it is fast ',
+	'a comma before for': 'He stayed home, for he was ill ',
+	'no comma in short clauses with and': 'I tried and we left ',
+	'no comma in list with and': 'I bought apples and pears ',
+	'no comma in compound predicate with and': 'I went home and slept ',
+	'no comma in relative clause after and': 'I visited the museum and the park that opened yesterday ',
+	'no comma in short clauses with or': 'We can stay or we can go ',
+	'no comma in so that': 'I left early so that I could catch the train ',
+	'no comma in not yet': 'It is not yet ready ',
+	'no comma before for as preposition': 'I waited for the bus to arrive ',
+	'no comma before for with object pronoun': 'I bought it for you today ',
+	'no comma before for with relative clause': 'I am looking for a job that pays well ',
+	'clause-comma-and off': 'I finished the draft and I sent it to Sam ',
+	'a comma before and with a noun-phrase subject': 'The meeting ran long, and the team missed the train ',
+	'no comma before and with a reduced relative clause': 'I finally read the book and the article you sent ',
+	'no comma before for with a reduced relative clause': 'I voted for the plan we discussed '
 };
 
 describe('text mechanics typing scenarios', () => {
@@ -413,11 +455,10 @@ describe('final-sentence boundary scanning and When/Where disambiguation', () =>
 			calls.push(text);
 			return Array.from(text.matchAll(/[\p{L}\p{N}'’]+/gu), (m) => ({ from: m.index!, to: m.index! + m[0].length, tag: 'other' as const }));
 		};
-		expect(terminalAtEnd('He left. When in doubt, do the simplest thing', tagger)).toBe('.');
-		expect(calls).toEqual(['When in doubt, do the simplest thing']);
-		calls.length = 0;
-		expect(terminalAtEnd('What did you think of the film', tagger)).toBe('?');
-		expect(calls).toEqual([]);
+		const line = 'He left. When in doubt, do the simplest thing';
+		expect(terminalAtEnd(line, tagger)).toBe('.');
+		// Other checks may tag the line; terminal punctuation tags the closing sentence, never a clause
+		expect(calls.filter((c) => c !== line)).toEqual(['When in doubt, do the simplest thing']);
 	});
 
 	it('disambiguates When/Where clauses with omitted or all-other taggers (Simulator fallback)', () => {

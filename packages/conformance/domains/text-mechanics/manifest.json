@@ -28,6 +28,34 @@
       "title": "Commas before “but”"
     },
     {
+      "id": "opening-comma",
+      "title": "Commas after opening words and names"
+    },
+    {
+      "id": "greeting-comma",
+      "title": "Commas in greetings"
+    },
+    {
+      "id": "clause-comma-and",
+      "title": "Commas before “and”"
+    },
+    {
+      "id": "clause-comma-or",
+      "title": "Commas before “or”"
+    },
+    {
+      "id": "clause-comma-so",
+      "title": "Commas before “so”"
+    },
+    {
+      "id": "clause-comma-yet",
+      "title": "Commas before “yet”"
+    },
+    {
+      "id": "clause-comma-for",
+      "title": "Commas before “for”"
+    },
+    {
       "id": "spelling",
       "title": "Spelling"
     },

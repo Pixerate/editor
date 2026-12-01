@@ -23,6 +23,20 @@ public enum TextMechanicsCheck: String, CaseIterable, Codable, Sendable {
     case capitals
     /// A comma before "but" when it joins two clauses.
     case clauseComma = "clause-comma"
+    /// A comma after a sentence-opening interjection, conjunctive adverb, or direct address.
+    case openingComma = "opening-comma"
+    /// A comma after a greeting before a name ("Hi, Sam").
+    case greetingComma = "greeting-comma"
+    /// A comma before "and" when it joins two clauses.
+    case clauseCommaAnd = "clause-comma-and"
+    /// A comma before "or" when it joins two clauses.
+    case clauseCommaOr = "clause-comma-or"
+    /// A comma before "so" when it joins two clauses.
+    case clauseCommaSo = "clause-comma-so"
+    /// A comma before "yet" when it joins two clauses.
+    case clauseCommaYet = "clause-comma-yet"
+    /// A comma before "for" when it joins two clauses.
+    case clauseCommaFor = "clause-comma-for"
     /// Misspellings, as the host's spell checker corrects them.
     case spelling
     /// Straight quotes and apostrophes become curly in prose. Off unless turned on.
@@ -43,6 +57,13 @@ public enum TextMechanicsCheck: String, CaseIterable, Codable, Sendable {
         case .terminalPunctuation: return "Full stops and question marks"
         case .capitals: return "Capitals in OK"
         case .clauseComma: return "Commas before “but”"
+        case .openingComma: return "Commas after opening words and names"
+        case .greetingComma: return "Commas in greetings"
+        case .clauseCommaAnd: return "Commas before “and”"
+        case .clauseCommaOr: return "Commas before “or”"
+        case .clauseCommaSo: return "Commas before “so”"
+        case .clauseCommaYet: return "Commas before “yet”"
+        case .clauseCommaFor: return "Commas before “for”"
         case .spelling: return "Spelling"
         case .curlyQuotes: return "Curly quotes"
         case .dashes: return "Dashes"
@@ -160,6 +181,15 @@ public enum TextMechanics {
                 if let edit = pronounContractionBefore(word: word, at: start, ns: ns, document: document, tagger: tagger) { edits.append(edit) }
             }
             if !chat, on(.clauseComma), let edit = commaBeforeBut(word: word, at: start, ns: ns, document: document, tagger: tagger) {
+                edits.append(edit)
+            }
+            if !chat, let edit = commaBeforeConjunction(word: word, at: start, ns: ns, document: document, tagger: tagger, on: on) {
+                edits.append(edit)
+            }
+            if !chat, on(.openingComma), let edit = openingComma(word: word, at: start, ns: ns, document: document, tagger: tagger) {
+                edits.append(edit)
+            }
+            if !chat, on(.greetingComma), let edit = greetingComma(word: word, at: start, ns: ns, document: document, tagger: tagger) {
                 edits.append(edit)
             }
         }
@@ -548,6 +578,133 @@ public enum TextMechanics {
         return TextMechanicsEdit(range: previous.range, replacement: fixed, checks: [.contractions])
     }
 
+    private static let clauseConjunctionChecks: [String: TextMechanicsCheck] = [
+        "and": .clauseCommaAnd,
+        "or": .clauseCommaOr,
+        "so": .clauseCommaSo,
+        "yet": .clauseCommaYet,
+        "for": .clauseCommaFor
+    ]
+    private static let coordinatingConjunctions: Set<String> = ["and", "or", "but", "so", "yet", "for"]
+    private static let objectPronouns: Set<String> = ["me", "him", "her", "us", "them", "whom"]
+    private static let relativePronouns: Set<String> = ["that", "which", "who", "whom", "whose"]
+    private static let subjectContractions: Set<String> = [
+        "i'm", "i've", "i'd", "i'll", "it's", "it'd", "it'll", "we're", "we've", "we'd", "we'll",
+        "you're", "you've", "you'd", "you'll", "they're", "they've", "they'd", "they'll",
+        "he's", "he'd", "he'll", "she's", "she'd", "she'll", "that's", "there's", "here's"
+    ]
+    private static let soExcludedBefore: Set<String> = ["and", "or", "but", "so", "yet", "for", "even", "just", "more", "less", "all", "ever"]
+    private static let soExcludedAfter: Set<String> = ["that", "much", "many", "few", "little", "such"]
+    private static let yetExcludedBefore: Set<String> = ["and", "or", "but", "so", "yet", "for", "not", "as", "just"]
+    private static let forExcludedBefore: Set<String> = [
+        "and", "or", "but", "so", "yet", "for",
+        "wait", "waited", "waiting", "look", "looked", "looking", "ask", "asked", "asking",
+        "hope", "hoped", "hoping", "pay", "paid", "paying", "search", "searched", "searching",
+        "care", "cared", "caring", "thank", "thanked", "thanking", "apologize", "apologized",
+        "sorry", "ready", "good", "bad", "hard", "easy", "late", "early", "time", "reason", "need", "plan", "room", "space"
+    ]
+
+    private static func isClauseBreak(_ c: unichar) -> Bool {
+        c == newline || c == 0x2E || c == 0x3F || c == 0x21 || c == 0x3B || c == 0x3A || c == 0x2C
+    }
+
+    private static func commaBeforeConjunction(
+        word: String,
+        at start: Int,
+        ns: NSString,
+        document: MarkdownDocument,
+        tagger: TextMechanicsTagger,
+        on: (TextMechanicsCheck) -> Bool
+    ) -> TextMechanicsEdit? {
+        let end = start + (word as NSString).length
+        var pos = start
+        var conj: (range: NSRange, text: String, lower: String)?
+        while pos > 0 {
+            while pos > 0, ns.character(at: pos - 1) == 0x20 || ns.character(at: pos - 1) == 0x09 { pos -= 1 }
+            if pos == 0 || isClauseBreak(ns.character(at: pos - 1)) { break }
+            var wStart = pos
+            while wStart > 0, isWordCharacter(ns.character(at: wStart - 1)) { wStart -= 1 }
+            if wStart == pos { break }
+            let wRange = NSRange(location: wStart, length: pos - wStart)
+            let wText = ns.substring(with: wRange)
+            let wLower = wText.lowercased()
+            if wLower == "but" { break }
+            if clauseConjunctionChecks[wLower] != nil {
+                if pos < start, ns.character(at: pos) == 0x20 {
+                    conj = (wRange, wText, wLower)
+                }
+                break
+            }
+            pos = wStart
+        }
+        guard let conj, isProse(conj.range, ns: ns, document: document),
+              let checkId = clauseConjunctionChecks[conj.lower], on(checkId),
+              let before = previousWord(before: conj.range.location, word: conj.text, ns: ns) else { return nil }
+        let beforeLower = before.text.lowercased()
+        if conj.lower == "so", soExcludedBefore.contains(beforeLower) { return nil }
+        if conj.lower == "yet", yetExcludedBefore.contains(beforeLower) { return nil }
+        if conj.lower == "for", forExcludedBefore.contains(beforeLower) { return nil }
+        if (conj.lower == "and" || conj.lower == "or"), coordinatingConjunctions.contains(beforeLower) { return nil }
+
+        var clauseStart = before.range.location
+        while clauseStart > 0, !isClauseBreak(ns.character(at: clauseStart - 1)) { clauseStart -= 1 }
+        // Tag the whole line once: a tagger reads a clause on its own worse ("I sent" alone is a
+        // determiner and a number to NLTagger), so each clause takes its words from the line's tags.
+        var lineStart = clauseStart
+        while lineStart > 0, ns.character(at: lineStart - 1) != newline { lineStart -= 1 }
+        let lineTags = tagger(ns.substring(with: NSRange(location: lineStart, length: end - lineStart)))
+        func wordsIn(_ from: Int, _ to: Int) -> [(range: NSRange, tag: TextMechanicsWordClass)] {
+            lineTags
+                .filter { $0.range.location >= from - lineStart && NSMaxRange($0.range) <= to - lineStart }
+                .map { (range: NSRange(location: $0.range.location + lineStart - from, length: $0.range.length), tag: $0.tag) }
+        }
+        let clause1 = wordsIn(clauseStart, NSMaxRange(before.range))
+        guard clause1.count >= 2, clause1.contains(where: { $0.tag == .verb }) else { return nil }
+
+        let clause2Start = NSMaxRange(conj.range) + 1
+        guard clause2Start <= end else { return nil }
+        let clause2Text = ns.substring(with: NSRange(location: clause2Start, length: end - clause2Start))
+        let clause2Ns = clause2Text as NSString
+        let clause2 = wordsIn(clause2Start, end)
+        guard clause2.count >= 2 else { return nil }
+        let firstText = clause2Ns.substring(with: clause2[0].range).lowercased().replacingOccurrences(of: "’", with: "'")
+        let isSubjectContraction = subjectContractions.contains(firstText)
+        let startsWithSubject =
+            (clause2[0].tag == .pronoun && !objectPronouns.contains(firstText)) ||
+            clause2[0].tag == .determiner ||
+            isSubjectContraction
+        guard startsWithSubject else { return nil }
+        if conj.lower == "so", soExcludedAfter.contains(firstText) { return nil }
+
+        var firstVerbIndex = clause2.firstIndex { $0.tag == .verb }
+        let contractedVerbOnly = firstVerbIndex == nil && isSubjectContraction
+        if contractedVerbOnly { firstVerbIndex = 0 }
+        guard let verbIndex = firstVerbIndex else { return nil }
+
+        if verbIndex > 0 {
+            let prevToken = clause2Ns.substring(with: clause2[verbIndex - 1].range).lowercased()
+            if conj.lower == "for", prevToken == "to" { return nil }
+            for i in 1..<verbIndex {
+                let midText = clause2Ns.substring(with: clause2[i].range).lowercased()
+                if relativePronouns.contains(midText) { return nil }
+                // "the article you sent": a pronoun after a noun phrase starts a reduced relative clause, not a new subject
+                if clause2[0].tag == .determiner, clause2[i].tag == .pronoun { return nil }
+                if conj.lower == "for", clause2[0].tag == .determiner, clause2[i].tag == .preposition { return nil }
+            }
+        }
+
+        let isVerbCompletion = contractedVerbOnly ? clause2.count == 2 : verbIndex == clause2.count - 1
+        if conj.lower == "and" || conj.lower == "or" {
+            if clause1.count < 5 && clause2.count < 5 { return nil }
+            let shouldFire = clause1.count >= 5 ? isVerbCompletion : clause2.count == 5
+            guard shouldFire else { return nil }
+        } else if !isVerbCompletion {
+            return nil
+        }
+
+        return TextMechanicsEdit(range: NSRange(location: NSMaxRange(before.range), length: 0), replacement: ",", checks: [checkId])
+    }
+
     /// Words before "but" that make it mean "except" ("nothing but the truth"): no comma.
     private static let exceptBefore: Set<String> = ["nothing", "anything", "everything", "all", "none", "nobody", "anyone",
                                                      "everyone", "no", "any", "every", "last", "next", "not", "only"]
@@ -570,6 +727,201 @@ public enum TextMechanics {
               let tag = tag(at: but.offsetInLine + but.range.length + 1, in: but.line, tagger: tagger),
               [.pronoun, .determiner, .preposition, .adverb].contains(tag) else { return nil }
         return TextMechanicsEdit(range: NSRange(location: NSMaxRange(before.range), length: 0), replacement: ",", checks: [.clauseComma])
+    }
+
+    private static let openingSubjectFollowers: Set<String> = [
+        "i", "i'm", "i've", "i'll", "i'd", "im", "we", "we're", "we'll", "we'd", "we've",
+        "you", "you're", "you'll", "you'd", "you've", "he", "he's", "he'll", "he'd",
+        "she", "she's", "she'll", "she'd", "it", "it's", "it'll", "it'd", "its",
+        "they", "they're", "they'll", "they'd", "they've", "that", "that's", "thats",
+        "this", "there", "there's", "theres"
+    ]
+    private static let wellFollowers: Set<String> = openingSubjectFollowers.union([
+        "actually", "yes", "no", "maybe", "perhaps", "probably", "obviously", "clearly",
+        "frankly", "honestly", "let's", "lets", "what", "how", "why", "when", "where",
+        "who", "if", "then", "so", "thanks", "thank"
+    ])
+    private static let noFollowers: Set<String> = openingSubjectFollowers.union([
+        "thanks", "thank", "sorry", "actually", "really", "of"
+    ])
+    private static let ohExcludedFollowers: Set<String> = [
+        "my", "dear", "god", "gosh", "boy", "lord", "hell", "man"
+    ]
+    private static let okFollowers: Set<String> = openingSubjectFollowers.union([
+        "let's", "lets", "sounds", "got", "fair", "great", "good", "cool", "fine",
+        "sure", "thanks", "thank", "then", "now", "well", "here", "wait"
+    ])
+    private static let sureFollowers: Set<String> = openingSubjectFollowers.union([
+        "let's", "lets", "no", "why", "go", "thanks", "thank"
+    ])
+    private static let howeverDegreeWords: Set<String> = [
+        "hard", "much", "many", "long", "far", "fast", "often", "soon", "well",
+        "small", "large", "big", "little", "few", "bad", "badly", "high", "low",
+        "early", "late"
+    ]
+    private static let unambiguousConjunctiveAdverbs: Set<String> = [
+        "meanwhile", "therefore", "furthermore", "moreover", "nevertheless", "nonetheless",
+        "consequently", "accordingly", "additionally"
+    ]
+    private static let sentenceAdverbsLy: Set<String> = [
+        "unfortunately", "fortunately", "obviously", "clearly", "honestly", "frankly",
+        "thankfully", "hopefully", "surprisingly", "interestingly", "naturally"
+    ]
+    private static let openingTwoWordPhrases: [String: Set<String>] = [
+        "of course": ["of", "is", "not"],
+        "in fact": ["of", "is"],
+        "for example": ["of", "is"],
+        "for instance": [],
+        "in addition": ["to"]
+    ]
+    private static let openingThreeWordPhrases: [String: Set<String>] = [
+        "by the way": [],
+        "as a result": ["of"]
+    ]
+    private static let greetingWords: Set<String> = ["hi", "hello", "hey"]
+    private static let vocativeSingleOpeners: Set<String> = [
+        "thanks", "sorry", "welcome", "bye", "goodbye", "cheers"
+    ]
+    private static let vocativeTwoWordOpeners: Set<String> = [
+        "thank you", "good morning", "good afternoon", "good evening", "good night", "good luck"
+    ]
+    private static let nonNameOpeners: Set<String> = [
+        "i", "may", "will", "can", "could", "would", "should", "do", "did", "does",
+        "are", "is", "was", "were", "have", "has", "had", "let", "please", "mark",
+        "grant", "hope", "grace", "art", "bill", "bob", "pat", "sue", "rob", "rich",
+        "frank", "just", "even", "only", "still", "well", "now", "then", "here", "there",
+        "yes", "no", "oh", "ah", "hi", "hey", "hello", "dear", "the", "a", "an",
+        "this", "that", "these", "those", "my", "our", "your", "his", "her", "its",
+        "their", "we", "you", "he", "she", "it", "they", "one", "two", "all", "some",
+        "many", "most", "few", "each", "every", "both", "either", "neither", "none",
+        "any", "such", "what", "which", "who", "whom", "whose", "where", "when", "why",
+        "how", "if", "as", "so", "or", "but", "and", "for", "nor", "yet", "at", "by",
+        "in", "of", "on", "to", "up", "with", "from", "into", "over", "under", "after",
+        "before", "since", "while", "until", "unless", "because", "although", "though",
+        "whether", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+        "sunday", "january", "february", "march", "april", "june", "july", "august",
+        "september", "october", "november", "december"
+    ]
+    /// What may follow a sentence-opening name to make it direct address ("Sam, please wait").
+    /// Pronouns are left out: "People we met" and "Things I like" open with a noun and a reduced
+    /// relative clause, which a word tagger cannot tell from "John I think".
+    private static let startVocativeFollowers: Set<String> = ["please", "thanks", "thank", "sorry", "hi", "hello", "hey"]
+    /// Days and months: capitalised nouns that are not people ("Good luck Monday").
+    private static let calendarWords: Set<String> = [
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+        "january", "february", "march", "april", "may", "june", "july", "august",
+        "september", "october", "november", "december"
+    ]
+
+    private static func isCapitalizedName(_ word: String, tag: TextMechanicsWordClass?) -> Bool {
+        guard tag == .noun, (word as NSString).length >= 2,
+              let first = word.unicodeScalars.first, CharacterSet.uppercaseLetters.contains(first) else { return false }
+        return word.unicodeScalars.dropFirst().contains { CharacterSet.lowercaseLetters.contains($0) }
+    }
+
+    /// A capitalised word after a greeting or closing ("Hi Sam", "Thanks John") is a name unless it is
+    /// tagged as something else: taggers often leave names untagged ("Hey Alex" is `.otherWord` to NLTagger).
+    private static func isAddressedName(_ word: String, tag: TextMechanicsWordClass?) -> Bool {
+        (tag == nil || tag == .other || tag == .noun) && isCapitalizedName(word, tag: .noun) && !calendarWords.contains(word.lowercased())
+    }
+
+    private static func openingComma(word: String, at start: Int, ns: NSString, document: MarkdownDocument, tagger: TextMechanicsTagger) -> TextMechanicsEdit? {
+        guard let prev = previousWord(before: start, word: word, ns: ns), isProse(prev.range, ns: ns, document: document) else { return nil }
+        let prevLower = prev.text.lowercased()
+        let wordLower = word.lowercased()
+        let wordTag = tag(at: start - (prev.range.location - prev.offsetInLine), in: prev.line, tagger: tagger)
+
+        if startsSentence(at: prev.range.location, ns: ns, document: document) {
+            if prevLower == "yes" {
+                if wordLower != "and" && wordLower != "or" {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if prevLower == "no" {
+                if noFollowers.contains(wordLower) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if prevLower == "well" {
+                if wellFollowers.contains(wordLower) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if prevLower == "oh" {
+                if !ohExcludedFollowers.contains(wordLower) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if prevLower == "ok" || prevLower == "okay" {
+                if okFollowers.contains(wordLower) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if prevLower == "sure" {
+                if sureFollowers.contains(wordLower) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if prevLower == "however" {
+                if wordTag != .adjective && !howeverDegreeWords.contains(wordLower) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if prevLower == "instead" {
+                if wordLower != "of" {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if prevLower == "otherwise" {
+                if wordLower != "known" {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else if unambiguousConjunctiveAdverbs.contains(prevLower) {
+                return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+            } else if sentenceAdverbsLy.contains(prevLower) {
+                if wordTag != .adjective && wordTag != .verb {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            } else {
+                let prevTag = tag(at: prev.offsetInLine, in: prev.line, tagger: tagger)
+                if isCapitalizedName(prev.text, tag: prevTag), !nonNameOpeners.contains(prevLower), startVocativeFollowers.contains(wordLower) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            }
+        }
+
+        if let prev2 = previousWord(before: prev.range.location, word: prev.text, ns: ns), isProse(prev2.range, ns: ns, document: document) {
+            let two = "\(prev2.text.lowercased()) \(prevLower)"
+            if startsSentence(at: prev2.range.location, ns: ns, document: document),
+               let excluded = openingTwoWordPhrases[two], !excluded.contains(wordLower) {
+                return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+            }
+            if let prev3 = previousWord(before: prev2.range.location, word: prev2.text, ns: ns), isProse(prev3.range, ns: ns, document: document) {
+                let three = "\(prev3.text.lowercased()) \(two)"
+                if startsSentence(at: prev3.range.location, ns: ns, document: document),
+                   let excluded = openingThreeWordPhrases[three], !excluded.contains(wordLower) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+                if let prev4 = previousWord(before: prev3.range.location, word: prev3.text, ns: ns), isProse(prev4.range, ns: ns, document: document),
+                   startsSentence(at: prev4.range.location, ns: ns, document: document),
+                   "\(prev4.text.lowercased()) \(three)" == "on the other hand" {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+            }
+            if vocativeTwoWordOpeners.contains(two), startsSentence(at: prev2.range.location, ns: ns, document: document),
+               isAddressedName(word, tag: wordTag) {
+                return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+            }
+        }
+
+        if vocativeSingleOpeners.contains(prevLower), startsSentence(at: prev.range.location, ns: ns, document: document),
+           isAddressedName(word, tag: wordTag) {
+            return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+        }
+
+        return nil
+    }
+
+    private static func greetingComma(word: String, at start: Int, ns: NSString, document: MarkdownDocument, tagger: TextMechanicsTagger) -> TextMechanicsEdit? {
+        guard let prev = previousWord(before: start, word: word, ns: ns),
+              isProse(prev.range, ns: ns, document: document),
+              startsSentence(at: prev.range.location, ns: ns, document: document),
+              greetingWords.contains(prev.text.lowercased()) else { return nil }
+        let wordTag = tag(at: start - (prev.range.location - prev.offsetInLine), in: prev.line, tagger: tagger)
+        guard isAddressedName(word, tag: wordTag) else { return nil }
+        return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.greetingComma])
     }
 
     // MARK: Where prose is

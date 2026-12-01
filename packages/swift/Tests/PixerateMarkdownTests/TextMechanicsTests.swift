@@ -177,6 +177,27 @@ final class TextMechanicsTests: XCTestCase {
         XCTAssertEqual(playWithSystemTagger("When in doubt, do the simplest thing\n"), "When in doubt, do the simplest thing.\n")
         XCTAssertEqual(playWithSystemTagger("When in doubt, do you call me\n"), "When in doubt, do you call me?\n")
         XCTAssertEqual(playWithSystemTagger("Where possible, have the build run tests\n"), "Where possible, have the build run tests.\n")
+
+        XCTAssertEqual(playWithSystemTagger("yes that's right "), "Yes, that's right ")
+        XCTAssertEqual(playWithSystemTagger("no i don't know "), "No, I don't know ")
+        XCTAssertEqual(playWithSystemTagger("no problem here "), "No problem here ")
+        XCTAssertEqual(playWithSystemTagger("well we tried "), "Well, we tried ")
+        XCTAssertEqual(playWithSystemTagger("well done "), "Well done ")
+        XCTAssertEqual(playWithSystemTagger("however we tried "), "However, we tried ")
+        XCTAssertEqual(playWithSystemTagger("however hard we tried "), "However hard we tried ")
+        XCTAssertEqual(playWithSystemTagger("therefore it works "), "Therefore, it works ")
+        XCTAssertEqual(playWithSystemTagger("of course we can "), "Of course, we can ")
+        XCTAssertEqual(playWithSystemTagger("in fact it works "), "In fact, it works ")
+        XCTAssertEqual(playWithSystemTagger("for example we see "), "For example, we see ")
+        XCTAssertEqual(playWithSystemTagger("thanks John "), "Thanks, John ")
+        XCTAssertEqual(playWithSystemTagger("thanks for now "), "Thanks for now ")
+        XCTAssertEqual(playWithSystemTagger("hi Sam "), "Hi, Sam ")
+        XCTAssertEqual(playWithSystemTagger("hey Alex "), "Hey, Alex ")
+        XCTAssertEqual(playWithSystemTagger("please welcome Sam "), "Please welcome Sam ")
+        XCTAssertEqual(playWithSystemTagger("I finished the draft and I sent it to Sam "), "I finished the draft, and I sent it to Sam ")
+        XCTAssertEqual(playWithSystemTagger("It was late so we left "), "It was late, so we left ")
+        XCTAssertEqual(playWithSystemTagger("I went home and slept "), "I went home and slept ")
+        XCTAssertEqual(playWithSystemTagger("I finally read the book and the article you sent "), "I finally read the book and the article you sent ")
         #endif
 
         // iOS Simulator nil / .other tagger fallback checks (SWA-116)
@@ -217,6 +238,8 @@ final class TextMechanicsTests: XCTestCase {
             return []
         }
         _ = playWithTagger("He left. When in doubt, do the simplest thing\n", tagger: recordingTagger)
-        XCTAssertEqual(tagged.last, "When in doubt, do the simplest thing")
+        XCTAssertTrue(tagged.contains("When in doubt, do the simplest thing"))
+        XCTAssertFalse(tagged.contains("When in doubt"))
+        XCTAssertFalse(tagged.contains(" do the simplest thing"))
     }
 }
