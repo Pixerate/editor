@@ -61,7 +61,7 @@ private func js(_ n: Double) -> String { JSONValue.jsNumber(n) }
  `minItems`, `maxItems`, `uniqueItems`, `minimum`, `maximum`, `exclusiveMinimum`,
  `exclusiveMaximum`, `multipleOf`, `minLength`, `maxLength`, `pattern`, `anyOf`, `oneOf`, `allOf`,
  `not` and local `$ref`s. Other keywords are ignored. When no `anyOf` / `oneOf` branch matches, the
- errors of the closest branch are reported.
+ errors of the closest branch are reported: one whose `type` fits the value, then the one with fewest errors.
  */
 public func validateJSONSchema(_ value: JSONValue, _ schema: JSONValue?) -> [SchemaValidationError] {
     validate(value, schema, path: "", root: schema, refDepth: 0)
@@ -96,7 +96,17 @@ private func validate(_ value: JSONValue, _ schemaValue: JSONValue?, path: Strin
         let results = branches.map { recurse(value, $0, path) }
         let matching = results.filter(\.isEmpty).count
         if matching == 0 && !results.isEmpty {
-            let closest = results.dropFirst().reduce(results[0]) { $1.count < $0.count ? $1 : $0 }
+            // The closest branch is one made for this kind of value (its `type` matches), then the one
+            // with the fewest errors: a bad object is explained by the object branch, not "Expected string".
+            func offType(_ branch: JSONValue) -> Int {
+                guard let typeValue = branch["type"] else { return 0 }
+                let types: [String] = typeValue.arrayValue?.compactMap(\.stringValue) ?? [typeValue.stringValue].compactMap { $0 }
+                return types.contains(where: { matchesType(value, $0) }) ? 0 : 1
+            }
+            let rank = branches.enumerated().map { (offType($1), results[$0].count) }
+            var best = 0
+            for i in 1 ..< results.count where rank[i].0 < rank[best].0 || (rank[i].0 == rank[best].0 && rank[i].1 < rank[best].1) { best = i }
+            let closest = results[best]
             errors.append(.init(path: at, message: "Does not match any allowed shape (\(branches.count) options); closest match failed with:"))
             errors += closest
         } else if oneOf != nil && anyOf == nil && matching > 1 {
