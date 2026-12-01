@@ -114,8 +114,25 @@ export interface UiDescriptor {
 	example?: Record<string, UiJsonValue>;
 	/** The baseline type `fallback(data)` renders as where this one can't run, e.g. `table`. */
 	fallback?: string;
+	/** What each visual channel shows, and which parts are decoration, in reading order. */
+	encodings?: UiEncoding[];
 	/** Changes whenever the item's output changes, so a sync can tell. */
 	contentHash?: string;
+}
+
+/**
+ * How to read one part of a data visual (schemas `UiEncoding`): a visual `channel` and the data
+ * `field` it shows, or `decoration: true` (and no field) for a part that shows no data.
+ */
+export interface UiEncoding {
+	/** The channel as a reader sees it, e.g. "Bar length". */
+	channel: string;
+	/** The data it shows, as a path into the data, e.g. `series[].values[]`; absent for decoration. */
+	field?: string;
+	/** What it means, in a sentence. */
+	meaning: string;
+	/** True when it shows no data. */
+	decoration?: boolean;
 }
 
 /** The baseline `table` type's props (schemas `UiTableProps`): a caption, headings and rows. */
@@ -792,6 +809,55 @@ function weaveComponent(): VisualParts {
 	});
 }
 
+/**
+ * How to read each type (`descriptor.encodings`): what each channel shows, then the parts that are
+ * decoration. Write them for a reader of the drawing, and keep them in step with it: a render
+ * change that alters what a channel means changes these too.
+ */
+export const CHART_UI_ENCODINGS: Readonly<Record<ChartUiComponentId, readonly UiEncoding[]>> = {
+	sparkline: [
+		{ channel: 'Horizontal position', field: 'values[]', meaning: 'Order: the first value on the left, the last on the right, evenly spaced.' },
+		{ channel: 'Height', field: 'values[]', meaning: 'Each value, from the lowest at the bottom to the highest at the top. The scale fits the values, so it does not start at zero: read the shape of the trend, not the size of a change.' },
+		{ channel: 'No axes or labels', meaning: 'A sparkline shows the trend only; read the exact values from the fallback table.', decoration: true }
+	],
+	'bar-chart': [
+		{ channel: 'Category position', field: 'categories[]', meaning: 'One group of bars per category, in the order given.' },
+		{ channel: 'Bar length', field: 'series[].values[]', meaning: 'Each value, measured from the zero line; compare lengths against the value axis, in the unit given.' },
+		{ channel: 'Bar colour', field: 'series[].name', meaning: 'Which series a bar belongs to; the legend names them. Several series stand side by side in each group.' },
+		{ channel: 'Gridlines', meaning: 'Guides to the value axis ticks; they show no data.', decoration: true }
+	],
+	'line-chart': [
+		{ channel: 'Horizontal position', field: 'categories[]', meaning: 'Each category along the x axis, in the order given, evenly spaced.' },
+		{ channel: 'Height', field: 'series[].values[]', meaning: 'Each value, against the value axis, in the unit given.' },
+		{ channel: 'Line colour', field: 'series[].name', meaning: 'Which series a line belongs to; the legend names them.' },
+		{ channel: 'Line between points', meaning: 'Joins one category to the next to show the trend; points between categories are not data.', decoration: true },
+		{ channel: 'Gridlines', meaning: 'Guides to the value axis ticks; they show no data.', decoration: true }
+	],
+	'donut-chart': [
+		{ channel: 'Slice angle', field: 'slices[].value', meaning: "Each slice's share of the total: its value divided by the sum of all values." },
+		{ channel: 'Slice colour', field: 'slices[].label', meaning: 'Which part a slice is; the legend names them.' },
+		{ channel: 'Hole and ring width', meaning: 'The ring is the same width all round; only the angle shows data.', decoration: true }
+	],
+	lineage: [
+		{ channel: 'Root at the top', field: 'root', meaning: 'What every item descends from.' },
+		{ channel: 'Position along the row', field: 'items[]', meaning: 'Each item, in the order given; the order is yours, not a ranking.' },
+		{ channel: 'Connectors', field: 'items[]', meaning: 'Each item descends from the root; every item has one.' },
+		{ channel: 'Curves, dots and draw-on', meaning: 'Rounded connector shapes, dot sizes and the draw-on from the root are style only.', decoration: true }
+	],
+	braid: [
+		{ channel: 'Strand', field: 'strands[].name', meaning: 'One strand per item, labelled at the open end, all twisting into the root.' },
+		{ channel: 'Strand thickness', field: 'strands[].value', meaning: 'Its weight relative to the heaviest strand, which is drawn thickest; without values every strand is the same thickness.' },
+		{ channel: 'Strand colour', field: 'strands[].name', meaning: 'Tells the strands apart along the braid.' },
+		{ channel: 'Twists, over and under', meaning: 'How the strands cross and how many turns the braid takes (the `turns` option) are style only.', decoration: true }
+	],
+	weave: [
+		{ channel: 'Items along the top', field: 'items[].label', meaning: 'Each item, in the order given.' },
+		{ channel: 'Tags along the bottom', field: 'items[].tags[]', meaning: 'Every tag, in the order it first appears.' },
+		{ channel: 'Links', field: 'items[].tags[]', meaning: 'An item has a tag: one link for each tag it lists.' },
+		{ channel: 'Link curves and crossings', meaning: 'Where links curve and cross is layout only.', decoration: true }
+	]
+};
+
 const EXAMPLE_SIZES: Record<ChartUiComponentId, { width: number; height: number }> = {
 	sparkline: { width: 120, height: 24 },
 	'bar-chart': { width: 480, height: 300 },
@@ -824,11 +890,14 @@ let cache: ChartUiComponent[] | null = null;
  *
  * `descriptor.contentHash` is `hashValue` (stable JSON, FNV-1a, `h1-…`) of the type's id, its
  * render version (`CHART_UI_RENDER_VERSIONS`), contract, platforms, example, the SVG of the
- * example drawn in light and dark, and the example's fallback. So it changes when the contract,
+ * example drawn in light and dark, the example's fallback and the encodings. So it changes when the contract,
  * the drawing or the fallback changes, and is the same on every run and machine otherwise.
  *
  * Every type falls back to a `table` (`descriptor.fallback`; `fallback(data)` gives its props):
  * charts as categories by series, the data visuals as their items.
+ *
+ * `descriptor.encodings` says how to read each type (`CHART_UI_ENCODINGS`): what each visual
+ * channel shows and which parts are decoration. They are in the content hash.
  */
 export function uiComponents(): ChartUiComponent[] {
 	if (!cache) {
@@ -838,7 +907,8 @@ export function uiComponents(): ChartUiComponent[] {
 			const size = EXAMPLE_SIZES[rest.id];
 			const renders = (['light', 'dark'] as const).map((theme) => rest.render(example, { ...size, theme }));
 			const fallback = rest.fallback(example);
-			const contentHash = hashValue({ id: rest.id, renderVersion: CHART_UI_RENDER_VERSIONS[rest.id], contract, platforms, example, renders, fallback });
+			const encodings = CHART_UI_ENCODINGS[rest.id].map((e) => ({ ...e }));
+			const contentHash = hashValue({ id: rest.id, renderVersion: CHART_UI_RENDER_VERSIONS[rest.id], contract, platforms, example, renders, fallback, encodings });
 			const descriptor: UiDescriptor = {
 				implements: rest.id,
 				group: 'data-visual',
@@ -847,6 +917,7 @@ export function uiComponents(): ChartUiComponent[] {
 				swiftReady: swift,
 				example: example as unknown as Record<string, UiJsonValue>,
 				fallback: fallback.implements,
+				encodings,
 				contentHash
 			};
 			return { ...rest, descriptor };

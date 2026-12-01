@@ -1,0 +1,36 @@
+{
+  "$comment": "Copied from @pixerate/schemas json-schema/genui/UiEncoding.json (Pixerate/schemas#104). Refresh it when that schema changes; tests/ui-encodings.test.ts validates every encoding against it.",
+  "$ref": "#/definitions/UiEncoding",
+  "definitions": {
+    "UiEncoding": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The visual channel as a reader sees it, e.g. 'Bar length', 'Needle angle', 'Line colour', 'Glow'"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The data it shows, as a path into the props or data, e.g. 'series[].values[]', 'value'; absent for decoration"
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What it means, in a sentence, e.g. 'Each bar's length is its value, measured from zero.'"
+        },
+        "decoration": {
+          "type": "boolean",
+          "description": "True when it shows no data (style or motion only); absent or false when it does"
+        }
+      },
+      "required": [
+        "channel",
+        "meaning"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

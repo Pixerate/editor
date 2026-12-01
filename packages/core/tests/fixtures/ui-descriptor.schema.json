@@ -1,5 +1,5 @@
 {
-  "$comment": "Copied from @pixerate/schemas json-schema/genui/UiDescriptor.json (Pixerate/schemas#80, fallback from #96, 2.6.0). Refresh it when that schema changes; tests/chart-ui-components.test.ts validates descriptors against it.",
+  "$comment": "Copied from @pixerate/schemas json-schema/genui/UiDescriptor.json (Pixerate/schemas#80, fallback from #96, encodings from #104). Refresh it when that schema changes; tests/chart-ui-components.test.ts validates descriptors against it.",
   "$ref": "#/definitions/UiDescriptor",
   "definitions": {
     "JsonSchemaDocument": {
@@ -175,6 +175,13 @@
           "minLength": 1,
           "description": "For a data visual or paradigm: the baseline type its runtime's fallback(data) renders as (UiFallbackSchema)"
         },
+        "encodings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UiEncoding"
+          },
+          "description": "For a data visual or paradigm: what each visual channel shows, and which parts are decoration"
+        },
         "contentHash": {
           "type": "string",
           "description": "Changes whenever the item's output changes, so a sync can tell"
@@ -182,6 +189,35 @@
       },
       "required": [
         "implements"
+      ],
+      "additionalProperties": false
+    },
+    "UiEncoding": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The visual channel as a reader sees it, e.g. 'Bar length', 'Needle angle', 'Line colour', 'Glow'"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The data it shows, as a path into the props or data, e.g. 'series[].values[]', 'value'; absent for decoration"
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What it means, in a sentence, e.g. 'Each bar's length is its value, measured from zero.'"
+        },
+        "decoration": {
+          "type": "boolean",
+          "description": "True when it shows no data (style or motion only); absent or false when it does"
+        }
+      },
+      "required": [
+        "channel",
+        "meaning"
       ],
       "additionalProperties": false
     },

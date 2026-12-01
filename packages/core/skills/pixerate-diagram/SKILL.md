@@ -158,7 +158,8 @@ in order unless `links` say otherwise), `timeline` (`{ title?, periods: [{ label
 way this editor does and returns accessible SVG of that size. `toMermaid(data)` gives the source, so a
 host can open the same picture as an editable diagram. `fallback(data)` gives the same data as a `table`
 (`descriptor.fallback`): a flow's steps and where each leads, a timeline's periods and events, a
-mind map's branches, topics and details. There is no agent tool for it: use the
+mind map's branches, topics and details. `descriptor.encodings` (`DIAGRAM_UI_ENCODINGS`) says how to
+read each family and which parts are layout only. There is no agent tool for it: use the
 component when a page needs a fixed picture of a short process, a history or a topic map in the
 page's own colours; reach for the diagram tools when the user wants to edit, regroup or restyle it.
 Roles: `surface` the background, `surface-raised` the flow's boxes, `ink` labels and the mind
