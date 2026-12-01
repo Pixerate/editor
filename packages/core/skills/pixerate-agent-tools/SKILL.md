@@ -26,6 +26,8 @@ editor domain has its own skill for its tools: `pixerate-rich-text`, `pixerate-s
   true` removes content, `idempotentHint: true` is safe to retry.
 - The tool list changes while you work (an editor mounts, a chart becomes read-only and its
   write tools disappear). If a tool you used before is gone, list tools again rather than guess.
+  A call to a hidden tool may say why ("is not available now: The video project is read-only.");
+  then don't retry it until that changes.
 
 ## Finding the right tool
 

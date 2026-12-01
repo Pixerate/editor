@@ -68,6 +68,27 @@ final class RegistryTests: XCTestCase {
         XCTAssertEqual(seen, ["keep": 1])
     }
 
+    func testAHiddenToolSaysWhyItIsUnavailable() async throws {
+        // `AgentToolProvider.unavailableTool`, as in `tests/tool-registry-unavailable.test.ts` (#509).
+        var locked = true
+        let r = ToolRegistry()
+        try r.register(AgentToolProvider(id: "doc", tools: { locked ? [tool("read", readOnly: true)] : [tool("read", readOnly: true), tool("write")] }, unavailableTool: { name in name == "write" && locked ? "The document is locked." : nil }))
+        try r.register(AgentToolProvider(id: "other", tools: [tool("ping")]))
+        XCTAssertEqual(unavailableToolMessage("doc__write", "x"), #"Tool "doc__write" is not available now: x"#)
+        for name in ["doc__write", "write"] {
+            let res = await r.callTool(name)
+            XCTAssertTrue(res.isError)
+            XCTAssertEqual(res.text, "Tool \"\(name)\" is not available now: The document is locked.")
+        }
+        let unknown = await r.callTool("doc__nope")
+        XCTAssertTrue(unknown.text?.hasPrefix("Unknown tool") == true)
+        let elsewhere = await r.callTool("other__write")
+        XCTAssertTrue(elsewhere.text?.hasPrefix("Unknown tool") == true)
+        locked = false
+        let ok = await r.callTool("doc__write")
+        XCTAssertFalse(ok.isError)
+    }
+
     func testMiddlewareRunsOutermostFirstAndAThrowIsAnError() async throws {
         let r = ToolRegistry()
         var order: [String] = []
