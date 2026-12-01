@@ -1,5 +1,12 @@
 # @pixerate/editor
 
+## 0.355.0
+
+### Minor Changes
+
+- 0e44d03: Add `isEditorElementActive` in `@pixerate/editor`, so host apps can tell whether the user is typing in an editor or text field without querying `.ProseMirror` themselves. A read-only editor does not count. Add a SvelteKit `beforeNavigate` adapter to `createNavigationGuard`, and an `intercept(url)` for router guards to `useNavigationGuard`. After `confirmLeave()`, both guards let only the confirmed URL through, once, through the new core `createNavigationBypass`. Return the router's promise from `onNavigate` to end that allowance when the navigation settles. Tab closes stay guarded throughout.
+- cdaf2bc: Paper regions (#961): a paper can hold up to four regions, generated patterns (`patches`, `bands`, `speckle`) where the sheet has its own absorption, permeability, roughness, grain depth or colour. Wax resist, sized patches, gesso bands and glue specks. The wet kernels (TypeScript, WebAssembly, WebGPU, Swift, C and Metal) read each cell's differences from three new slot planes, which stay at zero without regions so existing paintings simulate bit for bit as before. Dry media and grain fills read the region's grain depth per pixel. Regions are saved with the paper and move with it when the canvas grows. Agents set them with `set_paper` `regions` and read the paper at a point with the new `sample_paper` tool.
+
 ## 0.354.0
 
 ### Minor Changes
