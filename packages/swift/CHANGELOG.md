@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.94.0
+
+### Minor Changes
+
+- 9bc0424: Port final-sentence `.?!` boundary scanning and `When`/`Where` subordinate-clause disambiguation (including imperative `do`/`don't`/`have` main clauses and `nil`/`.other` tagger fallbacks) into `textMechanicsEditsAt` and `TextMechanics.terminalPunctuation`, with shared `@pixerate/conformance` typing scenarios.
+
 ## 0.93.0
 
 ### Minor Changes
