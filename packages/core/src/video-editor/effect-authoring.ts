@@ -1,9 +1,9 @@
-import { CUBIC_BEZIER_PRESETS, evaluateEasing, type AnimationEasing } from '../animation/easing.js';
+import { CUBIC_BEZIER_PRESETS, evaluateEasing, springSettleMs, type AnimationEasing } from '../animation/easing.js';
 import { createEffectAuthoringSession, type GenericAuthoringOptions } from '../effects/authoring-session.js';
 import type { EffectAuthoringDocument, EffectAuthoringSession, EffectKeyframe } from '../effects/authoring.js';
 import type { EffectValue } from '../effects/types.js';
 import type { VideoEditorController, VideoEffectEditResult } from './controller.js';
-import { isVideoKeyframes, type VideoEase, type VideoKey, type VideoKeyframes } from './keyframes.js';
+import { isVideoKeyframes, isVideoSpringEase, videoSpringParams, type VideoEase, type VideoKey, type VideoKeyframes } from './keyframes.js';
 import { findVideoClip } from './timeline.js';
 import type { VideoClip, VideoClipEffect } from './types.js';
 
@@ -16,10 +16,21 @@ import type { VideoClip, VideoClipEffect } from './types.js';
  * beneath them.
  */
 
-/** A video ease as an animation easing (they share CSS cubic-bezier semantics). */
-export function videoEaseToAnimationEasing(ease: VideoEase | undefined): AnimationEasing {
+/**
+ * A video ease as an animation easing (they share CSS cubic-bezier semantics). A spring settles at
+ * the next key, so it becomes the same spring sped up or slowed to settle over `durationMs` (the
+ * segment's length; stiffness by k², damping by k). Part of a split spring (`span`) has no
+ * animation equivalent and goes linear.
+ */
+export function videoEaseToAnimationEasing(ease: VideoEase | undefined, durationMs = 1000): AnimationEasing {
 	if (ease === undefined || ease === 'linear') return 'linear';
 	if (Array.isArray(ease)) return { type: 'cubic-bezier', x1: ease[0], y1: ease[1], x2: ease[2], y2: ease[3] };
+	if (isVideoSpringEase(ease)) {
+		if (ease.span && (ease.span[0] !== 0 || ease.span[1] !== 1)) return 'linear';
+		const p = videoSpringParams(ease);
+		const k = springSettleMs(p) / Math.max(1, durationMs);
+		return { type: 'spring', mass: p.mass, stiffness: p.stiffness * k * k, damping: p.damping * k, velocity: 0 };
+	}
 	return ease;
 }
 
@@ -50,7 +61,7 @@ export function videoClipEffectDocument(clip: VideoClip, instance: string, provi
 	for (const [control, v] of Object.entries(effect.values ?? {})) {
 		if (isVideoKeyframes(v)) {
 			values[control] = v.keys[0].v;
-			tracks[control] = v.keys.map((k) => ({ time: k.t, value: k.v, ...(k.ease && k.ease !== 'linear' ? { easing: videoEaseToAnimationEasing(k.ease) } : {}) }));
+			tracks[control] = v.keys.map((k, i) => ({ time: k.t, value: k.v, ...(k.ease && k.ease !== 'linear' ? { easing: videoEaseToAnimationEasing(k.ease, (v.keys[i + 1]?.t ?? k.t + 1000) - k.t) } : {}) }));
 		} else values[control] = v;
 	}
 	return { version: 1, providerId, effectId: effect.effect, name: effect.name ?? effect.effect, values, tracks, presets: [], duration: clip.duration, loop: false };

@@ -13,7 +13,7 @@ import type { AgentTool, AgentToolProvider } from '../tools/registry.js';
 import { withVideoPlayback } from './playback.js';
 import type { EffectValue } from '../effects/types.js';
 import type { VideoEditorController, VideoEffectEditResult } from './controller.js';
-import { isVideoKeyframes, VIDEO_EASE_NAMES, type VideoKey } from './keyframes.js';
+import { isVideoKeyframes, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, type VideoKey } from './keyframes.js';
 import { VIDEO_PLACEMENT_MODES, type VideoClip, type VideoEffectValues } from './types.js';
 import { findVideoClip } from './timeline.js';
 
@@ -50,7 +50,7 @@ const KEYS = {
 		properties: {
 			t: { type: 'number', description: 'Clip-relative time in ms (0 = the clip\'s start).' },
 			v: { type: 'number', description: 'The control\'s value at t, within its range from describe_effect.' },
-			ease: { anyOf: [{ type: 'string', enum: [...VIDEO_EASE_NAMES] }, { type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4 }], description: 'How the value moves to the next key: linear (default), hold, ease-in, ease-out, ease-in-out, or CSS cubic-bezier [x1, y1, x2, y2].' }
+			ease: { anyOf: [{ type: 'string', enum: [...VIDEO_EASE_NAMES] }, { type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4 }, VIDEO_SPRING_EASE_SCHEMA], description: 'How the value moves to the next key: linear (default), hold, ease-in, ease-out, ease-in-out, CSS cubic-bezier [x1, y1, x2, y2], or a spring { "spring": "gentle" | "quick" | "bouncy" | "slow" | { stiffness, damping, mass } } that settles at the next key.' }
 		},
 		required: ['t', 'v'],
 		additionalProperties: false

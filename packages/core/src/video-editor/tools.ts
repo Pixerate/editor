@@ -13,7 +13,7 @@ import { videoLutEdits } from './ui.js';
 import { videoFrameAt } from './evaluate.js';
 import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
 import { videoAssetProxy, videoProxyPlan } from './proxy.js';
-import { VIDEO_EASE_NAMES, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
+import { VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
 import { videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
 import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoProject, type VideoSequence, type VideoTrack } from './types.js';
@@ -199,10 +199,11 @@ const KEYS: JsonSchema = {
 			t: { type: 'number', description: 'Time in ms from the clip\'s start (clip time, not timeline time: 0 is the clip\'s first frame, its duration the end). Keys stay with the clip when it moves, is trimmed or split.' },
 			v: { type: 'number', description: 'The value at that time, in the property\'s units.' },
 			ease: {
-				description: 'How the value moves from this key to the next (default linear): linear, hold (stays, then jumps at the next key), ease-in, ease-out, ease-in-out, or CSS cubic-bezier points [x1, y1, x2, y2] with x1 and x2 in 0–1.',
+				description: 'How the value moves from this key to the next (default linear): linear, hold (stays, then jumps at the next key), ease-in, ease-out, ease-in-out, CSS cubic-bezier points [x1, y1, x2, y2] with x1 and x2 in 0–1, or a spring { "spring": "gentle" | "quick" | "bouncy" | "slow" | { stiffness, damping, mass } } that settles at the next key (it may overshoot).',
 				anyOf: [
 					{ type: 'string', enum: [...VIDEO_EASE_NAMES] },
-					{ type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4 }
+					{ type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4 },
+					VIDEO_SPRING_EASE_SCHEMA
 				]
 			}
 		},

@@ -1437,7 +1437,7 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
-        "feature": "Video Keyframes (clip `opacity`, `volume` and `transform` x / y / scale / rotation as a number or `{ keys: [{ t, v, ease }] }` in clip time; linear, hold, ease-in / out / in-out or `[x1, y1, x2, y2]` cubic-bezier; two keys at one time make a jump (as at a camera move's cut); split partitions keys exactly, trims and rate stretches keep keys on their frames; ffmpeg export as piecewise-linear expressions; inspector keyframe toggle and add-at-playhead)",
+        "feature": "Video Keyframes (clip `opacity`, `volume` and `transform` x / y / scale / rotation as a number or `{ keys: [{ t, v, ease }] }` in clip time; linear, hold, ease-in / out / in-out, `[x1, y1, x2, y2]` cubic-bezier or a spring (`{ spring: 'gentle' | 'quick' | 'bouncy' | 'slow' | { stiffness, damping, mass } }`, stretched to settle at the next key, overshoot allowed, split exactly by `span`, sampled for ffmpeg); two keys at one time make a jump (as at a camera move's cut); split partitions keys exactly, trims and rate stretches keep keys on their frames; ffmpeg export as piecewise-linear expressions; inspector keyframe toggle and add-at-playhead)",
         "core": "`videoValueAt`, `splitVideoAnimatable`, `videoKeyframeRows`, `videoKeyframeToggleEdit`",
         "react": "`<ClipInspector>`",
         "svelte": "`<ClipInspector>`",
