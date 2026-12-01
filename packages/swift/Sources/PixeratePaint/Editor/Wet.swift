@@ -36,7 +36,21 @@ private let COVERAGE_STEPS = 4096.0
 func wetPaperInput(_ paper: PaperSettings) -> WetPaperInput {
     let grain = PaperGrain(paper, media: "wet")
     let flat = grain.flat
-    return WetPaperInput(absorption: paper.absorption, permeability: paper.permeability, roughness: flat ? 0 : paper.roughness, color: hexToRgb8(paper.color), heightAt: flat ? { _, _ in 0.5 } : { x, y in grain.at(x, y) })
+    // Paper regions that change a wet property (roughness only counts where the paper has grain).
+    let wetRegions = paper.regions?.contains { $0.absorption != nil || $0.permeability != nil || (!flat && $0.roughness != nil) } == true
+    var propertiesAt: ((Double, Double) -> WetPaper)? = nil
+    if wetRegions {
+        let field = PaperRegionField(paper)
+        propertiesAt = { x, y in
+            var v = field.wet(x, y)
+            if flat { v.roughness = 0 }
+            return v
+        }
+    }
+    return WetPaperInput(
+        absorption: paper.absorption, permeability: paper.permeability, roughness: flat ? 0 : paper.roughness, color: hexToRgb8(paper.color),
+        heightAt: flat ? { _, _ in 0.5 } : { x, y in grain.at(x, y) }, propertiesAt: propertiesAt
+    )
 }
 
 /// The effect's colour at one point into `out` (unchanged off the effect), and its alpha (`sampleEffectAt` in TS).
@@ -109,6 +123,8 @@ final class WetStrokeDriver {
     private let copies: [StrokeCopy]
     private var vortexPoints: [PenPoint] = []
     private let depth: Double
+    private let grainResponse: Double
+    private let depthAt: (@Sendable (Double, Double) -> Double)?
     private let lightBase: Double
     private let sampler: PaintGradientSampler?
     private var paintColor = [0.0, 0.0, 0.0]
@@ -146,6 +162,8 @@ final class WetStrokeDriver {
             WetCopyState(walker: PenDabWalker(brush, Int(Int32(truncatingIfNeeded: i.seed + k * 7919)), c.linear), exchange: (wet.tool == "paint" || vortexHasInk) ? PaintExchange(rates, i.load) : nil)
         }
         depth = i.grain != nil && !i.grain!.flat ? Swift.min(1, Swift.max(0, i.paperDepth * brush.grain)) : 0
+        grainResponse = i.grain != nil && !i.grain!.flat ? brush.grain : 0
+        depthAt = grainResponse > 0 ? i.grain?.depthAt : nil
         if var g = i.paint {
             // Across the tip makes no sense for one wet dab: the colour follows the dab instead.
             if g.map.by == "across-tip" { g.map = PaintGradientMapping(by: "distance", length: 300, repeat: "mirror") }
@@ -324,9 +342,10 @@ final class WetStrokeDriver {
         var flat = d.dab
         flat.alpha = 1
         rasterizeDab(flat, initValues.brush.tip.hardness, rect, &tip)
-        let grain = depth > 0 ? initValues.grain : nil
+        let grain = depth > 0 || depthAt != nil ? initValues.grain : nil
         let mask = initValues.mask
         let dVal = depth
+        let response = grainResponse
         let pr = d.pressure
         let rx = rect.x, ry = rect.y, rw = rect.width, rh = rect.height
         tip.withUnsafeMutableBufferPointer { tipBuf in
@@ -343,7 +362,10 @@ final class WetStrokeDriver {
                                 t *= m
                             }
                             var v = t
-                            if v > 0, let grain { v *= grainCatch(grain.at(Double(rx + xx) + 0.5, Double(ry + yy) + 0.5), dVal, pr) }
+                            if v > 0, let grain {
+                                let px = Double(rx + xx) + 0.5, py = Double(ry + yy) + 0.5
+                                v *= grainCatch(grain.at(px, py), grainDepthAt(grain, dVal, response, px, py), pr)
+                            }
                             tipPtr[k] = Float(JS.round(t * COVERAGE_STEPS) / COVERAGE_STEPS)
                             covPtr[k] = Float(JS.round(v * COVERAGE_STEPS) / COVERAGE_STEPS)
                         }

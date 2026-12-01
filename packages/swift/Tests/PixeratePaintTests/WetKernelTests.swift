@@ -7,9 +7,19 @@ import PixerateRaster
 final class WetKernelTests: XCTestCase {
     private let paper = WetPaperInput(absorption: 0.5, permeability: 0.5, roughness: 0.7, color: [247, 243, 234], heightAt: { x, y in 0.5 + 0.3 * sin(x * 0.7) * cos(y * 0.9) })
 
+    /// The same paper with regions: bands of other absorption, permeability and roughness across the wet patch.
+    private var regionPaper: WetPaperInput {
+        var p = paper
+        p.propertiesAt = { x, y in
+            let band = Int(floor((x + y) / 24)) % 3
+            return band == 0 ? WetPaper(absorption: 0, permeability: 0.1, roughness: 0.9) : band == 1 ? WetPaper(absorption: 0.95, permeability: 0.9, roughness: 0.1) : WetPaper(absorption: 0.6, permeability: 0.5, roughness: 0.6)
+        }
+        return p
+    }
+
     /// Two tiles (a seam) and an edge tile with paint, light, flow, tilt, granulation and blooms, stepped `steps` times.
-    private func scene(scalar: Bool, threads: Int, steps: Int) throws -> WetWorld {
-        let w = try WetWorld(width: 520, height: 300, paper: paper)
+    private func scene(scalar: Bool, threads: Int, steps: Int, regions: Bool = false) throws -> WetWorld {
+        let w = try WetWorld(width: 520, height: 300, paper: regions ? regionPaper : paper)
         w.scalarKernel = scalar
         w.threads = threads
         try w.ensureLane("a", params: ["granulation": .number(0.8), "bloom": .number(0.8), "edgeDarkening": .number(0.9), "viscosity": .number(0.3)])
@@ -51,5 +61,31 @@ final class WetKernelTests: XCTestCase {
 
     func testSteppingOnSeveralThreadsGivesTheSameBits() throws {
         try assertSameBits(scene(scalar: false, threads: 1, steps: 6), scene(scalar: false, threads: 8, steps: 6))
+    }
+
+    func testPaperRegionsGiveTheSameBitsInBothKernelsAndChangeTheResult() throws {
+        let scalar = try scene(scalar: true, threads: 1, steps: 6, regions: true)
+        try assertSameBits(scalar, scene(scalar: false, threads: 4, steps: 6, regions: true))
+        let plain = try scene(scalar: true, threads: 1, steps: 6)
+        let a = scalar.snapshot(), b = plain.snapshot()
+        let differ = zip(a.slots, b.slots).contains { x, y in zip(x.planes, y.planes).contains { $0.bitPattern != $1.bitPattern } }
+        XCTAssertTrue(differ, "regions change the simulation")
+    }
+
+    func testZeroRegionPlanesGiveTheBitsOfAPaperWithout() throws {
+        // A paper whose regions match it everywhere fills zeros: exactly the result without regions.
+        var same = paper
+        same.propertiesAt = { _, _ in WetPaper(absorption: 0.5, permeability: 0.5, roughness: 0.7) }
+        func run(_ p: WetPaperInput) throws -> WetWorld {
+            let w = try WetWorld(width: 300, height: 200, paper: p)
+            try w.ensureLane("a", params: ["granulation": .number(0.8)])
+            let cov = [Float](repeating: 1, count: 40 * 40)
+            try w.paint("a", RasterRect(x: 60, y: 40, width: 40, height: 40), cov, water: 0.5, pigment: pigmentOf([0.2, 0.4, 0.7], 0.1).map { $0 * 0.05 })
+            w.step(5)
+            return w
+        }
+        let a = try run(paper).snapshot(), b = try run(same).snapshot()
+        XCTAssertEqual(a.slots.count, b.slots.count)
+        for (x, y) in zip(a.slots, b.slots) { XCTAssertFalse(zip(x.planes, y.planes).contains { $0.bitPattern != $1.bitPattern }) }
     }
 }

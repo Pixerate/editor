@@ -384,6 +384,9 @@ final class DryStroke {
     private let walkers: [PenDabWalker]
     private let copies: [StrokeCopy]
     private let depth: Double
+    /// The brush's grain response, for paper regions that change the grain depth (0 on smooth paper).
+    private let grainResponse: Double
+    private let depthAt: (@Sendable (Double, Double) -> Double)?
     private var buf: [Float] = []
     private var lastRaw: PenPoint?
     private var lastFed: PenPoint?
@@ -410,6 +413,8 @@ final class DryStroke {
         self.copies = copies.isEmpty ? [IDENTITY_COPY] : copies
         walkers = self.copies.enumerated().map { i, c in PenDabWalker(brush, Int(Int32(truncatingIfNeeded: seed + i * 7919)), c.linear) }
         depth = grain != nil && !grain!.flat ? Swift.min(1, Swift.max(0, paperDepth * brush.grain)) : 0
+        grainResponse = grain != nil && !grain!.flat ? brush.grain : 0
+        depthAt = grainResponse > 0 ? grain?.depthAt : nil
     }
 
     /// Feeds raw pen samples; returns the document rectangles the new dabs touched.
@@ -458,12 +463,15 @@ final class DryStroke {
         if let stamp { rasterizeStampDab(m, d.flip, stamp, d.index, rect, &buf) } else { rasterizeDab(m, hardness, rect, &buf) }
         // The tip's grain turns with the mark (a spray droplet's own angle) and rolls with the dab's travel.
         tipGrain?.apply(&buf, rect, x: m.x, y: m.y, angle: m.angle, travel: d.travel)
-        if depth > 0, let grain {
+        if depth > 0 || depthAt != nil, let grain {
             var k = 0
             for yy in 0..<rect.height {
                 let y = Double(rect.y + yy) + 0.5
                 for xx in 0..<rect.width {
-                    if buf[k] > 0 { buf[k] = Float(Double(buf[k]) * grainCatch(grain.at(Double(rect.x + xx) + 0.5, y), depth, d.pressure)) }
+                    if buf[k] > 0 {
+                        let x = Double(rect.x + xx) + 0.5
+                        buf[k] = Float(Double(buf[k]) * grainCatch(grain.at(x, y), grainDepthAt(grain, depth, grainResponse, x, y), d.pressure))
+                    }
                     k += 1
                 }
             }

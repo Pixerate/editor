@@ -87,7 +87,7 @@ import type { PenPoint } from './engine';
 import { samplePath, type PathSampleOptions } from './path-samples';
 import type { Hand } from './input';
 import { mix32 } from './noise';
-import { clonePaper, grainCatch, hexToRgb8, normalizePaper, paperPreset, type PaperSettings } from './paper';
+import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
 import { ageNode, createPaintCompositor, downsampleRgba, paperGrain, paperNode, PAPER_EFFECT_NODE_ID, TRACING_NODE_ID, XRAY_NODE_ID, type AgeNode, type ImageNode, type ViewLayer } from './render';
 import {
   deserializePaintDocument,
@@ -305,6 +305,31 @@ async function libraryCall<T>(call: () => Promise<T>): Promise<T> {
   } catch (e) {
     throw e instanceof BrushLibraryError ? new PaintEditorError(e.message) : e;
   }
+}
+
+/** The paper at one point (`samplePaper`). */
+export interface PaperSample {
+  x: number;
+  y: number;
+  absorption: number;
+  permeability: number;
+  roughness: number;
+  depth: number;
+  /** The paper's colour there #rrggbb. */
+  color: string;
+  /** How much of each paper region (by index in `paper.regions`) covers the point, 0..1. */
+  regions: { index: number; coverage: number }[];
+}
+
+/** Refuses paper regions an agent or caller got wrong, before anything changes. */
+function checkPaperRegions(raw: unknown): void {
+  if (!Array.isArray(raw)) throw new PaintEditorError('regions must be an array of paper regions ([] removes them all).');
+  if (raw.length > MAX_PAPER_REGIONS) throw new PaintEditorError(`A paper holds at most ${MAX_PAPER_REGIONS} regions; got ${raw.length}. Merge regions that set the same values.`);
+  raw.forEach((r, i) => {
+    if (!normalizePaperRegion(r)) {
+      throw new PaintEditorError(`Region ${i} changes nothing: give it absorption, permeability, roughness, depth (each 0..1) or a color #rrggbb.`);
+    }
+  });
 }
 
 export interface PaintEditorOptions extends Partial<PaintCanvas> {
@@ -1162,6 +1187,13 @@ export class PaintEditorController {
     };
   }
 
+  /** The grain a fill catches on: none when neither the paper nor a paper region gives it depth. */
+  private fillGrain(depth: number, grainAmount: number) {
+    if (!(grainAmount > 0)) return null;
+    const grain = paperGrain(this.doc.paper);
+    return depth > 0 || grain.depthAt ? grain : null;
+  }
+
   private notifyDocumentReplaced(): void {
     for (const l of [...this.documentListeners]) l();
   }
@@ -1921,6 +1953,7 @@ export class PaintEditorController {
     }
     const { preset: _p, ...rest } = update;
     if (rest.color !== undefined) parseColor(rest.color, 'paper color');
+    if (rest.regions !== undefined) checkPaperRegions(rest.regions);
     // The grain stays where the paint is (see extendCanvas), whichever paper it becomes.
     const paper = normalizePaper({ ...rest, preset: base.preset, offset: rest.offset ?? this.doc.paper.offset }, base);
     const changedKeys = Object.keys(rest).filter((k) => k !== 'name');
@@ -1929,6 +1962,33 @@ export class PaintEditorController {
     this.commit('Paper', { ...this.doc, paper });
     this.wet.paperChanged();
     return clonePaper(paper);
+  }
+
+  /**
+   * The paper at document point (x, y): its absorption, permeability, roughness, grain depth and
+   * colour there, and how much of each paper region covers it.
+   */
+  samplePaper(x: number, y: number): PaperSample {
+    const { width, height } = this.doc.canvas;
+    if (!(Number.isFinite(x) && Number.isFinite(y)) || x < 0 || y < 0 || x >= width || y >= height) {
+      throw new PaintEditorError(`(${x}, ${y}) is off the canvas; use 0 ≤ x < ${width} and 0 ≤ y < ${height}.`);
+    }
+    const paper = this.doc.paper;
+    const field = new PaperRegionField(paper);
+    const px = Math.floor(x) + 0.5;
+    const py = Math.floor(y) + 0.5;
+    const v = field.at(px, py);
+    const hex = (n: number) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0');
+    return {
+      x: Math.floor(x),
+      y: Math.floor(y),
+      absorption: v.absorption,
+      permeability: v.permeability,
+      roughness: v.roughness,
+      depth: v.depth,
+      color: `#${hex(v.color[0])}${hex(v.color[1])}${hex(v.color[2])}`,
+      regions: field.masks(px, py).map((coverage, index) => ({ index, coverage })),
+    };
   }
 
   // --- Layers --------------------------------------------------------------------
@@ -2386,11 +2446,16 @@ export class PaintEditorController {
     const rect = { x: 0, y: 0, width, height };
     const coverage = new CoverageMap();
     const depth = grainAmount * this.doc.paper.depth;
-    const grain = depth > 0 ? paperGrain(this.doc.paper) : null;
+    const grain = this.fillGrain(depth, grainAmount);
     for (const { tx, ty } of tilesInRect(rect)) {
       const r = { x: tx * TILE, y: ty * TILE, width: Math.min(TILE, width - tx * TILE), height: Math.min(TILE, height - ty * TILE) };
       const vals = new Float32Array(r.width * r.height);
-      for (let y = 0, k = 0; y < r.height; y++) for (let x = 0; x < r.width; x++, k++) vals[k] = grain ? grainCatch(grain.at(r.x + x + 0.5, r.y + y + 0.5), depth, pressure) : 1;
+      for (let y = 0, k = 0; y < r.height; y++)
+        for (let x = 0; x < r.width; x++, k++) {
+          const px = r.x + x + 0.5;
+          const py = r.y + y + 0.5;
+          vals[k] = grain ? grainCatch(grain.at(px, py), grainDepthAt(grain, depth, grainAmount, px, py), pressure) : 1;
+        }
       coverage.accumulate(r, vals, 1);
     }
     const apply: StrokeApply = {
@@ -2546,7 +2611,7 @@ export class PaintEditorController {
 
     const rect = filled.bounds;
     const depth = grainAmount * this.doc.paper.depth;
-    const grain = depth > 0 ? paperGrain(this.doc.paper) : null;
+    const grain = this.fillGrain(depth, grainAmount);
 
     if (wet) {
       this.requireWetIdle('filling');
@@ -2573,7 +2638,7 @@ export class PaintEditorController {
         for (let xx = 0; xx < rect.width; xx++, k++) {
           const px = rect.x + xx;
           let v = filled.mask[row + px]!;
-          if (v > 0 && grain) v *= grainCatch(grain.at(px + 0.5, py + 0.5), depth, pressure);
+          if (v > 0 && grain) v *= grainCatch(grain.at(px + 0.5, py + 0.5), grainDepthAt(grain, depth, grainAmount, px + 0.5, py + 0.5), pressure);
           subCov[k] = Math.round(v * 4096) / 4096;
         }
       }
@@ -2614,7 +2679,7 @@ export class PaintEditorController {
       for (let xx = 0; xx < rect.width; xx++, k++) {
         const px = rect.x + xx;
         let v = filled.mask[row + px]!;
-        if (v > 0 && grain) v *= grainCatch(grain.at(px + 0.5, py + 0.5), depth, pressure);
+        if (v > 0 && grain) v *= grainCatch(grain.at(px + 0.5, py + 0.5), grainDepthAt(grain, depth, grainAmount, px + 0.5, py + 0.5), pressure);
         vals[k] = v;
       }
     }

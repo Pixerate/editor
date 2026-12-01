@@ -2,7 +2,9 @@
 
 1. **Choose a watercolour paper** (`cold-pressed`, `rough-watercolor` for granulation and broken
    edges, `hot-pressed` for smooth washes). Absorption, permeability and roughness of the paper
-   drive the simulation.
+   drive the simulation, cell by cell: `set_paper` `regions` give parts of the sheet their own
+   (a waxed or sized patch with `absorption: 0` keeps a wash on the surface, crisp-edged; low
+   `permeability` slows and roughens its spread; high `roughness` pins edges and granulates).
 2. **Plan light to dark.** Watercolour is transparent: you cannot paint light over dark (use
    `gouache`, body 1, for that). Lay the lightest washes first.
 3. **Wet-in-wet or wet-on-dry.** `wet_paper` over an area first for soft, feathered, blooming

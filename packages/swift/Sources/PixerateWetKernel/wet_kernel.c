@@ -53,12 +53,16 @@ uint32_t pixerate_wet_step(float *f, int32_t parity, const float *prm, const Pix
     const float *eS = src + L->pEdge * PL;
     const float *fxP = f + L->pFx * PL;
     const float *fyP = f + L->pFy * PL;
+    const float *daP = f + L->pDa * PL;
+    const float *dbP = f + L->pDb * PL;
+    const float *drP = f + L->pDr * PL;
 
     const v4 omega = sp(prm[L->omega]), tau = sp(prm[L->tau]), evap = sp(prm[L->evap]), edgeEvap = sp(prm[L->edgeEvap]);
     const v4 mobility = sp(prm[L->mobility]), depRate = sp(prm[L->depRate]), pickup = sp(prm[L->pickup]), absorption = sp(prm[L->absorption]);
     const v4 invCap = sp(prm[L->invCap]), blockScale = sp(prm[L->blockScale]), rough = sp(prm[L->rough]), pinT = sp(prm[L->pinT]);
     const v4 gx0 = sp(prm[L->gx]), gy0 = sp(prm[L->gy]), flowK = sp(prm[L->flowK]), gran = sp(prm[L->granulation]);
     const v4 edgeDep = sp(prm[L->edgeDep]), bloom = sp(prm[L->bloom]), paperEvap = sp(prm[L->paperEvap]), bleed = sp(prm[L->bleed]);
+    const v4 granUnit = sp(prm[L->granUnit]);
     const int hasFlow = prm[L->hasFlow] != 0;
 
     const v4 zero = sp(0), one = sp(1), half = sp(0.5f), quarter = sp(0.25f);
@@ -86,9 +90,15 @@ uint32_t pixerate_wet_step(float *f, int32_t parity, const float *prm, const Pix
                 }
             }
             const v4 hx = ld(hP + c);
-            const v4 kx = blockScale * hx;
+            // the paper here: the paper's rates plus this cell's region differences (0 without regions)
+            const v4 drx = ld(drP + c);
+            const v4 absX = absorption + ld(daP + c);
+            const v4 blockX = blockScale + ld(dbP + c);
+            const v4 roughX = rough + drx;
+            const v4 granX = gran + granUnit * drx;
+            const v4 kx = blockX * hx;
             const v4 damp = vmax(zero, one - sx * invCap);
-            const v4 pinX = (pinT + rough * hx) * damp;
+            const v4 pinX = (pinT + roughX * hx) * damp;
             const m4 rxDry = rx < eps;
             const m4 xWall = hx < zero;
 
@@ -103,8 +113,8 @@ uint32_t pixerate_wet_step(float *f, int32_t parity, const float *prm, const Pix
         const m4 rnDry = rn < eps;                                                                   \
         const v4 dampN = vmax(zero, one - sn * invCap);                                              \
         dryNb = dryNb + sel(dampN, zero, rnDry & ~wall);                                             \
-        v4 b = vmax(kx, blockScale * hn);                                                            \
-        const v4 pinN = (pinT + rough * hn) * dampN;                                                 \
+        v4 b = vmax(kx, blockX * hn);                                                                \
+        const v4 pinN = (pinT + roughX * hn) * dampN;                                                \
         b = sel(one, b, wall | xWall | (rxDry & (rn < pinX)) | (rnDry & (rx < pinN)));               \
         OUT = (one - b) * ld(src + (K) * PL + n) + b * ld(src + (OPP) * PL + c);                     \
     }
@@ -138,7 +148,7 @@ uint32_t pixerate_wet_step(float *f, int32_t parity, const float *prm, const Pix
             uy = sel(uy * sc, uy, fast);
 
             // 3. absorption and evaporation
-            const v4 absorbed = vmin(rho, absorption * (one - half * hx) * rho * damp);
+            const v4 absorbed = vmin(rho, absX * (one - half * hx) * rho * damp);
             const v4 ex = ld(eS + c);
             const v4 ev = sel(evap * (one + edgeEvap * ex), zero, rho > zero);
             const v4 rhoNew = vmax(zero, rho - absorbed - ev);
@@ -196,7 +206,7 @@ uint32_t pixerate_wet_step(float *f, int32_t parity, const float *prm, const Pix
 
             // 6. deposition and pickup
             const m4 dryNow = rhoNew < eps;
-            const v4 rate = depRate * (one + gran * (one - hx)) * (one + edgeDep * ex);
+            const v4 rate = depRate * (one + granX * (one - hx)) * (one + edgeDep * ex);
             const v4 lift = sel(zero, pickup * vmin(rhoNew, one) * (one + bloom * vmax(zero, rhoNew - rx)), dryNow);
             for (int q = 0; q < 5; q++) {
                 const v4 pq = vmax(zero, p[q]);

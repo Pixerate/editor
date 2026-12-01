@@ -156,6 +156,10 @@ public final class PaperGrain: @unchecked Sendable {
     private let ox: Double
     private let oy: Double
     public let flat: Bool
+    /// Grain depth at a document position when it varies across the sheet (paper regions), or nil
+    /// when it is the paper's depth everywhere. Dry media multiply it by the brush's grain response.
+    /// Set once, before the grain is shared.
+    public var depthAt: (@Sendable (Double, Double) -> Double)?
 
     public init(_ paper: some PaperGrainSettings, media: String = "dry") {
         let raw = grainHeights(paper.pattern, paper.seed)
@@ -214,4 +218,11 @@ public func grainCatch(_ h: Double, _ depth: Double, _ pressure: Double) -> Doub
     let t = depth * (0.75 - 0.65 * Swift.min(1, Swift.max(0, pressure)))
     let u = clamp01((h - t + 0.18) / 0.36)
     return 1 - depth + depth * u * u * (3 - 2 * u)
+}
+
+/// The grain depth a dry dab meets at (x, y): the paper's own (`depth`, already times the brush's
+/// `response`) or, where paper regions change it, the region depth times `response`.
+@inline(__always) public func grainDepthAt(_ grain: PaperGrain, _ depth: Double, _ response: Double, _ x: Double, _ y: Double) -> Double {
+    if let at = grain.depthAt { return Swift.min(1, Swift.max(0, at(x, y) * response)) }
+    return depth
 }

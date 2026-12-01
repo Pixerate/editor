@@ -106,7 +106,7 @@ function header(state: PaintDocumentState, options: SerializeOptions): Omit<Seri
     width: state.canvas.width,
     height: state.canvas.height,
     dpi: state.canvas.dpi,
-    paper: { ...state.paper, dry: { ...state.paper.dry }, wet: { ...state.paper.wet } },
+    paper: { ...state.paper, dry: { ...state.paper.dry }, wet: { ...state.paper.wet }, ...(state.paper.regions ? { regions: state.paper.regions.map((r) => ({ ...r })) } : {}) },
     activeLayerId: state.activeLayerId,
   };
   const log = savedStrokeLog(state, options);

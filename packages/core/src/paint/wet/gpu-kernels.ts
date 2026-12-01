@@ -9,7 +9,7 @@
  * in the shaded pixels, which is what a display needs. Nothing saved is computed here.
  */
 
-import { DRY_EPS, P_D0, P_EDGE, P_FX, P_FY, P_H, P_P0, P_RHO, P_SW, P_UX, P_UY, PARAM, PARAM_FLOATS, PLANE, SET_PLANES, SLOT_SIDE, STRIP, U_MAX } from './model';
+import { DRY_EPS, P_D0, P_DA, P_DB, P_DR, P_EDGE, P_FX, P_FY, P_H, P_P0, P_RHO, P_SW, P_UX, P_UY, PARAM, PARAM_FLOATS, PLANE, SET_PLANES, SLOT_SIDE, STRIP, U_MAX } from './model';
 import { HIDE } from './film';
 
 /** Words per job record: slot base (float offset), lane, the 8 neighbour bases, tile width and height, base tile index. */
@@ -145,13 +145,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
   let mobility = P(${PARAM.mobility}u, L);
   let depRate = P(${PARAM.depRate}u, L);
   let pickup = P(${PARAM.pickup}u, L);
-  let absorption = P(${PARAM.absorption}u, L);
+  let absorption0 = P(${PARAM.absorption}u, L);
   let invCap = P(${PARAM.invCap}u, L);
-  let blockScale = P(${PARAM.blockScale}u, L);
-  let rough = P(${PARAM.rough}u, L);
+  let blockScale0 = P(${PARAM.blockScale}u, L);
+  let rough0 = P(${PARAM.rough}u, L);
   let pinT = P(${PARAM.pinT}u, L);
   let flowK = P(${PARAM.flowK}u, L);
-  let gran = P(${PARAM.granulation}u, L);
+  let gran0 = P(${PARAM.granulation}u, L);
   let edgeDep = P(${PARAM.edgeDep}u, L);
   let bloom = P(${PARAM.bloom}u, L);
   let paperEvap = P(${PARAM.paperEvap}u, L);
@@ -159,6 +159,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
   let bleed = P(${PARAM.bleed}u, L);
 
   let hx = st[hP + c];
+  // the paper here: the paper's rates plus this cell's region differences (0 without regions)
+  let drx = st[base + ${P_DR}u * PL + c];
+  let absorption = absorption0 + st[base + ${P_DA}u * PL + c];
+  let blockScale = blockScale0 + st[base + ${P_DB}u * PL + c];
+  let rough = rough0 + drx;
+  let gran = gran0 + P(${PARAM.granUnit}u, L) * drx;
   let kx = blockScale * hx;
   let rx = st[rhoS + c];
   let sx = st[swS + c];

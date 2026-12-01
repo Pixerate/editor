@@ -38,7 +38,13 @@ let P_DL = P_D0 + 4
 let P_H = P_D0 + 5
 let P_FX = P_H + 1
 let P_FY = P_H + 2
-public let SLOT_PLANES = P_FY + 1
+/// Paper regions (`PaperRegions.swift`): how much this cell's absorption, block (1 − permeability)
+/// and roughness differ from the paper's, already in the packed units (× 0.0015, 0.05, 0.15). 0
+/// where nothing changes them, so the kernels add exactly nothing there.
+let P_DA = P_H + 3
+let P_DB = P_H + 4
+let P_DR = P_H + 5
+public let SLOT_PLANES = P_DR + 1
 let SLOT_FLOATS = SLOT_PLANES * WET_PLANE
 /// Pigment channels per cell.
 let PIGMENT_CHANNELS = 4
@@ -93,6 +99,8 @@ enum PARAM {
     static let paperEvap = 18
     static let hasFlow = 19
     static let bleed = 20
+    /// Granulation per unit of packed roughness (the region roughness plane times this).
+    static let granUnit = 21
 }
 
 /// A wet layer's settings, each 0..1 (`WetParams`).
@@ -165,6 +173,11 @@ public struct WetPaper: Sendable {
     public var absorption: Double
     public var permeability: Double
     public var roughness: Double
+    public init(absorption: Double, permeability: Double, roughness: Double) {
+        self.absorption = absorption
+        self.permeability = permeability
+        self.roughness = roughness
+    }
 }
 
 public let DEFAULT_WET_PAPER = WetPaper(absorption: 0.7, permeability: 0.5, roughness: 0.6)
@@ -236,7 +249,13 @@ func packWetParams(_ params: WetParams, _ paper: WetPaper, _ tilt: WetTilt, _ fl
     out[PARAM.paperEvap] = Float(0.5e-3 * params.evaporation * params.evaporation)
     out[PARAM.hasFlow] = flowStrength != 0 ? 1 : 0
     out[PARAM.bleed] = Float(0.05 * params.bleed)
+    out[PARAM.granUnit] = Float(8 * params.granulation) // 1.2 × granulation / 0.15
     return out
+}
+
+/// Packed absorption, block and roughness differences for a cell whose paper values differ from `paper`'s.
+@inline(__always) func packPaperDeltas(_ paper: WetPaper, _ cell: WetPaper) -> (Float, Float, Float) {
+    (Float(0.0015 * (cell.absorption - paper.absorption)), Float(-0.05 * (cell.permeability - paper.permeability)), Float(0.15 * (cell.roughness - paper.roughness)))
 }
 
 /// Flag bits for a wet (or alive) cell at tile-local (lx, ly): which neighbours it wakes.

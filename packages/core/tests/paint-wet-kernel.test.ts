@@ -109,8 +109,17 @@ const QUICK: Setup = { size: [300, 180], at: SMALL, phases: [0, 3, 6] };
 /** The full scene (3 × 2 tiles, 160 steps): run with WET_BENCH=1. */
 const FULL_SETUP: Setup = { size: [600, 420], at: FULL, phases: [0, 40, 90] };
 
-async function run(kernel: 'typescript' | 'wasm' | 'auto', batches: number[], setup: Setup = QUICK): Promise<WetWorld> {
-  const world = new WetWorld(setup.size[0], setup.size[1], paper, { kernel, threads: 0 });
+/** The same paper with regions: bands of other absorption, permeability and roughness across the wet patch. */
+const regionPaper: WetPaperInput = {
+  ...paper,
+  propertiesAt: (x, y) => {
+    const band = Math.floor((x + y) / 24) % 3;
+    return band === 0 ? { absorption: 0, permeability: 0.1, roughness: 0.9 } : band === 1 ? { absorption: 0.95, permeability: 0.9, roughness: 0.1 } : { absorption: 0.6, permeability: 0.5, roughness: 0.6 };
+  },
+};
+
+async function run(kernel: 'typescript' | 'wasm' | 'auto', batches: number[], setup: Setup = QUICK, input: WetPaperInput = paper): Promise<WetWorld> {
+  const world = new WetWorld(setup.size[0], setup.size[1], input, { kernel, threads: 0 });
   await world.ready;
   let phase = 0;
   for (const n of batches) {
@@ -137,6 +146,14 @@ describe('wet kernel', () => {
     expect(ts.clock).toBe(9);
     expect(ts.activeTiles()).toBe(2);
     expect(digest(wasm)).toBe(digest(ts));
+  }, 20000);
+
+  it('gives the same bits on a paper with regions, which change the result', async () => {
+    const batches = [3, 3, 3];
+    const ts = await run('typescript', batches, QUICK, regionPaper);
+    const wasm = await run('wasm', batches, QUICK, regionPaper);
+    expect(digest(wasm)).toBe(digest(ts));
+    expect(digest(ts)).not.toBe(digest(await run('typescript', batches)));
   }, 20000);
 
   bench('the wasm SIMD kernel gives the same bits as the TypeScript kernel on the full scene (WET_BENCH)', async () => {

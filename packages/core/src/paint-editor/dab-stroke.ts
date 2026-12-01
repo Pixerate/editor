@@ -27,7 +27,7 @@ import type { MultiColorSettings, PaintBrush } from './brushes';
 import { sampleEffectAt, type EffectPaintPixels } from './effect-paint';
 import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
 import { rand01 } from './noise';
-import { grainCatch, type PaperGrain } from './paper';
+import { grainCatch, grainDepthAt, type PaperGrain } from './paper';
 import type { FilmBuffer } from './thick';
 import { TipGrain } from './tip-grain';
 import { rasterizeStampDab, sprayDroplets, stampDabRect, stampSampler, type StampSampler } from './stamp-tip';
@@ -128,6 +128,9 @@ export class PaintDabStroke {
   private readonly states: CopyState[];
   private readonly medium: TileMedium;
   private readonly depth: number;
+  /** The brush's grain response, for paper regions that change the grain depth (0 on smooth paper). */
+  private readonly grainResponse: number;
+  private readonly depthAt: ((x: number, y: number) => number) | null;
   private readonly coverage: CoverageMap | null;
   private readonly sampler: PaintGradientSampler | null;
   private readonly sample: PaintGradientSample = { rgb: [0, 0, 0], alpha: 1 };
@@ -169,6 +172,8 @@ export class PaintDabStroke {
     // A Mixer Brush mixes as its settings say; a dab brush blends by its tip's blend mode.
     this.medium = new TileMedium(options.target, brush.engine === 'dab' ? { blend: brush.tip.blend } : {});
     this.depth = options.grain && !options.grain.flat ? Math.min(1, Math.max(0, options.paperDepth * brush.grain)) : 0;
+    this.grainResponse = options.grain && !options.grain.flat ? brush.grain : 0;
+    this.depthAt = this.grainResponse > 0 ? (options.grain?.depthAt ?? null) : null;
     this.coverage = brush.engine === 'dab' ? new CoverageMap() : null;
     this.sampler = exchanging && options.paint ? new PaintGradientSampler(options.paint, options.seed ?? 0) : null;
     const table = this.sampler?.acrossTip ? this.sampler.tipTable(GRADIENT_STEPS) : null;
@@ -235,12 +240,12 @@ export class PaintDabStroke {
     if (this.stamp) rasterizeStampDab({ ...d, alpha: 1 }, this.stamp, d.index, rect, tip);
     else rasterizeDab({ ...d, alpha: 1 }, this.brush.tip.hardness, rect, tip);
     this.tipGrain?.apply(tip, rect, d);
-    if (!(this.depth > 0 && this.options.grain)) return { tip, cov: tip };
+    if (!((this.depth > 0 || this.depthAt) && this.options.grain)) return { tip, cov: tip };
     const cov = this.cov.subarray(0, n);
     const grain = this.options.grain;
     for (let yy = 0, k = 0; yy < rect.height; yy++) {
       const y = rect.y + yy + 0.5;
-      for (let xx = 0; xx < rect.width; xx++, k++) cov[k] = tip[k] > 0 ? tip[k] * grainCatch(grain.at(rect.x + xx + 0.5, y), this.depth, d.pressure) : 0;
+      for (let xx = 0; xx < rect.width; xx++, k++) cov[k] = tip[k] > 0 ? tip[k] * grainCatch(grain.at(rect.x + xx + 0.5, y), grainDepthAt(grain, this.depth, this.grainResponse, rect.x + xx + 0.5, y), d.pressure) : 0;
     }
     return { tip, cov };
   }
