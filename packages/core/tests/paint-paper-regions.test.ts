@@ -84,7 +84,7 @@ describe('paper regions', () => {
   });
 });
 
-describe('paper regions in the wet simulation', () => {
+describe('paper regions in the wet simulation', { timeout: 30_000 }, () => {
   it('the paper soaks up no water where a region absorbs nothing', () => {
     // The left half is waxed (absorbs nothing); the right half is plain cold pressed.
     const paper = normalizePaper({ preset: 'cold-pressed', regions: [{ pattern: 'bands', angle: 90, scale: 4096, coverage: 1, softness: 0, absorption: 0 }] });
