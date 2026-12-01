@@ -1,12 +1,17 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { createNavigationBypass } from "@pixerate/editor";
 
 export interface UseNavigationGuardOptions {
   /** Whether the current form or editor has unsaved changes */
   isDirty: boolean;
   /** Whether guarding is enabled (defaults to true) */
   enabled?: boolean;
-  /** Custom navigation function (e.g. router.push from next/navigation or react-router) */
-  onNavigate?: (url: string) => void;
+  /**
+   * Custom navigation function (e.g. router.push from next/navigation or react-router). After
+   * `confirmLeave`, the guard lets the navigation to that URL through once; return the router's
+   * promise, if it has one, to end that allowance when the navigation settles.
+   */
+  onNavigate?: (url: string) => void | PromiseLike<unknown>;
   /** Optional callback fired when an internal navigation attempt is intercepted */
   onBlocked?: (url: string) => void;
 }
@@ -18,7 +23,11 @@ export interface UseNavigationGuardReturn {
   setShowConfirm: (show: boolean) => void;
   /** The target URL that the user attempted to navigate to */
   pendingUrl: string | null;
-  /** Programmatically checks whether a navigation to `url` should be intercepted */
+  /**
+   * Call it from a router guard before a programmatic navigation: true when the navigation to
+   * `url` was blocked (the dialog opens), false when it may go ahead, including the navigation
+   * `confirmLeave` started.
+   */
   intercept: (url: string) => boolean;
   /** Proceeds with the blocked navigation and closes the dialog */
   confirmLeave: () => void;
@@ -38,7 +47,7 @@ export function useNavigationGuard({
 }: UseNavigationGuardOptions): UseNavigationGuardReturn {
   const [showConfirm, setShowConfirm] = useState(false);
   const [pendingUrl, setPendingUrl] = useState<string | null>(null);
-  const bypassRef = useRef(false);
+  const [bypass] = useState(createNavigationBypass);
 
   const onNavigateRef = useRef(onNavigate);
   onNavigateRef.current = onNavigate;
@@ -52,7 +61,7 @@ export function useNavigationGuard({
     if (!enabled || !isDirty) return;
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (bypassRef.current) return;
+      if (bypass.takeUnload()) return;
       e.preventDefault();
       e.returnValue = "";
     };
@@ -61,7 +70,7 @@ export function useNavigationGuard({
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [enabled, isDirty]);
+  }, [enabled, isDirty, bypass]);
 
   // 2. Intercept internal anchor link clicks
   useEffect(() => {
@@ -70,10 +79,6 @@ export function useNavigationGuard({
     if (!enabled || !isDirty) return;
 
     const handleClick = (e: MouseEvent) => {
-      if (bypassRef.current) {
-        bypassRef.current = false;
-        return;
-      }
       const target = e.target as HTMLElement | null;
       const anchor = target?.closest?.("a");
 
@@ -92,10 +97,13 @@ export function useNavigationGuard({
         return;
       }
 
+      if (bypass.take(anchor.href)) return;
+
       e.preventDefault();
       e.stopPropagation();
 
       const href = anchor.href;
+      bypass.clear();
       setPendingUrl(href);
       setShowConfirm(true);
       onBlockedRef.current?.(href);
@@ -105,15 +113,13 @@ export function useNavigationGuard({
     return () => {
       document.removeEventListener("click", handleClick, { capture: true });
     };
-  }, [enabled, isDirty]);
+  }, [enabled, isDirty, bypass]);
 
   const intercept = useCallback(
     (url: string): boolean => {
-      if (bypassRef.current) {
-        bypassRef.current = false;
-        return false;
-      }
+      if (bypass.take(url)) return false;
       if (enabled && isDirty) {
+        bypass.clear();
         setPendingUrl(url);
         setShowConfirm(true);
         onBlockedRef.current?.(url);
@@ -121,7 +127,7 @@ export function useNavigationGuard({
       }
       return false;
     },
-    [enabled, isDirty],
+    [enabled, isDirty, bypass],
   );
 
   const confirmLeave = useCallback(() => {
@@ -129,20 +135,21 @@ export function useNavigationGuard({
     const target = pendingUrl;
     setPendingUrl(null);
     if (target) {
-      bypassRef.current = true;
       if (onNavigateRef.current) {
-        onNavigateRef.current(target);
+        bypass.allow(target);
+        bypass.settle(onNavigateRef.current(target));
       } else if (typeof window !== "undefined") {
+        bypass.allowUnload();
         window.location.href = target;
       }
     }
-  }, [pendingUrl]);
+  }, [pendingUrl, bypass]);
 
   const cancelLeave = useCallback(() => {
-    bypassRef.current = false;
+    bypass.clear();
     setShowConfirm(false);
     setPendingUrl(null);
-  }, []);
+  }, [bypass]);
 
   return {
     showConfirm,

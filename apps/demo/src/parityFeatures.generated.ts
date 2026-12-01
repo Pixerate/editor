@@ -2751,6 +2751,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
+        "feature": "Unsaved-Changes Navigation Guard (`beforeunload`, internal link clicks, router hooks such as SvelteKit `beforeNavigate`, confirm / cancel dialog state; after confirming, only the confirmed URL is let through, once) and active-editor detection for host apps",
+        "core": "`createNavigationBypass` & `isEditorElementActive`",
+        "react": "`useNavigationGuard` (`intercept` for router guards)",
+        "svelte": "`createNavigationGuard` (`beforeNavigate`, `intercept`) & `navigationGuard` action",
+        "swift": "Not applicable (browser navigation; native apps own their window lifecycle)"
+      },
+      {
         "feature": "Autosave & Crash Recovery (hydration gate, backoff retry, flush on page hide, own-snapshot-only clean)",
         "core": "`createAutosaveController` & `createRecoveryPolicy` (`/persistence`)",
         "react": "`useAutosave` & `<RecoveryPrompt>`",

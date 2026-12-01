@@ -8,6 +8,7 @@ export * from "./controller";
 export * from "./spreadsheet";
 export * from "./dirty";
 export * from "./activeEditor";
+export * from "./navigationBypass";
 export * from "./history";
 export * from "./slots";
 export * from "./import";

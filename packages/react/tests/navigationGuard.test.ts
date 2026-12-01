@@ -115,20 +115,30 @@ describe("useNavigationGuard", () => {
     expect(guardRef.showConfirm).toBe(false);
     expect(onNavigate).toHaveBeenCalledWith("https://example.com/other-page");
 
-    // One-shot bypass allows the subsequent navigation click without reopening dialog
+    // The router guard lets the confirmed navigation through, once
     onBlocked.mockClear();
+    let blocked = true;
     await act(async () => {
-      const clickEvent = new MouseEvent("click", {
-        bubbles: true,
-        cancelable: true,
-      });
-      link.dispatchEvent(clickEvent);
+      blocked = guardRef.intercept("https://example.com/other-page");
     });
+    expect(blocked).toBe(false);
     expect(guardRef.showConfirm).toBe(false);
     expect(onBlocked).not.toHaveBeenCalled();
 
+    // Nothing else is let through: not the same link again, nor a tab close
+    await act(async () => {
+      link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+    expect(guardRef.showConfirm).toBe(true);
+    expect(onBlocked).toHaveBeenCalledWith("https://example.com/other-page");
+    await act(async () => {
+      guardRef.cancelLeave();
+    });
+    const unload = new window.Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
     // Programmatic intercept blocks again and cancelLeave resets state
-    let blocked = false;
     await act(async () => {
       blocked = guardRef.intercept("https://example.com/settings");
     });

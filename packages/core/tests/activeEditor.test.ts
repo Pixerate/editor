@@ -35,15 +35,23 @@ describe("isEditorElementActive", () => {
     pm.remove();
   });
 
-  it("detects explicit editor markers, contenteditable, and role=textbox", () => {
-    const marked = document.createElement("div");
-    marked.setAttribute("data-pixerate-editor", "true");
-    const child = document.createElement("span");
-    marked.appendChild(child);
-    document.body.appendChild(marked);
-    expect(isEditorElementActive(child)).toBe(true);
-    marked.remove();
+  it("treats a read-only ProseMirror editor as inactive, like a read-only textarea", () => {
+    const pm = document.createElement("div");
+    pm.className = "ProseMirror";
+    pm.setAttribute("contenteditable", "false");
+    const p = document.createElement("p");
+    p.textContent = "Read only";
+    pm.appendChild(p);
+    document.body.appendChild(pm);
+    expect(isEditorElementActive(pm)).toBe(false);
+    expect(isEditorElementActive(p.firstChild)).toBe(false);
 
+    pm.setAttribute("contenteditable", "true");
+    expect(isEditorElementActive(p.firstChild)).toBe(true);
+    pm.remove();
+  });
+
+  it("detects contenteditable and role=textbox", () => {
     const editable = document.createElement("div");
     editable.setAttribute("contenteditable", "true");
     document.body.appendChild(editable);

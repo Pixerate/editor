@@ -1,3 +1,6 @@
+import { createNavigationBypass } from "@pixerate/editor";
+
+/** The parts of SvelteKit's `BeforeNavigate` argument the guard reads. */
 export interface NavigationGuardBeforeNavigateInput {
   cancel?: () => void;
   to?: { url?: URL | { href: string } | string | null } | null;
@@ -11,8 +14,12 @@ export interface CreateNavigationGuardOptions {
   isDirty: boolean | (() => boolean);
   /** Whether guarding is enabled (defaults to true) */
   enabled?: boolean | (() => boolean);
-  /** Optional custom navigation callback (e.g. SvelteKit goto) */
-  onNavigate?: (url: string) => void;
+  /**
+   * Optional custom navigation callback (e.g. SvelteKit `goto`). After `confirmLeave`, the guard
+   * lets the navigation to that URL through once; return `goto`'s promise to end that allowance
+   * when the navigation settles.
+   */
+  onNavigate?: (url: string) => void | PromiseLike<unknown>;
   /** Optional callback fired when an internal navigation is intercepted */
   onBlocked?: (url: string) => void;
 }
@@ -21,7 +28,14 @@ export interface NavigationGuardManager {
   readonly showConfirm: boolean;
   setShowConfirm(show: boolean): void;
   readonly pendingUrl: string | null;
+  /** True when the navigation to `url` was blocked (the dialog opens), false when it may go ahead. */
   intercept(url: string): boolean;
+  /**
+   * Pass to SvelteKit's `beforeNavigate`: cancels a navigation while there are unsaved changes and
+   * opens the dialog. Leaving the app and shallow routing pass through (`beforeunload` guards the
+   * former). A cancelled back / forward navigation is retried with `onNavigate`, which adds a
+   * history entry rather than moving through history.
+   */
   beforeNavigate(navigation: NavigationGuardBeforeNavigateInput): void;
   confirmLeave(): void;
   cancelLeave(): void;
@@ -37,7 +51,7 @@ export function createNavigationGuard(
 ): NavigationGuardManager {
   let showConfirm = $state(false);
   let pendingUrl = $state<string | null>(null);
-  let bypassing = false;
+  const bypass = createNavigationBypass();
 
   const getIsDirty = () =>
     typeof options.isDirty === "function" ? options.isDirty() : options.isDirty;
@@ -48,7 +62,7 @@ export function createNavigationGuard(
       : (options.enabled ?? true);
 
   function handleBeforeUnload(e: BeforeUnloadEvent) {
-    if (bypassing || !getEnabled() || !getIsDirty()) return;
+    if (bypass.takeUnload() || !getEnabled() || !getIsDirty()) return;
     e.preventDefault();
     e.returnValue = "";
   }
@@ -63,11 +77,9 @@ export function createNavigationGuard(
   }
 
   function intercept(url: string): boolean {
-    if (bypassing) {
-      bypassing = false;
-      return false;
-    }
+    if (bypass.take(url)) return false;
     if (getEnabled() && getIsDirty()) {
+      bypass.clear();
       pendingUrl = url;
       showConfirm = true;
       options.onBlocked?.(url);
@@ -78,13 +90,11 @@ export function createNavigationGuard(
 
   function beforeNavigate(navigation: NavigationGuardBeforeNavigateInput): void {
     if (navigation.willUnload || navigation.shallow) return;
-    if (bypassing) {
-      bypassing = false;
-      return;
-    }
+    const targetUrl = resolveUrl(navigation.to?.url);
+    if (bypass.take(targetUrl)) return;
     if (!getEnabled() || !getIsDirty()) return;
 
-    const targetUrl = resolveUrl(navigation.to?.url);
+    bypass.clear();
     navigation.cancel?.();
     pendingUrl = targetUrl;
     showConfirm = true;
@@ -98,17 +108,18 @@ export function createNavigationGuard(
     const target = pendingUrl;
     pendingUrl = null;
     if (target) {
-      bypassing = true;
       if (options.onNavigate) {
-        options.onNavigate(target);
+        bypass.allow(target);
+        bypass.settle(options.onNavigate(target));
       } else if (typeof window !== "undefined") {
+        bypass.allowUnload();
         window.location.href = target;
       }
     }
   }
 
   function cancelLeave() {
-    bypassing = false;
+    bypass.clear();
     showConfirm = false;
     pendingUrl = null;
   }

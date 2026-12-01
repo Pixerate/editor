@@ -36,12 +36,12 @@ export function isEditorElementActive(target?: EventTarget | null): boolean {
     return false;
   }
 
-  if (
-    element.classList?.contains?.("ProseMirror") ||
-    element.closest?.(
-      ".ProseMirror, [data-pixerate-editor], .cm-editor, .monaco-editor",
-    )
-  ) {
+  // A read-only ProseMirror / TipTap editor sets contenteditable="false" on its root
+  const proseMirrorRoot = element.closest?.(".ProseMirror");
+  if (proseMirrorRoot) {
+    return proseMirrorRoot.getAttribute?.("contenteditable") !== "false";
+  }
+  if (element.closest?.(".cm-editor, .monaco-editor")) {
     return true;
   }
 

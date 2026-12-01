@@ -250,4 +250,40 @@ describe("createNavigationGuard Svelte rune helper", () => {
     dirty = false;
     guard.destroy();
   });
+
+  it("lets only the confirmed navigation through after confirmLeave, never a tab close", async () => {
+    let finishGoto!: () => void;
+    const onNavigate = vi.fn(() => new Promise<void>((resolve) => (finishGoto = resolve)));
+    const guard = createNavigationGuard({ isDirty: true, onNavigate });
+    const navigate = (url: string) => {
+      const cancel = vi.fn();
+      guard.beforeNavigate({ cancel, to: { url: new URL(url) }, type: "goto" });
+      return cancel;
+    };
+
+    expect(navigate("https://example.com/projects")).toHaveBeenCalledTimes(1);
+    guard.confirmLeave();
+    expect(onNavigate).toHaveBeenCalledWith("https://example.com/projects");
+
+    // A tab close while goto is in flight is still guarded
+    const unload = new window.Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    // Another navigation is blocked, and ends the allowance for the confirmed one
+    expect(navigate("https://example.com/settings")).toHaveBeenCalledTimes(1);
+    guard.cancelLeave();
+    expect(navigate("https://example.com/projects")).toHaveBeenCalledTimes(1);
+    guard.cancelLeave();
+
+    // Once goto settles, its allowance ends even if its beforeNavigate never came
+    guard.intercept("https://example.com/projects");
+    guard.confirmLeave();
+    finishGoto();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(guard.intercept("/projects")).toBe(true);
+
+    guard.destroy();
+  });
 });
