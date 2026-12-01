@@ -790,14 +790,24 @@ public enum TextMechanics {
         var range: NSRange
     }
 
+    /// Openers that make a question on their own: auxiliaries and contracted wh-words.
     private static let unambiguousQuestionWords: Set<String> = [
-        "who", "what", "why", "how", "which", "whose", "whom",
         "who's", "what's", "why's", "how's",
         "when's", "where's", "when'd", "where'd", "when'll", "where'll", "when're", "where're", "when've", "where've",
         "is", "are", "am", "was", "were", "do", "does", "did", "can", "could", "would", "should", "will", "shall",
         "may", "might", "have", "has", "had",
         "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't", "can't", "couldn't", "won't",
         "wouldn't", "shouldn't", "mustn't", "haven't", "hasn't", "hadn't",
+    ]
+
+    /// Wh-words that open a question unless a subject pronoun follows ("What I want is …").
+    private static let whPronouns: Set<String> = ["who", "what", "which", "whose", "whom"]
+    private static let howModifiers: Set<String> = ["many", "much", "long", "often", "far", "old", "soon", "well", "come", "about"]
+    private static let nominalSubjectPronouns: Set<String> = [
+        "i", "you", "we", "they", "he", "she", "it",
+        "i'm", "i've", "i'll", "i'd", "you're", "you've", "you'll", "you'd",
+        "we're", "we've", "we'll", "we'd", "they're", "they've", "they'll", "they'd",
+        "he's", "he'll", "he'd", "she's", "she'll", "she'd", "it's", "it'll", "it'd",
     ]
 
     private static let inversionVerbs: Set<String> = [
@@ -1102,16 +1112,37 @@ public enum TextMechanics {
         return offsets
     }
 
+    /// The words of the whole closing sentence, tagged once and only when asked for. Clauses read
+    /// their tags from it by offset: a tagger reads a clause on its own differently (see GOTCHAS.md).
+    private final class SentenceTags {
+        private let sentence: String
+        private let tagger: TextMechanicsTagger?
+        private var cached: [(range: NSRange, tag: TextMechanicsWordClass)]??
+
+        init(_ sentence: String, tagger: TextMechanicsTagger?) {
+            self.sentence = sentence
+            self.tagger = tagger
+        }
+
+        var tagged: [(range: NSRange, tag: TextMechanicsWordClass)]? {
+            if let cached { return cached }
+            let result = tagger.map { $0(sentence) }
+            cached = .some(result)
+            return result
+        }
+    }
+
+    /// The tags of `tokens`, a clause that starts `base` UTF-16 units into the sentence.
     private static func lexicalTags(
         for tokens: [ClauseToken],
-        in text: String,
-        tagger: TextMechanicsTagger?
+        base: Int,
+        sentence: SentenceTags
     ) -> [TextMechanicsWordClass?] {
-        guard let tagger else { return Array(repeating: nil, count: tokens.count) }
-        let tagged = tagger(text)
+        guard let tagged = sentence.tagged else { return Array(repeating: nil, count: tokens.count) }
         return tokens.map { token in
             if token.lower == "`" || token.lower == "$" { return nil }
-            return tagged.first { $0.range.location <= token.range.location && token.range.location < NSMaxRange($0.range) }?.tag
+            let at = token.range.location + base
+            return tagged.first { $0.range.location <= at && at < NSMaxRange($0.range) }?.tag
         }
     }
 
@@ -1121,12 +1152,12 @@ public enum TextMechanics {
 
     private static func hasInvertedSubject(
         _ tokens: [ClauseToken],
-        in clause: String,
-        tagger: TextMechanicsTagger?
+        base: Int,
+        sentence: SentenceTags
     ) -> Bool {
         guard tokens.count >= 2 else { return false }
         if invertedSubjectPronouns.contains(tokens[1].lower) { return true }
-        let tags = lexicalTags(for: tokens, in: clause, tagger: tagger)
+        let tags = lexicalTags(for: tokens, base: base, sentence: sentence)
         var k = 1
         if k < tokens.count, tags[k] == .determiner || whDeterminers.contains(tokens[k].lower) { k += 1 }
         while k < tokens.count,
@@ -1145,13 +1176,19 @@ public enum TextMechanics {
         return true
     }
 
-    private static func isQuestionClause(_ clause: String, tagger: TextMechanicsTagger?) -> Bool {
+    /// Whether `clause`, which starts `base` UTF-16 units into the closing sentence, asks a question.
+    private static func isQuestionClause(_ clause: String, base: Int, sentence: SentenceTags) -> Bool {
         let trimmed = stripLeadingQuoteMarkers(clause)
         guard let firstChar = trimmed.first else { return false }
+        let base = base + (clause as NSString).length - (trimmed as NSString).length
         if firstChar == "`" || firstChar == "$" || firstChar == "<" { return false }
 
         let tokens = clauseTokens(in: trimmed)
         guard let first = tokens.first?.lower, !first.isEmpty else { return false }
+        let second = tokens.count > 1 ? tokens[1].lower : ""
+        if whPronouns.contains(first) { return !nominalSubjectPronouns.contains(second) }
+        if first == "why" { return inversionVerbs.contains(second) }
+        if first == "how" { return inversionVerbs.contains(second) || howModifiers.contains(second) }
         if unambiguousQuestionWords.contains(first) { return true }
         guard first == "when" || first == "where" else { return false }
 
@@ -1167,15 +1204,19 @@ public enum TextMechanics {
             if clauseTokens(in: beforeFirst).count == 1, commas[1] + 1 < nsClause.length {
                 let afterSecond = nsClause.substring(from: commas[1] + 1)
                 if !clauseTokens(in: afterSecond).isEmpty {
-                    let reconstructed = "\(tokens[0].text) \(afterSecond)"
-                    return isQuestionClause(reconstructed, tagger: tagger)
+                    // Blank out the parenthetical so the words keep their offsets into the sentence
+                    let firstEnd = NSMaxRange(tokens[0].range)
+                    let padded = nsClause.substring(to: firstEnd)
+                        + String(repeating: " ", count: commas[1] + 1 - firstEnd)
+                        + afterSecond
+                    return isQuestionClause(padded, base: base, sentence: sentence)
                 }
             }
         }
 
         let leadingClause = commas.first.map { nsClause.substring(to: $0) } ?? trimmed
         let leadTokens = clauseTokens(in: leadingClause)
-        let leadTags = lexicalTags(for: leadTokens, in: leadingClause, tagger: tagger)
+        let leadTags = lexicalTags(for: leadTokens, base: base, sentence: sentence)
 
         func isInvertedVerbAfterModifier(at idx: Int) -> Bool {
             guard idx + 1 < leadTokens.count else { return false }
@@ -1217,13 +1258,14 @@ public enum TextMechanics {
 
         if let firstComma = commas.first, firstComma + 1 < nsClause.length {
             let mainClause = nsClause.substring(from: firstComma + 1)
+            let mainBase = base + firstComma + 1
             let mainTokens = clauseTokens(in: mainClause)
             if let head = mainTokens.first?.lower {
                 if imperativeAuxiliaries.contains(head),
-                   !hasInvertedSubject(mainTokens, in: mainClause, tagger: tagger) {
+                   !hasInvertedSubject(mainTokens, base: mainBase, sentence: sentence) {
                     return false
                 }
-                return isQuestionClause(mainClause, tagger: tagger)
+                return isQuestionClause(mainClause, base: mainBase, sentence: sentence)
             }
         }
 
@@ -1279,7 +1321,8 @@ public enum TextMechanics {
         }
         let finalSentence = stripLeadingQuoteMarkers(resolvedNS as String)
         guard finalSentenceWordCount(in: finalSentence) >= 4 else { return nil }
-        let replacement = isQuestionClause(finalSentence, tagger: tagger) ? "?" : "."
+        let sentence = SentenceTags(finalSentence, tagger: tagger)
+        let replacement = isQuestionClause(finalSentence, base: 0, sentence: sentence) ? "?" : "."
         return TextMechanicsEdit(range: NSRange(location: lineEnd, length: 0), replacement: replacement, checks: [.terminalPunctuation])
     }
 

@@ -448,7 +448,13 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'prepositional Where question gets a question mark', typed: 'where in the world is Carmen\n' },
 	{ name: 'parenthetical When, if ever, question gets a question mark', typed: 'when, if ever, does this happen\n' },
 	{ name: 'When in doubt, inverted do you question gets a question mark', typed: 'when in doubt, do you call me\n' },
-	{ name: 'When clause before inverted have participle question gets a question mark', typed: 'when the rain stops, have the builds finished\n' }
+	{ name: 'When clause before inverted have participle question gets a question mark', typed: 'when the rain stops, have the builds finished\n' },
+	{ name: 'What before a subject pronoun opens a statement', typed: 'what I want is a quiet weekend\n' },
+	{ name: 'Who before a subject pronoun opens a statement', typed: 'who you know matters more than skill\n' },
+	{ name: 'How before a subject pronoun opens a statement', typed: 'how I wish we had stayed longer\n' },
+	{ name: 'Why without an auxiliary opens a statement', typed: 'why we left early is still a mystery\n' },
+	{ name: 'What before an auxiliary asks a question', typed: 'what did you think of the film\n' },
+	{ name: 'How many asks a question', typed: 'how many people came to the talk\n' }
 ];
 
 /** Ranges shown as being checked at a boundary. */

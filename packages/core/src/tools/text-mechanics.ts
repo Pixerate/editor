@@ -237,14 +237,24 @@ const EXCEPT_BEFORE_BUT = new Set(['nothing', 'anything', 'everything', 'all', '
 
 const ABBREVIATIONS = new Set(['e.g', 'i.e', 'etc', 'vs', 'cf', 'approx', 'mr', 'mrs', 'ms', 'dr', 'st', 'no', 'fig', 'ca', 'al']);
 
+/** Openers that make a question on their own: auxiliaries and contracted wh-words. */
 const UNAMBIGUOUS_QUESTION_WORDS = new Set([
-	'who', 'what', 'why', 'how', 'which', 'whose', 'whom',
 	"who's", "what's", "why's", "how's",
 	"when's", "where's", "when'd", "where'd", "when'll", "where'll", "when're", "where're", "when've", "where've",
 	'is', 'are', 'am', 'was', 'were', 'do', 'does', 'did', 'can', 'could', 'would', 'should', 'will', 'shall',
 	'may', 'might', 'have', 'has', 'had',
 	"isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't", "can't", "couldn't", "won't",
 	"wouldn't", "shouldn't", "mustn't", "haven't", "hasn't", "hadn't"
+]);
+
+/** Wh-words that open a question unless a subject pronoun follows ("What I want is …"). */
+const WH_PRONOUNS = new Set(['who', 'what', 'which', 'whose', 'whom']);
+const HOW_MODIFIERS = new Set(['many', 'much', 'long', 'often', 'far', 'old', 'soon', 'well', 'come', 'about']);
+const NOMINAL_SUBJECT_PRONOUNS = new Set([
+	'i', 'you', 'we', 'they', 'he', 'she', 'it',
+	"i'm", "i've", "i'll", "i'd", "you're", "you've", "you'll", "you'd",
+	"we're", "we've", "we'll", "we'd", "they're", "they've", "they'll", "they'd",
+	"he's", "he'll", "he'd", "she's", "she'll", "she'd", "it's", "it'll", "it'd"
 ]);
 
 const INVERSION_VERBS = new Set([
@@ -868,21 +878,34 @@ function topLevelCommaOffsets(text: string): number[] {
 	return offsets;
 }
 
-function lexicalTags(tokens: readonly ClauseToken[], text: string, tagger?: TextMechanicsTagger): (TextMechanicsWordClass | null)[] {
-	if (!tagger) return tokens.map(() => null);
-	const tagged = tagger(text);
+/**
+ * The words of the whole closing sentence, tagged once and only when asked for. Clauses read their
+ * tags from it by offset: a tagger reads a clause on its own differently (see GOTCHAS.md).
+ */
+type SentenceTags = () => ReturnType<TextMechanicsTagger> | null;
+
+function sentenceTags(sentence: string, tagger?: TextMechanicsTagger): SentenceTags {
+	let tagged: ReturnType<TextMechanicsTagger> | null | undefined;
+	return () => (tagged === undefined ? (tagged = tagger ? tagger(sentence) : null) : tagged);
+}
+
+/** The tags of `tokens`, a clause that starts `base` characters into the sentence. */
+function lexicalTags(tokens: readonly ClauseToken[], base: number, sentence: SentenceTags): (TextMechanicsWordClass | null)[] {
+	const tagged = sentence();
+	if (!tagged) return tokens.map(() => null);
 	return tokens.map((token) => {
 		if (token.lower === '`' || token.lower === '$') return null;
-		return tagged.find((t) => t.from <= token.from && token.from < t.to)?.tag ?? null;
+		const at = token.from + base;
+		return tagged.find((t) => t.from <= at && at < t.to)?.tag ?? null;
 	});
 }
 
 const looksLikePastParticiple = (word: string): boolean => word.endsWith('ed') || IRREGULAR_PAST_PARTICIPLES.has(word);
 
-function hasInvertedSubject(tokens: readonly ClauseToken[], clause: string, tagger?: TextMechanicsTagger): boolean {
+function hasInvertedSubject(tokens: readonly ClauseToken[], base: number, sentence: SentenceTags): boolean {
 	if (tokens.length < 2) return false;
 	if (INVERTED_SUBJECT_PRONOUNS.has(tokens[1].lower)) return true;
-	const tags = lexicalTags(tokens, clause, tagger);
+	const tags = lexicalTags(tokens, base, sentence);
 	let k = 1;
 	if (k < tokens.length && (tags[k] === 'determiner' || WH_DETERMINERS.has(tokens[k].lower))) k++;
 	while (k < tokens.length && (tags[k] === 'adjective' || (tags[k] === 'verb' && tokens[k].lower.endsWith('ing') && k > 1))) k++;
@@ -899,15 +922,21 @@ function hasInvertedSubject(tokens: readonly ClauseToken[], clause: string, tagg
 	return true;
 }
 
-function isQuestionClause(clause: string, tagger?: TextMechanicsTagger): boolean {
+/** Whether `clause`, which starts `base` characters into the closing sentence, asks a question. */
+function isQuestionClause(clause: string, base: number, sentence: SentenceTags): boolean {
 	const trimmed = stripLeadingQuoteMarkers(clause);
 	if (!trimmed.length) return false;
+	base += clause.length - trimmed.length;
 	const firstChar = trimmed[0];
 	if (firstChar === '`' || firstChar === '$' || firstChar === '<') return false;
 
 	const tokens = clauseTokens(trimmed);
 	const first = tokens[0]?.lower ?? '';
 	if (!first) return false;
+	const second = tokens[1]?.lower ?? '';
+	if (WH_PRONOUNS.has(first)) return !NOMINAL_SUBJECT_PRONOUNS.has(second);
+	if (first === 'why') return INVERSION_VERBS.has(second);
+	if (first === 'how') return INVERSION_VERBS.has(second) || HOW_MODIFIERS.has(second);
 	if (UNAMBIGUOUS_QUESTION_WORDS.has(first)) return true;
 	if (first !== 'when' && first !== 'where') return false;
 
@@ -921,14 +950,16 @@ function isQuestionClause(clause: string, tagger?: TextMechanicsTagger): boolean
 		if (clauseTokens(beforeFirst).length === 1 && commas[1] + 1 < trimmed.length) {
 			const afterSecond = trimmed.slice(commas[1] + 1);
 			if (clauseTokens(afterSecond).length > 0) {
-				return isQuestionClause(`${tokens[0].text} ${afterSecond}`, tagger);
+				// Blank out the parenthetical so the words keep their offsets into the sentence
+				const padded = trimmed.slice(0, tokens[0].to) + ' '.repeat(commas[1] + 1 - tokens[0].to) + afterSecond;
+				return isQuestionClause(padded, base, sentence);
 			}
 		}
 	}
 
 	const leadingClause = commas.length ? trimmed.slice(0, commas[0]) : trimmed;
 	const leadTokens = clauseTokens(leadingClause);
-	const leadTags = lexicalTags(leadTokens, leadingClause, tagger);
+	const leadTags = lexicalTags(leadTokens, base, sentence);
 
 	const isInvertedVerbAfterModifier = (idx: number): boolean => {
 		if (idx + 1 >= leadTokens.length) return false;
@@ -964,13 +995,14 @@ function isQuestionClause(clause: string, tagger?: TextMechanicsTagger): boolean
 
 	if (commas.length && commas[0] + 1 < trimmed.length) {
 		const mainClause = trimmed.slice(commas[0] + 1);
+		const mainBase = base + commas[0] + 1;
 		const mainTokens = clauseTokens(mainClause);
 		const head = mainTokens[0]?.lower;
 		if (head) {
-			if (IMPERATIVE_AUXILIARIES.has(head) && !hasInvertedSubject(mainTokens, mainClause, tagger)) {
+			if (IMPERATIVE_AUXILIARIES.has(head) && !hasInvertedSubject(mainTokens, mainBase, sentence)) {
 				return false;
 			}
-			return isQuestionClause(mainClause, tagger);
+			return isQuestionClause(mainClause, mainBase, sentence);
 		}
 	}
 
@@ -1018,7 +1050,7 @@ function terminalPunctuation(
 	return {
 		from: lineEnd,
 		to: lineEnd,
-		replacement: isQuestionClause(finalSentence, tagger) ? '?' : '.',
+		replacement: isQuestionClause(finalSentence, 0, sentenceTags(finalSentence, tagger)) ? '?' : '.',
 		checks: ['terminal-punctuation']
 	};
 }

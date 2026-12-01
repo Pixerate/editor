@@ -202,6 +202,21 @@ final class TextMechanicsTests: XCTestCase {
             XCTAssertEqual(playWithTagger("When in doubt, do the simplest thing\n", tagger: tagger), "When in doubt, do the simplest thing.\n")
             XCTAssertEqual(playWithTagger("When in doubt, do you call me\n", tagger: tagger), "When in doubt, do you call me?\n")
             XCTAssertEqual(playWithTagger("When `foo` is nil, return early\n", tagger: tagger), "When `foo` is nil, return early.\n")
+            // Wh-words open a statement when a subject pronoun follows, a question when an auxiliary does
+            XCTAssertEqual(playWithTagger("What I want is a quiet weekend\n", tagger: tagger), "What I want is a quiet weekend.\n")
+            XCTAssertEqual(playWithTagger("How I wish we had stayed longer\n", tagger: tagger), "How I wish we had stayed longer.\n")
+            XCTAssertEqual(playWithTagger("Why we left early is still a mystery\n", tagger: tagger), "Why we left early is still a mystery.\n")
+            XCTAssertEqual(playWithTagger("What did you think of the film\n", tagger: tagger), "What did you think of the film?\n")
+            XCTAssertEqual(playWithTagger("How many people came to the talk\n", tagger: tagger), "How many people came to the talk?\n")
         }
+
+        // The tagger reads the whole closing sentence once, never a clause on its own
+        var tagged: [String] = []
+        let recordingTagger: TextMechanicsTagger = { text in
+            tagged.append(text)
+            return []
+        }
+        _ = playWithTagger("He left. When in doubt, do the simplest thing\n", tagger: recordingTagger)
+        XCTAssertEqual(tagged.last, "When in doubt, do the simplest thing")
     }
 }

@@ -148,7 +148,13 @@ const EXPECTED: Record<string, string> = {
 	'prepositional Where question gets a question mark': 'Where in the world is Carmen?\n',
 	'parenthetical When, if ever, question gets a question mark': 'When, if ever, does this happen?\n',
 	'When in doubt, inverted do you question gets a question mark': 'When in doubt, do you call me?\n',
-	'When clause before inverted have participle question gets a question mark': 'When the rain stops, have the builds finished?\n'
+	'When clause before inverted have participle question gets a question mark': 'When the rain stops, have the builds finished?\n',
+	'What before a subject pronoun opens a statement': 'What I want is a quiet weekend.\n',
+	'Who before a subject pronoun opens a statement': 'Who you know matters more than skill.\n',
+	'How before a subject pronoun opens a statement': 'How I wish we had stayed longer.\n',
+	'Why without an auxiliary opens a statement': 'Why we left early is still a mystery.\n',
+	'What before an auxiliary asks a question': 'What did you think of the film?\n',
+	'How many asks a question': 'How many people came to the talk?\n'
 };
 
 describe('text mechanics typing scenarios', () => {
@@ -388,6 +394,30 @@ describe('final-sentence boundary scanning and When/Where disambiguation', () =>
 		expect(terminalAtEnd('How about [guide](https://example.com "Wait? Here") today')).toBe('?');
 		expect(terminalAtEnd('`how` is a keyword in Python')).toBe('.');
 		expect(terminalAtEnd('He said "Done?!" Then he left early')).toBe('.');
+	});
+
+	it('ends wh-word statements with a full stop and wh-word questions with a question mark', () => {
+		expect(terminalAtEnd('What I want is a quiet weekend')).toBe('.');
+		expect(terminalAtEnd('Who you know matters more than skill')).toBe('.');
+		expect(terminalAtEnd('How I wish we had stayed longer')).toBe('.');
+		expect(terminalAtEnd('Why we left early is still a mystery')).toBe('.');
+		expect(terminalAtEnd('What did you think of the film')).toBe('?');
+		expect(terminalAtEnd('Why did we leave so early')).toBe('?');
+		expect(terminalAtEnd('How long will the build take')).toBe('?');
+		expect(terminalAtEnd('Whose idea was the late start')).toBe('?');
+	});
+
+	it('tags the whole closing sentence once and reads each clause from it', () => {
+		const calls: string[] = [];
+		const tagger = (text: string) => {
+			calls.push(text);
+			return Array.from(text.matchAll(/[\p{L}\p{N}'’]+/gu), (m) => ({ from: m.index!, to: m.index! + m[0].length, tag: 'other' as const }));
+		};
+		expect(terminalAtEnd('He left. When in doubt, do the simplest thing', tagger)).toBe('.');
+		expect(calls).toEqual(['When in doubt, do the simplest thing']);
+		calls.length = 0;
+		expect(terminalAtEnd('What did you think of the film', tagger)).toBe('?');
+		expect(calls).toEqual([]);
 	});
 
 	it('disambiguates When/Where clauses with omitted or all-other taggers (Simulator fallback)', () => {
