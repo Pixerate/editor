@@ -397,7 +397,32 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'sentence-start ill before bare verb when tagged noun', typed: 'Done. ill check tomorrow ', lexicon: { ill: 'noun' } },
 	{ name: 'chat: subject id before like when tagged interjection', typed: 'id like to help ', profile: 'chat', lexicon: { id: 'interjection', like: 'interjection' } },
 	{ name: 'subject Id before rather when tagged noun', typed: 'id rather wait here ', lexicon: { id: 'noun' } },
-	{ name: 'user id before is stays id', typed: 'user id is empty ', lexicon: { id: 'pronoun' } }
+	{ name: 'user id before is stays id', typed: 'user id is empty ', lexicon: { id: 'pronoun' } },
+
+	// Opening words, conjunctive adverbs, direct address and greeting commas (SWA-101)
+	{ name: 'opening Yes gets a comma', typed: "yes that's right ", lexicon: { yes: 'interjection', "that's": 'pronoun', right: 'adjective' } },
+	{ name: 'opening No before pronoun gets a comma', typed: 'no i think ', lexicon: { no: 'interjection' } },
+	{ name: 'No problem stays without a comma', typed: 'no problem here ', lexicon: { no: 'determiner', problem: 'noun', here: 'adverb' } },
+	{ name: 'opening Well before pronoun gets a comma', typed: 'well we tried ', lexicon: { well: 'interjection' } },
+	{ name: 'Well done stays without a comma', typed: 'well done ', lexicon: { done: 'adjective' } },
+	{ name: 'opening However gets a comma', typed: 'however we tried ', lexicon: { however: 'adverb' } },
+	{ name: 'However hard stays without a comma', typed: 'however hard we tried ', lexicon: { however: 'adverb', hard: 'adjective' } },
+	{ name: 'opening Therefore gets a comma', typed: 'therefore it works ', lexicon: { therefore: 'adverb' } },
+	{ name: 'opening Of course gets a comma', typed: 'of course we can ', lexicon: { of: 'preposition', course: 'noun', can: 'verb' } },
+	{ name: 'opening In fact gets a comma', typed: 'in fact it works ', lexicon: { fact: 'noun' } },
+	{ name: 'opening For example gets a comma', typed: 'for example we see ', lexicon: { example: 'noun' } },
+	{ name: 'direct address Thanks John gets a comma', typed: 'thanks John ', lexicon: { thanks: 'noun', john: 'noun' } },
+	{ name: 'Thanks for stays without a comma', typed: 'thanks for now ', lexicon: { thanks: 'noun' } },
+	{ name: 'greeting Hi Sam gets a comma', typed: 'hi Sam ', lexicon: { hi: 'interjection', sam: 'noun' } },
+	{ name: 'greeting disabled keeps Hi Sam', typed: 'hi Sam ', disabled: ['greeting-comma'], lexicon: { hi: 'interjection', sam: 'noun' } },
+	{ name: 'opening-comma disabled keeps However', typed: 'however we tried ', disabled: ['opening-comma'], lexicon: { however: 'adverb' } },
+	{ name: 'chat keeps opening and greeting commas out', typed: 'yes i know. hi Sam ', profile: 'chat', lexicon: { yes: 'interjection', hi: 'interjection', sam: 'noun' } },
+	{ name: 'direct address Good morning Sam gets a comma', typed: 'good morning Sam ', lexicon: { good: 'adjective', morning: 'noun', sam: 'noun' } },
+	{ name: 'opening name before please gets a comma', typed: 'Sam please wait ', lexicon: { sam: 'noun', please: 'interjection', wait: 'verb' } },
+	{ name: 'welcome mid-sentence keeps the name without a comma', typed: 'please welcome Sam to the team ', lexicon: { welcome: 'verb', sam: 'noun' } },
+	{ name: 'Good luck Monday stays without a comma', typed: 'good luck Monday ', lexicon: { good: 'adjective', luck: 'noun', monday: 'noun' } },
+	{ name: 'opening noun before a pronoun stays without a comma', typed: 'people we met ', lexicon: { people: 'noun', we: 'pronoun', met: 'verb' } },
+	{ name: 'greeting before an untagged name gets a comma', typed: 'hey Alex ', lexicon: { hey: 'interjection' } }
 ];
 
 /** Ranges shown as being checked at a boundary. */

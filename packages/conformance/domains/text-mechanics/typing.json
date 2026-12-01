@@ -64,9 +64,10 @@
     "name": "im",
     "typed": "Well im here ",
     "expect": {
-      "text": "Well I'm here ",
+      "text": "Well, I'm here ",
       "checks": [
-        "contractions"
+        "contractions",
+        "opening-comma"
       ]
     }
   },
@@ -1374,6 +1375,346 @@
       "text": "User id is empty ",
       "checks": [
         "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening Yes gets a comma",
+    "typed": "yes that's right ",
+    "lexicon": {
+      "yes": "interjection",
+      "that's": "pronoun",
+      "right": "adjective"
+    },
+    "expect": {
+      "text": "Yes, that's right ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening No before pronoun gets a comma",
+    "typed": "no i think ",
+    "lexicon": {
+      "no": "interjection"
+    },
+    "expect": {
+      "text": "No, I think ",
+      "checks": [
+        "sentence-case",
+        "pronoun-i",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "No problem stays without a comma",
+    "typed": "no problem here ",
+    "lexicon": {
+      "no": "determiner",
+      "problem": "noun",
+      "here": "adverb"
+    },
+    "expect": {
+      "text": "No problem here ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening Well before pronoun gets a comma",
+    "typed": "well we tried ",
+    "lexicon": {
+      "well": "interjection"
+    },
+    "expect": {
+      "text": "Well, we tried ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "Well done stays without a comma",
+    "typed": "well done ",
+    "lexicon": {
+      "done": "adjective"
+    },
+    "expect": {
+      "text": "Well done ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening However gets a comma",
+    "typed": "however we tried ",
+    "lexicon": {
+      "however": "adverb"
+    },
+    "expect": {
+      "text": "However, we tried ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "However hard stays without a comma",
+    "typed": "however hard we tried ",
+    "lexicon": {
+      "however": "adverb",
+      "hard": "adjective"
+    },
+    "expect": {
+      "text": "However hard we tried ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening Therefore gets a comma",
+    "typed": "therefore it works ",
+    "lexicon": {
+      "therefore": "adverb"
+    },
+    "expect": {
+      "text": "Therefore, it works ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening Of course gets a comma",
+    "typed": "of course we can ",
+    "lexicon": {
+      "of": "preposition",
+      "course": "noun",
+      "can": "verb"
+    },
+    "expect": {
+      "text": "Of course, we can ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening In fact gets a comma",
+    "typed": "in fact it works ",
+    "lexicon": {
+      "fact": "noun"
+    },
+    "expect": {
+      "text": "In fact, it works ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening For example gets a comma",
+    "typed": "for example we see ",
+    "lexicon": {
+      "example": "noun"
+    },
+    "expect": {
+      "text": "For example, we see ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "direct address Thanks John gets a comma",
+    "typed": "thanks John ",
+    "lexicon": {
+      "thanks": "noun",
+      "john": "noun"
+    },
+    "expect": {
+      "text": "Thanks, John ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "Thanks for stays without a comma",
+    "typed": "thanks for now ",
+    "lexicon": {
+      "thanks": "noun"
+    },
+    "expect": {
+      "text": "Thanks for now ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "greeting Hi Sam gets a comma",
+    "typed": "hi Sam ",
+    "lexicon": {
+      "hi": "interjection",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Hi, Sam ",
+      "checks": [
+        "sentence-case",
+        "greeting-comma"
+      ]
+    }
+  },
+  {
+    "name": "greeting disabled keeps Hi Sam",
+    "typed": "hi Sam ",
+    "disabled": [
+      "greeting-comma"
+    ],
+    "lexicon": {
+      "hi": "interjection",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Hi Sam ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening-comma disabled keeps However",
+    "typed": "however we tried ",
+    "disabled": [
+      "opening-comma"
+    ],
+    "lexicon": {
+      "however": "adverb"
+    },
+    "expect": {
+      "text": "However we tried ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "chat keeps opening and greeting commas out",
+    "typed": "yes i know. hi Sam ",
+    "profile": "chat",
+    "lexicon": {
+      "yes": "interjection",
+      "hi": "interjection",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "yes I know. hi Sam ",
+      "checks": [
+        "pronoun-i"
+      ]
+    }
+  },
+  {
+    "name": "direct address Good morning Sam gets a comma",
+    "typed": "good morning Sam ",
+    "lexicon": {
+      "good": "adjective",
+      "morning": "noun",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Good morning, Sam ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "opening name before please gets a comma",
+    "typed": "Sam please wait ",
+    "lexicon": {
+      "sam": "noun",
+      "please": "interjection",
+      "wait": "verb"
+    },
+    "expect": {
+      "text": "Sam, please wait ",
+      "checks": [
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "welcome mid-sentence keeps the name without a comma",
+    "typed": "please welcome Sam to the team ",
+    "lexicon": {
+      "welcome": "verb",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "Please welcome Sam to the team ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Good luck Monday stays without a comma",
+    "typed": "good luck Monday ",
+    "lexicon": {
+      "good": "adjective",
+      "luck": "noun",
+      "monday": "noun"
+    },
+    "expect": {
+      "text": "Good luck Monday ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening noun before a pronoun stays without a comma",
+    "typed": "people we met ",
+    "lexicon": {
+      "people": "noun",
+      "we": "pronoun",
+      "met": "verb"
+    },
+    "expect": {
+      "text": "People we met ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "greeting before an untagged name gets a comma",
+    "typed": "hey Alex ",
+    "lexicon": {
+      "hey": "interjection"
+    },
+    "expect": {
+      "text": "Hey, Alex ",
+      "checks": [
+        "sentence-case",
+        "greeting-comma"
       ]
     }
   }
