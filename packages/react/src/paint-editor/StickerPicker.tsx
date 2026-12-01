@@ -28,7 +28,7 @@ export const StickerPicker: React.FC<StickerPickerProps> = ({ controller, select
       label={label}
       onPick={(it) => onPick(it.ref)}
       footer={failed.map((f) => (
-        <p key={f.ref} role="alert" className="text-[11px] text-rose-400">
+        <p key={f.ref} role="alert" className="text-[11px] text-destructive">
           {f.ref}: {f.error}
         </p>
       ))}

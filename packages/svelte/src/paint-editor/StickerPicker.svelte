@@ -25,6 +25,6 @@
 <!-- Stickers from the paint editor's sticker library (followed when it changes); clicking one calls onpick with its ref. Chosen stickers whose art failed to load say why. -->
 <StickerLibraryPicker {provider} {selected} {label} onpick={(it) => onpick(it.ref)}>
   {#snippet footer()}
-    {#each failed as f (f.ref)}<p role="alert" class="text-[11px] text-rose-400">{f.ref}: {f.error}</p>{/each}
+    {#each failed as f (f.ref)}<p role="alert" class="text-[11px] text-destructive">{f.ref}: {f.error}</p>{/each}
   {/snippet}
 </StickerLibraryPicker>
