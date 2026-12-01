@@ -679,7 +679,7 @@ Every feature is available from core and from both framework packages, except wh
 </details>
 
 <details>
-<summary><strong>History, autosave and persistence</strong> (12)</summary>
+<summary><strong>History, autosave and persistence</strong> (13)</summary>
 
 | Feature | Core | React | Svelte | Swift |
 | :--- | :---: | :---: | :---: | :---: |
@@ -688,6 +688,7 @@ Every feature is available from core and from both framework packages, except wh
 | History Stale-Step Removal (`dropSteps` removes steps by tag or origin without running them, e.g. when remote content replaces what they change) | `HistoryManager` | `useHistory` | `createHistory` | `HistoryManager` |
 | History Panel & Memory Budget (`getEntries`, `goTo`, `maxBytes` / `sizeOf`) | `HistoryManager` | `useHistory().entries` | `createHistory().entries` | `HistoryManager` |
 | Dirty-vs-Saved Tracking (undo-to-saved is clean, `normalize`, `suppress`) | `DirtyTracker` & `bindDirtyToHistory` | `useHistoryDirty` | `createHistoryDirty` | Planned (#533) |
+| Unsaved-Changes Navigation Guard (`beforeunload`, internal link clicks, router hooks such as SvelteKit `beforeNavigate`, confirm / cancel dialog state; after confirming, only the confirmed URL is let through, once) and active-editor detection for host apps | `createNavigationBypass` & `isEditorElementActive` | `useNavigationGuard` (`intercept` for router guards) | `createNavigationGuard` (`beforeNavigate`, `intercept`) & `navigationGuard` action | Not applicable (browser navigation; native apps own their window lifecycle) |
 | Autosave & Crash Recovery (hydration gate, backoff retry, flush on page hide, own-snapshot-only clean) | `createAutosaveController` & `createRecoveryPolicy` (`/persistence`) | `useAutosave` & `<RecoveryPrompt>` | `createAutosave` & `<RecoveryPrompt>` | Planned (#533) |
 | Storage Adapters (memory, localStorage, IndexedDB, OPFS with atomic writes) | `create*Storage` / `create*Adapter` | Via core | Via core | Planned (#533) |
 | Document Migration & Load Reports (step-wise `migrateDocument`, per-section fallback, read-only newer versions) | `migrateDocument`, `loadSections`, `loadImageEditorDocument` | Via core | Via core | `migrateDocument` |

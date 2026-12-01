@@ -115,6 +115,43 @@ describe("useNavigationGuard", () => {
     expect(guardRef.showConfirm).toBe(false);
     expect(onNavigate).toHaveBeenCalledWith("https://example.com/other-page");
 
+    // The router guard lets the confirmed navigation through, once
+    onBlocked.mockClear();
+    let blocked = true;
+    await act(async () => {
+      blocked = guardRef.intercept("https://example.com/other-page");
+    });
+    expect(blocked).toBe(false);
+    expect(guardRef.showConfirm).toBe(false);
+    expect(onBlocked).not.toHaveBeenCalled();
+
+    // Nothing else is let through: not the same link again, nor a tab close
+    await act(async () => {
+      link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+    expect(guardRef.showConfirm).toBe(true);
+    expect(onBlocked).toHaveBeenCalledWith("https://example.com/other-page");
+    await act(async () => {
+      guardRef.cancelLeave();
+    });
+    const unload = new window.Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(unload);
+    expect(unload.defaultPrevented).toBe(true);
+
+    // Programmatic intercept blocks again and cancelLeave resets state
+    await act(async () => {
+      blocked = guardRef.intercept("https://example.com/settings");
+    });
+    expect(blocked).toBe(true);
+    expect(guardRef.showConfirm).toBe(true);
+    expect(guardRef.pendingUrl).toBe("https://example.com/settings");
+
+    await act(async () => {
+      guardRef.cancelLeave();
+    });
+    expect(guardRef.showConfirm).toBe(false);
+    expect(guardRef.pendingUrl).toBe(null);
+
     await act(async () => {
       root.unmount();
     });
