@@ -53,6 +53,9 @@ func wetStepSlot(_ f: UnsafeMutablePointer<Float>, _ parity: Int, _ prm: [Float]
     let eS = src + P_EDGE * PL
     let fxP = f + P_FX * PL
     let fyP = f + P_FY * PL
+    let daP = f + P_DA * PL
+    let dbP = f + P_DB * PL
+    let drP = f + P_DR * PL
 
     let omega = prm[PARAM.omega]
     let tau = prm[PARAM.tau]
@@ -75,6 +78,7 @@ func wetStepSlot(_ f: UnsafeMutablePointer<Float>, _ parity: Int, _ prm: [Float]
     let paperEvap = prm[PARAM.paperEvap]
     let hasFlow = prm[PARAM.hasFlow] != 0
     let bleed = prm[PARAM.bleed]
+    let granUnit = prm[PARAM.granUnit]
 
     var flags: UInt32 = 0
     // The per-direction work is unrolled with constant offsets (the same operations in the same
@@ -84,11 +88,17 @@ func wetStepSlot(_ f: UnsafeMutablePointer<Float>, _ parity: Int, _ prm: [Float]
         for x in 1...256 {
             let c = y * S + x
             let hx = hP[c]
-            let kx = blockScale * hx
+            // the paper here: the paper's rates plus this cell's region differences (0 without regions)
+            let drx = drP[c]
+            let absX = absorption + daP[c]
+            let blockX = blockScale + dbP[c]
+            let roughX = rough + drx
+            let granX = gran + granUnit * drx
+            let kx = blockX * hx
             let rx = rhoS[c]
             let sx = swS[c]
             let damp = fmax(0, 1 - sx * invCap)
-            let pinX = (pinT + rough * hx) * damp
+            let pinX = (pinT + roughX * hx) * damp
             let rxDry = rx < EPS
             let xWall = hx < 0
 
@@ -103,8 +113,8 @@ func wetStepSlot(_ f: UnsafeMutablePointer<Float>, _ parity: Int, _ prm: [Float]
                 let rnDry = rn < EPS
                 let dampN = fmax(0, 1 - sn * invCap)
                 if rnDry && !wall { dryNb = dryNb + dampN }
-                var b = fmax(kx, blockScale * hn)
-                let pinN = (pinT + rough * hn) * dampN
+                var b = fmax(kx, blockX * hn)
+                let pinN = (pinT + roughX * hn) * dampN
                 if wall || xWall || (rxDry && rn < pinX) || (rnDry && rx < pinN) { b = 1 }
                 return (1 - b) * src[k * PL + n] + b * src[opp * PL + c]
             }
@@ -142,7 +152,7 @@ func wetStepSlot(_ f: UnsafeMutablePointer<Float>, _ parity: Int, _ prm: [Float]
             }
 
             // 3. absorption and evaporation
-            let absorbed = fmin(rho, absorption * (1 - 0.5 * hx) * rho * damp)
+            let absorbed = fmin(rho, absX * (1 - 0.5 * hx) * rho * damp)
             let ex = eS[c]
             let ev: Float = rho > 0 ? evap * (1 + edgeEvap * ex) : 0
             let rhoNew = fmax(0, rho - absorbed - ev)
@@ -196,7 +206,7 @@ func wetStepSlot(_ f: UnsafeMutablePointer<Float>, _ parity: Int, _ prm: [Float]
 
             // 6. deposition and pickup
             let dryNow = rhoNew < EPS
-            let rate = depRate * (1 + gran * (1 - hx)) * (1 + edgeDep * ex)
+            let rate = depRate * (1 + granX * (1 - hx)) * (1 + edgeDep * ex)
             let lift: Float = dryNow ? 0 : pickup * fmin(rhoNew, 1) * (1 + bloom * fmax(0, rhoNew - rx))
             @inline(__always) func settle(_ q: Int, _ p: Float) {
                 let pq = fmax(0, p)
@@ -231,11 +241,11 @@ func wetStepSlot(_ f: UnsafeMutablePointer<Float>, _ parity: Int, _ prm: [Float]
 /// The slot layout and constants for the C kernel, from this module's model.
 private let WET_LAYOUT: PixerateWetLayout = PixerateWetLayout(
     side: Int32(S), plane: Int32(PL), setPlanes: Int32(SET_PLANES), tile: Int32(WET_TILE), strip: Int32(STRIP),
-    pRho: Int32(P_RHO), pUx: Int32(P_UX), pUy: Int32(P_UY), pSw: Int32(P_SW), pP0: Int32(P_P0), pEdge: Int32(P_EDGE), pD0: Int32(P_D0), pH: Int32(P_H), pFx: Int32(P_FX), pFy: Int32(P_FY),
+    pRho: Int32(P_RHO), pUx: Int32(P_UX), pUy: Int32(P_UY), pSw: Int32(P_SW), pP0: Int32(P_P0), pEdge: Int32(P_EDGE), pD0: Int32(P_D0), pH: Int32(P_H), pFx: Int32(P_FX), pFy: Int32(P_FY), pDa: Int32(P_DA), pDb: Int32(P_DB), pDr: Int32(P_DR),
     omega: Int32(PARAM.omega), tau: Int32(PARAM.tau), evap: Int32(PARAM.evap), edgeEvap: Int32(PARAM.edgeEvap), mobility: Int32(PARAM.mobility), depRate: Int32(PARAM.depRate),
     pickup: Int32(PARAM.pickup), absorption: Int32(PARAM.absorption), invCap: Int32(PARAM.invCap), blockScale: Int32(PARAM.blockScale), rough: Int32(PARAM.rough), pinT: Int32(PARAM.pinT),
     gx: Int32(PARAM.gx), gy: Int32(PARAM.gy), flowK: Int32(PARAM.flowK), granulation: Int32(PARAM.granulation), edgeDep: Int32(PARAM.edgeDep), bloom: Int32(PARAM.bloom),
-    paperEvap: Int32(PARAM.paperEvap), hasFlow: Int32(PARAM.hasFlow), bleed: Int32(PARAM.bleed),
+    paperEvap: Int32(PARAM.paperEvap), hasFlow: Int32(PARAM.hasFlow), bleed: Int32(PARAM.bleed), granUnit: Int32(PARAM.granUnit),
     flagAlive: FLAG_ALIVE, flagLeft: FLAG_LEFT, flagRight: FLAG_RIGHT, flagTop: FLAG_TOP, flagBottom: FLAG_BOTTOM, flagWet: FLAG_WET,
     eps: EPS, umax: UMAXF, umax2: UMAX2, w0: W0, w1: W1, w2: W2, tiny: TINY, decay: DECAY
 )

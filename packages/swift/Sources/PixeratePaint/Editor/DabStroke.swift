@@ -34,6 +34,9 @@ final class PaintDabStroke {
     private let states: [CopyState]
     private let medium: TileMedium
     private let depth: Double
+    /// The brush's grain response, for paper regions that change the grain depth (0 on smooth paper).
+    private let grainResponse: Double
+    private let depthAt: (@Sendable (Double, Double) -> Double)?
     private let coverage: CoverageMap?
     private let sampler: PaintGradientSampler?
     private let gradient: [[Double]]?
@@ -78,6 +81,8 @@ final class PaintDabStroke {
         // A Mixer Brush mixes as its settings say; a dab brush blends by its tip's blend mode.
         medium = TileMedium(target, blend: brush.engine == "dab" ? brush.tip.blend : nil)
         depth = grain != nil && !grain!.flat ? Swift.min(1, Swift.max(0, paperDepth * brush.grain)) : 0
+        grainResponse = grain != nil && !grain!.flat ? brush.grain : 0
+        depthAt = grainResponse > 0 ? grain?.depthAt : nil
         coverage = brush.engine == "dab" ? CoverageMap() : nil
         sampler = exchanging && paint != nil ? PaintGradientSampler(paint!, seed: seed) : nil
         let table = sampler?.acrossTip == true ? sampler!.tipTable(GRADIENT_STEPS) : nil
@@ -141,13 +146,14 @@ final class PaintDabStroke {
         var t = [Float](repeating: 0, count: n)
         if let stamp { rasterizeStampDab(flat, d.flip, stamp, d.index, rect, &t) } else { rasterizeDab(flat, brush.tip.hardness, rect, &t) }
         tipGrain?.apply(&t, rect, x: d.dab.x, y: d.dab.y, angle: d.dab.angle, travel: d.travel)
-        guard depth > 0, let grain else { return (t, t) }
+        guard depth > 0 || depthAt != nil, let grain else { return (t, t) }
         var c = [Float](repeating: 0, count: n)
         var k = 0
         for yy in 0..<rect.height {
             let y = Double(rect.y + yy) + 0.5
             for xx in 0..<rect.width {
-                c[k] = t[k] > 0 ? Float(Double(t[k]) * grainCatch(grain.at(Double(rect.x + xx) + 0.5, y), depth, d.pressure)) : 0
+                let x = Double(rect.x + xx) + 0.5
+                c[k] = t[k] > 0 ? Float(Double(t[k]) * grainCatch(grain.at(x, y), grainDepthAt(grain, depth, grainResponse, x, y), d.pressure)) : 0
                 k += 1
             }
         }

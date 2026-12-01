@@ -99,6 +99,9 @@ class MarkStroke: CoverageStroke {
     let copies: [StrokeCopy]
     let walkers: [PenDabWalker]
     let depth: Double
+    /// The brush's grain response, for paper regions that change the grain depth (0 on smooth paper).
+    let grainResponse: Double
+    let depthAt: (@Sendable (Double, Double) -> Double)?
     let seed: Int
     let grain: PaperGrain?
     private var buf: [Float] = []
@@ -130,6 +133,8 @@ class MarkStroke: CoverageStroke {
         fine.tip.spacing = Swift.max(0.01, Swift.min(0.25, STEP_PX / Swift.max(1, brush.tip.size)))
         walkers = self.copies.enumerated().map { i, c in PenDabWalker(fine, Int(Int32(truncatingIfNeeded: seed + i * 7919)), c.linear) }
         depth = grain != nil && !grain!.flat ? Swift.min(1, Swift.max(0, paperDepth * brush.grain)) : 0
+        grainResponse = grain != nil && !grain!.flat ? brush.grain : 0
+        depthAt = grainResponse > 0 ? grain?.depthAt : nil
     }
 
     func push(_ points: [PenPoint]) -> [RasterRect] {
@@ -239,11 +244,14 @@ class MarkStroke: CoverageStroke {
     func lay(_ rect: RasterRect, _ vals: inout [Float], _ opacity: Double, _ pressure: Double, _ x: Double, _ y: Double, _ rects: inout [RasterRect]) {
         let n = rect.width * rect.height
         if n <= 0 { return }
-        if depth > 0, let grain {
+        if depth > 0 || depthAt != nil, let grain {
             var k = 0
             for yy in 0..<rect.height {
                 for xx in 0..<rect.width {
-                    if vals[k] > 0 { vals[k] = Float(Double(vals[k]) * grainCatch(grain.at(Double(rect.x + xx) + 0.5, Double(rect.y + yy) + 0.5), depth, pressure)) }
+                    if vals[k] > 0 {
+                        let px = Double(rect.x + xx) + 0.5, py = Double(rect.y + yy) + 0.5
+                        vals[k] = Float(Double(vals[k]) * grainCatch(grain.at(px, py), grainDepthAt(grain, depth, grainResponse, px, py), pressure))
+                    }
                     k += 1
                 }
             }

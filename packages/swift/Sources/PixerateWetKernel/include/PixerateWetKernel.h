@@ -9,9 +9,9 @@
 /// The slot layout, constants and parameter indices the step needs, all from `WetModel.swift`.
 typedef struct {
     int32_t side, plane, setPlanes, tile, strip;
-    int32_t pRho, pUx, pUy, pSw, pP0, pEdge, pD0, pH, pFx, pFy;
+    int32_t pRho, pUx, pUy, pSw, pP0, pEdge, pD0, pH, pFx, pFy, pDa, pDb, pDr;
     int32_t omega, tau, evap, edgeEvap, mobility, depRate, pickup, absorption, invCap, blockScale;
-    int32_t rough, pinT, gx, gy, flowK, granulation, edgeDep, bloom, paperEvap, hasFlow, bleed;
+    int32_t rough, pinT, gx, gy, flowK, granulation, edgeDep, bloom, paperEvap, hasFlow, bleed, granUnit;
     uint32_t flagAlive, flagLeft, flagRight, flagTop, flagBottom, flagWet;
     float eps, umax, umax2, w0, w1, w2, tiny, decay;
 } PixerateWetLayout;

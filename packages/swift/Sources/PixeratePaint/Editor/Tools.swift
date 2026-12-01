@@ -86,6 +86,7 @@ func paintEditorHandlers(_ c: PaintEditorController) -> [String: PaintToolHandle
     }
     h["get_paper"] = { _ in .object(c.doc.paper.json) }
     h["set_paper"] = { a in .object(try c.setPaper(a).json) }
+    h["sample_paper"] = { a in .object(try c.samplePaper(a["x"]?.numberValue ?? .nan, a["y"]?.numberValue ?? .nan).json) }
 
     // --- Layers
 

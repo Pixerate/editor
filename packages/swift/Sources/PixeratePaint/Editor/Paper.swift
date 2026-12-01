@@ -39,6 +39,9 @@ public struct PaperSettings: Equatable, Sendable, PaperGrainSettings {
     public var backlightColor: String?
     /// Where the grain's (0, 0) sits in document pixels (missing = the top-left).
     public var offset: LayerOffset?
+    /// Parts of the sheet with other properties (wax resist, gesso bands, sized patches), in order:
+    /// each blends its values over what is beneath (`PaperRegions.swift`). nil: none (never empty).
+    public var regions: [PaperRegion]? = nil
 
     /// The paper as JSON, in the TS key order.
     public var json: JSONObject {
@@ -51,6 +54,7 @@ public struct PaperSettings: Equatable, Sendable, PaperGrainSettings {
         if let backlight { o["backlight"] = .number(backlight) }
         if let backlightColor { o["backlightColor"] = .string(backlightColor) }
         if let offset { o["offset"] = pointJSON(Double(offset.x), Double(offset.y)) }
+        if let regions { o["regions"] = .array(regions.map { .object($0.json) }) }
         return o
     }
 }
@@ -129,8 +133,15 @@ public func normalizePaper(_ r: JSONObject, _ base: PaperSettings? = nil) -> Pap
         metallic: metallic > 0 ? metallic : nil,
         backlight: backlight > 0 ? backlight : nil,
         backlightColor: backlightColor,
-        offset: ox != 0 || oy != 0 ? LayerOffset(x: ox, y: oy) : nil
+        offset: ox != 0 || oy != 0 ? LayerOffset(x: ox, y: oy) : nil,
+        regions: readRegions(r["regions"], b.regions)
     )
+}
+
+/// Missing: the base's regions; given: those (normalized); empty: none.
+private func readRegions(_ raw: JSONValue?, _ d: [PaperRegion]?) -> [PaperRegion]? {
+    let list = raw == nil ? (d ?? []) : normalizePaperRegions(raw)
+    return list.isEmpty ? nil : list
 }
 
 /// `#rrggbb` → [r, g, b] 0..255.
@@ -145,7 +156,8 @@ public func hexToRgb8(_ hex: String) -> [Int] {
  */
 public func renderPaper(_ paper: PaperSettings, _ rect: RasterRect, _ grain: PaperGrain, light: (azimuth: Double, elevation: Double)? = nil) -> [UInt8] {
     let c = hexToRgb8(paper.color)
-    let r = Double(c[0]), g = Double(c[1]), b = Double(c[2])
+    let r0 = Double(c[0]), g0 = Double(c[1]), b0 = Double(c[2])
+    let field: PaperRegionField? = paper.regions?.contains { $0.color != nil } == true ? PaperRegionField(paper) : nil
     var out = [UInt8](repeating: 0, count: rect.width * rect.height * 4)
     let shade = grain.flat ? 0 : paper.shading * 0.16
     let metal = light != nil ? (paper.metallic ?? 0) : 0
@@ -167,6 +179,13 @@ public func renderPaper(_ paper: PaperSettings, _ rect: RasterRect, _ grain: Pap
             let px = Double(rect.x + x) + 0.5
             let py = Double(rect.y + y) + 0.5
             let k = shade != 0 ? 1 - shade * (1 - grain.at(px, py)) : 1
+            var r = r0, g = g0, b = b0
+            if let field {
+                let col = field.at(px, py).color
+                r = col[0]
+                g = col[1]
+                b = col[2]
+            }
             var spec = 0.0
             if metal > 0 {
                 let gx = (grain.at(px + 1, py) - grain.at(px - 1, py)) * 4
@@ -188,12 +207,53 @@ private let grainCache = Locked(OrderedMap<String, PaperGrain>())
 
 /// The paper's dry height field, built once per settings.
 public func paperGrain(_ paper: PaperSettings) -> PaperGrain {
-    let key = JSONValue.array([.string(paper.pattern), .number(Double(paper.seed)), .number(paper.scale), .string(paper.tiling), paper.dry.json, paper.offset.map { pointJSON(Double($0.x), Double($0.y)) } ?? .null]).stringified()
+    let depthRegions = paper.regions?.filter { $0.depth != nil } ?? []
+    let depthKey: JSONValue = depthRegions.isEmpty ? .null : .array([.number(paper.depth), .array(depthRegions.map { .object($0.json) })])
+    let key = JSONValue.array([.string(paper.pattern), .number(Double(paper.seed)), .number(paper.scale), .string(paper.tiling), paper.dry.json, paper.offset.map { pointJSON(Double($0.x), Double($0.y)) } ?? .null, depthKey]).stringified()
     if let g = grainCache.with({ $0.get(key) }) { return g }
     let g = PaperGrain(paper, media: "dry")
+    if !depthRegions.isEmpty && !g.flat { g.depthAt = regionDepthMap(paper) }
     grainCache.with { cache in
         if cache.count > 16, let first = cache.first { _ = cache.delete(first.key) }
         cache.set(key, g)
     }
     return g
+}
+
+/// Tiles of region depth a grain keeps (256 px each, 256 KB).
+private let DEPTH_TILES = 48
+
+/// One 256 px tile of region depth.
+private final class DepthTile: @unchecked Sendable {
+    let values: [Float]
+    init(_ values: [Float]) { self.values = values }
+}
+
+/**
+ * Grain depth across the sheet where paper regions change it, per document pixel, generated a
+ * 256 px tile at a time and kept (dry dabs overlap many times over each pixel). Tiles are built
+ * under a lock, so strokes on several threads share them.
+ */
+private func regionDepthMap(_ paper: PaperSettings) -> @Sendable (Double, Double) -> Double {
+    let field = PaperRegionField(paper)
+    let tiles = Locked(OrderedMap<Int, DepthTile>())
+    return { x, y in
+        let px = Int(JS.floor(x))
+        let py = Int(JS.floor(y))
+        let tx = px >> 8
+        let ty = py >> 8
+        let key = (ty + 32768) * 65536 + (tx + 32768)
+        let t: DepthTile = tiles.with { cache in
+            if let t = cache.get(key) { return t }
+            var v = [Float](repeating: 0, count: 256 * 256)
+            for j in 0..<256 {
+                for i in 0..<256 { v[j * 256 + i] = Float(field.depth(Double(tx * 256 + i) + 0.5, Double(ty * 256 + j) + 0.5)) }
+            }
+            let t = DepthTile(v)
+            if cache.count >= DEPTH_TILES, let first = cache.first { _ = cache.delete(first.key) }
+            cache.set(key, t)
+            return t
+        }
+        return Double(t.values[(py & 255) * 256 + (px & 255)])
+    }
 }

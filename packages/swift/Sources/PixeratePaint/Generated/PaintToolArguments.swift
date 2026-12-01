@@ -136,6 +136,8 @@ public struct SetPaperArguments: Sendable {
     public var backlightColor: String?
     /// Display name.
     public var name: String?
+    /// Parts of the sheet with other properties (wax resist, gesso bands, sized patches), up to 4, applied in order (a later region covers an earlier one).
+    public var regions: [JSONValue]?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -156,6 +158,21 @@ public struct SetPaperArguments: Sendable {
         backlight = try args.number("backlight")
         backlightColor = try args.string("backlightColor")
         name = try args.string("name")
+        regions = try args.array("regions")
+    }
+}
+
+/// Arguments of `sample_paper`.
+public struct SamplePaperArguments: Sendable {
+    /// Document x in pixels (0 ≤ x < canvas width).
+    public var x: Double
+    /// Document y in pixels (0 ≤ y < canvas height).
+    public var y: Double
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        x = try args.required(try args.number("x"), "x")
+        y = try args.required(try args.number("y"), "y")
     }
 }
 
@@ -4161,6 +4178,7 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listPapers: try ListPapersArguments(args)
     case .getPaper: try GetPaperArguments(args)
     case .setPaper: try SetPaperArguments(args)
+    case .samplePaper: try SamplePaperArguments(args)
     case .listLayers: try ListLayersArguments(args)
     case .addLayer: try AddLayerArguments(args)
     case .updateLayer: try UpdateLayerArguments(args)
