@@ -11,7 +11,8 @@ import PixerateRaster
 // writer (numbered objects, a cross-reference table, Flate-compressed content streams through
 // `PixerateRaster`'s `deflate`, the TS one ported) draws what the canvas draws: the scene render
 // data, with linear and radial gradients as PDF shadings and pattern paints as their tiles. Filters,
-// opacity masks, stop opacity and text without glyph outlines are left out and named in `notes`.
+// opacity masks and text without glyph outlines are left out and named in `notes`; gradient stop
+// opacity is a luminosity soft mask.
 // What the Swift render data cannot draw yet (stroke parts, brushstrokes, lenses) throws
 // `VectorNotPorted` from there; the writer itself is complete. Numbers print as the TS prints
 // them (`Math.round(v * 1000) / 1000`, then `String`), so the bytes match the TS byte for byte.
@@ -279,28 +280,28 @@ private final class PdfPage {
         return (c[3], nil)
     }
 
-    /// A linear or radial gradient as a shading, by name (stop opacity left out).
-    func shading(_ def: SvgGradientDef) -> String {
-        if let name = shadings[def.id] { return name }
+    /// A linear or radial gradient as a shading, by name. Stop opacity goes into a soft mask: a
+    /// luminosity group drawing the same gradient in grey (each stop's opacity as its level), set as
+    /// a graphics state (`mask`) after the gradient's transform so both line up.
+    func shading(_ def: SvgGradientDef) -> (name: String, mask: String?) {
+        if let name = shadings[def.id] { return (name, states["smask:\(def.id)"]) }
         let name = "Sh\(shadings.count + 1)"
         shadings.set(def.id, name)
         struct Stop { var t: Double; var c: [Double]; var a: Double }
-        let stops = def.stops.map { s in
-            Stop(t: JS.min(1, JS.max(0, s.offset.jsParseFloat / (s.offset.hasSuffix("%") ? 100 : 1))), c: parseVectorColor(s.stopColor) ?? [0, 0, 0, 1], a: s.stopOpacity ?? 1)
+        let stops = def.stops.map { s -> Stop in
+            let c = parseVectorColor(s.stopColor) ?? [0, 0, 0, 1]
+            return Stop(t: JS.min(1, JS.max(0, s.offset.jsParseFloat / (s.offset.hasSuffix("%") ? 100 : 1))), c: c, a: JS.min(1, JS.max(0, (s.stopOpacity ?? 1) * c[3])))
         }
-        if stops.contains(where: { $0.a < 1 || $0.c[3] < 1 }) { notes.add("Gradient stop opacity has no PDF shading equivalent (stops drawn opaque).") }
         if let spread = def.attrs["spreadMethod"], truthy(spread), spread != .string("pad") { notes.add("Repeating and reflected gradient spreads are drawn padded.") }
-        func rgb(_ c: [Double]) -> String { "[\(n(c[0])) \(n(c[1])) \(n(c[2]))]" }
         let list = stops.count == 1 ? [stops[0], stops[0]] : stops
-        let fns = list.dropFirst().enumerated().map { k, s in "<< /FunctionType 2 /Domain [0 1] /C0 \(rgb(list[k].c)) /C1 \(rgb(s.c)) /N 1 >>" }
-        let fn: String
-        if fns.count == 1 {
-            fn = fns[0]
-        } else {
+        func fn(_ value: (Stop) -> [Double]) -> String {
+            func arr(_ v: [Double]) -> String { "[\(v.map(n).joined(separator: " "))]" }
+            let fns = list.dropFirst().enumerated().map { k, s in "<< /FunctionType 2 /Domain [0 1] /C0 \(arr(value(list[k]))) /C1 \(arr(value(s))) /N 1 >>" }
+            if fns.count == 1 { return fns[0] }
             let first = list.first.map { n($0.t) } ?? "undefined"
             let last = list.last.map { n($0.t) } ?? "undefined"
             let bounds = list.count > 2 ? list[1 ..< list.count - 1].map { n($0.t) }.joined(separator: " ") : ""
-            fn = "<< /FunctionType 3 /Domain [\(first) \(last)] /Functions [\(fns.joined(separator: " "))] /Bounds [\(bounds)] /Encode [\(fns.map { _ in "0 1" }.joined(separator: " "))] >>"
+            return "<< /FunctionType 3 /Domain [\(first) \(last)] /Functions [\(fns.joined(separator: " "))] /Bounds [\(bounds)] /Encode [\(fns.map { _ in "0 1" }.joined(separator: " "))] >>"
         }
         let a = def.attrs
         func num(_ k: String, _ d: Double = 0) -> Double {
@@ -314,8 +315,21 @@ private final class PdfPage {
         let coords = def.type == "linear"
             ? "/ShadingType 2 /Coords [\(n(num("x1"))) \(n(num("y1"))) \(n(num("x2", 1))) \(n(num("y2")))]"
             : "/ShadingType 3 /Coords [\(n(num("fx", num("cx", 0.5)))) \(n(num("fy", num("cy", 0.5)))) \(n(num("fr"))) \(n(num("cx", 0.5))) \(n(num("cy", 0.5))) \(n(num("r", 0.5)))]"
-        writer.shadingDicts["\(writer.pageIndex):\(name)"] = "<< \(coords) /ColorSpace /DeviceRGB /Function \(fn) /Extend [true true] >>"
-        return name
+        writer.shadingDicts["\(writer.pageIndex):\(name)"] = "<< \(coords) /ColorSpace /DeviceRGB /Function \(fn { Array($0.c.prefix(3)) }) /Extend [true true] >>"
+        guard list.contains(where: { $0.a < 1 }) else { return (name, nil) }
+        // The mask's group is drawn in the coordinates current when the graphics state is set; its
+        // box is wide so the padded ends still cover any shape clipped to it.
+        let w = writer
+        let grey = "<< \(coords) /ColorSpace /DeviceGray /Function \(fn { [$0.a] }) /Extend [true true] >>"
+        let form = w.add(w.stream(
+            "/Type /XObject /Subtype /Form /BBox [-32000 -32000 32000 32000] /Group << /S /Transparency /CS /DeviceGray >> /Resources << /Shading << /ShA \(grey) >> >>",
+            Array("/ShA sh".utf8),
+            false
+        ))
+        let mask = "GS\(states.count + 1)"
+        states.set("smask:\(def.id)", mask)
+        w.gsDicts["\(w.pageIndex):\(mask)"] = "<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G \(form) 0 R >> >>"
+        return (name, mask)
     }
 
     /// Fills the current clip with a paint server (a gradient shading, or a pattern's tiles).
@@ -324,11 +338,12 @@ private final class PdfPage {
         case let .pattern(p):
             tiles(p)
         case let .gradient(g):
-            let name = shading(g)
+            let (name, mask) = shading(g)
             content.append("q")
             if g.attrs["gradientUnits"] != .string("userSpaceOnUse"), let box { content.append("\(n(box.w)) 0 0 \(n(box.h)) \(n(box.x)) \(n(box.y)) cm") }
             let t = matrixOf(g.attrs["gradientTransform"]?.stringValue)
             if t != [1, 0, 0, 1, 0, 0] { content.append("\(t.map(n).joined(separator: " ")) cm") }
+            if let mask { content.append("/\(mask) gs") }
             content.append("/\(name) sh")
             content.append("Q")
         }

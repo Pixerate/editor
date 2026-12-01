@@ -11,7 +11,8 @@
  * It draws what the canvas draws: the scene render data (effects expanded, text as glyph outlines,
  * paint stacks, aligned strokes and arrowheads, clip masks, frames). Linear and radial gradients
  * are native PDF shadings; conic, diamond, mesh and freeform paints are their tiles. Filters,
- * opacity masks, stop opacity and text without glyph outlines are left out and named in `notes`.
+ * opacity masks and text without glyph outlines are left out and named in `notes`; gradient stop
+ * opacity is a luminosity soft mask.
  */
 
 import { decodePng, isPng, parseDataUrl } from '../raster/png.js';
@@ -209,38 +210,62 @@ class Page {
 		return { alpha: c[3] };
 	}
 
-	/** A linear or radial gradient as a shading, by name (stop opacity left out). */
-	shading(def: SvgGradientDef): string {
-		let name = this.shadings.get(def.id);
-		if (name) return name;
-		name = `Sh${this.shadings.size + 1}`;
+	/**
+	 * A linear or radial gradient as a shading, by name. Stop opacity goes into a soft mask: a
+	 * luminosity group drawing the same gradient in grey (each stop's opacity as its level), set as
+	 * a graphics state (`mask`) after the gradient's transform so both line up.
+	 */
+	shading(def: SvgGradientDef): { name: string; mask?: string } {
+		const hit = this.shadings.get(def.id);
+		if (hit) return { name: hit, mask: this.states.get(`smask:${def.id}`) };
+		const name = `Sh${this.shadings.size + 1}`;
 		this.shadings.set(def.id, name);
-		const stops = def.stops.map((s) => ({ t: Math.min(1, Math.max(0, parseFloat(s.offset) / (s.offset.endsWith('%') ? 100 : 1))), c: parseVectorColor(s.stopColor) ?? [0, 0, 0, 1], a: s.stopOpacity ?? 1 }));
-		if (stops.some((s) => s.a < 1 || s.c[3] < 1)) this.notes.add('Gradient stop opacity has no PDF shading equivalent (stops drawn opaque).');
+		const stops = def.stops.map((s) => {
+			const c = parseVectorColor(s.stopColor) ?? [0, 0, 0, 1];
+			return { t: Math.min(1, Math.max(0, parseFloat(s.offset) / (s.offset.endsWith('%') ? 100 : 1))), c, a: Math.min(1, Math.max(0, (s.stopOpacity ?? 1) * c[3])) };
+		});
 		if (def.attrs.spreadMethod && def.attrs.spreadMethod !== 'pad') this.notes.add('Repeating and reflected gradient spreads are drawn padded.');
-		const rgb = (c: number[]) => `[${n(c[0])} ${n(c[1])} ${n(c[2])}]`;
 		const list = stops.length === 1 ? [stops[0], stops[0]] : stops;
-		const fns = list.slice(1).map((s, k) => `<< /FunctionType 2 /Domain [0 1] /C0 ${rgb(list[k].c)} /C1 ${rgb(s.c)} /N 1 >>`);
-		const fn = fns.length === 1 ? fns[0] : `<< /FunctionType 3 /Domain [${n(list[0].t)} ${n(list[list.length - 1].t)}] /Functions [${fns.join(' ')}] /Bounds [${list.slice(1, -1).map((s) => n(s.t)).join(' ')}] /Encode [${fns.map(() => '0 1').join(' ')}] >>`;
+		const fn = (value: (s: (typeof list)[number]) => number[]) => {
+			const arr = (v: number[]) => `[${v.map(n).join(' ')}]`;
+			const fns = list.slice(1).map((s, k) => `<< /FunctionType 2 /Domain [0 1] /C0 ${arr(value(list[k]))} /C1 ${arr(value(s))} /N 1 >>`);
+			return fns.length === 1 ? fns[0] : `<< /FunctionType 3 /Domain [${n(list[0].t)} ${n(list[list.length - 1].t)}] /Functions [${fns.join(' ')}] /Bounds [${list.slice(1, -1).map((s) => n(s.t)).join(' ')}] /Encode [${fns.map(() => '0 1').join(' ')}] >>`;
+		};
 		const a = def.attrs;
 		const num = (k: string, d = 0) => (a[k] === undefined ? d : parseFloat(String(a[k])));
 		const coords =
 			def.type === 'linear'
 				? `/ShadingType 2 /Coords [${n(num('x1'))} ${n(num('y1'))} ${n(num('x2', 1))} ${n(num('y2'))}]`
 				: `/ShadingType 3 /Coords [${n(num('fx', num('cx', 0.5)))} ${n(num('fy', num('cy', 0.5)))} ${n(num('fr'))} ${n(num('cx', 0.5))} ${n(num('cy', 0.5))} ${n(num('r', 0.5))}]`;
-		this.writer.shadingDicts.set(`${this.writer.pageIndex}:${name}`, `<< ${coords} /ColorSpace /DeviceRGB /Function ${fn} /Extend [true true] >>`);
-		return name;
+		this.writer.shadingDicts.set(`${this.writer.pageIndex}:${name}`, `<< ${coords} /ColorSpace /DeviceRGB /Function ${fn((s) => s.c.slice(0, 3))} /Extend [true true] >>`);
+		if (!list.some((s) => s.a < 1)) return { name };
+		// The mask's group is drawn in the coordinates current when the graphics state is set; its
+		// box is wide so the padded ends still cover any shape clipped to it.
+		const w = this.writer;
+		const grey = `<< ${coords} /ColorSpace /DeviceGray /Function ${fn((s) => [s.a])} /Extend [true true] >>`;
+		const form = w.add(
+			w.stream(
+				`/Type /XObject /Subtype /Form /BBox [-32000 -32000 32000 32000] /Group << /S /Transparency /CS /DeviceGray >> /Resources << /Shading << /ShA ${grey} >> >>`,
+				new TextEncoder().encode('/ShA sh'),
+				false
+			)
+		);
+		const mask = `GS${this.states.size + 1}`;
+		this.states.set(`smask:${def.id}`, mask);
+		w.gsDicts.set(`${w.pageIndex}:${mask}`, `<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G ${form} 0 R >> >>`);
+		return { name, mask };
 	}
 
 	/** Fills the current clip with a paint server (a gradient shading, or a pattern's tiles). */
 	fillDef(def: VectorPaintDef, box: { x: number; y: number; w: number; h: number } | null) {
 		if (def.type === 'pattern') return this.tiles(def);
 		const g = def as SvgGradientDef;
-		const name = this.shading(g);
+		const { name, mask } = this.shading(g);
 		this.content.push('q');
 		if (g.attrs.gradientUnits !== 'userSpaceOnUse' && box) this.content.push(`${n(box.w)} 0 0 ${n(box.h)} ${n(box.x)} ${n(box.y)} cm`);
 		const t = matrixOf(g.attrs.gradientTransform as string | undefined);
 		if (t.join() !== '1,0,0,1,0,0') this.content.push(`${t.map(n).join(' ')} cm`);
+		if (mask) this.content.push(`/${mask} gs`);
 		this.content.push(`/${name} sh`, 'Q');
 	}
 
