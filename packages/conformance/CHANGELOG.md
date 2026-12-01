@@ -1,5 +1,17 @@
 # @pixerate/conformance
 
+## 0.7.0
+
+### Minor Changes
+
+- 7856858: Add `clause-comma-and`, `clause-comma-or`, `clause-comma-so`, `clause-comma-yet`, and `clause-comma-for` text mechanics checks for commas before coordinating conjunctions joining two clauses.
+
+## 0.6.0
+
+### Minor Changes
+
+- 55053ec: Add `opening-comma` and `greeting-comma` text mechanics checks for commas after sentence-opening interjections, conjunctive adverbs, transitional phrases, direct address, and greetings (`Hi, Sam`), keeping `clause-comma` for conjunctions.
+
 ## 0.5.4
 
 ### Patch Changes

@@ -57,6 +57,9 @@ import {
   MASS_CHANNELS,
   P_D0,
   P_DL,
+  P_DA,
+  P_DB,
+  P_DR,
   P_FX,
   P_FY,
   P_H,
@@ -78,6 +81,7 @@ import {
   normalizeTilt,
   PAPER_CAPACITY,
   normalizeWetParams,
+  packPaperDeltas,
   packWetParams,
   type WetPaper,
   type WetParams,
@@ -88,7 +92,7 @@ import type { WetGpuEngine, WetGpuJob } from './gpu';
 
 /** Wet layers a world can hold at once. */
 export const MAX_WET_LANES = 8;
-/** Tile slots at most (about 3.75 GB, inside wasm32's 4 GB). Water reaching a tile past this is lost. */
+/** Tile slots at most (about 3.99 GB with 49 planes a slot, inside wasm32's 4 GB). Water reaching a tile past this is lost. */
 export const MAX_WET_SLOTS = 328;
 /** Floats per slot. */
 const SLOT_FLOATS = SLOT_PLANES * PLANE;
@@ -105,6 +109,11 @@ export interface WetPaperInput extends WetPaper {
   heightAt(x: number, y: number): number;
   /** Paper colour, sRGB bytes. */
   color: readonly [number, number, number];
+  /**
+   * The paper's wet properties at a document position, where paper regions change them (missing:
+   * the paper's everywhere).
+   */
+  propertiesAt?(x: number, y: number): WetPaper;
 }
 
 export type WetKernelKind = 'typescript' | 'wasm' | 'wasm-threads';
@@ -833,6 +842,35 @@ export class WetWorld {
       for (let x = 0; x < S; x++) {
         const gx = tx * WET_TILE + x - 1;
         this.f32[h + y * S + x] = gx < 0 || gy < 0 || gx >= width || gy >= height ? -1 : quantizeHeight(this.paper.heightAt(gx + 0.5, gy + 0.5));
+      }
+    }
+    // Paper regions: each cell's differences from the paper (0 everywhere without regions).
+    const b = this.slotBase(this.slotOf(key));
+    const da = b + P_DA * PLANE;
+    const db = b + P_DB * PLANE;
+    const dr = b + P_DR * PLANE;
+    const propertiesAt = this.paper.propertiesAt;
+    if (!propertiesAt) {
+      this.f32.fill(0, da, dr + PLANE);
+      return;
+    }
+    const paper = this.paper;
+    const d: [number, number, number] = [0, 0, 0];
+    for (let y = 0; y < S; y++) {
+      const gy = ty * WET_TILE + y - 1;
+      for (let x = 0; x < S; x++) {
+        const gx = tx * WET_TILE + x - 1;
+        const i = y * S + x;
+        if (gx < 0 || gy < 0 || gx >= width || gy >= height) {
+          this.f32[da + i] = 0;
+          this.f32[db + i] = 0;
+          this.f32[dr + i] = 0;
+          continue;
+        }
+        packPaperDeltas(paper, propertiesAt(gx + 0.5, gy + 0.5), d);
+        this.f32[da + i] = d[0];
+        this.f32[db + i] = d[1];
+        this.f32[dr + i] = d[2];
       }
     }
   }

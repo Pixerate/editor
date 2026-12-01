@@ -26,7 +26,7 @@ import PixerateRaster
 
 /// Wet layers a world can hold at once.
 public let MAX_WET_LANES = 8
-/// Tile slots at most. Water reaching a tile past this is lost.
+/// Tile slots at most (about 3.99 GB with 49 planes a slot, as wasm32's limit sets it for the TS core). Water reaching a tile past this is lost.
 public let MAX_WET_SLOTS = 328
 /// Planes a snapshot keeps per slot: the current set and the deposit (pigment and light).
 private let SNAP_PLANES = SET_PLANES + MASS_CHANNELS
@@ -42,6 +42,9 @@ public struct WetPaperInput {
     public var color: [Int]
     /// Grain height 0..1 at a document position (the paper's wet height map).
     public var heightAt: (Double, Double) -> Double
+    /// The paper's wet properties at a document position, where paper regions change them (nil:
+    /// the paper's everywhere).
+    public var propertiesAt: ((Double, Double) -> WetPaper)?
     var paper: WetPaper { WetPaper(absorption: absorption, permeability: permeability, roughness: roughness) }
 
     /// Public so hosts outside the module can build one (#747).
@@ -50,13 +53,15 @@ public struct WetPaperInput {
         permeability: Double,
         roughness: Double,
         color: [Int],
-        heightAt: @escaping (Double, Double) -> Double
+        heightAt: @escaping (Double, Double) -> Double,
+        propertiesAt: ((Double, Double) -> WetPaper)? = nil
     ) {
         self.absorption = absorption
         self.permeability = permeability
         self.roughness = roughness
         self.color = color
         self.heightAt = heightAt
+        self.propertiesAt = propertiesAt
     }
 }
 
@@ -703,6 +708,33 @@ public final class WetWorld {
             for x in 0..<S {
                 let gx = tx * WET_TILE + x - 1
                 h[y * S + x] = gx < 0 || gy < 0 || gx >= width || gy >= height ? -1 : quantizeHeight(heightAt(Double(gx) + 0.5, Double(gy) + 0.5))
+            }
+        }
+        // Paper regions: each cell's differences from the paper (0 everywhere without regions).
+        let b = slotPtr(slotOf(key))
+        let da = b + P_DA * PL
+        let db = b + P_DB * PL
+        let dr = b + P_DR * PL
+        guard let propertiesAt = paper.propertiesAt else {
+            da.update(repeating: 0, count: 3 * PL)
+            return
+        }
+        let base = paper.paper
+        for y in 0..<S {
+            let gy = ty * WET_TILE + y - 1
+            for x in 0..<S {
+                let gx = tx * WET_TILE + x - 1
+                let i = y * S + x
+                if gx < 0 || gy < 0 || gx >= width || gy >= height {
+                    da[i] = 0
+                    db[i] = 0
+                    dr[i] = 0
+                    continue
+                }
+                let d = packPaperDeltas(base, propertiesAt(Double(gx) + 0.5, Double(gy) + 0.5))
+                da[i] = d.0
+                db[i] = d.1
+                dr[i] = d.2
             }
         }
     }

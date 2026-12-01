@@ -14,12 +14,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.6.0",
+    "@anthropic-ai/sdk": "1.14.0",
     "@pixerate/editor": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "typescript": "^5.7.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }

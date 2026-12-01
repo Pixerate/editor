@@ -182,13 +182,13 @@ describe('uiComponents', () => {
 		// does on purpose, update these (and bump CHART_UI_RENDER_VERSIONS if only the drawing moved).
 		expect(Object.fromEntries(uiComponents().map((c) => [c.id, c.descriptor.contentHash]))).toMatchInlineSnapshot(`
 			{
-			  "bar-chart": "h1-c4e3f64fe21a4485",
-			  "braid": "h1-13622e55a2571680",
-			  "donut-chart": "h1-14649ed5299c89e1",
-			  "line-chart": "h1-86cac20e4981874a",
-			  "lineage": "h1-dadcd86108f41741",
-			  "sparkline": "h1-ab15bc9b81e7a188",
-			  "weave": "h1-4264662135ae41dc",
+			  "bar-chart": "h1-7d0b9798a53ee15e",
+			  "braid": "h1-797be48fefa36fbc",
+			  "donut-chart": "h1-adc4a02137295a81",
+			  "line-chart": "h1-3b8a362eca999af8",
+			  "lineage": "h1-928ff8f799b5735c",
+			  "sparkline": "h1-e365b1f827d118bd",
+			  "weave": "h1-5e6051dbd7f18773",
 			}
 		`);
 		expect(CHART_UI_RENDER_VERSIONS).toEqual({ sparkline: 1, 'bar-chart': 1, 'line-chart': 1, 'donut-chart': 2, lineage: 1, braid: 2, weave: 1 });

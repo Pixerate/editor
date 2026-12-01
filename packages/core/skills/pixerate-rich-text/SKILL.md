@@ -1,6 +1,6 @@
 ---
 name: pixerate-rich-text
-description: How to read and edit Pixerate rich text documents and prompt editors through agent tools - reading text with document positions (get_text, find_text), minimal-diff edits (replace_range, replace_text, insert_text), formatting (format_text for bold, italic, links and colour; set_block_type for headings, lists and quotes; set_text_align), selections, tables (edit_table and table.* commands), charts and sparklines embedded in a document, comments and tracked changes (add_comment, list_changes, accept_change), find and replace commands, and prompt editing with templates, variables and instructions (prompt_insert_text, prompt_replace_range, prompt_set_variable, get_editor_state, view_editor). Use when asked to write, rewrite, proofread, restructure or format a document, report, note, heading, paragraph or table, to insert a chart or sparkline into text, to comment, suggest edits or accept changes, or to edit an image-generation or LLM prompt with {{template}}, {variable} and __instruction__ tokens.
+description: How to read and edit Pixerate rich text documents and prompt editors through agent tools - reading text with document positions (get_text, find_text), minimal-diff edits (replace_range, replace_text, insert_text), formatting (format_text, set_block_type for headings and lists, set_text_align), selections, tables (edit_table and table.* commands), charts and sparklines embedded in a document, footnotes, bookmarks, cross-references, tables of contents, comments and tracked changes (add_comment, accept_change), find and replace commands, and prompt editing with templates, variables and instructions (prompt_* tools, get_editor_state, view_editor). Use when asked to write, rewrite, proofread, restructure or format a document, report, note, heading, paragraph or table, to insert a chart or sparkline into text, to add footnotes, cross-references or a table of contents, to comment, suggest edits or accept changes, or to edit an image-generation or LLM prompt with {{template}}, {variable} and __instruction__ tokens.
 ---
 
 # Editing rich text documents and prompts
@@ -146,6 +146,28 @@ the pitfalls, and uses the tools below.
 | `prompt_replace_range` | Replace prompt text between `from` and `to` (from `get_editor_state`); empty `text` deletes. `from` must not be after `to`. |
 | `prompt_set_variable` | Set the value of a template variable (`name` without braces, `value` any JSON value). Prefer this over editing the prompt text when only a slot's value changes. |
 | `prompt_select` | Select prompt text between two positions (`from === to` places the cursor), e.g. to show the user what you changed. |
+
+### Document structure
+
+Present when the editor has the matching extension (`createRichTextPreset({ footnotes,
+bookmarks, crossReferences, tableOfContents })`). Ids come from the list tools and the write
+tools' results; positions are document positions, as above. The write tools are hidden while the
+document is read-only. Each write is one undo step and leaves the person's selection alone.
+
+| Tool | Use it to |
+| --- | --- |
+| `list_footnotes` | List footnotes in reference order: `id`, `number` (as shown), `text`, `referencePos`. Call before `update_footnote` or `remove_footnote`. |
+| `insert_footnote` | Add a footnote with `text` at `at` (or the cursor), right after the word or sentence it annotates (a `find_text` match's `to`). Numbers follow document order, so inserting earlier renumbers later ones. Returns the new footnote's `id` and `number`. Fails between blocks or inside another footnote. |
+| `update_footnote` | Replace a footnote's text by `footnoteId`. Returns the footnote. |
+| `remove_footnote` | Remove a footnote and its number in the text by `footnoteId`. Returns the removed footnote and those left (renumbered). |
+| `list_bookmarks` | List named bookmarks: `id`, `name`, `text`, `from`, `to`. |
+| `add_bookmark` | Name the text `from`..`to` (from `find_text`) with `name`. An existing name moves that bookmark and keeps its id (`moved: true`), so references follow. Returns the bookmark with its `id`. |
+| `remove_bookmark` | Remove a bookmark by `bookmarkId`; the text stays. Returns `brokenCrossReferences`: references to it that now show as broken. Fix or remove those. |
+| `list_cross_reference_targets` | List what can be referenced: headings (with `level`) and bookmarks, each with `id`, `name` and `text`, plus the cross-references already in the document (`pos`, target, `text`, `broken`). Call before `insert_cross_reference`, and after big edits to find `broken` ones. |
+| `insert_cross_reference` | Insert a live reference to a heading or bookmark by `targetId` at `at` (or the cursor). It shows the target's current text and follows renames; write the words around it ("see ") with `insert_text`. `targetType` only when a heading and a bookmark share an id. Returns `pos` and `text`. |
+| `list_tables_of_contents` | List tables of contents: `pos`, `title`, `minLevel`, `maxLevel` and their current `entries`. |
+| `insert_table_of_contents` | Insert a table of contents at `at` (usually just after the title) listing headings `minLevel` (default 1) to `maxLevel` (default 3), with a `title` (default "Contents"). It updates itself as headings change, so never edit its entries. Returns its `pos` and `entries`. |
+| `update_table_of_contents` | Change the `title`, `minLevel` or `maxLevel` of the table of contents at `pos`. Returns it with its new `entries`. |
 
 ### Review
 

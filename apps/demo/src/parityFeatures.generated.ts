@@ -199,21 +199,21 @@ export const PARITY_AREAS: ParityArea[] = [
       },
       {
         "feature": "Table of Contents Block (`tableOfContents`, `[[toc]]`)",
-        "core": "✅",
+        "core": "✅ (agent: `insert_table_of_contents`, via `createRichTextToolProvider`)",
         "react": "✅",
         "svelte": "✅",
         "swift": "Planned (#546)"
       },
       {
         "feature": "Footnotes (`footnotes`, markdown `[^n]`)",
-        "core": "✅",
+        "core": "✅ (agent: `insert_footnote`, via `createRichTextToolProvider`)",
         "react": "✅",
         "svelte": "✅",
         "swift": "Planned (#546)"
       },
       {
         "feature": "Bookmarks & Cross-References (`bookmarks`, `crossReferences`)",
-        "core": "✅",
+        "core": "✅ (agent: `insert_cross_reference`, via `createRichTextToolProvider`)",
         "react": "✅",
         "svelte": "✅",
         "swift": "Planned (#546)"
@@ -2054,11 +2054,11 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "`PaintEditorController` (live strokes: `beginStroke`, `PaintLiveStroke`), `PaintEditorView`, `PaintCanvasView` & `PaintEditorModel`"
       },
       {
-        "feature": "Paper (generated grain height maps in eleven patterns, seed, scale, repeat or mirror tiling, colour and shading, grain depth, dry and wet tuning, absorption / permeability / roughness for later wet media; a library of twelve papers in six families; `list_papers`, `get_paper`, `set_paper` agent tools)",
-        "core": "`PAPER_LIBRARY`, `PaperGrain`, `grainCatch`, `setPaper`",
+        "feature": "Paper (generated grain height maps in eleven patterns, seed, scale, repeat or mirror tiling, colour and shading, grain depth, dry and wet tuning, absorption / permeability / roughness for wet media; paper regions: up to four generated patterns (patches, bands, speckle) where the sheet has its own absorption, permeability, roughness, grain depth or colour, read by the wet kernels per cell and by dry media per pixel, moving with the grain; a library of papers in six families; `list_papers`, `get_paper`, `set_paper` (`regions`), `sample_paper` agent tools)",
+        "core": "`PAPER_LIBRARY`, `PaperGrain`, `grainCatch`, `setPaper`, `PaperRegionField`, `samplePaper`",
         "react": "`<PaperPanel>`",
         "svelte": "`<PaperPanel>`",
-        "swift": "`PaperSettings`, `renderPaper`, `PaintPaperPanel` (with the wet-media, metallic and backlight sliders)"
+        "swift": "`PaperSettings`, `renderPaper`, `PaperRegionField`, `samplePaper`, `PaintPaperPanel` (with the wet-media, metallic and backlight sliders; regions through the agent tools)"
       },
       {
         "feature": "Dry Media Brushes (pencil, pastel, charcoal, crayon, chalk, airbrush, marker, ink pen, brush pen, ballpoint, gel pen, fineliner, erasers, blender, smudge, Mixer Brush on the shared engine; paper grain response that catches the peaks at light pressure; pressure, tilt, barrel rotation and velocity dynamics; separate position and pressure smoothing; fixed / follow-stroke / barrel rotation; seeded jitter that replays exactly; `paint_stroke` agent tool)",

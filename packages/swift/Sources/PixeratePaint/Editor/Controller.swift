@@ -862,6 +862,7 @@ public final class PaintEditorController {
         }
         var rest = update.without("preset")
         if let c = rest["color"] { _ = try parseColor(c, "paper color") }
+        if let regions = rest["regions"] { try checkPaperRegions(regions) }
         rest["preset"] = .string(base.preset)
         if rest["offset"] == nil, let o = doc.paper.offset { rest["offset"] = pointJSON(Double(o.x), Double(o.y)) }
         var paper = normalizePaper(rest, base)
@@ -871,6 +872,35 @@ public final class PaintEditorController {
         commit("Paper", doc.with { $0.paper = paper })
         wet.paperChanged()
         return paper
+    }
+
+    /// The paper at document point (x, y): its absorption, permeability, roughness, grain depth and
+    /// colour there, and how much of each paper region covers it.
+    public func samplePaper(_ x: Double, _ y: Double) throws -> PaperSample {
+        let width = doc.canvas.width, height = doc.canvas.height
+        if !(x.isFinite && y.isFinite) || x < 0 || y < 0 || x >= Double(width) || y >= Double(height) {
+            throw PaintEditorError("(\(jsText(x)), \(jsText(y))) is off the canvas; use 0 ≤ x < \(width) and 0 ≤ y < \(height).")
+        }
+        let field = PaperRegionField(doc.paper)
+        let px = JS.floor(x) + 0.5
+        let py = JS.floor(y) + 0.5
+        let v = field.at(px, py)
+        func hex(_ n: Double) -> String {
+            let s = String(Int(JS.round(Swift.min(255, Swift.max(0, n)))), radix: 16)
+            return s.count < 2 ? "0" + s : s
+        }
+        return PaperSample(
+            x: JS.floor(x), y: JS.floor(y), absorption: v.absorption, permeability: v.permeability, roughness: v.roughness, depth: v.depth,
+            color: "#\(hex(v.color[0]))\(hex(v.color[1]))\(hex(v.color[2]))",
+            regions: field.masks(px, py).enumerated().map { (index: $0.offset, coverage: $0.element) }
+        )
+    }
+
+    /// The grain a fill catches on: none when neither the paper nor a paper region gives it depth.
+    private func fillGrain(_ depth: Double, _ grainAmount: Double) -> PaperGrain? {
+        if !(grainAmount > 0) { return nil }
+        let grain = paperGrain(doc.paper)
+        return depth > 0 || grain.depthAt != nil ? grain : nil
     }
 
     // MARK: - Layers
@@ -1200,14 +1230,15 @@ public final class PaintEditorController {
         let rect = RasterRect(x: 0, y: 0, width: width, height: height)
         let coverage = CoverageMap()
         let depth = grainAmount * doc.paper.depth
-        let grain = depth > 0 ? paperGrain(doc.paper) : nil
+        let grain = fillGrain(depth, grainAmount)
         for (tx, ty) in tilesInRect(rect) {
             let r = RasterRect(x: tx * TILE, y: ty * TILE, width: Swift.min(TILE, width - tx * TILE), height: Swift.min(TILE, height - ty * TILE))
             var vals = [Float](repeating: 0, count: r.width * r.height)
             var k = 0
             for y in 0..<r.height {
                 for x in 0..<r.width {
-                    vals[k] = grain != nil ? Float(grainCatch(grain!.at(Double(r.x + x) + 0.5, Double(r.y + y) + 0.5), depth, pressure)) : 1
+                    let px = Double(r.x + x) + 0.5, py = Double(r.y + y) + 0.5
+                    vals[k] = grain != nil ? Float(grainCatch(grain!.at(px, py), grainDepthAt(grain!, depth, grainAmount, px, py), pressure)) : 1
                     k += 1
                 }
             }
@@ -1372,7 +1403,7 @@ public final class PaintEditorController {
         }
 
         let depth = grainAmount * doc.paper.depth
-        let grain = depth > 0 ? paperGrain(doc.paper) : nil
+        let grain = fillGrain(depth, grainAmount)
 
         if isWet {
             let before = doc
@@ -1393,7 +1424,7 @@ public final class PaintEditorController {
                 for xx in 0..<rect.width {
                     let px = rect.x + xx
                     var v = Double(filled.mask[row + px])
-                    if v > 0, let grain { v *= grainCatch(grain.at(Double(px) + 0.5, Double(py) + 0.5), depth, pressure) }
+                    if v > 0, let grain { v *= grainCatch(grain.at(Double(px) + 0.5, Double(py) + 0.5), grainDepthAt(grain, depth, grainAmount, Double(px) + 0.5, Double(py) + 0.5), pressure) }
                     subCov[k] = Float(JS.round(v * 4096) / 4096)
                     k += 1
                 }
@@ -1430,7 +1461,7 @@ public final class PaintEditorController {
             for xx in 0..<rect.width {
                 let px = rect.x + xx
                 var v = Double(filled.mask[row + px])
-                if v > 0, let grain { v *= grainCatch(grain.at(Double(px) + 0.5, Double(py) + 0.5), depth, pressure) }
+                if v > 0, let grain { v *= grainCatch(grain.at(Double(px) + 0.5, Double(py) + 0.5), grainDepthAt(grain, depth, grainAmount, Double(px) + 0.5, Double(py) + 0.5), pressure) }
                 vals[k] = Float(v)
                 k += 1
             }
@@ -2603,4 +2634,43 @@ public func brushColourHex(_ value: JSONValue, _ scheme: String) -> String? {
     let nums = s.components(separatedBy: CharacterSet(charactersIn: "0123456789.").inverted).filter { !$0.isEmpty }.compactMap(Double.init)
     if s.hasPrefix("rgb"), nums.count >= 3 { return rgbToHex(nums[0], nums[1], nums[2]) }
     return nil
+}
+
+/// The paper at one point (`samplePaper`).
+public struct PaperSample: Equatable, Sendable {
+    public var x: Double
+    public var y: Double
+    public var absorption: Double
+    public var permeability: Double
+    public var roughness: Double
+    public var depth: Double
+    /// The paper's colour there #rrggbb.
+    public var color: String
+    /// How much of each paper region (by index in `paper.regions`) covers the point, 0..1.
+    public var regions: [(index: Int, coverage: Double)]
+
+    public static func == (a: PaperSample, b: PaperSample) -> Bool {
+        a.x == b.x && a.y == b.y && a.absorption == b.absorption && a.permeability == b.permeability && a.roughness == b.roughness && a.depth == b.depth
+            && a.color == b.color && a.regions.map(\.index) == b.regions.map(\.index) && a.regions.map(\.coverage) == b.regions.map(\.coverage)
+    }
+
+    /// The sample as JSON, in the TS key order.
+    public var json: JSONObject {
+        [
+            "x": .number(x), "y": .number(y), "absorption": .number(absorption), "permeability": .number(permeability), "roughness": .number(roughness),
+            "depth": .number(depth), "color": .string(color),
+            "regions": .array(regions.map { .object(["index": .number(Double($0.index)), "coverage": .number($0.coverage)]) }),
+        ]
+    }
+}
+
+/// Refuses paper regions an agent or caller got wrong, before anything changes.
+func checkPaperRegions(_ raw: JSONValue) throws {
+    guard let list = raw.arrayValue else { throw PaintEditorError("regions must be an array of paper regions ([] removes them all).") }
+    if list.count > MAX_PAPER_REGIONS {
+        throw PaintEditorError("A paper holds at most \(MAX_PAPER_REGIONS) regions; got \(list.count). Merge regions that set the same values.")
+    }
+    for (i, r) in list.enumerated() where normalizePaperRegion(r) == nil {
+        throw PaintEditorError("Region \(i) changes nothing: give it absorption, permeability, roughness, depth (each 0..1) or a color #rrggbb.")
+    }
 }

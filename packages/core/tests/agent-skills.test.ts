@@ -138,6 +138,12 @@ function expectedBySkill(): Record<string, string[]> {
 		],
 		'pixerate-rich-text': [
 			...toolNames(createRichTextToolProvider(doc, { id: 'doc' })),
+			...toolNames(
+				createRichTextToolProvider(
+					new Editor({ extensions: createRichTextPreset({ footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true }), content: '<p>x</p>' }),
+					{ id: 'structure' }
+				)
+			),
 			...toolNames(createReviewToolProvider(new Editor({ extensions: createRichTextPreset({ comments: true, trackChanges: true }), content: '<p>x</p>' }), { id: 'review' })),
 			...toolNames(editorMcp, (n) => n.startsWith('prompt_') || shared.includes(n)),
 			...commandIds(createFindReplaceCommands(doc)),

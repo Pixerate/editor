@@ -22,7 +22,7 @@ import { sampleEffectField, type EffectPaintPixels } from './effect-paint';
 import { rand01, randSigned } from './noise';
 import { rasterizeStampDab, sprayDroplets, stampDabRect, stampSampler, type StampSampler } from './stamp-tip';
 import type { StickerArtLookup } from './sticker-art';
-import { grainCatch, type PaperGrain } from './paper';
+import { grainCatch, grainDepthAt, type PaperGrain } from './paper';
 import type { FilmBuffer } from './thick';
 import { TipGrain } from './tip-grain';
 
@@ -394,6 +394,9 @@ export class DryStroke {
   private readonly walkers: PenDabWalker[];
   private readonly copies: readonly StrokeCopy[];
   private readonly depth: number;
+  /** The brush's grain response, for paper regions that change the grain depth (0 on smooth paper). */
+  private readonly grainResponse: number;
+  private readonly depthAt: ((x: number, y: number) => number) | null;
   private buf = new Float32Array(0);
   private field = new Float32Array(0);
   private limits = new Float32Array(0);
@@ -412,6 +415,8 @@ export class DryStroke {
     this.copies = options.copies?.length ? options.copies : [IDENTITY_COPY];
     this.walkers = this.copies.map((c, i) => new PenDabWalker(brush, ((options.seed ?? 0) + i * 7919) | 0, c.linear));
     this.depth = options.grain && !options.grain.flat ? Math.min(1, Math.max(0, options.paperDepth * brush.grain)) : 0;
+    this.grainResponse = options.grain && !options.grain.flat ? brush.grain : 0;
+    this.depthAt = this.grainResponse > 0 ? (options.grain?.depthAt ?? null) : null;
   }
 
   /** Feeds raw pen samples; returns the document rectangles the new dabs touched. */
@@ -463,11 +468,11 @@ export class DryStroke {
     else rasterizeDab(m, hardness, rect, vals);
     // The tip's grain turns with the mark (a spray droplet's own angle) and rolls with the dab's travel.
     this.tipGrain?.apply(vals, rect, { x: m.x, y: m.y, angle: m.angle, travel: d.travel });
-    if (this.depth > 0 && grain) {
+    if ((this.depth > 0 || this.depthAt) && grain) {
       for (let yy = 0, k = 0; yy < rect.height; yy++) {
         const y = rect.y + yy + 0.5;
         for (let xx = 0; xx < rect.width; xx++, k++) {
-          if (vals[k] > 0) vals[k] *= grainCatch(grain.at(rect.x + xx + 0.5, y), this.depth, d.pressure);
+          if (vals[k] > 0) vals[k] *= grainCatch(grain.at(rect.x + xx + 0.5, y), grainDepthAt(grain, this.depth, this.grainResponse, rect.x + xx + 0.5, y), d.pressure);
         }
       }
     }

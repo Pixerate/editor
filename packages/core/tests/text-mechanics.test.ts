@@ -13,7 +13,7 @@ const EXPECTED: Record<string, string> = {
 	'a contraction before a comma': "It doesn't matter, ",
 	'a capitalised contraction': "Don't go ",
 	'an upper-case contraction': "DON'T STOP ",
-	im: "Well I'm here ",
+	im: "Well, I'm here ",
 	'real words without an apostrophe stay': 'Its fine, well see ',
 	'its before an adverb': "It's really interesting ",
 	'its before a determiner': "I think it's a good day ",
@@ -130,7 +130,73 @@ const EXPECTED: Record<string, string> = {
 	'sentence-start ill before bare verb when tagged noun': "Done. I'll check tomorrow ",
 	'chat: subject id before like when tagged interjection': "I'd like to help ",
 	'subject Id before rather when tagged noun': "I'd rather wait here ",
-	'user id before is stays id': 'User id is empty '
+	'user id before is stays id': 'User id is empty ',
+	'non-leading I. splits sentence into a question': 'It was I. Where did everyone go?\n',
+	'quoted question before declarative statement gets a full stop': 'He said "Done?!" Then he left early.\n',
+	'inline code how opener gets a full stop': '`how` IS a keyword here.\n',
+	'closing sentence under four words gets no terminal punctuation': 'How does this work? Too short\n',
+	'I. Asimov stays a single sentence': 'Ask I. Asimov why this happened.\n',
+	'question mark inside link title is ignored': 'How about [guide](https://example.com "Wait? Here") today?\n',
+	'question mark inside inline code is ignored': 'See `a? b` when this runs.\n',
+	'blockquote subordinate When clause gets a full stop': '> When a sentence finishes, it keeps pace.\n',
+	'When with inline code placeholder and comma imperative gets a full stop': 'When `foo` is nil, return early.\n',
+	'When in doubt, do command gets a full stop': 'When in doubt, do the simplest thing.\n',
+	"When in doubt, don't command gets a full stop": "When in doubt, don't break the build.\n",
+	'Where possible, have command gets a full stop': 'Where possible, have the build run tests.\n',
+	"contracted When's question gets a question mark": "When's the next release coming?\n",
+	'adverb-modified When question gets a question mark': 'When exactly did the build fail?\n',
+	'prepositional Where question gets a question mark': 'Where in the world is Carmen?\n',
+	'parenthetical When, if ever, question gets a question mark': 'When, if ever, does this happen?\n',
+	'When in doubt, inverted do you question gets a question mark': 'When in doubt, do you call me?\n',
+	'When clause before inverted have participle question gets a question mark': 'When the rain stops, have the builds finished?\n',
+	'What before a subject pronoun opens a statement': 'What I want is a quiet weekend.\n',
+	'Who before a subject pronoun opens a statement': 'Who you know matters more than skill.\n',
+	'How before a subject pronoun opens a statement': 'How I wish we had stayed longer.\n',
+	'Why without an auxiliary opens a statement': 'Why we left early is still a mystery.\n',
+	'What before an auxiliary asks a question': 'What did you think of the film?\n',
+	'How many asks a question': 'How many people came to the talk?\n',
+	'opening Yes gets a comma': "Yes, that's right ",
+	'opening No before pronoun gets a comma': 'No, I think ',
+	'No problem stays without a comma': 'No problem here ',
+	'opening Well before pronoun gets a comma': 'Well, we tried ',
+	'Well done stays without a comma': 'Well done ',
+	'opening However gets a comma': 'However, we tried ',
+	'However hard stays without a comma': 'However hard we tried ',
+	'opening Therefore gets a comma': 'Therefore, it works ',
+	'opening Of course gets a comma': 'Of course, we can ',
+	'opening In fact gets a comma': 'In fact, it works ',
+	'opening For example gets a comma': 'For example, we see ',
+	'direct address Thanks John gets a comma': 'Thanks, John ',
+	'Thanks for stays without a comma': 'Thanks for now ',
+	'greeting Hi Sam gets a comma': 'Hi, Sam ',
+	'greeting disabled keeps Hi Sam': 'Hi Sam ',
+	'opening-comma disabled keeps However': 'However we tried ',
+	'chat keeps opening and greeting commas out': 'yes I know. hi Sam ',
+	'direct address Good morning Sam gets a comma': 'Good morning, Sam ',
+	'opening name before please gets a comma': 'Sam, please wait ',
+	'welcome mid-sentence keeps the name without a comma': 'Please welcome Sam to the team ',
+	'Good luck Monday stays without a comma': 'Good luck Monday ',
+	'opening noun before a pronoun stays without a comma': 'People we met ',
+	'greeting before an untagged name gets a comma': 'Hey, Alex ',
+	'a comma before and': 'I finished the draft, and I sent it to Sam ',
+	'a comma before or': 'We can leave now, or we can wait until tomorrow ',
+	'a comma before so': 'It was late, so we left ',
+	'a comma before yet': 'It is small, yet it is fast ',
+	'a comma before for': 'He stayed home, for he was ill ',
+	'no comma in short clauses with and': 'I tried and we left ',
+	'no comma in list with and': 'I bought apples and pears ',
+	'no comma in compound predicate with and': 'I went home and slept ',
+	'no comma in relative clause after and': 'I visited the museum and the park that opened yesterday ',
+	'no comma in short clauses with or': 'We can stay or we can go ',
+	'no comma in so that': 'I left early so that I could catch the train ',
+	'no comma in not yet': 'It is not yet ready ',
+	'no comma before for as preposition': 'I waited for the bus to arrive ',
+	'no comma before for with object pronoun': 'I bought it for you today ',
+	'no comma before for with relative clause': 'I am looking for a job that pays well ',
+	'clause-comma-and off': 'I finished the draft and I sent it to Sam ',
+	'a comma before and with a noun-phrase subject': 'The meeting ran long, and the team missed the train ',
+	'no comma before and with a reduced relative clause': 'I finally read the book and the article you sent ',
+	'no comma before for with a reduced relative clause': 'I voted for the plan we discussed '
 };
 
 describe('text mechanics typing scenarios', () => {
@@ -350,5 +416,68 @@ describe('createTextMechanicsToolProvider', () => {
 		reason = 'The document is locked.';
 		expect(() => fix.handler({}, {} as never)).toThrow('The document is locked.');
 		expect(tools(createTextMechanicsToolProvider({ getText: () => '' })).map((t) => t.name)).toEqual(['check_text_mechanics']);
+	});
+});
+
+describe('final-sentence boundary scanning and When/Where disambiguation', () => {
+	const terminalAtEnd = (line: string, tagger?: Parameters<typeof textMechanicsEditsAt>[2]['tagger']) => {
+		const text = `${line}\n`;
+		const edits = textMechanicsEditsAt(text, text.length - 1, { enterEndedLine: true, tagger });
+		return edits.find((e) => e.checks.includes('terminal-punctuation'))?.replacement ?? null;
+	};
+
+	it('scans non-leading I. as a sentence boundary while keeping J. Smith and I. Asimov intact', () => {
+		expect(terminalAtEnd('It was I. Where did everyone go')).toBe('?');
+		expect(terminalAtEnd('Ask I. Asimov why this happened')).toBe('.');
+		expect(terminalAtEnd('Ask J. Smith where everyone went')).toBe('.');
+	});
+
+	it('ignores mid-line .?! inside link titles, inline code, and closing delimiter runs', () => {
+		expect(terminalAtEnd('How about [guide](https://example.com "Wait? Here") today')).toBe('?');
+		expect(terminalAtEnd('`how` is a keyword in Python')).toBe('.');
+		expect(terminalAtEnd('He said "Done?!" Then he left early')).toBe('.');
+	});
+
+	it('ends wh-word statements with a full stop and wh-word questions with a question mark', () => {
+		expect(terminalAtEnd('What I want is a quiet weekend')).toBe('.');
+		expect(terminalAtEnd('Who you know matters more than skill')).toBe('.');
+		expect(terminalAtEnd('How I wish we had stayed longer')).toBe('.');
+		expect(terminalAtEnd('Why we left early is still a mystery')).toBe('.');
+		expect(terminalAtEnd('What did you think of the film')).toBe('?');
+		expect(terminalAtEnd('Why did we leave so early')).toBe('?');
+		expect(terminalAtEnd('How long will the build take')).toBe('?');
+		expect(terminalAtEnd('Whose idea was the late start')).toBe('?');
+	});
+
+	it('tags the whole closing sentence once and reads each clause from it', () => {
+		const calls: string[] = [];
+		const tagger = (text: string) => {
+			calls.push(text);
+			return Array.from(text.matchAll(/[\p{L}\p{N}'’]+/gu), (m) => ({ from: m.index!, to: m.index! + m[0].length, tag: 'other' as const }));
+		};
+		const line = 'He left. When in doubt, do the simplest thing';
+		expect(terminalAtEnd(line, tagger)).toBe('.');
+		// Other checks may tag the line; terminal punctuation tags the closing sentence, never a clause
+		expect(calls.filter((c) => c !== line)).toEqual(['When in doubt, do the simplest thing']);
+	});
+
+	it('disambiguates When/Where clauses with omitted or all-other taggers (Simulator fallback)', () => {
+		const otherTagger = (text: string) =>
+			Array.from(text.matchAll(/[\p{L}\p{N}'’]+/gu), (m) => ({
+				from: m.index!,
+				to: m.index! + m[0].length,
+				tag: 'other' as const
+			}));
+
+		for (const tagger of [undefined, otherTagger]) {
+			expect(terminalAtEnd('When a sentence finishes, it keeps pace', tagger)).toBe('.');
+			expect(terminalAtEnd('Where in the world is Carmen', tagger)).toBe('?');
+			expect(terminalAtEnd('When, if ever, does this happen', tagger)).toBe('?');
+			expect(terminalAtEnd('When exactly did the build fail', tagger)).toBe('?');
+			expect(terminalAtEnd('When in doubt, do the simplest thing', tagger)).toBe('.');
+			expect(terminalAtEnd('When in doubt, do you call me', tagger)).toBe('?');
+			expect(terminalAtEnd("When in doubt, don't break the build", tagger)).toBe('.');
+			expect(terminalAtEnd('When `foo` is nil, return early', tagger)).toBe('.');
+		}
 	});
 });

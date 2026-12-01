@@ -28,6 +28,34 @@
       "title": "Commas before “but”"
     },
     {
+      "id": "opening-comma",
+      "title": "Commas after opening words and names"
+    },
+    {
+      "id": "greeting-comma",
+      "title": "Commas in greetings"
+    },
+    {
+      "id": "clause-comma-and",
+      "title": "Commas before “and”"
+    },
+    {
+      "id": "clause-comma-or",
+      "title": "Commas before “or”"
+    },
+    {
+      "id": "clause-comma-so",
+      "title": "Commas before “so”"
+    },
+    {
+      "id": "clause-comma-yet",
+      "title": "Commas before “yet”"
+    },
+    {
+      "id": "clause-comma-for",
+      "title": "Commas before “for”"
+    },
+    {
       "id": "spelling",
       "title": "Spelling"
     },
@@ -124,7 +152,38 @@
     "rather": "adverb",
     "still": "adverb",
     "help": "verb",
-    "its": "determiner"
+    "its": "determiner",
+    "did": "verb",
+    "happened": "verb",
+    "return": "verb",
+    "early": "adverb",
+    "doubt": "noun",
+    "simplest": "adjective",
+    "thing": "noun",
+    "break": "verb",
+    "build": "noun",
+    "possible": "adjective",
+    "run": "verb",
+    "tests": "noun",
+    "exactly": "adverb",
+    "fail": "verb",
+    "world": "noun",
+    "ever": "adverb",
+    "happen": "verb",
+    "call": "verb",
+    "stops": "verb",
+    "rain": "noun",
+    "builds": "noun",
+    "finished": "verb",
+    "everyone": "pronoun",
+    "went": "verb",
+    "next": "adjective",
+    "release": "noun",
+    "coming": "verb",
+    "keyword": "noun",
+    "left": "verb",
+    "said": "verb",
+    "done": "adjective"
   },
   "files": [
     "typing.json",

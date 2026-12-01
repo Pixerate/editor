@@ -61,7 +61,15 @@ export const P_DL = P_D0 + 4; // 42: settled light
 export const P_H = P_D0 + 5; // 43: paper height (−1 marks the off-canvas halo)
 export const P_FX = P_H + 1; // 44: flow map x
 export const P_FY = P_H + 2; // 45: flow map y
-export const SLOT_PLANES = P_FY + 1; // 46
+/**
+ * Paper regions (`paper-regions.ts`): how much this cell's absorption, block (1 − permeability)
+ * and roughness differ from the paper's, already in the packed units (× 0.0015, 0.05, 0.15). 0
+ * where nothing changes them, so the kernels add exactly nothing there.
+ */
+export const P_DA = P_H + 3; // 46: absorption
+export const P_DB = P_H + 4; // 47: block
+export const P_DR = P_H + 5; // 48: roughness
+export const SLOT_PLANES = P_DR + 1; // 49
 export const SLOT_BYTES = SLOT_PLANES * PLANE_BYTES;
 /** Pigment channels per cell. */
 export const PIGMENT_CHANNELS = 4;
@@ -122,6 +130,7 @@ export const PARAM = {
   paperEvap: 18,
   hasFlow: 19,
   bleed: 20,
+  granUnit: 21, // granulation per unit of packed roughness (the region roughness plane times this)
 } as const;
 
 /**
@@ -237,6 +246,7 @@ export function packWetParams(params: WetParams, paper: WetPaper, tilt: WetTilt,
   out[PARAM.paperEvap] = 0.5e-3 * params.evaporation * params.evaporation;
   out[PARAM.hasFlow] = flowStrength !== 0 ? 1 : 0;
   out[PARAM.bleed] = 0.05 * params.bleed;
+  out[PARAM.granUnit] = 8 * params.granulation; // 1.2 × granulation / 0.15
   return out;
 }
 
@@ -248,4 +258,12 @@ export function edgeBits(lx: number, ly: number): number {
   if (ly < STRIP) b |= FLAG_TOP;
   if (ly >= WET_TILE - STRIP) b |= FLAG_BOTTOM;
   return b;
+}
+
+/** Packed absorption, block and roughness differences for a cell whose paper values differ from `paper`'s. */
+export function packPaperDeltas(paper: WetPaper, cell: WetPaper, out: [number, number, number]): [number, number, number] {
+  out[0] = Math.fround(0.0015 * (cell.absorption - paper.absorption));
+  out[1] = Math.fround(-0.05 * (cell.permeability - paper.permeability));
+  out[2] = Math.fround(0.15 * (cell.roughness - paper.roughness));
+  return out;
 }

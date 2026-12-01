@@ -70,7 +70,24 @@
           "label": "Weekly sign-ups"
         },
         "fallback": "table",
-        "contentHash": "h1-ab15bc9b81e7a188"
+        "encodings": [
+          {
+            "channel": "Horizontal position",
+            "field": "values[]",
+            "meaning": "Order: the first value on the left, the last on the right, evenly spaced."
+          },
+          {
+            "channel": "Height",
+            "field": "values[]",
+            "meaning": "Each value, from the lowest at the bottom to the highest at the top. The scale fits the values, so it does not start at zero: read the shape of the trend, not the size of a change."
+          },
+          {
+            "channel": "No axes or labels",
+            "meaning": "A sparkline shows the trend only; read the exact values from the fallback table.",
+            "decoration": true
+          }
+        ],
+        "contentHash": "h1-e365b1f827d118bd"
       },
       "colorRoleUse": {
         "accent": "The line."
@@ -208,7 +225,29 @@
           ]
         },
         "fallback": "table",
-        "contentHash": "h1-c4e3f64fe21a4485"
+        "encodings": [
+          {
+            "channel": "Category position",
+            "field": "categories[]",
+            "meaning": "One group of bars per category, in the order given."
+          },
+          {
+            "channel": "Bar length",
+            "field": "series[].values[]",
+            "meaning": "Each value, measured from the zero line; compare lengths against the value axis, in the unit given."
+          },
+          {
+            "channel": "Bar colour",
+            "field": "series[].name",
+            "meaning": "Which series a bar belongs to; the legend names them. Several series stand side by side in each group."
+          },
+          {
+            "channel": "Gridlines",
+            "meaning": "Guides to the value axis ticks; they show no data.",
+            "decoration": true
+          }
+        ],
+        "contentHash": "h1-7d0b9798a53ee15e"
       },
       "colorRoleUse": {
         "surface": "Background behind the chart (theme background and surface).",
@@ -364,7 +403,34 @@
           ]
         },
         "fallback": "table",
-        "contentHash": "h1-86cac20e4981874a"
+        "encodings": [
+          {
+            "channel": "Horizontal position",
+            "field": "categories[]",
+            "meaning": "Each category along the x axis, in the order given, evenly spaced."
+          },
+          {
+            "channel": "Height",
+            "field": "series[].values[]",
+            "meaning": "Each value, against the value axis, in the unit given."
+          },
+          {
+            "channel": "Line colour",
+            "field": "series[].name",
+            "meaning": "Which series a line belongs to; the legend names them."
+          },
+          {
+            "channel": "Line between points",
+            "meaning": "Joins one category to the next to show the trend; points between categories are not data.",
+            "decoration": true
+          },
+          {
+            "channel": "Gridlines",
+            "meaning": "Guides to the value axis ticks; they show no data.",
+            "decoration": true
+          }
+        ],
+        "contentHash": "h1-3b8a362eca999af8"
       },
       "colorRoleUse": {
         "surface": "Background behind the chart (theme background and surface).",
@@ -492,7 +558,24 @@
           ]
         },
         "fallback": "table",
-        "contentHash": "h1-14649ed5299c89e1"
+        "encodings": [
+          {
+            "channel": "Slice angle",
+            "field": "slices[].value",
+            "meaning": "Each slice's share of the total: its value divided by the sum of all values."
+          },
+          {
+            "channel": "Slice colour",
+            "field": "slices[].label",
+            "meaning": "Which part a slice is; the legend names them."
+          },
+          {
+            "channel": "Hole and ring width",
+            "meaning": "The ring is the same width all round; only the angle shows data.",
+            "decoration": true
+          }
+        ],
+        "contentHash": "h1-adc4a02137295a81"
       },
       "colorRoleUse": {
         "surface": "Background behind the chart (theme background and surface).",

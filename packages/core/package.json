@@ -1,6 +1,6 @@
 {
   "name": "@pixerate/editor",
-  "version": "0.349.2",
+  "version": "0.354.0",
   "description": "UI-agnostic rich text and media editing core library",
   "author": "Pixerate",
   "license": "MIT",
@@ -530,7 +530,7 @@
     "eval:tools": "vitest run --config vitest.eval.config.ts --disableConsoleIntercept"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "1.6.0",
+    "@anthropic-ai/sdk": "1.14.0",
     "@dagrejs/dagre": "^3.1.4",
     "@pixerate/markdown-conformance": "workspace:*",
     "@tiptap/core": "^3.35.0",
@@ -551,19 +551,19 @@
     "@tiptap/suggestion": "^3.35.0",
     "@types/dagre": "^0.7.54",
     "@types/markdown-it": "^14.2.0",
-    "@types/node": "^26.6.6",
-    "@types/three": "0.186.0",
+    "@types/node": "^26.6.11",
+    "@types/three": "0.187.0",
     "assemblyscript": "0.28.20",
-    "fast-check": "^4.10.2",
+    "fast-check": "^4.11.0",
     "markdown-it": "^15.0.3",
     "markdown-it-task-lists": "^2.1.1",
     "mermaid": "12.3.0",
-    "prosemirror-markdown": "^1.13.9",
-    "three": "0.186.1",
+    "prosemirror-markdown": "^1.14.0",
+    "three": "0.187.0",
     "tiptap-markdown": "^0.9.0",
     "tsup": "^9.0.0",
     "typescript": "^5.7.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@dagrejs/dagre": "^1.1.8 || ^3.1.4",
@@ -585,7 +585,7 @@
     "@tiptap/suggestion": "^3.35.0",
     "markdown-it": "^15.0.3",
     "markdown-it-task-lists": "^2.1.1",
-    "prosemirror-markdown": "^1.13.9",
+    "prosemirror-markdown": "^1.14.0",
     "three": ">=0.184.0"
   },
   "peerDependenciesMeta": {

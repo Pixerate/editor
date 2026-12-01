@@ -1,0 +1,697 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "paper-regions",
+  "description": "Paper regions: parts of the sheet with other absorption, permeability, roughness, grain depth or colour, read back with sample_paper.",
+  "setup": {
+    "width": 48,
+    "height": 32
+  },
+  "steps": [
+    {
+      "tool": "set_paper",
+      "arguments": {
+        "preset": "rough-watercolor",
+        "regions": [
+          {
+            "pattern": "patches",
+            "seed": 3,
+            "scale": 14,
+            "coverage": 0.5,
+            "softness": 0.2,
+            "absorption": 0,
+            "roughness": 0.05,
+            "color": "#fff4cc"
+          },
+          {
+            "pattern": "bands",
+            "seed": 5,
+            "scale": 10,
+            "coverage": 0.3,
+            "angle": 30,
+            "depth": 0,
+            "permeability": 0.1,
+            "color": "#e0e8f0"
+          },
+          {
+            "pattern": "speckle",
+            "seed": 9,
+            "scale": 8,
+            "coverage": 0.5,
+            "softness": 0.5,
+            "color": "#c08040"
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "absorption": 0.8,
+          "color": "#f5f0e4",
+          "depth": 0.75,
+          "dry": {
+            "contrast": 1,
+            "invert": false
+          },
+          "family": "watercolor",
+          "name": "Rough watercolour",
+          "pattern": "rough",
+          "permeability": 0.6,
+          "preset": "rough-watercolor",
+          "regions": [
+            {
+              "absorption": 0,
+              "angle": 0,
+              "color": "#fff4cc",
+              "coverage": 0.5,
+              "pattern": "patches",
+              "roughness": 0.05,
+              "scale": 14,
+              "seed": 3,
+              "softness": 0.2
+            },
+            {
+              "angle": 30,
+              "color": "#e0e8f0",
+              "coverage": 0.3,
+              "depth": 0,
+              "pattern": "bands",
+              "permeability": 0.1,
+              "scale": 10,
+              "seed": 5,
+              "softness": 0.25
+            },
+            {
+              "angle": 0,
+              "color": "#c08040",
+              "coverage": 0.5,
+              "pattern": "speckle",
+              "scale": 8,
+              "seed": 9,
+              "softness": 0.5
+            }
+          ],
+          "roughness": 0.85,
+          "scale": 1,
+          "seed": 1,
+          "shading": 0.5,
+          "tiling": "mirror",
+          "wet": {
+            "contrast": 1,
+            "invert": false
+          }
+        },
+        "pixels": {
+          "file": "png/paper-regions.1.png",
+          "width": 48,
+          "height": 32,
+          "sha256": "1e29edf15d7080225a9e5be6a9ff88605acb7e6a1db191800f3afa942e05a221",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "get_paper",
+      "expect": {
+        "result": {
+          "absorption": 0.8,
+          "color": "#f5f0e4",
+          "depth": 0.75,
+          "dry": {
+            "contrast": 1,
+            "invert": false
+          },
+          "family": "watercolor",
+          "name": "Rough watercolour",
+          "pattern": "rough",
+          "permeability": 0.6,
+          "preset": "rough-watercolor",
+          "regions": [
+            {
+              "absorption": 0,
+              "angle": 0,
+              "color": "#fff4cc",
+              "coverage": 0.5,
+              "pattern": "patches",
+              "roughness": 0.05,
+              "scale": 14,
+              "seed": 3,
+              "softness": 0.2
+            },
+            {
+              "angle": 30,
+              "color": "#e0e8f0",
+              "coverage": 0.3,
+              "depth": 0,
+              "pattern": "bands",
+              "permeability": 0.1,
+              "scale": 10,
+              "seed": 5,
+              "softness": 0.25
+            },
+            {
+              "angle": 0,
+              "color": "#c08040",
+              "coverage": 0.5,
+              "pattern": "speckle",
+              "scale": 8,
+              "seed": 9,
+              "softness": 0.5
+            }
+          ],
+          "roughness": 0.85,
+          "scale": 1,
+          "seed": 1,
+          "shading": 0.5,
+          "tiling": "mirror",
+          "wet": {
+            "contrast": 1,
+            "invert": false
+          }
+        }
+      }
+    },
+    {
+      "tool": "sample_paper",
+      "arguments": {
+        "x": 10,
+        "y": 12
+      },
+      "expect": {
+        "result": {
+          "absorption": 0,
+          "color": "#c08040",
+          "depth": 0,
+          "permeability": 0.1,
+          "regions": [
+            {
+              "coverage": 1,
+              "index": 0
+            },
+            {
+              "coverage": 1,
+              "index": 1
+            },
+            {
+              "coverage": 1,
+              "index": 2
+            }
+          ],
+          "roughness": 0.05,
+          "x": 10,
+          "y": 12
+        }
+      }
+    },
+    {
+      "tool": "sample_paper",
+      "arguments": {
+        "x": 33.7,
+        "y": 20.2
+      },
+      "expect": {
+        "result": {
+          "absorption": 0.11055908203125,
+          "color": "#fef3cf",
+          "depth": 0.75,
+          "permeability": 0.6,
+          "regions": [
+            {
+              "coverage": 0.8618011474609375,
+              "index": 0
+            },
+            {
+              "coverage": 0,
+              "index": 1
+            },
+            {
+              "coverage": 0,
+              "index": 2
+            }
+          ],
+          "roughness": 0.16055908203125,
+          "x": 33,
+          "y": 20
+        }
+      }
+    },
+    {
+      "tool": "sample_paper",
+      "arguments": {
+        "x": 48,
+        "y": 0
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "(48, 0) is off the canvas; use 0 ≤ x < 48 and 0 ≤ y < 32."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_paper",
+      "arguments": {
+        "regions": [
+          {
+            "pattern": "patches"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Region 0 changes nothing: give it absorption, permeability, roughness, depth (each 0..1) or a color #rrggbb."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "fill_layer",
+      "arguments": {
+        "color": "#203040",
+        "grain": 1,
+        "pressure": 0.3
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 32,
+            "width": 48,
+            "x": 0,
+            "y": 0
+          },
+          "layerId": "@1"
+        },
+        "pixels": {
+          "file": "png/paper-regions.7.png",
+          "width": 48,
+          "height": 32,
+          "sha256": "b07b81a1c5b98ab1ccff06e5569eafba93ac38a46bce23969d9f7aea2c6206fe",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "get_paper",
+      "reload": true,
+      "document": true,
+      "expect": {
+        "result": {
+          "absorption": 0.8,
+          "color": "#f5f0e4",
+          "depth": 0.75,
+          "dry": {
+            "contrast": 1,
+            "invert": false
+          },
+          "family": "watercolor",
+          "name": "Rough watercolour",
+          "pattern": "rough",
+          "permeability": 0.6,
+          "preset": "rough-watercolor",
+          "regions": [
+            {
+              "absorption": 0,
+              "angle": 0,
+              "color": "#fff4cc",
+              "coverage": 0.5,
+              "pattern": "patches",
+              "roughness": 0.05,
+              "scale": 14,
+              "seed": 3,
+              "softness": 0.2
+            },
+            {
+              "angle": 30,
+              "color": "#e0e8f0",
+              "coverage": 0.3,
+              "depth": 0,
+              "pattern": "bands",
+              "permeability": 0.1,
+              "scale": 10,
+              "seed": 5,
+              "softness": 0.25
+            },
+            {
+              "angle": 0,
+              "color": "#c08040",
+              "coverage": 0.5,
+              "pattern": "speckle",
+              "scale": 8,
+              "seed": 9,
+              "softness": 0.5
+            }
+          ],
+          "roughness": 0.85,
+          "scale": 1,
+          "seed": 1,
+          "shading": 0.5,
+          "tiling": "mirror",
+          "wet": {
+            "contrast": 1,
+            "invert": false
+          }
+        },
+        "loaded": [],
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:qq-1h9xwp17r3p"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 24,
+                  "y": 16
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 32,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "paintEvents": [
+              {
+                "at": 0,
+                "data": {
+                  "blend": "normal",
+                  "color": "#203040",
+                  "grain": 1,
+                  "opacity": 1,
+                  "pressure": 0.3
+                },
+                "kind": "fill",
+                "layerId": "@1"
+              }
+            ],
+            "paper": {
+              "absorption": 0.8,
+              "color": "#f5f0e4",
+              "depth": 0.75,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Rough watercolour",
+              "pattern": "rough",
+              "permeability": 0.6,
+              "preset": "rough-watercolor",
+              "regions": [
+                {
+                  "absorption": 0,
+                  "angle": 0,
+                  "color": "#fff4cc",
+                  "coverage": 0.5,
+                  "pattern": "patches",
+                  "roughness": 0.05,
+                  "scale": 14,
+                  "seed": 3,
+                  "softness": 0.2
+                },
+                {
+                  "angle": 30,
+                  "color": "#e0e8f0",
+                  "coverage": 0.3,
+                  "depth": 0,
+                  "pattern": "bands",
+                  "permeability": 0.1,
+                  "scale": 10,
+                  "seed": 5,
+                  "softness": 0.25
+                },
+                {
+                  "angle": 0,
+                  "color": "#c08040",
+                  "coverage": 0.5,
+                  "pattern": "speckle",
+                  "scale": 8,
+                  "seed": 9,
+                  "softness": 0.5
+                }
+              ],
+              "roughness": 0.85,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 48
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "set_paper",
+      "arguments": {
+        "regions": []
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "absorption": 0.8,
+          "color": "#f5f0e4",
+          "depth": 0.75,
+          "dry": {
+            "contrast": 1,
+            "invert": false
+          },
+          "family": "watercolor",
+          "name": "Rough watercolour",
+          "pattern": "rough",
+          "permeability": 0.6,
+          "preset": "rough-watercolor",
+          "roughness": 0.85,
+          "scale": 1,
+          "seed": 1,
+          "shading": 0.5,
+          "tiling": "mirror",
+          "wet": {
+            "contrast": 1,
+            "invert": false
+          }
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:qq-1h9xwp17r3p"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 24,
+                  "y": 16
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 32,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "paintEvents": [
+              {
+                "at": 0,
+                "data": {
+                  "blend": "normal",
+                  "color": "#203040",
+                  "grain": 1,
+                  "opacity": 1,
+                  "pressure": 0.3
+                },
+                "kind": "fill",
+                "layerId": "@1"
+              }
+            ],
+            "paper": {
+              "absorption": 0.8,
+              "color": "#f5f0e4",
+              "depth": 0.75,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Rough watercolour",
+              "pattern": "rough",
+              "permeability": 0.6,
+              "preset": "rough-watercolor",
+              "roughness": 0.85,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 48
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    }
+  ]
+}

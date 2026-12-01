@@ -44,7 +44,7 @@ import {
 import { TILE, TiledSurface, translateSurface, type RasterRect } from '../raster/surface';
 import { brushVortex, type PaintBrush, type WetMediumKind } from './brushes';
 import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
-import { grainCatch, hexToRgb8, PaperGrain, type PaperGrain as PaperGrainType, type PaperSettings } from './paper';
+import { grainCatch, grainDepthAt, hexToRgb8, PaperGrain, PaperRegionField, type PaperGrain as PaperGrainType, type PaperSettings } from './paper';
 import type { FilmBuffer } from './thick';
 import {
   buildVortexVelocityField,
@@ -73,12 +73,23 @@ function union(a: RasterRect | null, b: RasterRect): RasterRect {
 export function wetPaperInput(paper: PaperSettings): WetPaperInput {
   const grain = new PaperGrain(paper, 'wet');
   const flat = grain.flat;
+  // Paper regions that change a wet property (roughness only counts where the paper has grain).
+  const wetRegions = paper.regions?.some((r) => r.absorption !== undefined || r.permeability !== undefined || (!flat && r.roughness !== undefined));
+  const field = wetRegions ? new PaperRegionField(paper) : null;
   return {
     absorption: paper.absorption,
     permeability: paper.permeability,
     roughness: flat ? 0 : paper.roughness,
     color: hexToRgb8(paper.color),
     heightAt: flat ? () => 0.5 : (x, y) => grain.at(x, y),
+    ...(field
+      ? {
+          propertiesAt: (x: number, y: number) => {
+            const v = field.wet(x, y);
+            return flat ? { ...v, roughness: 0 } : v;
+          },
+        }
+      : {}),
   };
 }
 
@@ -142,6 +153,8 @@ export class WetStrokeDriver {
   private readonly paint: RgbTriple = [0, 0, 0];
   private readonly centre: RgbTriple = [0, 0, 0];
   private readonly depth: number;
+  private readonly grainResponse: number;
+  private readonly depthAt: ((x: number, y: number) => number) | null;
   private readonly lightBase: number;
 
   constructor(readonly init: WetStrokeInit) {
@@ -179,6 +192,8 @@ export class WetStrokeDriver {
     }));
     this.copies = copies;
     this.depth = init.grain && !init.grain.flat ? Math.min(1, Math.max(0, init.paperDepth * brush.grain)) : 0;
+    this.grainResponse = init.grain && !init.grain.flat ? brush.grain : 0;
+    this.depthAt = this.grainResponse > 0 ? (init.grain?.depthAt ?? null) : null;
     // Across the tip makes no sense for one wet dab: the colour follows the dab instead.
     const g = init.paint ?? null;
     this.sampler = g ? new PaintGradientSampler(g.map.by === 'across-tip' ? { ...g, map: { by: 'distance', length: 300, repeat: 'mirror' } } : g, init.seed) : null;
@@ -394,7 +409,7 @@ export class WetStrokeDriver {
     const cov = this.cov.subarray(0, n);
     tip.fill(0);
     rasterizeDab({ ...d, alpha: 1 }, this.init.brush.tip.hardness, rect, tip);
-    const grain = this.depth > 0 ? this.init.grain : null;
+    const grain = this.depth > 0 || this.depthAt ? this.init.grain : null;
     const mask = this.init.mask;
     for (let yy = 0, k = 0; yy < rect.height; yy++) {
       for (let xx = 0; xx < rect.width; xx++, k++) {
@@ -404,7 +419,7 @@ export class WetStrokeDriver {
           tip[k] *= mx >= 0 && my >= 0 && mx < mask.width && my < mask.height ? mask.data[my * mask.width + mx] / 255 : 0;
         }
         let v = tip[k];
-        if (v > 0 && grain) v *= grainCatch(grain.at(rect.x + xx + 0.5, rect.y + yy + 0.5), this.depth, d.pressure);
+        if (v > 0 && grain) v *= grainCatch(grain.at(rect.x + xx + 0.5, rect.y + yy + 0.5), grainDepthAt(grain, this.depth, this.grainResponse, rect.x + xx + 0.5, rect.y + yy + 0.5), d.pressure);
         tip[k] = Math.round(tip[k] * COVERAGE_STEPS) / COVERAGE_STEPS;
         cov[k] = Math.round(v * COVERAGE_STEPS) / COVERAGE_STEPS;
       }
