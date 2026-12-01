@@ -120,7 +120,7 @@ describe('image editor agent tools', () => {
       'stroke_selection', 'crop_to_selection', 'content_aware_fill', 'generative_fill', 'separate_subject', 'copy_pixels', 'cut_pixels', 'paste_pixels',
       'list_channels', 'save_selection', 'load_selection_from_channel', 'set_channel_properties', 'duplicate_channel', 'delete_channel', 'export_mask_image', 'load_channel_from_image', 'set_quick_mask',
       'get_image_info', 'get_histogram', 'measure_region', 'update_adjustment_layer', 'remove_adjustment_layer', 'move_adjustment_layer',
-      'set_crop', 'reset_crop', 'set_rotation', 'flip_image', 'set_bit_depth', 'undo_image', 'redo_image',
+      'set_crop', 'crop_to_aspect', 'reset_crop', 'set_rotation', 'flip_image', 'set_bit_depth', 'undo_image', 'redo_image',
       'list_layers', 'set_active_layer', 'add_pixel_layer', 'duplicate_layer', 'remove_layer', 'move_layer', 'set_layer_properties',
       'group_layers', 'add_group', 'ungroup_layer', 'merge_down', 'merge_visible', 'flatten_image', 'offset_layer', 'add_layer_mask',
       'apply_layer_mask', 'remove_layer_mask', 'set_mask_view', 'set_layer_mask_properties', 'get_edge_color', 'set_edge_decontamination', 'set_edge_despill', 'set_edge_ambient', 'layer_via_copy', 'rasterize_layer', 'add_layer_filter',
@@ -326,6 +326,48 @@ describe('image editor agent tools', () => {
     expect(controller.getState().crop).toBeNull();
     expect((await registry.callTool('reset_crop', {})).isError).toBe(true);
     expect((await registry.callTool('redo_image', {})).isError).toBe(true);
+  });
+
+  it('crop_to_aspect solves the box from 0, 1 or more edges as one undo step', async () => {
+    const { controller, registry } = setup(); // 800 x 600
+    const crop = async (args: Record<string, unknown>) => {
+      const r = await registry.callTool('crop_to_aspect', args);
+      expect(r.isError, (r.content[0] as any)?.text).toBeFalsy();
+      return r.structuredContent as any;
+    };
+    // No edges: the largest box of the ratio, centred.
+    expect(await crop({ aspectRatio: 1 })).toMatchObject({ crop: { x: 100, y: 0, width: 600, height: 600 }, solved: null, aspectRatio: 1 });
+    expect((await crop({ aspectRatio: 2 })).crop).toEqual({ x: 0, y: 100, width: 800, height: 400 });
+    expect((await crop({ aspectRatio: 0.8 })).crop).toEqual({ x: 160, y: 0, width: 480, height: 600 });
+    // One edge: that edge stays, the box is the largest that fits, centred along it.
+    expect((await crop({ aspectRatio: 1, left: 500 })).crop).toEqual({ x: 500, y: 150, width: 300, height: 300 });
+    expect((await crop({ aspectRatio: 1, right: 300 })).crop).toEqual({ x: 0, y: 150, width: 300, height: 300 });
+    expect((await crop({ aspectRatio: 1, top: 200 })).crop).toEqual({ x: 200, y: 200, width: 400, height: 400 });
+    expect((await crop({ aspectRatio: 2, bottom: 300 })).crop).toEqual({ x: 100, y: 0, width: 600, height: 300 });
+    // Two or more: missing edges sit on the image, the last missing one moves.
+    expect(await crop({ aspectRatio: 1, left: 100, right: 500 })).toMatchObject({ crop: { x: 100, y: 0, width: 400, height: 400 }, solved: 'bottom' });
+    expect(await crop({ aspectRatio: 2, top: 100, bottom: 300 })).toMatchObject({ crop: { x: 0, y: 100, width: 400, height: 200 }, solved: 'right' });
+    expect(await crop({ aspectRatio: 2, right: 700, bottom: 500 })).toMatchObject({ crop: { x: 0, y: 150, width: 700, height: 350 }, solved: 'top' });
+    expect(await crop({ aspectRatio: 1, right: 700, top: 100, bottom: 500 })).toMatchObject({ crop: { x: 300, y: 100, width: 400, height: 400 }, solved: 'left' });
+    expect(await crop({ aspectRatio: 1, left: 0, top: 0, right: 300, bottom: 50 })).toMatchObject({ crop: { x: 0, y: 0, width: 300, height: 300 }, solved: 'bottom' });
+
+    // One undo step each: undo returns to the previous crop.
+    const before = controller.getState().crop;
+    await crop({ aspectRatio: 1.5 });
+    await registry.callTool('undo_image', {});
+    expect(controller.getState().crop).toEqual(before);
+
+    const err = async (args: Record<string, unknown>) => {
+      const r = await registry.callTool('crop_to_aspect', args);
+      expect(r.isError).toBe(true);
+      return (r.content[0] as any).text as string;
+    };
+    expect(await err({ aspectRatio: 1, left: 900 })).toMatch(/left must be between 0 and 800/);
+    expect(await err({ aspectRatio: 1, left: 500, right: 400 })).toMatch(/left \(500\) must be less than right \(400\)/);
+    expect(await err({ aspectRatio: 2, top: 0, bottom: 600 })).toMatch(/right edge would be at 1200/);
+    expect(await err({ aspectRatio: 1, right: 700, bottom: 500 })).toMatch(/top edge would be at -200/);
+    expect(await err({ aspectRatio: 0.5, left: 0, top: 100 })).toMatch(/bottom edge would be at 1700, outside the 800 x 600 image. Give fewer edges/);
+    expect(await err({ aspectRatio: 0 })).toMatch(/aspectRatio/);
   });
 
   it('get_histogram summarises clipping and levels, and asks for a render first', async () => {
