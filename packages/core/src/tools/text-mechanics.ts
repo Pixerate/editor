@@ -24,6 +24,11 @@ export type TextMechanicsCheckId =
 	| 'clause-comma'
 	| 'opening-comma'
 	| 'greeting-comma'
+	| 'clause-comma-and'
+	| 'clause-comma-or'
+	| 'clause-comma-so'
+	| 'clause-comma-yet'
+	| 'clause-comma-for'
 	| 'spelling'
 	| 'curly-quotes'
 	| 'dashes'
@@ -69,6 +74,31 @@ export const TEXT_MECHANICS_CHECKS: readonly {
 		id: 'greeting-comma',
 		title: 'Commas in greetings',
 		description: 'A comma after a greeting before a name: "Hi, Sam".'
+	},
+	{
+		id: 'clause-comma-and',
+		title: 'Commas before “and”',
+		description: 'A comma before "and" when it joins two clauses: "I finished the draft, and I sent it to Sam".'
+	},
+	{
+		id: 'clause-comma-or',
+		title: 'Commas before “or”',
+		description: 'A comma before "or" when it joins two clauses: "We can leave now, or we can wait until tomorrow".'
+	},
+	{
+		id: 'clause-comma-so',
+		title: 'Commas before “so”',
+		description: 'A comma before "so" when it joins two clauses: "It was late, so we left".'
+	},
+	{
+		id: 'clause-comma-yet',
+		title: 'Commas before “yet”',
+		description: 'A comma before "yet" when it joins two clauses: "It is small, yet it is fast".'
+	},
+	{
+		id: 'clause-comma-for',
+		title: 'Commas before “for”',
+		description: 'A comma before "for" when it joins two clauses: "He stayed home, for he was ill".'
 	},
 	{
 		id: 'spelling',
@@ -249,18 +279,60 @@ const EXCEPT_BEFORE_BUT = new Set(['nothing', 'anything', 'everything', 'all', '
 
 const ABBREVIATIONS = new Set(['e.g', 'i.e', 'etc', 'vs', 'cf', 'approx', 'mr', 'mrs', 'ms', 'dr', 'st', 'no', 'fig', 'ca', 'al']);
 
-const AUXILIARY_WORDS = new Set([
+/** Openers that make a question on their own: auxiliaries and contracted wh-words. */
+const UNAMBIGUOUS_QUESTION_WORDS = new Set([
+	"who's", "what's", "why's", "how's",
+	"when's", "where's", "when'd", "where'd", "when'll", "where'll", "when're", "where're", "when've", "where've",
 	'is', 'are', 'am', 'was', 'were', 'do', 'does', 'did', 'can', 'could', 'would', 'should', 'will', 'shall',
-	'may', 'might', 'have', 'has', 'had', "isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't",
-	"can't", "won't", "wouldn't", "shouldn't", "couldn't", "haven't", "hasn't", "hadn't"
+	'may', 'might', 'have', 'has', 'had',
+	"isn't", "aren't", "wasn't", "weren't", "don't", "doesn't", "didn't", "can't", "couldn't", "won't",
+	"wouldn't", "shouldn't", "mustn't", "haven't", "hasn't", "hadn't"
 ]);
-const CONTRACTED_WH_WORDS = new Set(["who's", "what's", "when's", "where's", "why's", "how's", "which's"]);
+
+/** Wh-words that open a question unless a subject pronoun follows ("What I want is …"). */
+const WH_PRONOUNS = new Set(['who', 'what', 'which', 'whose', 'whom']);
 const HOW_MODIFIERS = new Set(['many', 'much', 'long', 'often', 'far', 'old', 'soon', 'well', 'come', 'about']);
 const NOMINAL_SUBJECT_PRONOUNS = new Set([
 	'i', 'you', 'we', 'they', 'he', 'she', 'it',
 	"i'm", "i've", "i'll", "i'd", "you're", "you've", "you'll", "you'd",
 	"we're", "we've", "we'll", "we'd", "they're", "they've", "they'll", "they'd",
 	"he's", "he'll", "he'd", "she's", "she'll", "she'd", "it's", "it'll", "it'd"
+]);
+
+const INVERSION_VERBS = new Set([
+	'is', 'are', 'am', 'was', 'were', "isn't", "aren't", "wasn't", "weren't", "ain't",
+	'do', 'does', 'did', "don't", "doesn't", "didn't",
+	'can', 'could', 'will', 'would', 'shall', 'should', 'may', 'might', 'must',
+	"can't", "couldn't", "won't", "wouldn't", "shan't", "shouldn't", "mustn't",
+	'have', 'has', 'had', "haven't", "hasn't", "hadn't"
+]);
+
+const NON_QUESTION_ADVERBS = new Set([
+	'there', 'here', 'now', 'then', 'once', 'only', 'even', 'just', 'still', 'already', 'always', 'never', 'often', 'sometimes'
+]);
+
+const WH_MODIFIER_ADVERBS = new Set([
+	'exactly', 'else', 'ever', 'precisely', 'specifically', 'roughly', 'actually', 'really', 'typically', 'usually', 'normally', 'generally'
+]);
+
+const WH_PREPOSITIONS = new Set([
+	'in', 'on', 'at', 'from', 'around', 'under', 'over', 'inside', 'within', 'across', 'along',
+	'near', 'by', 'for', 'of', 'through', 'throughout', 'during', 'after', 'before', 'between', 'among'
+]);
+
+const WH_DETERMINERS = new Set([
+	'the', 'this', 'that', 'these', 'those', 'a', 'an', 'our', 'your', 'my', 'their', 'its', 'his', 'her',
+	'each', 'every', 'any', 'which', 'what'
+]);
+
+const IMPERATIVE_AUXILIARIES = new Set(['do', "don't", 'have']);
+const INVERTED_SUBJECT_PRONOUNS = new Set(['i', 'you', 'we', 'they']);
+const IRREGULAR_PAST_PARTICIPLES = new Set([
+	'been', 'done', 'gone', 'made', 'said', 'had', 'got', 'found', 'left', 'built', 'sent', 'kept',
+	'brought', 'bought', 'thought', 'taught', 'caught', 'held', 'lost', 'met', 'paid', 'read', 'seen',
+	'set', 'shut', 'sold', 'told', 'won', 'begun', 'broken', 'chosen', 'drawn', 'driven', 'eaten',
+	'fallen', 'flown', 'forgotten', 'given', 'grown', 'hidden', 'known', 'ridden', 'risen', 'shown',
+	'spoken', 'stolen', 'taken', 'thrown', 'woken', 'worn', 'written'
 ]);
 
 /** What the checks read: the text and where its prose is. */
@@ -559,6 +631,140 @@ function pronounContractionBefore(source: Source, word: string, start: number, t
 	};
 }
 
+const CLAUSE_CONJUNCTION_CHECKS: Readonly<Record<string, TextMechanicsCheckId>> = {
+	and: 'clause-comma-and',
+	or: 'clause-comma-or',
+	so: 'clause-comma-so',
+	yet: 'clause-comma-yet',
+	for: 'clause-comma-for'
+};
+const COORDINATING_CONJUNCTIONS = new Set(['and', 'or', 'but', 'so', 'yet', 'for']);
+const OBJECT_PRONOUNS = new Set(['me', 'him', 'her', 'us', 'them', 'whom']);
+const RELATIVE_PRONOUNS = new Set(['that', 'which', 'who', 'whom', 'whose']);
+const SUBJECT_CONTRACTIONS = new Set([
+	"i'm", "i've", "i'd", "i'll", "it's", "it'd", "it'll", "we're", "we've", "we'd", "we'll",
+	"you're", "you've", "you'd", "you'll", "they're", "they've", "they'd", "they'll",
+	"he's", "he'd", "he'll", "she's", "she'd", "she'll", "that's", "there's", "here's"
+]);
+const SO_EXCLUDED_BEFORE = new Set(['and', 'or', 'but', 'so', 'yet', 'for', 'even', 'just', 'more', 'less', 'all', 'ever']);
+const SO_EXCLUDED_AFTER = new Set(['that', 'much', 'many', 'few', 'little', 'such']);
+const YET_EXCLUDED_BEFORE = new Set(['and', 'or', 'but', 'so', 'yet', 'for', 'not', 'as', 'just']);
+const FOR_EXCLUDED_BEFORE = new Set([
+	'and', 'or', 'but', 'so', 'yet', 'for',
+	'wait', 'waited', 'waiting', 'look', 'looked', 'looking', 'ask', 'asked', 'asking',
+	'hope', 'hoped', 'hoping', 'pay', 'paid', 'paying', 'search', 'searched', 'searching',
+	'care', 'cared', 'caring', 'thank', 'thanked', 'thanking', 'apologize', 'apologized',
+	'sorry', 'ready', 'good', 'bad', 'hard', 'easy', 'late', 'early', 'time', 'reason', 'need', 'plan', 'room', 'space'
+]);
+
+function isClauseBreak(c: number): boolean {
+	return c === NEWLINE || c === 0x2e || c === 0x3f || c === 0x21 || c === 0x3b || c === 0x3a || c === 0x2c;
+}
+
+/**
+ * `and`, `or`, `so`, `yet` and `for` (as a conjunction) take a comma when the clause before has
+ * a verb and at least two words, and the words after start a new clause (a subject pronoun or
+ * determiner followed by a verb). `and` and `or` leave short clauses (under five words each) alone.
+ */
+function commaBeforeConjunction(
+	source: Source,
+	start: number,
+	word: string,
+	tagger: TextMechanicsTagger,
+	on: (c: TextMechanicsCheckId) => boolean
+): TextMechanicsEdit | null {
+	const { text } = source;
+	const end = start + word.length;
+	let pos = start;
+	let conj: { from: number; to: number; text: string; lower: string } | null = null;
+	while (pos > 0) {
+		while (pos > 0 && (text.charCodeAt(pos - 1) === 0x20 || text.charCodeAt(pos - 1) === 0x09)) pos--;
+		if (pos === 0 || isClauseBreak(text.charCodeAt(pos - 1))) break;
+		let wStart = pos;
+		while (wStart > 0 && isTextMechanicsWordCharacter(text.charCodeAt(wStart - 1))) wStart--;
+		if (wStart === pos) break;
+		const wText = text.slice(wStart, pos);
+		const wLower = wText.toLowerCase();
+		if (wLower === 'but') break;
+		if (wLower in CLAUSE_CONJUNCTION_CHECKS) {
+			if (pos < start && text.charCodeAt(pos) === 0x20) {
+				conj = { from: wStart, to: pos, text: wText, lower: wLower };
+			}
+			break;
+		}
+		pos = wStart;
+	}
+	if (!conj || !isProse(source, conj.from, conj.to)) return null;
+	const checkId = CLAUSE_CONJUNCTION_CHECKS[conj.lower];
+	if (!on(checkId)) return null;
+	const before = previousWord(text, conj.from, conj.text);
+	if (!before) return null;
+	const beforeLower = before.text.toLowerCase();
+	if (conj.lower === 'so' && SO_EXCLUDED_BEFORE.has(beforeLower)) return null;
+	if (conj.lower === 'yet' && YET_EXCLUDED_BEFORE.has(beforeLower)) return null;
+	if (conj.lower === 'for' && FOR_EXCLUDED_BEFORE.has(beforeLower)) return null;
+	if ((conj.lower === 'and' || conj.lower === 'or') && COORDINATING_CONJUNCTIONS.has(beforeLower)) return null;
+
+	let clauseStart = before.from;
+	while (clauseStart > 0 && !isClauseBreak(text.charCodeAt(clauseStart - 1))) clauseStart--;
+	// Tag the whole line once: a tagger reads a clause on its own worse ("I sent" alone is a
+	// determiner and a number to NLTagger), so each clause takes its words from the line's tags.
+	let lineStart = clauseStart;
+	while (lineStart > 0 && text.charCodeAt(lineStart - 1) !== NEWLINE) lineStart--;
+	const lineTags = tagger(text.slice(lineStart, end));
+	const wordsIn = (from: number, to: number) =>
+		lineTags
+			.filter((t) => t.from >= from - lineStart && t.to <= to - lineStart)
+			.map((t) => ({ from: t.from + lineStart - from, to: t.to + lineStart - from, tag: t.tag }));
+	const clause1 = wordsIn(clauseStart, before.to);
+	if (clause1.length < 2 || !clause1.some((t) => t.tag === 'verb')) return null;
+
+	const clause2Text = text.slice(conj.to + 1, end);
+	const clause2 = wordsIn(conj.to + 1, end);
+	if (clause2.length < 2) return null;
+	const firstText = clause2Text.slice(clause2[0].from, clause2[0].to).toLowerCase().replace(/’/g, "'");
+	const isSubjectContraction = SUBJECT_CONTRACTIONS.has(firstText);
+	const startsWithSubject =
+		(clause2[0].tag === 'pronoun' && !OBJECT_PRONOUNS.has(firstText)) ||
+		clause2[0].tag === 'determiner' ||
+		isSubjectContraction;
+	if (!startsWithSubject) return null;
+	if (conj.lower === 'so' && SO_EXCLUDED_AFTER.has(firstText)) return null;
+
+	let firstVerbIndex = clause2.findIndex((t) => t.tag === 'verb');
+	const contractedVerbOnly = firstVerbIndex === -1 && isSubjectContraction;
+	if (contractedVerbOnly) firstVerbIndex = 0;
+	if (firstVerbIndex === -1) return null;
+
+	if (firstVerbIndex > 0) {
+		const prevToken = clause2Text.slice(clause2[firstVerbIndex - 1].from, clause2[firstVerbIndex - 1].to).toLowerCase();
+		if (conj.lower === 'for' && prevToken === 'to') return null;
+		for (let i = 1; i < firstVerbIndex; i++) {
+			const midText = clause2Text.slice(clause2[i].from, clause2[i].to).toLowerCase();
+			if (RELATIVE_PRONOUNS.has(midText)) return null;
+			// "the article you sent": a pronoun after a noun phrase starts a reduced relative clause, not a new subject
+			if (clause2[0].tag === 'determiner' && clause2[i].tag === 'pronoun') return null;
+			if (conj.lower === 'for' && clause2[0].tag === 'determiner' && clause2[i].tag === 'preposition') return null;
+		}
+	}
+
+	const isVerbCompletion = contractedVerbOnly ? clause2.length === 2 : firstVerbIndex === clause2.length - 1;
+	if (conj.lower === 'and' || conj.lower === 'or') {
+		if (clause1.length < 5 && clause2.length < 5) return null;
+		const shouldFire = clause1.length >= 5 ? isVerbCompletion : clause2.length === 5;
+		if (!shouldFire) return null;
+	} else if (!isVerbCompletion) {
+		return null;
+	}
+
+	return {
+		from: before.to,
+		to: before.to,
+		replacement: ',',
+		checks: [checkId]
+	};
+}
+
 /**
  * "but" starts a new clause when the word after it begins one (a pronoun, determiner,
  * preposition or adverb) and the clause before it has a verb and at least two words: a comma
@@ -587,6 +793,26 @@ function commaBeforeBut(source: Source, word: string, start: number, tagger: Tex
 		checks: ['clause-comma']
 	};
 }
+
+interface ClauseToken {
+	text: string;
+	lower: string;
+	from: number;
+	to: number;
+}
+
+const stripLeadingQuoteMarkers = (text: string): string => {
+	let i = 0;
+	while (i < text.length) {
+		const c = text.charCodeAt(i);
+		if (c === 0x20 || c === 0x09 || c === 0x3e) i++;
+		else break;
+	}
+	return text.slice(i);
+};
+
+const isSentenceProsePosition = (source: Source, at: number): boolean =>
+	!!proseAt(source.map, at) && !insideUnclosedSpan(source.text, at);
 
 const OPENING_SUBJECT_FOLLOWERS: ReadonlySet<string> = new Set([
 	'i', "i'm", "i've", "i'll", "i'd", 'im', 'we', "we're", "we'll", "we'd", "we've",
@@ -824,48 +1050,387 @@ function greetingComma(source: Source, word: string, start: number, tagger: Text
 function closingSentenceStart(source: Source, lineStart: number, lineEnd: number): number {
 	const { text } = source;
 	let sentenceStart = lineStart;
-	for (let i = lineStart; i < lineEnd; i++) {
-		const c = text.charCodeAt(i);
-		if (c !== 0x2e && c !== 0x3f && c !== 0x21) continue;
-		if (!isProse(source, i, i + 1)) continue;
-		if (c === 0x2e) {
-			if (i > lineStart && text.charCodeAt(i - 1) === 0x2e) continue;
-			if (i + 1 < lineEnd && text.charCodeAt(i + 1) === 0x2e) continue;
-			if (i > lineStart && text.charCodeAt(i - 1) >= 0x30 && text.charCodeAt(i - 1) <= 0x39) continue;
-			let wordStart = i;
-			while (wordStart > lineStart && (isTextMechanicsWordCharacter(text.charCodeAt(wordStart - 1)) || text.charCodeAt(wordStart - 1) === 0x2e)) wordStart--;
-			const prev = text.slice(wordStart, i).toLowerCase();
-			if (ABBREVIATIONS.has(prev) || Array.from(prev).length === 1) continue;
+	while (sentenceStart < lineEnd) {
+		const c = text.charCodeAt(sentenceStart);
+		if (c === 0x20 || c === 0x09 || c === 0x3e) sentenceStart++;
+		else break;
+	}
+	let i = sentenceStart;
+	while (i < lineEnd) {
+		const mark = text.charCodeAt(i);
+		if (mark === 0x2e || mark === 0x3f || mark === 0x21) {
+			if (i <= sentenceStart) {
+				i++;
+				continue;
+			}
+			if ((mark === 0x3f || mark === 0x21) && i + 1 < lineEnd && (text.charCodeAt(i + 1) === 0x3f || text.charCodeAt(i + 1) === 0x21)) {
+				i++;
+				continue;
+			}
+			if (mark === 0x2e) {
+				const prevChar = text.charCodeAt(i - 1);
+				if (prevChar === 0x2e || (i + 1 < lineEnd && text.charCodeAt(i + 1) === 0x2e)) {
+					i++;
+					continue;
+				}
+				if (prevChar === 0x20 || prevChar === 0x09 || (prevChar >= 0x30 && prevChar <= 0x39)) {
+					i++;
+					continue;
+				}
+				let prevStart = i;
+				while (prevStart > sentenceStart && (isTextMechanicsWordCharacter(text.charCodeAt(prevStart - 1)) || text.charCodeAt(prevStart - 1) === 0x2e)) {
+					prevStart--;
+				}
+				const prevLower = text.slice(prevStart, i).toLowerCase();
+				if (ABBREVIATIONS.has(prevLower)) {
+					i++;
+					continue;
+				}
+				if (Array.from(prevLower).length === 1 && !(prevLower === 'i' && prevStart >= sentenceStart + 2)) {
+					i++;
+					continue;
+				}
+			}
+			if (!isSentenceProsePosition(source, i)) {
+				i++;
+				continue;
+			}
+			let after = i + 1;
+			while (after < lineEnd) {
+				const c = text.charCodeAt(after);
+				if (c === 0x22 || c === 0x27 || c === 0x201d || c === 0x2019 || c === 0x29 || c === 0x5d || c === 0x2a || c === 0x5f || c === 0x7e) {
+					after++;
+				} else {
+					break;
+				}
+			}
+			if (after >= lineEnd || (text.charCodeAt(after) !== 0x20 && text.charCodeAt(after) !== 0x09)) {
+				i++;
+				continue;
+			}
+			let next = after;
+			while (next < lineEnd && (text.charCodeAt(next) === 0x20 || text.charCodeAt(next) === 0x09)) next++;
+			if (next < lineEnd) {
+				sentenceStart = next;
+				i = next;
+				continue;
+			}
 		}
-		let after = i + 1;
-		if (after < lineEnd && (text.charCodeAt(after) === 0x22 || text.charCodeAt(after) === 0x201d || text.charCodeAt(after) === 0x29)) after++;
-		if (after >= lineEnd || (text.charCodeAt(after) !== 0x20 && text.charCodeAt(after) !== 0x09)) continue;
-		while (after < lineEnd && (text.charCodeAt(after) === 0x20 || text.charCodeAt(after) === 0x09)) after++;
-		if (after < lineEnd) sentenceStart = after;
+		i++;
 	}
 	return sentenceStart;
 }
 
-const normalizeSentenceWord = (w: string) =>
-	w
-		.toLowerCase()
-		.replace(/^[^\p{L}'’]+|[^\p{L}'’]+$/gu, '')
-		.replace(/’/g, "'");
+function stripLinkDestinations(text: string): string {
+	let out = '';
+	let inBackticks = false;
+	let i = 0;
+	while (i < text.length) {
+		const c = text.charCodeAt(i);
+		if (c === 0x5c && i + 1 < text.length) {
+			out += text.slice(i, i + 2);
+			i += 2;
+			continue;
+		}
+		if (c === 0x60) {
+			inBackticks = !inBackticks;
+			out += '`';
+			i++;
+			continue;
+		}
+		if (!inBackticks && c === 0x5d && i + 1 < text.length && text.charCodeAt(i + 1) === 0x28) {
+			out += ']';
+			i += 2;
+			let depth = 1;
+			while (i < text.length && depth > 0) {
+				const inner = text.charCodeAt(i);
+				if (inner === 0x5c) {
+					i += 2;
+					continue;
+				}
+				if (inner === 0x28) depth++;
+				else if (inner === 0x29) depth--;
+				i++;
+			}
+			continue;
+		}
+		out += text[i];
+		i++;
+	}
+	return out;
+}
 
-function isClosingQuestion(w0: string, w1: string): boolean {
-	if (AUXILIARY_WORDS.has(w0) || CONTRACTED_WH_WORDS.has(w0)) return true;
-	if (w0 === 'when' || w0 === 'where' || w0 === 'why') return AUXILIARY_WORDS.has(w1);
-	if (w0 === 'how') return AUXILIARY_WORDS.has(w1) || HOW_MODIFIERS.has(w1);
-	if (w0 === 'who' || w0 === 'what' || w0 === 'which' || w0 === 'whose' || w0 === 'whom') return !NOMINAL_SUBJECT_PRONOUNS.has(w1);
+function finalSentenceWordCount(sentence: string): number {
+	return stripLinkDestinations(sentence)
+		.split(/[ \t]+/)
+		.filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+function clauseTokens(text: string): ClauseToken[] {
+	const tokens: ClauseToken[] = [];
+	let i = 0;
+	while (i < text.length) {
+		const c = text.charCodeAt(i);
+		if (c === 0x5c && i + 1 < text.length) {
+			i += 2;
+			continue;
+		}
+		// Emit a placeholder token for inline code or inline math so the following word cannot shift into slot 1
+		if (c === 0x60) {
+			const start = i;
+			let ticks = 0;
+			while (i < text.length && text.charCodeAt(i) === 0x60) {
+				ticks++;
+				i++;
+			}
+			while (i < text.length) {
+				if (text.charCodeAt(i) === 0x60) {
+					let run = 0;
+					while (i < text.length && text.charCodeAt(i) === 0x60) {
+						run++;
+						i++;
+					}
+					if (run === ticks) break;
+				} else {
+					i++;
+				}
+			}
+			tokens.push({ text: '`', lower: '`', from: start, to: i });
+			continue;
+		}
+		if (c === 0x24) {
+			const start = i;
+			i++;
+			while (i < text.length) {
+				const inner = text.charCodeAt(i);
+				if (inner === 0x5c && i + 1 < text.length) {
+					i += 2;
+					continue;
+				}
+				if (inner === 0x24) {
+					i++;
+					break;
+				}
+				i++;
+			}
+			tokens.push({ text: '$', lower: '$', from: start, to: i });
+			continue;
+		}
+		if (c === 0x5d && i + 1 < text.length && text.charCodeAt(i + 1) === 0x28) {
+			i += 2;
+			let depth = 1;
+			while (i < text.length && depth > 0) {
+				const inner = text.charCodeAt(i);
+				if (inner === 0x5c) {
+					i += 2;
+					continue;
+				}
+				if (inner === 0x28) depth++;
+				else if (inner === 0x29) depth--;
+				i++;
+			}
+			continue;
+		}
+		if (isTextMechanicsWordCharacter(c)) {
+			let start = i;
+			while (i < text.length && isTextMechanicsWordCharacter(text.charCodeAt(i))) i++;
+			let end = i;
+			while (start < end && (text.charCodeAt(start) === 0x27 || text.charCodeAt(start) === 0x2019)) start++;
+			while (end > start && (text.charCodeAt(end - 1) === 0x27 || text.charCodeAt(end - 1) === 0x2019)) end--;
+			if (end > start) {
+				const raw = text.slice(start, end);
+				tokens.push({ text: raw, lower: raw.replace(/’/g, "'").toLowerCase(), from: start, to: end });
+			}
+			continue;
+		}
+		i++;
+	}
+	return tokens;
+}
+
+function topLevelCommaOffsets(text: string): number[] {
+	const offsets: number[] = [];
+	let inBackticks = false;
+	let inMath = false;
+	let parenDepth = 0;
+	let bracketDepth = 0;
+	let inStraightQuotes = false;
+	let curlyQuoteDepth = 0;
+	for (let i = 0; i < text.length; i++) {
+		const c = text.charCodeAt(i);
+		if (c === 0x5c && i + 1 < text.length) {
+			i++;
+			continue;
+		}
+		if (c === 0x60) {
+			inBackticks = !inBackticks;
+		} else if (!inBackticks) {
+			if (c === 0x24) {
+				inMath = !inMath;
+			} else if (!inMath) {
+				if (c === 0x28) parenDepth++;
+				else if (c === 0x29) {
+					if (parenDepth > 0) parenDepth--;
+				} else if (c === 0x5b) bracketDepth++;
+				else if (c === 0x5d) {
+					if (bracketDepth > 0) bracketDepth--;
+				} else if (c === 0x22) inStraightQuotes = !inStraightQuotes;
+				else if (c === 0x201c) curlyQuoteDepth++;
+				else if (c === 0x201d) {
+					if (curlyQuoteDepth > 0) curlyQuoteDepth--;
+				} else if (c === 0x2c && parenDepth === 0 && bracketDepth === 0 && !inStraightQuotes && curlyQuoteDepth === 0) {
+					offsets.push(i);
+				}
+			}
+		}
+	}
+	return offsets;
+}
+
+/**
+ * The words of the whole closing sentence, tagged once and only when asked for. Clauses read their
+ * tags from it by offset: a tagger reads a clause on its own differently (see GOTCHAS.md).
+ */
+type SentenceTags = () => ReturnType<TextMechanicsTagger> | null;
+
+function sentenceTags(sentence: string, tagger?: TextMechanicsTagger): SentenceTags {
+	let tagged: ReturnType<TextMechanicsTagger> | null | undefined;
+	return () => (tagged === undefined ? (tagged = tagger ? tagger(sentence) : null) : tagged);
+}
+
+/** The tags of `tokens`, a clause that starts `base` characters into the sentence. */
+function lexicalTags(tokens: readonly ClauseToken[], base: number, sentence: SentenceTags): (TextMechanicsWordClass | null)[] {
+	const tagged = sentence();
+	if (!tagged) return tokens.map(() => null);
+	return tokens.map((token) => {
+		if (token.lower === '`' || token.lower === '$') return null;
+		const at = token.from + base;
+		return tagged.find((t) => t.from <= at && at < t.to)?.tag ?? null;
+	});
+}
+
+const looksLikePastParticiple = (word: string): boolean => word.endsWith('ed') || IRREGULAR_PAST_PARTICIPLES.has(word);
+
+function hasInvertedSubject(tokens: readonly ClauseToken[], base: number, sentence: SentenceTags): boolean {
+	if (tokens.length < 2) return false;
+	if (INVERTED_SUBJECT_PRONOUNS.has(tokens[1].lower)) return true;
+	const tags = lexicalTags(tokens, base, sentence);
+	let k = 1;
+	if (k < tokens.length && (tags[k] === 'determiner' || WH_DETERMINERS.has(tokens[k].lower))) k++;
+	while (k < tokens.length && (tags[k] === 'adjective' || (tags[k] === 'verb' && tokens[k].lower.endsWith('ing') && k > 1))) k++;
+	if (
+		k >= tokens.length ||
+		INVERSION_VERBS.has(tokens[k].lower) ||
+		(tags[k] !== 'noun' && tags[k] !== 'pronoun' && tags[k] !== null && tags[k] !== 'other')
+	) {
+		return false;
+	}
+	const verbIndex = tokens.findIndex((_t, idx) => idx > k && tags[idx] === 'verb');
+	if (verbIndex < 0) return false;
+	if (tokens[0].lower === 'have') return looksLikePastParticiple(tokens[verbIndex].lower);
+	return true;
+}
+
+/** Whether `clause`, which starts `base` characters into the closing sentence, asks a question. */
+function isQuestionClause(clause: string, base: number, sentence: SentenceTags): boolean {
+	const trimmed = stripLeadingQuoteMarkers(clause);
+	if (!trimmed.length) return false;
+	base += clause.length - trimmed.length;
+	const firstChar = trimmed[0];
+	if (firstChar === '`' || firstChar === '$' || firstChar === '<') return false;
+
+	const tokens = clauseTokens(trimmed);
+	const first = tokens[0]?.lower ?? '';
+	if (!first) return false;
+	const second = tokens[1]?.lower ?? '';
+	if (WH_PRONOUNS.has(first)) return !NOMINAL_SUBJECT_PRONOUNS.has(second);
+	if (first === 'why') return INVERSION_VERBS.has(second);
+	if (first === 'how') return INVERSION_VERBS.has(second) || HOW_MODIFIERS.has(second);
+	if (UNAMBIGUOUS_QUESTION_WORDS.has(first)) return true;
+	if (first !== 'when' && first !== 'where') return false;
+
+	if (tokens.length >= 2 && INVERSION_VERBS.has(tokens[1].lower)) return true;
+
+	const commas = topLevelCommaOffsets(trimmed);
+
+	// Parenthetical interruption immediately after "When," / "Where," ("When, if ever, does this happen")
+	if (commas.length >= 2) {
+		const beforeFirst = trimmed.slice(0, commas[0]);
+		if (clauseTokens(beforeFirst).length === 1 && commas[1] + 1 < trimmed.length) {
+			const afterSecond = trimmed.slice(commas[1] + 1);
+			if (clauseTokens(afterSecond).length > 0) {
+				// Blank out the parenthetical so the words keep their offsets into the sentence
+				const padded = trimmed.slice(0, tokens[0].to) + ' '.repeat(commas[1] + 1 - tokens[0].to) + afterSecond;
+				return isQuestionClause(padded, base, sentence);
+			}
+		}
+	}
+
+	const leadingClause = commas.length ? trimmed.slice(0, commas[0]) : trimmed;
+	const leadTokens = clauseTokens(leadingClause);
+	const leadTags = lexicalTags(leadTokens, base, sentence);
+
+	const isInvertedVerbAfterModifier = (idx: number): boolean => {
+		if (idx + 1 >= leadTokens.length) return false;
+		const verb = leadTokens[idx].lower;
+		if (!INVERSION_VERBS.has(verb)) return false;
+		if (verb === 'do' || verb === "don't" || verb === 'have') {
+			const next = leadTokens[idx + 1].lower;
+			if (INVERTED_SUBJECT_PRONOUNS.has(next)) return true;
+			return idx + 2 < leadTokens.length && leadTags.slice(idx + 2).includes('verb');
+		}
+		return true;
+	};
+
+	if (leadTokens.length >= 4) {
+		const w1 = leadTokens[1].lower;
+		if (!NON_QUESTION_ADVERBS.has(w1) && (leadTags[1] === 'adverb' || WH_MODIFIER_ADVERBS.has(w1)) && isInvertedVerbAfterModifier(2)) {
+			return true;
+		}
+		if (w1 !== 'to' && (leadTags[1] === 'preposition' || WH_PREPOSITIONS.has(w1))) {
+			let k = 2;
+			if (k < leadTokens.length && (leadTags[k] === 'determiner' || WH_DETERMINERS.has(leadTokens[k].lower))) k++;
+			if (k < leadTokens.length && leadTags[k] === 'adjective' && !INVERSION_VERBS.has(leadTokens[k].lower)) k++;
+			if (
+				k < leadTokens.length &&
+				!INVERSION_VERBS.has(leadTokens[k].lower) &&
+				(leadTags[k] === 'noun' || leadTags[k] === null || leadTags[k] === 'other')
+			) {
+				k++;
+				if (isInvertedVerbAfterModifier(k)) return true;
+			}
+		}
+	}
+
+	if (commas.length && commas[0] + 1 < trimmed.length) {
+		const mainClause = trimmed.slice(commas[0] + 1);
+		const mainBase = base + commas[0] + 1;
+		const mainTokens = clauseTokens(mainClause);
+		const head = mainTokens[0]?.lower;
+		if (head) {
+			if (IMPERATIVE_AUXILIARIES.has(head) && !hasInvertedSubject(mainTokens, mainBase, sentence)) {
+				return false;
+			}
+			return isQuestionClause(mainClause, mainBase, sentence);
+		}
+	}
+
 	return false;
 }
 
 /**
- * A full stop or question mark for the line ended at `lineEnd` (the newline): four or more words
- * of prose in the closing sentence, ending in a letter or digit, in a paragraph that isn't in a
- * list item, alert or footnote, and only when Enter ended the line rather than splitting it.
+ * A full stop or question mark for the line ended at `lineEnd` (the newline): inspects only the
+ * final sentence on the line (after any mid-line `.`, `?`, or `!` sentence boundary), requires at
+ * least 4 words in that final sentence, and distinguishes declarative `"When"` / `"Where"`
+ * subordinate clauses from genuine questions.
  */
-function terminalPunctuation(source: Source, lineEnd: number, enterEndedLine?: boolean): TextMechanicsEdit | null {
+function terminalPunctuation(
+	source: Source,
+	lineEnd: number,
+	enterEndedLine?: boolean,
+	priorEdits: readonly TextMechanicsEdit[] = [],
+	tagger?: TextMechanicsTagger
+): TextMechanicsEdit | null {
 	const { text, map } = source;
 	if (lineEnd <= 0) return null;
 	const endedLine = enterEndedLine ?? (lineEnd + 1 >= text.length || text.charCodeAt(lineEnd + 1) === NEWLINE);
@@ -878,17 +1443,23 @@ function terminalPunctuation(source: Source, lineEnd: number, enterEndedLine?: b
 	let lineStart = lineEnd;
 	while (lineStart > 0 && text.charCodeAt(lineStart - 1) !== NEWLINE) lineStart--;
 	const sentenceStart = closingSentenceStart(source, lineStart, lineEnd);
-	const words = text
-		.slice(sentenceStart, lineEnd)
-		.split(/[ \t]+/)
-		.filter((w) => /[\p{L}\p{N}]/u.test(w));
-	if (words.length < 4) return null;
-	const w0 = normalizeSentenceWord(words[0]);
-	const w1 = normalizeSentenceWord(words[1] ?? '');
+	let resolved = text.slice(sentenceStart, lineEnd);
+	const localEdits = priorEdits
+		.filter((e) => e.from >= sentenceStart && e.to <= lineEnd)
+		.sort((a, b) => b.from - a.from);
+	for (const edit of localEdits) {
+		const localFrom = edit.from - sentenceStart;
+		const localTo = edit.to - sentenceStart;
+		if (localTo <= resolved.length) {
+			resolved = resolved.slice(0, localFrom) + edit.replacement + resolved.slice(localTo);
+		}
+	}
+	const finalSentence = stripLeadingQuoteMarkers(resolved);
+	if (finalSentenceWordCount(finalSentence) < 4) return null;
 	return {
 		from: lineEnd,
 		to: lineEnd,
-		replacement: isClosingQuestion(w0, w1) ? '?' : '.',
+		replacement: isQuestionClause(finalSentence, 0, sentenceTags(finalSentence, tagger)) ? '?' : '.',
 		checks: ['terminal-punctuation']
 	};
 }
@@ -966,6 +1537,10 @@ export function textMechanicsEditsAt(text: string, boundary: number, options: Te
 			const comma = commaBeforeBut(source, word, start, options.tagger);
 			if (comma) edits.push(comma);
 		}
+		if (!chat) {
+			const comma = commaBeforeConjunction(source, start, word, options.tagger, on);
+			if (comma) edits.push(comma);
+		}
 		if (!chat && on('opening-comma')) {
 			const comma = openingComma(source, word, start, options.tagger);
 			if (comma) edits.push(comma);
@@ -976,7 +1551,7 @@ export function textMechanicsEditsAt(text: string, boundary: number, options: Te
 		}
 	}
 	if (typed === NEWLINE && !chat && on('terminal-punctuation')) {
-		const stop = terminalPunctuation(source, boundary, options.enterEndedLine);
+		const stop = terminalPunctuation(source, boundary, options.enterEndedLine, edits, options.tagger);
 		if (stop) edits.push(stop);
 	}
 	// Curly apostrophes in what the fixes write, then quotes, dashes and ellipses around the word

@@ -120,7 +120,38 @@ export const TEXT_MECHANICS_LEXICON: Readonly<Record<string, TextMechanicsWordCl
 	rather: 'adverb',
 	still: 'adverb',
 	help: 'verb',
-	its: 'determiner'
+	its: 'determiner',
+	did: 'verb',
+	happened: 'verb',
+	return: 'verb',
+	early: 'adverb',
+	doubt: 'noun',
+	simplest: 'adjective',
+	thing: 'noun',
+	break: 'verb',
+	build: 'noun',
+	possible: 'adjective',
+	run: 'verb',
+	tests: 'noun',
+	exactly: 'adverb',
+	fail: 'verb',
+	world: 'noun',
+	ever: 'adverb',
+	happen: 'verb',
+	call: 'verb',
+	stops: 'verb',
+	rain: 'noun',
+	builds: 'noun',
+	finished: 'verb',
+	everyone: 'pronoun',
+	went: 'verb',
+	next: 'adjective',
+	release: 'noun',
+	coming: 'verb',
+	keyword: 'noun',
+	left: 'verb',
+	said: 'verb',
+	done: 'adjective'
 };
 
 /** A tagger that reads words from a lexicon (for scenarios and tests). */
@@ -399,6 +430,31 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'subject Id before rather when tagged noun', typed: 'id rather wait here ', lexicon: { id: 'noun' } },
 	{ name: 'user id before is stays id', typed: 'user id is empty ', lexicon: { id: 'pronoun' } },
 
+	// Final-sentence boundary scanning & When/Where clause disambiguation (SWA-116)
+	{ name: 'non-leading I. splits sentence into a question', typed: 'It was I. Where did everyone go\n' },
+	{ name: 'quoted question before declarative statement gets a full stop', typed: 'He said "Done?!" then he left early\n' },
+	{ name: 'inline code how opener gets a full stop', typed: '`how` IS a keyword here\n' },
+	{ name: 'closing sentence under four words gets no terminal punctuation', typed: 'How does this work? Too short\n' },
+	{ name: 'I. Asimov stays a single sentence', typed: 'Ask I. Asimov why this happened\n' },
+	{ name: 'question mark inside link title is ignored', typed: 'How about [guide](https://example.com "Wait? Here") today\n' },
+	{ name: 'question mark inside inline code is ignored', typed: 'See `a? b` when this runs\n' },
+	{ name: 'blockquote subordinate When clause gets a full stop', typed: '> when a sentence finishes, it keeps pace\n' },
+	{ name: 'When with inline code placeholder and comma imperative gets a full stop', typed: 'when `foo` is nil, return early\n' },
+	{ name: 'When in doubt, do command gets a full stop', typed: 'when in doubt, do the simplest thing\n' },
+	{ name: "When in doubt, don't command gets a full stop", typed: 'when in doubt, dont break the build\n' },
+	{ name: 'Where possible, have command gets a full stop', typed: 'where possible, have the build run tests\n' },
+	{ name: "contracted When's question gets a question mark", typed: "when's the next release coming\n" },
+	{ name: 'adverb-modified When question gets a question mark', typed: 'when exactly did the build fail\n' },
+	{ name: 'prepositional Where question gets a question mark', typed: 'where in the world is Carmen\n' },
+	{ name: 'parenthetical When, if ever, question gets a question mark', typed: 'when, if ever, does this happen\n' },
+	{ name: 'When in doubt, inverted do you question gets a question mark', typed: 'when in doubt, do you call me\n' },
+	{ name: 'When clause before inverted have participle question gets a question mark', typed: 'when the rain stops, have the builds finished\n' },
+	{ name: 'What before a subject pronoun opens a statement', typed: 'what I want is a quiet weekend\n' },
+	{ name: 'Who before a subject pronoun opens a statement', typed: 'who you know matters more than skill\n' },
+	{ name: 'How before a subject pronoun opens a statement', typed: 'how I wish we had stayed longer\n' },
+	{ name: 'Why without an auxiliary opens a statement', typed: 'why we left early is still a mystery\n' },
+	{ name: 'What before an auxiliary asks a question', typed: 'what did you think of the film\n' },
+	{ name: 'How many asks a question', typed: 'how many people came to the talk\n' },
 	// Opening words, conjunctive adverbs, direct address and greeting commas (SWA-101)
 	{ name: 'opening Yes gets a comma', typed: "yes that's right ", lexicon: { yes: 'interjection', "that's": 'pronoun', right: 'adjective' } },
 	{ name: 'opening No before pronoun gets a comma', typed: 'no i think ', lexicon: { no: 'interjection' } },
@@ -422,7 +478,44 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'welcome mid-sentence keeps the name without a comma', typed: 'please welcome Sam to the team ', lexicon: { welcome: 'verb', sam: 'noun' } },
 	{ name: 'Good luck Monday stays without a comma', typed: 'good luck Monday ', lexicon: { good: 'adjective', luck: 'noun', monday: 'noun' } },
 	{ name: 'opening noun before a pronoun stays without a comma', typed: 'people we met ', lexicon: { people: 'noun', we: 'pronoun', met: 'verb' } },
-	{ name: 'greeting before an untagged name gets a comma', typed: 'hey Alex ', lexicon: { hey: 'interjection' } }
+	{ name: 'greeting before an untagged name gets a comma', typed: 'hey Alex ', lexicon: { hey: 'interjection' } },
+	// Clause commas before and, or, so, yet and for (SWA-103)
+	{ name: 'a comma before and', typed: 'I finished the draft and I sent it to Sam ', lexicon: { finished: 'verb', draft: 'noun', sent: 'verb', sam: 'noun' } },
+	{ name: 'a comma before or', typed: 'We can leave now or we can wait until tomorrow ', lexicon: { can: 'verb', leave: 'verb', or: 'conjunction', wait: 'verb', until: 'preposition' } },
+	{ name: 'a comma before so', typed: 'It was late so we left ', lexicon: { late: 'adjective', so: 'conjunction', left: 'verb' } },
+	{ name: 'a comma before yet', typed: 'It is small yet it is fast ', lexicon: { small: 'adjective', yet: 'conjunction', fast: 'adjective' } },
+	{ name: 'a comma before for', typed: 'He stayed home for he was ill ', lexicon: { he: 'pronoun', stayed: 'verb', home: 'noun', ill: 'adjective' } },
+	{ name: 'no comma in short clauses with and', typed: 'I tried and we left ', lexicon: { left: 'verb' } },
+	{ name: 'no comma in list with and', typed: 'I bought apples and pears ', lexicon: { bought: 'verb', apples: 'noun', pears: 'noun' } },
+	{ name: 'no comma in compound predicate with and', typed: 'I went home and slept ', lexicon: { went: 'verb', home: 'noun', slept: 'verb' } },
+	{ name: 'no comma in relative clause after and', typed: 'I visited the museum and the park that opened yesterday ', lexicon: { visited: 'verb', museum: 'noun', park: 'noun', opened: 'verb', yesterday: 'noun' } },
+	{ name: 'no comma in short clauses with or', typed: 'We can stay or we can go ', lexicon: { can: 'verb', stay: 'verb', or: 'conjunction', go: 'verb' } },
+	{ name: 'no comma in so that', typed: 'I left early so that I could catch the train ', lexicon: { left: 'verb', early: 'adverb', so: 'conjunction', could: 'verb', catch: 'verb', train: 'noun' } },
+	{ name: 'no comma in not yet', typed: 'It is not yet ready ', lexicon: { yet: 'conjunction', ready: 'adjective' } },
+	{ name: 'no comma before for as preposition', typed: 'I waited for the bus to arrive ', lexicon: { waited: 'verb', bus: 'noun', arrive: 'verb' } },
+	{ name: 'no comma before for with object pronoun', typed: 'I bought it for you today ', lexicon: { bought: 'verb' } },
+	{ name: 'no comma before for with relative clause', typed: 'I am looking for a job that pays well ', lexicon: { am: 'verb', looking: 'verb', job: 'noun', pays: 'verb' } },
+	{
+		name: 'clause-comma-and off',
+		typed: 'I finished the draft and I sent it to Sam ',
+		lexicon: { finished: 'verb', draft: 'noun', sent: 'verb', sam: 'noun' },
+		disabled: ['clause-comma-and']
+	},
+	{
+		name: 'a comma before and with a noun-phrase subject',
+		typed: 'The meeting ran long and the team missed the train ',
+		lexicon: { meeting: 'noun', ran: 'verb', long: 'adverb', team: 'noun', missed: 'verb', train: 'noun' }
+	},
+	{
+		name: 'no comma before and with a reduced relative clause',
+		typed: 'I finally read the book and the article you sent ',
+		lexicon: { read: 'verb', book: 'noun', article: 'noun', you: 'pronoun', sent: 'verb' }
+	},
+	{
+		name: 'no comma before for with a reduced relative clause',
+		typed: 'I voted for the plan we discussed ',
+		lexicon: { voted: 'verb', plan: 'noun', we: 'pronoun', discussed: 'verb' }
+	}
 ];
 
 /** Ranges shown as being checked at a boundary. */
