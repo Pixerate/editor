@@ -37,6 +37,9 @@ import {
   P_EDGE,
   P_FX,
   P_FY,
+  P_DA,
+  P_DB,
+  P_DR,
   P_H,
   P_P0,
   P_RHO,
@@ -107,6 +110,10 @@ export function stepSlotTs(f: Float32Array, base: number, parity: number, prm: F
   const paperEvap = prm[PARAM.paperEvap];
   const hasFlow = prm[PARAM.hasFlow] !== 0;
   const bleed = prm[PARAM.bleed];
+  const granUnit = prm[PARAM.granUnit];
+  const daP = base + P_DA * PLANE;
+  const dbP = base + P_DB * PLANE;
+  const drP = base + P_DR * PLANE;
 
   let flags = 0;
   for (let y = 1; y <= 256; y++) {
@@ -135,9 +142,15 @@ export function stepSlotTs(f: Float32Array, base: number, parity: number, prm: F
         continue;
       }
       const hx = f[hP + c];
-      const kx = F(blockScale * hx);
+      // the paper here: the paper's rates plus this cell's region differences (0 without regions)
+      const drx = f[drP + c];
+      const absX = F(absorption + f[daP + c]);
+      const blockX = F(blockScale + f[dbP + c]);
+      const roughX = F(rough + drx);
+      const granX = F(gran + F(granUnit * drx));
+      const kx = F(blockX * hx);
       const damp = Math.max(0, F(1 - F(sx * invCap)));
-      const pinX = F(F(pinT + F(rough * hx)) * damp);
+      const pinX = F(F(pinT + F(roughX * hx)) * damp);
       const rxDry = rx < EPS;
       const xWall = hx < 0;
 
@@ -154,8 +167,8 @@ export function stepSlotTs(f: Float32Array, base: number, parity: number, prm: F
         // dry neighbours count for the edge as far as their paper is dry too (damp paper is no edge)
         const dampN = Math.max(0, F(1 - F(sn * invCap)));
         if (rnDry && !wall) dryNb = F(dryNb + dampN);
-        let b = Math.max(kx, F(blockScale * hn));
-        const pinN = F(F(pinT + F(rough * hn)) * dampN);
+        let b = Math.max(kx, F(blockX * hn));
+        const pinN = F(F(pinT + F(roughX * hn)) * dampN);
         if (wall || xWall || (rxDry && rn < pinX) || (rnDry && rx < pinN)) b = 1;
         fin[k] = F(F(F(1 - b) * f[src + k * PLANE + n]) + F(b * f[src + OPP[k] * PLANE + c]));
       }
@@ -184,7 +197,7 @@ export function stepSlotTs(f: Float32Array, base: number, parity: number, prm: F
       }
 
       // 3. absorption and evaporation
-      const absorbed = Math.min(rho, F(F(F(absorption * F(1 - F(0.5 * hx))) * rho) * damp));
+      const absorbed = Math.min(rho, F(F(F(absX * F(1 - F(0.5 * hx))) * rho) * damp));
       const ex = f[eS + c];
       const ev = rho > 0 ? F(evap * F(1 + F(edgeEvap * ex))) : 0;
       const rhoNew = Math.max(0, F(F(rho - absorbed) - ev));
@@ -241,7 +254,7 @@ export function stepSlotTs(f: Float32Array, base: number, parity: number, prm: F
 
       // 6. deposition and pickup
       const dryNow = rhoNew < EPS;
-      const rate = F(F(depRate * F(1 + F(gran * F(1 - hx)))) * F(1 + F(edgeDep * ex)));
+      const rate = F(F(depRate * F(1 + F(granX * F(1 - hx)))) * F(1 + F(edgeDep * ex)));
       const lift = dryNow ? 0 : F(F(pickup * Math.min(rhoNew, 1)) * F(1 + F(bloom * Math.max(0, F(rhoNew - rx)))));
       for (let q = 0; q < MASS_CHANNELS; q++) {
         const pq = Math.max(0, pNew[q]);

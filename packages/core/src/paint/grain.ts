@@ -185,6 +185,11 @@ export class PaperGrain {
   private readonly ox: number;
   private readonly oy: number;
   readonly flat: boolean;
+  /**
+   * Grain depth at a document position when it varies across the sheet (paper regions), or `null`
+   * when it is the paper's depth everywhere. Dry media multiply it by the brush's grain response.
+   */
+  depthAt: ((x: number, y: number) => number) | null = null;
 
   constructor(paper: PaperGrainSettings, media: 'dry' | 'wet' = 'dry') {
     const raw = grainHeights(paper.pattern, paper.seed);
@@ -259,4 +264,13 @@ export function strokeGrainCatch(h: number, depth: number, pressure: number): nu
   const amount = Math.min(1, depth * (1.4 - 0.6 * p));
   const u = clamp01((h - 0.2 - 0.25 * (1 - p)) / 0.5);
   return 1 - amount + amount * u * u * (3 - 2 * u);
+}
+
+/**
+ * The grain depth a dry dab meets at (x, y): the paper's own (`depth`, already times the brush's
+ * `response`) or, where paper regions change it, the region depth times `response`.
+ */
+export function grainDepthAt(grain: PaperGrain, depth: number, response: number, x: number, y: number): number {
+  const at = grain.depthAt;
+  return at ? Math.min(1, Math.max(0, at(x, y) * response)) : depth;
 }

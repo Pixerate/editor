@@ -29,7 +29,7 @@ import type { PaintBrush } from './brushes';
 import { sampleEffectField, type EffectPaintPixels } from './effect-paint';
 import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
 import { rand01 } from './noise';
-import { grainCatch, type PaperGrain } from './paper';
+import { grainCatch, grainDepthAt, type PaperGrain } from './paper';
 import { stampSampler } from './stamp-tip';
 import type { StickerArtLookup } from './sticker-art';
 import type { FilmBuffer } from './thick';
@@ -89,6 +89,9 @@ abstract class MarkStroke implements CoverageStroke {
   protected readonly copies: readonly StrokeCopy[];
   protected readonly walkers: PenDabWalker[];
   protected readonly depth: number;
+  /** The brush's grain response, for paper regions that change the grain depth (0 on smooth paper). */
+  protected readonly grainResponse: number;
+  protected readonly depthAt: ((x: number, y: number) => number) | null;
   private buf = new Float32Array(0);
   private field = new Float32Array(0);
   private limits = new Float32Array(0);
@@ -114,6 +117,8 @@ abstract class MarkStroke implements CoverageStroke {
     const fine: PaintBrush = { ...brush, tip: { ...brush.tip, spacing: Math.max(0.01, Math.min(0.25, STEP_PX / Math.max(1, brush.tip.size))) } };
     this.walkers = this.copies.map((c, i) => new PenDabWalker(fine, ((options.seed ?? 0) + i * 7919) | 0, c.linear));
     this.depth = options.grain && !options.grain.flat ? Math.min(1, Math.max(0, options.paperDepth * brush.grain)) : 0;
+    this.grainResponse = options.grain && !options.grain.flat ? brush.grain : 0;
+    this.depthAt = this.grainResponse > 0 ? (options.grain?.depthAt ?? null) : null;
   }
 
   push(points: readonly PenPoint[]): RasterRect[] {
@@ -230,9 +235,14 @@ abstract class MarkStroke implements CoverageStroke {
     const n = rect.width * rect.height;
     if (n <= 0) return;
     const grain = this.options.grain;
-    if (this.depth > 0 && grain) {
+    if ((this.depth > 0 || this.depthAt) && grain) {
       for (let yy = 0, k = 0; yy < rect.height; yy++)
-        for (let xx = 0; xx < rect.width; xx++, k++) if (vals[k] > 0) vals[k] *= grainCatch(grain.at(rect.x + xx + 0.5, rect.y + yy + 0.5), this.depth, pressure);
+        for (let xx = 0; xx < rect.width; xx++, k++) {
+          if (!(vals[k] > 0)) continue;
+          const px = rect.x + xx + 0.5;
+          const py = rect.y + yy + 0.5;
+          vals[k] *= grainCatch(grain.at(px, py), grainDepthAt(grain, this.depth, this.grainResponse, px, py), pressure);
+        }
     }
     if (this.options.effect) {
       if (this.field.length < n * 3) this.field = new Float32Array(n * 3);

@@ -7,8 +7,22 @@
  */
 
 import { GRAIN_PATTERNS, PaperGrain, type GrainPattern, type GrainTuning, type PaperTiling } from '../paint/grain';
+import { clonePaperRegions, normalizePaperRegions, PaperRegionField, type PaperRegion } from '../paint/paper-regions';
 
-export { GRAIN_PATTERNS, GRAIN_TILE, grainCatch, grainHeights, PaperGrain, type GrainPattern, type GrainTuning, type PaperGrainSettings, type PaperTiling } from '../paint/grain';
+export {
+  MAX_PAPER_REGIONS,
+  normalizePaperRegion,
+  normalizePaperRegions,
+  PAPER_REGION_PATTERNS,
+  PAPER_REGION_PROPERTIES,
+  paperRegionMask,
+  PaperRegionField,
+  type PaperPointValues,
+  type PaperRegion,
+  type PaperRegionPattern,
+  type PaperRegionProperty,
+} from '../paint/paper-regions';
+export { GRAIN_PATTERNS, GRAIN_TILE, grainCatch, grainDepthAt, grainHeights, PaperGrain, type GrainPattern, type GrainTuning, type PaperGrainSettings, type PaperTiling } from '../paint/grain';
 
 /** Paper families, as a library groups them. */
 export type PaperFamily = 'watercolor' | 'drawing' | 'pastel' | 'canvas' | 'panel' | 'smooth';
@@ -57,6 +71,11 @@ export interface PaperSettings {
    * it with the paint, so the texture stays under what was painted on it.
    */
   offset?: { x: number; y: number };
+  /**
+   * Parts of the sheet with other properties (wax resist, gesso bands, sized patches), in order:
+   * each blends its values over what is beneath (`paper-regions.ts`). Missing or empty: none.
+   */
+  regions?: PaperRegion[];
 }
 
 const unit = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
@@ -122,7 +141,7 @@ export function paperPreset(id: string): PaperSettings | undefined {
 }
 
 export function clonePaper(p: PaperSettings): PaperSettings {
-  return { ...p, dry: { ...p.dry }, wet: { ...p.wet }, ...(p.offset ? { offset: { ...p.offset } } : {}) };
+  return { ...p, dry: { ...p.dry }, wet: { ...p.wet }, ...(p.offset ? { offset: { ...p.offset } } : {}), ...(p.regions ? { regions: clonePaperRegions(p.regions) } : {}) };
 }
 
 function readOffset(raw: unknown, d: { x: number; y: number } | undefined): { offset?: { x: number; y: number } } {
@@ -164,7 +183,13 @@ export function normalizePaper(raw: Partial<PaperSettings> | Record<string, unkn
     ...(unit(r.backlight, b.backlight ?? 0) > 0 ? { backlight: unit(r.backlight, b.backlight ?? 0) } : {}),
     ...(typeof r.backlightColor === 'string' && HEX.test(r.backlightColor) ? { backlightColor: r.backlightColor.toLowerCase() } : b.backlightColor ? { backlightColor: b.backlightColor } : {}),
     ...readOffset(r.offset, b.offset),
+    ...readRegions(r.regions, b.regions),
   };
+}
+
+function readRegions(raw: unknown, d: PaperRegion[] | undefined): { regions?: PaperRegion[] } {
+  const list = raw === undefined ? (clonePaperRegions(d) ?? []) : normalizePaperRegions(raw);
+  return list.length ? { regions: list } : {};
 }
 
 /** `#rrggbb` → [r, g, b] 0..255. */
@@ -183,8 +208,9 @@ export function renderPaper(
   grain = new PaperGrain(paper),
   light?: { azimuth: number; elevation: number }
 ): Uint8ClampedArray {
-  const [r, g, b] = hexToRgb8(paper.color);
+  const [r0, g0, b0] = hexToRgb8(paper.color);
   const out = new Uint8ClampedArray(rect.width * rect.height * 4);
+  const field = paper.regions?.some((x) => x.color) ? new PaperRegionField(paper) : null;
   const shade = grain.flat ? 0 : paper.shading * 0.16;
   const metal = light ? (paper.metallic ?? 0) : 0;
   // Metallic paper: a highlight where the grain's slope faces the half-way vector of the light.
@@ -208,6 +234,10 @@ export function renderPaper(
       const px = rect.x + x + 0.5;
       const py = rect.y + y + 0.5;
       const k = shade ? 1 - shade * (1 - grain.at(px, py)) : 1;
+      let r = r0;
+      let g = g0;
+      let b = b0;
+      if (field) [r, g, b] = field.at(px, py).color;
       let spec = 0;
       if (metal > 0) {
         const gx = (grain.at(px + 1, py) - grain.at(px - 1, py)) * 4;

@@ -23,7 +23,7 @@ import { PaintEditorError, type PaintEditorController } from './controller';
 import { BRUSH_PATCH_PROPERTIES, BRUSH_UNSET_PROPERTY, type BrushPatch, type UnsettableBrushFacet } from '../brushes/patch';
 import type { PenPoint } from './engine';
 import type { RecordedStroke } from './strokes';
-import { GRAIN_PATTERNS, PAPER_FAMILIES, PAPER_LIBRARY } from './paper';
+import { GRAIN_PATTERNS, MAX_PAPER_REGIONS, PAPER_FAMILIES, PAPER_LIBRARY, PAPER_REGION_PATTERNS } from './paper';
 import { MAX_ZOOM, MIN_ZOOM } from './view';
 import { createPaintGuideTools } from './guide-tools';
 import { createLayerEffectTools } from '../image-editor/effect-tools';
@@ -264,7 +264,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
   add({
     name: 'get_paper',
     title: 'Get the paper',
-    description: 'Reads every setting of the current paper (preset, pattern, seed, colour, scale, tiling, depth, shading, dry and wet tuning, absorption, permeability, roughness, and metallic, backlight and backlightColor when set).',
+    description: 'Reads every setting of the current paper (preset, pattern, seed, colour, scale, tiling, depth, shading, dry and wet tuning, absorption, permeability, roughness, and metallic, backlight, backlightColor and regions when set).',
     inputSchema: EMPTY,
     annotations: { title: 'Get the paper', ...READ },
     handler: () => JSON.parse(JSON.stringify(c.document.paper)),
@@ -275,6 +275,24 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     properties: {
       contrast: { type: 'number', minimum: 0, maximum: 3, description: 'Height contrast around the middle (default 1).' },
       invert: { type: 'boolean', description: 'Swap peaks and valleys.' },
+    },
+    additionalProperties: false,
+  } as const;
+
+  const region = {
+    type: 'object',
+    properties: {
+      pattern: { type: 'string', enum: [...PAPER_REGION_PATTERNS], description: 'patches (soft blobs: wax rubbed on, sized patches; the default), bands (brushed strokes across the sheet: gesso, glue lines) or speckle (scattered dots: crayon flecks).' },
+      seed: { type: 'integer', minimum: 0, description: 'Pattern seed (default 1): another seed gives other patches of the same kind.' },
+      scale: { type: 'number', minimum: 8, maximum: 4096, description: 'Feature size in document pixels: a patch or band width, a speck spacing (default 192).' },
+      coverage: { type: 'number', minimum: 0, maximum: 1, description: 'About how much of the sheet the region covers, 0..1 (default 0.4).' },
+      softness: { type: 'number', minimum: 0, maximum: 1, description: 'Edge softness, 0 crisp .. 1 feathered (default 0.25).' },
+      angle: { type: 'number', description: 'bands only: the direction the strokes run, degrees clockwise from horizontal (default 0).' },
+      absorption: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: absorption inside the region (0: water sits on it, as on wax or sized paper). Missing: unchanged.' },
+      permeability: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: permeability inside the region (low: water spreads slowly and raggedly). Missing: unchanged.' },
+      roughness: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: roughness inside the region (high: edges pin and pigment granulates; needs a paper with grain). Missing: unchanged.' },
+      depth: { type: 'number', minimum: 0, maximum: 1, description: 'Dry media: grain depth inside the region (0: pencil and pastel fill it evenly). Missing: unchanged.' },
+      color: { ...COLOR, description: 'The paper colour inside the region #rrggbb. Missing: unchanged.' },
     },
     additionalProperties: false,
   } as const;
@@ -304,11 +322,36 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
         backlight: { type: 'number', minimum: 0, maximum: 1, description: 'Backlit paper (a lightbox, stained glass): light from behind the paper, 0 (none, the default) .. 1. Transparent glazes (watercolour, airbrush, thin marker) glow in their own colour; opaque paint (gouache, oil, solid ink) and thick paint block it; the light through paint spills softly around it. Nothing is repainted.' },
         backlightColor: { ...COLOR, description: 'The backlight’s colour #rrggbb (default #fff1d6, warm white).' },
         name: { type: 'string', minLength: 1, description: 'Display name.' },
+        regions: {
+          type: 'array',
+          maxItems: MAX_PAPER_REGIONS,
+          items: region,
+          description: `Parts of the sheet with other properties (wax resist, gesso bands, sized patches), up to ${MAX_PAPER_REGIONS}, applied in order (a later region covers an earlier one). Each sets at least one of absorption, permeability, roughness, depth or color. Replaces the paper's regions; [] removes them. Missing: kept, unless preset changes (a preset has none). Check a spot with sample_paper.`,
+        },
       },
       additionalProperties: false,
     },
     annotations: { title: 'Set the paper', ...SET },
     handler: (a) => c.setPaper(a),
+  });
+
+  add({
+    name: 'sample_paper',
+    title: 'Sample the paper',
+    description:
+      'Reads the paper at one document point: absorption, permeability, roughness, grain depth and colour there (the paper\'s own, changed by any paper regions covering it), and how much of each region (by index in get_paper\'s regions) covers it, 0..1. Use it to find where set_paper\'s regions landed before painting over them.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        x: { type: 'number', description: 'Document x in pixels (0 ≤ x < canvas width).' },
+        y: { type: 'number', description: 'Document y in pixels (0 ≤ y < canvas height).' },
+      },
+      required: ['x', 'y'],
+      additionalProperties: false,
+    },
+    annotations: { title: 'Sample the paper', ...READ },
+    coordinates: { in: [''], out: [''] },
+    handler: (a) => c.samplePaper(a.x, a.y),
   });
 
   // --- Layers ------------------------------------------------------------------

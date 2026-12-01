@@ -24,7 +24,10 @@ const P_D0: usize = 38;
 const P_H: usize = 43;
 const P_FX: usize = 44;
 const P_FY: usize = 45;
-const SLOT_BYTES: usize = 46 * PLANE;
+const P_DA: usize = 46; // paper regions: absorption, block and roughness differences (model.ts)
+const P_DB: usize = 47;
+const P_DR: usize = 48;
+const SLOT_BYTES: usize = 49 * PLANE;
 const DRY_EPS: f32 = 1e-3;
 const U_MAX: f32 = 0.25;
 const STRIP: i32 = 64;
@@ -45,6 +48,9 @@ let gDryNb: v128 = f32x4.splat(0);
 let gBlock: v128 = f32x4.splat(0);
 let gPinT: v128 = f32x4.splat(0);
 let gRough: v128 = f32x4.splat(0);
+/** This row of cells' block and roughness (the paper's plus their region differences). */
+let gBlockX: v128 = f32x4.splat(0);
+let gRoughX: v128 = f32x4.splat(0);
 let gInvCap: v128 = f32x4.splat(0);
 let gXWall: v128 = f32x4.splat(0);
 
@@ -61,8 +67,8 @@ let gXWall: v128 = f32x4.splat(0);
   // dry neighbours count for the edge as far as their paper is dry too (damp paper is no edge)
   const dampN = f32x4.max(zero, f32x4.sub(one, f32x4.mul(sn, gInvCap)));
   gDryNb = f32x4.add(gDryNb, sel(dampN, zero, v128.andnot(rnDry, wall)));
-  let b = f32x4.max(kx, f32x4.mul(gBlock, hn));
-  const pinN = f32x4.mul(f32x4.add(gPinT, f32x4.mul(gRough, hn)), dampN);
+  let b = f32x4.max(kx, f32x4.mul(gBlockX, hn));
+  const pinN = f32x4.mul(f32x4.add(gPinT, f32x4.mul(gRoughX, hn)), dampN);
   const m = v128.or(v128.or(wall, gXWall), v128.or(v128.and(rxDry, f32x4.lt(rn, pinX)), v128.and(rnDry, f32x4.lt(rx, pinN))));
   b = sel(one, b, m);
   return f32x4.add(f32x4.mul(f32x4.sub(one, b), ld(fK + n)), f32x4.mul(b, ld(fOpp + c)));
@@ -98,6 +104,7 @@ export function step(base: usize, parity: i32, prm: usize): i32 {
   const paperEvap = sp(load<f32>(prm + 72));
   const hasFlow = load<f32>(prm + 76) != 0;
   const bleed = sp(load<f32>(prm + 80));
+  const granUnit = sp(load<f32>(prm + 84));
   const invCap = gInvCap;
   const blockScale = gBlock;
   const rough = gRough;
@@ -121,6 +128,9 @@ export function step(base: usize, parity: i32, prm: usize): i32 {
   const dP = base + P_D0 * PLANE;
   const fxP = base + P_FX * PLANE;
   const fyP = base + P_FY * PLANE;
+  const daP = base + P_DA * PLANE;
+  const dbP = base + P_DB * PLANE;
+  const drP = base + P_DR * PLANE;
   const rhoS = src + P_RHO * PLANE;
   const uxS = src + P_UX * PLANE;
   const uyS = src + P_UY * PLANE;
@@ -170,9 +180,15 @@ export function step(base: usize, parity: i32, prm: usize): i32 {
         }
       }
       const hx = ld(hP + c);
-      const kx = f32x4.mul(blockScale, hx);
+      // the paper here: the paper's rates plus these cells' region differences (0 without regions)
+      const drx = ld(drP + c);
+      const absX = f32x4.add(absorption, ld(daP + c));
+      gBlockX = f32x4.add(blockScale, ld(dbP + c));
+      gRoughX = f32x4.add(rough, drx);
+      const granX = f32x4.add(gran, f32x4.mul(granUnit, drx));
+      const kx = f32x4.mul(gBlockX, hx);
       const damp = f32x4.max(zero, f32x4.sub(one, f32x4.mul(sx, invCap)));
-      const pinX = f32x4.mul(f32x4.add(pinT, f32x4.mul(rough, hx)), damp);
+      const pinX = f32x4.mul(f32x4.add(pinT, f32x4.mul(gRoughX, hx)), damp);
       const rxDry = f32x4.lt(rx, eps);
       gXWall = f32x4.lt(hx, zero);
 
@@ -209,7 +225,7 @@ export function step(base: usize, parity: i32, prm: usize): i32 {
       uy = sel(f32x4.mul(uy, sc), uy, fast);
 
       // 3. absorption and evaporation
-      const absorbed = f32x4.min(rho, f32x4.mul(f32x4.mul(f32x4.mul(absorption, f32x4.sub(one, f32x4.mul(half, hx))), rho), damp));
+      const absorbed = f32x4.min(rho, f32x4.mul(f32x4.mul(f32x4.mul(absX, f32x4.sub(one, f32x4.mul(half, hx))), rho), damp));
       const ex = ld(eS + c);
       const ev = sel(f32x4.mul(evap, f32x4.add(one, f32x4.mul(edgeEvap, ex))), zero, f32x4.gt(rho, zero));
       const rhoNew = f32x4.max(zero, f32x4.sub(f32x4.sub(rho, absorbed), ev));
@@ -305,7 +321,7 @@ export function step(base: usize, parity: i32, prm: usize): i32 {
 
       // 6. deposition and pickup
       const dryNow = f32x4.lt(rhoNew, eps);
-      const rate = f32x4.mul(f32x4.mul(depRate, f32x4.add(one, f32x4.mul(gran, f32x4.sub(one, hx)))), f32x4.add(one, f32x4.mul(edgeDep, ex)));
+      const rate = f32x4.mul(f32x4.mul(depRate, f32x4.add(one, f32x4.mul(granX, f32x4.sub(one, hx)))), f32x4.add(one, f32x4.mul(edgeDep, ex)));
       const liftWet = f32x4.mul(f32x4.mul(pickup, f32x4.min(rhoNew, one)), f32x4.add(one, f32x4.mul(bloom, f32x4.max(zero, f32x4.sub(rhoNew, rx)))));
       const lift = sel(zero, liftWet, dryNow);
       settle(dst + P_P0 * PLANE + c, dP + c, f32x4.max(zero, p0), rate, lift, dryNow);

@@ -7,7 +7,7 @@
 import { RasterCompositor, type CompositorLayer, type CompositorProfile, type RasterSources } from '../raster/compositor';
 import type { RasterRect } from '../raster/surface';
 import type { PaintLayer } from './document';
-import { PaperGrain, renderPaper, type PaperSettings } from './paper';
+import { PaperGrain, PaperRegionField, renderPaper, type PaperSettings } from './paper';
 import { ageCompositeRegion, ageKey, agePaperTile, isAgeActive, type AgeFieldLayer, type PaintAgeSettings } from './age';
 
 /** The paper as a layer of the compositor (generated, never stored). */
@@ -73,7 +73,7 @@ export function ageNode(age: PaintAgeSettings, field: readonly AgeFieldLayer[], 
 export function paperKey(p: PaperSettings, light?: { azimuth: number; elevation: number }, age?: PaintAgeSettings | null): string {
   const metal = p.metallic ?? 0;
   const activeAge = age && isAgeActive(age) ? ageKey(age) : null;
-  return JSON.stringify([p.pattern, p.seed, p.color, p.scale, p.tiling, p.shading, p.dry, p.offset ?? null, metal, metal > 0 && light ? [light.azimuth, light.elevation] : null, activeAge]);
+  return JSON.stringify([p.pattern, p.seed, p.color, p.scale, p.tiling, p.shading, p.dry, p.offset ?? null, metal, metal > 0 && light ? [light.azimuth, light.elevation] : null, activeAge, p.regions?.some((r) => r.color) ? p.regions : null]);
 }
 
 const paperNodes = new WeakMap<PaperSettings, PaperNode>();
@@ -107,14 +107,43 @@ const tileCache = new Map<string, Uint8ClampedArray>();
 
 /** The paper's dry height field, built once per settings. */
 export function paperGrain(paper: PaperSettings): PaperGrain {
-  const key = JSON.stringify([paper.pattern, paper.seed, paper.scale, paper.tiling, paper.dry, paper.offset ?? null]);
+  const depthRegions = paper.regions?.filter((r) => r.depth !== undefined) ?? [];
+  const key = JSON.stringify([paper.pattern, paper.seed, paper.scale, paper.tiling, paper.dry, paper.offset ?? null, depthRegions.length ? [paper.depth, depthRegions] : null]);
   let g = grainCache.get(key);
   if (!g) {
     g = new PaperGrain(paper, 'dry');
+    if (depthRegions.length && !g.flat) g.depthAt = regionDepthMap(paper);
     if (grainCache.size > 16) grainCache.delete(grainCache.keys().next().value as string);
     grainCache.set(key, g);
   }
   return g;
+}
+
+/** Tiles of region depth a grain keeps (256 px each, 256 KB). */
+const DEPTH_TILES = 48;
+
+/**
+ * Grain depth across the sheet where paper regions change it, per document pixel, generated a
+ * 256 px tile at a time and kept (dry dabs overlap many times over each pixel).
+ */
+function regionDepthMap(paper: PaperSettings): (x: number, y: number) => number {
+  const field = new PaperRegionField(paper);
+  const tiles = new Map<number, Float32Array>();
+  return (x, y) => {
+    const px = Math.floor(x);
+    const py = Math.floor(y);
+    const tx = px >> 8;
+    const ty = py >> 8;
+    const key = (ty + 32768) * 65536 + (tx + 32768);
+    let t = tiles.get(key);
+    if (!t) {
+      t = new Float32Array(256 * 256);
+      for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) t[j * 256 + i] = field.depth(tx * 256 + i + 0.5, ty * 256 + j + 0.5);
+      if (tiles.size >= DEPTH_TILES) tiles.delete(tiles.keys().next().value as number);
+      tiles.set(key, t);
+    }
+    return t[(py & 255) * 256 + (px & 255)];
+  };
 }
 
 function paperTile(paper: PaperSettings, r: RasterRect, light?: { azimuth: number; elevation: number }, age?: PaintAgeSettings | null): Uint8ClampedArray {
