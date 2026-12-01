@@ -34,13 +34,13 @@ export const StickerInsertPanel: React.FC<StickerInsertPanelProps> = ({ provider
             .finally(() => setBusy(false));
         }}
       />
-      <label className="flex items-center gap-2">
-        <input type="checkbox" aria-label="Tint stickers" checked={tint !== null} onChange={(e) => setTint(e.target.checked ? '#2563eb' : null)} /> Tint
-        {tint !== null && <input type="color" aria-label="Sticker tint" value={tint} onChange={(e) => setTint(e.target.value)} />}
-        {busy && <span className="text-slate-500">Inserting…</span>}
+      <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-foreground">
+        <input type="checkbox" aria-label="Tint stickers" checked={tint !== null} onChange={(e) => setTint(e.target.checked ? '#2563eb' : null)} className="accent-primary" /> Tint
+        {tint !== null && <input type="color" aria-label="Sticker tint" value={tint} onChange={(e) => setTint(e.target.value)} className="h-5 w-6 cursor-pointer rounded border border-border bg-transparent p-0" />}
+        {busy && <span className="text-xs text-muted-foreground">Inserting…</span>}
       </label>
       {error && (
-        <p role="alert" className="text-[11px] text-rose-400">
+        <p role="alert" className="text-[11px] text-destructive">
           {error}
         </p>
       )}

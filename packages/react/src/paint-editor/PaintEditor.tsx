@@ -141,7 +141,7 @@ export const PaintEditor: React.FC<PaintEditorProps> = ({ controller, fileName, 
     () => specialtyInPlay(controller.getState()),
   );
   return (
-    <div ref={rootRef} className={`relative flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-2 ${className ?? ''}`} style={{ height }} data-testid="paint-editor">
+    <div ref={rootRef} className={`relative flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-2 dark ${className ?? ''}`} style={{ height }} data-testid="paint-editor">
       {playing && <PresenceLayer presence={agentPresence} viewport={docToRoot} />}
       <PaintToolbar controller={controller} tool={tool} onToolChange={setTool} fillOptions={fillOptions} onFillOptionsChange={setFillOptions} fileName={fileName} />
       <div className="flex min-h-0 flex-1 gap-2">
