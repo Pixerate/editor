@@ -11,7 +11,7 @@ import { DEFAULT_CHART_PALETTE } from '../chart/spec.js';
 import { contrastRatio } from '../color/contrast.js';
 import { formatHex } from '../color/format.js';
 import { parseColor } from '../color/parse.js';
-import { chartPaletteWithAccent, tableFallback, type ChartUiRenderOptions, type ChartUiThemeMode, type UiColorRole, type UiComponentContract, type UiDescriptor, type UiFallback, type UiJsonValue, type UiPlatformTarget, type UiTableProps } from '../chart/ui-components.js';
+import { chartPaletteWithAccent, tableFallback, type ChartUiRenderOptions, type ChartUiThemeMode, type UiColorRole, type UiComponentContract, type UiDescriptor, type UiEncoding, type UiFallback, type UiJsonValue, type UiPlatformTarget, type UiTableProps } from '../chart/ui-components.js';
 import { parseMermaid } from '../diagram/document.js';
 import { hashValue } from '../generation/hash.js';
 import { validateJsonSchema, type JsonSchema } from '../tools/schema.js';
@@ -315,6 +315,26 @@ function component<D>(spec: Spec<D>): Omit<DiagramUiComponent, 'descriptor'> & {
 	};
 }
 
+/** How to read each family (`descriptor.encodings`), as `CHART_UI_ENCODINGS` in `/chart`. */
+export const DIAGRAM_UI_ENCODINGS: Readonly<Record<DiagramUiComponentId, readonly UiEncoding[]>> = {
+	flow: [
+		{ channel: 'Boxes', field: 'steps[].label', meaning: 'One box per step.' },
+		{ channel: 'Arrows', field: 'links[]', meaning: 'Where a step leads, labelled when the link has a label; without links each step leads to the next.' },
+		{ channel: 'Box placement and direction', meaning: 'The layout places boxes to keep arrows short (left to right or top down, as `direction` asks); distance between boxes means nothing.', decoration: true }
+	],
+	timeline: [
+		{ channel: 'Position along the axis', field: 'periods[].label', meaning: 'Each period, in the order given; the spacing is even, not to scale in time.' },
+		{ channel: 'Events under a period', field: 'periods[].events[]', meaning: 'What happened in that period, top to bottom in the order given.' },
+		{ channel: 'Period colour', field: 'periods[]', meaning: 'Groups each period with its events; the colours themselves mean nothing.' }
+	],
+	mindmap: [
+		{ channel: 'Centre', field: 'root', meaning: 'The central idea.' },
+		{ channel: 'Distance from the centre', field: 'branches[]', meaning: 'Depth: branches round the root, then their children, then theirs.' },
+		{ channel: 'Branch colour', field: 'branches[].label', meaning: 'Groups a branch with everything under it; the colours themselves mean nothing.' },
+		{ channel: 'Angle round the centre', meaning: 'Where a branch sits round the root is layout only, not an order or a rank.', decoration: true }
+	]
+};
+
 const EXAMPLE_SIZES: Record<DiagramUiComponentId, { width: number; height: number }> = { flow: { width: 560, height: 120 }, timeline: { width: 560, height: 320 }, mindmap: { width: 560, height: 320 } };
 
 let cache: DiagramUiComponent[] | null = null;
@@ -324,7 +344,7 @@ let cache: DiagramUiComponent[] | null = null;
  * `mindmap`, each with a `UiDescriptor` (data JSON Schema, colour roles, accessibility, sizing,
  * example, `contentHash`), a `render` to SVG at a size, theme and role colours, `toMermaid`, and
  * `fallback` to a `table` (flow: step and where it leads; timeline: period and events; mind map:
- * branch, topic and detail).
+ * branch, topic and detail), and `encodings` (`DIAGRAM_UI_ENCODINGS`) saying how to read each.
  * `contentHash` is computed as for `uiComponents()` in `/chart`.
  */
 export function diagramUiComponents(): DiagramUiComponent[] {
@@ -369,8 +389,9 @@ export function diagramUiComponents(): DiagramUiComponent[] {
 			const size = EXAMPLE_SIZES[rest.id];
 			const renders = (['light', 'dark'] as const).map((theme) => rest.render(example, { ...size, theme }));
 			const fallback = rest.fallback(example);
-			const contentHash = hashValue({ id: rest.id, renderVersion: DIAGRAM_UI_RENDER_VERSIONS[rest.id], contract, platforms, example, renders, fallback });
-			return { ...rest, descriptor: { implements: rest.id, group: 'data-visual', contract, platforms, swiftReady: false, example: example as Record<string, UiJsonValue>, fallback: fallback.implements, contentHash } };
+			const encodings = DIAGRAM_UI_ENCODINGS[rest.id].map((e) => ({ ...e }));
+			const contentHash = hashValue({ id: rest.id, renderVersion: DIAGRAM_UI_RENDER_VERSIONS[rest.id], contract, platforms, example, renders, fallback, encodings });
+			return { ...rest, descriptor: { implements: rest.id, group: 'data-visual', contract, platforms, swiftReady: false, example: example as Record<string, UiJsonValue>, fallback: fallback.implements, encodings, contentHash } };
 		});
 	}
 	const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;

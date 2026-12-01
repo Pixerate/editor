@@ -334,6 +334,9 @@ returns `{ implements: 'table', props: { caption?, columns, rows, rowHeaders? } 
 `UiFallback` and `UiTableProps`) for where the drawing can't be shown. Charts become categories by
 series, with the unit in the caption ("Quarterly revenue (k)"); the data visuals list their items.
 Swift's `fallback(_:)` gives the same table for the four chart types.
+`descriptor.encodings` says how to read each type (schemas `UiEncoding`, from `CHART_UI_ENCODINGS`):
+what each visual channel shows (`channel`, the data `field`, its `meaning`) and which parts are
+`decoration` and show no data, such as gridlines or a braid's twists.
 
 ## Data visuals as sandboxed pages
 
