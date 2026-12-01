@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.352.0
+
+### Minor Changes
+
+- 7856858: Add `clause-comma-and`, `clause-comma-or`, `clause-comma-so`, `clause-comma-yet`, and `clause-comma-for` text mechanics checks for commas before coordinating conjunctions joining two clauses.
+
 ## 0.351.0
 
 ### Minor Changes
