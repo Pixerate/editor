@@ -169,3 +169,39 @@ describe('canvas effect tools', () => {
 		expect((await none.callTool('apply_effect', { target: 'a', effect: 'fake.bar' })).isError).toBe(true);
 	});
 });
+
+describe('canvas effects: agent playback', () => {
+	it('plays on the canvas surface and glides to the node a call targets (#521)', async () => {
+		const { createAgentPlayback, createInstantPresenceClock, PresenceStore } = await import('../src/tools');
+		const { createCanvasPlaybackLocator, planCanvasEffectToolPlayback } = await import('../src/canvas');
+		const { c, get } = setup();
+		const registry = new ToolRegistry();
+		const provider = createCanvasEffectsToolProvider(c, { namespace: 'canvasfx' });
+		expect(provider.playbackSurface).toBe('canvas');
+		expect(createCanvasEffectsToolProvider(c, { playbackSurface: 'board' }).playbackSurface).toBe('board');
+		registry.register(provider);
+		const playback = createAgentPlayback({ clock: createInstantPresenceClock(), linger: 0 });
+		playback.install(registry);
+		const presence = new PresenceStore();
+		const located: string[] = [];
+		const locate = createCanvasPlaybackLocator({ getNodes: () => get().map((n) => ({ ...n, width: 100, height: 40 })) });
+		playback.attach('canvas', {
+			presence,
+			locate: (ref) => {
+				located.push(`${ref.kind}:${ref.id}`);
+				return locate(ref);
+			},
+			defaultKind: 'node',
+			bounds: () => ({ x: 0, y: 0, width: 1000, height: 600 })
+		});
+
+		const r = await registry.callTool('canvasfx__apply_effect', { target: 'a', effect: 'fake.bar' }, { actor: { id: 'agent:fx', name: 'FX' } });
+		expect(r.isError).toBeFalsy();
+		expect(located).toContain('node:a');
+		const cursor = presence.get('agent:fx');
+		expect(cursor && { x: cursor.x, y: cursor.y }).toEqual({ x: 50, y: 20 });
+
+		expect(planCanvasEffectToolPlayback({ target: 'a' })).toEqual([{ type: 'target', ref: { kind: 'node', id: 'a' } }, { type: 'press' }, { type: 'release' }]);
+		expect(planCanvasEffectToolPlayback({ query: 'gradient' })).toBeNull();
+	});
+});
