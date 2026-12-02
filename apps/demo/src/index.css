@@ -1,6 +1,67 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Scan the library packages too: their components use Tailwind classes. */
+@source "../../../packages/core/src";
+@source "../../../packages/react/src";
+@source "../../../packages/svelte/src";
+
+/*
+ * shadcn-style theme tokens used by the library components (`bg-background`,
+ * `text-muted-foreground`, `border-border`, `bg-primary/10`, ...). The values
+ * live below as space-separated RGB channels; Tailwind 4 applies opacity
+ * modifiers with color-mix(), so `bg-primary/10` still works.
+ */
+@theme inline {
+  --color-background: rgb(var(--background-rgb));
+  --color-foreground: rgb(var(--foreground-rgb));
+  --color-border: rgb(var(--border-rgb));
+  --color-input: rgb(var(--input-rgb));
+  --color-ring: rgb(var(--ring-rgb));
+  --color-muted: rgb(var(--muted-rgb));
+  --color-muted-foreground: rgb(var(--muted-foreground-rgb));
+  --color-primary: rgb(var(--primary-rgb));
+  --color-primary-foreground: rgb(var(--primary-foreground-rgb));
+  --color-secondary: rgb(var(--secondary-rgb));
+  --color-secondary-foreground: rgb(var(--secondary-foreground-rgb));
+  --color-accent: rgb(var(--accent-rgb));
+  --color-accent-foreground: rgb(var(--accent-foreground-rgb));
+  --color-destructive: rgb(var(--destructive-rgb));
+  --color-destructive-foreground: rgb(var(--destructive-foreground-rgb));
+  --color-popover: rgb(var(--popover-rgb));
+  --color-popover-foreground: rgb(var(--popover-foreground-rgb));
+  --color-card: rgb(var(--card-rgb));
+  --color-card-foreground: rgb(var(--card-foreground-rgb));
+
+  --animate-gradient: gradient 6s ease infinite;
+  @keyframes gradient {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+}
+
+/*
+ * Tailwind 4 changed the default border colour to currentColor. Keep the v3
+ * default (gray-200) so borders without a colour class look as they did.
+ */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 @layer base {
   /*
