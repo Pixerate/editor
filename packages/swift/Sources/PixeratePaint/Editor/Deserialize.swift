@@ -22,10 +22,10 @@ struct LoadedPaintDocument {
 }
 
 /// Fields `readDocument` reads itself; every other top-level field is an extension.
-private let KNOWN_FIELDS: Set<String> = ["format", "version", "width", "height", "dpi", "paper", "layers", "assets", "activeLayerId", "strokes", "guides", "swatches", "mixingPad", "wet", "wetEvents", "paintEvents", "origin"]
+private let KNOWN_FIELDS: Set<String> = ["format", "version", "width", "height", "dpi", "paper", "layers", "assets", "activeLayerId", "strokes", "guides", "swatches", "mixingPad", "wet", "wetEvents", "paintEvents", "origin", "surface"]
 
 /// Top-level fields with no PNGs of their own (`NO_EXTENSION_PNGS`): the rest may refer to `asset:<id>`.
-let NO_EXTENSION_PNGS: Set<String> = ["format", "version", "width", "height", "dpi", "paper", "layers", "assets", "activeLayerId", "strokes", "wetEvents", "paintEvents", "origin"]
+let NO_EXTENSION_PNGS: Set<String> = ["format", "version", "width", "height", "dpi", "paper", "layers", "assets", "activeLayerId", "strokes", "wetEvents", "paintEvents", "origin", "surface"]
 
 /// How an extension field refers to a PNG in `assets` (`EXTENSION_ASSET_REF`).
 let EXTENSION_ASSET_REF = "asset:"
@@ -516,6 +516,9 @@ private func readDocument(_ r: JSONObject, _ assets: JSONObject, _ problemsIn: [
         if let c = parsed.cultures { state.cultures = c }
         if let g = parsed.growWhileClosed { state.growWhileClosed = g }
         if let t = parsed.lastGrownAt { state.lastGrownAt = t }
+    }
+    if let raw = r["surface"] {
+        if let surface = normalizeSurface(raw) { state.surface = surface } else { problems.append("surface has no usable id; the painting is on its paper alone.") }
     }
     if let o = r["origin"]?.objectValue, case .number(let x)? = o["x"], case .number(let y)? = o["y"], x.isFinite, y.isFinite, x != 0 || y != 0 {
         state.origin = LayerOffset(x: Int(JS.round(x)), y: Int(JS.round(y)))

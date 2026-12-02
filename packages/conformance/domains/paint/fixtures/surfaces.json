@@ -1,0 +1,1123 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "surfaces",
+  "description": "Surfaces (#967, #959): the catalog, the surface a painting is on, set_surface as one undo step, set_paper leaving a grounded surface, and surfaces saved, reopened and read from older or later documents.",
+  "setup": {
+    "width": 32,
+    "height": 24
+  },
+  "steps": [
+    {
+      "tool": "list_surfaces",
+      "expect": {
+        "result": {
+          "families": [
+            "grounded",
+            "field",
+            "rule",
+            "time"
+          ],
+          "groupings": [
+            {
+              "families": [
+                "grounded"
+              ],
+              "id": "grounded",
+              "label": "Papers and panels",
+              "tier": 1
+            },
+            {
+              "families": [
+                "field"
+              ],
+              "id": "field",
+              "label": "Charged grounds",
+              "tier": 2
+            },
+            {
+              "families": [
+                "rule"
+              ],
+              "id": "rule",
+              "label": "Strange grounds",
+              "tier": 3
+            },
+            {
+              "families": [
+                "time"
+              ],
+              "id": "time",
+              "label": "Living grounds",
+              "tier": 4
+            }
+          ],
+          "surfaces": [
+            {
+              "description": "Cold pressed watercolour: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "cold-pressed",
+              "name": "Cold pressed watercolour",
+              "paper": "cold-pressed",
+              "tier": 1
+            },
+            {
+              "description": "Hot pressed watercolour: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "hot-pressed",
+              "name": "Hot pressed watercolour",
+              "paper": "hot-pressed",
+              "tier": 1
+            },
+            {
+              "description": "Rough watercolour: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "rough-watercolor",
+              "name": "Rough watercolour",
+              "paper": "rough-watercolor",
+              "tier": 1
+            },
+            {
+              "description": "Cartridge: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "cartridge",
+              "name": "Cartridge",
+              "paper": "cartridge",
+              "tier": 1
+            },
+            {
+              "description": "Laid paper: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "laid",
+              "name": "Laid paper",
+              "paper": "laid",
+              "tier": 1
+            },
+            {
+              "description": "Charcoal paper: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "ingres",
+              "name": "Charcoal paper",
+              "paper": "ingres",
+              "tier": 1
+            },
+            {
+              "description": "Sanded pastel paper: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "sanded-pastel",
+              "name": "Sanded pastel paper",
+              "paper": "sanded-pastel",
+              "tier": 1
+            },
+            {
+              "description": "Grey pastel card: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "pastel-card",
+              "name": "Grey pastel card",
+              "paper": "pastel-card",
+              "tier": 1
+            },
+            {
+              "description": "Cotton canvas: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "cotton-canvas",
+              "name": "Cotton canvas",
+              "paper": "cotton-canvas",
+              "tier": 1
+            },
+            {
+              "description": "Fine linen: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "fine-linen",
+              "name": "Fine linen",
+              "paper": "fine-linen",
+              "tier": 1
+            },
+            {
+              "description": "Gesso panel: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "gesso",
+              "name": "Gesso panel",
+              "paper": "gesso",
+              "tier": 1
+            },
+            {
+              "description": "Smooth bristol: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "smooth",
+              "name": "Smooth bristol",
+              "paper": "smooth",
+              "tier": 1
+            },
+            {
+              "description": "Stained glass (backlit): the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "stained-glass",
+              "name": "Stained glass (backlit)",
+              "paper": "stained-glass",
+              "tier": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.7,
+            "color": "#f7f3ea",
+            "depth": 0.5,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "watercolor",
+            "name": "Cold pressed watercolour",
+            "pattern": "cold-pressed",
+            "permeability": 0.5,
+            "preset": "cold-pressed",
+            "roughness": 0.6,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "cold-pressed",
+            "name": "Cold pressed watercolour",
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "name": "Studio panel"
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#f6f4ef",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "gesso",
+            "name": "Studio panel",
+            "tier": 1
+          }
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {},
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 16,
+                  "y": 12
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 24,
+            "layers": [
+              {
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true
+              }
+            ],
+            "paper": {
+              "absorption": 0.2,
+              "color": "#f6f4ef",
+              "depth": 0.35,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "panel",
+              "name": "Gesso panel",
+              "pattern": "gesso",
+              "permeability": 0.15,
+              "preset": "gesso",
+              "roughness": 0.4,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "surface": {
+              "family": "grounded",
+              "id": "gesso",
+              "name": "Studio panel",
+              "tier": 1
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 32
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "reload": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#f6f4ef",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "gesso",
+            "name": "Studio panel",
+            "tier": 1
+          }
+        },
+        "loaded": []
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "no-such-ground"
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown surface \"no-such-ground\". Call list_surfaces for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "name": "   "
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Surface name must be 1..120 characters."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "sanded-pastel",
+        "extra": 1
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Unknown property \"extra\". Allowed: id, name.",
+                "path": "/extra"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "sanded-pastel"
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#d8cfc0",
+            "depth": 0.7,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "pastel",
+            "name": "Sanded pastel paper",
+            "pattern": "sanded",
+            "permeability": 0.2,
+            "preset": "sanded-pastel",
+            "roughness": 0.9,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.35,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "sanded-pastel",
+            "name": "Sanded pastel paper",
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "expect": {
+        "result": {
+          "nextRedo": "Surface",
+          "nextUndo": null,
+          "undone": "Surface"
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#f6f4ef",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "gesso",
+            "name": "Studio panel",
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "redo_paint",
+      "expect": {
+        "result": {
+          "nextRedo": null,
+          "nextUndo": "Surface",
+          "redone": "Surface"
+        }
+      }
+    },
+    {
+      "tool": "new_canvas",
+      "arguments": {
+        "width": 24,
+        "height": 16
+      },
+      "expect": {
+        "result": {
+          "dpi": 300,
+          "height": 16,
+          "layerId": "@2",
+          "paper": "sanded-pastel",
+          "width": 24
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#d8cfc0",
+            "depth": 0.7,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "pastel",
+            "name": "Sanded pastel paper",
+            "pattern": "sanded",
+            "permeability": 0.2,
+            "preset": "sanded-pastel",
+            "roughness": 0.9,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.35,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "sanded-pastel",
+            "name": "Sanded pastel paper",
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "set_paper",
+      "arguments": {
+        "depth": 0.2
+      },
+      "expect": {
+        "result": {
+          "absorption": 0.3,
+          "color": "#d8cfc0",
+          "depth": 0.2,
+          "dry": {
+            "contrast": 1,
+            "invert": false
+          },
+          "family": "pastel",
+          "name": "Sanded pastel paper",
+          "pattern": "sanded",
+          "permeability": 0.2,
+          "preset": "sanded-pastel",
+          "roughness": 0.9,
+          "scale": 1,
+          "seed": 1,
+          "shading": 0.35,
+          "tiling": "mirror",
+          "wet": {
+            "contrast": 1,
+            "invert": false
+          }
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#d8cfc0",
+            "depth": 0.2,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "pastel",
+            "name": "Sanded pastel paper",
+            "pattern": "sanded",
+            "permeability": 0.2,
+            "preset": "sanded-pastel",
+            "roughness": 0.9,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.35,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "sanded-pastel",
+            "name": "Sanded pastel paper",
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "load": {
+        "format": "pixerate-paint",
+        "version": 2,
+        "width": 32,
+        "height": 24,
+        "paper": {
+          "preset": "laid"
+        },
+        "layers": [
+          {
+            "id": "paint",
+            "name": "Paint",
+            "type": "pixel"
+          }
+        ],
+        "assets": {},
+        "activeLayerId": "paint",
+        "surface": {
+          "id": "magnet-slab",
+          "name": "  Magnet slab ",
+          "family": "field",
+          "tier": 7,
+          "strength": 0.5,
+          "poles": [
+            {
+              "x": 4,
+              "y": 5
+            }
+          ],
+          "__proto__": {
+            "polluted": true
+          }
+        }
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.45,
+            "color": "#f3ecdc",
+            "depth": 0.45,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "drawing",
+            "name": "Laid paper",
+            "pattern": "laid",
+            "permeability": 0.35,
+            "preset": "laid",
+            "roughness": 0.45,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "magnet-slab",
+            "name": "Magnet slab",
+            "poles": [
+              {
+                "x": 4,
+                "y": 5
+              }
+            ],
+            "strength": 0.5,
+            "tier": 2
+          }
+        },
+        "loaded": []
+      }
+    },
+    {
+      "tool": "set_paper",
+      "arguments": {
+        "preset": "smooth"
+      },
+      "expect": {
+        "result": {
+          "absorption": 0.3,
+          "color": "#ffffff",
+          "depth": 0,
+          "dry": {
+            "contrast": 1,
+            "invert": false
+          },
+          "family": "smooth",
+          "name": "Smooth bristol",
+          "pattern": "smooth",
+          "permeability": 0.2,
+          "preset": "smooth",
+          "roughness": 0.05,
+          "scale": 1,
+          "seed": 1,
+          "shading": 0,
+          "tiling": "mirror",
+          "wet": {
+            "contrast": 1,
+            "invert": false
+          }
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "document": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#ffffff",
+            "depth": 0,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "smooth",
+            "name": "Smooth bristol",
+            "pattern": "smooth",
+            "permeability": 0.2,
+            "preset": "smooth",
+            "roughness": 0.05,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "magnet-slab",
+            "name": "Magnet slab",
+            "poles": [
+              {
+                "x": 4,
+                "y": 5
+              }
+            ],
+            "strength": 0.5,
+            "tier": 2
+          }
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "paint",
+            "assets": {},
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 16,
+                  "y": 12
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 24,
+            "layers": [
+              {
+                "blend": "normal",
+                "id": "paint",
+                "name": "Paint",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true
+              }
+            ],
+            "paper": {
+              "absorption": 0.3,
+              "color": "#ffffff",
+              "depth": 0,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "smooth",
+              "name": "Smooth bristol",
+              "pattern": "smooth",
+              "permeability": 0.2,
+              "preset": "smooth",
+              "roughness": 0.05,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "surface": {
+              "family": "field",
+              "id": "magnet-slab",
+              "name": "Magnet slab",
+              "poles": [
+                {
+                  "x": 4,
+                  "y": 5
+                }
+              ],
+              "strength": 0.5,
+              "tier": 2
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 32
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "load": {
+        "format": "pixerate-paint",
+        "version": 2,
+        "width": 32,
+        "height": 24,
+        "paper": {
+          "preset": "laid"
+        },
+        "layers": [
+          {
+            "id": "paint",
+            "name": "Paint",
+            "type": "pixel"
+          }
+        ],
+        "assets": {},
+        "activeLayerId": "paint",
+        "surface": {
+          "id": "cotton-canvas",
+          "family": "strange"
+        }
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.45,
+            "color": "#f3ecdc",
+            "depth": 0.45,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "drawing",
+            "name": "Laid paper",
+            "pattern": "laid",
+            "permeability": 0.35,
+            "preset": "laid",
+            "roughness": 0.45,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "cotton-canvas",
+            "name": "Cotton canvas",
+            "tier": 1
+          }
+        },
+        "loaded": []
+      }
+    },
+    {
+      "tool": "get_surface",
+      "load": {
+        "format": "pixerate-paint",
+        "version": 2,
+        "width": 32,
+        "height": 24,
+        "paper": {
+          "preset": "laid"
+        },
+        "layers": [
+          {
+            "id": "paint",
+            "name": "Paint",
+            "type": "pixel"
+          }
+        ],
+        "assets": {},
+        "activeLayerId": "paint",
+        "surface": {
+          "name": "No id"
+        }
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.45,
+            "color": "#f3ecdc",
+            "depth": 0.45,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "drawing",
+            "name": "Laid paper",
+            "pattern": "laid",
+            "permeability": 0.35,
+            "preset": "laid",
+            "roughness": 0.45,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "laid",
+            "name": "Laid paper",
+            "tier": 1
+          }
+        },
+        "loaded": [
+          "surface has no usable id; the painting is on its paper alone."
+        ]
+      }
+    },
+    {
+      "tool": "get_surface",
+      "load": {
+        "format": "pixerate-paint",
+        "version": 2,
+        "width": 32,
+        "height": 24,
+        "paper": {
+          "preset": "laid"
+        },
+        "layers": [
+          {
+            "id": "paint",
+            "name": "Paint",
+            "type": "pixel"
+          }
+        ],
+        "assets": {},
+        "activeLayerId": "paint",
+        "surface": "gesso"
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.45,
+            "color": "#f3ecdc",
+            "depth": 0.45,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "drawing",
+            "name": "Laid paper",
+            "pattern": "laid",
+            "permeability": 0.35,
+            "preset": "laid",
+            "roughness": 0.45,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "laid",
+            "name": "Laid paper",
+            "tier": 1
+          }
+        },
+        "loaded": [
+          "surface has no usable id; the painting is on its paper alone."
+        ]
+      }
+    }
+  ]
+}

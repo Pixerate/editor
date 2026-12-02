@@ -176,6 +176,34 @@ public struct SamplePaperArguments: Sendable {
     }
 }
 
+/// Arguments of `list_surfaces`.
+public struct ListSurfacesArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `get_surface`.
+public struct GetSurfaceArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `set_surface`.
+public struct SetSurfaceArguments: Sendable {
+    /// Surface id from list_surfaces.
+    public var id: String
+    /// Display name in this painting, 1..120 characters (default the surface's own name).
+    public var name: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        id = try args.required(try args.string("id"), "id")
+        name = try args.string("name")
+    }
+}
+
 /// Arguments of `list_layers`.
 public struct ListLayersArguments: Sendable {
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
@@ -4179,6 +4207,9 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .getPaper: try GetPaperArguments(args)
     case .setPaper: try SetPaperArguments(args)
     case .samplePaper: try SamplePaperArguments(args)
+    case .listSurfaces: try ListSurfacesArguments(args)
+    case .getSurface: try GetSurfaceArguments(args)
+    case .setSurface: try SetSurfaceArguments(args)
     case .listLayers: try ListLayersArguments(args)
     case .addLayer: try AddLayerArguments(args)
     case .updateLayer: try UpdateLayerArguments(args)

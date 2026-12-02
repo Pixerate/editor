@@ -3436,6 +3436,40 @@
       }
     ]
   },
+  "surfaceGroupings": [
+    {
+      "id": "grounded",
+      "label": "Papers and panels",
+      "tier": 1,
+      "families": [
+        "grounded"
+      ]
+    },
+    {
+      "id": "field",
+      "label": "Charged grounds",
+      "tier": 2,
+      "families": [
+        "field"
+      ]
+    },
+    {
+      "id": "rule",
+      "label": "Strange grounds",
+      "tier": 3,
+      "families": [
+        "rule"
+      ]
+    },
+    {
+      "id": "time",
+      "label": "Living grounds",
+      "tier": 4,
+      "families": [
+        "time"
+      ]
+    }
+  ],
   "specialties": [
     {
       "id": "ferro",

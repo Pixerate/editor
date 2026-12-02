@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core|swift/paint] "Surface" Means Three Things in the Paint Code (#967)
+
+- **Issue / Symptom**: `surface` turns up as a raster layer's pixels (`TiledSurface`, `layer.surface`), as the media kinds a brush host paints (`BrushHostProfile.surfaces`: dry, wet, thick), and now as what a painting is on (`PaintDocumentState.surface`, the document's `surface` key, `list_surfaces` / `set_surface`). Searching for one finds the others, and a document's `surface` is easy to mistake for pixel data.
+- **Root Cause**: The surface series (#959–#967) chose "surface" for the ground under the paint because hosts and agents already call it that; renaming `BrushHostProfile.surfaces` would break hosts.
+- **Solution / Workaround**: A painting's surface is `PaintSurface` (`paint-editor/surface.ts`, `Editor/Surface.swift`); it is never pixels, and missing means the paper alone (`surfaceOfPaper`). A grounded surface *is* its paper, so `setPaper` drops it, while surfaces of other families keep it. Unknown keys of a saved surface are rule settings of a later version and must be written back, not dropped (`normalizeSurface` keeps them, minus `__proto__`, `constructor` and `prototype`).
+
 ### [swift/markdown] A Port of a TS Regular Expression Must Translate `$`, `\d`, `\s`, `\w`, `\b` and `[` (#890)
 
 - **Issue / Symptom**: Porting the Markdown prose reader and the house-style checks to Swift, patterns copied verbatim into `NSRegularExpression` would match differently: `^ {0,3}(=+|-+)[ \t]*$` matched a line ending in a newline, `\d` took Arabic-Indic digits, `\b` treated `é` as a word character, and `[*_~\\[\]]` became a nested set.

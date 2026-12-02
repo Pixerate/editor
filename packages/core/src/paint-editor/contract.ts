@@ -22,6 +22,7 @@ import { ToolRegistry, type AgentToolProvider } from '../tools/registry';
 import type { JsonSchema } from '../tools/schema';
 import { createPaintBrushLibraryToolProvider } from './brush-library-tools';
 import { PAINT_GROUPINGS } from './brush-model';
+import { MAX_SURFACE_ID, MAX_SURFACE_NAME, MAX_SURFACE_TIER, SURFACE_FAMILIES, SURFACE_GROUPINGS } from './surface';
 import { BRUSH_SPECIALTIES } from '../brushes/specialty';
 import { createPaintProposalToolProvider } from './collaboration-tools';
 import { createPaintProposals } from './collaboration';
@@ -139,6 +140,17 @@ export const PAINT_DOCUMENT_JSON_SCHEMA: JsonSchema = {
             },
           },
           required: ['preset', 'pattern', 'seed', 'color'],
+        },
+        surface: {
+          type: 'object',
+          description: 'What the painting is on (missing: the paper alone). Its ground is `paper`; keys beyond these are rule settings, kept as read.',
+          properties: {
+            id: { type: 'string', minLength: 1, maxLength: MAX_SURFACE_ID, description: 'Surface id (`SURFACE_LIBRARY`, or a host\'s own).' },
+            name: { type: 'string', maxLength: MAX_SURFACE_NAME, description: 'Display name.' },
+            family: { type: 'string', enum: [...SURFACE_FAMILIES], description: 'grounded, field, rule or time.' },
+            tier: { type: 'integer', minimum: 1, maximum: MAX_SURFACE_TIER, description: '1 (ordinary) .. 4 (strange).' },
+          },
+          required: ['id'],
         },
         layers: {
           type: 'array',
@@ -274,6 +286,7 @@ function uiTables() {
     padSampleSizes: PAD_SAMPLE_SIZES,
     wetGpu: WET_GPU_OPTIONS,
     paintGroupings: PAINT_GROUPINGS,
+    surfaceGroupings: SURFACE_GROUPINGS,
     specialties: BRUSH_SPECIALTIES,
     labels: {
       wetTools: WET_TOOL_LABELS,

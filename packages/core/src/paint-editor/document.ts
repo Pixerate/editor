@@ -21,6 +21,7 @@ import type { PaintAuthoredEffect } from './authored-effects';
 import type { HeatField } from './heat';
 import type { LayerCulture } from '../paint/culture';
 import type { PaintAgeSettings } from './age';
+import type { PaintSurface } from './surface';
 
 export type PaintPixelLayer = RasterPixelLayer & {
   /** A temporary layer for a dry mutation stroke (fades on claim, merges down on timeout or save). */
@@ -46,6 +47,11 @@ export interface PaintCanvas {
 export interface PaintDocumentState {
   canvas: PaintCanvas;
   paper: PaperSettings;
+  /**
+   * What the painting is on (#967): the surface chosen with `setSurface`, whose ground is `paper`.
+   * Missing: the paper on its own (`surfaceOfPaper`).
+   */
+  surface?: PaintSurface;
   /** Bottom to top. */
   layers: PaintLayer[];
   activeLayerId: string | null;

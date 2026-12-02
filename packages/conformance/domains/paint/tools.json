@@ -430,6 +430,71 @@
           }
         },
         {
+          "name": "list_surfaces",
+          "title": "List surfaces",
+          "description": "Lists the surface catalog: what a painting can be on, ordinary to strange. Each surface has an id, name, family (grounded: a paper on its own; field, rule and time families are for grounds that act on the paint), tier (1 ordinary .. 4 strange), the paper preset that is its ground, and a description. Also returns the families and the groupings hosts show them in. Use an id with set_surface.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "List surfaces",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "get_surface",
+          "title": "Get the surface",
+          "description": "Reads what the painting is on: the surface (id, name, family, tier, and any rule settings it carries) and its paper (every setting, as get_paper returns). A painting on a paper with no surface chosen reads as that paper's grounded surface.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Get the surface",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "set_surface",
+          "title": "Set the surface",
+          "description": "Puts the painting on a surface from list_surfaces: its paper and the surface together, as one undo step. Strokes already painted keep their pixels; the grain stays where it was. set_paper afterwards changes the ground; on a grounded surface it leaves the surface for the new paper. Returns the surface and its paper.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Surface id from list_surfaces."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "Display name in this painting, 1..120 characters (default the surface's own name)."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Set the surface",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
           "name": "list_layers",
           "title": "List layers",
           "description": "Lists the layers top first: id, name, type (pixel or group), visibility, opacity, blend, clipping, locks, whether it is active, the painted bounds in document pixels (null when empty), parent and depth.",

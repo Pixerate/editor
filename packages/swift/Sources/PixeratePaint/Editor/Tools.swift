@@ -86,6 +86,18 @@ func paintEditorHandlers(_ c: PaintEditorController) -> [String: PaintToolHandle
     }
     h["get_paper"] = { _ in .object(c.doc.paper.json) }
     h["set_paper"] = { a in .object(try c.setPaper(a).json) }
+    h["list_surfaces"] = { _ in
+        [
+            "surfaces": .array(SURFACE_LIBRARY.map { .object($0.json) }),
+            "families": .array(SURFACE_FAMILIES.map { .string($0) }),
+            "groupings": .array(SURFACE_GROUPINGS.map { .object($0.json) }),
+        ]
+    }
+    h["get_surface"] = { _ in .object(c.surfaceJSON()) }
+    h["set_surface"] = { a in
+        try c.setSurface(id: a["id"]?.stringValue ?? "", name: a["name"]?.stringValue)
+        return .object(c.surfaceJSON())
+    }
     h["sample_paper"] = { a in .object(try c.samplePaper(a["x"]?.numberValue ?? .nan, a["y"]?.numberValue ?? .nan).json) }
 
     // --- Layers
