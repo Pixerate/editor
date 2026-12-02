@@ -466,7 +466,7 @@
         {
           "name": "set_surface",
           "title": "Set the surface",
-          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain and magnetism for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
+          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism and a clock for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -998,6 +998,25 @@
                 ],
                 "additionalProperties": false,
                 "description": "Magnetism for wet paint: the painting's magnets (magnets here, or add_magnet) move every wet layer's paint, not only ferrofluid. Missing: the surface's own, or none."
+              },
+              "clock": {
+                "type": "object",
+                "properties": {
+                  "rate": {
+                    "type": "number",
+                    "minimum": 0.25,
+                    "maximum": 4,
+                    "description": "How fast wet time runs on this ground: 0.25 a quarter of the usual pace .. 4 four times (default 1). Scales the steps a second of time runs (live, and advance_wet_paint with seconds); advance_wet_paint with steps runs exactly those steps."
+                  },
+                  "drink": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How thirstily the ground drinks wet paint's water, 0..1, added to every wet layer's evaporation (capped at 1; default 0). get_wet_paint still shows each layer's own evaporation."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "A clock: how the ground acts on wet paint as time passes. Missing: the surface's own, or none."
               },
               "warp": {
                 "type": "object",
@@ -12464,7 +12483,7 @@
         {
           "name": "get_wet_paint",
           "title": "Get the wet paint",
-          "description": "Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it, surfaceFlow when it sets a current, and surfaceTerrain when it sets a terrain, surfaceMagnetism when its magnetism pulls wet paint towards the magnets), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.",
+          "description": "Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it, surfaceFlow when it sets a current, and surfaceTerrain when it sets a terrain, surfaceMagnetism when its magnetism pulls wet paint towards the magnets, surfaceClock when it runs wet time faster or slower or drinks the water), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.",
           "inputSchema": {
             "type": "object",
             "properties": {},

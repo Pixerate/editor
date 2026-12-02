@@ -786,6 +786,7 @@ public final class PaintWetLayers {
         world!.restore(moved)
         // The surface's current is laid out on the canvas (its centre is the canvas centre).
         if surfaceFlow != nil || groundShaped { applySurfaceFlow() }
+        if surfaceClock != nil { applySurfaceParams() }
         for id in world!.laneIds() {
             if let f = try? world!.livePatternField(id) { patterns.set(id, f) }
         }
@@ -827,7 +828,7 @@ public final class PaintWetLayers {
         if !w.hasLane(layerId) {
             let base = host.layerSurface(layerId) ?? emptySurface(4)
             let s = settingsOf(layerId, medium ?? "watercolor")
-            try w.ensureLane(layerId, params: s.params, base: base, light: host.layerLight(layerId), ghost: s.ghost, livePatterns: lp)
+            try w.ensureLane(layerId, params: laneParams(s.params), base: base, light: host.layerLight(layerId), ghost: s.ghost, livePatterns: lp)
             if s.flow.kind != "none" || surfaceFlow != nil || groundShaped { try applyFlow(layerId) }
         }
         return w
@@ -878,6 +879,37 @@ public final class PaintWetLayers {
         return true
     }
 
+    /// The surface's clock (#965): how fast wet time runs on this ground (`rate`, 0.25..4) and how
+    /// thirstily it drinks the water (`drink`, 0..1, added to every lane's evaporation). nil when none.
+    public internal(set) var surfaceClock: (rate: Double, drink: Double)?
+
+    /// Sets the surface's clock and gives every lane its drink. Returns whether it changed.
+    @discardableResult
+    func setSurfaceClock(_ spec: (rate: Double, drink: Double)?) -> Bool {
+        let next = spec.flatMap { $0.rate != 1 || $0.drink != 0 ? $0 : nil }
+        if next?.rate == surfaceClock?.rate && next?.drink == surfaceClock?.drink { return false }
+        surfaceClock = next
+        applySurfaceParams()
+        return true
+    }
+
+    /// Wet steps per second of wall time on this ground: `speed` times the surface clock's rate.
+    public var stepRate: Double { speed * (surfaceClock?.rate ?? 1) }
+
+    /// A lane's params as the world runs them: its own, with the surface's drink added to evaporation.
+    private func laneParams(_ params: WetParams) -> WetParams {
+        let drink = surfaceClock?.drink ?? 0
+        guard drink > 0 else { return params }
+        var p = params
+        p.evaporation = Swift.min(1, p.evaporation + drink)
+        return p
+    }
+
+    private func applySurfaceParams() {
+        guard let w = world else { return }
+        for id in w.laneIds() { _ = try? w.setParams(id, laneParams(settingsOf(id).params)) }
+    }
+
     /// Whether the ground itself moves wet paint on every lane (a terrain or magnetism).
     private var groundShaped: Bool { surfaceTerrain != nil || surfaceMagnets != nil }
 
@@ -905,7 +937,7 @@ public final class PaintWetLayers {
         var s = settingsOf(layerId)
         s.params = normalizeWetParams(update, s.params)
         settings.set(layerId, s)
-        if let w = world, w.hasLane(layerId) { _ = try w.setParams(layerId, s.params) }
+        if let w = world, w.hasLane(layerId) { _ = try w.setParams(layerId, laneParams(s.params)) }
         return s.params
     }
 
@@ -1178,7 +1210,7 @@ public final class PaintWetLayers {
             retireDry()
             return 0
         }
-        stepsOwed = Swift.min(Double(maxSteps * 4), stepsOwed + ((now - previous) / 1000) * speed)
+        stepsOwed = Swift.min(Double(maxSteps * 4), stepsOwed + ((now - previous) / 1000) * stepRate)
         let n = Swift.min(maxSteps, Int(JS.floor(stepsOwed)))
         if n < 1 { return 0 }
         stepsOwed -= Double(n)
@@ -1279,6 +1311,7 @@ public final class PaintWetLayers {
             // A snapshot holds the world's tilt when it was taken; the bias may have changed since.
             if tiltBias.angle != 0 { _ = w.setTilt(effectiveTilt) }
             if surfaceFlow != nil || groundShaped { applySurfaceFlow() }
+            if surfaceClock != nil { applySurfaceParams() }
             for id in w.laneIds() {
                 if let f = try? w.livePatternField(id) {
                     patterns.set(id, f)

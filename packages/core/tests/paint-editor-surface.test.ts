@@ -668,3 +668,50 @@ describe('surface magnetism (#963)', () => {
     expect(await run(-1)).toBeGreaterThan(plain);
   }, 30_000);
 });
+
+describe('surface clock (#965)', () => {
+  const wetEditor = () => new PaintEditorController({ width: 64, height: 64, wet: { kernel: 'typescript', threads: 0, gpu: 'off' } });
+  const stroke = { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 1 }, { x: 44, y: 32, pressure: 1 }] };
+
+  it('runs wet time faster or slower for seconds, never for steps, and undoes with the surface', async () => {
+    const c = wetEditor();
+    const reg = new ToolRegistry({ validateArguments: true });
+    reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+    const set = ok(await reg.callTool('set_surface', { id: 'honey-board' }));
+    expect(set.surface.settings.clock).toEqual({ rate: 0.25, drink: 0 });
+    ok(await reg.callTool('paint_stroke', stroke));
+    expect(ok(await reg.callTool('advance_wet_paint', { seconds: 1 })).steps).toBe(Math.round(c.wet.speed * 0.25));
+    expect(ok(await reg.callTool('advance_wet_paint', { steps: 7 })).steps).toBe(7);
+    expect(c.wetState().surfaceClock).toEqual({ rate: 0.25, drink: 0 });
+    ok(await reg.callTool('set_surface', { id: 'quickening-ground' }));
+    expect(c.wet.stepRate()).toBe(c.wet.speed * 3);
+    ok(await reg.callTool('set_surface', { id: 'smooth' }));
+    expect(c.wetState().surfaceClock).toBeUndefined();
+    expect(c.wet.stepRate()).toBe(c.wet.speed);
+    c.undo();
+    expect(c.wetState().surfaceClock).toEqual({ rate: 3, drink: 0 });
+    c.setSurfaceValue('clock.rate', 2);
+    expect(c.wet.stepRate()).toBe(c.wet.speed * 2);
+    expect((await reg.callTool('set_surface', { id: 'smooth', clock: { rate: 5 } })).isError).toBe(true);
+    expect(() => c.setSurface({ id: 'smooth', clock: { drink: Number.NaN } })).toThrow('clock: drink NaN is out of range; use 0..1.');
+    c.dispose();
+  });
+
+  it('drinks the water: wet paint dries sooner on a thirsty ground, and a layer keeps its own evaporation', async () => {
+    const run = async (surface: string) => {
+      const c = wetEditor();
+      const reg = new ToolRegistry({ validateArguments: true });
+      reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+      ok(await reg.callTool('set_surface', { id: surface }));
+      ok(await reg.callTool('paint_stroke', stroke));
+      ok(await reg.callTool('advance_wet_paint', { steps: 120 }));
+      const layer = c.wetState().layers[0];
+      c.dispose();
+      return layer;
+    };
+    const plain = await run('cold-pressed');
+    const thirsty = await run('thirsty-blotter');
+    expect(thirsty.params.evaporation).toBe(plain.params.evaporation);
+    expect(thirsty.wetCells).toBeLessThan(plain.wetCells);
+  }, 30_000);
+});
