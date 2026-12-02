@@ -54,3 +54,20 @@ public struct ChartUiComponentView: View {
         }
     }
 }
+
+#if DEBUG
+private let previewBarData: JSONValue = ["categories": ["Q1", "Q2", "Q3", "Q4"], "series": [["name": "2026", "values": [140, 152, 167, 181]]]]
+
+#Preview("Bar chart component", traits: .sizeThatFitsLayout) {
+    if let bar = try? chartUiComponents().first(where: { $0.id == "bar-chart" }) {
+        ChartUiComponentView(bar, data: previewBarData, colors: ["accent": "#0f766e"]).frame(width: 420, height: 240).padding()
+    }
+}
+
+#Preview("Bar chart component, dark theme", traits: .sizeThatFitsLayout) {
+    if let bar = try? chartUiComponents().first(where: { $0.id == "bar-chart" }) {
+        ChartUiComponentView(bar, data: previewBarData, colors: ["accent": "#5eead4"], theme: .dark)
+            .frame(width: 420, height: 240).padding().background(.black)
+    }
+}
+#endif

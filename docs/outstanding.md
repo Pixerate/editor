@@ -22,7 +22,6 @@ Shipped behaviour with a documented gap.
 
 | Limit | Why | Size to fix | Where |
 |---|---|:---:|---|
-| A **fading block (long) shadow is drawn solid in PDF** | It is a gradient with stop opacity, and PDF shadings have no stop opacity. The export says so in its `notes`. A soft mask (`SMask`) with a luminosity shading would fix it | S | `src/vector/pdf.ts` |
 | **Brushstrokes are left out of Lottie** | They are raster images, which Lottie shape layers can't hold. The export notes it. They could go out as image layers | S–M | `src/vector/lottie.ts` |
 | Other **vector export notes** | PDF and Lottie leave out filters and opacity masks; Lottie draws lenses and path effects without an equivalent as their result. See the PDF and Lottie sections of [vector-editor.md](./vector-editor.md#pdf) | — | `src/vector/pdf.ts`, `lottie.ts` |
 | The **Flair paint agent script** is checked in a browser only | It needs a real WebGL context and the Flair catalog, which CI does not have (Flair is a devDependency of the demo only). #284 ran it by hand in the built demo | S–M (a headless GPU job) | `apps/demo`, CI |

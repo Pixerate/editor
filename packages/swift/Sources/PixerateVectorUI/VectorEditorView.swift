@@ -67,3 +67,13 @@ struct VectorSidePanel: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Vector editor") {
+    VectorEditorView(model: vectorPreviewModel()).frame(width: 980, height: 620)
+}
+
+#Preview("Vector editor, narrow side panel") {
+    VectorEditorView(model: vectorPreviewModel(), sideWidth: 210).frame(width: 760, height: 520)
+}
+#endif

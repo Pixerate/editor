@@ -6,6 +6,7 @@
 
 import { createEffectToolProvider, type AppliedEffectInfo, type EffectChangeResult } from '../effects/tools.js';
 import type { EffectValue } from '../effects/types.js';
+import type { PlaybackStep } from '../tools/playback.js';
 import type { AgentTool, AgentToolProvider } from '../tools/registry.js';
 import type { CanvasEffectsController } from './effects.js';
 import type { CanvasShapeEffect } from './shapeGeometry.js';
@@ -19,6 +20,18 @@ export interface CanvasEffectsToolProviderOptions {
 	readOnly?: boolean | string | (() => boolean | string);
 	/** Lets the tool list follow changes (e.g. the host's node store subscribe). */
 	subscribe?: (notify: () => void) => () => void;
+	/**
+	 * The agent playback surface the tools play on (default `canvas`, where the canvas tool
+	 * provider's surface attaches), so a `canvasfx` call glides the cursor to the node it targets.
+	 */
+	playbackSurface?: string;
+}
+
+/** The cursor steps for a canvas effect call: to the node in `target`, and a click on it. Null for calls without one. */
+export function planCanvasEffectToolPlayback(args: Record<string, unknown>): PlaybackStep[] | null {
+	const target = args.target;
+	if (typeof target !== 'string' || !target) return null;
+	return [{ type: 'target', ref: { kind: 'node', id: target } }, { type: 'press' }, { type: 'release' }];
 }
 
 const info = (e: CanvasShapeEffect): AppliedEffectInfo => ({
@@ -45,7 +58,7 @@ export function createCanvasEffectsToolProvider(controller: CanvasEffectsControl
 	const once = (instance: string) => {
 		if (instance !== 'effect') throw new Error('A shape node has one effect, "effect".');
 	};
-	return createEffectToolProvider({
+	const provider = createEffectToolProvider({
 		id: options.id ?? 'canvas-effects',
 		namespace: options.namespace,
 		title: 'Canvas effects',
@@ -131,4 +144,11 @@ export function createCanvasEffectsToolProvider(controller: CanvasEffectsControl
 			}
 		]
 	});
+	const plan = (tool: AgentTool): AgentTool => (tool.plan || tool.playback !== undefined ? tool : { ...tool, plan: (args) => planCanvasEffectToolPlayback(args) });
+	const tools = provider.tools;
+	return {
+		...provider,
+		playbackSurface: options.playbackSurface ?? provider.playbackSurface ?? 'canvas',
+		tools: typeof tools === 'function' ? () => tools().map(plan) : tools.map(plan)
+	};
 }

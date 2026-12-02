@@ -5063,6 +5063,12 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: The flag recorded *that* the user confirmed, not *what* they confirmed. Its only reset was the next navigation event, which an in-app route change may never send. SvelteKit's `goto()` doesn't help either: it awaits route resolution before calling `beforeNavigate`, so the flag can't simply be cleared once `onNavigate` returns.
 - **Solution / Workaround**: Both guards use `createNavigationBypass` from core. It lets through only a navigation to the confirmed URL, compared after resolving relative URLs, and only once. The allowance ends when the promise `onNavigate` returns settles, when the guard blocks another navigation, or on `cancelLeave`. `beforeunload` is let through only when the guard itself leaves with `window.location.href`.
 
+### [swift] Test Target Fails Locally With "Sending 'self' Risks Causing Data Races" When CI Passes
+
+- **Issue / Symptom**: `swift test` (or `swift build --build-tests`) on Swift 6.2.x stops with `error: sending 'self' risks causing data races [#SendingRisksDataRace]` in a nonisolated `async` XCTest method, while the Swift CI jobs (6.3.x) build the same tests. Seen in `EffectAuthoringTests.testRefusesBadDocumentsNamingEachProblem`, whose nested `async` helper calls an instance method of the test case.
+- **Root Cause**: A nested `async` function that captures `self` and is awaited from a nonisolated `async` test sends the (non-`Sendable`) `XCTestCase` across isolation domains. Swift 6.2's region-based isolation checker refuses it; later compilers accept it, so CI does not catch it.
+- **Solution / Workaround**: Isolate the test (`@MainActor func test…() async throws`) or the test class, so the helper runs in the same domain as `self`. Keep test helpers on a test class either all isolated or free of `self`.
+
 ### [core/video] A Split Ramp Plays Within a Fraction of a Millisecond, Not Exactly
 
 - **Issue / Symptom**: After `split_clip` on a clip with an eased speed ramp (`timeRemap`) or eased keyframes, `videoFrameAt` gives source times that differ from before the split by up to ~1e-6 of the ramp's value span (under 0.001 ms on a few seconds of source). Exact-equality tests over frames fail.

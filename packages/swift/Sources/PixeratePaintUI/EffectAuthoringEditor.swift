@@ -477,3 +477,31 @@ func effectPreviewImage(_ pixels: EffectPixels) -> CGImage? {
     let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue)
     return CGImage(width: pixels.width, height: pixels.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: pixels.width * 4, space: space, bitmapInfo: info, provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
 }
+
+#if DEBUG
+/// Opens `pixel.blank` on a preview painting and shows the editor over its session.
+private struct EffectAuthoringEditorPreview: View {
+    var showSource = true
+    var showTimeline = true
+    @State private var model = paintPreviewModel(authoring: true)
+
+    var body: some View {
+        Group {
+            if let editor = model.authoringEditor {
+                EffectAuthoringEditor(model: editor, showSource: showSource, showTimeline: showTimeline)
+            } else {
+                ProgressView("Opening pixel.blank…")
+            }
+        }
+        .task { await model.openEffectAuthoring("pixel.blank") }
+    }
+}
+
+#Preview("Authoring editor") {
+    EffectAuthoringEditorPreview().frame(width: 640, height: 600)
+}
+
+#Preview("Authoring editor, preview and parameters only") {
+    EffectAuthoringEditorPreview(showSource: false, showTimeline: false).frame(width: 360, height: 420)
+}
+#endif
