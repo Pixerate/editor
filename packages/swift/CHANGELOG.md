@@ -1,5 +1,23 @@
 # @pixerate/swift
 
+## 0.99.0
+
+### Minor Changes
+
+- 5b3653a: Surfaces can hold heat sources (#963). `set_surface` takes `heat: [{ x, y, radius?, temperature? }]` (up to 16; radius 1..512 px, default 64; temperature 0..1, default 0.8), and the new Hotplate field surface holds one at its centre. The canvas warms around the sources at once, drying wet paint where it reaches the dry threshold, in the same undo step, and `advance_heat` holds them warm after every step so the heat field settles around them instead of cooling to nothing. Another surface stops holding them and their warmth cools. New `holdHeatSources`, `normalizeSurfaceHeat` and `surfaceHeatSources` helpers; `advanceHeatField` takes the sources to hold. Ported to Swift.
+
+## 0.98.0
+
+### Minor Changes
+
+- 4c7a879: Surface UI (#966): `SURFACE_SLIDERS` (the paint UI contract's `sliders.surface`) and `surfaceSliders(surface)` give the sliders for what the current surface sets (UV light, ageing, symmetry), and `PaintEditorController.setSurfaceValue(path, value)` changes one of them as one undo step, keeping everything else the surface applied. React and Svelte add `<SurfacePanel>` (the catalog by group and those sliders), shown at the top of `<PaperPanel>`. Swift's `PaintEditorModel` adds `surface`, `setSurface`, `surfaceSliders`, `surfaceValue` and `setSurfaceValue`.
+
+## 0.97.0
+
+### Minor Changes
+
+- af04131: `setSurface` / `set_surface` apply a whole surface as one undo step (#960): its paper with `paper` settings on top, and the UV light, ageing preview, symmetry and magnets it sets, each overridable per call. A surface owns what it sets, so switching surfaces puts what the old one set and the new one doesn't back to its default, and undo brings the UV light and symmetry back too (they are otherwise outside the history). Everything is checked before anything changes, and the applied settings are kept on the surface (`surface.settings`). The catalog gains four field surfaces: magnet slab, blacklight board, old master panel and kaleidoscope card. Swift matches.
+
 ## 0.96.0
 
 ### Minor Changes
