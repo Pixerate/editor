@@ -117,20 +117,23 @@ extension PaintEditorController {
             o["effectiveTilt"] = wet.effectiveTilt.json
         }
         if let f = wet.surfaceFlow { o["surfaceFlow"] = f.json }
+        if let t = wet.surfaceTerrain { o["surfaceTerrain"] = t.json }
         o["gpu"] = .string(wet.gpuMode)
         o["gpuActive"] = false
         return o
     }
 
-    /// The water follows the surface's tilt bias (#963) and current (#962) through every change, undo and load included.
+    /// The water follows the surface's tilt bias (#963), current and terrain (#962) through every change, undo and load included.
     func syncSurfaceTilt() {
         // Not during init: the wet layers come after the first emit.
         guard let wet = self.wet else { return }
         let settings = doc.surface?.rules["settings"]?.objectValue
         let bias = settings?["tilt"]?.objectValue
         let flow = settings?["flow"]?.objectValue
-        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && bias == nil && flow == nil { return }
+        let terrain = settings?["terrain"]?.objectValue
+        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && bias == nil && flow == nil && terrain == nil { return }
         wet.setTiltBias(bias.map { WetTilt(angle: $0["angle"]?.numberValue ?? 0, direction: $0["direction"]?.numberValue ?? 0) })
+        wet.setSurfaceTerrain(terrain.map { normalizeTerrain($0) })
         wet.setSurfaceFlow(flow.map { normalizeFlow($0) })
     }
 

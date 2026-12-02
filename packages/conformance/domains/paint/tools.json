@@ -466,7 +466,7 @@
         {
           "name": "set_surface",
           "title": "Set the surface",
-          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias and a current for wet paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
+          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current and a terrain for wet paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -941,6 +941,47 @@
                 ],
                 "additionalProperties": false,
                 "description": "A current for wet paint: the flow map every wet layer without its own runs with, new layers included (set_flow_map on a layer still wins there). Swirl and radial currents turn about the canvas centre. Missing: the surface's own, or none."
+              },
+              "terrain": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "basin",
+                      "dome",
+                      "ridges",
+                      "hills"
+                    ],
+                    "description": "basin (lowest at the canvas centre), dome (highest there), ridges (parallel, scale px apart across angle) or hills (seeded, about scale px across)."
+                  },
+                  "depth": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How steep, 0..1 (1 pushes about as hard as a 25° tilt where steepest; default 0.5)."
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 16,
+                    "maximum": 2048,
+                    "description": "ridges: spacing; hills: size; in pixels (default 160)."
+                  },
+                  "angle": {
+                    "type": "number",
+                    "description": "ridges: the direction they run across, degrees clockwise from canvas down (default 0)."
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "hills: pattern seed (default 1)."
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "description": "A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows. Missing: the surface's own, or none."
               }
             },
             "required": [
@@ -12331,7 +12372,7 @@
         {
           "name": "get_wet_paint",
           "title": "Get the wet paint",
-          "description": "Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it, and surfaceFlow when it sets a current), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.",
+          "description": "Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it, surfaceFlow when it sets a current, and surfaceTerrain when it sets a terrain), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.",
           "inputSchema": {
             "type": "object",
             "properties": {},

@@ -212,6 +212,8 @@ public struct SetSurfaceArguments: Sendable {
     public var tilt: JSONValue?
     /// A current for wet paint: the flow map every wet layer without its own runs with, new layers included (set_flow_map on a layer still wins there).
     public var flow: JSONValue?
+    /// A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows.
+    public var terrain: JSONValue?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -225,6 +227,7 @@ public struct SetSurfaceArguments: Sendable {
         heat = try args.array("heat")
         tilt = args.argument("tilt")
         flow = args.argument("flow")
+        terrain = args.argument("terrain")
     }
 }
 

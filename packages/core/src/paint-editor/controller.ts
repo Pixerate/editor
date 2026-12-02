@@ -137,7 +137,7 @@ import { PaintWetLayers, WET_GPU_MODES, WetStrokeDriver, type PaintWetOptions, t
 import { warpTiledSurfaceRgba, type DisplacementField } from '../paint/displacement';
 import { vortexWindingField, type VortexStrokeSummary } from './vortex';
 import { normalizeWetParams, normalizeTilt, type WetParams, type WetTilt } from '../paint/wet/model';
-import { normalizeFlow, WET_FLOW_KINDS, type WetFlowKind, type WetFlowSpec } from '../paint/wet/flow';
+import { normalizeFlow, normalizeTerrain, WET_FLOW_KINDS, WET_TERRAIN_KINDS, type WetFlowKind, type WetFlowSpec, type WetTerrainKind, type WetTerrainSpec } from '../paint/wet/flow';
 import { MAX_WET_LANES, type WetBackendInfo, type WetGhostState, type WetSnapshot } from '../paint/wet/world';
 import {
   LIVE_PATTERN_KINDS,
@@ -409,6 +409,8 @@ export interface PaintWetStateInfo {
   tilt: WetTilt;
   /** The surface's current, when it sets one (#962): the flow map of every wet layer without its own. */
   surfaceFlow?: WetFlowSpec;
+  /** The surface's terrain, when it sets one (#962): its downhill is added to every wet layer's flow. */
+  surfaceTerrain?: WetTerrainSpec;
   /** The surface's tilt bias, when it sets one (#963): added to `tilt` for the water. */
   surfaceTilt?: WetTilt;
   /** The tilt the water runs down when the surface sets a bias: `tilt` plus `surfaceTilt`. */
@@ -1401,14 +1403,15 @@ export class PaintEditorController {
   }
 
   /**
-   * The water follows the surface's tilt bias (#963) and current (#962) through every change, undo
+   * The water follows the surface's tilt bias (#963), current and terrain (#962) through every change, undo
    * and load included.
    */
   private syncSurfaceWet(): void {
     const settings = this.doc.surface?.settings as SurfaceSettings | undefined;
-    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !settings?.tilt && !settings?.flow) return;
+    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !this.wet.surfaceTerrain && !settings?.tilt && !settings?.flow && !settings?.terrain) return;
     if (this.wet.world?.busy) return;
     this.wet.setTiltBias(settings?.tilt as WetTilt | undefined);
+    this.wet.setSurfaceTerrain((settings?.terrain as WetTerrainSpec | undefined) ?? null);
     this.wet.setSurfaceFlow((settings?.flow as WetFlowSpec | undefined) ?? null);
   }
 
@@ -1456,6 +1459,7 @@ export class PaintEditorController {
         tilt: { ...this.wet.tilt },
         ...(this.wet.tiltBias.angle !== 0 ? { surfaceTilt: { ...this.wet.tiltBias }, effectiveTilt: this.wet.effectiveTilt() } : {}),
         ...(this.wet.surfaceFlow ? { surfaceFlow: { ...this.wet.surfaceFlow } } : {}),
+        ...(this.wet.surfaceTerrain ? { surfaceTerrain: { ...this.wet.surfaceTerrain } } : {}),
         gpu: this.wet.gpuMode,
         gpuActive: Boolean(this.wet.world?.gpuActive),
       },
@@ -2004,8 +2008,8 @@ export class PaintEditorController {
   /**
    * Puts the painting on a surface of the catalog (`SURFACE_LIBRARY`) as one undo step (#960): its
    * paper (keeping where the grain sits) with `paper` settings on top, and what the surface sets
-   * besides (UV light, ageing, symmetry, magnets, heat sources, a tilt bias and a current for wet
-   * paint), each overridden by the same field here. A
+   * besides (UV light, ageing, symmetry, magnets, heat sources, a tilt bias, a current and a terrain
+   * for wet paint), each overridden by the same field here. A
    * surface owns what it sets: anything the previous surface set and this one doesn't goes back to
    * its default. The applied settings are kept on the surface (`settings`). `name` renames it in
    * this painting. Everything is checked before anything changes.
@@ -2088,6 +2092,15 @@ export class PaintEditorController {
       if (f.clockwise !== undefined && typeof f.clockwise !== 'boolean') throw new PaintEditorError('flow: clockwise must be true or false.');
       if (f.kind !== 'none') settings.flow = normalizeFlow(f);
     }
+    if (own.terrain || update.terrain) {
+      const t = { ...(own.terrain ?? {}), ...(update.terrain ?? {}) } as Partial<WetTerrainSpec>;
+      if (!WET_TERRAIN_KINDS.includes(t.kind as WetTerrainKind)) throw new PaintEditorError(`terrain: kind ${JSON.stringify(t.kind)} is not one of ${WET_TERRAIN_KINDS.join(', ')}.`);
+      if (t.depth !== undefined && !(typeof t.depth === 'number' && Number.isFinite(t.depth) && t.depth >= 0 && t.depth <= 1)) throw new PaintEditorError(`terrain: depth ${t.depth} is out of range; use 0..1.`);
+      if (t.scale !== undefined && !(typeof t.scale === 'number' && Number.isFinite(t.scale) && t.scale >= 16 && t.scale <= 2048)) throw new PaintEditorError(`terrain: scale ${t.scale} is out of range; use 16..2048 px.`);
+      if (t.angle !== undefined && !(typeof t.angle === 'number' && Number.isFinite(t.angle))) throw new PaintEditorError(`terrain: angle ${t.angle} must be a finite number of degrees.`);
+      if (t.seed !== undefined && !(Number.isInteger(t.seed) && (t.seed as number) >= 0)) throw new PaintEditorError(`terrain: seed ${t.seed} must be a whole number 0 or more.`);
+      settings.terrain = normalizeTerrain(t);
+    }
 
     // What the previous surface set and this one doesn't goes back to its default.
     const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
@@ -2144,7 +2157,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
