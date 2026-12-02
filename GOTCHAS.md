@@ -5068,3 +5068,9 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: `swift test` (or `swift build --build-tests`) on Swift 6.2.x stops with `error: sending 'self' risks causing data races [#SendingRisksDataRace]` in a nonisolated `async` XCTest method, while the Swift CI jobs (6.3.x) build the same tests. Seen in `EffectAuthoringTests.testRefusesBadDocumentsNamingEachProblem`, whose nested `async` helper calls an instance method of the test case.
 - **Root Cause**: A nested `async` function that captures `self` and is awaited from a nonisolated `async` test sends the (non-`Sendable`) `XCTestCase` across isolation domains. Swift 6.2's region-based isolation checker refuses it; later compilers accept it, so CI does not catch it.
 - **Solution / Workaround**: Isolate the test (`@MainActor func test…() async throws`) or the test class, so the helper runs in the same domain as `self`. Keep test helpers on a test class either all isolated or free of `self`.
+
+### [core/video] A Split Ramp Plays Within a Fraction of a Millisecond, Not Exactly
+
+- **Issue / Symptom**: After `split_clip` on a clip with an eased speed ramp (`timeRemap`) or eased keyframes, `videoFrameAt` gives source times that differ from before the split by up to ~1e-6 of the ramp's value span (under 0.001 ms on a few seconds of source). Exact-equality tests over frames fail.
+- **Root Cause**: `splitVideoAnimatable` renormalises each half of a cubic-bezier ease into new control points, stored rounded to 6 decimals; the error scales with how far the value moves across the segment.
+- **Solution / Workaround**: Compare split results with a tolerance well under a frame (the property test in `tests/video-editor-properties.test.ts` uses 0.05 ms). Also, edits may drop `in: 0` that a parsed project kept: compare with it defaulted.
