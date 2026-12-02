@@ -234,6 +234,14 @@ describe('video agent tasks, through the tools only', () => {
 		expect(names).toContain('get_video_project');
 		expect(names).not.toContain('add_video_clip');
 		expect(await call('get_video_project')).toMatchObject({ editable: false, readOnlyReason: 'The video project is read-only.' });
+		// Calling a hidden write tool says why, by full or bare name (#509); unknown names stay unknown.
+		const hidden = await registry.callTool('video__add_video_clip', { track: 'v1', clip: { type: 'color', color: '#000' } });
+		expect(hidden.isError).toBe(true);
+		expect(hidden.structuredContent).toMatchObject({ error: { code: 'unknown_tool', message: 'Tool "video__add_video_clip" is not available now: The video project is read-only.' } });
+		expect((await registry.callTool('split_video_clip', { clip: 'c1', at: 10 })).content[0]).toMatchObject({ text: 'Tool "split_video_clip" is not available now: The video project is read-only.' });
+		expect((await registry.callTool('video__nope', {})).content[0]).toMatchObject({ text: expect.stringContaining('Unknown tool "video__nope"') });
+		controller.setReadOnly(false);
+		expect((await registry.callTool('video__add_video_marker', { time: 0 })).isError).toBeFalsy();
 	});
 
 	it('returns a PNG when the host can rasterize', async () => {

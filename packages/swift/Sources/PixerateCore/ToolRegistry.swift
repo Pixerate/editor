@@ -150,8 +150,12 @@ public final class AgentToolProvider {
     private let readTools: () -> [AgentTool]
     /// Lets the provider signal that its tools changed.
     let subscribe: ((@escaping () -> Void) -> Cancellable)?
+    /// Why one of its tools (by bare name) is not listed now, e.g. a write tool on a read-only
+    /// document; nil for tools it doesn't hide. A call to that tool then fails with the reason
+    /// instead of "Unknown tool", so the model knows not to retry.
+    public let unavailableTool: ((String) -> String?)?
 
-    public init(id: String, namespace: String? = nil, title: String? = nil, description: String? = nil, skill: String? = nil, tools: @escaping () -> [AgentTool], subscribe: ((@escaping () -> Void) -> Cancellable)? = nil) {
+    public init(id: String, namespace: String? = nil, title: String? = nil, description: String? = nil, skill: String? = nil, tools: @escaping () -> [AgentTool], subscribe: ((@escaping () -> Void) -> Cancellable)? = nil, unavailableTool: ((String) -> String?)? = nil) {
         self.id = id
         self.namespace = namespace
         self.title = title
@@ -159,6 +163,7 @@ public final class AgentToolProvider {
         self.skill = skill
         readTools = tools
         self.subscribe = subscribe
+        self.unavailableTool = unavailableTool
     }
 
     public convenience init(id: String, namespace: String? = nil, title: String? = nil, description: String? = nil, skill: String? = nil, tools: [AgentTool]) {
@@ -230,6 +235,11 @@ private func sanitizeNamespace(_ id: String) -> String {
 public func baseToolName(_ name: String) -> String {
     guard let r = name.range(of: toolNamespaceSeparator, options: .backwards) else { return name }
     return String(name[r.upperBound...])
+}
+
+/// `unknown_tool` message for a tool its provider hides for now (see `AgentToolProvider.unavailableTool`).
+public func unavailableToolMessage(_ name: String, _ reason: String) -> String {
+    "Tool \"\(name)\" is not available now: \(reason)"
 }
 
 /// `unknown_tool` message, naming the tools a bare name could mean.
@@ -407,6 +417,19 @@ public final class ToolRegistry {
         return order.map { sets[$0]! }
     }
 
+    /// Why a provider hides `name` (exposed or bare) for now, if one says so.
+    private func unavailableReason(_ name: String) -> String? {
+        let sep = name.range(of: toolNamespaceSeparator, options: .backwards)
+        for (provider, _) in entries {
+            guard let hook = provider.unavailableTool else { continue }
+            let prefixes: Set<String> = [sanitizeNamespace((provider.namespace?.isEmpty == false ? provider.namespace : nil) ?? provider.id), sanitizeNamespace(provider.id)]
+            let base: String?
+            if let sep { base = prefixes.contains(String(name[..<sep.lowerBound])) ? String(name[sep.upperBound...]) : nil } else { base = name }
+            if let base, let reason = hook(base), !reason.isEmpty { return reason }
+        }
+        return nil
+    }
+
     /**
      Calls a tool by exposed name. Never throws: unknown tools, invalid arguments and handler
      errors come back as `isError` results with a `ToolCallError` in `structuredContent.error`.
@@ -415,7 +438,8 @@ public final class ToolRegistry {
     public func callTool(_ name: String, _ args: JSONObject = JSONObject(), actor: ToolActor? = nil) async -> McpToolResult {
         let match = lookup(name)
         guard let found = match.found else {
-            return errorResult(ToolCallError(code: .unknownTool, message: unknownToolMessage(name, match.candidates), tool: name))
+            let reason = match.candidates.count > 1 ? nil : unavailableReason(name)
+            return errorResult(ToolCallError(code: .unknownTool, message: reason.map { unavailableToolMessage(name, $0) } ?? unknownToolMessage(name, match.candidates), tool: name))
         }
         let exposed = found.name
         // Arguments are untrusted model output: drop prototype keys before any handler sees them.
