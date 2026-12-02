@@ -177,7 +177,7 @@ Open http://localhost:3000. The demo has a tab per area: **Prompt Studio**, **Do
 Every feature is available from core and from both framework packages, except where a footnote says otherwise. "Via core" means the framework package uses the core API directly, with no extra wrapper. The Swift column tracks the native editors (#533): what is ported, and the issue for what is planned. This section is generated from [`parity/features.json`](./parity/features.json) by `node scripts/parity.mjs`; edit that file, not this section. Expand an area for the details.
 
 <details>
-<summary><strong>Prompt engine</strong> (19)</summary>
+<summary><strong>Prompt engine</strong> (20)</summary>
 
 | Feature | Core | React | Svelte | Swift |
 | :--- | :---: | :---: | :---: | :---: |
@@ -199,6 +199,7 @@ Every feature is available from core and from both framework packages, except wh
 | Slash Command Trigger (`/command`) | ✅ | ✅ | ✅ | Planned (#546) |
 | Template Autocomplete (`{{`) | ✅ | ✅ | ✅ | Planned (#546) |
 | Loading Placeholder (`loadingNode`: SVG spinner in `currentColor`, `role="status"` with a label, custom indicator or component) | `LoadingNode.configure({ label, renderIndicator, nodeView })` | `usePromptEditor({ loadingIndicator, loadingLabel })` & `createReactLoadingNodeView` | `usePromptEditor({ loadingIndicator, loadingLabel })` & `createSvelteLoadingNodeView` | Planned (#546) |
+| Inline Sticker (`inlineSticker`: atomic inline `<span data-type="sticker">` node, `:shortcode:` serialization & input/paste rules, `insertInlineSticker` command) | `InlineSticker`, `createInlineStickerExtension`, `getInlineStickerNodes` | `createReactInlineStickerNodeView` | `createSvelteInlineStickerNodeView` | Planned (#546) |
 | Read-Only Token Renderer (`<TemplateRenderer />`) | AST Only | Component | Component | Planned (#546) |
 
 </details>

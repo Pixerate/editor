@@ -134,6 +134,13 @@
           "swift": "Planned (#546)"
         },
         {
+          "feature": "Inline Sticker (`inlineSticker`: atomic inline `<span data-type=\"sticker\">` node, `:shortcode:` serialization & input/paste rules, `insertInlineSticker` command)",
+          "core": "`InlineSticker`, `createInlineStickerExtension`, `getInlineStickerNodes`",
+          "react": "`createReactInlineStickerNodeView`",
+          "svelte": "`createSvelteInlineStickerNodeView`",
+          "swift": "Planned (#546)"
+        },
+        {
           "feature": "Read-Only Token Renderer (`<TemplateRenderer />`)",
           "core": "AST Only",
           "react": "Component",
