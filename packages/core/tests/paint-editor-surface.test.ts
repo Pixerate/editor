@@ -55,8 +55,8 @@ describe('normalizeSurface (#967)', () => {
   });
 
   it('keeps rule settings it does not know, but never prototype keys', () => {
-    const s = normalizeSurface(JSON.parse('{"id":"magnet-slab","family":"field","tier":2,"strength":0.5,"poles":[{"x":1,"y":2}],"__proto__":{"polluted":true},"skip":null}'))!;
-    expect(s).toEqual({ id: 'magnet-slab', name: 'magnet-slab', family: 'field', tier: 2, strength: 0.5, poles: [{ x: 1, y: 2 }], skip: null });
+    const s = normalizeSurface(JSON.parse('{"id":"host-slab","family":"field","tier":2,"strength":0.5,"poles":[{"x":1,"y":2}],"__proto__":{"polluted":true},"skip":null}'))!;
+    expect(s).toEqual({ id: 'host-slab', name: 'host-slab', family: 'field', tier: 2, strength: 0.5, poles: [{ x: 1, y: 2 }], skip: null });
     expect(Object.getPrototypeOf(s)).toBe(Object.prototype);
     expect((s as Record<string, unknown>).polluted).toBeUndefined();
   });
@@ -110,12 +110,12 @@ describe('PaintEditorController surfaces (#967)', () => {
     const c = editor();
     const json = c.toJSON() as Record<string, unknown>;
     expect(json.surface).toBeUndefined();
-    const problems = c.loadJSON({ ...json, surface: { id: 'magnet-slab', family: 'field', strength: 0.5 } });
+    const problems = c.loadJSON({ ...json, surface: { id: 'host-slab', family: 'field', strength: 0.5 } });
     expect(problems).toEqual([]);
     c.setPaper({ preset: 'smooth' });
-    expect(c.document.surface).toEqual({ id: 'magnet-slab', name: 'magnet-slab', family: 'field', tier: 2, strength: 0.5 });
+    expect(c.document.surface).toEqual({ id: 'host-slab', name: 'host-slab', family: 'field', tier: 2, strength: 0.5 });
     const saved = c.toJSON() as Record<string, unknown>;
-    expect(saved.surface).toEqual({ id: 'magnet-slab', name: 'magnet-slab', family: 'field', tier: 2, strength: 0.5 });
+    expect(saved.surface).toEqual({ id: 'host-slab', name: 'host-slab', family: 'field', tier: 2, strength: 0.5 });
     const d = editor();
     expect(d.loadJSON(JSON.parse(JSON.stringify(saved)))).toEqual([]);
     expect(d.getSurface().surface).toEqual(c.getSurface().surface);
@@ -127,6 +127,74 @@ describe('PaintEditorController surfaces (#967)', () => {
     expect(problems).toEqual(['surface has no usable id; the painting is on its paper alone.']);
     expect(c.document.surface).toBeUndefined();
     expect((c.toJSON() as Record<string, unknown>).surface).toBeUndefined();
+  });
+});
+
+describe('setSurface applies a surface as one undo step (#960)', () => {
+  it('applies the paper, UV light, ageing, symmetry and magnets together and undoes them together', () => {
+    const c = editor();
+    c.setSurface({ id: 'blacklight-board' });
+    expect(c.getUvLight()).toEqual({ on: true, strength: 1.2, ambient: 0.1 });
+    expect(c.document.paper.color).toBe('#16151c');
+    expect(c.getSurface().surface.settings).toEqual({ paper: { color: '#16151c' }, uvLight: { on: true, strength: 1.2, ambient: 0.1 } });
+    c.undo();
+    expect(c.getUvLight().on).toBe(false);
+    expect(c.document.paper.preset).toBe('cold-pressed');
+    c.redo();
+    expect(c.getUvLight().on).toBe(true);
+  });
+
+  it('puts back what the previous surface owned, and leaves alone what no surface set', () => {
+    const c = editor();
+    c.setAge({ years: 50 });
+    c.setSurface({ id: 'kaleidoscope-card' });
+    expect(c.guides.symmetry).toMatchObject({ mode: 'kaleidoscope', segments: 8, center: { x: 24, y: 16 } });
+    expect(c.getAge().years).toBe(50);
+    c.setSurface({ id: 'old-master-panel' });
+    expect(c.guides.symmetry.mode).toBe('off');
+    expect(c.getAge().years).toBe(200);
+    c.setSurface({ id: 'magnet-slab', magnets: [{ x: 10, y: 12, strength: -0.5 }] });
+    expect(c.getAge().years).toBe(0);
+    expect(c.listMagnets()).toEqual([{ id: 'mag1', x: 10, y: 12, strength: -0.5, radius: 72 }]);
+    c.setSurface({ id: 'gesso' });
+    expect(c.listMagnets()).toEqual([]);
+    expect(c.historyLabels().undo.filter((l) => l === 'Surface')).toHaveLength(4);
+    c.undo();
+    expect(c.listMagnets()).toHaveLength(1);
+    c.undo();
+    expect(c.getAge().years).toBe(200);
+    expect(c.listMagnets()).toEqual([]);
+    c.undo();
+    expect(c.guides.symmetry.mode).toBe('kaleidoscope');
+  });
+
+  it('places catalog magnets at fractions of the canvas', () => {
+    const c = editor();
+    const r = c.setSurface({ id: 'magnet-slab' });
+    expect(c.listMagnets()).toEqual([{ id: 'mag1', x: 24, y: 16, strength: 1, radius: 240 }]);
+    expect(r.surface.settings).toMatchObject({ magnets: [{ x: 24, y: 16, strength: 1, radius: 240 }] });
+  });
+
+  it('checks everything before changing anything', () => {
+    const c = editor();
+    const before = c.document;
+    expect(() => c.setSurface({ id: 'gesso', uvLight: { strength: 9 } })).toThrow(/strength 9 is out of range/);
+    expect(() => c.setSurface({ id: 'gesso', age: { years: -1 } })).toThrow(/age: years -1 is out of range/);
+    expect(() => c.setSurface({ id: 'gesso', magnets: [{ x: 1, y: 1 }, { x: 1, y: Number.NaN }] })).toThrow(/magnets\[1\]: y NaN/);
+    expect(() => c.setSurface({ id: 'gesso', paper: { preset: 'smooth' } })).toThrow(/paper.preset can't be set/);
+    expect(() => c.setSurface({ id: 'gesso', paper: { color: 'red' } })).toThrow(PaintEditorError);
+    expect(c.document).toBe(before);
+    expect(c.getUvLight().on).toBe(false);
+  });
+
+  it('saves the applied settings with the surface', () => {
+    const c = editor();
+    c.setSurface({ id: 'old-master-panel', paper: { depth: 0.1 }, age: { years: 120 } });
+    const d = editor();
+    expect(d.loadJSON(JSON.parse(JSON.stringify(c.toJSON())))).toEqual([]);
+    expect(d.getSurface()).toEqual(c.getSurface());
+    expect(d.getAge().years).toBe(120);
+    expect(d.document.paper.depth).toBe(0.1);
   });
 });
 
@@ -152,5 +220,14 @@ describe('surface tools', () => {
     expect((await r.callTool('set_surface', {})).isError).toBe(true);
     expect((await r.callTool('set_surface', { id: 'gesso', paper: 'smooth' })).isError).toBe(true);
     expect((await r.callTool('set_surface', { id: 'gesso', name: '' })).isError).toBe(true);
+    expect((await r.callTool('set_surface', { id: 'gesso', paper: { preset: 'smooth' } })).isError).toBe(true);
+    expect((await r.callTool('set_surface', { id: 'gesso', magnets: [{ x: 1 }] })).isError).toBe(true);
+  });
+
+  it('applies overrides through the tool and returns the applied settings', async () => {
+    const { r } = setup();
+    const set = ok(await r.callTool('set_surface', { id: 'kaleidoscope-card', symmetry: { segments: 12 }, uvLight: { on: true } }));
+    expect(set.surface.settings.symmetry).toMatchObject({ mode: 'kaleidoscope', segments: 12 });
+    expect(set.surface.settings.uvLight).toEqual({ on: true, strength: 1, ambient: 0.15 });
   });
 });

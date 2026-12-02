@@ -88,7 +88,7 @@ import { samplePath, type PathSampleOptions } from './path-samples';
 import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
-import { cloneSurface, MAX_SURFACE_NAME, surfaceOfPaper, surfacePreset, type PaintSurface } from './surface';
+import { cloneSurface, MAX_SURFACE_NAME, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceMagnet, type SurfaceSettings } from './surface';
 import { ageNode, createPaintCompositor, downsampleRgba, paperGrain, paperNode, PAPER_EFFECT_NODE_ID, TRACING_NODE_ID, XRAY_NODE_ID, type AgeNode, type ImageNode, type ViewLayer } from './render';
 import {
   deserializePaintDocument,
@@ -811,6 +811,8 @@ interface HistoryEntry {
   wet?: { before: WetSnapshot | null; after: WetSnapshot | null; lost: boolean };
   /** Steps that move the guides with the paint (extending the canvas): the guides before and after. */
   guides?: { before: PaintGuides; after: PaintGuides };
+  /** Steps that change the UV light (a surface that owns it): the light before and after. */
+  uvLight?: { before: UvLightSettings; after: UvLightSettings };
 }
 
 interface MutationEntry {
@@ -1746,6 +1748,7 @@ export class PaintEditorController {
     else this.doc = this.withAge(this.doc);
     this.docRevision++;
     if (e.guides) this.restoreGuides(e.guides.before);
+    if (e.uvLight) this.uvLight = { ...e.uvLight.before };
     if (e.wet) {
       if (paper !== this.doc.paper) this.wet.paperChanged();
       this.wet.restore(e.wet.lost ? null : e.wet.before);
@@ -1772,6 +1775,7 @@ export class PaintEditorController {
     else this.doc = this.withAge(this.doc);
     this.docRevision++;
     if (e.guides) this.restoreGuides(e.guides.after);
+    if (e.uvLight) this.uvLight = { ...e.uvLight.after };
     if (e.wet) {
       this.wet.restore(e.wet.lost ? null : e.wet.after);
       if (paper !== this.doc.paper) this.wet.paperChanged();
@@ -1976,10 +1980,14 @@ export class PaintEditorController {
   }
 
   /**
-   * Puts the painting on a surface of the catalog (`SURFACE_LIBRARY`): its paper, keeping where
-   * the grain sits, and the surface itself, as one undo step. `name` renames it in this painting.
+   * Puts the painting on a surface of the catalog (`SURFACE_LIBRARY`) as one undo step (#960): its
+   * paper (keeping where the grain sits) with `paper` settings on top, and what the surface sets
+   * besides (UV light, ageing, symmetry, magnets), each overridden by the same field here. A
+   * surface owns what it sets: anything the previous surface set and this one doesn't goes back to
+   * its default. The applied settings are kept on the surface (`settings`). `name` renames it in
+   * this painting. Everything is checked before anything changes.
    */
-  setSurface(update: { id: string; name?: string }): { surface: PaintSurface; paper: PaperSettings } {
+  setSurface(update: { id: string; name?: string } & SurfaceSettings): { surface: PaintSurface; paper: PaperSettings } {
     this.requireIdle('changing the surface');
     const preset = typeof update.id === 'string' ? surfacePreset(update.id) : undefined;
     if (!preset) throw new PaintEditorError(`Unknown surface "${update.id}". Call list_surfaces for the ids.`);
@@ -1991,12 +1999,92 @@ export class PaintEditorController {
     }
     const base = paperPreset(preset.paper);
     if (!base) throw new PaintEditorError(`Surface "${preset.id}" names paper "${preset.paper}", which the paper library does not have.`);
-    const paper = normalizePaper({ preset: base.preset, offset: this.doc.paper.offset }, base);
-    const surface: PaintSurface = { id: preset.id, name, family: preset.family, tier: preset.tier };
+    const own = preset.settings ?? {};
+    const { width, height } = this.doc.canvas;
+    const settings: SurfaceSettings = {};
+
+    const paperFields = { ...(own.paper ?? {}), ...(update.paper ?? {}) };
+    for (const k of ['preset', 'offset']) if (k in paperFields) throw new PaintEditorError(`paper.${k} can't be set on a surface; the surface's paper is "${base.preset}" and the grain stays where it is.`);
+    if (paperFields.color !== undefined) parseColor(paperFields.color as string, 'paper color');
+    if (paperFields.regions !== undefined) checkPaperRegions(paperFields.regions as PaperSettings['regions'] & unknown[]);
+    if (Object.keys(paperFields).length) settings.paper = JSON.parse(JSON.stringify(paperFields)) as Record<string, unknown>;
+    const paper = normalizePaper({ ...paperFields, preset: base.preset, offset: this.doc.paper.offset }, base);
+
+    if (own.uvLight || update.uvLight) {
+      const uv = { ...(own.uvLight ?? {}), ...(update.uvLight ?? {}) };
+      this.checkUvLight(uv);
+      settings.uvLight = normalizeUvLight(uv, DEFAULT_UV_LIGHT);
+    }
+    if (own.age || update.age) {
+      const age = { ...(own.age ?? {}), ...(update.age ?? {}) };
+      try {
+        validateAgeInput(age);
+      } catch (e) {
+        throw new PaintEditorError(`age: ${(e as Error).message}`);
+      }
+      settings.age = normalizeAge(age, DEFAULT_AGE);
+    }
+    if (own.symmetry || update.symmetry) {
+      const sym = { ...(own.symmetry ?? {}), ...(update.symmetry ?? {}) };
+      settings.symmetry = normalizeSymmetry(sym, defaultGuides(this.doc.canvas).symmetry);
+    }
+    const magnetInput: SurfaceMagnet[] | undefined = update.magnets ?? own.magnets?.map((m) => ({ x: Math.round(m.u * width), y: Math.round(m.v * height), strength: m.strength, radius: m.radius }));
+    let magnets: PaintMagnet[] | undefined;
+    if (magnetInput) {
+      if (!Array.isArray(magnetInput)) throw new PaintEditorError('magnets must be a list of { x, y, strength?, radius? }.');
+      magnets = magnetInput.map((m, i) => {
+        try {
+          return normalizeMagnet({ id: `mag${i + 1}`, x: m?.x, y: m?.y, strength: m?.strength, radius: m?.radius } as PaintMagnet);
+        } catch (e) {
+          throw new PaintEditorError(`magnets[${i}]: ${(e as Error).message}`);
+        }
+      });
+      settings.magnets = magnets.map(({ x, y, strength, radius }) => ({ x, y, strength, radius }));
+    }
+
+    // What the previous surface set and this one doesn't goes back to its default.
+    const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
+    const uvLight = settings.uvLight ? { ...(settings.uvLight as UvLightSettings) } : previous.uvLight ? { ...DEFAULT_UV_LIGHT } : this.uvLight;
+    const age = settings.age ? (settings.age as PaintAgeSettings) : previous.age ? { ...DEFAULT_AGE } : this.age;
+    const symmetry = settings.symmetry ? (settings.symmetry as SymmetryGuide) : previous.symmetry ? defaultGuides(this.doc.canvas).symmetry : this.guides.symmetry;
+    if (!magnets && previous.magnets) magnets = [];
+
+    const surface: PaintSurface = { id: preset.id, name, family: preset.family, tier: preset.tier, ...(Object.keys(settings).length ? { settings: JSON.parse(JSON.stringify(settings)) as SurfaceSettings } : {}) };
+    let next: PaintDocumentState = { ...this.doc, paper, surface };
+    if (magnets) {
+      const ferro = this.advectDocumentFerro(next, magnets, 4);
+      next = this.withPaintEvent({ ...next, magnets, ...(next.ferro ? { ferro } : {}) }, { kind: 'magnets', layerId: '', data: { magnets: magnets.map((m) => ({ ...m })), advect: true } });
+      this.nextMagnetId = magnets.length + 1;
+    }
+    const uvBefore = { ...this.uvLight };
+    const guidesBefore = this.guides;
+    this.age = { ...age };
+    next = this.withAge(next);
     if (this.wet.world) this.beginWetOp();
-    this.commit('Surface', { ...this.doc, paper, surface });
+    this.commit('Surface', next);
+    const entry = this.undoStack[this.undoStack.length - 1];
+    if (uvLight !== this.uvLight) {
+      this.uvLight = { ...uvLight };
+      if (entry) entry.uvLight = { before: uvBefore, after: { ...this.uvLight } };
+    }
+    if (symmetry !== this.guides.symmetry) {
+      this.guides = { ...this.guides, symmetry };
+      if (entry) entry.guides = { before: guidesBefore, after: this.guides };
+    }
     this.wet.paperChanged();
+    this.emit('all');
     return this.getSurface();
+  }
+
+  /** Throws a `PaintEditorError` when a UV light update is out of range. */
+  private checkUvLight(update: Partial<UvLightSettings>): void {
+    if (update.on !== undefined && typeof update.on !== 'boolean') throw new PaintEditorError('on must be true or false.');
+    if (update.strength !== undefined && !(typeof update.strength === 'number' && Number.isFinite(update.strength) && update.strength >= 0 && update.strength <= 2)) {
+      throw new PaintEditorError(`strength ${update.strength} is out of range; use 0..2.`);
+    }
+    if (update.ambient !== undefined && !(typeof update.ambient === 'number' && Number.isFinite(update.ambient) && update.ambient >= 0 && update.ambient <= 1)) {
+      throw new PaintEditorError(`ambient ${update.ambient} is out of range; use 0..1.`);
+    }
   }
 
   /**
@@ -5389,13 +5477,7 @@ export class PaintEditorController {
    * in its stroke colour with a Linear Dodge halo. Saved with the document, not an undo step.
    */
   setUvLight(update: Partial<UvLightSettings>): UvLightSettings {
-    if (update.on !== undefined && typeof update.on !== 'boolean') throw new PaintEditorError('on must be true or false.');
-    if (update.strength !== undefined && !(typeof update.strength === 'number' && Number.isFinite(update.strength) && update.strength >= 0 && update.strength <= 2)) {
-      throw new PaintEditorError(`strength ${update.strength} is out of range; use 0..2.`);
-    }
-    if (update.ambient !== undefined && !(typeof update.ambient === 'number' && Number.isFinite(update.ambient) && update.ambient >= 0 && update.ambient <= 1)) {
-      throw new PaintEditorError(`ambient ${update.ambient} is out of range; use 0..1.`);
-    }
+    this.checkUvLight(update);
     this.uvLight = normalizeUvLight(update, this.uvLight);
     this.emit('all');
     return { ...this.uvLight };

@@ -15,6 +15,9 @@
  */
 
 import { PAPER_LIBRARY, type PaperSettings } from './paper';
+import type { UvLightSettings } from './heat';
+import type { PaintAgeInput } from './age';
+import type { SymmetryGuide } from './guides';
 
 /**
  * Surface families, from ordinary to strange: `grounded` papers and panels, grounds built from
@@ -48,7 +51,41 @@ export interface PaintSurface {
   [rule: string]: unknown;
 }
 
-/** A surface of the catalog: the surface and the paper preset that is its ground. */
+/** A magnet a surface places, in document pixels. */
+export interface SurfaceMagnet {
+  x: number;
+  y: number;
+  strength?: number;
+  radius?: number;
+}
+
+/**
+ * What a surface sets besides its identity (#960), all applied with the surface as one undo step:
+ * paper settings on top of its paper preset (`set_paper` fields), the UV light, the ageing preview,
+ * symmetry, and the magnets on the canvas (they replace any there). A surface owns what it sets:
+ * the next surface puts anything this one set and it doesn't back to its default.
+ */
+export interface SurfaceSettings {
+  paper?: Record<string, unknown>;
+  uvLight?: Partial<UvLightSettings>;
+  age?: PaintAgeInput;
+  symmetry?: Partial<SymmetryGuide>;
+  magnets?: SurfaceMagnet[];
+}
+
+/** The kinds of setting a surface can own, in the order they apply. */
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets'] as const;
+export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
+
+/** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
+export interface SurfacePresetMagnet {
+  u: number;
+  v: number;
+  strength?: number;
+  radius?: number;
+}
+
+/** A surface of the catalog: the surface, the paper preset that is its ground, and what else it sets. */
 export interface SurfacePreset {
   id: string;
   name: string;
@@ -57,6 +94,8 @@ export interface SurfacePreset {
   /** The paper preset (`PAPER_LIBRARY`) under it. */
   paper: string;
   description: string;
+  /** What it sets besides the paper preset; magnets sit at fractions of the canvas. */
+  settings?: Omit<SurfaceSettings, 'magnets'> & { magnets?: SurfacePresetMagnet[] };
 }
 
 /** A catalog surface made of a paper and nothing else. */
@@ -64,8 +103,48 @@ function groundedSurface(p: PaperSettings): SurfacePreset {
   return { id: p.preset, name: p.name, family: 'grounded', tier: SURFACE_TIERS.grounded, paper: p.preset, description: `${p.name}: the paper on its own, with no fields or rules.` };
 }
 
+/** Grounds built from canvas fields: a paper with light, ageing, symmetry or magnets that come with it. */
+const FIELD_SURFACES: readonly SurfacePreset[] = [
+  {
+    id: 'magnet-slab',
+    name: 'Magnet slab',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'gesso',
+    description: 'A grey gesso slab with a strong magnet under its centre: ferrofluid paint is pulled into spikes around it.',
+    settings: { paper: { color: '#8f9296', shading: 0.3 }, magnets: [{ u: 0.5, v: 0.5, strength: 1, radius: 240 }] },
+  },
+  {
+    id: 'blacklight-board',
+    name: 'Blacklight board',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'smooth',
+    description: 'A black board under UV light: daylight paint all but disappears and fluorescent ink glows.',
+    settings: { paper: { color: '#16151c' }, uvLight: { on: true, strength: 1.2, ambient: 0.1 } },
+  },
+  {
+    id: 'old-master-panel',
+    name: 'Old master panel',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'gesso',
+    description: 'A gesso panel seen two centuries on: yellowed varnish, craquelure and faded pigment over whatever is painted (a preview; bake_age makes it paint).',
+    settings: { paper: { color: '#efe4cc' }, age: { years: 200, varnish: 0.7, cracks: 0.6, fading: 0.4, dust: 0.3 } },
+  },
+  {
+    id: 'kaleidoscope-card',
+    name: 'Kaleidoscope card',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'cartridge',
+    description: 'Cartridge paper under a kaleidoscope: every stroke paints eight mirrored copies around the centre.',
+    settings: { symmetry: { mode: 'kaleidoscope', segments: 8, mirror: true, rotation: 0 } },
+  },
+];
+
 /** The built-in surface catalog, in tier order. */
-export const SURFACE_LIBRARY: readonly SurfacePreset[] = [...PAPER_LIBRARY.map(groundedSurface)];
+export const SURFACE_LIBRARY: readonly SurfacePreset[] = [...PAPER_LIBRARY.map(groundedSurface), ...FIELD_SURFACES];
 
 /** One group of the surface catalog: its `id`, display `label`, `tier` and the families it holds. */
 export interface SurfaceGroup {
@@ -89,7 +168,7 @@ export const SURFACE_GROUPINGS: readonly SurfaceGroup[] = [
 /** A surface of the catalog by id, or `undefined`. */
 export function surfacePreset(id: string): SurfacePreset | undefined {
   const s = SURFACE_LIBRARY.find((x) => x.id === id);
-  return s ? { ...s } : undefined;
+  return s ? (JSON.parse(JSON.stringify(s)) as SurfacePreset) : undefined;
 }
 
 /** The surface a document has when none was chosen: its paper, as a grounded surface. */

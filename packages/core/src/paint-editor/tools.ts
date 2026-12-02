@@ -26,6 +26,7 @@ import type { RecordedStroke } from './strokes';
 import { GRAIN_PATTERNS, MAX_PAPER_REGIONS, PAPER_FAMILIES, PAPER_LIBRARY, PAPER_REGION_PATTERNS } from './paper';
 import { MAX_SURFACE_NAME, SURFACE_FAMILIES, SURFACE_GROUPINGS, SURFACE_LIBRARY } from './surface';
 import { MAX_ZOOM, MIN_ZOOM } from './view';
+import { SYMMETRY_MODES } from './guides';
 import { createPaintGuideTools } from './guide-tools';
 import { createLayerEffectTools } from '../image-editor/effect-tools';
 import { createPaintWetTools } from './wet-tools';
@@ -47,6 +48,12 @@ const SET = { readOnlyHint: false, destructiveHint: false, idempotentHint: true,
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 
 const EMPTY = { type: 'object', properties: {}, additionalProperties: false } as const;
+const POINT = {
+  type: 'object',
+  properties: { x: { type: 'number', description: 'x in document pixels.' }, y: { type: 'number', description: 'y in document pixels.' } },
+  required: ['x', 'y'],
+  additionalProperties: false,
+} as const;
 const COLOR = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Colour #rrggbb, e.g. "#2a4b8d".' } as const;
 const LAYER_ID = { type: 'string', description: 'Layer id from list_layers (default the active layer).' } as const;
 
@@ -298,6 +305,32 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     additionalProperties: false,
   } as const;
 
+  /** The paper settings set_paper and set_surface take (everything but the preset). */
+  const paperProperties = {
+    color: { ...COLOR, description: 'Paper colour #rrggbb.' },
+    depth: { type: 'number', minimum: 0, maximum: 1, description: 'Grain depth 0..1 (0: brushes ignore the grain).' },
+    scale: { type: 'number', minimum: 0.25, maximum: 8, description: 'Grain scale: 1 natural, 2 twice as coarse.' },
+    seed: { type: 'integer', minimum: 0, description: 'Grain seed: another sheet of the same paper.' },
+    pattern: { type: 'string', enum: [...GRAIN_PATTERNS], description: 'Grain pattern.' },
+    tiling: { type: 'string', enum: ['repeat', 'mirror'], description: 'How the grain tile repeats (mirror hides seams).' },
+    shading: { type: 'number', minimum: 0, maximum: 1, description: 'How much the grain shades the paper colour.' },
+    dry: { ...tuning, description: 'Height map tuning for dry media.' },
+    wet: { ...tuning, description: 'Height map tuning for wet media (the grain water and pigment follow).' },
+    absorption: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: how fast the paper soaks up water (high: washes stop spreading sooner).' },
+    permeability: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: how freely water flows over the fibres (low: more ragged, slower spreading).' },
+    roughness: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: how much the grain pins wet edges and catches granulating pigment.' },
+    metallic: { type: 'number', minimum: 0, maximum: 1, description: 'Metallic paper (gold or silver leaf, pearlescent card): the grain catches the light (see set_lighting). 0 by default.' },
+    backlight: { type: 'number', minimum: 0, maximum: 1, description: 'Backlit paper (a lightbox, stained glass): light from behind the paper, 0 (none, the default) .. 1. Transparent glazes (watercolour, airbrush, thin marker) glow in their own colour; opaque paint (gouache, oil, solid ink) and thick paint block it; the light through paint spills softly around it. Nothing is repainted.' },
+    backlightColor: { ...COLOR, description: 'The backlight’s colour #rrggbb (default #fff1d6, warm white).' },
+    name: { type: 'string', minLength: 1, description: 'Display name.' },
+    regions: {
+      type: 'array',
+      maxItems: MAX_PAPER_REGIONS,
+      items: region,
+      description: `Parts of the sheet with other properties (wax resist, gesso bands, sized patches), up to ${MAX_PAPER_REGIONS}, applied in order (a later region covers an earlier one). Each sets at least one of absorption, permeability, roughness, depth or color. Replaces the paper's regions; [] removes them. Missing: kept, unless preset changes (a preset has none). Check a spot with sample_paper.`,
+    },
+  } as const;
+
   add({
     name: 'set_paper',
     title: 'Set the paper',
@@ -307,28 +340,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
       type: 'object',
       properties: {
         preset: { type: 'string', description: 'Paper id from list_papers (its settings, then the other fields here on top).' },
-        color: { ...COLOR, description: 'Paper colour #rrggbb.' },
-        depth: { type: 'number', minimum: 0, maximum: 1, description: 'Grain depth 0..1 (0: brushes ignore the grain).' },
-        scale: { type: 'number', minimum: 0.25, maximum: 8, description: 'Grain scale: 1 natural, 2 twice as coarse.' },
-        seed: { type: 'integer', minimum: 0, description: 'Grain seed: another sheet of the same paper.' },
-        pattern: { type: 'string', enum: [...GRAIN_PATTERNS], description: 'Grain pattern.' },
-        tiling: { type: 'string', enum: ['repeat', 'mirror'], description: 'How the grain tile repeats (mirror hides seams).' },
-        shading: { type: 'number', minimum: 0, maximum: 1, description: 'How much the grain shades the paper colour.' },
-        dry: { ...tuning, description: 'Height map tuning for dry media.' },
-        wet: { ...tuning, description: 'Height map tuning for wet media (the grain water and pigment follow).' },
-        absorption: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: how fast the paper soaks up water (high: washes stop spreading sooner).' },
-        permeability: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: how freely water flows over the fibres (low: more ragged, slower spreading).' },
-        roughness: { type: 'number', minimum: 0, maximum: 1, description: 'Wet media: how much the grain pins wet edges and catches granulating pigment.' },
-        metallic: { type: 'number', minimum: 0, maximum: 1, description: 'Metallic paper (gold or silver leaf, pearlescent card): the grain catches the light (see set_lighting). 0 by default.' },
-        backlight: { type: 'number', minimum: 0, maximum: 1, description: 'Backlit paper (a lightbox, stained glass): light from behind the paper, 0 (none, the default) .. 1. Transparent glazes (watercolour, airbrush, thin marker) glow in their own colour; opaque paint (gouache, oil, solid ink) and thick paint block it; the light through paint spills softly around it. Nothing is repainted.' },
-        backlightColor: { ...COLOR, description: 'The backlight’s colour #rrggbb (default #fff1d6, warm white).' },
-        name: { type: 'string', minLength: 1, description: 'Display name.' },
-        regions: {
-          type: 'array',
-          maxItems: MAX_PAPER_REGIONS,
-          items: region,
-          description: `Parts of the sheet with other properties (wax resist, gesso bands, sized patches), up to ${MAX_PAPER_REGIONS}, applied in order (a later region covers an earlier one). Each sets at least one of absorption, permeability, roughness, depth or color. Replaces the paper's regions; [] removes them. Missing: kept, unless preset changes (a preset has none). Check a spot with sample_paper.`,
-        },
+        ...paperProperties,
       },
       additionalProperties: false,
     },
@@ -385,18 +397,71 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'set_surface',
     title: 'Set the surface',
     description:
-      'Puts the painting on a surface from list_surfaces: its paper and the surface together, as one undo step. Strokes already painted keep their pixels; the grain stays where it was. set_paper afterwards changes the ground; on a grounded surface it leaves the surface for the new paper. Returns the surface and its paper.',
+      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'string', description: 'Surface id from list_surfaces.' },
         name: { type: 'string', minLength: 1, maxLength: MAX_SURFACE_NAME, description: `Display name in this painting, 1..${MAX_SURFACE_NAME} characters (default the surface's own name).` },
+        paper: { type: 'object', properties: paperProperties, additionalProperties: false, description: "Paper settings on top of the surface's paper (as set_paper takes them, without preset). Missing: the surface's own." },
+        uvLight: {
+          type: 'object',
+          properties: {
+            on: { type: 'boolean', description: 'UV blacklight on or off.' },
+            strength: { type: 'number', minimum: 0, maximum: 2, description: 'Fluorescent glow and halo strength, 0..2 (default 1).' },
+            ambient: { type: 'number', minimum: 0, maximum: 1, description: 'Daylight left visible under UV, 0..1 (default 0.15).' },
+          },
+          additionalProperties: false,
+          description: "UV light on top of the surface's own (as set_uv_light). Missing: the surface's own, or unchanged.",
+        },
+        age: {
+          type: 'object',
+          properties: {
+            years: { type: 'number', minimum: 0, maximum: 500, description: 'Simulated age in years, 0..500.' },
+            varnish: { type: 'number', minimum: 0, maximum: 1, description: 'Yellowed varnish, 0..1 (default 0.5).' },
+            cracks: { type: 'number', minimum: 0, maximum: 1, description: 'Craquelure, 0..1 (default 0.5).' },
+            fading: { type: 'number', minimum: 0, maximum: 1, description: 'Pigment fading by hue, 0..1 (default 0.5).' },
+            dust: { type: 'number', minimum: 0, maximum: 1, description: 'Surface dust, 0..1 (default 0.3).' },
+            seed: { type: 'integer', minimum: 0, description: 'Craquelure and dust seed, >= 0 (default 1).' },
+          },
+          additionalProperties: false,
+          description: "Ageing preview on top of the surface's own (as set_age). Missing: the surface's own, or unchanged.",
+        },
+        symmetry: {
+          type: 'object',
+          properties: {
+            mode: { type: 'string', enum: [...SYMMETRY_MODES], description: 'off, vertical, horizontal, dual, diagonal or kaleidoscope.' },
+            center: { ...POINT, description: 'Centre of the axes in document pixels (default the canvas centre).' },
+            rotation: { type: 'number', minimum: -360, maximum: 360, description: 'Turn the axes, degrees clockwise (default 0).' },
+            segments: { type: 'integer', minimum: 2, maximum: 32, description: 'Kaleidoscope segments (default 6).' },
+            mirror: { type: 'boolean', description: 'Kaleidoscope: also reflect alternate segments (default true).' },
+          },
+          additionalProperties: false,
+          description: "Symmetry on top of the surface's own (as set_symmetry). Missing: the surface's own, or unchanged.",
+        },
+        magnets: {
+          type: 'array',
+          maxItems: 16,
+          items: {
+            type: 'object',
+            properties: {
+              x: { type: 'number', description: 'Document x in pixels.' },
+              y: { type: 'number', description: 'Document y in pixels.' },
+              strength: { type: 'number', minimum: -1, maximum: 1, description: 'Pull (positive) or push (negative), -1..1 (default 0.75).' },
+              radius: { type: 'number', minimum: 8, maximum: 2000, description: 'Reach in pixels, 8..2000 (default 72).' },
+            },
+            required: ['x', 'y'],
+            additionalProperties: false,
+          },
+          description: "Magnets on the canvas, replacing any there (ids mag1, mag2…), up to 16. Missing: the surface's own, or unchanged. [] removes them.",
+        },
       },
       required: ['id'],
       additionalProperties: false,
     },
     annotations: { title: 'Set the surface', ...SET },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name }),
+    coordinates: { in: ['symmetry.center', 'magnets[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]'] },
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets }),
   });
 
   // --- Layers ------------------------------------------------------------------
