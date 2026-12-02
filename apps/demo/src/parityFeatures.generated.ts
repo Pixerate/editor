@@ -1867,7 +1867,7 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
-        "feature": "Image Adjustment Control Table & Agent Tools (adjustments, layers: add / change / reorder / remove, crop, rotation, flip, histogram, undo / redo, selections and masks)",
+        "feature": "Image Adjustment Control Table & Agent Tools (adjustments, layers: add / change / reorder / remove, crop, crop to an aspect ratio from 0, 1 or more anchored edges (`crop_to_aspect`), rotation, flip, histogram, undo / redo, selections and masks)",
         "core": "`IMAGE_ADJUSTMENT_CONTROLS` & `createImageEditorToolProvider`",
         "react": "`<ControlSlider>`",
         "svelte": "`<ControlSlider>`",
