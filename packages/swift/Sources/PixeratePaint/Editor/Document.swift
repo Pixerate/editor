@@ -77,6 +77,9 @@ extension PaintEvent {
 public final class PaintDocumentState {
     public var canvas: PaintCanvas
     public var paper: PaperSettings
+    /// What the painting is on (#967): the surface chosen with `setSurface`, whose ground is
+    /// `paper`. nil: the paper on its own (`surfaceOfPaper`).
+    public var surface: PaintSurface?
     /// Bottom to top.
     public var layers: [PaintLayer]
     public var activeLayerId: String?
@@ -147,6 +150,7 @@ public final class PaintDocumentState {
     /// A copy with `change` applied (`{ ...doc, ... }`).
     public func with(_ change: (PaintDocumentState) -> Void) -> PaintDocumentState {
         let d = PaintDocumentState(canvas: canvas, paper: paper, layers: layers, activeLayerId: activeLayerId, strokes: strokes)
+        d.surface = surface
         d.paintEvents = paintEvents
         d.liveStrokes = liveStrokes
         d.strokeTails = strokeTails

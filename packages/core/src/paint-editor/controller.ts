@@ -88,6 +88,7 @@ import { samplePath, type PathSampleOptions } from './path-samples';
 import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
+import { cloneSurface, MAX_SURFACE_NAME, surfaceOfPaper, surfacePreset, type PaintSurface } from './surface';
 import { ageNode, createPaintCompositor, downsampleRgba, paperGrain, paperNode, PAPER_EFFECT_NODE_ID, TRACING_NODE_ID, XRAY_NODE_ID, type AgeNode, type ImageNode, type ViewLayer } from './render';
 import {
   deserializePaintDocument,
@@ -1823,6 +1824,8 @@ export class PaintEditorController {
       this.wet.reset();
     }
     this.resetMutations();
+    // A new sheet of the same paper stays on the same surface.
+    if (options.paper === undefined && this.doc.surface) next.surface = cloneSurface(this.doc.surface);
     this.commit('New canvas', next);
     this.notifyDocumentReplaced();
     return next;
@@ -1959,9 +1962,41 @@ export class PaintEditorController {
     const changedKeys = Object.keys(rest).filter((k) => k !== 'name');
     if (changedKeys.length && update.preset === undefined) paper.preset = base.preset;
     if (this.wet.world) this.beginWetOp();
-    this.commit('Paper', { ...this.doc, paper });
+    // A grounded surface is its paper: another paper is no longer that surface. Other surfaces keep their ground's new settings.
+    const next: PaintDocumentState = { ...this.doc, paper };
+    if (next.surface?.family === 'grounded') delete next.surface;
+    this.commit('Paper', next);
     this.wet.paperChanged();
     return clonePaper(paper);
+  }
+
+  /** What the painting is on: the chosen surface, or its paper as a grounded surface. */
+  getSurface(): { surface: PaintSurface; paper: PaperSettings } {
+    return { surface: this.doc.surface ? cloneSurface(this.doc.surface) : surfaceOfPaper(this.doc.paper), paper: clonePaper(this.doc.paper) };
+  }
+
+  /**
+   * Puts the painting on a surface of the catalog (`SURFACE_LIBRARY`): its paper, keeping where
+   * the grain sits, and the surface itself, as one undo step. `name` renames it in this painting.
+   */
+  setSurface(update: { id: string; name?: string }): { surface: PaintSurface; paper: PaperSettings } {
+    this.requireIdle('changing the surface');
+    const preset = typeof update.id === 'string' ? surfacePreset(update.id) : undefined;
+    if (!preset) throw new PaintEditorError(`Unknown surface "${update.id}". Call list_surfaces for the ids.`);
+    let name = preset.name;
+    if (update.name !== undefined) {
+      const n = typeof update.name === 'string' ? update.name.trim() : '';
+      if (!n || n.length > MAX_SURFACE_NAME) throw new PaintEditorError(`Surface name must be 1..${MAX_SURFACE_NAME} characters.`);
+      name = n;
+    }
+    const base = paperPreset(preset.paper);
+    if (!base) throw new PaintEditorError(`Surface "${preset.id}" names paper "${preset.paper}", which the paper library does not have.`);
+    const paper = normalizePaper({ preset: base.preset, offset: this.doc.paper.offset }, base);
+    const surface: PaintSurface = { id: preset.id, name, family: preset.family, tier: preset.tier };
+    if (this.wet.world) this.beginWetOp();
+    this.commit('Surface', { ...this.doc, paper, surface });
+    this.wet.paperChanged();
+    return this.getSurface();
   }
 
   /**

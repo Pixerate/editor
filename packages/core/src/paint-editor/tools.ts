@@ -24,6 +24,7 @@ import { BRUSH_PATCH_PROPERTIES, BRUSH_UNSET_PROPERTY, type BrushPatch, type Uns
 import type { PenPoint } from './engine';
 import type { RecordedStroke } from './strokes';
 import { GRAIN_PATTERNS, MAX_PAPER_REGIONS, PAPER_FAMILIES, PAPER_LIBRARY, PAPER_REGION_PATTERNS } from './paper';
+import { MAX_SURFACE_NAME, SURFACE_FAMILIES, SURFACE_GROUPINGS, SURFACE_LIBRARY } from './surface';
 import { MAX_ZOOM, MIN_ZOOM } from './view';
 import { createPaintGuideTools } from './guide-tools';
 import { createLayerEffectTools } from '../image-editor/effect-tools';
@@ -352,6 +353,50 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     annotations: { title: 'Sample the paper', ...READ },
     coordinates: { in: [''], out: [''] },
     handler: (a) => c.samplePaper(a.x, a.y),
+  });
+
+  // --- Surface -----------------------------------------------------------------
+
+  add({
+    name: 'list_surfaces',
+    title: 'List surfaces',
+    description:
+      'Lists the surface catalog: what a painting can be on, ordinary to strange. Each surface has an id, name, family (grounded: a paper on its own; field, rule and time families are for grounds that act on the paint), tier (1 ordinary .. 4 strange), the paper preset that is its ground, and a description. Also returns the families and the groupings hosts show them in. Use an id with set_surface.',
+    inputSchema: EMPTY,
+    annotations: { title: 'List surfaces', ...READ },
+    handler: () => ({
+      surfaces: SURFACE_LIBRARY.map((s) => ({ ...s })),
+      families: [...SURFACE_FAMILIES],
+      groupings: SURFACE_GROUPINGS.map((g) => ({ ...g, families: [...g.families] })),
+    }),
+  });
+
+  add({
+    name: 'get_surface',
+    title: 'Get the surface',
+    description:
+      'Reads what the painting is on: the surface (id, name, family, tier, and any rule settings it carries) and its paper (every setting, as get_paper returns). A painting on a paper with no surface chosen reads as that paper\'s grounded surface.',
+    inputSchema: EMPTY,
+    annotations: { title: 'Get the surface', ...READ },
+    handler: () => c.getSurface(),
+  });
+
+  add({
+    name: 'set_surface',
+    title: 'Set the surface',
+    description:
+      'Puts the painting on a surface from list_surfaces: its paper and the surface together, as one undo step. Strokes already painted keep their pixels; the grain stays where it was. set_paper afterwards changes the ground; on a grounded surface it leaves the surface for the new paper. Returns the surface and its paper.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Surface id from list_surfaces.' },
+        name: { type: 'string', minLength: 1, maxLength: MAX_SURFACE_NAME, description: `Display name in this painting, 1..${MAX_SURFACE_NAME} characters (default the surface's own name).` },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+    annotations: { title: 'Set the surface', ...SET },
+    handler: (a) => c.setSurface({ id: a.id, name: a.name }),
   });
 
   // --- Layers ------------------------------------------------------------------

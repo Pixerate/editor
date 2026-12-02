@@ -196,21 +196,21 @@
         },
         {
           "feature": "Table of Contents Block (`tableOfContents`, `[[toc]]`)",
-          "core": "\u2705 (agent: `insert_table_of_contents`, via `createRichTextToolProvider`)",
+          "core": "✅ (agent: `insert_table_of_contents`, via `createRichTextToolProvider`)",
           "react": "✅",
           "svelte": "✅",
           "swift": "Planned (#546)"
         },
         {
           "feature": "Footnotes (`footnotes`, markdown `[^n]`)",
-          "core": "\u2705 (agent: `insert_footnote`, via `createRichTextToolProvider`)",
+          "core": "✅ (agent: `insert_footnote`, via `createRichTextToolProvider`)",
           "react": "✅",
           "svelte": "✅",
           "swift": "Planned (#546)"
         },
         {
           "feature": "Bookmarks & Cross-References (`bookmarks`, `crossReferences`)",
-          "core": "\u2705 (agent: `insert_cross_reference`, via `createRichTextToolProvider`)",
+          "core": "✅ (agent: `insert_cross_reference`, via `createRichTextToolProvider`)",
           "react": "✅",
           "svelte": "✅",
           "swift": "Planned (#546)"
@@ -2063,6 +2063,13 @@
           "react": "`<PaperPanel>`",
           "svelte": "`<PaperPanel>`",
           "swift": "`PaperSettings`, `renderPaper`, `PaperRegionField`, `samplePaper`, `PaintPaperPanel` (with the wet-media, metallic and backlight sliders; regions through the agent tools)"
+        },
+        {
+          "feature": "Paint Surfaces (what a painting is on beyond the paper's numbers: a `surface` in the paint document naming a ground (`id`, `name`, `family`, `tier`) whose ground is the paper, saved and reopened with rule settings a later version adds kept as read; a shared catalog with a grounded surface for every paper and `surfaceGroupings` in the paint UI contract, ordinary to strange; `set_surface` puts the painting on one, paper and surface as one undo step; `list_surfaces`, `get_surface`, `set_surface` agent tools)",
+          "core": "`SURFACE_LIBRARY`, `SURFACE_GROUPINGS`, `PaintSurface`, `normalizeSurface`, `setSurface`, `getSurface`",
+          "react": "`usePaintEditor` (`controller.setSurface`; surface panel planned in #966)",
+          "svelte": "`createReactivePaintEditor` (`controller.setSurface`; surface panel planned in #966)",
+          "swift": "`PaintSurface`, `SURFACE_LIBRARY`, `SURFACE_GROUPINGS`, `setSurface` (`PaintEditorModel` surface API planned in #966)"
         },
         {
           "feature": "Dry Media Brushes (pencil, pastel, charcoal, crayon, chalk, airbrush, marker, ink pen, brush pen, ballpoint, gel pen, fineliner, erasers, blender, smudge, Mixer Brush on the shared engine; paper grain response that catches the peaks at light pressure; pressure, tilt, barrel rotation and velocity dynamics; separate position and pressure smoothing; fixed / follow-stroke / barrel rotation; seeded jitter that replays exactly; `paint_stroke` agent tool)",

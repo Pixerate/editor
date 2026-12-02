@@ -528,6 +528,21 @@ public struct PaintUIPaintGroupings: Equatable, Sendable {
     }
 }
 
+public struct PaintUISurfaceGroupingsItem: Equatable, Sendable {
+    public var id: String
+    public var label: String
+    public var tier: Double
+    public var families: [String]
+
+    public init(json: JSONValue) throws {
+        let o = try ContractTable.object(json, "PaintUISurfaceGroupingsItem")
+        id = try ContractTable.field(o["id"]?.stringValue, "id", "PaintUISurfaceGroupingsItem")
+        label = try ContractTable.field(o["label"]?.stringValue, "label", "PaintUISurfaceGroupingsItem")
+        tier = try ContractTable.field(o["tier"]?.numberValue, "tier", "PaintUISurfaceGroupingsItem")
+        families = try ContractTable.field(try o["families"]?.arrayValue?.map { try ContractTable.value($0, "String") { v in v?.stringValue } }, "families", "PaintUISurfaceGroupingsItem")
+    }
+}
+
 public struct PaintUISpecialtiesItem: Equatable, Sendable {
     public var id: String
     public var label: String
@@ -764,6 +779,7 @@ public struct PaintUITables: Equatable, Sendable {
     public var padSampleSizes: [Double]
     public var wetGpu: [PaintUIWetGpuItem]
     public var paintGroupings: PaintUIPaintGroupings
+    public var surfaceGroupings: [PaintUISurfaceGroupingsItem]
     public var specialties: [PaintUISpecialtiesItem]
     public var labels: PaintUILabels
 
@@ -778,6 +794,7 @@ public struct PaintUITables: Equatable, Sendable {
         padSampleSizes = try ContractTable.field(try o["padSampleSizes"]?.arrayValue?.map { try ContractTable.value($0, "Double") { v in v?.numberValue } }, "padSampleSizes", "PaintUITables")
         wetGpu = try ContractTable.field(try o["wetGpu"]?.arrayValue?.map { try ContractTable.value($0, "PaintUIWetGpuItem") { v in try v.map(PaintUIWetGpuItem.init(json:)) } }, "wetGpu", "PaintUITables")
         paintGroupings = try ContractTable.field(try o["paintGroupings"].map(PaintUIPaintGroupings.init(json:)), "paintGroupings", "PaintUITables")
+        surfaceGroupings = try ContractTable.field(try o["surfaceGroupings"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISurfaceGroupingsItem") { v in try v.map(PaintUISurfaceGroupingsItem.init(json:)) } }, "surfaceGroupings", "PaintUITables")
         specialties = try ContractTable.field(try o["specialties"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISpecialtiesItem") { v in try v.map(PaintUISpecialtiesItem.init(json:)) } }, "specialties", "PaintUITables")
         labels = try ContractTable.field(try o["labels"].map(PaintUILabels.init(json:)), "labels", "PaintUITables")
     }

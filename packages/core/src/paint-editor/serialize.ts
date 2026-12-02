@@ -24,6 +24,7 @@ import { parseDataUrl } from '../raster/png';
 import { normalizeBrushStroke, strokeToJSON } from './strokes';
 import { normalizeCanvas, type PaintDocumentState, type PaintEvent, type PaintLayer } from './document';
 import { normalizePaper, type PaperSettings } from './paper';
+import { cloneSurface, normalizeSurface } from './surface';
 import type { WetEvent } from './wet';
 
 export const PAINT_FORMAT = 'pixerate-paint' as const;
@@ -66,7 +67,7 @@ export interface SerializedPaintDocument {
   [extension: string]: unknown;
 }
 
-const KNOWN = new Set(['format', 'version', 'width', 'height', 'dpi', 'paper', 'layers', 'assets', 'activeLayerId', 'strokes', 'guides', 'swatches', 'mixingPad', 'wet', 'wetEvents', 'paintEvents', 'origin']);
+const KNOWN = new Set(['format', 'version', 'width', 'height', 'dpi', 'paper', 'layers', 'assets', 'activeLayerId', 'strokes', 'guides', 'swatches', 'mixingPad', 'wet', 'wetEvents', 'paintEvents', 'origin', 'surface']);
 
 /** Fields of a saved document this version does not read, kept for writing back. */
 export function documentExtensions(raw: Record<string, unknown>): PaintDocumentExtensions {
@@ -109,6 +110,7 @@ function header(state: PaintDocumentState, options: SerializeOptions): Omit<Seri
     paper: { ...state.paper, dry: { ...state.paper.dry }, wet: { ...state.paper.wet }, ...(state.paper.regions ? { regions: state.paper.regions.map((r) => ({ ...r })) } : {}) },
     activeLayerId: state.activeLayerId,
   };
+  if (state.surface) (out as Record<string, unknown>).surface = cloneSurface(state.surface);
   const log = savedStrokeLog(state, options);
   if (log) out.strokes = log as SerializedStroke[];
   if (options.guides !== undefined) out.guides = JSON.parse(JSON.stringify(options.guides));
@@ -211,7 +213,7 @@ export function serializePaintDocument(state: PaintDocumentState, options: Seria
  * fluorescence, thermochromic, ferrofluid and heat channels, the mixing pad, brush source art,
  * guides and any later extension) has its PNG data URLs stored as assets.
  */
-const NO_EXTENSION_PNGS = new Set(['format', 'version', 'width', 'height', 'dpi', 'paper', 'layers', 'assets', 'activeLayerId', 'strokes', 'wetEvents', 'paintEvents', 'origin']);
+const NO_EXTENSION_PNGS = new Set(['format', 'version', 'width', 'height', 'dpi', 'paper', 'layers', 'assets', 'activeLayerId', 'strokes', 'wetEvents', 'paintEvents', 'origin', 'surface']);
 
 /** How an extension field refers to a PNG in `assets`: `asset:<asset id>`. */
 export const EXTENSION_ASSET_REF = 'asset:';
@@ -570,6 +572,11 @@ function readDocument(r: Record<string, unknown>, assets: Record<string, string>
     if (parsedCultures.cultures) state.cultures = parsedCultures.cultures;
     if (parsedCultures.growWhileClosed !== undefined) state.growWhileClosed = parsedCultures.growWhileClosed;
     if (parsedCultures.lastGrownAt !== undefined) state.lastGrownAt = parsedCultures.lastGrownAt;
+  }
+  if (r.surface !== undefined) {
+    const surface = normalizeSurface(r.surface);
+    if (surface) state.surface = surface;
+    else problems.push('surface has no usable id; the painting is on its paper alone.');
   }
   const o = r.origin as { x?: unknown; y?: unknown } | undefined;
   if (o && typeof o === 'object' && Number.isFinite(o.x) && Number.isFinite(o.y) && (o.x || o.y)) state.origin = { x: Math.round(o.x as number), y: Math.round(o.y as number) };

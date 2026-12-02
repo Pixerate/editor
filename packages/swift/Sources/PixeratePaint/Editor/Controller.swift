@@ -629,6 +629,8 @@ public final class PaintEditorController {
         clearBlastAnimation()
         age = DEFAULT_AGE
         xrayView = false
+        // A new sheet of the same paper stays on the same surface.
+        if paper == nil { next.surface = doc.surface }
         commit("New canvas", next)
         notifyDocumentReplaced()
         return next
@@ -869,7 +871,8 @@ public final class PaintEditorController {
         let changed = update.without("preset").keys.filter { $0 != "name" }
         if !changed.isEmpty && update["preset"] == nil { paper.preset = base.preset }
         if wet.world != nil { beginWetOp() }
-        commit("Paper", doc.with { $0.paper = paper })
+        // A grounded surface is its paper: another paper is no longer that surface.
+        commit("Paper", doc.with { $0.paper = paper; if $0.surface?.family == "grounded" { $0.surface = nil } })
         wet.paperChanged()
         return paper
     }
@@ -2556,6 +2559,7 @@ public final class PaintEditorController {
             "activeLayerId": d.activeLayerId.map { .string($0) } ?? .null,
         ]
         for (k, v) in header { out[k] = v }
+        if let surface = d.surface { out["surface"] = .object(surface.json) }
         if let log = savedStrokeLog(d, strokeLog) { out["strokes"] = log }
         out["guides"] = .object(guides.json)
         out["swatches"] = .array(swatches.map(\.json))
