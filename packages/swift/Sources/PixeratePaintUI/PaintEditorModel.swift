@@ -595,6 +595,22 @@ public final class PaintEditorModel {
     public func setPaperValue(_ path: String, _ value: Double) { attempt { _ = try controller.setPaper(patchPath(controller.doc.paper.json, path, .number(value))) } }
     public func newSheet() { attempt { _ = try controller.setPaper(["seed": .number(Double(controller.doc.paper.seed + 1))]) } }
 
+    // MARK: - Surface (#966)
+
+    /// What the painting is on: the chosen surface, or its paper as a grounded surface.
+    public var surface: PaintSurface { track(); return controller.getSurface().surface }
+    /// Puts the painting on a surface of `SURFACE_LIBRARY` (one undo step).
+    public func setSurface(_ id: String) { attempt { try controller.setSurface(id: id) } }
+    /// The surface sliders (`PaintUITables.sliders.surface`) for what the current surface sets.
+    public var surfaceSliders: [PaintUISlidersSurfaceItem] {
+        track()
+        let settings = controller.doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
+        return tables.sliders.surface.filter { settings.contains(String($0.path.split(separator: ".").first ?? "")) }
+    }
+    public func surfaceValue(_ path: String) -> Double { track(); return readPath(controller.doc.surface?.rules["settings"]?.objectValue ?? JSONObject(), path) }
+    /// Sets a surface slider (one undo step: call it when the drag ends).
+    public func setSurfaceValue(_ path: String, _ value: Double) { attempt { try controller.setSurfaceValue(path, value) } }
+
     // MARK: - Light (thick paint, metallic paper)
 
     /// The light sliders (`PaintUITables.sliders.light`): direction, height and relief.

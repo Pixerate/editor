@@ -4,7 +4,7 @@ import { mount, unmount, flushSync } from 'svelte';
 import { PaintEditorController, documentToScreen } from '@pixerate/editor/paint-editor';
 import { createFakeStickerProvider } from '@pixerate/editor/stickers';
 import { createBrushLibrary } from '@pixerate/editor/brushes';
-import { BrushPanel, ColorPanel, EvolutionPanel, PaintCanvas, PaintEditor, PaintLayersPanel, PaperPanel, PaintToolbar, WetPanel, PathStrokePanel, StrokePanel, createPaintDirector, createReactivePaintEditor } from '../src/paint-editor';
+import { BrushPanel, ColorPanel, EvolutionPanel, PaintCanvas, PaintEditor, PaintLayersPanel, PaperPanel, PaintToolbar, SurfacePanel, WetPanel, PathStrokePanel, StrokePanel, createPaintDirector, createReactivePaintEditor } from '../src/paint-editor';
 import { stubBrushThumbnails } from './paint-thumbnails';
 
 let target: HTMLDivElement;
@@ -265,6 +265,23 @@ describe('Svelte paint editor', () => {
     setValue(depth, '0.9', true);
     expect(c.document.paper.depth).toBe(0.9);
     expect(c.historyLabels().undo).toEqual(['Paper', 'Paper']);
+  });
+
+  it('the surface panel puts the painting on a surface and tunes what it sets (#966)', () => {
+    const c = new PaintEditorController({ width: 32, height: 32 });
+    show(SurfacePanel, { controller: c });
+    expect(target.querySelector('[aria-label="Strange grounds surfaces"]')).toBeNull();
+    const board = [...target.querySelectorAll('[role="option"]')].find((b) => b.textContent?.trim() === 'Blacklight board')!;
+    click(board);
+    expect(c.getUvLight().on).toBe(true);
+    flushSync();
+    expect(target.querySelector('[data-testid="surface-name"]')!.textContent).toBe('Blacklight board');
+    const glow = target.querySelector('input[aria-label="UV glow"]') as HTMLInputElement;
+    expect(target.querySelector('input[aria-label="Age (years)"]')).toBeNull();
+    setValue(glow, '0.5', true);
+    expect(c.getUvLight().strength).toBe(0.5);
+    expect(c.document.paper.color).toBe('#16151c');
+    expect(c.historyLabels().undo).toEqual(['Surface', 'Surface']);
   });
 
   it('the colour panel sets colours from harmonies and swatches, and mixes on the pad', () => {

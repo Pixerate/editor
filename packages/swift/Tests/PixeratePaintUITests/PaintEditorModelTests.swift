@@ -38,6 +38,25 @@ final class PaintEditorModelTests: XCTestCase {
 
     // MARK: - Tools and shortcuts
 
+    func testSurfaceAPIChoosesASurfaceAndTunesWhatItSets() throws {
+        let model = try makeModel(width: 48, height: 32)
+        XCTAssertEqual(model.surface.id, "cold-pressed")
+        XCTAssertTrue(model.surfaceSliders.isEmpty)
+        XCTAssertEqual(model.tables.sliders.surface.map(\.path).first, "uvLight.strength")
+        model.setSurface("blacklight-board")
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.surface.name, "Blacklight board")
+        XCTAssertEqual(model.surfaceSliders.map(\.path), ["uvLight.strength", "uvLight.ambient"])
+        XCTAssertEqual(model.surfaceValue("uvLight.strength"), 1.2)
+        model.setSurfaceValue("uvLight.strength", 0.5)
+        XCTAssertEqual(model.controller.uvLight.strength, 0.5)
+        XCTAssertEqual(model.controller.doc.paper.color, "#16151c")
+        model.setSurfaceValue("age.years", 10)
+        XCTAssertNotNil(model.error)
+        model.setSurface("no-such-ground")
+        XCTAssertEqual(model.surface.id, "blacklight-board")
+    }
+
     func testToolSwitchingFromShortcutsAndToolbarRows() throws {
         let model = try makeModel()
         XCTAssertEqual(model.tool, "brush")

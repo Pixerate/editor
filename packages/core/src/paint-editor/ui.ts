@@ -585,6 +585,7 @@ export function guideOverlay(controller: PaintEditorController, drag?: { id: str
 
 export { ANTIMATTER_SLIDERS, BRUSH_SLIDERS, brushEngineControls, CULTURE_SLIDERS, GHOST_SLIDERS, IRIDESCENCE_SLIDERS, multiColorSliders, MUTATION_SLIDERS, patchBrushValue, VORTEX_SLIDERS, type BrushEngineControls, type SliderControl } from './brush-controls';
 import type { SliderControl } from './brush-controls';
+import type { PaintSurface } from './surface';
 
 export const PAPER_SLIDERS: readonly SliderControl[] = [
   { path: 'depth', label: 'Grain depth', min: 0, max: 1, step: 0.01 },
@@ -603,6 +604,29 @@ export function readPath(obj: unknown, path: string): number {
   let v: unknown = obj;
   for (const k of path.split('.')) v = (v as Record<string, unknown>)?.[k];
   return typeof v === 'number' ? v : 0;
+}
+
+/**
+ * Sliders over what a surface sets (#966), by path into its `settings` (`uvLight.strength`,
+ * `age.years`, `symmetry.segments`…). A host shows those whose first key the current surface sets
+ * (`surfaceSliders`) and changes one with `PaintEditorController.setSurfaceValue`.
+ */
+export const SURFACE_SLIDERS: readonly SliderControl[] = [
+  { path: 'uvLight.strength', label: 'UV glow', min: 0, max: 2, step: 0.05 },
+  { path: 'uvLight.ambient', label: 'Daylight under UV', min: 0, max: 1, step: 0.01 },
+  { path: 'age.years', label: 'Age (years)', min: 0, max: 500, step: 1 },
+  { path: 'age.varnish', label: 'Varnish', min: 0, max: 1, step: 0.01 },
+  { path: 'age.cracks', label: 'Cracks', min: 0, max: 1, step: 0.01 },
+  { path: 'age.fading', label: 'Fading', min: 0, max: 1, step: 0.01 },
+  { path: 'age.dust', label: 'Dust', min: 0, max: 1, step: 0.01 },
+  { path: 'symmetry.segments', label: 'Segments', min: 2, max: 32, step: 1 },
+  { path: 'symmetry.rotation', label: 'Rotation', min: 0, max: 360, step: 1 },
+];
+
+/** The surface sliders for what `surface` sets (none for a surface that sets nothing besides its paper). */
+export function surfaceSliders(surface: PaintSurface): SliderControl[] {
+  const settings = (surface.settings && typeof surface.settings === 'object' ? surface.settings : {}) as Record<string, unknown>;
+  return SURFACE_SLIDERS.filter((c) => settings[c.path.split('.')[0]] !== undefined);
 }
 
 /** `{a: {b: value}}` for `a.b`, keeping the rest of `obj`'s `a`. */

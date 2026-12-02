@@ -281,4 +281,29 @@ extension PaintEditorController {
         wet.paperChanged()
         return getSurface()
     }
+
+    /// Changes one number the current surface sets (#966), by path into its settings (a
+    /// `sliders.surface` path such as `uvLight.strength` or `age.years`): the surface is set again
+    /// with everything it applied and that one value changed, as one undo step.
+    @discardableResult
+    public func setSurfaceValue(_ path: String, _ value: Double) throws -> (surface: PaintSurface, paper: PaperSettings) {
+        let settings = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
+        let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        let kind = parts.first ?? ""
+        let rest = Array(parts.dropFirst())
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper"].contains(kind), settings[kind] != nil,
+              !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
+            throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
+        }
+        guard value.isFinite else { throw PaintEditorError("\(path) must be a finite number.") }
+        func patch(_ o: JSONObject, _ keys: ArraySlice<String>) -> JSONObject {
+            var o = o
+            guard let k = keys.first else { return o }
+            if keys.count == 1 { o[k] = .number(value) } else { o[k] = .object(patch(o[k]?.objectValue ?? JSONObject(), keys.dropFirst())) }
+            return o
+        }
+        var overrides = settings
+        overrides[kind] = .object(patch(settings[kind]?.objectValue ?? JSONObject(), rest[...]))
+        return try setSurface(id: surface.id, name: surface.name, overrides: overrides)
+    }
 }
