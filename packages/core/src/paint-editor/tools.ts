@@ -399,7 +399,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'set_surface',
     title: 'Set the surface',
     description:
-      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current and a terrain for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
+      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain and magnetism for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -509,6 +509,15 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           additionalProperties: false,
           description: "A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows. Missing: the surface's own, or none.",
         },
+        magnetism: {
+          type: 'object',
+          properties: {
+            strength: { type: 'number', minimum: -1, maximum: 1, description: "How strongly the painting's magnets pull ordinary wet pigment, -1..1: above 0 towards them, below 0 away, 0 not at all (default 0.5). Either pole attracts; reach is twice each magnet's radius." },
+          },
+          required: ['strength'],
+          additionalProperties: false,
+          description: "Magnetism for wet paint: the painting's magnets (magnets here, or add_magnet) move every wet layer's paint, not only ferrofluid. Missing: the surface's own, or none.",
+        },
         warp: {
           type: 'object',
           properties: {
@@ -539,7 +548,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     },
     annotations: { title: 'Set the surface', ...SET },
     coordinates: { in: ['symmetry.center', 'magnets[]', 'heat[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]', 'surface.settings.heat[]'] },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, warp: a.warp, mirrors: a.mirrors }),
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, warp: a.warp, mirrors: a.mirrors }),
   });
 
   // --- Layers ------------------------------------------------------------------

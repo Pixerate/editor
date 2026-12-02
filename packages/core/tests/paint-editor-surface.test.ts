@@ -13,7 +13,7 @@ import {
   SURFACE_SLIDERS,
 } from '../src/paint-editor';
 import { combineTilt } from '../src/paint/wet/model';
-import { normalizeTerrain, terrainField, withTerrain } from '../src/paint/wet/flow';
+import { magnetField, normalizeTerrain, terrainField, withTerrain } from '../src/paint/wet/flow';
 import { combineCopies, MAX_STROKE_COPIES, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from '../src/paint-editor/surface-rules';
 import type { Affine } from '../src/paint-editor/strokes';
 import { ToolRegistry } from '../src/tools/registry';
@@ -607,4 +607,64 @@ describe('surface tools', () => {
     expect(set.surface.settings.symmetry).toMatchObject({ mode: 'kaleidoscope', segments: 12 });
     expect(set.surface.settings.uvLight).toEqual({ on: true, strength: 1, ambient: 0.15 });
   });
+});
+
+describe('surface magnetism (#963)', () => {
+  const wetEditor = () => new PaintEditorController({ width: 64, height: 64, wet: { kernel: 'typescript', threads: 0, gpu: 'off' } });
+
+  it('pulls towards magnets of either pole, pushes away below 0, and stops at twice the radius', () => {
+    const toward = magnetField([{ x: 50, y: 50, strength: 1, radius: 20 }], 1)!;
+    expect(toward(30, 50)[0]).toBeGreaterThan(0);
+    expect(toward(30, 50)[1]).toBeCloseTo(0, 12);
+    expect(magnetField([{ x: 50, y: 50, strength: -1, radius: 20 }], 1)!(30, 50)).toEqual(toward(30, 50));
+    expect(magnetField([{ x: 50, y: 50, strength: 1, radius: 20 }], -1)!(30, 50)[0]).toBeLessThan(0);
+    expect(toward(5, 50)).toEqual([0, 0]);
+    expect(toward(50, 50)).toEqual([0, 0]);
+    expect(magnetField([{ x: 50, y: 50, strength: 1, radius: 20 }], 0)).toBeNull();
+    expect(magnetField([], 1)).toBeNull();
+  });
+
+  it('runs every wet layer on the magnets, follows add_magnet and undoes with the surface', async () => {
+    const c = wetEditor();
+    const reg = new ToolRegistry({ validateArguments: true });
+    reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+    const set = ok(await reg.callTool('set_surface', { id: 'lodestone-board' }));
+    expect(set.surface.settings.magnetism).toEqual({ strength: 0.8 });
+    expect(c.document.magnets).toHaveLength(2);
+    ok(await reg.callTool('paint_stroke', { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 1 }, { x: 44, y: 32, pressure: 1 }] }));
+    const id = c.document.activeLayerId;
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    expect(c.wetState().surfaceMagnetism).toBe(0.8);
+    ok(await reg.callTool('add_magnet', { x: 10, y: 10 }));
+    expect(c.wet.surfaceMagnets!.magnets).toHaveLength(3);
+    c.setSurfaceValue('magnetism.strength', -0.5);
+    expect(c.wetState().surfaceMagnetism).toBe(-0.5);
+    ok(await reg.callTool('set_surface', { id: 'cold-pressed' }));
+    expect(c.wet.world!.hasFlow(id)).toBe(false);
+    expect(c.wetState().surfaceMagnetism).toBeUndefined();
+    c.undo();
+    expect(c.wetState().surfaceMagnetism).toBe(-0.5);
+    const bad = await reg.callTool('set_surface', { id: 'smooth', magnetism: { strength: 2 } });
+    expect(bad.isError).toBe(true);
+    expect(() => c.setSurface({ id: 'smooth', magnetism: { strength: Number.NaN } })).toThrow('magnetism: strength NaN is out of range; use -1..1.');
+    c.dispose();
+  });
+
+  it('gathers wet paint round a magnet and spreads it away below 0', async () => {
+    const run = async (strength?: number) => {
+      const c = wetEditor();
+      const reg = new ToolRegistry({ validateArguments: true });
+      reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+      const magnets = [{ x: 32, y: 32, strength: 1, radius: 32 }];
+      ok(await reg.callTool('set_surface', strength === undefined ? { id: 'smooth', magnets } : { id: 'smooth', magnets, magnetism: { strength } }));
+      ok(await reg.callTool('paint_stroke', { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 1 }, { x: 44, y: 32, pressure: 1 }] }));
+      ok(await reg.callTool('advance_wet_paint', { steps: 120 }));
+      const cells = c.wetState().layers[0].wetCells;
+      c.dispose();
+      return cells;
+    };
+    const plain = await run();
+    expect(await run(1)).toBeLessThan(plain);
+    expect(await run(-1)).toBeGreaterThan(plain);
+  }, 30_000);
 });

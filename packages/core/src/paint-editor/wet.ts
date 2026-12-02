@@ -25,7 +25,8 @@
 import { dabRect, rasterizeDab } from '../paint/brush';
 import { exchangeRates, PaintExchange, type MixerLoad, type RgbTriple } from '../paint/exchange';
 import { pigmentOf, PIGMENT_UNIT } from '../paint/wet/film';
-import { DEFAULT_FLOW, flowField, normalizeFlow, normalizeTerrain, terrainField, withTerrain, type WetFlowSpec, type WetTerrainSpec } from '../paint/wet/flow';
+import type { WetFlowField } from '../paint/wet/world';
+import { DEFAULT_FLOW, flowField, magnetField, normalizeFlow, normalizeTerrain, terrainField, withTerrain, type WetFlowSpec, type WetMagnetPull, type WetTerrainSpec } from '../paint/wet/flow';
 import { WetMedium } from '../paint/wet/medium';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
@@ -823,7 +824,7 @@ export class PaintWetLayers {
     this.world = this.makeWorld(width, height, paper);
     this.world.restore(moved);
     // The surface's current is laid out on the canvas (its centre is the canvas centre).
-    if (this.surfaceFlow || this.surfaceTerrain) this.applySurfaceFlow();
+    if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
     for (const id of this.world.laneIds()) this.patterns.set(id, this.world.livePatternField(id));
   }
 
@@ -907,7 +908,7 @@ export class PaintWetLayers {
       const base = this.host.layerSurface(layerId) ?? new TiledSurface(4, new Map(), 0);
       const s = this.settingsOf(layerId, medium);
       w.ensureLane(layerId, { params: s.params, base, light: this.host.layerLight(layerId), ghost: s.ghost, livePatterns: lp });
-      if (s.flow.kind !== 'none' || this.surfaceFlow || this.surfaceTerrain) this.applyFlow(layerId);
+      if (s.flow.kind !== 'none' || this.surfaceFlow || this.groundShaped()) this.applyFlow(layerId);
     }
     return w;
   }
@@ -930,7 +931,7 @@ export class PaintWetLayers {
   /** Runs every lane without its own flow map on the surface's current (or none); with a terrain, every lane. */
   private applySurfaceFlow(): void {
     if (!this.world) return;
-    for (const id of this.world.laneIds()) if (this.surfaceTerrain || this.settingsOf(id).flow.kind === 'none') this.applyFlow(id);
+    for (const id of this.world.laneIds()) if (this.groundShaped() || this.settingsOf(id).flow.kind === 'none') this.applyFlow(id);
   }
 
   /**
@@ -948,13 +949,40 @@ export class PaintWetLayers {
     return true;
   }
 
-  /** Gives a lane its flow map: its own, else the surface's current, else none; plus the terrain's downhill. */
+  /**
+   * The surface's magnetism (#963): how strongly the document's magnets pull ordinary wet pigment
+   * (-1..1; below 0 pushes it away) and the magnets themselves. `null` when the surface sets none.
+   */
+  surfaceMagnets: { magnetism: number; magnets: WetMagnetPull[] } | null = null;
+
+  /** Sets the surface's magnetism and the magnets it acts through. Returns whether it changed. */
+  setSurfaceMagnets(spec: { magnetism: number; magnets: readonly WetMagnetPull[] } | null): boolean {
+    const next = spec && spec.magnetism !== 0 && spec.magnets.length ? { magnetism: spec.magnetism, magnets: spec.magnets.map((m) => ({ x: m.x, y: m.y, strength: m.strength, radius: m.radius })) } : null;
+    if (JSON.stringify(next) === JSON.stringify(this.surfaceMagnets)) return false;
+    this.surfaceMagnets = next;
+    if (this.world) for (const id of this.world.laneIds()) this.applyFlow(id);
+    return true;
+  }
+
+  /** Whether the ground itself moves wet paint on every lane (a terrain or magnetism). */
+  private groundShaped(): boolean {
+    return Boolean(this.surfaceTerrain || this.surfaceMagnets);
+  }
+
+  /** The ground's own pull on wet paint: the terrain's downhill plus the magnets', or `null`. */
+  private groundField(width: number, height: number): WetFlowField | null {
+    const terrain = this.surfaceTerrain ? terrainField(this.surfaceTerrain, width, height) : null;
+    const magnets = this.surfaceMagnets ? magnetField(this.surfaceMagnets.magnets, this.surfaceMagnets.magnetism) : null;
+    return magnets ? withTerrain(terrain, 1, magnets) : terrain;
+  }
+
+  /** Gives a lane its flow map: its own, else the surface's current, else none; plus the ground's own pull. */
   private applyFlow(layerId: string): void {
     const s = this.settingsOf(layerId);
     const spec = s.flow.kind !== 'none' ? s.flow : this.surfaceFlow;
     const { width, height } = this.host.canvas();
     const field = spec ? flowField(spec, width, height) : null;
-    const terrain = this.surfaceTerrain ? terrainField(this.surfaceTerrain, width, height) : null;
+    const terrain = this.groundField(width, height);
     if (terrain) this.world?.setFlow(layerId, withTerrain(field, spec ? spec.strength : 0, terrain), 1);
     else this.world?.setFlow(layerId, field, spec ? spec.strength : s.flow.strength);
   }
@@ -1432,7 +1460,7 @@ export class PaintWetLayers {
       w.restore(snap);
       // A snapshot holds the world's tilt and flow maps when it was taken; the surface's may have changed since.
       if (this.tiltBias.angle !== 0) w.setTilt(this.effectiveTilt());
-      if (this.surfaceFlow || this.surfaceTerrain) this.applySurfaceFlow();
+      if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
       for (const id of w.laneIds()) {
         const f = w.livePatternField(id);
         this.patterns.set(id, f);

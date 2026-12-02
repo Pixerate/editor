@@ -208,6 +208,39 @@ export function terrainField(spec: WetTerrainSpec, width: number, height: number
 }
 
 /** A flow field times `strength` with a terrain's push added (one field the world runs at strength 1). */
+/** A magnet as wet paint feels it (#963): its position, polarity strength (-1..1) and radius (px). */
+export interface WetMagnetPull {
+  x: number;
+  y: number;
+  strength: number;
+  radius: number;
+}
+
+/**
+ * The pull of magnets on ordinary wet pigment (#963): towards each magnet when `magnetism` is above 0,
+ * away when below, at `|strength| · magnetism` of the flow's full pull, falling to nothing at twice the
+ * magnet's radius. Either pole attracts, like iron filings. `null` when nothing pulls.
+ */
+export function magnetField(magnets: readonly WetMagnetPull[], magnetism: number): WetFlowField | null {
+  const pulls = magnets.filter((m) => m.strength !== 0 && m.radius > 0).map((m) => ({ x: m.x, y: m.y, k: 2 * FLOW_ACCEL * magnetism * Math.abs(m.strength), reach: 2 * m.radius }));
+  if (magnetism === 0 || !pulls.length) return null;
+  return (x, y) => {
+    let vx = 0;
+    let vy = 0;
+    for (const m of pulls) {
+      const dx = m.x - x;
+      const dy = m.y - y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= m.reach || d < 0.5) continue;
+      const u = 1 - d / m.reach;
+      const f = (m.k * u * u) / d;
+      vx += dx * f;
+      vy += dy * f;
+    }
+    return [vx, vy];
+  };
+}
+
 export function withTerrain(flow: WetFlowField | null, strength: number, terrain: WetFlowField): WetFlowField {
   if (!flow) return terrain;
   return (x, y) => {
