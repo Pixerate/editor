@@ -822,6 +822,8 @@ export class PaintWetLayers {
     });
     this.world = this.makeWorld(width, height, paper);
     this.world.restore(moved);
+    // The surface's current is laid out on the canvas (its centre is the canvas centre).
+    if (this.surfaceFlow) this.applySurfaceFlow();
     for (const id of this.world.laneIds()) this.patterns.set(id, this.world.livePatternField(id));
   }
 
@@ -905,10 +907,38 @@ export class PaintWetLayers {
       const base = this.host.layerSurface(layerId) ?? new TiledSurface(4, new Map(), 0);
       const s = this.settingsOf(layerId, medium);
       w.ensureLane(layerId, { params: s.params, base, light: this.host.layerLight(layerId), ghost: s.ghost, livePatterns: lp });
-      const { width, height } = this.host.canvas();
-      if (s.flow.kind !== 'none') w.setFlow(layerId, flowField(s.flow, width, height), s.flow.strength);
+      if (s.flow.kind !== 'none' || this.surfaceFlow) this.applyFlow(layerId);
     }
     return w;
+  }
+
+  /**
+   * The surface's current (#962): a flow map every wet layer without its own runs with, so a new
+   * layer takes on the ground's current. `null` when the surface sets none.
+   */
+  surfaceFlow: WetFlowSpec | null = null;
+
+  /** Sets the surface's current and runs the layers without their own flow map on it. Returns whether it changed. */
+  setSurfaceFlow(spec: WetFlowSpec | null): boolean {
+    const next = spec && spec.kind !== 'none' ? normalizeFlow(spec) : null;
+    if (JSON.stringify(next) === JSON.stringify(this.surfaceFlow)) return false;
+    this.surfaceFlow = next;
+    this.applySurfaceFlow();
+    return true;
+  }
+
+  /** Runs every lane without its own flow map on the surface's current (or none). */
+  private applySurfaceFlow(): void {
+    if (!this.world) return;
+    for (const id of this.world.laneIds()) if (this.settingsOf(id).flow.kind === 'none') this.applyFlow(id);
+  }
+
+  /** Gives a lane its flow map: its own, else the surface's current, else none. */
+  private applyFlow(layerId: string): void {
+    const s = this.settingsOf(layerId);
+    const spec = s.flow.kind !== 'none' ? s.flow : this.surfaceFlow;
+    const { width, height } = this.host.canvas();
+    this.world?.setFlow(layerId, spec ? flowField(spec, width, height) : null, spec ? spec.strength : s.flow.strength);
   }
 
   setParams(layerId: string, update: Partial<WetParams>): WetParams {
@@ -921,10 +951,7 @@ export class PaintWetLayers {
   setFlow(layerId: string, update: Partial<WetFlowSpec>): WetFlowSpec {
     const s = this.settingsOf(layerId);
     s.flow = normalizeFlow(update, s.flow);
-    if (this.world?.hasLane(layerId)) {
-      const { width, height } = this.host.canvas();
-      this.world.setFlow(layerId, flowField(s.flow, width, height), s.flow.strength);
-    }
+    if (this.world?.hasLane(layerId)) this.applyFlow(layerId);
     return { ...s.flow };
   }
 
@@ -1385,8 +1412,9 @@ export class PaintWetLayers {
     if (snap.lanes.length) {
       const w = this.ensureWorld();
       w.restore(snap);
-      // A snapshot holds the world's tilt when it was taken; the bias may have changed since.
+      // A snapshot holds the world's tilt and flow maps when it was taken; the surface's may have changed since.
       if (this.tiltBias.angle !== 0) w.setTilt(this.effectiveTilt());
+      if (this.surfaceFlow) this.applySurfaceFlow();
       for (const id of w.laneIds()) {
         const f = w.livePatternField(id);
         this.patterns.set(id, f);

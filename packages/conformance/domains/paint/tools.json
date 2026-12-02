@@ -466,7 +466,7 @@
         {
           "name": "set_surface",
           "title": "Set the surface",
-          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias for wet paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
+          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias and a current for wet paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -895,6 +895,52 @@
                 },
                 "additionalProperties": false,
                 "description": "A tilt bias for wet paint, added to the canvas tilt (set_canvas_tilt, which a tablet may drive from its accelerometer), so a slanted ground keeps working however the device is held. Missing: the surface's own, or none."
+              },
+              "flow": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "linear",
+                      "swirl",
+                      "radial",
+                      "turbulent"
+                    ],
+                    "description": "none, linear, swirl, radial or turbulent; none sets no current."
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How hard it pushes, 0..1 (1 is about a 25° tilt; default 0.5)."
+                  },
+                  "angle": {
+                    "type": "number",
+                    "description": "linear: direction in degrees clockwise from canvas down (default 0)."
+                  },
+                  "clockwise": {
+                    "type": "boolean",
+                    "description": "swirl: turn clockwise (default true)."
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 1024,
+                    "description": "turbulent: eddy size in pixels (default 120)."
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "turbulent: pattern seed (default 1)."
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "description": "A current for wet paint: the flow map every wet layer without its own runs with, new layers included (set_flow_map on a layer still wins there). Swirl and radial currents turn about the canvas centre. Missing: the surface's own, or none."
               }
             },
             "required": [
@@ -12285,7 +12331,7 @@
         {
           "name": "get_wet_paint",
           "title": "Get the wet paint",
-          "description": "Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.",
+          "description": "Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it, and surfaceFlow when it sets a current), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -12520,7 +12566,7 @@
         {
           "name": "set_flow_map",
           "title": "Set a flow map",
-          "description": "Pushes a layer’s water in a pattern while it is wet: linear (one direction, angle), swirl (around center, clockwise or not), radial (out from center) or turbulent (eddies of scale pixels, seeded), at strength 0..1; none turns it off. Saved with the document, not an undo step. Returns the flow map and stillWet.",
+          "description": "Pushes a layer’s water in a pattern while it is wet: linear (one direction, angle), swirl (around center, clockwise or not), radial (out from center) or turbulent (eddies of scale pixels, seeded), at strength 0..1; none turns it off (the layer then runs with the surface’s current, if it sets one: get_wet_paint surfaceFlow). Saved with the document, not an undo step. Returns the flow map and stillWet.",
           "inputSchema": {
             "type": "object",
             "properties": {

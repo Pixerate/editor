@@ -784,6 +784,8 @@ public final class PaintWetLayers {
         }
         world = try makeWorld(width, height, paper)
         world!.restore(moved)
+        // The surface's current is laid out on the canvas (its centre is the canvas centre).
+        if surfaceFlow != nil { applySurfaceFlow() }
         for id in world!.laneIds() {
             if let f = try? world!.livePatternField(id) { patterns.set(id, f) }
         }
@@ -826,10 +828,36 @@ public final class PaintWetLayers {
             let base = host.layerSurface(layerId) ?? emptySurface(4)
             let s = settingsOf(layerId, medium ?? "watercolor")
             try w.ensureLane(layerId, params: s.params, base: base, light: host.layerLight(layerId), ghost: s.ghost, livePatterns: lp)
-            let c = host.canvas()
-            if s.flow.kind != "none" { try w.setFlow(layerId, flowField(s.flow, c.width, c.height), strength: s.flow.strength) }
+            if s.flow.kind != "none" || surfaceFlow != nil { try applyFlow(layerId) }
         }
         return w
+    }
+
+    /// The surface's current (#962): the flow map every wet layer without its own runs with. nil when none.
+    public internal(set) var surfaceFlow: WetFlowSpec?
+
+    /// Sets the surface's current and runs the layers without their own flow map on it. Returns whether it changed.
+    @discardableResult
+    func setSurfaceFlow(_ spec: WetFlowSpec?) -> Bool {
+        let next = spec.flatMap { $0.kind != "none" ? $0 : nil }
+        if next == surfaceFlow { return false }
+        surfaceFlow = next
+        applySurfaceFlow()
+        return true
+    }
+
+    /// Runs every lane without its own flow map on the surface's current (or none).
+    private func applySurfaceFlow() {
+        guard let w = world else { return }
+        for id in w.laneIds() where settingsOf(id).flow.kind == "none" { try? applyFlow(id) }
+    }
+
+    /// Gives a lane its flow map: its own, else the surface's current, else none.
+    private func applyFlow(_ layerId: String) throws {
+        let s = settingsOf(layerId)
+        let spec = s.flow.kind != "none" ? s.flow : surfaceFlow
+        let c = host.canvas()
+        try world?.setFlow(layerId, spec.flatMap { flowField($0, c.width, c.height) }, strength: spec?.strength ?? s.flow.strength)
     }
 
     func setParams(_ layerId: String, _ update: JSONObject) throws -> WetParams {
@@ -844,10 +872,7 @@ public final class PaintWetLayers {
         var s = settingsOf(layerId)
         s.flow = normalizeFlow(update, s.flow)
         settings.set(layerId, s)
-        if let w = world, w.hasLane(layerId) {
-            let c = host.canvas()
-            try w.setFlow(layerId, flowField(s.flow, c.width, c.height), strength: s.flow.strength)
-        }
+        if let w = world, w.hasLane(layerId) { try applyFlow(layerId) }
         return s.flow
     }
 
@@ -1212,6 +1237,7 @@ public final class PaintWetLayers {
             w.restore(snap)
             // A snapshot holds the world's tilt when it was taken; the bias may have changed since.
             if tiltBias.angle != 0 { _ = w.setTilt(effectiveTilt) }
+            if surfaceFlow != nil { applySurfaceFlow() }
             for id in w.laneIds() {
                 if let f = try? w.livePatternField(id) {
                     patterns.set(id, f)

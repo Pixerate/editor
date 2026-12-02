@@ -27,6 +27,7 @@ import { GRAIN_PATTERNS, MAX_PAPER_REGIONS, PAPER_FAMILIES, PAPER_LIBRARY, PAPER
 import { MAX_SURFACE_NAME, SURFACE_FAMILIES, SURFACE_GROUPINGS, SURFACE_LIBRARY } from './surface';
 import { MAX_ZOOM, MIN_ZOOM } from './view';
 import { SYMMETRY_MODES } from './guides';
+import { WET_FLOW_KINDS } from '../paint/wet/flow';
 import { createPaintGuideTools } from './guide-tools';
 import { createLayerEffectTools } from '../image-editor/effect-tools';
 import { createPaintWetTools } from './wet-tools';
@@ -397,7 +398,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'set_surface',
     title: 'Set the surface',
     description:
-      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias for wet paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
+      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias and a current for wet paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -480,13 +481,27 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           additionalProperties: false,
           description: "A tilt bias for wet paint, added to the canvas tilt (set_canvas_tilt, which a tablet may drive from its accelerometer), so a slanted ground keeps working however the device is held. Missing: the surface's own, or none.",
         },
+        flow: {
+          type: 'object',
+          properties: {
+            kind: { type: 'string', enum: [...WET_FLOW_KINDS], description: 'none, linear, swirl, radial or turbulent; none sets no current.' },
+            strength: { type: 'number', minimum: 0, maximum: 1, description: 'How hard it pushes, 0..1 (1 is about a 25° tilt; default 0.5).' },
+            angle: { type: 'number', description: 'linear: direction in degrees clockwise from canvas down (default 0).' },
+            clockwise: { type: 'boolean', description: 'swirl: turn clockwise (default true).' },
+            scale: { type: 'number', minimum: 8, maximum: 1024, description: 'turbulent: eddy size in pixels (default 120).' },
+            seed: { type: 'integer', minimum: 0, description: 'turbulent: pattern seed (default 1).' },
+          },
+          required: ['kind'],
+          additionalProperties: false,
+          description: "A current for wet paint: the flow map every wet layer without its own runs with, new layers included (set_flow_map on a layer still wins there). Swirl and radial currents turn about the canvas centre. Missing: the surface's own, or none.",
+        },
       },
       required: ['id'],
       additionalProperties: false,
     },
     annotations: { title: 'Set the surface', ...SET },
     coordinates: { in: ['symmetry.center', 'magnets[]', 'heat[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]', 'surface.settings.heat[]'] },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt }),
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow }),
   });
 
   // --- Layers ------------------------------------------------------------------

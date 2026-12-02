@@ -137,7 +137,7 @@ import { PaintWetLayers, WET_GPU_MODES, WetStrokeDriver, type PaintWetOptions, t
 import { warpTiledSurfaceRgba, type DisplacementField } from '../paint/displacement';
 import { vortexWindingField, type VortexStrokeSummary } from './vortex';
 import { normalizeWetParams, normalizeTilt, type WetParams, type WetTilt } from '../paint/wet/model';
-import { normalizeFlow, type WetFlowSpec } from '../paint/wet/flow';
+import { normalizeFlow, WET_FLOW_KINDS, type WetFlowKind, type WetFlowSpec } from '../paint/wet/flow';
 import { MAX_WET_LANES, type WetBackendInfo, type WetGhostState, type WetSnapshot } from '../paint/wet/world';
 import {
   LIVE_PATTERN_KINDS,
@@ -407,6 +407,8 @@ export interface PaintWetStateInfo {
   /** Simulation steps so far. */
   clock: number;
   tilt: WetTilt;
+  /** The surface's current, when it sets one (#962): the flow map of every wet layer without its own. */
+  surfaceFlow?: WetFlowSpec;
   /** The surface's tilt bias, when it sets one (#963): added to `tilt` for the water. */
   surfaceTilt?: WetTilt;
   /** The tilt the water runs down when the surface sets a bias: `tilt` plus `surfaceTilt`. */
@@ -1388,7 +1390,7 @@ export class PaintEditorController {
   }
 
   private emit(dirty: RasterRect[] | 'all' = 'all'): void {
-    this.syncSurfaceTilt();
+    this.syncSurfaceWet();
     if (this.previewing) return;
     if (dirty === 'all' || this.dirty === 'all') this.dirty = 'all';
     else this.dirty.push(...dirty);
@@ -1398,12 +1400,16 @@ export class PaintEditorController {
     this.syncSchemeReplay();
   }
 
-  /** The water follows the surface's tilt bias (#963) through every change, undo and load included. */
-  private syncSurfaceTilt(): void {
-    const bias = (this.doc.surface?.settings as SurfaceSettings | undefined)?.tilt;
-    if (this.wet.tiltBias.angle === 0 && !bias) return;
+  /**
+   * The water follows the surface's tilt bias (#963) and current (#962) through every change, undo
+   * and load included.
+   */
+  private syncSurfaceWet(): void {
+    const settings = this.doc.surface?.settings as SurfaceSettings | undefined;
+    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !settings?.tilt && !settings?.flow) return;
     if (this.wet.world?.busy) return;
-    this.wet.setTiltBias(bias as WetTilt | undefined);
+    this.wet.setTiltBias(settings?.tilt as WetTilt | undefined);
+    this.wet.setSurfaceFlow((settings?.flow as WetFlowSpec | undefined) ?? null);
   }
 
   /** A snapshot of the editor (the same object until something changes). */
@@ -1449,6 +1455,7 @@ export class PaintEditorController {
         clock: this.wet.clock,
         tilt: { ...this.wet.tilt },
         ...(this.wet.tiltBias.angle !== 0 ? { surfaceTilt: { ...this.wet.tiltBias }, effectiveTilt: this.wet.effectiveTilt() } : {}),
+        ...(this.wet.surfaceFlow ? { surfaceFlow: { ...this.wet.surfaceFlow } } : {}),
         gpu: this.wet.gpuMode,
         gpuActive: Boolean(this.wet.world?.gpuActive),
       },
@@ -1997,8 +2004,8 @@ export class PaintEditorController {
   /**
    * Puts the painting on a surface of the catalog (`SURFACE_LIBRARY`) as one undo step (#960): its
    * paper (keeping where the grain sits) with `paper` settings on top, and what the surface sets
-   * besides (UV light, ageing, symmetry, magnets, heat sources, a tilt bias for wet paint), each
-   * overridden by the same field here. A
+   * besides (UV light, ageing, symmetry, magnets, heat sources, a tilt bias and a current for wet
+   * paint), each overridden by the same field here. A
    * surface owns what it sets: anything the previous surface set and this one doesn't goes back to
    * its default. The applied settings are kept on the surface (`settings`). `name` renames it in
    * this painting. Everything is checked before anything changes.
@@ -2070,6 +2077,17 @@ export class PaintEditorController {
       if (t.direction !== undefined && !(typeof t.direction === 'number' && Number.isFinite(t.direction))) throw new PaintEditorError(`tilt: direction ${t.direction} must be a finite number of degrees.`);
       settings.tilt = normalizeTilt(t);
     }
+    if (own.flow || update.flow) {
+      const f = { ...(own.flow ?? {}), ...(update.flow ?? {}) } as Partial<WetFlowSpec>;
+      if ('center' in f) throw new PaintEditorError("flow: a surface's current has no center; swirl and radial currents turn about the canvas centre. Use set_flow_map for a layer's own.");
+      if (!WET_FLOW_KINDS.includes(f.kind as WetFlowKind)) throw new PaintEditorError(`flow: kind ${JSON.stringify(f.kind)} is not one of ${WET_FLOW_KINDS.join(', ')}.`);
+      if (f.strength !== undefined && !(typeof f.strength === 'number' && Number.isFinite(f.strength) && f.strength >= 0 && f.strength <= 1)) throw new PaintEditorError(`flow: strength ${f.strength} is out of range; use 0..1.`);
+      if (f.scale !== undefined && !(typeof f.scale === 'number' && Number.isFinite(f.scale) && f.scale >= 8 && f.scale <= 1024)) throw new PaintEditorError(`flow: scale ${f.scale} is out of range; use 8..1024 px.`);
+      if (f.angle !== undefined && !(typeof f.angle === 'number' && Number.isFinite(f.angle))) throw new PaintEditorError(`flow: angle ${f.angle} must be a finite number of degrees.`);
+      if (f.seed !== undefined && !(Number.isInteger(f.seed) && (f.seed as number) >= 0)) throw new PaintEditorError(`flow: seed ${f.seed} must be a whole number 0 or more.`);
+      if (f.clockwise !== undefined && typeof f.clockwise !== 'boolean') throw new PaintEditorError('flow: clockwise must be true or false.');
+      if (f.kind !== 'none') settings.flow = normalizeFlow(f);
+    }
 
     // What the previous surface set and this one doesn't goes back to its default.
     const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
@@ -2126,7 +2144,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
