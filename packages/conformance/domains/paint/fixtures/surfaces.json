@@ -266,6 +266,21 @@
                 }
               },
               "tier": 2
+            },
+            {
+              "description": "A shallow basin with a slow whirlpool in it: wet paint on every layer is carried round the centre of the canvas while it is wet.",
+              "family": "field",
+              "id": "whirlpool-basin",
+              "name": "Whirlpool basin",
+              "paper": "smooth",
+              "settings": {
+                "flow": {
+                  "clockwise": true,
+                  "kind": "swirl",
+                  "strength": 0.6
+                }
+              },
+              "tier": 2
             }
           ]
         }
@@ -549,7 +564,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt.",
+                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow.",
                 "path": "/extra"
               }
             ],

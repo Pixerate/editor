@@ -329,6 +329,69 @@ describe('surface tilt bias (#963)', () => {
   });
 });
 
+describe('surface current (#962)', () => {
+  const wetEditor = () => new PaintEditorController({ width: 64, height: 64, wet: { kernel: 'typescript', threads: 0, gpu: 'off' } });
+  const stroke = { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 1 }, { x: 44, y: 32, pressure: 1 }] };
+
+  it('runs every wet layer without its own flow map on the current, and undoes with the surface', async () => {
+    const c = wetEditor();
+    const reg = new ToolRegistry({ validateArguments: true });
+    reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+    const set = ok(await reg.callTool('set_surface', { id: 'whirlpool-basin' }));
+    expect(set.surface.settings.flow).toEqual({ kind: 'swirl', strength: 0.6, angle: 0, clockwise: true, scale: 120, seed: 1 });
+    ok(await reg.callTool('paint_stroke', stroke));
+    const id = c.document.activeLayerId;
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    expect(c.wetState().surfaceFlow).toMatchObject({ kind: 'swirl' });
+    // A layer's own flow map wins; none goes back to the current.
+    c.setFlowMap(id, { kind: 'linear', angle: 90 });
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    c.setFlowMap(id, { kind: 'none' });
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    ok(await reg.callTool('set_surface', { id: 'smooth' }));
+    expect(c.wet.world!.hasFlow(id)).toBe(false);
+    expect(c.wetState().surfaceFlow).toBeUndefined();
+    c.undo();
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    c.dispose();
+  });
+
+  it('carries wet paint downstream on a linear current', async () => {
+    const run = async (kind: 'none' | 'linear') => {
+      const c = wetEditor();
+      const reg = new ToolRegistry({ validateArguments: true });
+      reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+      ok(await reg.callTool('set_surface', { id: 'smooth', flow: { kind, strength: 1, angle: 0 } }));
+      ok(await reg.callTool('paint_stroke', stroke));
+      ok(await reg.callTool('advance_wet_paint', { steps: 120 }));
+      const b = c.wetState().layers[0].wetBounds;
+      c.dispose();
+      return b;
+    };
+    const still = await run('none');
+    const carried = await run('linear');
+    expect(still && carried).toBeTruthy();
+    expect(carried!.y + carried!.height).toBeGreaterThan(still!.y + still!.height);
+  }, 30_000);
+
+  it('refuses a bad current before changing anything, and saves a good one', () => {
+    const c = wetEditor();
+    const before = c.document;
+    expect(() => c.setSurface({ id: 'smooth', flow: { kind: 'swirl', center: { x: 1, y: 1 } } })).toThrow(/has no center/);
+    expect(() => c.setSurface({ id: 'smooth', flow: { kind: 'eddy' as never } })).toThrow(/flow: kind "eddy"/);
+    expect(() => c.setSurface({ id: 'smooth', flow: { kind: 'linear', strength: 2 } })).toThrow(/flow: strength 2 is out of range/);
+    expect(c.document).toBe(before);
+    c.setSurface({ id: 'smooth', flow: { kind: 'turbulent', scale: 64 } });
+    const d = wetEditor();
+    expect(d.loadJSON(JSON.parse(JSON.stringify(c.toJSON())))).toEqual([]);
+    expect(d.wetState().surfaceFlow).toMatchObject({ kind: 'turbulent', scale: 64 });
+    d.setSurfaceValue('flow.strength', 0.9);
+    expect(d.wetState().surfaceFlow!.strength).toBe(0.9);
+    c.dispose();
+    d.dispose();
+  });
+});
+
 describe('surface sliders (#966)', () => {
   it('shows the sliders for what the surface sets and changes one value as one undo step', () => {
     const c = editor();

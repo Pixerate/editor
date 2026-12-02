@@ -210,6 +210,8 @@ public struct SetSurfaceArguments: Sendable {
     public var heat: [JSONValue]?
     /// A tilt bias for wet paint, added to the canvas tilt (set_canvas_tilt, which a tablet may drive from its accelerometer), so a slanted ground keeps working however the device is held.
     public var tilt: JSONValue?
+    /// A current for wet paint: the flow map every wet layer without its own runs with, new layers included (set_flow_map on a layer still wins there).
+    public var flow: JSONValue?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -222,6 +224,7 @@ public struct SetSurfaceArguments: Sendable {
         magnets = try args.array("magnets")
         heat = try args.array("heat")
         tilt = args.argument("tilt")
+        flow = args.argument("flow")
     }
 }
 

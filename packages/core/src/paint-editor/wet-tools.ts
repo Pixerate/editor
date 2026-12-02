@@ -88,7 +88,7 @@ export function createPaintWetTools(c: PaintEditorController): PaintAgentTool[] 
       name: 'get_wet_paint',
       title: 'Get the wet paint',
       description:
-        'Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.',
+        'Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it, and surfaceFlow when it sets a current), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.',
       inputSchema: EMPTY,
       annotations: { title: 'Get the wet paint', ...READ },
       coordinates: { out: ['layers[].wetBounds', 'layers[].flow.center'] },
@@ -159,7 +159,7 @@ export function createPaintWetTools(c: PaintEditorController): PaintAgentTool[] 
       name: 'set_flow_map',
       title: 'Set a flow map',
       description:
-        'Pushes a layer’s water in a pattern while it is wet: linear (one direction, angle), swirl (around center, clockwise or not), radial (out from center) or turbulent (eddies of scale pixels, seeded), at strength 0..1; none turns it off. Saved with the document, not an undo step. Returns the flow map and stillWet.',
+        'Pushes a layer’s water in a pattern while it is wet: linear (one direction, angle), swirl (around center, clockwise or not), radial (out from center) or turbulent (eddies of scale pixels, seeded), at strength 0..1; none turns it off (the layer then runs with the surface’s current, if it sets one: get_wet_paint surfaceFlow). Saved with the document, not an undo step. Returns the flow map and stillWet.',
       inputSchema: {
         type: 'object',
         properties: {

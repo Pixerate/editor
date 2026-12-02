@@ -623,6 +623,7 @@ export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'symmetry.rotation', label: 'Rotation', min: 0, max: 360, step: 1 },
   { path: 'tilt.angle', label: 'Slant', min: 0, max: 90, step: 1 },
   { path: 'tilt.direction', label: 'Slant direction', min: 0, max: 359, step: 1 },
+  { path: 'flow.strength', label: 'Current', min: 0, max: 1, step: 0.01 },
 ];
 
 /** The surface sliders for what `surface` sets (none for a surface that sets nothing besides its paper). */
