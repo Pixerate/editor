@@ -329,3 +329,9 @@ struct ChartCommitTextField: View {
         if draft != value { commit(draft) }
     }
 }
+
+#if DEBUG
+#Preview("Chart inspector") {
+    ScrollView { ChartInspectorView(model: try! ChartEditorModel()) }.frame(width: 270, height: 640)
+}
+#endif

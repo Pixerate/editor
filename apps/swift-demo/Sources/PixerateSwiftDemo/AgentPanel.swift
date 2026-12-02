@@ -87,3 +87,9 @@ struct AgentPanel: View {
         .onDisappear { bridge.disconnect() }
     }
 }
+
+#if DEBUG
+#Preview("Agent panel") {
+    AgentPanel(registry: ToolRegistry(validateArguments: true)).padding().frame(width: 280)
+}
+#endif

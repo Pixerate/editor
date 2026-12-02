@@ -525,3 +525,13 @@ extension PaintInputUIView: UIGestureRecognizerDelegate {
 }
 
 #endif
+
+#if DEBUG
+#Preview("Canvas") {
+    PaintCanvasView(model: paintPreviewModel()).frame(width: 480, height: 330)
+}
+
+#Preview("Canvas without guides, read-only") {
+    PaintCanvasView(model: paintPreviewModel(), showGuides: false, interactive: false).frame(width: 480, height: 330)
+}
+#endif

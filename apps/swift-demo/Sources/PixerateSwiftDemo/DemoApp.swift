@@ -156,3 +156,9 @@ struct DemoRoot: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Demo") {
+    DemoRoot().frame(width: 1200, height: 800)
+}
+#endif
