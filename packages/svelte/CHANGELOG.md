@@ -1,5 +1,12 @@
 # @pixerate/editor-svelte
 
+## 0.233.6
+
+### Patch Changes
+
+- Updated dependencies [e4e879a]
+  - @pixerate/editor@0.366.0
+
 ## 0.233.5
 
 ### Patch Changes
