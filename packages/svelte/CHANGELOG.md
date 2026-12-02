@@ -1,5 +1,24 @@
 # @pixerate/editor-svelte
 
+## 0.231.0
+
+### Minor Changes
+
+- 870012f: Removes the deprecated `AgentPresenceLayer` (React and Svelte canvas entries) and the `AgentPresence` type (`@pixerate/editor/agent`) (#521). Nothing rendered them; draw agent cursors with `PresenceLayer` and agent playback (`createAgentPlayback` with `useCanvasPlaybackSurface` / `createCanvasPlaybackSurface`), which plays every canvas tool call.
+
+### Patch Changes
+
+- Updated dependencies [4333911]
+- Updated dependencies [5b14c5f]
+- Updated dependencies [2f73a81]
+- Updated dependencies [439507d]
+- Updated dependencies [870012f]
+- Updated dependencies [96cb1b4]
+- Updated dependencies [faa2139]
+- Updated dependencies [a7df07c]
+- Updated dependencies [fd3486b]
+  - @pixerate/editor@0.356.0
+
 ## 0.230.1
 
 ### Patch Changes

@@ -1,5 +1,25 @@
 # @pixerate/editor-react
 
+## 0.216.0
+
+### Minor Changes
+
+- 870012f: Removes the deprecated `AgentPresenceLayer` (React and Svelte canvas entries) and the `AgentPresence` type (`@pixerate/editor/agent`) (#521). Nothing rendered them; draw agent cursors with `PresenceLayer` and agent playback (`createAgentPlayback` with `useCanvasPlaybackSurface` / `createCanvasPlaybackSurface`), which plays every canvas tool call.
+
+### Patch Changes
+
+- 4333911: Agent playback now acts out the canvas effect tools (#521): `createCanvasEffectsToolProvider` plays on the `canvas` surface (new `playbackSurface` option), so a `canvasfx__apply_effect` / `update_effect` / `remove_effect` call glides the agent's cursor to the node in `target` and clicks it (`planCanvasEffectToolPlayback`), as the other canvas tools do. Before, the effect tools' namespace matched no attached surface and played nowhere. React's `useCanvasEffectsTools` passes `playbackSurface` through.
+- Updated dependencies [4333911]
+- Updated dependencies [5b14c5f]
+- Updated dependencies [2f73a81]
+- Updated dependencies [439507d]
+- Updated dependencies [870012f]
+- Updated dependencies [96cb1b4]
+- Updated dependencies [faa2139]
+- Updated dependencies [a7df07c]
+- Updated dependencies [fd3486b]
+  - @pixerate/editor@0.356.0
+
 ## 0.215.1
 
 ### Patch Changes
