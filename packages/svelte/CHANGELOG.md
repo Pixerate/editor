@@ -1,5 +1,44 @@
 # @pixerate/editor-svelte
 
+## 0.233.3
+
+### Patch Changes
+
+- Updated dependencies [5aaca0d]
+  - @pixerate/editor@0.363.0
+
+## 0.233.2
+
+### Patch Changes
+
+- Updated dependencies [a887626]
+  - @pixerate/editor@0.362.0
+
+## 0.233.1
+
+### Patch Changes
+
+- Updated dependencies [5b3653a]
+  - @pixerate/editor@0.361.0
+
+## 0.233.0
+
+### Minor Changes
+
+- 4c7a879: Surface UI (#966): `SURFACE_SLIDERS` (the paint UI contract's `sliders.surface`) and `surfaceSliders(surface)` give the sliders for what the current surface sets (UV light, ageing, symmetry), and `PaintEditorController.setSurfaceValue(path, value)` changes one of them as one undo step, keeping everything else the surface applied. React and Svelte add `<SurfacePanel>` (the catalog by group and those sliders), shown at the top of `<PaperPanel>`. Swift's `PaintEditorModel` adds `surface`, `setSurface`, `surfaceSliders`, `surfaceValue` and `setSurfaceValue`.
+
+### Patch Changes
+
+- Updated dependencies [4c7a879]
+  - @pixerate/editor@0.360.0
+
+## 0.232.2
+
+### Patch Changes
+
+- Updated dependencies [af04131]
+  - @pixerate/editor@0.359.0
+
 ## 0.232.1
 
 ### Patch Changes
