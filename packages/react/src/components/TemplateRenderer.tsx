@@ -115,7 +115,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
               key={index}
               onClick={() => onVariableClick?.(token.value)}
               data-variable={token.value}
-              className="inline-flex items-center px-1.5 py-0.5 mx-0.5 text-xs font-medium rounded-md border border-violet-400/40 bg-violet-400/15 text-violet-600 dark:text-violet-300 hover:brightness-110 cursor-pointer transition-all"
+              className={`inline box-decoration-clone px-1.5 py-0.5 mx-0.5 text-xs font-medium rounded-md border border-violet-400/40 bg-violet-400/15 text-violet-600 dark:text-violet-300 hover:brightness-110 cursor-pointer transition-all${token.defaultValue === undefined && token.description === undefined ? " whitespace-nowrap" : ""}`}
               title={details}
             >
               {`{${token.value}`}
@@ -144,7 +144,7 @@ export const TemplateRenderer: React.FC<TemplateRendererProps> = ({
           return (
             <span
               key={index}
-              className="inline-flex items-center px-1.5 py-0.5 mx-0.5 text-xs italic font-medium rounded-md border border-rose-400/40 bg-rose-400/15 text-rose-600 dark:text-rose-300"
+              className="inline px-1.5 py-0.5 mx-0.5 text-xs italic font-medium rounded-md border border-rose-400/40 bg-rose-400/15 text-rose-600 dark:text-rose-300"
               title={`Instruction: ${token.value}`}
             >
               {`__${token.value}__`}

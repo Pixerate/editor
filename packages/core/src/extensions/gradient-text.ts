@@ -85,7 +85,7 @@ const createGradientDecorations = (
         decorations.push(
           Decoration.inline(start, end, {
             class:
-              "italic animate-gradient bg-gradient-to-r from-rose-400 from-50% to-violet-500 to-50% bg-size-[200%_100%] bg-clip-text text-transparent inline-flex items-baseline gap-0.5",
+              "italic animate-gradient bg-gradient-to-r from-rose-400 from-50% to-violet-500 to-50% bg-size-[200%_100%] bg-clip-text text-transparent inline",
             style,
           }),
         );
@@ -114,12 +114,17 @@ const createGradientDecorations = (
 
         const variableName = parsed.name;
         const isJsonVar = jsonVarSet?.has(variableName);
+        const hasMetadata =
+          parsed.defaultValue !== undefined || parsed.description !== undefined;
         const attrs: Record<string, string> = {
           class: isJsonVar
-            ? "bg-violet-400/40 border-b-4 border-rose-300 dark:border-rose-800 inline-flex items-baseline px-1 py-0 text-foreground/80 gap-0.5 rounded-xs"
-            : "bg-rose-400/40 border-b-4 border-violet-300 dark:border-violet-800 inline-flex items-baseline px-1 py-0 text-foreground/80 gap-0.5 rounded-xs",
+            ? "bg-violet-400/40 border-b-4 border-rose-300 dark:border-rose-800 inline box-decoration-clone px-1 py-0 text-foreground/80 rounded-xs"
+            : "bg-rose-400/40 border-b-4 border-violet-300 dark:border-violet-800 inline box-decoration-clone px-1 py-0 text-foreground/80 rounded-xs",
           "data-variable": variableName,
         };
+        if (!hasMetadata) {
+          attrs.class += " whitespace-nowrap";
+        }
         if (parsed.defaultValue !== undefined) {
           // A dashed underline marks slots that fall back to a default.
           attrs.class += " border-dashed";

@@ -78,4 +78,29 @@ describe("GradientText variable and conditional decorations", () => {
     ]);
     expect(errors[0].getAttribute("title")).toContain("Missing value");
   });
+
+  it("renders variable and instruction decorations as inline (not inline-flex) so trailing punctuation stays attached", () => {
+    const dom = render(
+      "<p>Zoom: {uFrom}, {uTo|1.2|Zoom target}, and __dramatic__, end</p>",
+    );
+
+    const plainVar = dom.querySelector('[data-variable="uFrom"]')!;
+    const plainClasses = plainVar.className.split(/\s+/);
+    expect(plainClasses).toContain("inline");
+    expect(plainClasses).toContain("whitespace-nowrap");
+    expect(plainClasses).toContain("box-decoration-clone");
+    expect(plainClasses).not.toContain("inline-flex");
+
+    const defaultVar = dom.querySelector('[data-variable="uTo"]')!;
+    const defaultClasses = defaultVar.className.split(/\s+/);
+    expect(defaultClasses).toContain("inline");
+    expect(defaultClasses).toContain("box-decoration-clone");
+    expect(defaultClasses).not.toContain("whitespace-nowrap");
+    expect(defaultClasses).not.toContain("inline-flex");
+
+    const instruction = dom.querySelector(".animate-gradient")!;
+    const instructionClasses = instruction.className.split(/\s+/);
+    expect(instructionClasses).toContain("inline");
+    expect(instructionClasses).not.toContain("inline-flex");
+  });
 });
