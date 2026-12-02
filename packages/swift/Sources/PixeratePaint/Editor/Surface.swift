@@ -124,6 +124,25 @@ private let FIELD_SURFACES: [SurfacePreset] = [
     ),
 ]
 
+/// Surfaces that act on the paint as time passes (#965).
+private let TIME_SURFACES: [SurfacePreset] = [
+    SurfacePreset(
+        id: "thirsty-blotter", name: "Thirsty blotter", family: "time", tier: 4, paper: "cold-pressed",
+        description: "A blotter that drinks the water out of wet paint: washes dry fast where they land and barely spread.",
+        settings: ["paper": ["color": "#efe8f2"], "clock": ["drink": 0.4]]
+    ),
+    SurfacePreset(
+        id: "honey-board", name: "Honey board", family: "time", tier: 4, paper: "hot-pressed",
+        description: "Time runs slowly on this ground: wet paint flows and dries at a quarter of its usual pace, so there is long to work into it.",
+        settings: ["paper": ["color": "#f6ecd2"], "clock": ["rate": 0.25]]
+    ),
+    SurfacePreset(
+        id: "quickening-ground", name: "Quickening ground", family: "time", tier: 4, paper: "rough-watercolor",
+        description: "Time runs fast on this ground: wet paint blooms, runs and dries at three times its usual pace.",
+        settings: ["clock": ["rate": 3]]
+    ),
+]
+
 /// Surfaces whose rules change how every stroke is laid (#964).
 private let RULE_SURFACES: [SurfacePreset] = [
     SurfacePreset(
@@ -177,7 +196,7 @@ public func surfaceHeatSources(_ surface: PaintSurface?) -> [HeatSource] {
 }
 
 /// The built-in surface catalog, in tier order.
-public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface) + FIELD_SURFACES + RULE_SURFACES
+public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface) + FIELD_SURFACES + RULE_SURFACES + TIME_SURFACES
 
 /// One group of the surface catalog: its `id`, display `label`, `tier` and the families it holds.
 public struct SurfaceGroup: Equatable, Sendable {
@@ -382,6 +401,13 @@ extension PaintEditorController {
             }
             settings["magnetism"] = ["strength": .number(strength)]
         }
+        if let k = merged("clock") {
+            func shown(_ v: JSONValue) -> String { v.numberValue.map(jsText) ?? jsTemplate(v) }
+            let r = k["rate"] ?? .number(1), d = k["drink"] ?? .number(0)
+            guard let rate = r.finite, rate >= 0.25, rate <= 4 else { throw PaintEditorError("clock: rate \(shown(r)) is out of range; use 0.25..4.") }
+            guard let drink = d.finite, drink >= 0, drink <= 1 else { throw PaintEditorError("clock: drink \(shown(d)) is out of range; use 0..1.") }
+            settings["clock"] = ["rate": .number(rate), "drink": .number(drink)]
+        }
         if let w = merged("warp") {
             settings["warp"] = try normalizeSurfaceWarp(w).json
         }
@@ -455,7 +481,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "warp", "mirrors"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "warp", "mirrors"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

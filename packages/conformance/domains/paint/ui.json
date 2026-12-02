@@ -3205,6 +3205,20 @@
         "step": 0.01
       },
       {
+        "path": "clock.rate",
+        "label": "Time rate",
+        "min": 0.25,
+        "max": 4,
+        "step": 0.05
+      },
+      {
+        "path": "clock.drink",
+        "label": "Thirst",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
         "path": "warp.strength",
         "label": "Warp",
         "min": 0,

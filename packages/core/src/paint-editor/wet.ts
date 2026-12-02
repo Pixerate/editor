@@ -825,6 +825,7 @@ export class PaintWetLayers {
     this.world.restore(moved);
     // The surface's current is laid out on the canvas (its centre is the canvas centre).
     if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
+    if (this.surfaceClock) this.applySurfaceParams();
     for (const id of this.world.laneIds()) this.patterns.set(id, this.world.livePatternField(id));
   }
 
@@ -907,7 +908,7 @@ export class PaintWetLayers {
     if (!w.hasLane(layerId)) {
       const base = this.host.layerSurface(layerId) ?? new TiledSurface(4, new Map(), 0);
       const s = this.settingsOf(layerId, medium);
-      w.ensureLane(layerId, { params: s.params, base, light: this.host.layerLight(layerId), ghost: s.ghost, livePatterns: lp });
+      w.ensureLane(layerId, { params: this.laneParams(s.params), base, light: this.host.layerLight(layerId), ghost: s.ghost, livePatterns: lp });
       if (s.flow.kind !== 'none' || this.surfaceFlow || this.groundShaped()) this.applyFlow(layerId);
     }
     return w;
@@ -964,6 +965,38 @@ export class PaintWetLayers {
     return true;
   }
 
+  /**
+   * The surface's clock (#965): how fast wet time runs on this ground (`rate`, 0.25..4) and how
+   * thirstily it drinks the water (`drink`, 0..1, added to every lane's evaporation). `null` when the
+   * surface sets none.
+   */
+  surfaceClock: { rate: number; drink: number } | null = null;
+
+  /** Sets the surface's clock and gives every lane its drink. Returns whether it changed. */
+  setSurfaceClock(spec: { rate: number; drink: number } | null): boolean {
+    const next = spec && (spec.rate !== 1 || spec.drink !== 0) ? { rate: spec.rate, drink: spec.drink } : null;
+    if (JSON.stringify(next) === JSON.stringify(this.surfaceClock)) return false;
+    this.surfaceClock = next;
+    this.applySurfaceParams();
+    return true;
+  }
+
+  /** Wet steps per second of wall time on this ground: `speed` times the surface clock's rate. */
+  stepRate(): number {
+    return this.speed * (this.surfaceClock?.rate ?? 1);
+  }
+
+  /** A lane's params as the world runs them: its own, with the surface's drink added to evaporation. */
+  private laneParams(params: WetParams): WetParams {
+    const drink = this.surfaceClock?.drink ?? 0;
+    return drink > 0 ? { ...params, evaporation: Math.min(1, params.evaporation + drink) } : params;
+  }
+
+  private applySurfaceParams(): void {
+    if (!this.world) return;
+    for (const id of this.world.laneIds()) this.world.setParams(id, this.laneParams(this.settingsOf(id).params));
+  }
+
   /** Whether the ground itself moves wet paint on every lane (a terrain or magnetism). */
   private groundShaped(): boolean {
     return Boolean(this.surfaceTerrain || this.surfaceMagnets);
@@ -990,7 +1023,7 @@ export class PaintWetLayers {
   setParams(layerId: string, update: Partial<WetParams>): WetParams {
     const s = this.settingsOf(layerId);
     s.params = normalizeWetParams(update, s.params);
-    if (this.world?.hasLane(layerId)) this.world.setParams(layerId, s.params);
+    if (this.world?.hasLane(layerId)) this.world.setParams(layerId, this.laneParams(s.params));
     return { ...s.params };
   }
 
@@ -1237,7 +1270,7 @@ export class PaintWetLayers {
     const lead = w.gpuActive && !this.driver;
     w.gpuLeadMode = lead;
     const most = lead ? Math.max(maxSteps, GPU_LEAD) : maxSteps;
-    this.stepsOwed = Math.min(most * 4, this.stepsOwed + ((now - last) / 1000) * this.speed);
+    this.stepsOwed = Math.min(most * 4, this.stepsOwed + ((now - last) / 1000) * this.stepRate());
     const n = Math.min(most, Math.floor(this.stepsOwed));
     this.leadAt = now;
     if (n < 1) {
@@ -1275,7 +1308,7 @@ export class PaintWetLayers {
   private leadFrame(now: number): void {
     const w = this.world;
     if (!w || this.displaying || this.driver || !w.gpuLeading) return;
-    const k = Math.max(1, Math.round(((now - this.leadAt) / 1000) * this.speed));
+    const k = Math.max(1, Math.round(((now - this.leadAt) / 1000) * this.stepRate()));
     if (!w.gpuLead(k)) return;
     this.leadAt = now;
     const shading = this.syncDisplaysGpu(0, true).then(() => this.host.changed());
@@ -1461,6 +1494,7 @@ export class PaintWetLayers {
       // A snapshot holds the world's tilt and flow maps when it was taken; the surface's may have changed since.
       if (this.tiltBias.angle !== 0) w.setTilt(this.effectiveTilt());
       if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
+      if (this.surfaceClock) this.applySurfaceParams();
       for (const id of w.laneIds()) {
         const f = w.livePatternField(id);
         this.patterns.set(id, f);

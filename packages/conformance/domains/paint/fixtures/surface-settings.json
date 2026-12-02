@@ -352,6 +352,51 @@
                 }
               },
               "tier": 3
+            },
+            {
+              "description": "A blotter that drinks the water out of wet paint: washes dry fast where they land and barely spread.",
+              "family": "time",
+              "id": "thirsty-blotter",
+              "name": "Thirsty blotter",
+              "paper": "cold-pressed",
+              "settings": {
+                "clock": {
+                  "drink": 0.4
+                },
+                "paper": {
+                  "color": "#efe8f2"
+                }
+              },
+              "tier": 4
+            },
+            {
+              "description": "Time runs slowly on this ground: wet paint flows and dries at a quarter of its usual pace, so there is long to work into it.",
+              "family": "time",
+              "id": "honey-board",
+              "name": "Honey board",
+              "paper": "hot-pressed",
+              "settings": {
+                "clock": {
+                  "rate": 0.25
+                },
+                "paper": {
+                  "color": "#f6ecd2"
+                }
+              },
+              "tier": 4
+            },
+            {
+              "description": "Time runs fast on this ground: wet paint blooms, runs and dries at three times its usual pace.",
+              "family": "time",
+              "id": "quickening-ground",
+              "name": "Quickening ground",
+              "paper": "rough-watercolor",
+              "settings": {
+                "clock": {
+                  "rate": 3
+                }
+              },
+              "tier": 4
             }
           ]
         }

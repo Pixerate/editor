@@ -119,12 +119,13 @@ extension PaintEditorController {
         if let f = wet.surfaceFlow { o["surfaceFlow"] = f.json }
         if let t = wet.surfaceTerrain { o["surfaceTerrain"] = t.json }
         if let m = wet.surfaceMagnets { o["surfaceMagnetism"] = .number(m.magnetism) }
+        if let k = wet.surfaceClock { o["surfaceClock"] = ["rate": .number(k.rate), "drink": .number(k.drink)] }
         o["gpu"] = .string(wet.gpuMode)
         o["gpuActive"] = false
         return o
     }
 
-    /// The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962) through every change, undo and load included.
+    /// The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962), and clock (#965) through every change, undo and load included.
     func syncSurfaceTilt() {
         // Not during init: the wet layers come after the first emit.
         guard let wet = self.wet else { return }
@@ -133,9 +134,11 @@ extension PaintEditorController {
         let flow = settings?["flow"]?.objectValue
         let terrain = settings?["terrain"]?.objectValue
         let magnetism = settings?["magnetism"]?.objectValue?["strength"]?.numberValue
-        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && wet.surfaceMagnets == nil && bias == nil && flow == nil && terrain == nil && magnetism == nil { return }
+        let clock = settings?["clock"]?.objectValue
+        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && wet.surfaceMagnets == nil && wet.surfaceClock == nil && bias == nil && flow == nil && terrain == nil && magnetism == nil && clock == nil { return }
         wet.setTiltBias(bias.map { WetTilt(angle: $0["angle"]?.numberValue ?? 0, direction: $0["direction"]?.numberValue ?? 0) })
         wet.setSurfaceTerrain(terrain.map { normalizeTerrain($0) })
+        wet.setSurfaceClock(clock.map { (rate: $0["rate"]?.numberValue ?? 1, drink: $0["drink"]?.numberValue ?? 0) })
         wet.setSurfaceMagnets(magnetism.map { m in (magnetism: m, magnets: (doc.magnets ?? []).map { WetMagnetPull(x: $0.x, y: $0.y, strength: $0.strength, radius: $0.radius) }) })
         wet.setSurfaceFlow(flow.map { normalizeFlow($0) })
     }
@@ -184,10 +187,11 @@ extension PaintEditorController {
 
     /// Lets the paint flow for `steps` simulation steps now (or `seconds` at the wet speed). Not an undo step.
     public func advanceWet(steps: Int?, seconds: Double?) throws -> JSONObject {
-        let n = steps ?? Int(JS.round((seconds ?? 1) * wet.speed))
+        // A surface clock (#965) runs wet time faster or slower on its ground: seconds become more or fewer steps.
+        let n = steps ?? Int(JS.round((seconds ?? 1) * wet.stepRate))
         if !(n >= 0 && n <= 100000) { throw PaintEditorError("steps \(n) is out of range; use 0..100000 (or seconds).") }
         let run = wet.advance(n)
-        let sec = seconds ?? Double(n) / wet.speed
+        let sec = seconds ?? Double(n) / wet.stepRate
         if sec > 0 { advanceMutations(sec) }
         emit()
         let st = wetState()

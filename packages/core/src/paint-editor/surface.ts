@@ -113,6 +113,12 @@ export interface SurfaceSettings {
    * ferrofluid: `strength` -1..1, below 0 pushing it away (either pole attracts, like iron filings).
    */
   magnetism?: { strength?: number };
+  /**
+   * A clock (#965): how the ground acts on wet paint as time passes. `rate` (0.25..4, default 1) runs
+   * wet time faster or slower on it; `drink` (0..1, default 0) is added to every wet layer's
+   * evaporation, a thirsty ground.
+   */
+  clock?: { rate?: number; drink?: number };
   /** A warp (#964): bends every stroke as it is laid (twist, pinch, bulge or wave). */
   warp?: Partial<SurfaceWarp>;
   /**
@@ -123,7 +129,7 @@ export interface SurfaceSettings {
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'warp', 'mirrors'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'warp', 'mirrors'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -274,7 +280,38 @@ const RULE_SURFACES: readonly SurfacePreset[] = [
 ];
 
 /** The built-in surface catalog, in tier order. */
-export const SURFACE_LIBRARY: readonly SurfacePreset[] = [...PAPER_LIBRARY.map(groundedSurface), ...FIELD_SURFACES, ...RULE_SURFACES];
+/** Surfaces that act on the paint as time passes (#965). */
+const TIME_SURFACES: readonly SurfacePreset[] = [
+  {
+    id: 'thirsty-blotter',
+    name: 'Thirsty blotter',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'cold-pressed',
+    description: 'A blotter that drinks the water out of wet paint: washes dry fast where they land and barely spread.',
+    settings: { paper: { color: '#efe8f2' }, clock: { drink: 0.4 } },
+  },
+  {
+    id: 'honey-board',
+    name: 'Honey board',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'hot-pressed',
+    description: 'Time runs slowly on this ground: wet paint flows and dries at a quarter of its usual pace, so there is long to work into it.',
+    settings: { paper: { color: '#f6ecd2' }, clock: { rate: 0.25 } },
+  },
+  {
+    id: 'quickening-ground',
+    name: 'Quickening ground',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'rough-watercolor',
+    description: 'Time runs fast on this ground: wet paint blooms, runs and dries at three times its usual pace.',
+    settings: { clock: { rate: 3 } },
+  },
+];
+
+export const SURFACE_LIBRARY: readonly SurfacePreset[] = [...PAPER_LIBRARY.map(groundedSurface), ...FIELD_SURFACES, ...RULE_SURFACES, ...TIME_SURFACES];
 
 /** One group of the surface catalog: its `id`, display `label`, `tier` and the families it holds. */
 export interface SurfaceGroup {

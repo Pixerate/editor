@@ -399,7 +399,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'set_surface',
     title: 'Set the surface',
     description:
-      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain and magnetism for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
+      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism and a clock for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -518,6 +518,15 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           additionalProperties: false,
           description: "Magnetism for wet paint: the painting's magnets (magnets here, or add_magnet) move every wet layer's paint, not only ferrofluid. Missing: the surface's own, or none.",
         },
+        clock: {
+          type: 'object',
+          properties: {
+            rate: { type: 'number', minimum: 0.25, maximum: 4, description: 'How fast wet time runs on this ground: 0.25 a quarter of the usual pace .. 4 four times (default 1). Scales the steps a second of time runs (live, and advance_wet_paint with seconds); advance_wet_paint with steps runs exactly those steps.' },
+            drink: { type: 'number', minimum: 0, maximum: 1, description: "How thirstily the ground drinks wet paint's water, 0..1, added to every wet layer's evaporation (capped at 1; default 0). get_wet_paint still shows each layer's own evaporation." },
+          },
+          additionalProperties: false,
+          description: 'A clock: how the ground acts on wet paint as time passes. Missing: the surface\'s own, or none.',
+        },
         warp: {
           type: 'object',
           properties: {
@@ -548,7 +557,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     },
     annotations: { title: 'Set the surface', ...SET },
     coordinates: { in: ['symmetry.center', 'magnets[]', 'heat[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]', 'surface.settings.heat[]'] },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, warp: a.warp, mirrors: a.mirrors }),
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, clock: a.clock, warp: a.warp, mirrors: a.mirrors }),
   });
 
   // --- Layers ------------------------------------------------------------------
