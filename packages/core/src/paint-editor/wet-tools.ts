@@ -88,7 +88,7 @@ export function createPaintWetTools(c: PaintEditorController): PaintAgentTool[] 
       name: 'get_wet_paint',
       title: 'Get the wet paint',
       description:
-        'Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt, the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.',
+        'Reads the wet media: whether any paint is still wet, the simulation clock (steps), whether time is paused, its speed (steps per second), the canvas tilt (with surfaceTilt and effectiveTilt when the surface slants it), the kernel running it (typescript, wasm, wasm-threads with the thread count, and a message when it runs slower than it could, e.g. without cross-origin isolation), and each wet layer: wet cells, where the water is (wetBounds), live tiles, its settings, flow map, and ghost: { remaining } (seconds of simulated time left when ghost paint is fading on the layer). Also engine: Engine B, the GPU accelerator: WebGPU in browsers, Metal in the Swift editors (mode auto/off, state, reason, adapter, minTiles, activeTiles). Call it after wet strokes to see what is still wet.',
       inputSchema: EMPTY,
       annotations: { title: 'Get the wet paint', ...READ },
       coordinates: { out: ['layers[].wetBounds', 'layers[].flow.center'] },
@@ -192,7 +192,7 @@ export function createPaintWetTools(c: PaintEditorController): PaintAgentTool[] 
       name: 'set_canvas_tilt',
       title: 'Tilt the canvas',
       description:
-        'Tilts the canvas so wet paint runs downhill: angle 0 (flat) .. 90 (upright) degrees, direction the way down in degrees clockwise from the canvas bottom (0 runs towards the bottom edge, 90 towards the left). Steep tilts with very wet paint make drips. Saved with the document, not an undo step. Returns the tilt and stillWet.',
+        'Tilts the canvas so wet paint runs downhill: angle 0 (flat) .. 90 (upright) degrees, direction the way down in degrees clockwise from the canvas bottom (0 runs towards the bottom edge, 90 towards the left). Steep tilts with very wet paint make drips. A surface with a tilt bias (set_surface tilt, the slanted-easel surface) adds its slant to this one; get_wet_paint shows surfaceTilt and the effectiveTilt the water follows. Saved with the document, not an undo step. Returns the tilt and stillWet.',
       inputSchema: {
         type: 'object',
         properties: {

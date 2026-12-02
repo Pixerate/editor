@@ -3161,6 +3161,20 @@
         "min": 0,
         "max": 360,
         "step": 1
+      },
+      {
+        "path": "tilt.angle",
+        "label": "Slant",
+        "min": 0,
+        "max": 90,
+        "step": 1
+      },
+      {
+        "path": "tilt.direction",
+        "label": "Slant direction",
+        "min": 0,
+        "max": 359,
+        "step": 1
       }
     ]
   },

@@ -207,6 +207,28 @@ export function normalizeTilt(raw: Partial<WetTilt> = {}, base: WetTilt = FLAT):
   return { angle, direction };
 }
 
+/**
+ * Two tilts added together (#963: a device's tilt plus a surface's tilt bias): their downhill pulls
+ * (`sin(angle)` towards `direction`) are summed as vectors, capped at upright. A flat `bias` gives
+ * `tilt` back unchanged. Angle and direction are rounded to 1e-6 degrees.
+ */
+export function combineTilt(tilt: WetTilt, bias: WetTilt): WetTilt {
+  if (bias.angle === 0) return { ...tilt };
+  if (tilt.angle === 0) return { ...bias };
+  const rad = Math.PI / 180;
+  const sa = Math.sin(tilt.angle * rad);
+  const sb = Math.sin(bias.angle * rad);
+  const x = sa * Math.sin(tilt.direction * rad) + sb * Math.sin(bias.direction * rad);
+  const y = sa * Math.cos(tilt.direction * rad) + sb * Math.cos(bias.direction * rad);
+  const m = Math.min(1, Math.hypot(x, y));
+  if (m < 1e-9) return { ...FLAT };
+  const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
+  // asin(m), as atan2 so the Swift port (JS.atan2) matches it exactly.
+  const angle = r6(Math.atan2(m, Math.sqrt(1 - m * m)) / rad);
+  const direction = r6((((Math.atan2(x, y) / rad) % 360) + 360) % 360) % 360;
+  return { angle, direction };
+}
+
 /** Kinematic viscosity (lattice units) for `viscosity` 0..1: 0.02 .. 1.5, exponential. */
 export function latticeViscosity(v: number): number {
   return 0.02 * Math.pow(75, v);

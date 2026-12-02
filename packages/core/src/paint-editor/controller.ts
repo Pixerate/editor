@@ -407,6 +407,10 @@ export interface PaintWetStateInfo {
   /** Simulation steps so far. */
   clock: number;
   tilt: WetTilt;
+  /** The surface's tilt bias, when it sets one (#963): added to `tilt` for the water. */
+  surfaceTilt?: WetTilt;
+  /** The tilt the water runs down when the surface sets a bias: `tilt` plus `surfaceTilt`. */
+  effectiveTilt?: WetTilt;
   /** Engine B (WebGPU): `auto` (used for large wet areas when there is a GPU) or `off` (CPU only). */
   gpu: WetGpuMode;
   /** Engine B is shading the wet paint now. */
@@ -1384,6 +1388,7 @@ export class PaintEditorController {
   }
 
   private emit(dirty: RasterRect[] | 'all' = 'all'): void {
+    this.syncSurfaceTilt();
     if (this.previewing) return;
     if (dirty === 'all' || this.dirty === 'all') this.dirty = 'all';
     else this.dirty.push(...dirty);
@@ -1391,6 +1396,14 @@ export class PaintEditorController {
     this.cached = null;
     for (const l of [...this.listeners]) l();
     this.syncSchemeReplay();
+  }
+
+  /** The water follows the surface's tilt bias (#963) through every change, undo and load included. */
+  private syncSurfaceTilt(): void {
+    const bias = (this.doc.surface?.settings as SurfaceSettings | undefined)?.tilt;
+    if (this.wet.tiltBias.angle === 0 && !bias) return;
+    if (this.wet.world?.busy) return;
+    this.wet.setTiltBias(bias as WetTilt | undefined);
   }
 
   /** A snapshot of the editor (the same object until something changes). */
@@ -1435,6 +1448,7 @@ export class PaintEditorController {
         speed: this.wet.speed,
         clock: this.wet.clock,
         tilt: { ...this.wet.tilt },
+        ...(this.wet.tiltBias.angle !== 0 ? { surfaceTilt: { ...this.wet.tiltBias }, effectiveTilt: this.wet.effectiveTilt() } : {}),
         gpu: this.wet.gpuMode,
         gpuActive: Boolean(this.wet.world?.gpuActive),
       },
@@ -1983,7 +1997,8 @@ export class PaintEditorController {
   /**
    * Puts the painting on a surface of the catalog (`SURFACE_LIBRARY`) as one undo step (#960): its
    * paper (keeping where the grain sits) with `paper` settings on top, and what the surface sets
-   * besides (UV light, ageing, symmetry, magnets), each overridden by the same field here. A
+   * besides (UV light, ageing, symmetry, magnets, heat sources, a tilt bias for wet paint), each
+   * overridden by the same field here. A
    * surface owns what it sets: anything the previous surface set and this one doesn't goes back to
    * its default. The applied settings are kept on the surface (`settings`). `name` renames it in
    * this painting. Everything is checked before anything changes.
@@ -2049,6 +2064,12 @@ export class PaintEditorController {
       if ('error' in checked) throw new PaintEditorError(checked.error);
       settings.heat = checked.sources;
     }
+    if (own.tilt || update.tilt) {
+      const t = { ...(own.tilt ?? {}), ...(update.tilt ?? {}) };
+      if (t.angle !== undefined && !(typeof t.angle === 'number' && Number.isFinite(t.angle) && t.angle >= 0 && t.angle <= 90)) throw new PaintEditorError(`tilt: angle ${t.angle} is out of range; use 0 (flat) .. 90 (upright) degrees.`);
+      if (t.direction !== undefined && !(typeof t.direction === 'number' && Number.isFinite(t.direction))) throw new PaintEditorError(`tilt: direction ${t.direction} must be a finite number of degrees.`);
+      settings.tilt = normalizeTilt(t);
+    }
 
     // What the previous surface set and this one doesn't goes back to its default.
     const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
@@ -2105,7 +2126,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);

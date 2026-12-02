@@ -748,7 +748,7 @@ public final class PaintWetLayers {
     private func makeWorld(_ width: Int, _ height: Int, _ paper: PaperSettings) throws -> WetWorld {
         let w = try WetWorld(width: width, height: height, paper: wetPaperInput(paper))
         w.setClock(clockBase)
-        _ = w.setTilt(tilt)
+        _ = w.setTilt(effectiveTilt)
         w.gpuMinTiles = gpuMinTiles
         if let gpu { w.attachGpu(gpu) } else { startGpu(w) }
         return w
@@ -949,9 +949,25 @@ public final class PaintWetLayers {
 
     func setTilt(angle: Double?, direction: Double?) -> WetTilt {
         tilt = normalizeTilt(angle: angle, direction: direction, tilt)
-        _ = world?.setTilt(tilt)
+        _ = world?.setTilt(effectiveTilt)
         return tilt
     }
+
+    /// The surface's tilt bias (#963), added to the canvas tilt for the water. Flat when none.
+    public internal(set) var tiltBias = FLAT_TILT
+
+    /// Sets the surface's tilt bias. Returns whether it changed.
+    @discardableResult
+    func setTiltBias(_ bias: WetTilt?) -> Bool {
+        let next = bias.map { normalizeTilt(angle: $0.angle, direction: $0.direction) } ?? FLAT_TILT
+        if next == tiltBias { return false }
+        tiltBias = next
+        _ = world?.setTilt(effectiveTilt)
+        return true
+    }
+
+    /// The tilt the water runs down: the canvas tilt plus the surface's bias.
+    public var effectiveTilt: WetTilt { combineTilt(tilt, tiltBias) }
 
     /// Releases a held (`trigger: "agent"`) ghost on a layer so its fade starts counting down on the simulation clock over `linger` seconds.
     func releaseGhost(_ layerId: String, linger: Double? = nil) {
@@ -1194,6 +1210,8 @@ public final class PaintWetLayers {
         if !snap.lanes.isEmpty {
             let w = try ensureWorld()
             w.restore(snap)
+            // A snapshot holds the world's tilt when it was taken; the bias may have changed since.
+            if tiltBias.angle != 0 { _ = w.setTilt(effectiveTilt) }
             for id in w.laneIds() {
                 if let f = try? w.livePatternField(id) {
                     patterns.set(id, f)

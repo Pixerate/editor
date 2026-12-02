@@ -213,6 +213,24 @@ public func normalizeTilt(angle rawAngle: Double?, direction rawDirection: Doubl
     return WetTilt(angle: angle, direction: direction)
 }
 
+/// Two tilts added together (#963: a device's tilt plus a surface's tilt bias): their downhill
+/// pulls are summed as vectors, capped at upright (`combineTilt` in `model.ts`).
+public func combineTilt(_ tilt: WetTilt, _ bias: WetTilt) -> WetTilt {
+    if bias.angle == 0 { return tilt }
+    if tilt.angle == 0 { return bias }
+    let rad = Double.pi / 180
+    let sa = JS.sin(tilt.angle * rad)
+    let sb = JS.sin(bias.angle * rad)
+    let x = sa * JS.sin(tilt.direction * rad) + sb * JS.sin(bias.direction * rad)
+    let y = sa * JS.cos(tilt.direction * rad) + sb * JS.cos(bias.direction * rad)
+    let m = Swift.min(1, JS.hypot(x, y))
+    if m < 1e-9 { return FLAT_TILT }
+    func r6(_ v: Double) -> Double { JS.round(v * 1e6) / 1e6 }
+    let angle = r6(JS.atan2(m, JS.sqrt(1 - m * m)) / rad)
+    let direction = r6(((JS.atan2(x, y) / rad).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)).truncatingRemainder(dividingBy: 360)
+    return WetTilt(angle: angle, direction: direction)
+}
+
 /// Kinematic viscosity (lattice units) for `viscosity` 0..1: 0.02 .. 1.5, exponential.
 func latticeViscosity(_ v: Double) -> Double { 0.02 * JS.pow(75, v) }
 

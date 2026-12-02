@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core|swift/paint] The Wet World's Tilt Is the Sum of Two Tilts, and Emit Runs Before Swift Has Wet Layers (#963)
+
+- **Issue / Symptom**: A surface's tilt bias vanished as soon as a host set the canvas tilt from the accelerometer, or after an undo restored a wet snapshot. In Swift, syncing the bias from `emit` crashed with "Unexpectedly found nil while implicitly unwrapping an Optional value".
+- **Root Cause**: `set_canvas_tilt` replaced the world's one tilt, and a world snapshot carries the tilt it was taken with. The Swift controller's `wet` is an implicitly unwrapped optional set after its first `emit`.
+- **Solution / Workaround**: `PaintWetLayers` keeps `tilt` (the canvas tilt, saved and reported as before) and `tiltBias` (from `doc.surface.settings.tilt`) apart, and gives the world `combineTilt(tilt, tiltBias)` (downhill pulls added as vectors), also after `restore`. The controller syncs the bias at the top of `emit`, so every change, undo and load follows the document; in Swift it returns while `self.wet` is nil. `combineTilt` computes asin as `atan2(m, sqrt(1 - m²))`, because the Swift `JS` math has no `asin`, and both sides round to 1e-6 degrees.
+
 ### [core|swift/paint] A Cold Heat Field Is Not Nothing to Advance When the Surface Holds Heat (#963)
 
 - **Issue / Symptom**: With a surface holding heat sources, `clear_heat` then `advance_heat` returned all zeros and the hotplate stayed cold, and sources applied only at the end of a long `advance_heat` let the field cool between them.
