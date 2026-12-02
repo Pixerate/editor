@@ -297,6 +297,34 @@
                 }
               },
               "tier": 2
+            },
+            {
+              "description": "Cartridge paper that twists every stroke round its centre as it is laid: straight lines come out as spirals.",
+              "family": "rule",
+              "id": "whirl-card",
+              "name": "Whirl card",
+              "paper": "cartridge",
+              "settings": {
+                "warp": {
+                  "kind": "twist",
+                  "strength": 0.6
+                }
+              },
+              "tier": 3
+            },
+            {
+              "description": "A mirrored board: every stroke is painted four times, reflected across both centre lines, with or without the symmetry guide.",
+              "family": "rule",
+              "id": "hall-of-mirrors",
+              "name": "Hall of mirrors",
+              "paper": "smooth",
+              "settings": {
+                "mirrors": {
+                  "mode": "dual",
+                  "rotation": 0
+                }
+              },
+              "tier": 3
             }
           ]
         }

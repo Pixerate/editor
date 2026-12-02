@@ -214,6 +214,10 @@ public struct SetSurfaceArguments: Sendable {
     public var flow: JSONValue?
     /// A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows.
     public var terrain: JSONValue?
+    /// A warp: every stroke painted from now on (paint_stroke, live strokes) is bent as it is laid; its recorded points are the bent ones, so replay paints the same.
+    public var warp: JSONValue?
+    /// Mirrors: copies of every new stroke about the canvas centre, on top of the symmetry guide's (each guide copy is mirrored too, up to 63 copies), whether the guides are shown or not.
+    public var mirrors: JSONValue?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -228,6 +232,8 @@ public struct SetSurfaceArguments: Sendable {
         tilt = args.argument("tilt")
         flow = args.argument("flow")
         terrain = args.argument("terrain")
+        warp = args.argument("warp")
+        mirrors = args.argument("mirrors")
     }
 }
 

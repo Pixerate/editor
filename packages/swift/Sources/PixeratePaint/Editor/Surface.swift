@@ -116,6 +116,20 @@ private let FIELD_SURFACES: [SurfacePreset] = [
     ),
 ]
 
+/// Surfaces whose rules change how every stroke is laid (#964).
+private let RULE_SURFACES: [SurfacePreset] = [
+    SurfacePreset(
+        id: "whirl-card", name: "Whirl card", family: "rule", tier: 3, paper: "cartridge",
+        description: "Cartridge paper that twists every stroke round its centre as it is laid: straight lines come out as spirals.",
+        settings: ["warp": ["kind": "twist", "strength": 0.6]]
+    ),
+    SurfacePreset(
+        id: "hall-of-mirrors", name: "Hall of mirrors", family: "rule", tier: 3, paper: "smooth",
+        description: "A mirrored board: every stroke is painted four times, reflected across both centre lines, with or without the symmetry guide.",
+        settings: ["mirrors": ["mode": "dual", "rotation": 0]]
+    ),
+]
+
 /// A surface heat source's radius (px) and centre temperature when not given (#963).
 public let DEFAULT_SURFACE_HEAT_RADIUS: Double = 64
 public let DEFAULT_SURFACE_HEAT_TEMPERATURE: Double = 0.8
@@ -155,7 +169,7 @@ public func surfaceHeatSources(_ surface: PaintSurface?) -> [HeatSource] {
 }
 
 /// The built-in surface catalog, in tier order.
-public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface) + FIELD_SURFACES
+public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface) + FIELD_SURFACES + RULE_SURFACES
 
 /// One group of the surface catalog: its `id`, display `label`, `tier` and the families it holds.
 public struct SurfaceGroup: Equatable, Sendable {
@@ -353,6 +367,20 @@ extension PaintEditorController {
             if let v = t["seed"] { guard let n = v.finite, n == n.rounded(), n >= 0 else { throw PaintEditorError("terrain: seed \(shown(v)) must be a whole number 0 or more.") } }
             settings["terrain"] = normalizeTerrain(t).json
         }
+        if let w = merged("warp") {
+            settings["warp"] = try normalizeSurfaceWarp(w).json
+        }
+        if let m = merged("mirrors") {
+            if m.contains("center") { throw PaintEditorError("mirrors: a surface's mirrors have no center; they turn about the canvas centre.") }
+            guard let mode = m["mode"]?.stringValue, SYMMETRY_MODES.contains(mode) else {
+                let k = m["mode"]
+                let text = k == nil ? "undefined" : k!.stringValue.map { "\"\($0)\"" } ?? jsTemplate(k!)
+                throw PaintEditorError("mirrors: mode \(text) is not one of \(SYMMETRY_MODES.joined(separator: ", ")).")
+            }
+            var mirrors = normalizeSymmetry(m, defaultGuides(doc.canvas).symmetry).json
+            mirrors["center"] = nil
+            if mode != "off" { settings["mirrors"] = .object(mirrors) }
+        }
 
         // What the previous surface set and this one doesn't goes back to its default.
         let previous = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
@@ -412,7 +440,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "warp", "mirrors"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

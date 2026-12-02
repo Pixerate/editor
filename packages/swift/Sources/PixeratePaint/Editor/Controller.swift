@@ -1918,7 +1918,7 @@ public final class PaintEditorController {
             layer = scrapeLayers[0]
             let scrapeMask = i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil)
             let seedSc = i.seed ?? Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
-            let copiesSc = (i.copies ?? symmetryCopies(guides.symmetry)).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
+            let copiesSc = (i.copies ?? strokeCopies()).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
             let perspectiveSc = guides.perspective
             let snapperSc = i.snapToPerspective == true && perspectiveSc.enabled && perspectiveSc.snap ? PerspectiveSnapper(perspectiveSc) : nil
             let useStencilsSc = i.stencils != false
@@ -1929,6 +1929,10 @@ public final class PaintEditorController {
                     let q = snapperSc?.snap(p) ?? p
                     return stencilSnapperSc?.snap(q) ?? q
                 }
+            }
+            if useStencilsSc, let warp = surfaceWarpFilter() {
+                let snap = filterSc
+                filterSc = { p in warp(snap?(p) ?? p) }
             }
             scraperDriver = ScraperStrokeDriver(
                 ScraperStrokeInit(
@@ -1974,7 +1978,7 @@ public final class PaintEditorController {
             let wetGradient = effect != nil ? nil : try strokeGradient(i, brush, wetColor)
             let load = i.load ?? brushLoadForStroke(brush, mixerLoad, rgb)
             let seedW = i.seed ?? Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
-            let copiesW = (i.copies ?? symmetryCopies(guides.symmetry)).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
+            let copiesW = (i.copies ?? strokeCopies()).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
             let wetMask = i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil)
             let wetFilm = brush.iridescence != nil && (brush.wet.tool == "paint" || (brush.wet.tool == "vortex" && brushVortex(brush).ink > 0)) ? FilmBuffer(d.thick?.get(id)?.film ?? emptySurface(4, 0), LayerOffset(x: 0, y: 0), wetMask) : nil
             let driver = WetStrokeDriver(WetStrokeInit(
@@ -2039,13 +2043,18 @@ public final class PaintEditorController {
                 return stencilSnapper?.snap(q) ?? q
             }
         }
+        // The surface's warp bends live and tool strokes; replays (stencils: false) paint the points it already bent.
+        if useStencils, let warp = surfaceWarpFilter() {
+            let snap = inputFilter
+            inputFilter = { p in warp(snap?(p) ?? p) }
+        }
         let rgba = rgbaOf(color)
         let seed: Int
         if let s = i.seed { seed = s } else {
             seed = Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
             seedCounter += 1
         }
-        let copies = (i.copies ?? symmetryCopies(guides.symmetry)).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
+        let copies = (i.copies ?? strokeCopies()).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
         let gradient = effect != nil ? nil : try strokeGradient(i, brush, color)
         // Only a stroke that paints its one colour keeps the pair (gradient and effect paint have their own colours).
         let keptDual: PaintDualColor? = dualColor.flatMap { dual in gradient == nil && effect == nil && dual.side(scheme) == color ? dual : nil }
