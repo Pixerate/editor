@@ -1,5 +1,12 @@
 # @pixerate/editor
 
+## 0.364.0
+
+### Minor Changes
+
+- 64b46b3: Paint surfaces can carry deposit rules (#964): a `warp` (twist, pinch, bulge or wave) bends every new stroke as it is laid, and `mirrors` add copies of every new stroke about the canvas centre on top of the symmetry guide's (at most 63). Both are recorded in the stroke, so replay paints them unchanged. New catalog entries `whirl-card` and `hall-of-mirrors`, `set_surface` `warp` and `mirrors`, and surface sliders for warp strength and the mirror segments and rotation.
+- c3c1686: Surfaces can set a terrain for wet paint (#962). `set_surface` takes `terrain: { kind, depth?, scale?, angle?, seed? }`. The kind is `basin` (lowest at the canvas centre), `dome`, `ridges` (parallel ridges `scale` px apart across `angle`) or `hills` (seeded, about `scale` px across). The terrain's downhill is added to every wet layer's flow (a layer's own flow map and the surface's current included), so washes run off rises and pool in hollows. New Rolling hills field surface. The terrain is saved with the surface and follows undo, redo and load; it adds `terrain.depth` / `terrain.scale` surface sliders, and `get_wet_paint` reports `surfaceTerrain`. New `terrainField`, `normalizeTerrain` and `withTerrain` in the wet flow module, computed with + − × ÷ only. Ported to Swift.
+
 ## 0.363.0
 
 ### Minor Changes
