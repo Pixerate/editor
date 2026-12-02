@@ -281,6 +281,22 @@
                 }
               },
               "tier": 2
+            },
+            {
+              "description": "Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.",
+              "family": "field",
+              "id": "rolling-hills",
+              "name": "Rolling hills",
+              "paper": "rough-watercolor",
+              "settings": {
+                "terrain": {
+                  "depth": 0.7,
+                  "kind": "hills",
+                  "scale": 96,
+                  "seed": 3
+                }
+              },
+              "tier": 2
             }
           ]
         }

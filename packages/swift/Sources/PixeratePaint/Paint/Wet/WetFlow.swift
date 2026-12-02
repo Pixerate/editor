@@ -141,3 +141,82 @@ public func flowField(_ spec: WetFlowSpec, _ width: Int, _ height: Int) -> WetFl
         return nil
     }
 }
+
+/// Terrain kinds (#962, `WET_TERRAIN_KINDS` in `flow.ts`): a ground's large-scale height whose
+/// downhill pushes the water like a local tilt.
+public let WET_TERRAIN_KINDS = ["basin", "dome", "ridges", "hills"]
+
+/// A terrain as settings (saved with a surface).
+public struct WetTerrainSpec: Equatable, Sendable {
+    public var kind: String
+    /// 0..1: how steep it is (1 pushes about as hard as a 25° tilt where it is steepest).
+    public var depth: Double
+    /// `ridges`: ridge spacing; `hills`: hill size; in pixels (16..2048).
+    public var scale: Double
+    /// `ridges`: the direction they run across, degrees clockwise from canvas down.
+    public var angle: Double
+    /// `hills`: pattern seed.
+    public var seed: Int
+
+    public var json: JSONValue {
+        ["kind": .string(kind), "depth": .number(depth), "scale": .number(scale), "angle": .number(angle), "seed": .number(Double(seed))]
+    }
+}
+
+public let DEFAULT_TERRAIN = WetTerrainSpec(kind: "basin", depth: 0.5, scale: 160, angle: 0, seed: 1)
+
+/// Terrain settings with every field in range; missing fields come from `base`.
+public func normalizeTerrain(_ raw: JSONObject = [:], _ base: WetTerrainSpec = DEFAULT_TERRAIN) -> WetTerrainSpec {
+    func num(_ k: String, _ d: Double) -> Double { raw[k]?.numberValue.flatMap { $0.isFinite ? $0 : nil } ?? d }
+    let kind = raw["kind"]?.stringValue.flatMap { WET_TERRAIN_KINDS.contains($0) ? $0 : nil } ?? base.kind
+    let angle = (num("angle", base.angle).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+    let seed = Int(Swift.abs(JS.round(num("seed", Double(base.seed))))) % 2147483647
+    return WetTerrainSpec(kind: kind, depth: Swift.min(1, Swift.max(0, num("depth", base.depth))), scale: Swift.min(2048, Swift.max(16, num("scale", base.scale))), angle: angle, seed: seed)
+}
+
+/// The push of a terrain's downhill on a canvas (cells per step²), or nil when it is flat (`terrainField` in `flow.ts`).
+public func terrainField(_ spec: WetTerrainSpec, _ width: Int, _ height: Int) -> WetFlowField? {
+    let k = FLOW_ACCEL * spec.depth
+    if k == 0 { return nil }
+    let cx = Double(width) / 2
+    let cy = Double(height) / 2
+    let r0 = Double(Swift.max(width, height)) / 2
+    switch spec.kind {
+    case "basin":
+        return { x, y in ((-(x - cx) / r0) * k, (-(y - cy) / r0) * k) }
+    case "dome":
+        return { x, y in (((x - cx) / r0) * k, ((y - cy) / r0) * k) }
+    case "ridges":
+        let (s, c) = dsincos((spec.angle * Double.pi) / 180)
+        let dx = -s
+        let dy = c
+        let w = (2 * Double.pi) / spec.scale
+        return { x, y in
+            let (_, cs) = dsincos((x * dx + y * dy) * w)
+            return (-cs * dx * k, -cs * dy * k)
+        }
+    case "hills":
+        let sc = spec.scale
+        let e = 0.5
+        let seed = spec.seed
+        return { x, y in
+            let u = x / sc
+            let v = y / sc
+            let dndx = (valueNoise(u + e / sc, v, seed) - valueNoise(u - e / sc, v, seed)) * sc
+            let dndy = (valueNoise(u, v + e / sc, seed) - valueNoise(u, v - e / sc, seed)) * sc
+            return (-dndx * k * 0.5, -dndy * k * 0.5)
+        }
+    default:
+        return nil
+    }
+}
+
+/// A flow field times `strength` with a terrain's push added (one field the world runs at strength 1).
+public func withTerrain(_ flow: WetFlowField?, _ strength: Double, _ terrain: @escaping WetFlowField) -> WetFlowField {
+    guard let flow else { return terrain }
+    return { x, y in
+        let a = flow(x, y)
+        let b = terrain(x, y)
+        return (a.0 * strength + b.0, a.1 * strength + b.1)
+    }
+}

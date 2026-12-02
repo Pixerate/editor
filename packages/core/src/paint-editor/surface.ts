@@ -19,7 +19,7 @@ import type { HeatSource, UvLightSettings } from './heat';
 import type { PaintAgeInput } from './age';
 import type { SymmetryGuide } from './guides';
 import type { WetTilt } from '../paint/wet/model';
-import type { WetFlowSpec } from '../paint/wet/flow';
+import type { WetFlowSpec, WetTerrainSpec } from '../paint/wet/flow';
 
 /**
  * Surface families, from ordinary to strange: `grounded` papers and panels, grounds built from
@@ -81,8 +81,8 @@ export const MAX_SURFACE_HEAT_SOURCES = 16;
  * What a surface sets besides its identity (#960), all applied with the surface as one undo step:
  * paper settings on top of its paper preset (`set_paper` fields), the UV light, the ageing preview,
  * symmetry, the magnets on the canvas (they replace any there), the heat sources it holds warm
- * (#963: the heat field never cools below them while time passes), and a tilt bias and a current
- * for wet paint. A surface owns what it sets:
+ * (#963: the heat field never cools below them while time passes), and a tilt bias, a current and
+ * a terrain for wet paint. A surface owns what it sets:
  * the next surface puts anything this one set and it doesn't back to its default.
  */
 export interface SurfaceSettings {
@@ -102,10 +102,15 @@ export interface SurfaceSettings {
    * fields but `center`: swirl and radial currents turn about the canvas centre).
    */
   flow?: Partial<WetFlowSpec>;
+  /**
+   * A terrain (#962): the ground's large-scale height, whose downhill is added to every wet layer's
+   * flow, so wet paint runs off ridges and pools in hollows.
+   */
+  terrain?: Partial<WetTerrainSpec>;
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -206,6 +211,15 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     paper: 'smooth',
     description: 'A shallow basin with a slow whirlpool in it: wet paint on every layer is carried round the centre of the canvas while it is wet.',
     settings: { flow: { kind: 'swirl', strength: 0.6, clockwise: true } },
+  },
+  {
+    id: 'rolling-hills',
+    name: 'Rolling hills',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'rough-watercolor',
+    description: 'Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.',
+    settings: { terrain: { kind: 'hills', depth: 0.7, scale: 96, seed: 3 } },
   },
 ];
 

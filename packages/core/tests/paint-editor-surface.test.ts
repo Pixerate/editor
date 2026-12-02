@@ -13,6 +13,7 @@ import {
   SURFACE_SLIDERS,
 } from '../src/paint-editor';
 import { combineTilt } from '../src/paint/wet/model';
+import { normalizeTerrain, terrainField, withTerrain } from '../src/paint/wet/flow';
 import { ToolRegistry } from '../src/tools/registry';
 
 const editor = () => new PaintEditorController({ width: 48, height: 32, paper: 'cold-pressed' });
@@ -387,6 +388,85 @@ describe('surface current (#962)', () => {
     expect(d.wetState().surfaceFlow).toMatchObject({ kind: 'turbulent', scale: 64 });
     d.setSurfaceValue('flow.strength', 0.9);
     expect(d.wetState().surfaceFlow!.strength).toBe(0.9);
+    c.dispose();
+    d.dispose();
+  });
+});
+
+describe('surface terrain (#962)', () => {
+  const wetEditor = () => new PaintEditorController({ width: 64, height: 64, wet: { kernel: 'typescript', threads: 0, gpu: 'off' } });
+
+  it('pushes water downhill: into a basin, off a dome, across ridges, into the hollows of hills', () => {
+    const basin = terrainField(normalizeTerrain({ kind: 'basin', depth: 1 }), 100, 100)!;
+    const [bx, by] = basin(90, 50);
+    expect(bx).toBeLessThan(0);
+    expect(by).toBeCloseTo(0, 12);
+    expect(terrainField(normalizeTerrain({ kind: 'dome', depth: 1 }), 100, 100)!(90, 50)[0]).toBeGreaterThan(0);
+    expect(terrainField(normalizeTerrain({ kind: 'basin', depth: 0 }), 100, 100)).toBeNull();
+    // Ridges across canvas down (angle 0): the push is along y, and turns back half a period on.
+    const ridges = terrainField(normalizeTerrain({ kind: 'ridges', depth: 1, scale: 40 }), 100, 100)!;
+    expect(ridges(10, 0)[0]).toBeCloseTo(0, 12);
+    expect(Math.sign(ridges(10, 0)[1])).toBe(-Math.sign(ridges(10, 20)[1]));
+    // Hills: a gradient field, so it is the same seed after seed, and differs between seeds.
+    const hills = (seed: number) => terrainField(normalizeTerrain({ kind: 'hills', depth: 1, scale: 32, seed }), 100, 100)!;
+    expect(hills(3)(17, 23)).toEqual(hills(3)(17, 23));
+    expect(hills(3)(17, 23)).not.toEqual(hills(4)(17, 23));
+    // Added to a flow map at its strength.
+    const sum = withTerrain(() => [1, 2], 0.5, () => [0.25, 0.5]);
+    expect(sum(0, 0)).toEqual([0.75, 1.5]);
+  });
+
+  it('runs every wet layer on the terrain, its own flow map included, and undoes with the surface', async () => {
+    const c = wetEditor();
+    const reg = new ToolRegistry({ validateArguments: true });
+    reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+    const set = ok(await reg.callTool('set_surface', { id: 'rolling-hills' }));
+    expect(set.surface.settings.terrain).toEqual({ kind: 'hills', depth: 0.7, scale: 96, angle: 0, seed: 3 });
+    ok(await reg.callTool('paint_stroke', { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 1 }, { x: 44, y: 32, pressure: 1 }] }));
+    const id = c.document.activeLayerId;
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    expect(c.wetState().surfaceTerrain).toMatchObject({ kind: 'hills' });
+    c.setFlowMap(id, { kind: 'linear' });
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    c.setFlowMap(id, { kind: 'none' });
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    ok(await reg.callTool('set_surface', { id: 'rough-watercolor' }));
+    expect(c.wet.world!.hasFlow(id)).toBe(false);
+    c.undo();
+    expect(c.wet.world!.hasFlow(id)).toBe(true);
+    c.dispose();
+  });
+
+  it('gathers wet paint in a basin and spreads it off a dome', async () => {
+    const run = async (terrain?: { kind: 'basin' | 'dome'; depth: number }) => {
+      const c = wetEditor();
+      const reg = new ToolRegistry({ validateArguments: true });
+      reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+      ok(await reg.callTool('set_surface', terrain ? { id: 'smooth', terrain } : { id: 'smooth' }));
+      ok(await reg.callTool('paint_stroke', { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 1 }, { x: 44, y: 32, pressure: 1 }] }));
+      ok(await reg.callTool('advance_wet_paint', { steps: 120 }));
+      const cells = c.wetState().layers[0].wetCells;
+      c.dispose();
+      return cells;
+    };
+    const flat = await run();
+    expect(await run({ kind: 'basin', depth: 1 })).toBeLessThan(flat);
+    expect(await run({ kind: 'dome', depth: 1 })).toBeGreaterThan(flat);
+  }, 30_000);
+
+  it('refuses a bad terrain before changing anything, and saves a good one', () => {
+    const c = wetEditor();
+    const before = c.document;
+    expect(() => c.setSurface({ id: 'smooth', terrain: { kind: 'canyon' as never } })).toThrow(/terrain: kind "canyon"/);
+    expect(() => c.setSurface({ id: 'smooth', terrain: { kind: 'ridges', scale: 4 } })).toThrow(/terrain: scale 4 is out of range/);
+    expect(() => c.setSurface({ id: 'smooth', terrain: { kind: 'basin', depth: -1 } })).toThrow(/terrain: depth -1 is out of range/);
+    expect(c.document).toBe(before);
+    c.setSurface({ id: 'smooth', terrain: { kind: 'ridges', scale: 64, angle: 450 } });
+    const d = wetEditor();
+    expect(d.loadJSON(JSON.parse(JSON.stringify(c.toJSON())))).toEqual([]);
+    expect(d.wetState().surfaceTerrain).toEqual({ kind: 'ridges', depth: 0.5, scale: 64, angle: 90, seed: 1 });
+    d.setSurfaceValue('terrain.depth', 0.2);
+    expect(d.wetState().surfaceTerrain!.depth).toBe(0.2);
     c.dispose();
     d.dispose();
   });

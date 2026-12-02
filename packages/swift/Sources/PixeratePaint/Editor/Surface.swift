@@ -109,6 +109,11 @@ private let FIELD_SURFACES: [SurfacePreset] = [
         description: "A shallow basin with a slow whirlpool in it: wet paint on every layer is carried round the centre of the canvas while it is wet.",
         settings: ["flow": ["kind": "swirl", "strength": 0.6, "clockwise": true]]
     ),
+    SurfacePreset(
+        id: "rolling-hills", name: "Rolling hills", family: "field", tier: 2, paper: "rough-watercolor",
+        description: "Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.",
+        settings: ["terrain": ["kind": "hills", "depth": 0.7, "scale": 96, "seed": 3]]
+    ),
 ]
 
 /// A surface heat source's radius (px) and centre temperature when not given (#963).
@@ -217,7 +222,7 @@ extension PaintEditorController {
 
     /// Puts the painting on a surface of the catalog as one undo step (#960): its paper (keeping
     /// where the grain sits) with `paper` settings on top, and what the surface sets besides (UV
-    /// light, ageing, symmetry, magnets, heat sources, a tilt bias, a current), each overridden by the same field of `overrides`. A surface
+    /// light, ageing, symmetry, magnets, heat sources, a tilt bias, a current, a terrain), each overridden by the same field of `overrides`. A surface
     /// owns what it sets: anything the previous surface set and this one doesn't goes back to its
     /// default. Everything is checked before anything changes.
     @discardableResult
@@ -334,6 +339,20 @@ extension PaintEditorController {
             if let v = f["clockwise"], v.boolValue == nil { throw PaintEditorError("flow: clockwise must be true or false.") }
             if kind != "none" { settings["flow"] = normalizeFlow(f).json }
         }
+        if let t = merged("terrain") {
+            func shown(_ v: JSONValue) -> String { v.numberValue.map(jsText) ?? jsTemplate(v) }
+            guard let kind = t["kind"]?.stringValue, WET_TERRAIN_KINDS.contains(kind) else {
+                let k = t["kind"]
+                let text = k == nil ? "undefined" : k!.stringValue.map { "\"\($0)\"" } ?? shown(k!)
+                throw PaintEditorError("terrain: kind \(text) is not one of \(WET_TERRAIN_KINDS.joined(separator: ", ")).")
+            }
+            _ = kind
+            if let v = t["depth"] { guard let n = v.finite, n >= 0, n <= 1 else { throw PaintEditorError("terrain: depth \(shown(v)) is out of range; use 0..1.") } }
+            if let v = t["scale"] { guard let n = v.finite, n >= 16, n <= 2048 else { throw PaintEditorError("terrain: scale \(shown(v)) is out of range; use 16..2048 px.") } }
+            if let v = t["angle"] { guard v.finite != nil else { throw PaintEditorError("terrain: angle \(shown(v)) must be a finite number of degrees.") } }
+            if let v = t["seed"] { guard let n = v.finite, n == n.rounded(), n >= 0 else { throw PaintEditorError("terrain: seed \(shown(v)) must be a whole number 0 or more.") } }
+            settings["terrain"] = normalizeTerrain(t).json
+        }
 
         // What the previous surface set and this one doesn't goes back to its default.
         let previous = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
@@ -393,7 +412,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

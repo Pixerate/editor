@@ -131,3 +131,88 @@ export function flowField(spec: WetFlowSpec, width: number, height: number): Wet
     }
   }
 }
+
+/**
+ * Terrain (#962): a ground's large-scale height, whose downhill pushes the water like a local tilt,
+ * so wet paint runs off ridges and pools in valleys. `basin` is lowest at the canvas centre, `dome`
+ * highest there, `ridges` are parallel ridges `scale` px apart across `angle`, and `hills` are
+ * seeded value-noise hills of about `scale` px. Saved with a surface; the push is added to every
+ * wet layer's flow map. Computed with + − × ÷ (and `dsincos`) only, the same in every engine.
+ */
+export type WetTerrainKind = 'basin' | 'dome' | 'ridges' | 'hills';
+
+export const WET_TERRAIN_KINDS: readonly WetTerrainKind[] = ['basin', 'dome', 'ridges', 'hills'];
+
+export interface WetTerrainSpec {
+  kind: WetTerrainKind;
+  /** 0..1: how steep it is (1 pushes about as hard as a 25° tilt where it is steepest). */
+  depth: number;
+  /** `ridges`: ridge spacing; `hills`: hill size; in pixels (16..2048). */
+  scale: number;
+  /** `ridges`: the direction they run across, degrees clockwise from canvas down. */
+  angle: number;
+  /** `hills`: pattern seed. */
+  seed: number;
+}
+
+export const DEFAULT_TERRAIN: Readonly<WetTerrainSpec> = { kind: 'basin', depth: 0.5, scale: 160, angle: 0, seed: 1 };
+
+/** Terrain settings with every field in range; missing fields come from `base`. */
+export function normalizeTerrain(raw: Partial<WetTerrainSpec> = {}, base: WetTerrainSpec = DEFAULT_TERRAIN): WetTerrainSpec {
+  const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+  return {
+    kind: WET_TERRAIN_KINDS.includes(raw.kind as WetTerrainKind) ? (raw.kind as WetTerrainKind) : base.kind,
+    depth: Math.min(1, Math.max(0, num(raw.depth, base.depth))),
+    scale: Math.min(2048, Math.max(16, num(raw.scale, base.scale))),
+    angle: ((num(raw.angle, base.angle) % 360) + 360) % 360,
+    seed: Math.abs(Math.round(num(raw.seed, base.seed))) % 2147483647,
+  };
+}
+
+/** The push of a terrain's downhill on a canvas (cells per step²), or `null` when it is flat. */
+export function terrainField(spec: WetTerrainSpec, width: number, height: number): WetFlowField | null {
+  const k = FLOW_ACCEL * spec.depth;
+  if (k === 0) return null;
+  const cx = width / 2;
+  const cy = height / 2;
+  const r0 = Math.max(width, height) / 2;
+  switch (spec.kind) {
+    case 'basin':
+      return (x, y) => [(-(x - cx) / r0) * k, (-(y - cy) / r0) * k];
+    case 'dome':
+      return (x, y) => [((x - cx) / r0) * k, ((y - cy) / r0) * k];
+    case 'ridges': {
+      // Height 0.5 + 0.5·sin(2π·d / scale) across the ridges (d along `angle`); downhill is −∂h/∂d.
+      const [s, c] = dsincos((spec.angle * Math.PI) / 180);
+      const dx = -s;
+      const dy = c;
+      const w = (2 * Math.PI) / spec.scale;
+      return (x, y) => {
+        const [, cos] = dsincos((x * dx + y * dy) * w);
+        return [-cos * dx * k, -cos * dy * k];
+      };
+    }
+    case 'hills': {
+      // Downhill of value noise (the gradient, not the curl: water gathers in the hollows).
+      const sc = spec.scale;
+      const e = 0.5;
+      return (x, y) => {
+        const u = x / sc;
+        const v = y / sc;
+        const dndx = (valueNoise(u + e / sc, v, spec.seed) - valueNoise(u - e / sc, v, spec.seed)) * sc;
+        const dndy = (valueNoise(u, v + e / sc, spec.seed) - valueNoise(u, v - e / sc, spec.seed)) * sc;
+        return [-dndx * k * 0.5, -dndy * k * 0.5];
+      };
+    }
+  }
+}
+
+/** A flow field times `strength` with a terrain's push added (one field the world runs at strength 1). */
+export function withTerrain(flow: WetFlowField | null, strength: number, terrain: WetFlowField): WetFlowField {
+  if (!flow) return terrain;
+  return (x, y) => {
+    const a = flow(x, y);
+    const b = terrain(x, y);
+    return [a[0] * strength + b[0], a[1] * strength + b[1]];
+  };
+}
