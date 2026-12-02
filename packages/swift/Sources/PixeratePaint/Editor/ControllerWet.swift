@@ -725,11 +725,12 @@ extension PaintEditorController {
         if !(steps >= 1 && steps <= 200) {
             throw PaintEditorError("steps \(steps) is out of range; use a whole number 1..200.")
         }
-        guard let heat = doc.heat, heatStats(heat).max > 0 else {
+        let sources = surfaceHeatSources(doc.surface)
+        if (doc.heat.map { heatStats($0).max == 0 } ?? true) && sources.isEmpty {
             return ["steps": .number(Double(steps)), "max": .number(0), "mean": .number(0), "hotCells": .number(0), "bounds": .null, "dried": .array([])]
         }
-        let field = cloneHeatField(heat)
-        let stats = advanceHeatField(field, steps: steps)
+        let field = doc.heat.map(cloneHeatField) ?? createHeatField(doc.canvas.width, doc.canvas.height)
+        let stats = advanceHeatField(field, steps: steps, sources: sources)
         let dried = try dryWetFromHeat(field)
         let next = doc.with { $0.heat = stats.max > 0 ? field : nil }
         documentRevision += 1
@@ -751,7 +752,7 @@ extension PaintEditorController {
         return ["cleared": .bool(true)]
     }
 
-    private func dryWetFromHeat(_ field: HeatField) throws -> [JSONValue] {
+    func dryWetFromHeat(_ field: HeatField) throws -> [JSONValue] {
         let ids = wet.wetLayerIds()
         if ids.isEmpty { return [] }
         guard let hotRect = hotCellsBounds(field, HEAT_DRY_THRESHOLD) else { return [] }

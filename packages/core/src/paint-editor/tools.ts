@@ -397,7 +397,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'set_surface',
     title: 'Set the surface',
     description:
-      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
+      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources: their warmth cools as time passes); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -455,13 +455,29 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           },
           description: "Magnets on the canvas, replacing any there (ids mag1, mag2…), up to 16. Missing: the surface's own, or unchanged. [] removes them.",
         },
+        heat: {
+          type: 'array',
+          maxItems: 16,
+          items: {
+            type: 'object',
+            properties: {
+              x: { type: 'number', description: 'Centre x in document pixels.' },
+              y: { type: 'number', description: 'Centre y in document pixels.' },
+              radius: { type: 'number', minimum: 1, maximum: 512, description: 'Radius in pixels, 1..512 (default 64); warmth falls off smoothly to nothing at the edge.' },
+              temperature: { type: 'number', minimum: 0, maximum: 1, description: 'Temperature at the centre, 0..1 (default 0.8); 0.5 and above dries wet paint.' },
+            },
+            required: ['x', 'y'],
+            additionalProperties: false,
+          },
+          description: "Heat sources the surface holds warm, up to 16: the canvas warms around them now, and advance_heat never cools it below them. Missing: the surface's own. [] holds none (heat already there cools as time passes).",
+        },
       },
       required: ['id'],
       additionalProperties: false,
     },
     annotations: { title: 'Set the surface', ...SET },
-    coordinates: { in: ['symmetry.center', 'magnets[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]'] },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets }),
+    coordinates: { in: ['symmetry.center', 'magnets[]', 'heat[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]', 'surface.settings.heat[]'] },
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat }),
   });
 
   // --- Layers ------------------------------------------------------------------

@@ -206,6 +206,8 @@ public struct SetSurfaceArguments: Sendable {
     public var symmetry: JSONValue?
     /// Magnets on the canvas, replacing any there (ids mag1, mag2…), up to 16.
     public var magnets: [JSONValue]?
+    /// Heat sources the surface holds warm, up to 16: the canvas warms around them now, and advance_heat never cools it below them.
+    public var heat: [JSONValue]?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -216,6 +218,7 @@ public struct SetSurfaceArguments: Sendable {
         age = args.argument("age")
         symmetry = args.argument("symmetry")
         magnets = try args.array("magnets")
+        heat = try args.array("heat")
     }
 }
 

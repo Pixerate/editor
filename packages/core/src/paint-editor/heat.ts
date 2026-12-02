@@ -507,10 +507,60 @@ export function paintHeatField(
   return { bounds, stats: heatStats(field) };
 }
 
+/** A heat source a surface holds on the canvas (#963): a soft disc kept at least this warm. */
+export interface HeatSource {
+  /** Centre in document pixels. */
+  x: number;
+  y: number;
+  /** Radius in document pixels, 1..512. */
+  radius: number;
+  /** Temperature at the centre, 0..1; it falls off smoothly to 0 at the radius. */
+  temperature: number;
+}
+
 /**
- * Advances the heat field by `steps` iterations of 5-point Laplacian diffusion and Newtonian cooling.
+ * Holds each source's disc at least as warm as the source (a smoothstep fall-off from
+ * `temperature` at the centre to 0 at `radius`); cells already warmer are left alone. Returns
+ * whether any cell changed.
  */
-export function advanceHeatField(field: HeatField, steps = 10): HeatStats {
+export function holdHeatSources(field: HeatField, sources: readonly HeatSource[]): boolean {
+  const gw = field.gridWidth;
+  const gh = field.gridHeight;
+  let changed = false;
+  for (const s of sources) {
+    const r = Math.min(512, Math.max(1, s.radius));
+    const temp = Math.min(1, Math.max(0, s.temperature));
+    if (temp <= 0) continue;
+    const x0 = Math.max(0, Math.floor((s.x - r) / HEAT_SCALE));
+    const y0 = Math.max(0, Math.floor((s.y - r) / HEAT_SCALE));
+    const x1 = Math.min(gw - 1, Math.ceil((s.x + r) / HEAT_SCALE));
+    const y1 = Math.min(gh - 1, Math.ceil((s.y + r) / HEAT_SCALE));
+    for (let cy = y0; cy <= y1; cy++) {
+      const gy = (cy + 0.5) * HEAT_SCALE;
+      for (let cx = x0; cx <= x1; cx++) {
+        const gx = (cx + 0.5) * HEAT_SCALE;
+        const d = Math.hypot(gx - s.x, gy - s.y);
+        if (d >= r) continue;
+        const u = 1 - d / r;
+        const t = temp * u * u * (3 - 2 * u);
+        const idx = cy * gw + cx;
+        if (t >= 1e-4 && t > field.cells[idx]) {
+          field.cells[idx] = t;
+          changed = true;
+        }
+      }
+    }
+  }
+  if (changed) field.revision++;
+  return changed;
+}
+
+/**
+ * Advances the heat field by `steps` iterations of 5-point Laplacian diffusion and Newtonian
+ * cooling. `sources` (a surface's heat sources) are held after every step, so the canvas warms
+ * around them and settles rather than cooling to nothing.
+ */
+export function advanceHeatField(field: HeatField, steps = 10, sources: readonly HeatSource[] = []): HeatStats {
   const n = Math.min(1000, Math.max(1, Math.round(steps)));
   const gw = field.gridWidth;
   const gh = field.gridHeight;
@@ -534,6 +584,7 @@ export function advanceHeatField(field: HeatField, steps = 10): HeatStats {
     const tmp = src;
     src = dst;
     dst = tmp;
+    if (sources.length) holdHeatSources({ ...field, cells: src as Float64Array }, sources);
   }
   if (src !== field.cells) field.cells.set(src);
   field.revision++;
