@@ -10,6 +10,7 @@
 export * from './noise';
 export * from './paper';
 export * from './surface';
+export * from './surface-rules';
 export * from './document';
 export * from './brushes';
 export * from './engine';

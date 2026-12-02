@@ -27,6 +27,7 @@ import { GRAIN_PATTERNS, MAX_PAPER_REGIONS, PAPER_FAMILIES, PAPER_LIBRARY, PAPER
 import { MAX_SURFACE_NAME, SURFACE_FAMILIES, SURFACE_GROUPINGS, SURFACE_LIBRARY } from './surface';
 import { MAX_ZOOM, MIN_ZOOM } from './view';
 import { SYMMETRY_MODES } from './guides';
+import { SURFACE_WARP_KINDS } from './surface-rules';
 import { WET_FLOW_KINDS, WET_TERRAIN_KINDS } from '../paint/wet/flow';
 import { createPaintGuideTools } from './guide-tools';
 import { createLayerEffectTools } from '../image-editor/effect-tools';
@@ -398,7 +399,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'set_surface',
     title: 'Set the surface',
     description:
-      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current and a terrain for wet paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
+      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current and a terrain for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -508,13 +509,37 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           additionalProperties: false,
           description: "A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows. Missing: the surface's own, or none.",
         },
+        warp: {
+          type: 'object',
+          properties: {
+            kind: { type: 'string', enum: [...SURFACE_WARP_KINDS], description: 'twist (turns strokes round the canvas centre), pinch (draws them in), bulge (pushes them out) or wave (ripples them up and down along x).' },
+            strength: { type: 'number', minimum: 0, maximum: 1, description: 'How much, 0..1 (twist: up to half a turn at the centre; pinch / bulge: up to half the distance; wave: a quarter of scale). Default 0.5.' },
+            radius: { type: 'number', minimum: 8, maximum: 8192, description: 'twist / pinch / bulge: how far from the canvas centre it reaches, in pixels (default: to the farther edge).' },
+            scale: { type: 'number', minimum: 8, maximum: 2048, description: 'wave: wavelength in pixels (default 96).' },
+          },
+          required: ['kind'],
+          additionalProperties: false,
+          description: "A warp: every stroke painted from now on (paint_stroke, live strokes) is bent as it is laid; its recorded points are the bent ones, so replay paints the same. Missing: the surface's own, or none.",
+        },
+        mirrors: {
+          type: 'object',
+          properties: {
+            mode: { type: 'string', enum: [...SYMMETRY_MODES], description: 'off, vertical, horizontal, dual, diagonal or kaleidoscope.' },
+            rotation: { type: 'number', minimum: -360, maximum: 360, description: 'Turn the axes, degrees clockwise (default 0).' },
+            segments: { type: 'integer', minimum: 2, maximum: 32, description: 'Kaleidoscope segments (default 6).' },
+            mirror: { type: 'boolean', description: 'Kaleidoscope: also reflect alternate segments (default true).' },
+          },
+          required: ['mode'],
+          additionalProperties: false,
+          description: "Mirrors: copies of every new stroke about the canvas centre, on top of the symmetry guide's (each guide copy is mirrored too, up to 63 copies), whether the guides are shown or not. Missing: the surface's own, or none.",
+        },
       },
       required: ['id'],
       additionalProperties: false,
     },
     annotations: { title: 'Set the surface', ...SET },
     coordinates: { in: ['symmetry.center', 'magnets[]', 'heat[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]', 'surface.settings.heat[]'] },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain }),
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, warp: a.warp, mirrors: a.mirrors }),
   });
 
   // --- Layers ------------------------------------------------------------------

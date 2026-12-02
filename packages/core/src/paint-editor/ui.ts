@@ -626,6 +626,9 @@ export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'flow.strength', label: 'Current', min: 0, max: 1, step: 0.01 },
   { path: 'terrain.depth', label: 'Terrain depth', min: 0, max: 1, step: 0.01 },
   { path: 'terrain.scale', label: 'Terrain size', min: 16, max: 2048, step: 1 },
+  { path: 'warp.strength', label: 'Warp', min: 0, max: 1, step: 0.01 },
+  { path: 'mirrors.segments', label: 'Mirror segments', min: 2, max: 32, step: 1 },
+  { path: 'mirrors.rotation', label: 'Mirror rotation', min: 0, max: 360, step: 1 },
 ];
 
 /** The surface sliders for what `surface` sets (none for a surface that sets nothing besides its paper). */

@@ -20,6 +20,7 @@ import type { PaintAgeInput } from './age';
 import type { SymmetryGuide } from './guides';
 import type { WetTilt } from '../paint/wet/model';
 import type { WetFlowSpec, WetTerrainSpec } from '../paint/wet/flow';
+import type { SurfaceWarp } from './surface-rules';
 
 /**
  * Surface families, from ordinary to strange: `grounded` papers and panels, grounds built from
@@ -107,10 +108,17 @@ export interface SurfaceSettings {
    * flow, so wet paint runs off ridges and pools in hollows.
    */
   terrain?: Partial<WetTerrainSpec>;
+  /** A warp (#964): bends every stroke as it is laid (twist, pinch, bulge or wave). */
+  warp?: Partial<SurfaceWarp>;
+  /**
+   * Mirrors (#964): copies of every stroke on top of the symmetry guide's, about the canvas centre
+   * (`set_symmetry` fields but `center`), so a hall-of-mirrors ground works without the guides.
+   */
+  mirrors?: Partial<Omit<SymmetryGuide, 'center'>>;
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'warp', 'mirrors'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -223,8 +231,30 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
   },
 ];
 
+/** Grounds whose rules change where paint lands (#964). */
+const RULE_SURFACES: readonly SurfacePreset[] = [
+  {
+    id: 'whirl-card',
+    name: 'Whirl card',
+    family: 'rule',
+    tier: SURFACE_TIERS.rule,
+    paper: 'cartridge',
+    description: 'Cartridge paper that twists every stroke round its centre as it is laid: straight lines come out as spirals.',
+    settings: { warp: { kind: 'twist', strength: 0.6 } },
+  },
+  {
+    id: 'hall-of-mirrors',
+    name: 'Hall of mirrors',
+    family: 'rule',
+    tier: SURFACE_TIERS.rule,
+    paper: 'smooth',
+    description: 'A mirrored board: every stroke is painted four times, reflected across both centre lines, with or without the symmetry guide.',
+    settings: { mirrors: { mode: 'dual', rotation: 0 } },
+  },
+];
+
 /** The built-in surface catalog, in tier order. */
-export const SURFACE_LIBRARY: readonly SurfacePreset[] = [...PAPER_LIBRARY.map(groundedSurface), ...FIELD_SURFACES];
+export const SURFACE_LIBRARY: readonly SurfacePreset[] = [...PAPER_LIBRARY.map(groundedSurface), ...FIELD_SURFACES, ...RULE_SURFACES];
 
 /** One group of the surface catalog: its `id`, display `label`, `tier` and the families it holds. */
 export interface SurfaceGroup {

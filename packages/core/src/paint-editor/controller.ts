@@ -88,6 +88,7 @@ import { samplePath, type PathSampleOptions } from './path-samples';
 import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
+import { combineCopies, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from './surface-rules';
 import { cloneSurface, MAX_SURFACE_NAME, normalizeSurfaceHeat, surfaceHeatSources, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceHeatSource, type SurfaceMagnet, type SurfaceSettings } from './surface';
 import { ageNode, createPaintCompositor, downsampleRgba, paperGrain, paperNode, PAPER_EFFECT_NODE_ID, TRACING_NODE_ID, XRAY_NODE_ID, type AgeNode, type ImageNode, type ViewLayer } from './render';
 import {
@@ -110,6 +111,7 @@ import {
   defaultGuides,
   normalizePerspective,
   normalizeSymmetry,
+  SYMMETRY_MODES,
   PerspectiveSnapper,
   symmetryCopies,
   type PaintGuides,
@@ -2009,7 +2011,7 @@ export class PaintEditorController {
    * Puts the painting on a surface of the catalog (`SURFACE_LIBRARY`) as one undo step (#960): its
    * paper (keeping where the grain sits) with `paper` settings on top, and what the surface sets
    * besides (UV light, ageing, symmetry, magnets, heat sources, a tilt bias, a current and a terrain
-   * for wet paint), each overridden by the same field here. A
+   * for wet paint, a warp and mirrors for every stroke), each overridden by the same field here. A
    * surface owns what it sets: anything the previous surface set and this one doesn't goes back to
    * its default. The applied settings are kept on the surface (`settings`). `name` renames it in
    * this painting. Everything is checked before anything changes.
@@ -2101,6 +2103,18 @@ export class PaintEditorController {
       if (t.seed !== undefined && !(Number.isInteger(t.seed) && (t.seed as number) >= 0)) throw new PaintEditorError(`terrain: seed ${t.seed} must be a whole number 0 or more.`);
       settings.terrain = normalizeTerrain(t);
     }
+    if (own.warp || update.warp) {
+      const checked = normalizeSurfaceWarp({ ...(own.warp ?? {}), ...(update.warp ?? {}) });
+      if ('error' in checked) throw new PaintEditorError(checked.error);
+      settings.warp = checked.warp;
+    }
+    if (own.mirrors || update.mirrors) {
+      const m = { ...(own.mirrors ?? {}), ...(update.mirrors ?? {}) } as Partial<SymmetryGuide>;
+      if ('center' in m) throw new PaintEditorError("mirrors: a surface's mirrors have no center; they turn about the canvas centre.");
+      if (!SYMMETRY_MODES.includes(m.mode as SymmetryGuide['mode'])) throw new PaintEditorError(`mirrors: mode ${JSON.stringify(m.mode)} is not one of ${SYMMETRY_MODES.join(', ')}.`);
+      const { center: _c, ...mirrors } = normalizeSymmetry(m, defaultGuides(this.doc.canvas).symmetry);
+      if (mirrors.mode !== 'off') settings.mirrors = mirrors;
+    }
 
     // What the previous surface set and this one doesn't goes back to its default.
     const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
@@ -2157,7 +2171,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
@@ -4548,9 +4562,21 @@ export class PaintEditorController {
     else if (brush.behavior.dirty) this.mixerLoad = { ...this.mixerLoad, pickup: load.pickup };
   }
 
-  /** Extra copies every new stroke paints (the painting guides add mirror and kaleidoscope copies). */
+  /** Extra copies every new stroke paints: the symmetry guide's, and the surface's mirrors (#964) on top. */
   protected strokeCopies(): Affine[] {
-    return symmetryCopies(this.guides.symmetry);
+    const mirrors = (this.doc.surface?.settings as SurfaceSettings | undefined)?.mirrors;
+    const guide = symmetryCopies(this.guides.symmetry);
+    if (!mirrors) return guide;
+    const { width, height } = this.doc.canvas;
+    return combineCopies(guide, symmetryCopies(normalizeSymmetry({ ...mirrors, center: { x: width / 2, y: height / 2 } } as Partial<SymmetryGuide>, defaultGuides(this.doc.canvas).symmetry)));
+  }
+
+  /** The surface's warp (#964) as a pen filter, or `null`. */
+  private surfaceWarpFilter(): ((p: PenPoint) => PenPoint) | null {
+    const warp = (this.doc.surface?.settings as SurfaceSettings | undefined)?.warp as SurfaceWarp | undefined;
+    if (!warp) return null;
+    const { width, height } = this.doc.canvas;
+    return (p) => warpPoint(warp, width, height, p);
   }
 
   private sessionFor(doc: PaintDocumentState, given: PaintStrokeInit, host: StrokeSessionHost, points?: readonly PenPoint[]): PaintStrokeSession {
@@ -4669,7 +4695,9 @@ export class PaintEditorController {
       const snapperSc = init.snapToPerspective && perspectiveSc.enabled && perspectiveSc.snap ? new PerspectiveSnapper(perspectiveSc) : null;
       const useStencilsSc = init.stencils !== false;
       const stencilSnapperSc = useStencilsSc && this.guides.stencils.some((x) => x.enabled && x.mode === 'guide') ? new StencilSnapper(this.guides.stencils) : null;
-      const filterSc = snapperSc || stencilSnapperSc ? (p: PenPoint) => (stencilSnapperSc ? stencilSnapperSc.snap(snapperSc ? snapperSc.snap(p) : p) : snapperSc!.snap(p)) : undefined;
+      const snapSc = snapperSc || stencilSnapperSc ? (p: PenPoint) => (stencilSnapperSc ? stencilSnapperSc.snap(snapperSc ? snapperSc.snap(p) : p) : snapperSc!.snap(p)) : undefined;
+      const warpSc = useStencilsSc ? this.surfaceWarpFilter() : null;
+      const filterSc = warpSc ? (snapSc ? (p: PenPoint) => warpSc(snapSc(p)) : warpSc) : snapSc;
       scraper = {
         driver: new ScraperStrokeDriver(
           {
@@ -4785,7 +4813,10 @@ export class PaintEditorController {
       throw new PaintEditorError(`Stickers can't be clipped by mask stencils (${masks.join(', ')}): they are objects drawn whole. Hide them (update_stencil enabled false) to spray stickers, or erase stickers you don't want (remove_stickers).`);
     }
     const selection = brush.engine === 'sticker' ? null : init.maskStencils ? this.stencilSelection(init.maskStencils) : useStencils ? this.stencilSelection() : null;
-    const inputFilter = snapper || stencilSnapper ? (p: PenPoint) => (stencilSnapper ? stencilSnapper.snap(snapper ? snapper.snap(p) : p) : snapper!.snap(p)) : undefined;
+    const snapFilter = snapper || stencilSnapper ? (p: PenPoint) => (stencilSnapper ? stencilSnapper.snap(snapper ? snapper.snap(p) : p) : snapper!.snap(p)) : undefined;
+    // The surface's warp bends live and tool strokes; replays (stencils: false) paint the points it already bent.
+    const warp = useStencils ? this.surfaceWarpFilter() : null;
+    const inputFilter = warp ? (snapFilter ? (p: PenPoint) => warp(snapFilter(p)) : warp) : snapFilter;
     const rgba = rgbaOf(color);
     const seed = init.seed ?? mix32((this.seedCounter++ * 0x9e3779b1) >>> 0) & 0x7fffffff;
     const copies = (init.copies ?? this.strokeCopies()).filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));

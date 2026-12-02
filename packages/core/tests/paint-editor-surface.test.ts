@@ -14,6 +14,8 @@ import {
 } from '../src/paint-editor';
 import { combineTilt } from '../src/paint/wet/model';
 import { normalizeTerrain, terrainField, withTerrain } from '../src/paint/wet/flow';
+import { combineCopies, MAX_STROKE_COPIES, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from '../src/paint-editor/surface-rules';
+import type { Affine } from '../src/paint-editor/strokes';
 import { ToolRegistry } from '../src/tools/registry';
 
 const editor = () => new PaintEditorController({ width: 48, height: 32, paper: 'cold-pressed' });
@@ -469,6 +471,80 @@ describe('surface terrain (#962)', () => {
     expect(d.wetState().surfaceTerrain!.depth).toBe(0.2);
     c.dispose();
     d.dispose();
+  });
+});
+
+describe('surface deposit rules (#964)', () => {
+  const warp = (w: Partial<SurfaceWarp>) => (normalizeSurfaceWarp(w) as { warp: SurfaceWarp }).warp;
+  const pt = (x: number, y: number) => ({ x, y, pressure: 0.5, time: 0 });
+
+  it('warps points: twist turns them, pinch draws them in, bulge pushes them out, wave ripples them', () => {
+    const t = warpPoint(warp({ kind: 'twist', strength: 1 }), 100, 100, pt(60, 50));
+    expect(Math.hypot(t.x - 50, t.y - 50)).toBeCloseTo(10, 9);
+    expect(t.y).toBeGreaterThan(50);
+    expect(warpPoint(warp({ kind: 'twist', strength: 1 }), 100, 100, pt(0, 0))).toEqual(pt(0, 0));
+    expect(warpPoint(warp({ kind: 'pinch', strength: 1 }), 100, 100, pt(60, 50)).x).toBeLessThan(60);
+    expect(warpPoint(warp({ kind: 'bulge', strength: 1 }), 100, 100, pt(60, 50)).x).toBeGreaterThan(60);
+    expect(warpPoint(warp({ kind: 'pinch', strength: 1, radius: 8 }), 100, 100, pt(60, 50))).toEqual(pt(60, 50));
+    const w = warpPoint(warp({ kind: 'wave', strength: 1, scale: 40 }), 100, 100, pt(10, 50));
+    expect(w.x).toBe(10);
+    expect(w.y).toBeCloseTo(60, 9);
+    expect(warpPoint(warp({ kind: 'wave', strength: 1, scale: 40 }), 100, 100, { ...pt(10, 50), pressure: 0.9 }).pressure).toBe(0.9);
+    expect(normalizeSurfaceWarp({ kind: 'spin' as never })).toEqual({ error: 'warp: kind "spin" is not one of twist, pinch, bulge, wave.' });
+    expect(normalizeSurfaceWarp({ kind: 'wave', scale: 2 })).toEqual({ error: 'warp: scale 2 is out of range; use 8..2048 px.' });
+  });
+
+  it('combines the guide copies with the mirrors, at most 63', () => {
+    const flip: Affine = [-1, 0, 0, 1, 100, 0];
+    const flop: Affine = [1, 0, 0, -1, 0, 100];
+    expect(combineCopies([flip], [])).toEqual([flip]);
+    const both = combineCopies([flip], [flop]);
+    expect(both).toHaveLength(3);
+    expect(both.map((m) => m.map((v) => v + 0))).toContainEqual([-1, 0, 0, -1, 100, 100]);
+    const many = Array.from({ length: 20 }, () => flip);
+    expect(combineCopies(many, many)).toHaveLength(MAX_STROKE_COPIES);
+  });
+
+  it('bends strokes on a whirl card and records the bent points, so replay paints the same', () => {
+    const c = new PaintEditorController({ width: 100, height: 100, paper: 'smooth' });
+    c.setSurface({ id: 'whirl-card' });
+    const r = c.paintStroke({ points: [pt(55, 50), pt(80, 50)], brushId: 'ink-pen', color: '#000000' });
+    const recorded = c.getStrokes()[0].points;
+    expect(recorded[recorded.length - 1].y).not.toBe(50);
+    const re = c.replayStrokes({ strokeIds: [r.strokeId!], dy: 0 });
+    expect(re.bounds).toEqual(r.bounds);
+    c.setSurface({ id: 'smooth' });
+    c.paintStroke({ points: [pt(55, 50), pt(80, 50)], brushId: 'ink-pen', color: '#000000' });
+    const plain = c.getStrokes()[c.getStrokes().length - 1].points;
+    expect(plain[plain.length - 1].y).toBe(50);
+  });
+
+  it('paints every stroke four times in a hall of mirrors, with the guide off, and more with it on', async () => {
+    const { c, r } = setup();
+    ok(await r.callTool('set_surface', { id: 'hall-of-mirrors' }));
+    c.paintStroke({ points: [pt(4, 4), pt(10, 4)], brushId: 'ink-pen', color: '#000000' });
+    expect(c.getStrokes()[0].copies).toHaveLength(3);
+    c.setSymmetry({ mode: 'vertical' });
+    c.paintStroke({ points: [pt(4, 8), pt(10, 8)], brushId: 'ink-pen', color: '#000000' });
+    expect(c.getStrokes()[1].copies).toHaveLength(7);
+    ok(await r.callTool('set_surface', { id: 'smooth' }));
+    c.paintStroke({ points: [pt(4, 12), pt(10, 12)], brushId: 'ink-pen', color: '#000000' });
+    expect(c.getStrokes()[2].copies).toHaveLength(1);
+  });
+
+  it('refuses bad rules before changing anything, and saves good ones', async () => {
+    const { c, r } = setup();
+    const before = c.document;
+    expect(() => c.setSurface({ id: 'smooth', warp: { kind: 'twist', strength: 3 } })).toThrow(/warp: strength 3 is out of range/);
+    expect(() => c.setSurface({ id: 'smooth', mirrors: { mode: 'spiral' as never } })).toThrow(/mirrors: mode "spiral"/);
+    expect(() => c.setSurface({ id: 'smooth', mirrors: { mode: 'dual', center: { x: 1, y: 1 } } as never })).toThrow(/have no center/);
+    expect(c.document).toBe(before);
+    const set = ok(await r.callTool('set_surface', { id: 'smooth', warp: { kind: 'wave', strength: 0.3 }, mirrors: { mode: 'kaleidoscope', segments: 5 } }));
+    expect(set.surface.settings.warp).toEqual({ kind: 'wave', strength: 0.3, scale: 96 });
+    expect(set.surface.settings.mirrors).toEqual({ mode: 'kaleidoscope', rotation: 0, segments: 5, mirror: true });
+    expect(surfaceSliders(c.getSurface().surface).map((x) => x.path)).toEqual(['warp.strength', 'mirrors.segments', 'mirrors.rotation']);
+    c.setSurfaceValue('mirrors.segments', 3);
+    expect(c.getSurface().surface.settings).toMatchObject({ mirrors: { segments: 3 } });
   });
 });
 
