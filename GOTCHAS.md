@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core|swift/paint] Settings Outside the History Need Their Own Undo Field When a Step Owns Them (#960)
+
+- **Issue / Symptom**: `setUvLight`, `setSymmetry` and `setAge` are not undo steps, so a step that changes them alongside the document (a surface) left the light and guides behind on undo while the paper went back.
+- **Root Cause**: A history entry restores `before` / `after` documents. The age rides in the document (`withAge`, compared by identity in TS and by value in Swift), but the UV light and the guides live on the controller.
+- **Solution / Workaround**: After `commit`, set the new entry's `uvLight` and `guides` (`{ before, after }`) as `extendCanvas` does for guides; `undo` / `redo` restore them. Set `this.age` and pass the document through `withAge` *before* committing, so the entry's documents differ in `age`. Validate every part of the change before the first assignment, so a failure changes nothing.
+
 ### [core|swift/paint] "Surface" Means Three Things in the Paint Code (#967)
 
 - **Issue / Symptom**: `surface` turns up as a raster layer's pixels (`TiledSurface`, `layer.surface`), as the media kinds a brush host paints (`BrushHostProfile.surfaces`: dry, wet, thick), and now as what a painting is on (`PaintDocumentState.surface`, the document's `surface` key, `list_surfaces` / `set_surface`). Searching for one finds the others, and a document's `surface` is easy to mistake for pixel data.

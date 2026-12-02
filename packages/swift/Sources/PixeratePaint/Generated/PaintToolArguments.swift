@@ -196,11 +196,26 @@ public struct SetSurfaceArguments: Sendable {
     public var id: String
     /// Display name in this painting, 1..120 characters (default the surface's own name).
     public var name: String?
+    /// Paper settings on top of the surface's paper (as set_paper takes them, without preset).
+    public var paper: JSONValue?
+    /// UV light on top of the surface's own (as set_uv_light).
+    public var uvLight: JSONValue?
+    /// Ageing preview on top of the surface's own (as set_age).
+    public var age: JSONValue?
+    /// Symmetry on top of the surface's own (as set_symmetry).
+    public var symmetry: JSONValue?
+    /// Magnets on the canvas, replacing any there (ids mag1, mag2…), up to 16.
+    public var magnets: [JSONValue]?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
         id = try args.required(try args.string("id"), "id")
         name = try args.string("name")
+        paper = args.argument("paper")
+        uvLight = args.argument("uvLight")
+        age = args.argument("age")
+        symmetry = args.argument("symmetry")
+        magnets = try args.array("magnets")
     }
 }
 

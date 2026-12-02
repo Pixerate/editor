@@ -1,5 +1,6 @@
 import Foundation
 import PixerateCore
+import PixerateRaster
 
 /**
  * Surfaces (`paint-editor/surface.ts`, #967, #959): what a painting is on, beyond the paper's
@@ -56,9 +57,14 @@ public struct SurfacePreset: Equatable, Sendable {
     /// The paper preset (`PAPER_LIBRARY`) under it.
     public var paper: String
     public var description: String
+    /// What it sets besides the paper preset (`paper`, `uvLight`, `age`, `symmetry`, and `magnets`
+    /// at fractions `u`, `v` of the canvas), as in `surface.ts`.
+    public var settings: JSONObject? = nil
 
     public var json: JSONObject {
-        ["id": .string(id), "name": .string(name), "family": .string(family), "tier": .number(Double(tier)), "paper": .string(paper), "description": .string(description)]
+        var o: JSONObject = ["id": .string(id), "name": .string(name), "family": .string(family), "tier": .number(Double(tier)), "paper": .string(paper), "description": .string(description)]
+        if let settings { o["settings"] = .object(settings) }
+        return o
     }
 }
 
@@ -66,8 +72,32 @@ private func groundedSurface(_ p: PaperSettings) -> SurfacePreset {
     SurfacePreset(id: p.preset, name: p.name, family: "grounded", tier: 1, paper: p.preset, description: "\(p.name): the paper on its own, with no fields or rules.")
 }
 
+/// Grounds built from canvas fields: a paper with light, ageing, symmetry or magnets that come with it.
+private let FIELD_SURFACES: [SurfacePreset] = [
+    SurfacePreset(
+        id: "magnet-slab", name: "Magnet slab", family: "field", tier: 2, paper: "gesso",
+        description: "A grey gesso slab with a strong magnet under its centre: ferrofluid paint is pulled into spikes around it.",
+        settings: ["paper": ["color": "#8f9296", "shading": 0.3], "magnets": [["u": 0.5, "v": 0.5, "strength": 1, "radius": 240]]]
+    ),
+    SurfacePreset(
+        id: "blacklight-board", name: "Blacklight board", family: "field", tier: 2, paper: "smooth",
+        description: "A black board under UV light: daylight paint all but disappears and fluorescent ink glows.",
+        settings: ["paper": ["color": "#16151c"], "uvLight": ["on": true, "strength": 1.2, "ambient": 0.1]]
+    ),
+    SurfacePreset(
+        id: "old-master-panel", name: "Old master panel", family: "field", tier: 2, paper: "gesso",
+        description: "A gesso panel seen two centuries on: yellowed varnish, craquelure and faded pigment over whatever is painted (a preview; bake_age makes it paint).",
+        settings: ["paper": ["color": "#efe4cc"], "age": ["years": 200, "varnish": 0.7, "cracks": 0.6, "fading": 0.4, "dust": 0.3]]
+    ),
+    SurfacePreset(
+        id: "kaleidoscope-card", name: "Kaleidoscope card", family: "field", tier: 2, paper: "cartridge",
+        description: "Cartridge paper under a kaleidoscope: every stroke paints eight mirrored copies around the centre.",
+        settings: ["symmetry": ["mode": "kaleidoscope", "segments": 8, "mirror": true, "rotation": 0]]
+    ),
+]
+
 /// The built-in surface catalog, in tier order.
-public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface)
+public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface) + FIELD_SURFACES
 
 /// One group of the surface catalog: its `id`, display `label`, `tier` and the families it holds.
 public struct SurfaceGroup: Equatable, Sendable {
@@ -132,10 +162,14 @@ extension PaintEditorController {
         return ["surface": .object(s.surface.json), "paper": .object(s.paper.json)]
     }
 
-    /// Puts the painting on a surface of the catalog: its paper, keeping where the grain sits, and
-    /// the surface itself, as one undo step. `name` renames it in this painting.
+    /// Puts the painting on a surface of the catalog as one undo step (#960): its paper (keeping
+    /// where the grain sits) with `paper` settings on top, and what the surface sets besides (UV
+    /// light, ageing, symmetry, magnets), each overridden by the same field of `overrides`. A surface
+    /// owns what it sets: anything the previous surface set and this one doesn't goes back to its
+    /// default. Everything is checked before anything changes.
     @discardableResult
-    public func setSurface(id: String, name: String? = nil) throws -> (surface: PaintSurface, paper: PaperSettings) {
+    public func setSurface(id: String, name: String? = nil, overrides: JSONObject = JSONObject()) throws -> (surface: PaintSurface, paper: PaperSettings) {
+        if liveStroke != nil { throw PaintEditorError("A stroke is in progress; end or cancel it before changing the surface.") }
         guard let preset = surfacePreset(id) else { throw PaintEditorError("Unknown surface \"\(id)\". Call list_surfaces for the ids.") }
         var display = preset.name
         if let name {
@@ -144,12 +178,106 @@ extension PaintEditorController {
             display = n
         }
         guard let base = paperPreset(preset.paper) else { throw PaintEditorError("Surface \"\(preset.id)\" names paper \"\(preset.paper)\", which the paper library does not have.") }
-        var raw: JSONObject = ["preset": .string(base.preset)]
-        if let o = doc.paper.offset { raw["offset"] = pointJSON(Double(o.x), Double(o.y)) }
-        let paper = normalizePaper(raw, base)
-        let surface = PaintSurface(id: preset.id, name: display, family: preset.family, tier: preset.tier)
+        let own = preset.settings ?? JSONObject()
+        func merged(_ key: String) -> JSONObject? {
+            let a = own[key]?.objectValue, b = overrides[key]?.objectValue
+            if a == nil && b == nil { return nil }
+            var o = a ?? JSONObject()
+            for (k, v) in b ?? JSONObject() { o[k] = v }
+            return o
+        }
+        var settings = JSONObject()
+
+        let paperFields = merged("paper") ?? JSONObject()
+        for k in ["preset", "offset"] where paperFields.contains(k) {
+            throw PaintEditorError("paper.\(k) can't be set on a surface; the surface's paper is \"\(base.preset)\" and the grain stays where it is.")
+        }
+        if let c = paperFields["color"] { _ = try parseColor(c, "paper color") }
+        if let regions = paperFields["regions"] { try checkPaperRegions(regions) }
+        if !paperFields.isEmpty { settings["paper"] = .object(paperFields) }
+        var rawPaper = paperFields
+        rawPaper["preset"] = .string(base.preset)
+        if let o = doc.paper.offset { rawPaper["offset"] = pointJSON(Double(o.x), Double(o.y)) }
+        let paper = normalizePaper(rawPaper, base)
+
+        var newUv: UvLightSettings?
+        if let uv = merged("uvLight") {
+            if let on = uv["on"], on.boolValue == nil { throw PaintEditorError("on must be true or false.") }
+            if let v = uv["strength"] { guard let s = v.finite, s >= 0, s <= 2 else { throw PaintEditorError("strength \(v.numberValue.map(jsText) ?? jsTemplate(v)) is out of range; use 0..2.") } }
+            if let v = uv["ambient"] { guard let a = v.finite, a >= 0, a <= 1 else { throw PaintEditorError("ambient \(v.numberValue.map(jsText) ?? jsTemplate(v)) is out of range; use 0..1.") } }
+            let n = normalizeUvLight(on: uv["on"]?.boolValue, strength: uv["strength"]?.numberValue, ambient: uv["ambient"]?.numberValue, DEFAULT_UV_LIGHT)
+            newUv = n
+            settings["uvLight"] = n.json
+        }
+        var newAge: PaintAgeSettings?
+        if let a = merged("age") {
+            do { try validateAgeInput(a) } catch let e as PaintEditorError { throw PaintEditorError("age: \(e.message)") }
+            let n = normalizeAge(a, DEFAULT_AGE)
+            newAge = n
+            settings["age"] = n.json
+        }
+        var newSymmetry: SymmetryGuide?
+        if let sym = merged("symmetry") {
+            let n = normalizeSymmetry(sym, defaultGuides(doc.canvas).symmetry)
+            newSymmetry = n
+            settings["symmetry"] = .object(n.json)
+        }
+        var magnetInput: [JSONObject]?
+        if let list = overrides["magnets"]?.arrayValue {
+            magnetInput = list.map { $0.objectValue ?? JSONObject() }
+        } else if let list = own["magnets"]?.arrayValue {
+            let w = Double(doc.canvas.width), h = Double(doc.canvas.height)
+            magnetInput = list.compactMap(\.objectValue).map { m in
+                var o: JSONObject = ["x": .number(JS.round((m["u"]?.numberValue ?? 0) * w)), "y": .number(JS.round((m["v"]?.numberValue ?? 0) * h))]
+                if let s = m["strength"] { o["strength"] = s }
+                if let r = m["radius"] { o["radius"] = r }
+                return o
+            }
+        }
+        var magnets: [PaintMagnet]?
+        if let magnetInput {
+            magnets = try magnetInput.enumerated().map { i, m in
+                do {
+                    return try normalizeMagnet(id: "mag\(i + 1)", x: m["x"]?.numberValue, y: m["y"]?.numberValue, strength: m["strength"]?.numberValue, radius: m["radius"]?.numberValue)
+                } catch let e as PaintEditorError { throw PaintEditorError("magnets[\(i)]: \(e.message)") }
+            }
+            settings["magnets"] = .array(magnets!.map { m in ["x": .number(m.x), "y": .number(m.y), "strength": .number(m.strength), "radius": .number(m.radius)] })
+        }
+
+        // What the previous surface set and this one doesn't goes back to its default.
+        let previous = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
+        let uvLightNext = newUv ?? (previous.contains("uvLight") ? DEFAULT_UV_LIGHT : uvLight)
+        let ageNext = newAge ?? (previous.contains("age") ? DEFAULT_AGE : age)
+        let symmetryNext = newSymmetry ?? (previous.contains("symmetry") ? defaultGuides(doc.canvas).symmetry : guides.symmetry)
+        if magnets == nil && previous.contains("magnets") { magnets = [] }
+
+        var rules = JSONObject()
+        if !settings.isEmpty { rules["settings"] = .object(settings) }
+        let surface = PaintSurface(id: preset.id, name: display, family: preset.family, tier: preset.tier, rules: rules)
+        var next = doc.with { $0.paper = paper; $0.surface = surface }
+        if let magnets {
+            let ferro = advectDocumentFerro(next, magnets, steps: 4)
+            next = withPaintEvent(next.with { d in
+                d.magnets = magnets
+                if d.ferro != nil { d.ferro = ferro }
+            }, kind: "magnets", layerId: "", data: ["magnets": .array(magnets.map(\.json)), "advect": true])
+            nextMagnetId = magnets.count + 1
+        }
+        let uvBefore = uvLight
+        let guidesBefore = guides
+        age = ageNext
+        next = withAge(next)
         if wet.world != nil { beginWetOp() }
-        commit("Surface", doc.with { $0.paper = paper; $0.surface = surface })
+        commit("Surface", next)
+        let entry = undoStack.last
+        if uvLightNext != uvLight {
+            uvLight = uvLightNext
+            entry?.uvLight = (uvBefore, uvLight)
+        }
+        if symmetryNext != guides.symmetry {
+            guides.symmetry = symmetryNext
+            entry?.guides = (guidesBefore, guides)
+        }
         wet.paperChanged()
         return getSurface()
     }

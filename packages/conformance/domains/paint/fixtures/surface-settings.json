@@ -1,0 +1,1253 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "surface-settings",
+  "description": "set_surface applies a surface's paper, UV light, ageing, symmetry and magnets as one undo step (#960); a surface owns what it sets, and anything is checked before something changes.",
+  "setup": {
+    "width": 48,
+    "height": 32
+  },
+  "steps": [
+    {
+      "tool": "list_surfaces",
+      "expect": {
+        "result": {
+          "families": [
+            "grounded",
+            "field",
+            "rule",
+            "time"
+          ],
+          "groupings": [
+            {
+              "families": [
+                "grounded"
+              ],
+              "id": "grounded",
+              "label": "Papers and panels",
+              "tier": 1
+            },
+            {
+              "families": [
+                "field"
+              ],
+              "id": "field",
+              "label": "Charged grounds",
+              "tier": 2
+            },
+            {
+              "families": [
+                "rule"
+              ],
+              "id": "rule",
+              "label": "Strange grounds",
+              "tier": 3
+            },
+            {
+              "families": [
+                "time"
+              ],
+              "id": "time",
+              "label": "Living grounds",
+              "tier": 4
+            }
+          ],
+          "surfaces": [
+            {
+              "description": "Cold pressed watercolour: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "cold-pressed",
+              "name": "Cold pressed watercolour",
+              "paper": "cold-pressed",
+              "tier": 1
+            },
+            {
+              "description": "Hot pressed watercolour: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "hot-pressed",
+              "name": "Hot pressed watercolour",
+              "paper": "hot-pressed",
+              "tier": 1
+            },
+            {
+              "description": "Rough watercolour: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "rough-watercolor",
+              "name": "Rough watercolour",
+              "paper": "rough-watercolor",
+              "tier": 1
+            },
+            {
+              "description": "Cartridge: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "cartridge",
+              "name": "Cartridge",
+              "paper": "cartridge",
+              "tier": 1
+            },
+            {
+              "description": "Laid paper: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "laid",
+              "name": "Laid paper",
+              "paper": "laid",
+              "tier": 1
+            },
+            {
+              "description": "Charcoal paper: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "ingres",
+              "name": "Charcoal paper",
+              "paper": "ingres",
+              "tier": 1
+            },
+            {
+              "description": "Sanded pastel paper: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "sanded-pastel",
+              "name": "Sanded pastel paper",
+              "paper": "sanded-pastel",
+              "tier": 1
+            },
+            {
+              "description": "Grey pastel card: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "pastel-card",
+              "name": "Grey pastel card",
+              "paper": "pastel-card",
+              "tier": 1
+            },
+            {
+              "description": "Cotton canvas: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "cotton-canvas",
+              "name": "Cotton canvas",
+              "paper": "cotton-canvas",
+              "tier": 1
+            },
+            {
+              "description": "Fine linen: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "fine-linen",
+              "name": "Fine linen",
+              "paper": "fine-linen",
+              "tier": 1
+            },
+            {
+              "description": "Gesso panel: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "gesso",
+              "name": "Gesso panel",
+              "paper": "gesso",
+              "tier": 1
+            },
+            {
+              "description": "Smooth bristol: the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "smooth",
+              "name": "Smooth bristol",
+              "paper": "smooth",
+              "tier": 1
+            },
+            {
+              "description": "Stained glass (backlit): the paper on its own, with no fields or rules.",
+              "family": "grounded",
+              "id": "stained-glass",
+              "name": "Stained glass (backlit)",
+              "paper": "stained-glass",
+              "tier": 1
+            },
+            {
+              "description": "A grey gesso slab with a strong magnet under its centre: ferrofluid paint is pulled into spikes around it.",
+              "family": "field",
+              "id": "magnet-slab",
+              "name": "Magnet slab",
+              "paper": "gesso",
+              "settings": {
+                "magnets": [
+                  {
+                    "radius": 240,
+                    "strength": 1,
+                    "u": 0.5,
+                    "v": 0.5
+                  }
+                ],
+                "paper": {
+                  "color": "#8f9296",
+                  "shading": 0.3
+                }
+              },
+              "tier": 2
+            },
+            {
+              "description": "A black board under UV light: daylight paint all but disappears and fluorescent ink glows.",
+              "family": "field",
+              "id": "blacklight-board",
+              "name": "Blacklight board",
+              "paper": "smooth",
+              "settings": {
+                "paper": {
+                  "color": "#16151c"
+                },
+                "uvLight": {
+                  "ambient": 0.1,
+                  "on": true,
+                  "strength": 1.2
+                }
+              },
+              "tier": 2
+            },
+            {
+              "description": "A gesso panel seen two centuries on: yellowed varnish, craquelure and faded pigment over whatever is painted (a preview; bake_age makes it paint).",
+              "family": "field",
+              "id": "old-master-panel",
+              "name": "Old master panel",
+              "paper": "gesso",
+              "settings": {
+                "age": {
+                  "cracks": 0.6,
+                  "dust": 0.3,
+                  "fading": 0.4,
+                  "varnish": 0.7,
+                  "years": 200
+                },
+                "paper": {
+                  "color": "#efe4cc"
+                }
+              },
+              "tier": 2
+            },
+            {
+              "description": "Cartridge paper under a kaleidoscope: every stroke paints eight mirrored copies around the centre.",
+              "family": "field",
+              "id": "kaleidoscope-card",
+              "name": "Kaleidoscope card",
+              "paper": "cartridge",
+              "settings": {
+                "symmetry": {
+                  "mirror": true,
+                  "mode": "kaleidoscope",
+                  "rotation": 0,
+                  "segments": 8
+                }
+              },
+              "tier": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "set_age",
+      "arguments": {
+        "years": 40
+      },
+      "expect": {
+        "result": {
+          "active": true,
+          "age": {
+            "cracks": 0.5,
+            "dust": 0.3,
+            "fading": 0.5,
+            "seed": 1,
+            "varnish": 0.5,
+            "years": 40
+          }
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "blacklight-board"
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#16151c",
+            "depth": 0,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "smooth",
+            "name": "Smooth bristol",
+            "pattern": "smooth",
+            "permeability": 0.2,
+            "preset": "smooth",
+            "roughness": 0.05,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "blacklight-board",
+            "name": "Blacklight board",
+            "settings": {
+              "paper": {
+                "color": "#16151c"
+              },
+              "uvLight": {
+                "ambient": 0.1,
+                "on": true,
+                "strength": 1.2
+              }
+            },
+            "tier": 2
+          }
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "age": {
+              "cracks": 0.5,
+              "dust": 0.3,
+              "fading": 0.5,
+              "seed": 1,
+              "varnish": 0.5,
+              "years": 40
+            },
+            "assets": {},
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 24,
+                  "y": 16
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 32,
+            "layers": [
+              {
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true
+              }
+            ],
+            "paper": {
+              "absorption": 0.3,
+              "color": "#16151c",
+              "depth": 0,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "smooth",
+              "name": "Smooth bristol",
+              "pattern": "smooth",
+              "permeability": 0.2,
+              "preset": "smooth",
+              "roughness": 0.05,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "surface": {
+              "family": "field",
+              "id": "blacklight-board",
+              "name": "Blacklight board",
+              "settings": {
+                "paper": {
+                  "color": "#16151c"
+                },
+                "uvLight": {
+                  "ambient": 0.1,
+                  "on": true,
+                  "strength": 1.2
+                }
+              },
+              "tier": 2
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "uvLight": {
+              "ambient": 0.1,
+              "on": true,
+              "strength": 1.2
+            },
+            "version": 2,
+            "width": 48
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "get_uv_light",
+      "expect": {
+        "result": {
+          "ambient": 0.1,
+          "fluorescentLayerIds": [],
+          "on": true,
+          "strength": 1.2
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "kaleidoscope-card",
+        "symmetry": {
+          "segments": 12
+        }
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.4,
+            "color": "#fbfaf6",
+            "depth": 0.3,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "drawing",
+            "name": "Cartridge",
+            "pattern": "vellum",
+            "permeability": 0.3,
+            "preset": "cartridge",
+            "roughness": 0.35,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "kaleidoscope-card",
+            "name": "Kaleidoscope card",
+            "settings": {
+              "symmetry": {
+                "center": {
+                  "x": 24,
+                  "y": 16
+                },
+                "mirror": true,
+                "mode": "kaleidoscope",
+                "rotation": 0,
+                "segments": 12
+              }
+            },
+            "tier": 2
+          }
+        }
+      }
+    },
+    {
+      "tool": "get_uv_light",
+      "expect": {
+        "result": {
+          "ambient": 0.15,
+          "fluorescentLayerIds": [],
+          "on": false,
+          "strength": 1
+        }
+      }
+    },
+    {
+      "tool": "get_age",
+      "expect": {
+        "result": {
+          "active": true,
+          "age": {
+            "cracks": 0.5,
+            "dust": 0.3,
+            "fading": 0.5,
+            "seed": 1,
+            "varnish": 0.5,
+            "years": 40
+          },
+          "xrayView": false
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "magnet-slab"
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#8f9296",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.3,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "magnet-slab",
+            "name": "Magnet slab",
+            "settings": {
+              "magnets": [
+                {
+                  "radius": 240,
+                  "strength": 1,
+                  "x": 24,
+                  "y": 16
+                }
+              ],
+              "paper": {
+                "color": "#8f9296",
+                "shading": 0.3
+              }
+            },
+            "tier": 2
+          }
+        }
+      }
+    },
+    {
+      "tool": "list_magnets",
+      "expect": {
+        "result": {
+          "magnets": [
+            {
+              "id": "mag1",
+              "radius": 240,
+              "strength": 1,
+              "x": 24,
+              "y": 16
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "old-master-panel",
+        "paper": {
+          "depth": 0.1
+        },
+        "magnets": [
+          {
+            "x": 5,
+            "y": 6,
+            "strength": -0.5
+          }
+        ]
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#efe4cc",
+            "depth": 0.1,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "old-master-panel",
+            "name": "Old master panel",
+            "settings": {
+              "age": {
+                "cracks": 0.6,
+                "dust": 0.3,
+                "fading": 0.4,
+                "seed": 1,
+                "varnish": 0.7,
+                "years": 200
+              },
+              "magnets": [
+                {
+                  "radius": 72,
+                  "strength": -0.5,
+                  "x": 5,
+                  "y": 6
+                }
+              ],
+              "paper": {
+                "color": "#efe4cc",
+                "depth": 0.1
+              }
+            },
+            "tier": 2
+          }
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "age": {
+              "cracks": 0.6,
+              "dust": 0.3,
+              "fading": 0.4,
+              "seed": 1,
+              "varnish": 0.7,
+              "years": 200
+            },
+            "assets": {},
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 24,
+                  "y": 16
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 32,
+            "layers": [
+              {
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true
+              }
+            ],
+            "magnets": [
+              {
+                "id": "mag1",
+                "radius": 72,
+                "strength": -0.5,
+                "x": 5,
+                "y": 6
+              }
+            ],
+            "paintEvents": [
+              {
+                "at": 0,
+                "data": {
+                  "advect": true,
+                  "magnets": [
+                    {
+                      "id": "mag1",
+                      "radius": 240,
+                      "strength": 1,
+                      "x": 24,
+                      "y": 16
+                    }
+                  ]
+                },
+                "kind": "magnets",
+                "layerId": ""
+              },
+              {
+                "at": 0,
+                "data": {
+                  "advect": true,
+                  "magnets": [
+                    {
+                      "id": "mag1",
+                      "radius": 72,
+                      "strength": -0.5,
+                      "x": 5,
+                      "y": 6
+                    }
+                  ]
+                },
+                "kind": "magnets",
+                "layerId": ""
+              }
+            ],
+            "paper": {
+              "absorption": 0.2,
+              "color": "#efe4cc",
+              "depth": 0.1,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "panel",
+              "name": "Gesso panel",
+              "pattern": "gesso",
+              "permeability": 0.15,
+              "preset": "gesso",
+              "roughness": 0.4,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "surface": {
+              "family": "field",
+              "id": "old-master-panel",
+              "name": "Old master panel",
+              "settings": {
+                "age": {
+                  "cracks": 0.6,
+                  "dust": 0.3,
+                  "fading": 0.4,
+                  "seed": 1,
+                  "varnish": 0.7,
+                  "years": 200
+                },
+                "magnets": [
+                  {
+                    "radius": 72,
+                    "strength": -0.5,
+                    "x": 5,
+                    "y": 6
+                  }
+                ],
+                "paper": {
+                  "color": "#efe4cc",
+                  "depth": 0.1
+                }
+              },
+              "tier": 2
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 48
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "list_magnets",
+      "expect": {
+        "result": {
+          "magnets": [
+            {
+              "id": "mag1",
+              "radius": 72,
+              "strength": -0.5,
+              "x": 5,
+              "y": 6
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "get_age",
+      "expect": {
+        "result": {
+          "active": true,
+          "age": {
+            "cracks": 0.6,
+            "dust": 0.3,
+            "fading": 0.4,
+            "seed": 1,
+            "varnish": 0.7,
+            "years": 200
+          },
+          "xrayView": false
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "expect": {
+        "result": {
+          "nextRedo": "Surface",
+          "nextUndo": "Surface",
+          "undone": "Surface"
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#8f9296",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.3,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "magnet-slab",
+            "name": "Magnet slab",
+            "settings": {
+              "magnets": [
+                {
+                  "radius": 240,
+                  "strength": 1,
+                  "x": 24,
+                  "y": 16
+                }
+              ],
+              "paper": {
+                "color": "#8f9296",
+                "shading": 0.3
+              }
+            },
+            "tier": 2
+          }
+        }
+      }
+    },
+    {
+      "tool": "list_magnets",
+      "expect": {
+        "result": {
+          "magnets": [
+            {
+              "id": "mag1",
+              "radius": 240,
+              "strength": 1,
+              "x": 24,
+              "y": 16
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "expect": {
+        "result": {
+          "nextRedo": "Surface",
+          "nextUndo": "Surface",
+          "undone": "Surface"
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "expect": {
+        "result": {
+          "nextRedo": "Surface",
+          "nextUndo": "Surface",
+          "undone": "Surface"
+        }
+      }
+    },
+    {
+      "tool": "get_uv_light",
+      "expect": {
+        "result": {
+          "ambient": 0.1,
+          "fluorescentLayerIds": [],
+          "on": true,
+          "strength": 1.2
+        }
+      }
+    },
+    {
+      "tool": "redo_paint",
+      "expect": {
+        "result": {
+          "nextRedo": "Surface",
+          "nextUndo": "Surface",
+          "redone": "Surface"
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "reload": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.4,
+            "color": "#fbfaf6",
+            "depth": 0.3,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "drawing",
+            "name": "Cartridge",
+            "pattern": "vellum",
+            "permeability": 0.3,
+            "preset": "cartridge",
+            "roughness": 0.35,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "kaleidoscope-card",
+            "name": "Kaleidoscope card",
+            "settings": {
+              "symmetry": {
+                "center": {
+                  "x": 24,
+                  "y": 16
+                },
+                "mirror": true,
+                "mode": "kaleidoscope",
+                "rotation": 0,
+                "segments": 12
+              }
+            },
+            "tier": 2
+          }
+        },
+        "loaded": []
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "uvLight": {
+          "strength": 3
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 2.",
+                "path": "/uvLight/strength"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "age": {
+          "years": 900
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 500.",
+                "path": "/age/years"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "paper": {
+          "preset": "smooth"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Unknown property \"preset\". Allowed: color, depth, scale, seed, pattern, tiling, shading, dry, wet, absorption, permeability, roughness, metallic, backlight, backlightColor, name, regions.",
+                "path": "/paper/preset"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "magnets": [
+          {
+            "x": 1,
+            "y": 1,
+            "radius": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be >= 8.",
+                "path": "/magnets/0/radius"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "paper": {
+          "color": "red"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must match pattern ^#[0-9a-fA-F]{6}$.",
+                "path": "/paper/color"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "get_surface",
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.4,
+            "color": "#fbfaf6",
+            "depth": 0.3,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "drawing",
+            "name": "Cartridge",
+            "pattern": "vellum",
+            "permeability": 0.3,
+            "preset": "cartridge",
+            "roughness": 0.35,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "kaleidoscope-card",
+            "name": "Kaleidoscope card",
+            "settings": {
+              "symmetry": {
+                "center": {
+                  "x": 24,
+                  "y": 16
+                },
+                "mirror": true,
+                "mode": "kaleidoscope",
+                "rotation": 0,
+                "segments": 12
+              }
+            },
+            "tier": 2
+          }
+        }
+      }
+    }
+  ]
+}

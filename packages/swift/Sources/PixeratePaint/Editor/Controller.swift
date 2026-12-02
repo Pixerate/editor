@@ -175,6 +175,8 @@ final class HistoryEntry {
     var before: PaintDocumentState
     var after: PaintDocumentState
     var guides: (before: PaintGuides, after: PaintGuides)?
+    /// Steps that change the UV light (a surface that owns it): the light before and after.
+    var uvLight: (before: UvLightSettings, after: UvLightSettings)?
     /// Wet steps: the wet simulation before and after (`lost` once dropped for memory: undo then leaves the paint dry).
     var wet: (before: WetSnapshot?, after: WetSnapshot?, lost: Bool)?
     init(label: String, origin: String = "user", before: PaintDocumentState, after: PaintDocumentState) {
@@ -565,6 +567,7 @@ public final class PaintEditorController {
         // restored document takes the current age and a save after undo keeps it.
         if e.before.age != e.after.age { age = e.before.age ?? DEFAULT_AGE } else { doc = withAge(doc) }
         if let g = e.guides { guides = g.before }
+        if let u = e.uvLight { uvLight = u.before }
         if let w = e.wet {
             if paper != doc.paper { wet.paperChanged() }
             try? wet.restore(w.lost ? nil : w.before)
@@ -593,6 +596,7 @@ public final class PaintEditorController {
         doc = e.after
         if e.before.age != e.after.age { age = e.after.age ?? DEFAULT_AGE } else { doc = withAge(doc) }
         if let g = e.guides { guides = g.after }
+        if let u = e.uvLight { uvLight = u.after }
         if let w = e.wet {
             try? wet.restore(w.lost ? nil : w.after)
             if paper != doc.paper { wet.paperChanged() }

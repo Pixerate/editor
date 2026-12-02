@@ -95,7 +95,7 @@ func paintEditorHandlers(_ c: PaintEditorController) -> [String: PaintToolHandle
     }
     h["get_surface"] = { _ in .object(c.surfaceJSON()) }
     h["set_surface"] = { a in
-        try c.setSurface(id: a["id"]?.stringValue ?? "", name: a["name"]?.stringValue)
+        try c.setSurface(id: a["id"]?.stringValue ?? "", name: a["name"]?.stringValue, overrides: a.without("id", "name"))
         return .object(c.surfaceJSON())
     }
     h["sample_paper"] = { a in .object(try c.samplePaper(a["x"]?.numberValue ?? .nan, a["y"]?.numberValue ?? .nan).json) }
