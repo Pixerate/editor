@@ -80,7 +80,7 @@ function adjustmentsSummary(adjustments: ImageAdjustments) {
  *   `modify_selection`, `refine_selection`, `apply_selection_as_mask` and the deprecated
  *   `select_region` / `select_by_color` (see `createImageSelectionTools`).
  * - Layers, geometry and history: `get_image_info`, `get_histogram`, `update_adjustment_layer`,
- *   `remove_adjustment_layer`, `move_adjustment_layer`, `set_crop`, `reset_crop`, `set_rotation`,
+ *   `remove_adjustment_layer`, `move_adjustment_layer`, `set_crop`, `crop_to_aspect`, `reset_crop`, `set_rotation`,
  *   `flip_image`, `undo_image`, `redo_image` (see `createImageEditTools`).
  * - Free Transform: `get_transform_frame`, `transform_layer`, `warp_layer`, `transform_selection`,
  *   `flip_layer`, `rotate_layer_90` (see `createImageTransformTools`).

@@ -506,3 +506,17 @@ struct VectorEditToggles: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Toolbar") {
+    VectorToolbarView(model: vectorPreviewModel()).padding()
+}
+
+#Preview("Layers") {
+    VectorLayersPanel(model: vectorPreviewModel()).padding().frame(width: 260, height: 320)
+}
+
+#Preview("Appearance, a shape selected") {
+    ScrollView { VectorAppearancePanel(model: vectorPreviewModel(selectFirst: true)).padding() }.frame(width: 260, height: 520)
+}
+#endif

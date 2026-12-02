@@ -15,7 +15,7 @@ import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
 import { videoAssetProxy, videoProxyPlan } from './proxy.js';
 import { VIDEO_EASE_NAMES, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
-import { videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
+import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
 import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoProject, type VideoSequence, type VideoTrack } from './types.js';
 
 /** Times in results, to a tenth of a millisecond. */
@@ -58,7 +58,12 @@ const object = (properties: Record<string, JsonSchema>, required: string[] = [],
 	additionalProperties: false
 });
 
-const MS = (what: string) => ({ type: 'number', minimum: 0, description: `${what}, in milliseconds.` }) as const;
+/** Time schemas (see {@link MS}, {@link DELTA}): their string forms are read to ms before a handler runs. */
+const TIME_SCHEMAS = new WeakSet<object>();
+const TIME_FORMS = 'or a string: seconds ("12.5s"), frames ("375f"), SMPTE timecode ("00:00:12:15", ";15" for drop-frame at 29.97 / 59.94) or clock time ("00:00:12.500"), all at the project\'s fps';
+const timeSchema = <T extends object>(schema: T): T => (TIME_SCHEMAS.add(schema), schema);
+const MS = (what: string) =>
+	timeSchema({ anyOf: [{ type: 'number', minimum: 0 }, { type: 'string', pattern: VIDEO_TIME_PATTERN.replace('[+-]?', '\\+?') }], description: `${what}: milliseconds, ${TIME_FORMS}.` } as const);
 const CLIP_ID = { type: 'string', minLength: 1, description: 'A clip id from get_video_project (e.g. "c1").' } as const;
 const TRACK_ID = { type: 'string', minLength: 1, description: 'A track id from get_video_project (e.g. "v1" or "a1").' } as const;
 const ASSET_ID = { type: 'string', minLength: 1, description: 'An asset id from get_video_project.' } as const;
@@ -74,7 +79,26 @@ const MODE = {
 	description:
 		'What to do with clips already where it lands: "refuse" (default) fails with the next free place; "overwrite" cuts, trims or removes what is underneath on that track; "insert" cuts everything across the start and pushes later material along by its length on this track and every sync-locked track.'
 } as const;
-const DELTA = (what: string) => ({ type: 'number', description: `${what}, in milliseconds of timeline time: positive is later, negative earlier. It is clamped to what the media and neighbours allow; the result says how far it went.` }) as const;
+/** A length (above 0): `what` already says it is in ms; the string forms are added. */
+const LENGTH = (what: string) =>
+	timeSchema({ anyOf: [{ type: 'number', exclusiveMinimum: 0 }, { type: 'string', pattern: VIDEO_TIME_PATTERN.replace('[+-]?', '\\+?') }], description: `${what} Also ${TIME_FORMS}.` } as const);
+const DELTA = (what: string) =>
+	timeSchema({ anyOf: [{ type: 'number' }, { type: 'string', pattern: VIDEO_TIME_PATTERN }], description: `${what}, in timeline time: milliseconds, ${TIME_FORMS}, signed ("-12f"). Positive is later, negative earlier. It is clamped to what the media and neighbours allow; the result says how far it went.` } as const);
+
+/** `value` with every argument under a time schema read to ms (strings through {@link parseVideoTime}). */
+function readVideoTimes(schema: unknown, value: unknown, fps: number): unknown {
+	if (!schema || typeof schema !== 'object') return value;
+	if (TIME_SCHEMAS.has(schema)) return typeof value === 'string' ? parseVideoTime(value, fps) : value;
+	const s = schema as { properties?: Record<string, unknown>; items?: unknown; anyOf?: unknown[]; oneOf?: unknown[] };
+	// Each branch reads the times it names; numbers pass through the others unchanged.
+	const branches = s.anyOf ?? s.oneOf;
+	if (branches) return branches.reduce((v, branch) => readVideoTimes(branch, v, fps), value);
+	if (Array.isArray(value)) return s.items ? value.map((v) => readVideoTimes(s.items, v, fps)) : value;
+	if (!value || typeof value !== 'object' || !s.properties) return value;
+	const out: Record<string, unknown> = { ...(value as Record<string, unknown>) };
+	for (const [key, sub] of Object.entries(s.properties)) if (key in out) out[key] = readVideoTimes(sub, out[key], fps);
+	return out;
+}
 const RANGE_TRACKS = { type: 'array', items: TRACK_ID, minItems: 1, uniqueItems: true, description: 'Tracks to work on (default: every unlocked track). Locked tracks are refused.' } as const;
 
 const TRANSFORM = object(
@@ -90,7 +114,7 @@ const TRANSFORM = object(
 const TRANSITION = object(
 	{
 		type: { type: 'string', enum: VIDEO_TRANSITION_TYPES.filter((t) => t !== 'effect'), description: 'crossfade (this clip fades up over the one before), dip (down into a colour and up out of it), wipe (an edge travels across revealing this clip), push (this clip slides in and pushes the one before out), slide (this clip slides in over the one before) or iris (a circle opens from the centre). For a transition effect from the effects provider use set_video_effect_transition.' },
-		duration: { type: 'number', exclusiveMinimum: 0, description: 'Length in ms, centred on the cut. Every type but dip needs half of it in media past the cut on both sides (handles); a dip needs none.' },
+		duration: LENGTH('Length in ms, centred on the cut. Every type but dip needs half of it in media past the cut on both sides (handles); a dip needs none.'),
 		color: COLOR('For dip: the colour passed through (default black)'),
 		direction: { type: 'string', enum: [...VIDEO_WIPE_DIRECTIONS], description: 'For wipe, push and slide: the way the edge or picture travels (default right, coming in from the left).' },
 		audioCurve: { type: 'string', enum: [...VIDEO_FADE_CURVES], description: 'Shape of the sound\'s fades through it: default equal-power for every type but dip (steady loudness while the two sounds overlap), linear for dip; or s-curve, exponential, logarithmic.' }
@@ -113,7 +137,7 @@ const ANIMATION = (when: string) =>
 	object(
 		{
 			effect: { type: 'string', enum: [...VIDEO_CLIP_ANIMATION_EFFECTS], description: 'fade; rise (up into place) or drop (down into place); slide-left / slide-right (moving that way); zoom (grows into place); pop (grows past its size and settles). Each also fades; an exit plays the movement backwards.' },
-			duration: { type: 'number', exclusiveMinimum: 0, description: 'Length in ms (default 500).' }
+			duration: LENGTH('Length in ms (default 500).')
 		},
 		['effect'],
 		when
@@ -149,7 +173,7 @@ const TEXT_FIELDS: Record<string, JsonSchema> = {
 const PLACEMENT: Record<string, JsonSchema> = {
 	id: { type: 'string', minLength: 1, description: 'Id for the clip (default: a fresh one such as "c3").' },
 	start: MS('Where it starts on the timeline (default: the end of the track)'),
-	duration: { type: 'number', exclusiveMinimum: 0, description: 'Length on the timeline, in ms (default: the rest of the source for media, 5000 for stills, 3000 for titles and colours).' }
+	duration: LENGTH('Length on the timeline, in ms (default: the rest of the source for media, 5000 for stills, 3000 for titles and colours).')
 };
 const NEW_CLIP: JsonSchema = {
 	description: 'The clip: media (a stretch of an asset), text (a title) or color (a solid fill).',
@@ -177,7 +201,7 @@ const TRACK_FIELDS: Record<string, JsonSchema> = {
 const ASSET_FIELDS: Record<string, JsonSchema> = {
 	src: { type: 'string', minLength: 1, description: 'URL, path or data URL the player and exporter can open.' },
 	name: { type: 'string', description: 'Display name (e.g. the file name).' },
-	duration: { type: 'number', exclusiveMinimum: 0, description: 'Length of the source in ms (required to check trims of video and audio).' },
+	duration: LENGTH('Length of the source in ms (required to check trims of video and audio).'),
 	width: { type: 'number', exclusiveMinimum: 0, description: 'Pixel width (video and image; default the project width).' },
 	height: { type: 'number', exclusiveMinimum: 0, description: 'Pixel height.' },
 	hasAudio: { type: 'boolean', description: 'For video: whether it has sound (default true).' },
@@ -937,7 +961,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 			'Lists the gaps between consecutive words on the timeline (within one clip) longer than "min", less "keep" next to each word so speech is not clipped, snapped inward to frames, as { from, to } ranges in timeline ms ready for remove_video_ranges. Uses word timings; find_video_silences measures the sound instead.',
 		inputSchema: object({
 			track: TRANSCRIPT_TRACK,
-			min: { type: 'number', exclusiveMinimum: 0, description: 'Shortest gap that counts, in ms (default 700).' },
+			min: LENGTH('Shortest gap that counts, in ms (default 700).'),
 			keep: { type: 'number', minimum: 0, description: 'Silence to keep after the word before and before the word after, in ms (default 150).' }
 		}),
 		annotations: { title: 'Find pauses between words', ...READ },
@@ -1004,7 +1028,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 					description: 'The stretches in order, from the clip\'s start.',
 					items: object(
 						{
-							duration: { type: 'number', exclusiveMinimum: 0, description: 'Length of the stretch on the timeline, in ms.' },
+							duration: LENGTH('Length of the stretch on the timeline, in ms.'),
 							speed: { type: 'number', minimum: 0, maximum: 20, description: 'Speed at its start: 1 normal, 0.5 half speed (slow motion), 2 double, 0 a freeze frame.' },
 							toSpeed: { type: 'number', minimum: 0, maximum: 20, description: 'Glide evenly to this speed by the stretch\'s end (default: stay at speed). A ramp between two speeds.' }
 						},
@@ -1033,7 +1057,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 			{
 				clip: CLIP_ID,
 				at: MS('Timeline time of the frame to hold (inside the clip)'),
-				duration: { type: 'number', exclusiveMinimum: 0, description: 'How long to hold it, in ms.' },
+				duration: LENGTH('How long to hold it, in ms.'),
 				ripple: RIPPLE_RAMP
 			},
 			['clip', 'at', 'duration']
@@ -1051,7 +1075,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		name: 'remove_video_speed_ramp',
 		title: 'Remove a speed ramp',
 		description: 'Puts a ramped clip back to normal speed from the moment its ramp started (one undo step), keeping its length unless "duration" is given. Returns the clip.',
-		inputSchema: object({ clip: CLIP_ID, duration: { type: 'number', exclusiveMinimum: 0, description: 'New length in ms (default: unchanged).' }, ripple: RIPPLE_RAMP }, ['clip']),
+		inputSchema: object({ clip: CLIP_ID, duration: LENGTH('New length in ms (default: unchanged).'), ripple: RIPPLE_RAMP }, ['clip']),
 		annotations: { title: 'Remove a speed ramp', ...WRITE },
 		handler: ({ clip, duration, ripple }) => {
 			rampTarget(clip);
@@ -1302,7 +1326,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		inputSchema: object({
 			...SOUND_TARGET,
 			thresholdDb: { type: 'number', minimum: -100, maximum: 0, description: 'Quieter than this peak level counts as silence, in dBFS (default -40; -50 for a quiet room, -30 over background noise).' },
-			minDuration: { type: 'number', exclusiveMinimum: 0, description: 'Shortest silence to report, in ms (default 300).' }
+			minDuration: LENGTH('Shortest silence to report, in ms (default 300).')
 		}),
 		annotations: { title: 'Find silences', ...SOUND_ANNOTATIONS },
 		handler: async (args) => {
@@ -1383,7 +1407,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 			{
 				track: { ...TRACK_ID, description: 'A video track to put it on; tracks below it are "underneath".' },
 				start: MS('Where it starts on the timeline (default: the end of the track)'),
-				duration: { type: 'number', exclusiveMinimum: 0, description: 'How long it lasts, in ms (default 3000).' },
+				duration: LENGTH('How long it lasts, in ms (default 3000).'),
 				scope: { type: 'string', enum: [...VIDEO_ADJUSTMENT_SCOPES], description: 'Which pictures it changes: underneath (default), all or track.' },
 				target_track: { ...TRACK_ID, description: 'For scope "track" (required then): the track whose pictures it changes.' },
 				grade: GRADE,
@@ -1544,7 +1568,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 	const writes = [setSettings, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
-	return withVideoPlayback({
+	const provider = withVideoPlayback({
 		id: options.id ?? 'video',
 		namespace: options.namespace,
 		title: 'Video editor',
@@ -1563,4 +1587,19 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 			});
 		}
 	}, options.playbackSurface);
+	// Time arguments may be timecode, frames or seconds: handlers and playback plans see ms.
+	const timed = (tool: AgentTool): AgentTool => {
+		const read = (args: Record<string, unknown>) => readVideoTimes(tool.inputSchema, args, project().fps) as Record<string, any>;
+		// A bad time fails in the handler, with its message; the plan just acts out the raw arguments.
+		const readOr = (args: Record<string, unknown>) => {
+			try {
+				return read(args);
+			} catch {
+				return args;
+			}
+		};
+		return { ...tool, handler: (args, context) => tool.handler(read(args), context), ...(tool.plan ? { plan: (args, state) => tool.plan!(readOr(args), state) } : {}) };
+	};
+	const tools = provider.tools;
+	return { ...provider, tools: typeof tools === 'function' ? () => tools().map(timed) : tools.map(timed) };
 }

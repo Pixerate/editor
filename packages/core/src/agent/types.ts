@@ -1,24 +1,6 @@
 import type { CanvasEdge, CanvasNode, Side, XYPosition } from '../canvas/types.js';
 
 /**
- * Agent presence state for visual multiplayer/agent choreography.
- *
- * @deprecated Agent playback (`createAgentPlayback` in `@pixerate/editor/tools`) keeps cursors in a
- * `PresenceStore` per surface and plays every tool call; draw them with `PresenceLayer`.
- */
-export interface AgentPresence {
-	agentId: string;
-	name: string;
-	color: string;
-	cursorPosition?: XYPosition;
-	selectedNodeIds?: string[];
-	activeNodeId?: string;
-	statusMessage?: string;
-	note?: string;
-	lastActive: number;
-}
-
-/**
  * Snapshot of current editor and canvas state provided to agent planners and MCP clients.
  */
 export interface EditorSnapshot<

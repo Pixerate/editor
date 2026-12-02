@@ -87,6 +87,52 @@ export function formatVideoTimecodeFrames(frames: number, fps: number, dropFrame
 	return `${pad(Math.floor(secs / 3600))}:${pad(Math.floor(secs / 60) % 60)}:${pad(secs % 60)}${drop ? ';' : ':'}${pad(ff)}`;
 }
 
+/**
+ * What a time argument may be besides milliseconds: SMPTE timecode (`00:00:12:05`, `;05` in
+ * drop-frame), clock time with a fraction (`00:00:12.500`), frames (`305f`), seconds (`12.5s`) or
+ * milliseconds (`12500ms`, `12500`), optionally signed for offsets.
+ */
+export const VIDEO_TIME_PATTERN = '^\\s*[+-]?(?:\\d+:\\d{1,2}:\\d{1,2}(?:[:;]\\d+|\\.\\d+)?|\\d+(?:\\.\\d+)?\\s*(?:ms|s|f)?)\\s*$';
+
+/**
+ * A time argument in ms (see {@link VIDEO_TIME_PATTERN}): numbers pass through; timecode and frame
+ * counts are read at `fps` (the exact rate behind 29.97 / 59.94; `;` reads drop-frame labels, as
+ * {@link formatVideoTimecode} writes them). Throws, saying what it accepts, for anything else.
+ */
+export function parseVideoTime(value: number | string, fps: number): number {
+	if (typeof value === 'number') return value;
+	const text = String(value).trim();
+	const sign = text.startsWith('-') ? -1 : 1;
+	const body = text.replace(/^[+-]/, '');
+	const fail = (why: string): never => {
+		throw new Error(`Time ${JSON.stringify(value)} ${why}. Give milliseconds (12500), seconds ("12.5s"), frames ("375f"), SMPTE timecode ("00:00:12:15", ";15" drop-frame at ${Math.round(fps)} fps) or clock time ("00:00:12.500").`);
+	};
+	const rate = exactVideoRate(fps);
+	const base = Math.round(fps);
+	const unit = /^(\d+(?:\.\d+)?)\s*(ms|s|f)?$/.exec(body);
+	if (unit) {
+		const n = Number(unit[1]);
+		const ms = unit[2] === 's' ? n * 1000 : unit[2] === 'f' ? (n * 1000) / rate : n;
+		return sign * ms;
+	}
+	const clock = /^(\d+):(\d{1,2}):(\d{1,2})(?:([:;])(\d+)|\.(\d+))?$/.exec(body);
+	if (!clock) return fail('is not a time');
+	const [h, m, sec] = [Number(clock[1]), Number(clock[2]), Number(clock[3])];
+	if (m > 59 || sec > 59) fail('has minutes or seconds past 59');
+	if (clock[6] !== undefined) return sign * ((h * 3600 + m * 60 + sec) * 1000 + Number(`0.${clock[6]}`) * 1000);
+	const ff = clock[5] === undefined ? 0 : Number(clock[5]);
+	if (ff >= base) fail(`has frame ${ff}, but there are ${base} frames a second (00 to ${String(base - 1).padStart(2, '0')})`);
+	let frames = (h * 3600 + m * 60 + sec) * base + ff;
+	if (clock[4] === ';') {
+		if (!isVideoDropFrameRate(fps)) fail(`uses drop-frame timecode (";"), which only 29.97 and 59.94 fps have (this project is ${fps} fps; use ":")`);
+		const skip = base / 15;
+		const minutes = h * 60 + m;
+		if (sec === 0 && ff < skip && minutes % 10 !== 0) fail(`names a frame drop-frame timecode skips (frames 00 to ${String(skip - 1).padStart(2, '0')} at the start of each minute but every tenth)`);
+		frames -= skip * (minutes - Math.floor(minutes / 10));
+	}
+	return sign * ((frames * 1000) / rate);
+}
+
 /** Frames up to timecode `01:00:00:00` (`;00` in drop-frame), where record timecode usually starts. */
 export const videoHourFrames = (fps: number, dropFrame = isVideoDropFrameRate(fps)): number => {
 	const base = Math.round(fps);

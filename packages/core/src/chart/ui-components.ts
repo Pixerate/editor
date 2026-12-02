@@ -116,6 +116,12 @@ export interface UiDescriptor {
 	fallback?: string;
 	/** What each visual channel shows, and which parts are decoration, in reading order. */
 	encodings?: UiEncoding[];
+	/** For a paradigm: the baseline components the host draws around the engine. */
+	chrome?: UiChromePart[];
+	/** For an html-page engine: the strings-only kits its page inlines, e.g. `three-kit`. */
+	kits?: string[];
+	/** What the engine needs from the host; missing any, the host shows the fallback. */
+	needs?: UiEngineNeed[];
 	/** Changes whenever the item's output changes, so a sync can tell. */
 	contentHash?: string;
 }
@@ -134,6 +140,24 @@ export interface UiEncoding {
 	/** True when it shows no data. */
 	decoration?: boolean;
 }
+
+/**
+ * One part of a paradigm's chrome (schemas `UiChromePart`): a baseline component type the host
+ * draws around the engine, in its own aesthetic, e.g. a `toggle-group` bound to a `view` state.
+ */
+export interface UiChromePart {
+	/** The baseline component type, e.g. `toggle-group`. */
+	implements: string;
+	/** What it is for, e.g. "View"; also its accessible name. */
+	role: string;
+	/** The contract state field it shows and sets. */
+	binds?: string;
+	/** For a choice: each enum value of the bound field → its label. */
+	labels?: Record<string, string>;
+}
+
+/** What an engine needs from the host (schemas `UiEngineNeed`); missing any, the host shows the fallback. */
+export type UiEngineNeed = 'script' | 'webgl' | 'motion';
 
 /** The baseline `table` type's props (schemas `UiTableProps`): a caption, headings and rows. */
 export interface UiTableProps {

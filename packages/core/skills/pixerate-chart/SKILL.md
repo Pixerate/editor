@@ -338,6 +338,16 @@ Swift's `fallback(_:)` gives the same table for the four chart types.
 what each visual channel shows (`channel`, the data `field`, its `meaning`) and which parts are
 `decoration` and show no data, such as gridlines or a braid's twists.
 
+`uiParadigms()` lists the chart paradigms: `chart-3d`, a bar chart drawn in 3-D with WebGL. It
+has no `render`; its `page(data, { theme, colors, kits })` returns a whole page for a sandboxed
+frame, which inlines the three kit (`kits: { 'three-kit': THREE_KIT }` from
+`@pixerate/editor/three-kit`) and loads nothing from the network. Its descriptor (group
+`paradigm`, platform `html-page`) also names its `kits`, what it `needs` (`script`, `webgl`) and
+its `chrome`: a `toggle-group` bound to the `view` state (`front`, `angled`, `top`), which the host
+draws around the frame in its own aesthetic and passes on as a `control` message. The page answers
+`control` and `theme` messages and sends `ready`, or `error` where there is no WebGL, when the host
+shows the `table` fallback. Perspective, light and shadow are `decoration` in its encodings.
+
 ## Data visuals as sandboxed pages
 
 Some data visuals are written as a page that runs in a sandboxed frame rather than as a chart:

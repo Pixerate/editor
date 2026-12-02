@@ -122,3 +122,22 @@ extension View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Authored effects section") {
+    PaintAuthoringSection(model: paintPreviewModel(authoring: true)).padding().frame(width: 280)
+}
+
+#Preview("Authoring sheet") {
+    @Previewable @State var model = paintPreviewModel(authoring: true)
+    Group {
+        if let editor = model.authoringEditor {
+            PaintEffectAuthoringSheet(model: model, editor: editor)
+        } else {
+            ProgressView("Opening pixel.blank…")
+        }
+    }
+    .frame(width: 640, height: 560)
+    .task { await model.openEffectAuthoring("pixel.blank") }
+}
+#endif

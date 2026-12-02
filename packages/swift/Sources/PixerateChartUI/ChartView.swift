@@ -293,3 +293,15 @@ public struct ChartTooltipOverlay: View {
         .offset(x: CGFloat(clampedX), y: CGFloat(clampedY))
     }
 }
+
+#if DEBUG
+#Preview("Chart") {
+    ChartView(model: try! ChartEditorModel(width: 640, height: 400)).frame(width: 640, height: 400)
+}
+
+#Preview("Chart, dark, read-only") {
+    ChartView(model: try! ChartEditorModel(width: 640, height: 400), interactive: false)
+        .frame(width: 640, height: 400)
+        .preferredColorScheme(.dark)
+}
+#endif

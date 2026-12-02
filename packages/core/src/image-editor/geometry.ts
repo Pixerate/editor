@@ -151,6 +151,80 @@ export function projectImageRect(
   return { x: minX, y: minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
 }
 
+/** A crop box edge, as a coordinate in source pixels: `left` / `right` are x, `top` / `bottom` are y. */
+export type CropEdge = 'left' | 'top' | 'right' | 'bottom';
+
+/** The order {@link solveAspectCrop} reads edges in: with two or more, the last one not given is solved. */
+export const CROP_EDGES: readonly CropEdge[] = ['left', 'top', 'right', 'bottom'];
+
+/** A crop of a given aspect ratio, and the edge solved to reach it (null when no edge was given). */
+export interface AspectCropSolution {
+  crop: CropBox;
+  /** With two or more edges: the edge moved to reach the ratio. */
+  solved: CropEdge | null;
+}
+
+/**
+ * The crop box of `aspect` (width / height, in the un-rotated source's orientation: >= 1 landscape
+ * or square, < 1 portrait) inside a `width` x `height` image, given 0, 1 or more of its edges:
+ * - none: the largest box of that ratio, centred;
+ * - one: that edge stays put and the box is the largest that fits, centred along that edge;
+ * - two or more: edges not given sit on the image's own edges, and the last edge (in
+ *   {@link CROP_EDGES} order) that was not given moves to reach the ratio; with all four, bottom moves.
+ * Coordinates are rounded to whole pixels. Throws, saying why, when the edges leave the image,
+ * cross, or put the solved edge outside it.
+ */
+export function solveAspectCrop(width: number, height: number, aspect: number, edges: Partial<Record<CropEdge, number>> = {}): AspectCropSolution {
+  if (!(Number.isFinite(aspect) && aspect > 0)) throw new Error(`aspectRatio must be a number above 0 (width / height), got ${aspect}.`);
+  const given = CROP_EDGES.filter((e) => edges[e] !== undefined);
+  for (const e of given) {
+    const v = edges[e]!;
+    const max = e === 'left' || e === 'right' ? width : height;
+    if (!Number.isFinite(v) || v < 0 || v > max) throw new Error(`${e} must be between 0 and ${max} (the image is ${width} x ${height}), got ${v}.`);
+  }
+  if (edges.left !== undefined && edges.right !== undefined && edges.left >= edges.right) throw new Error(`left (${edges.left}) must be less than right (${edges.right}).`);
+  if (edges.top !== undefined && edges.bottom !== undefined && edges.top >= edges.bottom) throw new Error(`top (${edges.top}) must be less than bottom (${edges.bottom}).`);
+
+  let box: { left: number; top: number; right: number; bottom: number };
+  let solved: CropEdge | null = null;
+  if (given.length <= 1) {
+    const edge = given[0];
+    const v = edge === undefined ? 0 : edges[edge]!;
+    // The room the anchored edge leaves on its own axis; the other axis is the whole image.
+    const roomW = edge === 'left' ? width - v : edge === 'right' ? v : width;
+    const roomH = edge === 'top' ? height - v : edge === 'bottom' ? v : height;
+    const w = Math.min(roomW, roomH * aspect);
+    const h = w / aspect;
+    const left = edge === 'left' ? v : edge === 'right' ? v - w : (width - w) / 2;
+    const top = edge === 'top' ? v : edge === 'bottom' ? v - h : (height - h) / 2;
+    box = { left, top, right: left + w, bottom: top + h };
+  } else {
+    box = { left: edges.left ?? 0, top: edges.top ?? 0, right: edges.right ?? width, bottom: edges.bottom ?? height };
+    solved = [...CROP_EDGES].reverse().find((e) => edges[e] === undefined) ?? 'bottom';
+    if (solved === 'left') box.left = box.right - (box.bottom - box.top) * aspect;
+    else if (solved === 'right') box.right = box.left + (box.bottom - box.top) * aspect;
+    else if (solved === 'top') box.top = box.bottom - (box.right - box.left) / aspect;
+    else box.bottom = box.top + (box.right - box.left) / aspect;
+    const v = box[solved];
+    const max = solved === 'left' || solved === 'right' ? width : height;
+    if (v < -0.5 || v > max + 0.5) {
+      throw new Error(
+        `At ${aspect} the ${solved} edge would be at ${Math.round(v)}, outside the ${width} x ${height} image. ` +
+          `Give fewer edges (one edge fits the largest box), or move the ones given so the ${solved} edge has room.`
+      );
+    }
+  }
+  const x = Math.max(0, Math.min(width - 1, Math.round(box.left)));
+  const y = Math.max(0, Math.min(height - 1, Math.round(box.top)));
+  const crop = {
+    x,
+    y,
+    width: Math.max(1, Math.min(width - x, Math.round(box.right) - x)),
+    height: Math.max(1, Math.min(height - y, Math.round(box.bottom) - y)),
+  };
+  return { crop, solved };
+}
+
 /** Clamps a crop box to the image bounds. */
 export function clampCropToImage(crop: CropBox, width: number, height: number): CropBox {
   const x = Math.max(0, Math.min(width - 1, crop.x));

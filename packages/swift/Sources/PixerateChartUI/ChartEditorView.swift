@@ -123,3 +123,13 @@ public struct ChartEditorView: View {
         .controlSize(.small)
     }
 }
+
+#if DEBUG
+#Preview("Chart editor") {
+    ChartEditorView(model: try! ChartEditorModel(width: 640, height: 400)).frame(width: 980, height: 560)
+}
+
+#Preview("Chart toolbar") {
+    ChartToolbarView(model: try! ChartEditorModel()).padding()
+}
+#endif

@@ -1,5 +1,5 @@
 {
-  "$comment": "Copied from @pixerate/schemas json-schema/genui/UiDescriptor.json (Pixerate/schemas#80, fallback from #96, encodings from #104). Refresh it when that schema changes; tests/chart-ui-components.test.ts validates descriptors against it.",
+  "$comment": "Copied from @pixerate/schemas json-schema/genui/UiDescriptor.json (Pixerate/schemas#80, fallback from #96, encodings from #104, chrome, kits and needs from #105). Refresh it when that schema changes; tests/chart-ui-components.test.ts validates descriptors against it.",
   "$ref": "#/definitions/UiDescriptor",
   "definitions": {
     "JsonSchemaDocument": {
@@ -80,6 +80,39 @@
           "description": "Progress (0\u20131) to show, still, under prefers-reduced-motion; 1 is the rest state"
         }
       },
+      "additionalProperties": false
+    },
+    "UiChromePart": {
+      "type": "object",
+      "properties": {
+        "implements": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "The baseline component type it is, e.g. 'toggle-group', 'button', 'select'"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What it is for, as a reader sees it, e.g. 'View'; also its accessible name"
+        },
+        "binds": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The contract state field it shows and sets (its event reports changes), e.g. 'view'"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "For a choice: each of the bound field's enum values \u2192 the label shown for it"
+        }
+      },
+      "required": [
+        "implements",
+        "role"
+      ],
       "additionalProperties": false
     },
     "UiColorRole": {
@@ -182,6 +215,28 @@
           },
           "description": "For a data visual or paradigm: what each visual channel shows, and which parts are decoration"
         },
+        "chrome": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UiChromePart"
+          },
+          "description": "For a paradigm: the baseline components the host draws around the engine (its internal dependencies)"
+        },
+        "kits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "description": "For an html-page engine: the strings-only kits its page inlines, e.g. 'page-kit', 'three-kit'; a host serves them beside it"
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UiEngineNeed"
+          },
+          "description": "What the engine needs from the host; where any is missing, the host shows the fallback"
+        },
         "contentHash": {
           "type": "string",
           "description": "Changes whenever the item's output changes, so a sync can tell"
@@ -220,6 +275,15 @@
         "meaning"
       ],
       "additionalProperties": false
+    },
+    "UiEngineNeed": {
+      "type": "string",
+      "enum": [
+        "script",
+        "webgl",
+        "motion"
+      ],
+      "description": "script: runs JavaScript; webgl: a WebGL context; motion: animates (reduced motion shows it still or falls back)"
     },
     "UiEvent": {
       "type": "object",

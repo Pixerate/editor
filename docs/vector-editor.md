@@ -269,7 +269,7 @@ A `blockShadow` path effect works like CorelDRAW's Block Shadow.
 
 - **Shape.** Each shape is swept `distance` along `angle` (degrees, 0 right, 90 down, in the node's own space) by `sweepPath`: the shape, its moved copy and the band each edge sweeps, united. The result is one solid shape drawn under all the shapes.
 - **Colour.** `color` fills it (null: the shape's own solid fill) at `opacity` percent. An `endOpacity` different from `opacity` fades it along the direction, from the near side of the shape to the far end, for a flat-design long shadow.
-- **Export.** SVG and PDF draw it as a path, with a linear gradient when it fades. PDF shadings have no stop opacity, so a fading shadow is drawn opaque there, with a note. Lottie has no equivalent, so it gets the drawn shapes.
+- **Export.** SVG and PDF draw it as a path, with a linear gradient when it fades. In PDF the fade is a luminosity soft mask over the shading. Lottie has no equivalent, so it gets the drawn shapes.
 
 ### Extrude
 
@@ -587,7 +587,7 @@ const { bytes, pages, notes } = controller.toPdf({ pages: "artboards", scale: 1,
 - **Clip masks** become clipping paths. Inside strokes clip to the shape; outside strokes clip to the box minus the shape (even-odd).
 - **Linear and radial gradients** become PDF axial and radial shadings with stitched functions, clipped to the shape, with object-box units and `gradientTransform` applied by `cm`.
 - **Pattern paints** (conic, diamond, mesh, freeform) draw as their tiles.
-- **Left out, named in `notes`:** filters, opacity masks, stop opacity, repeat and reflect spreads, and text without glyph outlines.
+- **Left out, named in `notes`:** filters, opacity masks, repeat and reflect spreads, and text without glyph outlines.
 
 `pages: "artboards"` writes one page per top-level frame at the frame's size (see `vectorFrameDocument`). The demo's Export PDF button downloads the file. Agents get it as a base64 data URL from `vector.exportPdf`.
 

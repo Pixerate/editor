@@ -42,8 +42,8 @@ This skill is the method. `pixerate-image-editor` has the full tool reference an
    `list_layers`, then `measure_region` with no rectangle (the whole frame) and on the subject.
    **Check:** you know where the image clips, its overall cast and where the subject is.
 2. **Straighten and crop first**, so every later judgement is on the final frame. Level a
-   horizon or vertical with `set_rotation` (small angles, -3..3), then `set_crop` inside the
-   transparent corners at the asked ratio; keep the subject's space to look or move into.
+   horizon or vertical with `set_rotation` (small angles, -3..3), then `crop_to_aspect` at the
+   asked ratio (or `set_crop` for an exact box inside the transparent corners); keep the subject's space to look or move into.
    **Check:** `get_image_info` `crop` has the ratio you meant and contains the subject.
 3. **Exposure and white balance** with one `set_adjustments` call (`exposure`, `temperature`,
    `tint`, with a `label`). Set white balance from the neutral reference: `measure_region` on
@@ -97,9 +97,10 @@ green: { inWhite }, blue: { inWhite } }`). Measure the card again, and the whole
 1.6 } }`; measure the sky's `clipping` and the foreground's luminance mean; raise or lower gamma.
 For a lift limited to the foreground, add it while a selection of the foreground is active.
 
-**Crop to a ratio, as large as possible.** The largest crop with ratio `w:h` inside an image of
-`W × H` is `W` wide when `W / H` < `w / h`, else `H` tall; position it to keep the subject in
-frame and give it room on the side it faces.
+**Crop to a ratio, as large as possible.** `crop_to_aspect` with `aspectRatio: w / h` and no
+edges gives the largest centred box. To keep the subject in frame, anchor the edge on the side it
+faces away from (`left: 0` for a subject looking right), or give two edges and let it solve the
+last; then check the subject's bounds against `get_image_info` `crop`.
 
 ## Pitfalls
 
@@ -121,7 +122,7 @@ frame and give it room on the side it faces.
 - `get_image_info`, `get_adjustments`, `list_controls`, `list_layers`: read the frame, settings, control ids and stack
 - `measure_region`: mean colour, cast, percentiles and clipping of any rectangle, without a render
 - `render_preview`, `get_histogram`, `capture_view`: look at the result and read its histogram
-- `set_rotation`, `set_crop`, `reset_crop`: straighten and frame
+- `set_rotation`, `set_crop`, `crop_to_aspect`, `reset_crop`: straighten and frame
 - `set_adjustments`: exposure, white balance and other base controls, one undo step per call
 - `add_adjustment_layer`, `update_adjustment_layer`, `remove_adjustment_layer`: levels, curves, vibrance, hue and colour balance as layers
 - `set_layer_properties`: blend mode (luminosity), opacity and name of a correction layer
