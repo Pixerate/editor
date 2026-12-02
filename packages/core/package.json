@@ -344,6 +344,16 @@
         "default": "./dist/page-kit/index.cjs"
       }
     },
+    "./three-kit": {
+      "import": {
+        "types": "./dist/three-kit/index.d.ts",
+        "default": "./dist/three-kit/index.js"
+      },
+      "require": {
+        "types": "./dist/three-kit/index.d.cts",
+        "default": "./dist/three-kit/index.cjs"
+      }
+    },
     "./chart-maps": {
       "import": {
         "types": "./dist/chart-maps/index.d.ts",
@@ -490,6 +500,9 @@
       "page-kit": [
         "./dist/page-kit/index.d.ts"
       ],
+      "three-kit": [
+        "./dist/three-kit/index.d.ts"
+      ],
       "three": [
         "./dist/three/index.d.ts"
       ],
@@ -527,6 +540,7 @@
     "test:corpus": "node scripts/fetch-psd-corpus.mjs && PSD_CORPUS=1 vitest run tests/psd-corpus.test.ts",
     "build:wasm": "node scripts/build-wet-wasm.mjs",
     "build:page-kit": "node scripts/build-page-kit.mjs",
+    "build:three-kit": "node scripts/build-three-kit.mjs",
     "eval:tools": "vitest run --config vitest.eval.config.ts --disableConsoleIntercept"
   },
   "devDependencies": {

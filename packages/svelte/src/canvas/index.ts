@@ -128,9 +128,6 @@ export {
 // Viewport floating scrollbar component
 export { default as FloatingHorizontalScrollbar } from './FloatingHorizontalScrollbar.svelte';
 
-// Agent presence visual layer. Deprecated: use `PresenceLayer` with `createCanvasPlaybackSurface`
-// (agent playback), which plays every canvas tool call.
-export { default as AgentPresenceLayer } from './AgentPresenceLayer.svelte';
 export { default as AgentCursorPresence } from './AgentCursorPresence.svelte';
 
 // Streaming canvas rune

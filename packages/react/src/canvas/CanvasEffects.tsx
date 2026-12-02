@@ -126,11 +126,11 @@ export function useCanvasEffects<TNode extends CanvasNode = CanvasNode>(options:
 
 /** Registers the canvas effect tools (`search_effects`, `apply_effect`, `set_scene_transition`, …) while mounted. */
 export function useCanvasEffectsTools(registry: ToolRegistry | null | undefined, controller: CanvasEffectsController, options: CanvasEffectsToolProviderOptions = {}): void {
-	const { id, namespace, readOnly, subscribe } = options;
+	const { id, namespace, readOnly, subscribe, playbackSurface } = options;
 	useEffect(() => {
 		if (!registry) return;
-		return registry.register(createCanvasEffectsToolProvider(controller, { id, namespace, readOnly, subscribe }));
-	}, [registry, controller, id, namespace, readOnly, subscribe]);
+		return registry.register(createCanvasEffectsToolProvider(controller, { id, namespace, readOnly, subscribe, playbackSurface }));
+	}, [registry, controller, id, namespace, readOnly, subscribe, playbackSurface]);
 }
 
 const btn = 'rounded border border-border px-1.5 py-0.5 text-[11px] disabled:opacity-40';

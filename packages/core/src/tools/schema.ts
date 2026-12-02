@@ -88,7 +88,7 @@ const MAX_REF_DEPTH = 32;
  * are ignored.
  *
  * When no `anyOf` / `oneOf` branch matches, the errors of the closest branch
- * (the one with the fewest errors) are reported, so a caller sees what to fix
+ * (one whose `type` fits the value, then the one with the fewest errors) are reported, so a caller sees what to fix
  * rather than only "no branch matched".
  */
 export function validateJsonSchema(
@@ -124,7 +124,13 @@ export function validateJsonSchema(
 		const results = branches.map((branch) => recurse(value, branch, path));
 		const matching = results.filter((r) => r.length === 0).length;
 		if (matching === 0 && results.length > 0) {
-			const closest = results.reduce((best, r) => (r.length < best.length ? r : best));
+			// The closest branch is one made for this kind of value (its `type` matches), then the one
+			// with the fewest errors: a bad object is explained by the object branch, not "Expected string".
+			const offType = (branch: JsonSchema) => branch.type !== undefined && !(Array.isArray(branch.type) ? branch.type : [branch.type]).some((t) => matchesType(value, t));
+			const rank = branches.map((b, i) => [offType(b) ? 1 : 0, results[i].length] as const);
+			let best = 0;
+			for (let i = 1; i < results.length; i++) if (rank[i][0] < rank[best][0] || (rank[i][0] === rank[best][0] && rank[i][1] < rank[best][1])) best = i;
+			const closest = results[best];
 			errors.push(
 				{ path: at, message: `Does not match any allowed shape (${branches.length} options); closest match failed with:` },
 				...closest

@@ -2,7 +2,7 @@ import type { AgentTool } from '../tools/registry.js';
 import type { ImageEditorController } from './controller';
 import type { BlendMode } from './blend';
 import { BLEND_MODES, isBlendMode } from './blend';
-import { getRotatedSize, normalizeAngle } from './geometry';
+import { CROP_EDGES, getRotatedSize, normalizeAngle, solveAspectCrop, type CropEdge } from './geometry';
 import { computeHistogram, type ImageHistogram } from './histogram';
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -265,6 +265,34 @@ export function createImageEditTools(controller: ImageEditorController): AgentTo
     }
   };
 
+  const cropToAspect: AgentTool = {
+    name: 'crop_to_aspect',
+    title: 'Crop to an aspect ratio',
+    description:
+      'Crops to aspectRatio (width / height of the box in source pixels of the un-rotated image) as one undo step, solving the box for you. With no edges: the largest box of that ratio, centred. With one edge: that edge stays and the box is the largest that fits, centred along it. With two or more: edges not given sit on the image edges and the last one not given, in left, top, right, bottom order, moves to reach the ratio (with all four, bottom). Non-destructive; reset_crop undoes it. Returns the geometry and the edge it solved.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        aspectRatio: { type: 'number', exclusiveMinimum: 0, description: 'Width / height of the crop box in source orientation: 1 square, 1.5 for 3:2 landscape, 0.8 for 4:5 portrait. A quarter-turn rotation swaps the output, so pass the inverse for the output ratio.' },
+        left: { type: 'number', minimum: 0, description: 'Keep the left edge at this x in source pixels.' },
+        top: { type: 'number', minimum: 0, description: 'Keep the top edge at this y in source pixels.' },
+        right: { type: 'number', minimum: 0, description: 'Keep the right edge at this x in source pixels (the box ends here, exclusive).' },
+        bottom: { type: 'number', minimum: 0, description: 'Keep the bottom edge at this y in source pixels (the box ends here, exclusive).' }
+      },
+      required: ['aspectRatio'],
+      additionalProperties: false
+    },
+    annotations: { title: 'Crop to an aspect ratio', ...WRITE_IDEMPOTENT },
+    handler: (args) => {
+      const image = requireImage();
+      const edges: Partial<Record<CropEdge, number>> = {};
+      for (const e of CROP_EDGES) if (typeof args[e] === 'number') edges[e] = args[e];
+      const { crop, solved } = solveAspectCrop(image.width, image.height, args.aspectRatio, edges);
+      controller.setCrop(crop);
+      return { ...geometry(), solved, aspectRatio: crop.width / crop.height };
+    }
+  };
+
   const resetCrop: AgentTool = {
     name: 'reset_crop',
     title: 'Remove the crop',
@@ -340,5 +368,5 @@ export function createImageEditTools(controller: ImageEditorController): AgentTo
     }
   };
 
-  return [getImageInfo, getHistogram, measureRegion, updateLayer, removeLayer, moveLayer, setCrop, resetCrop, setRotation, flipImage, setBitDepth, undo, redo];
+  return [getImageInfo, getHistogram, measureRegion, updateLayer, removeLayer, moveLayer, setCrop, cropToAspect, resetCrop, setRotation, flipImage, setBitDepth, undo, redo];
 }

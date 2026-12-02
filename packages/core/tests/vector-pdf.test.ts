@@ -73,6 +73,28 @@ describe('vector PDF export', () => {
 		expect(pages[0].dict).toContain('/Shading <<');
 	});
 
+	it('keeps gradient stop opacity as a luminosity soft mask lined up with the shading (#518)', () => {
+		const fading = rect('a', 0, 0, 100, 50, { fill: { type: 'linear', angle: 90, stops: [{ offset: 0, color: '#000000' }, { offset: 0.25, color: '#000000', opacity: 0.5 }, { offset: 1, color: 'rgba(0, 0, 0, 0.5)', opacity: 0 }] } });
+		const solid = rect('b', 100, 0, 50, 50, { fill: { type: 'radial', stops: [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#000000' }] } });
+		const r = vectorDocumentToPdf(doc(fading, solid), { compress: false });
+		expect(r.notes.join(' ')).not.toMatch(/stop opacity/i);
+		const { pages, objects } = parse(r.bytes);
+		// The mask is set after the gradient's transform, right before its shading; the opaque gradient has none.
+		expect(pages[0].content).toMatch(/cm\n\/GS\d+ gs\n\/Sh1 sh/);
+		expect(pages[0].content).toMatch(/\/Sh2 sh/);
+		expect(pages[0].content).not.toMatch(/gs\n\/Sh2 sh/);
+		const all = [...objects.values()];
+		const state = all.find((o) => o.includes('/SMask << /Type /Mask /S /Luminosity /G'))!;
+		const form = objects.get(Number(/\/G (\d+) 0 R/.exec(state)![1]))!;
+		expect(form).toContain('/Subtype /Form');
+		expect(form).toContain('/Group << /S /Transparency /CS /DeviceGray >>');
+		// Each stop's opacity (times its colour's alpha) is the mask's grey level.
+		expect(form).toContain('/ColorSpace /DeviceGray /Function << /FunctionType 3 /Domain [0 1] /Functions [<< /FunctionType 2 /Domain [0 1] /C0 [1] /C1 [0.5] /N 1 >> << /FunctionType 2 /Domain [0 1] /C0 [0.5] /C1 [0] /N 1 >>]');
+		expect(form).toContain('stream\n/ShA sh\nendstream');
+		expect(all.filter((o) => o.includes('/SMask << /Type /Mask')).length).toBe(1);
+		expect(pages[0].dict).toMatch(/\/ExtGState << \/GS\d+ \d+ 0 R/);
+	});
+
 	it('clips clip-mask contents and notes what it leaves out', () => {
 		const clip: VectorGroupNode = { id: 'g', type: 'group', mask: { type: 'clip' }, children: [rect('m', 0, 0, 10, 10), rect('art', 5, 5, 20, 20)] };
 		const shadow = rect('s', 50, 0, 10, 10, { filters: [createVectorFilter('dropShadow', 'f')!] });

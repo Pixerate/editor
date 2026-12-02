@@ -20,7 +20,11 @@ animations apply to the sequence's composite, and its `volume`, `muted` and fade
 sequence's mix. Compound clips play at normal speed (no `speed` or ramp), and the clips inside a
 sequence can be read (`list_video_sequences`) but not edited yet.
 
-All times are milliseconds on the timeline (or into the source for `in`). Ids: tracks look
+All times are milliseconds on the timeline (or into the source for `in`). The single-edit and
+read tools also take a time as a string, read at the project's `fps`: seconds (`"12.5s"`),
+frames (`"300f"`), SMPTE timecode as `get_video_frame` returns it (`"00:00:12:05"`, `;05` for
+drop-frame at 29.97 / 59.94) or clock time (`"00:00:12.500"`); offsets (`delta`) may be signed
+(`"-12f"`). Use frames or timecode to land exactly on a frame; `edit_video` ops take numbers only. Ids: tracks look
 like `v1` / `a1`, clips like `c1`, markers `m1`; you may set your own ids when adding. Read
 them from `get_video_project`; never invent them.
 

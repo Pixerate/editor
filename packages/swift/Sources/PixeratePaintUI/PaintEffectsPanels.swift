@@ -278,3 +278,13 @@ private struct EffectLayerSection: View {
         .font(.caption)
     }
 }
+
+#if DEBUG
+#Preview("Provider effects") {
+    PaintProviderEffectsPanel(model: paintPreviewModel()).padding().frame(width: 280, height: 480)
+}
+
+#Preview("Provider effects, no heading") {
+    PaintProviderEffectsPanel(model: paintPreviewModel(), showsHeading: false).padding().frame(width: 280, height: 480)
+}
+#endif

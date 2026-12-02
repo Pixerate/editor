@@ -406,3 +406,13 @@ final class VectorInputUIView: UIView, UIGestureRecognizerDelegate {
 }
 
 #endif
+
+#if DEBUG
+#Preview("Vector canvas") {
+    VectorCanvasView(model: vectorPreviewModel()).frame(width: 520, height: 380)
+}
+
+#Preview("Vector canvas, read-only") {
+    VectorCanvasView(model: vectorPreviewModel(), interactive: false).frame(width: 520, height: 380)
+}
+#endif
