@@ -413,6 +413,8 @@ export interface PaintWetStateInfo {
   surfaceFlow?: WetFlowSpec;
   /** The surface's terrain, when it sets one (#962): its downhill is added to every wet layer's flow. */
   surfaceTerrain?: WetTerrainSpec;
+  /** The surface's magnetism, when it sets one and there are magnets (#963): how strongly they pull wet paint, -1..1. */
+  surfaceMagnetism?: number;
   /** The surface's tilt bias, when it sets one (#963): added to `tilt` for the water. */
   surfaceTilt?: WetTilt;
   /** The tilt the water runs down when the surface sets a bias: `tilt` plus `surfaceTilt`. */
@@ -1405,15 +1407,17 @@ export class PaintEditorController {
   }
 
   /**
-   * The water follows the surface's tilt bias (#963), current and terrain (#962) through every change, undo
+   * The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962) through every change, undo
    * and load included.
    */
   private syncSurfaceWet(): void {
     const settings = this.doc.surface?.settings as SurfaceSettings | undefined;
-    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !this.wet.surfaceTerrain && !settings?.tilt && !settings?.flow && !settings?.terrain) return;
+    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !this.wet.surfaceTerrain && !this.wet.surfaceMagnets && !settings?.tilt && !settings?.flow && !settings?.terrain && !settings?.magnetism) return;
     if (this.wet.world?.busy) return;
     this.wet.setTiltBias(settings?.tilt as WetTilt | undefined);
     this.wet.setSurfaceTerrain((settings?.terrain as WetTerrainSpec | undefined) ?? null);
+    const magnetism = (settings?.magnetism as { strength?: number } | undefined)?.strength;
+    this.wet.setSurfaceMagnets(magnetism !== undefined ? { magnetism, magnets: this.doc.magnets ?? [] } : null);
     this.wet.setSurfaceFlow((settings?.flow as WetFlowSpec | undefined) ?? null);
   }
 
@@ -1462,6 +1466,7 @@ export class PaintEditorController {
         ...(this.wet.tiltBias.angle !== 0 ? { surfaceTilt: { ...this.wet.tiltBias }, effectiveTilt: this.wet.effectiveTilt() } : {}),
         ...(this.wet.surfaceFlow ? { surfaceFlow: { ...this.wet.surfaceFlow } } : {}),
         ...(this.wet.surfaceTerrain ? { surfaceTerrain: { ...this.wet.surfaceTerrain } } : {}),
+        ...(this.wet.surfaceMagnets ? { surfaceMagnetism: this.wet.surfaceMagnets.magnetism } : {}),
         gpu: this.wet.gpuMode,
         gpuActive: Boolean(this.wet.world?.gpuActive),
       },
@@ -2103,6 +2108,12 @@ export class PaintEditorController {
       if (t.seed !== undefined && !(Number.isInteger(t.seed) && (t.seed as number) >= 0)) throw new PaintEditorError(`terrain: seed ${t.seed} must be a whole number 0 or more.`);
       settings.terrain = normalizeTerrain(t);
     }
+    if (own.magnetism || update.magnetism) {
+      const m = { ...(own.magnetism ?? {}), ...(update.magnetism ?? {}) };
+      const strength = m.strength ?? 0.5;
+      if (!(typeof strength === 'number' && Number.isFinite(strength) && strength >= -1 && strength <= 1)) throw new PaintEditorError(`magnetism: strength ${strength} is out of range; use -1..1.`);
+      settings.magnetism = { strength };
+    }
     if (own.warp || update.warp) {
       const checked = normalizeSurfaceWarp({ ...(own.warp ?? {}), ...(update.warp ?? {}) });
       if ('error' in checked) throw new PaintEditorError(checked.error);
@@ -2171,7 +2182,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);

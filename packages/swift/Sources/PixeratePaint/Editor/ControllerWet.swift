@@ -118,12 +118,13 @@ extension PaintEditorController {
         }
         if let f = wet.surfaceFlow { o["surfaceFlow"] = f.json }
         if let t = wet.surfaceTerrain { o["surfaceTerrain"] = t.json }
+        if let m = wet.surfaceMagnets { o["surfaceMagnetism"] = .number(m.magnetism) }
         o["gpu"] = .string(wet.gpuMode)
         o["gpuActive"] = false
         return o
     }
 
-    /// The water follows the surface's tilt bias (#963), current and terrain (#962) through every change, undo and load included.
+    /// The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962) through every change, undo and load included.
     func syncSurfaceTilt() {
         // Not during init: the wet layers come after the first emit.
         guard let wet = self.wet else { return }
@@ -131,9 +132,11 @@ extension PaintEditorController {
         let bias = settings?["tilt"]?.objectValue
         let flow = settings?["flow"]?.objectValue
         let terrain = settings?["terrain"]?.objectValue
-        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && bias == nil && flow == nil && terrain == nil { return }
+        let magnetism = settings?["magnetism"]?.objectValue?["strength"]?.numberValue
+        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && wet.surfaceMagnets == nil && bias == nil && flow == nil && terrain == nil && magnetism == nil { return }
         wet.setTiltBias(bias.map { WetTilt(angle: $0["angle"]?.numberValue ?? 0, direction: $0["direction"]?.numberValue ?? 0) })
         wet.setSurfaceTerrain(terrain.map { normalizeTerrain($0) })
+        wet.setSurfaceMagnets(magnetism.map { m in (magnetism: m, magnets: (doc.magnets ?? []).map { WetMagnetPull(x: $0.x, y: $0.y, strength: $0.strength, radius: $0.radius) }) })
         wet.setSurfaceFlow(flow.map { normalizeFlow($0) })
     }
 

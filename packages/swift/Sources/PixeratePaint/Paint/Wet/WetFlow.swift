@@ -211,6 +211,42 @@ public func terrainField(_ spec: WetTerrainSpec, _ width: Int, _ height: Int) ->
     }
 }
 
+/// A magnet as wet paint feels it (#963): its position, polarity strength (-1..1) and radius (px).
+public struct WetMagnetPull: Equatable, Sendable {
+    public var x: Double
+    public var y: Double
+    public var strength: Double
+    public var radius: Double
+    public init(x: Double, y: Double, strength: Double, radius: Double) {
+        self.x = x; self.y = y; self.strength = strength; self.radius = radius
+    }
+}
+
+/// The pull of magnets on ordinary wet pigment (#963): towards each magnet when `magnetism` is above 0,
+/// away when below, falling to nothing at twice the magnet's radius; either pole attracts. nil when nothing pulls
+/// (`magnetField` in `flow.ts`).
+public func magnetField(_ magnets: [WetMagnetPull], _ magnetism: Double) -> WetFlowField? {
+    let pulls = magnets.filter { $0.strength != 0 && $0.radius > 0 }.map { m in
+        (x: m.x, y: m.y, k: 2 * FLOW_ACCEL * magnetism * abs(m.strength), reach: 2 * m.radius)
+    }
+    if magnetism == 0 || pulls.isEmpty { return nil }
+    return { x, y in
+        var vx = 0.0
+        var vy = 0.0
+        for m in pulls {
+            let dx = m.x - x
+            let dy = m.y - y
+            let d = (dx * dx + dy * dy).squareRoot()
+            if d >= m.reach || d < 0.5 { continue }
+            let u = 1 - d / m.reach
+            let f = (m.k * u * u) / d
+            vx += dx * f
+            vy += dy * f
+        }
+        return (vx, vy)
+    }
+}
+
 /// A flow field times `strength` with a terrain's push added (one field the world runs at strength 1).
 public func withTerrain(_ flow: WetFlowField?, _ strength: Double, _ terrain: @escaping WetFlowField) -> WetFlowField {
     guard let flow else { return terrain }

@@ -114,6 +114,14 @@ private let FIELD_SURFACES: [SurfacePreset] = [
         description: "Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.",
         settings: ["terrain": ["kind": "hills", "depth": 0.7, "scale": 96, "seed": 3]]
     ),
+    SurfacePreset(
+        id: "lodestone-board", name: "Lodestone board", family: "field", tier: 2, paper: "cold-pressed",
+        description: "Watercolour paper over two lodestones: every wet wash drifts towards them and gathers round them, like iron filings, not only ferrofluid paint.",
+        settings: [
+            "magnets": [["u": 0.3, "v": 0.5, "strength": 1, "radius": 120], ["u": 0.7, "v": 0.5, "strength": -1, "radius": 120]],
+            "magnetism": ["strength": 0.8],
+        ]
+    ),
 ]
 
 /// Surfaces whose rules change how every stroke is laid (#964).
@@ -367,6 +375,13 @@ extension PaintEditorController {
             if let v = t["seed"] { guard let n = v.finite, n == n.rounded(), n >= 0 else { throw PaintEditorError("terrain: seed \(shown(v)) must be a whole number 0 or more.") } }
             settings["terrain"] = normalizeTerrain(t).json
         }
+        if let m = merged("magnetism") {
+            let v = m["strength"] ?? .number(0.5)
+            guard let strength = v.finite, strength >= -1, strength <= 1 else {
+                throw PaintEditorError("magnetism: strength \(v.numberValue.map(jsText) ?? jsTemplate(v)) is out of range; use -1..1.")
+            }
+            settings["magnetism"] = ["strength": .number(strength)]
+        }
         if let w = merged("warp") {
             settings["warp"] = try normalizeSurfaceWarp(w).json
         }
@@ -440,7 +455,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "warp", "mirrors"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "warp", "mirrors"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

@@ -108,6 +108,11 @@ export interface SurfaceSettings {
    * flow, so wet paint runs off ridges and pools in hollows.
    */
   terrain?: Partial<WetTerrainSpec>;
+  /**
+   * Magnetism (#963): how strongly the painting's magnets pull ordinary wet pigment, not only
+   * ferrofluid: `strength` -1..1, below 0 pushing it away (either pole attracts, like iron filings).
+   */
+  magnetism?: { strength?: number };
   /** A warp (#964): bends every stroke as it is laid (twist, pinch, bulge or wave). */
   warp?: Partial<SurfaceWarp>;
   /**
@@ -118,7 +123,7 @@ export interface SurfaceSettings {
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'warp', 'mirrors'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'warp', 'mirrors'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -228,6 +233,21 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     paper: 'rough-watercolor',
     description: 'Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.',
     settings: { terrain: { kind: 'hills', depth: 0.7, scale: 96, seed: 3 } },
+  },
+  {
+    id: 'lodestone-board',
+    name: 'Lodestone board',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'cold-pressed',
+    description: 'Watercolour paper over two lodestones: every wet wash drifts towards them and gathers round them, like iron filings, not only ferrofluid paint.',
+    settings: {
+      magnets: [
+        { u: 0.3, v: 0.5, strength: 1, radius: 120 },
+        { u: 0.7, v: 0.5, strength: -1, radius: 120 },
+      ],
+      magnetism: { strength: 0.8 },
+    },
   },
 ];
 

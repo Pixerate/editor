@@ -299,6 +299,33 @@
               "tier": 2
             },
             {
+              "description": "Watercolour paper over two lodestones: every wet wash drifts towards them and gathers round them, like iron filings, not only ferrofluid paint.",
+              "family": "field",
+              "id": "lodestone-board",
+              "name": "Lodestone board",
+              "paper": "cold-pressed",
+              "settings": {
+                "magnetism": {
+                  "strength": 0.8
+                },
+                "magnets": [
+                  {
+                    "radius": 120,
+                    "strength": 1,
+                    "u": 0.3,
+                    "v": 0.5
+                  },
+                  {
+                    "radius": 120,
+                    "strength": -1,
+                    "u": 0.7,
+                    "v": 0.5
+                  }
+                ]
+              },
+              "tier": 2
+            },
+            {
               "description": "Cartridge paper that twists every stroke round its centre as it is laid: straight lines come out as spirals.",
               "family": "rule",
               "id": "whirl-card",
@@ -608,7 +635,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, warp, mirrors.",
+                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, warp, mirrors.",
                 "path": "/extra"
               }
             ],
