@@ -1568,6 +1568,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 	const reads = [getProject, listPlans, listSequences, getFrame, getTranscript, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
 	const writes = [setSettings, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
+	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({
 		id: options.id ?? 'video',
 		namespace: options.namespace,
@@ -1575,6 +1576,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		description: 'Non-linear video editing: assets, tracks and clips, trims, ripples and gaps, transitions and speed, grading and LUTs, keyframes, audio, transcripts, markers, and EDL or ffmpeg export.',
 		skill: 'pixerate-video-editor',
 		tools: () => (readOnlyReason() ? reads : [...reads, ...writes]),
+		unavailableTool: (name) => (writeNames.has(name) ? readOnlyReason() : null),
 		subscribe: (notify) => {
 			let last = readOnlyReason();
 			return controller.subscribe(() => {

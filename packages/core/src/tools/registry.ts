@@ -119,6 +119,12 @@ export interface AgentToolProvider {
 	subscribe?: (notify: () => void) => () => void;
 	/** The playback surface its calls are acted out on (default: the provider id). */
 	playbackSurface?: string;
+	/**
+	 * Why one of its tools (by bare name) is not listed now, e.g. a write tool on a read-only
+	 * document; null for tools it doesn't hide. A call to that tool then fails with the reason
+	 * instead of "Unknown tool", so the model knows not to retry.
+	 */
+	unavailableTool?: (name: string) => string | null | undefined;
 }
 
 /** A tool call as a {@link ToolMiddleware} sees it (arguments already validated). */
@@ -243,6 +249,11 @@ function lookup(tools: readonly ResolvedTool[], name: string): Lookup {
 	const candidates = tools.filter((t) => baseToolName(t.name) === name);
 	if (candidates.length === 1) return { found: candidates[0] };
 	return { candidates: candidates.map((t) => t.name) };
+}
+
+/** `unknown_tool` message for a tool its provider hides for now (see `AgentToolProvider.unavailableTool`). */
+export function unavailableToolMessage(name: string, reason: string): string {
+	return `Tool "${name}" is not available now: ${reason}`;
 }
 
 /** `unknown_tool` message, naming the tools a bare name could mean. */
@@ -477,6 +488,19 @@ export class ToolRegistry implements ToolSource {
 		return new ToolRegistryView(this, options);
 	}
 
+	/** Why a provider hides `name` (exposed or bare) for now, if one says so. */
+	private unavailableReason(name: string): string | null {
+		const sep = name.lastIndexOf(TOOL_NAMESPACE_SEPARATOR);
+		for (const { provider } of this.entries) {
+			if (!provider.unavailableTool) continue;
+			const prefixes = new Set([sanitizeNamespace(provider.namespace || provider.id), sanitizeNamespace(provider.id)]);
+			const base = sep < 0 ? name : prefixes.has(name.slice(0, sep)) ? name.slice(sep + TOOL_NAMESPACE_SEPARATOR.length) : null;
+			const reason = base === null ? null : provider.unavailableTool(base);
+			if (reason) return reason;
+		}
+		return null;
+	}
+
 	/**
 	 * Calls a tool by exposed name and returns an MCP `tools/call` result.
 	 * Never rejects: unknown tools, invalid arguments and handler errors come
@@ -488,7 +512,8 @@ export class ToolRegistry implements ToolSource {
 		const match = lookup(this.resolve(), name);
 		const found = match.found;
 		if (!found) {
-			return errorResult({ code: 'unknown_tool', message: unknownToolMessage(name, match.candidates), tool: name });
+			const reason = match.candidates.length > 1 ? null : this.unavailableReason(name);
+			return errorResult({ code: 'unknown_tool', message: reason ? unavailableToolMessage(name, reason) : unknownToolMessage(name, match.candidates), tool: name });
 		}
 		name = found.name;
 		// Arguments are untrusted model output: drop `__proto__` / `constructor` /
