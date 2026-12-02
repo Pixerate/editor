@@ -458,7 +458,70 @@ public func paintHeatField(_ field: HeatField, _ points: [Point2], radius: Doubl
     return (bounds, heatStats(field))
 }
 
-public func advanceHeatField(_ field: HeatField, steps: Int = 10) -> HeatStats {
+/// A heat source a surface holds on the canvas (#963): a soft disc kept at least this warm.
+public struct HeatSource: Equatable, Sendable {
+    public var x: Double
+    public var y: Double
+    /// Radius in document pixels, 1..512.
+    public var radius: Double
+    /// Temperature at the centre, 0..1; it falls off smoothly to 0 at the radius.
+    public var temperature: Double
+
+    public init(x: Double, y: Double, radius: Double, temperature: Double) {
+        self.x = x
+        self.y = y
+        self.radius = radius
+        self.temperature = temperature
+    }
+}
+
+/// Holds each source's disc at least as warm as the source (a smoothstep fall-off from
+/// `temperature` at the centre to 0 at `radius`); cells already warmer are left alone. Returns
+/// whether any cell changed.
+@discardableResult
+public func holdHeatSources(_ field: HeatField, _ sources: [HeatSource]) -> Bool {
+    var cells = field.cells
+    let changed = holdHeatSources(&cells, gridWidth: field.gridWidth, gridHeight: field.gridHeight, sources)
+    if changed {
+        field.cells = cells
+        field.revision += 1
+    }
+    return changed
+}
+
+private func holdHeatSources(_ cells: inout [Double], gridWidth gw: Int, gridHeight gh: Int, _ sources: [HeatSource]) -> Bool {
+    var changed = false
+    for s in sources {
+        let r = Swift.min(512, Swift.max(1, s.radius))
+        let temp = Swift.min(1, Swift.max(0, s.temperature))
+        if temp <= 0 { continue }
+        let x0 = Swift.max(0, Int(JS.floor((s.x - r) / Double(HEAT_SCALE))))
+        let y0 = Swift.max(0, Int(JS.floor((s.y - r) / Double(HEAT_SCALE))))
+        let x1 = Swift.min(gw - 1, Int(JS.ceil((s.x + r) / Double(HEAT_SCALE))))
+        let y1 = Swift.min(gh - 1, Int(JS.ceil((s.y + r) / Double(HEAT_SCALE))))
+        if y1 < y0 || x1 < x0 { continue }
+        for cy in y0...y1 {
+            let gy = (Double(cy) + 0.5) * Double(HEAT_SCALE)
+            for cx in x0...x1 {
+                let gx = (Double(cx) + 0.5) * Double(HEAT_SCALE)
+                let d = JS.hypot(gx - s.x, gy - s.y)
+                if d >= r { continue }
+                let u = 1 - d / r
+                let t = temp * u * u * (3 - 2 * u)
+                let idx = cy * gw + cx
+                if t >= 1e-4 && t > cells[idx] {
+                    cells[idx] = t
+                    changed = true
+                }
+            }
+        }
+    }
+    return changed
+}
+
+/// Advances the heat field by `steps` iterations of diffusion and cooling. `sources` (a surface's
+/// heat sources) are held after every step, so the canvas settles around them.
+public func advanceHeatField(_ field: HeatField, steps: Int = 10, sources: [HeatSource] = []) -> HeatStats {
     let n = Swift.min(1000, Swift.max(1, steps))
     let gw = field.gridWidth
     let gh = field.gridHeight
@@ -480,6 +543,7 @@ public func advanceHeatField(_ field: HeatField, steps: Int = 10) -> HeatStats {
             }
         }
         swap(&src, &dst)
+        if !sources.isEmpty { _ = holdHeatSources(&src, gridWidth: gw, gridHeight: gh, sources) }
     }
     field.cells = src
     field.revision += 1

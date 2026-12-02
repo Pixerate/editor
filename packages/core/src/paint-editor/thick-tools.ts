@@ -202,7 +202,7 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       name: 'advance_heat',
       title: 'Spread and cool heat',
       description:
-        'Advances the document’s heat field by steps (1..200, default 10) of thermal diffusion and Newtonian cooling, so warm patches spread outward and fade back toward cold paint. Any wet paint under hot cells dries. Not an undo step (time passing never is). Returns steps, the updated heat stats (max, mean, hotCells, bounds) and any dried wet layers.',
+        'Advances the document’s heat field by steps (1..200, default 10) of thermal diffusion and Newtonian cooling, so warm patches spread outward and fade back toward cold paint; the surface’s heat sources (set_surface heat, the hotplate surface) stay warm, so the canvas settles around them instead of going cold. Any wet paint under hot cells dries. Not an undo step (time passing never is). Returns steps, the updated heat stats (max, mean, hotCells, bounds) and any dried wet layers.',
       inputSchema: {
         type: 'object',
         properties: {

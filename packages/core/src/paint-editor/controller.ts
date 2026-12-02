@@ -88,7 +88,7 @@ import { samplePath, type PathSampleOptions } from './path-samples';
 import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
-import { cloneSurface, MAX_SURFACE_NAME, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceMagnet, type SurfaceSettings } from './surface';
+import { cloneSurface, MAX_SURFACE_NAME, normalizeSurfaceHeat, surfaceHeatSources, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceHeatSource, type SurfaceMagnet, type SurfaceSettings } from './surface';
 import { ageNode, createPaintCompositor, downsampleRgba, paperGrain, paperNode, PAPER_EFFECT_NODE_ID, TRACING_NODE_ID, XRAY_NODE_ID, type AgeNode, type ImageNode, type ViewLayer } from './render';
 import {
   deserializePaintDocument,
@@ -183,6 +183,7 @@ import {
   UvCache,
   advanceHeatField,
   cloneHeatField,
+  holdHeatSources,
   createHeatField,
   emptyFluor,
   emptyThermo,
@@ -2042,6 +2043,13 @@ export class PaintEditorController {
       settings.magnets = magnets.map(({ x, y, strength, radius }) => ({ x, y, strength, radius }));
     }
 
+    const heatInput: SurfaceHeatSource[] | undefined = update.heat ?? own.heat?.map((h) => ({ x: Math.round(h.u * width), y: Math.round(h.v * height), radius: h.radius, temperature: h.temperature }));
+    if (heatInput) {
+      const checked = normalizeSurfaceHeat(heatInput);
+      if ('error' in checked) throw new PaintEditorError(checked.error);
+      settings.heat = checked.sources;
+    }
+
     // What the previous surface set and this one doesn't goes back to its default.
     const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
     const uvLight = settings.uvLight ? { ...(settings.uvLight as UvLightSettings) } : previous.uvLight ? { ...DEFAULT_UV_LIGHT } : this.uvLight;
@@ -2055,6 +2063,17 @@ export class PaintEditorController {
       const ferro = this.advectDocumentFerro(next, magnets, 4);
       next = this.withPaintEvent({ ...next, magnets, ...(next.ferro ? { ferro } : {}) }, { kind: 'magnets', layerId: '', data: { magnets: magnets.map((m) => ({ ...m })), advect: true } });
       this.nextMagnetId = magnets.length + 1;
+    }
+    // Heat sources warm the canvas now and hold it warm while time passes (advanceHeat); heat the
+    // previous surface held is left to cool.
+    if (settings.heat?.length) {
+      const field = next.heat ? cloneHeatField(next.heat) : createHeatField(width, height);
+      holdHeatSources(field, surfaceHeatSources(settings));
+      if (heatStats(field).max > 0) {
+        next = { ...next, heat: field };
+        this.dryWetFromHeat(field);
+        next = this.withWetEvents(next);
+      }
     }
     const uvBefore = { ...this.uvLight };
     const guidesBefore = this.guides;
@@ -5559,11 +5578,12 @@ export class PaintEditorController {
     if (!(Number.isInteger(steps) && steps >= 1 && steps <= 200)) {
       throw new PaintEditorError(`steps ${rawSteps} is out of range; use a whole number 1..200.`);
     }
-    if (!this.doc.heat || heatStats(this.doc.heat).max === 0) {
+    const sources = surfaceHeatSources(this.doc.surface?.settings as SurfaceSettings | undefined);
+    if ((!this.doc.heat || heatStats(this.doc.heat).max === 0) && !sources.length) {
       return { steps, max: 0, mean: 0, hotCells: 0, bounds: null, dried: [] };
     }
-    const field = cloneHeatField(this.doc.heat);
-    const stats = advanceHeatField(field, steps);
+    const field = this.doc.heat ? cloneHeatField(this.doc.heat) : createHeatField(this.doc.canvas.width, this.doc.canvas.height);
+    const stats = advanceHeatField(field, steps, sources);
     const dried = this.dryWetFromHeat(field);
     const next: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
     if (stats.max === 0) delete next.heat;

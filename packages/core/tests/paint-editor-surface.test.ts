@@ -200,6 +200,69 @@ describe('setSurface applies a surface as one undo step (#960)', () => {
   });
 });
 
+describe('surface heat sources (#963)', () => {
+  const big = () => new PaintEditorController({ width: 128, height: 96, paper: 'cold-pressed' });
+
+  it('warms the canvas around the hotplate and holds it warm as time passes', () => {
+    const c = big();
+    const r = c.setSurface({ id: 'hotplate' });
+    expect(r.surface.settings).toMatchObject({ heat: [{ x: 64, y: 48, radius: 160, temperature: 0.9 }] });
+    const centre = () => c.getHeat([{ x: 64, y: 48 }]).samples[0].temperature;
+    expect(centre()).toBeGreaterThan(0.85);
+    const after = c.advanceHeat(200);
+    expect(after.max).toBeGreaterThan(0.85);
+    expect(centre()).toBeGreaterThan(0.85);
+    c.undo();
+    expect(c.getHeat().max).toBe(0);
+  });
+
+  it('holds heat from nothing on advance_heat, and lets it cool once another surface is chosen', () => {
+    const c = big();
+    c.setSurface({ id: 'gesso', heat: [{ x: 10, y: 10, radius: 20, temperature: 0.6 }] });
+    c.clearHeat();
+    expect(c.getHeat().max).toBe(0);
+    expect(c.advanceHeat(1).max).toBeGreaterThan(0.5);
+    c.setSurface({ id: 'smooth' });
+    expect(c.getSurface().surface.settings).toBeUndefined();
+    const warm = c.getHeat().max;
+    expect(warm).toBeGreaterThan(0);
+    expect(c.advanceHeat(200).max).toBeLessThan(warm);
+  });
+
+  it('dries wet paint under the hotplate in the same undo step', async () => {
+    const c = new PaintEditorController({ width: 64, height: 64, wet: { kernel: 'typescript', threads: 0, gpu: 'off' } });
+    const reg = new ToolRegistry({ validateArguments: true });
+    reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+    ok(await reg.callTool('paint_stroke', { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 0.8 }, { x: 44, y: 32, pressure: 0.8 }] }));
+    expect(c.wetState().wet).toBe(true);
+    ok(await reg.callTool('set_surface', { id: 'hotplate' }));
+    expect(c.wetState().wet).toBe(false);
+    c.undo();
+    expect(c.wetState().wet).toBe(true);
+    expect(c.getHeat().max).toBe(0);
+    c.dispose();
+  });
+
+  it('checks heat sources before changing anything', () => {
+    const c = big();
+    const before = c.document;
+    expect(() => c.setSurface({ id: 'gesso', heat: [{ x: 1, y: Number.NaN }] })).toThrow(/heat\[0\] needs finite x and y/);
+    expect(() => c.setSurface({ id: 'gesso', heat: [{ x: 1, y: 1, radius: 0 }] })).toThrow(/heat\[0\]: radius 0 is out of range/);
+    expect(() => c.setSurface({ id: 'gesso', heat: [{ x: 1, y: 1, temperature: 2 }] })).toThrow(/heat\[0\]: temperature 2 is out of range/);
+    expect(() => c.setSurface({ id: 'gesso', heat: Array.from({ length: 17 }, () => ({ x: 1, y: 1 })) })).toThrow(/at most 16/);
+    expect(c.document).toBe(before);
+  });
+
+  it('sets heat sources through the tool, with defaults filled in', async () => {
+    const c = big();
+    const r = new ToolRegistry();
+    r.register(createPaintEditorToolProvider(c), { prefix: false });
+    const set = ok(await r.callTool('set_surface', { id: 'gesso', heat: [{ x: 20, y: 30 }] }));
+    expect(set.surface.settings.heat).toEqual([{ x: 20, y: 30, radius: 64, temperature: 0.8 }]);
+    expect(errorText(await r.callTool('set_surface', { id: 'gesso', heat: [{ x: 20 }] }))).toMatch(/y/);
+  });
+});
+
 describe('surface sliders (#966)', () => {
   it('shows the sliders for what the surface sets and changes one value as one undo step', () => {
     const c = editor();

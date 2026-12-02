@@ -231,6 +231,27 @@
                 }
               },
               "tier": 2
+            },
+            {
+              "description": "A gesso slab over a hotplate kept warm at its centre: wet paint dries where it is hot, thermochromic paint changes colour, and the warmth spreads out as time passes.",
+              "family": "field",
+              "id": "hotplate",
+              "name": "Hotplate",
+              "paper": "gesso",
+              "settings": {
+                "heat": [
+                  {
+                    "radius": 160,
+                    "temperature": 0.9,
+                    "u": 0.5,
+                    "v": 0.5
+                  }
+                ],
+                "paper": {
+                  "color": "#d9cdbd"
+                }
+              },
+              "tier": 2
             }
           ]
         }
@@ -514,7 +535,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets.",
+                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat.",
                 "path": "/extra"
               }
             ],

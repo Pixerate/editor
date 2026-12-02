@@ -94,7 +94,50 @@ private let FIELD_SURFACES: [SurfacePreset] = [
         description: "Cartridge paper under a kaleidoscope: every stroke paints eight mirrored copies around the centre.",
         settings: ["symmetry": ["mode": "kaleidoscope", "segments": 8, "mirror": true, "rotation": 0]]
     ),
+    SurfacePreset(
+        id: "hotplate", name: "Hotplate", family: "field", tier: 2, paper: "gesso",
+        description: "A gesso slab over a hotplate kept warm at its centre: wet paint dries where it is hot, thermochromic paint changes colour, and the warmth spreads out as time passes.",
+        settings: ["paper": ["color": "#d9cdbd"], "heat": [["u": 0.5, "v": 0.5, "radius": 160, "temperature": 0.9]]]
+    ),
 ]
+
+/// A surface heat source's radius (px) and centre temperature when not given (#963).
+public let DEFAULT_SURFACE_HEAT_RADIUS: Double = 64
+public let DEFAULT_SURFACE_HEAT_TEMPERATURE: Double = 0.8
+/// The most heat sources one surface holds.
+public let MAX_SURFACE_HEAT_SOURCES = 16
+
+/// Checks heat sources a surface is given and fills in their defaults; throws the first problem
+/// with how to fix it (`normalizeSurfaceHeat` in `surface.ts`).
+public func normalizeSurfaceHeat(_ input: JSONValue) throws -> [HeatSource] {
+    guard let list = input.arrayValue else { throw PaintEditorError("heat must be a list of { x, y, radius?, temperature? }.") }
+    if list.count > MAX_SURFACE_HEAT_SOURCES { throw PaintEditorError("heat has \(list.count) sources; a surface holds at most \(MAX_SURFACE_HEAT_SOURCES).") }
+    return try list.enumerated().map { i, v in
+        let h = v.objectValue
+        guard let h, let x = h["x"]?.finite, let y = h["y"]?.finite else { throw PaintEditorError("heat[\(i)] needs finite x and y in document pixels.") }
+        func given(_ k: String) -> JSONValue? {
+            if let v = h[k], v != .null { return v }
+            return nil
+        }
+        let radius: Double
+        if let r = given("radius") {
+            guard let n = r.finite, n >= 1, n <= 512 else { throw PaintEditorError("heat[\(i)]: radius \(r.numberValue.map(jsText) ?? jsTemplate(r)) is out of range; use 1..512 px.") }
+            radius = n
+        } else { radius = DEFAULT_SURFACE_HEAT_RADIUS }
+        let temperature: Double
+        if let t = given("temperature") {
+            guard let n = t.finite, n >= 0, n <= 1 else { throw PaintEditorError("heat[\(i)]: temperature \(t.numberValue.map(jsText) ?? jsTemplate(t)) is out of range; use 0..1.") }
+            temperature = n
+        } else { temperature = DEFAULT_SURFACE_HEAT_TEMPERATURE }
+        return HeatSource(x: x, y: y, radius: radius, temperature: temperature)
+    }
+}
+
+/// The heat sources a surface's settings hold (none when it holds none or they don't read).
+public func surfaceHeatSources(_ surface: PaintSurface?) -> [HeatSource] {
+    guard let heat = surface?.rules["settings"]?.objectValue?["heat"] else { return [] }
+    return (try? normalizeSurfaceHeat(heat)) ?? []
+}
 
 /// The built-in surface catalog, in tier order.
 public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface) + FIELD_SURFACES
@@ -164,7 +207,7 @@ extension PaintEditorController {
 
     /// Puts the painting on a surface of the catalog as one undo step (#960): its paper (keeping
     /// where the grain sits) with `paper` settings on top, and what the surface sets besides (UV
-    /// light, ageing, symmetry, magnets), each overridden by the same field of `overrides`. A surface
+    /// light, ageing, symmetry, magnets, heat sources), each overridden by the same field of `overrides`. A surface
     /// owns what it sets: anything the previous surface set and this one doesn't goes back to its
     /// default. Everything is checked before anything changes.
     @discardableResult
@@ -244,6 +287,22 @@ extension PaintEditorController {
             settings["magnets"] = .array(magnets!.map { m in ["x": .number(m.x), "y": .number(m.y), "strength": .number(m.strength), "radius": .number(m.radius)] })
         }
 
+        var heatSources: [HeatSource]?
+        if let list = overrides["heat"] {
+            heatSources = try normalizeSurfaceHeat(list)
+        } else if let list = own["heat"]?.arrayValue {
+            let w = Double(doc.canvas.width), h = Double(doc.canvas.height)
+            heatSources = try normalizeSurfaceHeat(.array(list.compactMap(\.objectValue).map { m in
+                var o: JSONObject = ["x": .number(JS.round((m["u"]?.numberValue ?? 0) * w)), "y": .number(JS.round((m["v"]?.numberValue ?? 0) * h))]
+                if let r = m["radius"] { o["radius"] = r }
+                if let t = m["temperature"] { o["temperature"] = t }
+                return .object(o)
+            }))
+        }
+        if let heatSources {
+            settings["heat"] = .array(heatSources.map { s in .object(["x": .number(s.x), "y": .number(s.y), "radius": .number(s.radius), "temperature": .number(s.temperature)]) })
+        }
+
         // What the previous surface set and this one doesn't goes back to its default.
         let previous = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
         let uvLightNext = newUv ?? (previous.contains("uvLight") ? DEFAULT_UV_LIGHT : uvLight)
@@ -262,6 +321,17 @@ extension PaintEditorController {
                 if d.ferro != nil { d.ferro = ferro }
             }, kind: "magnets", layerId: "", data: ["magnets": .array(magnets.map(\.json)), "advect": true])
             nextMagnetId = magnets.count + 1
+        }
+        // Heat sources warm the canvas now and hold it warm while time passes; heat the previous
+        // surface held is left to cool.
+        if let heatSources, !heatSources.isEmpty {
+            let field = next.heat.map(cloneHeatField) ?? createHeatField(doc.canvas.width, doc.canvas.height)
+            holdHeatSources(field, heatSources)
+            if heatStats(field).max > 0 {
+                next = next.with { $0.heat = field }
+                _ = try dryWetFromHeat(field)
+                next = withWetEvents(next)
+            }
         }
         let uvBefore = uvLight
         let guidesBefore = guides

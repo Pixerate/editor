@@ -1,0 +1,1111 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "surface-heat",
+  "description": "A surface's heat sources (#963): set_surface warms the canvas around them, advance_heat holds them warm as the rest spreads and cools, and another surface lets the heat cool. Bad sources are refused before anything changes.",
+  "setup": {
+    "width": 64,
+    "height": 48
+  },
+  "steps": [
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "hotplate"
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#d9cdbd",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "hotplate",
+            "name": "Hotplate",
+            "settings": {
+              "heat": [
+                {
+                  "radius": 160,
+                  "temperature": 0.9,
+                  "x": 32,
+                  "y": 24
+                }
+              ],
+              "paper": {
+                "color": "#d9cdbd"
+              }
+            },
+            "tier": 2
+          }
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {},
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 24
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "heat": {
+              "cells": [
+                0.7767,
+                0.795,
+                0.8111,
+                0.8249,
+                0.8361,
+                0.8446,
+                0.8504,
+                0.8533,
+                0.8533,
+                0.8504,
+                0.8446,
+                0.8361,
+                0.8249,
+                0.8111,
+                0.795,
+                0.7767,
+                0.7897,
+                0.8084,
+                0.8249,
+                0.8389,
+                0.8504,
+                0.8591,
+                0.865,
+                0.868,
+                0.868,
+                0.865,
+                0.8591,
+                0.8504,
+                0.8389,
+                0.8249,
+                0.8084,
+                0.7897,
+                0.8004,
+                0.8193,
+                0.8361,
+                0.8504,
+                0.8621,
+                0.871,
+                0.8771,
+                0.8801,
+                0.8801,
+                0.8771,
+                0.871,
+                0.8621,
+                0.8504,
+                0.8361,
+                0.8193,
+                0.8004,
+                0.8084,
+                0.8277,
+                0.8446,
+                0.8591,
+                0.871,
+                0.8801,
+                0.8864,
+                0.8895,
+                0.8895,
+                0.8864,
+                0.8801,
+                0.871,
+                0.8591,
+                0.8446,
+                0.8277,
+                0.8084,
+                0.8139,
+                0.8333,
+                0.8504,
+                0.865,
+                0.8771,
+                0.8864,
+                0.8927,
+                0.8959,
+                0.8959,
+                0.8927,
+                0.8864,
+                0.8771,
+                0.865,
+                0.8504,
+                0.8333,
+                0.8139,
+                0.8166,
+                0.8361,
+                0.8533,
+                0.868,
+                0.8801,
+                0.8895,
+                0.8959,
+                0.8992,
+                0.8992,
+                0.8959,
+                0.8895,
+                0.8801,
+                0.868,
+                0.8533,
+                0.8361,
+                0.8166,
+                0.8166,
+                0.8361,
+                0.8533,
+                0.868,
+                0.8801,
+                0.8895,
+                0.8959,
+                0.8992,
+                0.8992,
+                0.8959,
+                0.8895,
+                0.8801,
+                0.868,
+                0.8533,
+                0.8361,
+                0.8166,
+                0.8139,
+                0.8333,
+                0.8504,
+                0.865,
+                0.8771,
+                0.8864,
+                0.8927,
+                0.8959,
+                0.8959,
+                0.8927,
+                0.8864,
+                0.8771,
+                0.865,
+                0.8504,
+                0.8333,
+                0.8139,
+                0.8084,
+                0.8277,
+                0.8446,
+                0.8591,
+                0.871,
+                0.8801,
+                0.8864,
+                0.8895,
+                0.8895,
+                0.8864,
+                0.8801,
+                0.871,
+                0.8591,
+                0.8446,
+                0.8277,
+                0.8084,
+                0.8004,
+                0.8193,
+                0.8361,
+                0.8504,
+                0.8621,
+                0.871,
+                0.8771,
+                0.8801,
+                0.8801,
+                0.8771,
+                0.871,
+                0.8621,
+                0.8504,
+                0.8361,
+                0.8193,
+                0.8004,
+                0.7897,
+                0.8084,
+                0.8249,
+                0.8389,
+                0.8504,
+                0.8591,
+                0.865,
+                0.868,
+                0.868,
+                0.865,
+                0.8591,
+                0.8504,
+                0.8389,
+                0.8249,
+                0.8084,
+                0.7897,
+                0.7767,
+                0.795,
+                0.8111,
+                0.8249,
+                0.8361,
+                0.8446,
+                0.8504,
+                0.8533,
+                0.8533,
+                0.8504,
+                0.8446,
+                0.8361,
+                0.8249,
+                0.8111,
+                0.795,
+                0.7767
+              ],
+              "gridHeight": 12,
+              "gridWidth": 16
+            },
+            "height": 48,
+            "layers": [
+              {
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true
+              }
+            ],
+            "paper": {
+              "absorption": 0.2,
+              "color": "#d9cdbd",
+              "depth": 0.35,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "panel",
+              "name": "Gesso panel",
+              "pattern": "gesso",
+              "permeability": 0.15,
+              "preset": "gesso",
+              "roughness": 0.4,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "surface": {
+              "family": "field",
+              "id": "hotplate",
+              "name": "Hotplate",
+              "settings": {
+                "heat": [
+                  {
+                    "radius": 160,
+                    "temperature": 0.9,
+                    "x": 32,
+                    "y": 24
+                  }
+                ],
+                "paper": {
+                  "color": "#d9cdbd"
+                }
+              },
+              "tier": 2
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "get_heat",
+      "arguments": {
+        "points": [
+          {
+            "x": 32,
+            "y": 24
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 48,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "hotCells": 192,
+          "max": 0.899,
+          "mean": 0.85,
+          "samples": [
+            {
+              "temperature": 0.899,
+              "x": 32,
+              "y": 24
+            },
+            {
+              "temperature": 0.777,
+              "x": 2,
+              "y": 2
+            }
+          ],
+          "thermochromicLayerIds": []
+        }
+      }
+    },
+    {
+      "tool": "advance_heat",
+      "arguments": {
+        "steps": 40
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 48,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 192,
+          "max": 0.899,
+          "mean": 0.85,
+          "steps": 40
+        }
+      }
+    },
+    {
+      "tool": "get_heat",
+      "arguments": {
+        "points": [
+          {
+            "x": 32,
+            "y": 24
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 48,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "hotCells": 192,
+          "max": 0.899,
+          "mean": 0.85,
+          "samples": [
+            {
+              "temperature": 0.899,
+              "x": 32,
+              "y": 24
+            },
+            {
+              "temperature": 0.777,
+              "x": 2,
+              "y": 2
+            }
+          ],
+          "thermochromicLayerIds": []
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "heat": [
+          {
+            "x": 8,
+            "y": 8,
+            "radius": 24
+          },
+          {
+            "x": 56,
+            "y": 40,
+            "radius": 12,
+            "temperature": 0.4
+          }
+        ]
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#f6f4ef",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "gesso",
+            "name": "Gesso panel",
+            "settings": {
+              "heat": [
+                {
+                  "radius": 24,
+                  "temperature": 0.8,
+                  "x": 8,
+                  "y": 8
+                },
+                {
+                  "radius": 12,
+                  "temperature": 0.4,
+                  "x": 56,
+                  "y": 40
+                }
+              ]
+            },
+            "tier": 1
+          }
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {},
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 24
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "heat": {
+              "cells": [
+                0.7767,
+                0.795,
+                0.8111,
+                0.8249,
+                0.8361,
+                0.8446,
+                0.8504,
+                0.8533,
+                0.8533,
+                0.8504,
+                0.8446,
+                0.8361,
+                0.8249,
+                0.8111,
+                0.795,
+                0.7767,
+                0.7897,
+                0.8084,
+                0.8249,
+                0.8389,
+                0.8504,
+                0.8591,
+                0.865,
+                0.868,
+                0.868,
+                0.865,
+                0.8591,
+                0.8504,
+                0.8389,
+                0.8249,
+                0.8084,
+                0.7897,
+                0.8004,
+                0.8193,
+                0.8361,
+                0.8504,
+                0.8621,
+                0.871,
+                0.8771,
+                0.8801,
+                0.8801,
+                0.8771,
+                0.871,
+                0.8621,
+                0.8504,
+                0.8361,
+                0.8193,
+                0.8004,
+                0.8084,
+                0.8277,
+                0.8446,
+                0.8591,
+                0.871,
+                0.8801,
+                0.8864,
+                0.8895,
+                0.8895,
+                0.8864,
+                0.8801,
+                0.871,
+                0.8591,
+                0.8446,
+                0.8277,
+                0.8084,
+                0.8139,
+                0.8333,
+                0.8504,
+                0.865,
+                0.8771,
+                0.8864,
+                0.8927,
+                0.8959,
+                0.8959,
+                0.8927,
+                0.8864,
+                0.8771,
+                0.865,
+                0.8504,
+                0.8333,
+                0.8139,
+                0.8166,
+                0.8361,
+                0.8533,
+                0.868,
+                0.8801,
+                0.8895,
+                0.8959,
+                0.8992,
+                0.8992,
+                0.8959,
+                0.8895,
+                0.8801,
+                0.868,
+                0.8533,
+                0.8361,
+                0.8166,
+                0.8166,
+                0.8361,
+                0.8533,
+                0.868,
+                0.8801,
+                0.8895,
+                0.8959,
+                0.8992,
+                0.8992,
+                0.8959,
+                0.8895,
+                0.8801,
+                0.868,
+                0.8533,
+                0.8361,
+                0.8166,
+                0.8139,
+                0.8333,
+                0.8504,
+                0.865,
+                0.8771,
+                0.8864,
+                0.8927,
+                0.8959,
+                0.8959,
+                0.8927,
+                0.8864,
+                0.8771,
+                0.865,
+                0.8504,
+                0.8333,
+                0.8139,
+                0.8084,
+                0.8277,
+                0.8446,
+                0.8591,
+                0.871,
+                0.8801,
+                0.8864,
+                0.8895,
+                0.8895,
+                0.8864,
+                0.8801,
+                0.871,
+                0.8591,
+                0.8446,
+                0.8277,
+                0.8084,
+                0.8004,
+                0.8193,
+                0.8361,
+                0.8504,
+                0.8621,
+                0.871,
+                0.8771,
+                0.8801,
+                0.8801,
+                0.8771,
+                0.871,
+                0.8621,
+                0.8504,
+                0.8361,
+                0.8193,
+                0.8004,
+                0.7897,
+                0.8084,
+                0.8249,
+                0.8389,
+                0.8504,
+                0.8591,
+                0.865,
+                0.868,
+                0.868,
+                0.865,
+                0.8591,
+                0.8504,
+                0.8389,
+                0.8249,
+                0.8084,
+                0.7897,
+                0.7767,
+                0.795,
+                0.8111,
+                0.8249,
+                0.8361,
+                0.8446,
+                0.8504,
+                0.8533,
+                0.8533,
+                0.8504,
+                0.8446,
+                0.8361,
+                0.8249,
+                0.8111,
+                0.795,
+                0.7767
+              ],
+              "gridHeight": 12,
+              "gridWidth": 16
+            },
+            "height": 48,
+            "layers": [
+              {
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true
+              }
+            ],
+            "paper": {
+              "absorption": 0.2,
+              "color": "#f6f4ef",
+              "depth": 0.35,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "panel",
+              "name": "Gesso panel",
+              "pattern": "gesso",
+              "permeability": 0.15,
+              "preset": "gesso",
+              "roughness": 0.4,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "surface": {
+              "family": "grounded",
+              "id": "gesso",
+              "name": "Gesso panel",
+              "settings": {
+                "heat": [
+                  {
+                    "radius": 24,
+                    "temperature": 0.8,
+                    "x": 8,
+                    "y": 8
+                  },
+                  {
+                    "radius": 12,
+                    "temperature": 0.4,
+                    "x": 56,
+                    "y": 40
+                  }
+                ]
+              },
+              "tier": 1
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "clear_heat",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "cleared": true
+        }
+      }
+    },
+    {
+      "tool": "advance_heat",
+      "arguments": {
+        "steps": 3
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 48,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 60,
+          "max": 0.769,
+          "mean": 0.113,
+          "steps": 3
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "heat": [
+          {
+            "x": 8,
+            "y": 8,
+            "radius": 600
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 512.",
+                "path": "/heat/0/radius"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso",
+        "heat": [
+          {
+            "x": 8,
+            "y": 8,
+            "temperature": 1.5
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 1.",
+                "path": "/heat/0/temperature"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "smooth"
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#ffffff",
+            "depth": 0,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "smooth",
+            "name": "Smooth bristol",
+            "pattern": "smooth",
+            "permeability": 0.2,
+            "preset": "smooth",
+            "roughness": 0.05,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "smooth",
+            "name": "Smooth bristol",
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "advance_heat",
+      "arguments": {
+        "steps": 20
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 48,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 59,
+          "max": 0.363,
+          "mean": 0.061,
+          "steps": 20
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Surface",
+          "nextUndo": "Clear heat",
+          "undone": "Surface"
+        }
+      }
+    },
+    {
+      "tool": "get_surface",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#f6f4ef",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "gesso",
+            "name": "Gesso panel",
+            "settings": {
+              "heat": [
+                {
+                  "radius": 24,
+                  "temperature": 0.8,
+                  "x": 8,
+                  "y": 8
+                },
+                {
+                  "radius": 12,
+                  "temperature": 0.4,
+                  "x": 56,
+                  "y": 40
+                }
+              ]
+            },
+            "tier": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -15,7 +15,7 @@
  */
 
 import { PAPER_LIBRARY, type PaperSettings } from './paper';
-import type { UvLightSettings } from './heat';
+import type { HeatSource, UvLightSettings } from './heat';
 import type { PaintAgeInput } from './age';
 import type { SymmetryGuide } from './guides';
 
@@ -59,10 +59,27 @@ export interface SurfaceMagnet {
   radius?: number;
 }
 
+/** A heat source a surface holds, in document pixels (#963). */
+export interface SurfaceHeatSource {
+  x: number;
+  y: number;
+  /** Radius in px, 1..512 (default `DEFAULT_SURFACE_HEAT_RADIUS`). */
+  radius?: number;
+  /** Temperature at the centre, 0..1 (default `DEFAULT_SURFACE_HEAT_TEMPERATURE`). */
+  temperature?: number;
+}
+
+/** A surface heat source's radius (px) and centre temperature when not given. */
+export const DEFAULT_SURFACE_HEAT_RADIUS = 64;
+export const DEFAULT_SURFACE_HEAT_TEMPERATURE = 0.8;
+/** The most heat sources one surface holds. */
+export const MAX_SURFACE_HEAT_SOURCES = 16;
+
 /**
  * What a surface sets besides its identity (#960), all applied with the surface as one undo step:
  * paper settings on top of its paper preset (`set_paper` fields), the UV light, the ageing preview,
- * symmetry, and the magnets on the canvas (they replace any there). A surface owns what it sets:
+ * symmetry, the magnets on the canvas (they replace any there) and the heat sources it holds warm
+ * (#963: the heat field never cools below them while time passes). A surface owns what it sets:
  * the next surface puts anything this one set and it doesn't back to its default.
  */
 export interface SurfaceSettings {
@@ -71,10 +88,11 @@ export interface SurfaceSettings {
   age?: PaintAgeInput;
   symmetry?: Partial<SymmetryGuide>;
   magnets?: SurfaceMagnet[];
+  heat?: SurfaceHeatSource[];
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -83,6 +101,14 @@ export interface SurfacePresetMagnet {
   v: number;
   strength?: number;
   radius?: number;
+}
+
+/** A heat source of a catalog surface: where it sits as a fraction of the canvas (0..1). */
+export interface SurfacePresetHeatSource {
+  u: number;
+  v: number;
+  radius?: number;
+  temperature?: number;
 }
 
 /** A surface of the catalog: the surface, the paper preset that is its ground, and what else it sets. */
@@ -94,8 +120,8 @@ export interface SurfacePreset {
   /** The paper preset (`PAPER_LIBRARY`) under it. */
   paper: string;
   description: string;
-  /** What it sets besides the paper preset; magnets sit at fractions of the canvas. */
-  settings?: Omit<SurfaceSettings, 'magnets'> & { magnets?: SurfacePresetMagnet[] };
+  /** What it sets besides the paper preset; magnets and heat sources sit at fractions of the canvas. */
+  settings?: Omit<SurfaceSettings, 'magnets' | 'heat'> & { magnets?: SurfacePresetMagnet[]; heat?: SurfacePresetHeatSource[] };
 }
 
 /** A catalog surface made of a paper and nothing else. */
@@ -140,6 +166,15 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     paper: 'cartridge',
     description: 'Cartridge paper under a kaleidoscope: every stroke paints eight mirrored copies around the centre.',
     settings: { symmetry: { mode: 'kaleidoscope', segments: 8, mirror: true, rotation: 0 } },
+  },
+  {
+    id: 'hotplate',
+    name: 'Hotplate',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'gesso',
+    description: 'A gesso slab over a hotplate kept warm at its centre: wet paint dries where it is hot, thermochromic paint changes colour, and the warmth spreads out as time passes.',
+    settings: { paper: { color: '#d9cdbd' }, heat: [{ u: 0.5, v: 0.5, radius: 160, temperature: 0.9 }] },
   },
 ];
 
@@ -200,6 +235,33 @@ export function normalizeSurface(raw: unknown): PaintSurface | null {
     if (text !== undefined) out[k] = JSON.parse(text) as unknown;
   }
   return out;
+}
+
+/**
+ * Checks heat sources a surface is given and fills in their defaults. Returns the sources, or the
+ * first problem as a message that says how to fix it.
+ */
+export function normalizeSurfaceHeat(input: unknown): { sources: Required<SurfaceHeatSource>[] } | { error: string } {
+  if (!Array.isArray(input)) return { error: 'heat must be a list of { x, y, radius?, temperature? }.' };
+  if (input.length > MAX_SURFACE_HEAT_SOURCES) return { error: `heat has ${input.length} sources; a surface holds at most ${MAX_SURFACE_HEAT_SOURCES}.` };
+  const sources: Required<SurfaceHeatSource>[] = [];
+  for (let i = 0; i < input.length; i++) {
+    const h = input[i] as Partial<SurfaceHeatSource> | null;
+    if (!h || typeof h !== 'object' || !Number.isFinite(h.x) || !Number.isFinite(h.y)) return { error: `heat[${i}] needs finite x and y in document pixels.` };
+    const radius = h.radius ?? DEFAULT_SURFACE_HEAT_RADIUS;
+    if (!(typeof radius === 'number' && Number.isFinite(radius) && radius >= 1 && radius <= 512)) return { error: `heat[${i}]: radius ${h.radius} is out of range; use 1..512 px.` };
+    const temperature = h.temperature ?? DEFAULT_SURFACE_HEAT_TEMPERATURE;
+    if (!(typeof temperature === 'number' && Number.isFinite(temperature) && temperature >= 0 && temperature <= 1)) return { error: `heat[${i}]: temperature ${h.temperature} is out of range; use 0..1.` };
+    sources.push({ x: h.x as number, y: h.y as number, radius, temperature });
+  }
+  return { sources };
+}
+
+/** The heat sources a surface's settings hold (none when it holds none or they don't read). */
+export function surfaceHeatSources(settings: SurfaceSettings | undefined): HeatSource[] {
+  if (!settings?.heat) return [];
+  const r = normalizeSurfaceHeat(settings.heat);
+  return 'sources' in r ? r.sources : [];
 }
 
 /** A deep copy of a surface (as JSON). */
