@@ -18,6 +18,7 @@ import { PAPER_LIBRARY, type PaperSettings } from './paper';
 import type { HeatSource, UvLightSettings } from './heat';
 import type { PaintAgeInput } from './age';
 import type { SymmetryGuide } from './guides';
+import type { WetTilt } from '../paint/wet/model';
 
 /**
  * Surface families, from ordinary to strange: `grounded` papers and panels, grounds built from
@@ -78,8 +79,8 @@ export const MAX_SURFACE_HEAT_SOURCES = 16;
 /**
  * What a surface sets besides its identity (#960), all applied with the surface as one undo step:
  * paper settings on top of its paper preset (`set_paper` fields), the UV light, the ageing preview,
- * symmetry, the magnets on the canvas (they replace any there) and the heat sources it holds warm
- * (#963: the heat field never cools below them while time passes). A surface owns what it sets:
+ * symmetry, the magnets on the canvas (they replace any there), the heat sources it holds warm
+ * (#963: the heat field never cools below them while time passes) and a tilt bias for wet paint. A surface owns what it sets:
  * the next surface puts anything this one set and it doesn't back to its default.
  */
 export interface SurfaceSettings {
@@ -89,10 +90,15 @@ export interface SurfaceSettings {
   symmetry?: Partial<SymmetryGuide>;
   magnets?: SurfaceMagnet[];
   heat?: SurfaceHeatSource[];
+  /**
+   * A tilt bias (#963): added to the canvas tilt (`set_canvas_tilt`, which a host may drive from a
+   * device's accelerometer) for the water, so a slanted ground keeps working on a tilting tablet.
+   */
+  tilt?: Partial<WetTilt>;
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -175,6 +181,15 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     paper: 'gesso',
     description: 'A gesso slab over a hotplate kept warm at its centre: wet paint dries where it is hot, thermochromic paint changes colour, and the warmth spreads out as time passes.',
     settings: { paper: { color: '#d9cdbd' }, heat: [{ u: 0.5, v: 0.5, radius: 160, temperature: 0.9 }] },
+  },
+  {
+    id: 'slanted-easel',
+    name: 'Slanted easel',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'cold-pressed',
+    description: 'Watercolour paper on an easel slanted 20° towards you: wet washes run down towards the bottom edge, and a tablet’s own tilt adds to the slant.',
+    settings: { tilt: { angle: 20, direction: 0 } },
   },
 ];
 

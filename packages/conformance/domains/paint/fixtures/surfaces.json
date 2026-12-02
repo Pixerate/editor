@@ -252,6 +252,20 @@
                 }
               },
               "tier": 2
+            },
+            {
+              "description": "Watercolour paper on an easel slanted 20° towards you: wet washes run down towards the bottom edge, and a tablet’s own tilt adds to the slant.",
+              "family": "field",
+              "id": "slanted-easel",
+              "name": "Slanted easel",
+              "paper": "cold-pressed",
+              "settings": {
+                "tilt": {
+                  "angle": 20,
+                  "direction": 0
+                }
+              },
+              "tier": 2
             }
           ]
         }
@@ -535,7 +549,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat.",
+                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt.",
                 "path": "/extra"
               }
             ],

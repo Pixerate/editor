@@ -29,7 +29,7 @@ import { DEFAULT_FLOW, flowField, normalizeFlow, type WetFlowSpec } from '../pai
 import { WetMedium } from '../paint/wet/medium';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
-import { DEFAULT_WET_PARAMS, FLAT, FREE_INTERVAL, WET_TILE, normalizeTilt, normalizeWetParams, type WetParams, type WetTilt } from '../paint/wet/model';
+import { combineTilt, DEFAULT_WET_PARAMS, FLAT, FREE_INTERVAL, WET_TILE, normalizeTilt, normalizeWetParams, type WetParams, type WetTilt } from '../paint/wet/model';
 import { createWetGpuEngine, findWebGpu, type WetGpuEngine, type WetGpuProvider, type WetGpuSupport } from '../paint/wet/gpu';
 import { moveWetSnapshot, WetWorld, type WetBackendInfo, type WetGhostState, type WetLaneStats, type WetPaperInput, type WetSnapshot, type WetWorldOptions } from '../paint/wet/world';
 import {
@@ -773,7 +773,7 @@ export class PaintWetLayers {
   private makeWorld(width: number, height: number, paper: PaperSettings): WetWorld {
     const world = new WetWorld(width, height, wetPaperInput(paper), { kernel: this.options.kernel, threads: this.options.threads });
     world.clock = this.clockBase;
-    world.setTilt(this.tilt);
+    world.setTilt(this.effectiveTilt());
     world.gpuMinTiles = this.gpuMinTiles;
     if (this.gpu) world.attachGpu(this.gpu);
     else this.startGpu();
@@ -998,8 +998,28 @@ export class PaintWetLayers {
 
   setTilt(update: Partial<WetTilt>): WetTilt {
     this.tilt = normalizeTilt(update, this.tilt);
-    this.world?.setTilt(this.tilt);
+    this.world?.setTilt(this.effectiveTilt());
     return { ...this.tilt };
+  }
+
+  /**
+   * The surface's tilt bias (#963), added to the canvas tilt (`tilt`, which a host may drive from a
+   * device's accelerometer) for the water. Flat when the surface sets none.
+   */
+  tiltBias: WetTilt = { ...FLAT };
+
+  /** Sets the surface's tilt bias. Returns whether it changed. */
+  setTiltBias(bias: WetTilt | undefined): boolean {
+    const next = bias ? normalizeTilt(bias) : { ...FLAT };
+    if (next.angle === this.tiltBias.angle && next.direction === this.tiltBias.direction) return false;
+    this.tiltBias = next;
+    this.world?.setTilt(this.effectiveTilt());
+    return true;
+  }
+
+  /** The tilt the water runs down: the canvas tilt plus the surface's bias. */
+  effectiveTilt(): WetTilt {
+    return combineTilt(this.tilt, this.tiltBias);
   }
 
   /** The paper changed. */
@@ -1365,6 +1385,8 @@ export class PaintWetLayers {
     if (snap.lanes.length) {
       const w = this.ensureWorld();
       w.restore(snap);
+      // A snapshot holds the world's tilt when it was taken; the bias may have changed since.
+      if (this.tiltBias.angle !== 0) w.setTilt(this.effectiveTilt());
       for (const id of w.laneIds()) {
         const f = w.livePatternField(id);
         this.patterns.set(id, f);

@@ -108,11 +108,26 @@ extension PaintEditorController {
 
     /// Wet media as panels show it (`getState().wet`).
     public var wetStateInfo: JSONObject {
-        [
+        var o: JSONObject = [
             "layerIds": .array(wet.wetLayerIds().map { .string($0) }), "wet": .bool(wet.isWet()), "paused": .bool(wet.paused), "overlay": .bool(wet.overlay),
             "instantDry": .bool(wet.instantDry), "speed": .number(wet.speed), "clock": .number(Double(wet.clock)), "tilt": wet.tilt.json,
-            "gpu": .string(wet.gpuMode), "gpuActive": false,
         ]
+        if wet.tiltBias.angle != 0 {
+            o["surfaceTilt"] = wet.tiltBias.json
+            o["effectiveTilt"] = wet.effectiveTilt.json
+        }
+        o["gpu"] = .string(wet.gpuMode)
+        o["gpuActive"] = false
+        return o
+    }
+
+    /// The water follows the surface's tilt bias (#963) through every change, undo and load included.
+    func syncSurfaceTilt() {
+        // Not during init: the wet layers come after the first emit.
+        guard let wet = self.wet else { return }
+        let bias = doc.surface?.rules["settings"]?.objectValue?["tilt"]?.objectValue
+        if wet.tiltBias.angle == 0 && bias == nil { return }
+        wet.setTiltBias(bias.map { WetTilt(angle: $0["angle"]?.numberValue ?? 0, direction: $0["direction"]?.numberValue ?? 0) })
     }
 
     /// Wet media as panels and tools show it, with each wet layer's state.

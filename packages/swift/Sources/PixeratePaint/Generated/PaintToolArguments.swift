@@ -208,6 +208,8 @@ public struct SetSurfaceArguments: Sendable {
     public var magnets: [JSONValue]?
     /// Heat sources the surface holds warm, up to 16: the canvas warms around them now, and advance_heat never cools it below them.
     public var heat: [JSONValue]?
+    /// A tilt bias for wet paint, added to the canvas tilt (set_canvas_tilt, which a tablet may drive from its accelerometer), so a slanted ground keeps working however the device is held.
+    public var tilt: JSONValue?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -219,6 +221,7 @@ public struct SetSurfaceArguments: Sendable {
         symmetry = args.argument("symmetry")
         magnets = try args.array("magnets")
         heat = try args.array("heat")
+        tilt = args.argument("tilt")
     }
 }
 

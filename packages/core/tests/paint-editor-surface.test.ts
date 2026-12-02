@@ -12,6 +12,7 @@ import {
   surfaceSliders,
   SURFACE_SLIDERS,
 } from '../src/paint-editor';
+import { combineTilt } from '../src/paint/wet/model';
 import { ToolRegistry } from '../src/tools/registry';
 
 const editor = () => new PaintEditorController({ width: 48, height: 32, paper: 'cold-pressed' });
@@ -260,6 +261,71 @@ describe('surface heat sources (#963)', () => {
     const set = ok(await r.callTool('set_surface', { id: 'gesso', heat: [{ x: 20, y: 30 }] }));
     expect(set.surface.settings.heat).toEqual([{ x: 20, y: 30, radius: 64, temperature: 0.8 }]);
     expect(errorText(await r.callTool('set_surface', { id: 'gesso', heat: [{ x: 20 }] }))).toMatch(/y/);
+  });
+});
+
+describe('surface tilt bias (#963)', () => {
+  const wetEditor = () => new PaintEditorController({ width: 64, height: 64, wet: { kernel: 'typescript', threads: 0, gpu: 'off' } });
+
+  it('adds tilts as downhill pulls', () => {
+    expect(combineTilt({ angle: 30, direction: 90 }, { angle: 0, direction: 0 })).toEqual({ angle: 30, direction: 90 });
+    expect(combineTilt({ angle: 0, direction: 0 }, { angle: 20, direction: 10 })).toEqual({ angle: 20, direction: 10 });
+    expect(combineTilt({ angle: 30, direction: 0 }, { angle: 30, direction: 180 })).toEqual({ angle: 0, direction: 0 });
+    const t = combineTilt({ angle: 30, direction: 0 }, { angle: 30, direction: 90 });
+    expect(t.direction).toBeCloseTo(45, 6);
+    expect(Math.sin((t.angle * Math.PI) / 180)).toBeCloseTo(Math.SQRT1_2, 6);
+    expect(combineTilt({ angle: 90, direction: 0 }, { angle: 90, direction: 0 }).angle).toBe(90);
+  });
+
+  it('slants the water with the easel, on top of the device tilt, and undoes with the surface', () => {
+    const c = wetEditor();
+    c.setCanvasTilt({ angle: 10, direction: 90 });
+    c.setSurface({ id: 'slanted-easel' });
+    const st = c.wetState();
+    expect(st.tilt).toEqual({ angle: 10, direction: 90 });
+    expect(st.surfaceTilt).toEqual({ angle: 20, direction: 0 });
+    expect(st.effectiveTilt).toEqual(combineTilt({ angle: 10, direction: 90 }, { angle: 20, direction: 0 }));
+    c.setCanvasTilt({ angle: 0 });
+    expect(c.wetState().effectiveTilt).toEqual({ angle: 20, direction: 0 });
+    c.undo();
+    expect(c.wetState().surfaceTilt).toBeUndefined();
+    c.redo();
+    expect(c.wetState().surfaceTilt).toEqual({ angle: 20, direction: 0 });
+    c.dispose();
+  });
+
+  it('runs wet paint downhill on the easel alone', async () => {
+    const run = async (angle: number) => {
+      const c = wetEditor();
+      const reg = new ToolRegistry({ validateArguments: true });
+      reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+      ok(await reg.callTool('set_surface', { id: 'slanted-easel', tilt: { angle } }));
+      ok(await reg.callTool('paint_stroke', { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 20, pressure: 1 }, { x: 44, y: 20, pressure: 1 }] }));
+      ok(await reg.callTool('advance_wet_paint', { steps: 120 }));
+      const b = c.wetState().layers[0].wetBounds;
+      c.dispose();
+      return b;
+    };
+    const flat = await run(0);
+    const slanted = await run(80);
+    expect(flat && slanted).toBeTruthy();
+    expect(slanted!.y + slanted!.height).toBeGreaterThan(flat!.y + flat!.height);
+  }, 30_000);
+
+  it('saves the bias with the surface and refuses a bad one', () => {
+    const c = wetEditor();
+    expect(() => c.setSurface({ id: 'gesso', tilt: { angle: 95 } })).toThrow(/tilt: angle 95 is out of range/);
+    expect(() => c.setSurface({ id: 'gesso', tilt: { direction: Number.NaN } })).toThrow(/tilt: direction NaN/);
+    c.setSurface({ id: 'gesso', tilt: { angle: 15, direction: 400 } });
+    expect(c.getSurface().surface.settings).toEqual({ tilt: { angle: 15, direction: 40 } });
+    const d = wetEditor();
+    expect(d.loadJSON(JSON.parse(JSON.stringify(c.toJSON())))).toEqual([]);
+    expect(d.wetState().surfaceTilt).toEqual({ angle: 15, direction: 40 });
+    expect(surfaceSliders(d.getSurface().surface).map((s) => s.path)).toEqual(['tilt.angle', 'tilt.direction']);
+    d.setSurfaceValue('tilt.angle', 30);
+    expect(d.wetState().surfaceTilt).toEqual({ angle: 30, direction: 40 });
+    c.dispose();
+    d.dispose();
   });
 });
 

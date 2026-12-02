@@ -621,6 +621,8 @@ export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'age.dust', label: 'Dust', min: 0, max: 1, step: 0.01 },
   { path: 'symmetry.segments', label: 'Segments', min: 2, max: 32, step: 1 },
   { path: 'symmetry.rotation', label: 'Rotation', min: 0, max: 360, step: 1 },
+  { path: 'tilt.angle', label: 'Slant', min: 0, max: 90, step: 1 },
+  { path: 'tilt.direction', label: 'Slant direction', min: 0, max: 359, step: 1 },
 ];
 
 /** The surface sliders for what `surface` sets (none for a surface that sets nothing besides its paper). */

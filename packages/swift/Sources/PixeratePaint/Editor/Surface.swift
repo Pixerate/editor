@@ -99,6 +99,11 @@ private let FIELD_SURFACES: [SurfacePreset] = [
         description: "A gesso slab over a hotplate kept warm at its centre: wet paint dries where it is hot, thermochromic paint changes colour, and the warmth spreads out as time passes.",
         settings: ["paper": ["color": "#d9cdbd"], "heat": [["u": 0.5, "v": 0.5, "radius": 160, "temperature": 0.9]]]
     ),
+    SurfacePreset(
+        id: "slanted-easel", name: "Slanted easel", family: "field", tier: 2, paper: "cold-pressed",
+        description: "Watercolour paper on an easel slanted 20° towards you: wet washes run down towards the bottom edge, and a tablet’s own tilt adds to the slant.",
+        settings: ["tilt": ["angle": 20, "direction": 0]]
+    ),
 ]
 
 /// A surface heat source's radius (px) and centre temperature when not given (#963).
@@ -207,7 +212,7 @@ extension PaintEditorController {
 
     /// Puts the painting on a surface of the catalog as one undo step (#960): its paper (keeping
     /// where the grain sits) with `paper` settings on top, and what the surface sets besides (UV
-    /// light, ageing, symmetry, magnets, heat sources), each overridden by the same field of `overrides`. A surface
+    /// light, ageing, symmetry, magnets, heat sources, a tilt bias), each overridden by the same field of `overrides`. A surface
     /// owns what it sets: anything the previous surface set and this one doesn't goes back to its
     /// default. Everything is checked before anything changes.
     @discardableResult
@@ -299,9 +304,16 @@ extension PaintEditorController {
                 return .object(o)
             }))
         }
+        var tiltBias: WetTilt?
+        if let t = merged("tilt") {
+            if let a = t["angle"] { guard let n = a.finite, n >= 0, n <= 90 else { throw PaintEditorError("tilt: angle \(a.numberValue.map(jsText) ?? jsTemplate(a)) is out of range; use 0 (flat) .. 90 (upright) degrees.") } }
+            if let d = t["direction"] { guard d.finite != nil else { throw PaintEditorError("tilt: direction \(d.numberValue.map(jsText) ?? jsTemplate(d)) must be a finite number of degrees.") } }
+            tiltBias = normalizeTilt(angle: t["angle"]?.numberValue, direction: t["direction"]?.numberValue)
+        }
         if let heatSources {
             settings["heat"] = .array(heatSources.map { s in .object(["x": .number(s.x), "y": .number(s.y), "radius": .number(s.radius), "temperature": .number(s.temperature)]) })
         }
+        if let tiltBias { settings["tilt"] = tiltBias.json }
 
         // What the previous surface set and this one doesn't goes back to its default.
         let previous = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
@@ -361,7 +373,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }
