@@ -1,8 +1,3 @@
-export {
-	AgentPresenceLayer,
-	type AgentPresenceLayerProps
-} from './AgentPresenceLayer.js';
-
 export { PresenceLayer, type PresenceLayerProps } from '../playback/PresenceLayer.js';
 
 export {
