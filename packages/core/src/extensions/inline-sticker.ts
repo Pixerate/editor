@@ -310,9 +310,27 @@ export interface InlineStickerNodeInfo extends InlineStickerViewState {
   pos: number;
 }
 
-/** Every `inlineSticker` node in an editor's document, in document order. */
-export function getInlineStickerNodes(editor: { state: { doc: ProsemirrorNode } }): InlineStickerNodeInfo[] {
+type StickerEditorLike = {
+  state: { doc: ProsemirrorNode };
+  extensionManager?: { extensions: ReadonlyArray<{ name: string; options?: unknown }> };
+};
+
+/** The size a sticker without its own `size` is drawn at: the editor's `InlineSticker` `size` option (default 24). */
+export function inlineStickerDefaultSize(editor: StickerEditorLike): number {
+  const options = editor.extensionManager?.extensions.find((e) => e.name === "inlineSticker")?.options as
+    | Partial<InlineStickerOptions>
+    | undefined;
+  const size = options?.size;
+  return typeof size === "number" && size > 0 ? size : DEFAULT_INLINE_STICKER_SIZE;
+}
+
+/**
+ * Every `inlineSticker` node in an editor's document, in document order. A sticker without
+ * its own `size` reports the editor's configured size (see `inlineStickerDefaultSize`).
+ */
+export function getInlineStickerNodes(editor: StickerEditorLike): InlineStickerNodeInfo[] {
   const result: InlineStickerNodeInfo[] = [];
+  const fallback = inlineStickerDefaultSize(editor);
   editor.state.doc.descendants((node, pos) => {
     if (node.type.name !== "inlineSticker") return;
     result.push({
@@ -320,10 +338,7 @@ export function getInlineStickerNodes(editor: { state: { doc: ProsemirrorNode } 
       id: String(node.attrs.id ?? ""),
       shortcode: String(node.attrs.shortcode ?? ""),
       label: node.attrs.label ? String(node.attrs.label) : null,
-      size:
-        typeof node.attrs.size === "number" && node.attrs.size > 0
-          ? node.attrs.size
-          : DEFAULT_INLINE_STICKER_SIZE,
+      size: typeof node.attrs.size === "number" && node.attrs.size > 0 ? node.attrs.size : fallback,
     });
   });
   return result;

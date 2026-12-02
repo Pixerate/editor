@@ -282,7 +282,7 @@ describe('built-in tool providers have complete MCP annotations', () => {
 		registry.register(createOfficeChartToolProvider({ id: 'office-data', namespace: 'officedata' }));
 		const chartDoc = new Editor({ extensions: createRichTextPreset({ chart: true }), content: '<p>x</p>' });
 		registry.register(createRichTextToolProvider(chartDoc, { id: 'chart-doc', namespace: 'chartdoc' }));
-		const structureDoc = new Editor({ extensions: createRichTextPreset({ footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true }), content: '<p>x</p>' });
+		const structureDoc = new Editor({ extensions: createRichTextPreset({ footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true, inlineStickers: true }), content: '<p>x</p>' });
 		registry.register(createRichTextToolProvider(structureDoc, { id: 'structure-doc', namespace: 'structuredoc' }));
 		const reviewDoc = new Editor({ extensions: createRichTextPreset({ comments: true, trackChanges: true }), content: '<p>x</p>' });
 		registry.register(createReviewToolProvider(reviewDoc, { id: 'review', namespace: 'review' }));

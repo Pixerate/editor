@@ -199,7 +199,7 @@ Every feature is available from core and from both framework packages, except wh
 | Slash Command Trigger (`/command`) | ✅ | ✅ | ✅ | Planned (#546) |
 | Template Autocomplete (`{{`) | ✅ | ✅ | ✅ | Planned (#546) |
 | Loading Placeholder (`loadingNode`: SVG spinner in `currentColor`, `role="status"` with a label, custom indicator or component) | `LoadingNode.configure({ label, renderIndicator, nodeView })` | `usePromptEditor({ loadingIndicator, loadingLabel })` & `createReactLoadingNodeView` | `usePromptEditor({ loadingIndicator, loadingLabel })` & `createSvelteLoadingNodeView` | Planned (#546) |
-| Inline Sticker (`inlineSticker`: atomic inline `<span data-type="sticker">` node, `:shortcode:` serialization & input/paste rules, `insertInlineSticker` command) | `InlineSticker`, `createInlineStickerExtension`, `getInlineStickerNodes` | `createReactInlineStickerNodeView` | `createSvelteInlineStickerNodeView` | Planned (#546) |
+| Inline Sticker (`inlineSticker`: atomic inline `<span data-type="sticker">` node, `:shortcode:` serialization & input/paste rules, `insertInlineSticker` command) | `InlineSticker`, `createInlineStickerExtension`, `getInlineStickerNodes`, `createRichTextPreset({ inlineStickers })`; agent: `list_inline_stickers`, `insert_inline_sticker`, `remove_inline_sticker` | `createReactInlineStickerNodeView` | `createSvelteInlineStickerNodeView` | Planned (#546) |
 | Read-Only Token Renderer (`<TemplateRenderer />`) | AST Only | Component | Component | Planned (#546) |
 
 </details>

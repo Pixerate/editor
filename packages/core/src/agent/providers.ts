@@ -35,6 +35,7 @@ import type { AgentStep, EditorSnapshot } from './types.js';
 import { createDocumentChartTools } from './documentChartTools.js';
 import { createDocumentFormatTools } from './formatTools.js';
 import { createDocumentStructureTools } from './documentStructureTools.js';
+import { createInlineStickerTools } from './inlineStickerTools.js';
 import type { CanvasEdge, CanvasNode } from '../canvas/types.js';
 import { DEFAULT_AGENT_CHECK_MS } from '../tools/agent-typing.js';
 import {
@@ -247,7 +248,9 @@ function findMatches(
  * (`list_document_charts`; `insert_chart`, `update_chart_in_document` and
  * `insert_sparkline` while editable) when it has charts (`chart`), and the
  * document-structure tools (footnotes, bookmarks, cross-references, tables of
- * contents; see `createDocumentStructureTools`) for the extensions it has.
+ * contents; see `createDocumentStructureTools`) for the extensions it has, and the
+ * inline-sticker tools (`list_inline_stickers`; `insert_inline_sticker` and
+ * `remove_inline_sticker` while editable) when it has `inlineSticker`.
  * Positions are ProseMirror document positions (as in `selection.from`), not
  * plain-text offsets; `find_text` and `get_text {blocks: true}` return them.
  * The provider re-announces its tool list when editability changes and
@@ -273,6 +276,7 @@ export function createRichTextToolProvider(
 	const presence = createTextPresence(editor, options.id, options.presence);
 	const formatting = createDocumentFormatTools(editor, (ranges) => presence.changed(ranges.filter((r) => r.from < r.to)));
 	const structure = createDocumentStructureTools(editor, (ranges) => presence.changed(ranges));
+	const stickers = createInlineStickerTools(editor, (ranges) => presence.changed(ranges));
 
 	const getText: AgentTool = {
 		name: 'get_text',
@@ -606,12 +610,12 @@ export function createRichTextToolProvider(
 		namespace: options.namespace,
 		title: 'Document',
 		description:
-			'A rich text document: read and find text, insert, replace and format it, tables, charts, footnotes, bookmarks, cross-references and tables of contents in the document.',
+			'A rich text document: read and find text, insert, replace and format it, tables, charts, footnotes, bookmarks, cross-references, tables of contents and inline stickers in the document.',
 		skill: 'pixerate-rich-text',
 		tools: () => {
 			const ed = editor();
 			if (!ed || ed.isDestroyed) return [];
-			if (!ed.isEditable) return [getText, findText, ...charts.read(), ...structure.read()];
+			if (!ed.isEditable) return [getText, findText, ...charts.read(), ...structure.read(), ...stickers.read()];
 			const tools = [getText, findText, insertText, replaceText, replaceRange, replaceSelection, setSelection, ...formatting.tools(ed)];
 			return [
 				...tools,
@@ -619,7 +623,9 @@ export function createRichTextToolProvider(
 				...charts.read(),
 				...charts.write().map(withCaret),
 				...structure.read(),
-				...structure.write()
+				...structure.write(),
+				...stickers.read(),
+				...stickers.write()
 			];
 		},
 		subscribe: (notify) => {

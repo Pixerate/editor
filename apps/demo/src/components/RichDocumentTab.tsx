@@ -158,6 +158,7 @@ const RichDocumentDemo: React.FC = () => {
       findReplace: true,
       paragraphStyles: true,
       chart: { nodeView: CHART_NODE_VIEW },
+      inlineStickers: true,
       comments: { store: commentStore, author: { id: "you", name: "You" } },
       trackChanges: { enabled: false, author: { id: "you", name: "You" } },
       autocorrect: {
