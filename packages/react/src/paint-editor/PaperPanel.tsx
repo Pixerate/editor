@@ -3,6 +3,7 @@ import { DEFAULT_BACKLIGHT_COLOR, LIGHT_SLIDERS, PAPER_FAMILIES, PAPER_LIBRARY, 
 import { usePaintEditorState } from './usePaintEditor';
 import { TimeMachinePanel } from './TimeMachinePanel';
 import { CulturePanel } from './CulturePanel';
+import { SurfacePanel } from './SurfacePanel';
 import { CommitColorInput, ErrorLine, PaintSlider, PixelCanvas, panel, useAttempt } from './shared';
 
 export interface PaperPanelProps {
@@ -27,6 +28,7 @@ export const PaperPanel: React.FC<PaperPanelProps> = ({ controller, className })
 
   return (
     <div className={`${panel} ${className ?? ''}`} data-testid="paper-panel">
+      <SurfacePanel controller={controller} />
       {PAPER_FAMILIES.map((family) => (
         <div key={family}>
           <div className="mb-0.5 text-[10px] uppercase tracking-wide text-slate-500">{family}</div>

@@ -422,6 +422,23 @@ public struct PaintUISlidersAntimatterItem: Equatable, Sendable {
     }
 }
 
+public struct PaintUISlidersSurfaceItem: Equatable, Sendable {
+    public var path: String
+    public var label: String
+    public var min: Double
+    public var max: Double
+    public var step: Double
+
+    public init(json: JSONValue) throws {
+        let o = try ContractTable.object(json, "PaintUISlidersSurfaceItem")
+        path = try ContractTable.field(o["path"]?.stringValue, "path", "PaintUISlidersSurfaceItem")
+        label = try ContractTable.field(o["label"]?.stringValue, "label", "PaintUISlidersSurfaceItem")
+        min = try ContractTable.field(o["min"]?.numberValue, "min", "PaintUISlidersSurfaceItem")
+        max = try ContractTable.field(o["max"]?.numberValue, "max", "PaintUISlidersSurfaceItem")
+        step = try ContractTable.field(o["step"]?.numberValue, "step", "PaintUISlidersSurfaceItem")
+    }
+}
+
 public struct PaintUISliders: Equatable, Sendable {
     public var paper: [PaintUISlidersPaperItem]
     public var wet: [PaintUISlidersWetItem]
@@ -440,6 +457,7 @@ public struct PaintUISliders: Equatable, Sendable {
     public var sticker: [PaintUISlidersStickerItem]
     public var magnet: [PaintUISlidersMagnetItem]
     public var antimatter: [PaintUISlidersAntimatterItem]
+    public var surface: [PaintUISlidersSurfaceItem]
 
     public init(json: JSONValue) throws {
         let o = try ContractTable.object(json, "PaintUISliders")
@@ -460,6 +478,7 @@ public struct PaintUISliders: Equatable, Sendable {
         sticker = try ContractTable.field(try o["sticker"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersStickerItem") { v in try v.map(PaintUISlidersStickerItem.init(json:)) } }, "sticker", "PaintUISliders")
         magnet = try ContractTable.field(try o["magnet"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersMagnetItem") { v in try v.map(PaintUISlidersMagnetItem.init(json:)) } }, "magnet", "PaintUISliders")
         antimatter = try ContractTable.field(try o["antimatter"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersAntimatterItem") { v in try v.map(PaintUISlidersAntimatterItem.init(json:)) } }, "antimatter", "PaintUISliders")
+        surface = try ContractTable.field(try o["surface"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersSurfaceItem") { v in try v.map(PaintUISlidersSurfaceItem.init(json:)) } }, "surface", "PaintUISliders")
     }
 }
 

@@ -2076,6 +2076,27 @@ export class PaintEditorController {
     return this.getSurface();
   }
 
+  /**
+   * Changes one number the current surface sets (#966), by path into its settings (a
+   * `SURFACE_SLIDERS` path such as `uvLight.strength` or `age.years`): the surface is set again with
+   * everything it applied and that one value changed, as one undo step. Throws when the surface
+   * does not set that kind of setting.
+   */
+  setSurfaceValue(path: string, value: number): { surface: PaintSurface; paper: PaperSettings } {
+    const surface = this.doc.surface;
+    const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
+    const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+      throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
+    const patched = JSON.parse(JSON.stringify(settings[kind])) as Record<string, unknown>;
+    let at = patched;
+    for (const k of rest.slice(0, -1)) at = (at[k] && typeof at[k] === 'object' ? at[k] : (at[k] = {})) as Record<string, unknown>;
+    at[rest[rest.length - 1]] = value;
+    return this.setSurface({ ...(JSON.parse(JSON.stringify(settings)) as SurfaceSettings), [kind]: patched, id: surface.id, name: surface.name });
+  }
+
   /** Throws a `PaintEditorError` when a UV light update is out of range. */
   private checkUvLight(update: Partial<UvLightSettings>): void {
     if (update.on !== undefined && typeof update.on !== 'boolean') throw new PaintEditorError('on must be true or false.');

@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { PaintEditorController, documentToScreen } from '@pixerate/editor/paint-editor';
 import { createFakeStickerProvider } from '@pixerate/editor/stickers';
 import { createBrushLibrary } from '@pixerate/editor/brushes';
-import { BrushPanel, ColorPanel, EvolutionPanel, PaintCanvas, PaintEditor, PaintLayersPanel, PaperPanel, PaintToolbar, StickerPanel, StrokePanel, PathStrokePanel, WetPanel, usePaintDirector, usePaintEditor } from '../src/paint-editor';
+import { BrushPanel, ColorPanel, EvolutionPanel, PaintCanvas, PaintEditor, PaintLayersPanel, PaperPanel, PaintToolbar, StickerPanel, SurfacePanel, StrokePanel, PathStrokePanel, WetPanel, usePaintDirector, usePaintEditor } from '../src/paint-editor';
 import { stubBrushThumbnails } from './paint-thumbnails';
 
 let container: HTMLDivElement;
@@ -314,6 +314,22 @@ describe('React paint editor', () => {
     setValue(depth, '0.9', true);
     expect(c.document.paper.depth).toBe(0.9);
     expect(c.historyLabels().undo).toEqual(['Paper', 'Paper']);
+  });
+
+  it('the surface panel puts the painting on a surface and tunes what it sets (#966)', () => {
+    const c = new PaintEditorController({ width: 32, height: 32 });
+    render(<SurfacePanel controller={c} />);
+    expect(container.querySelector('[aria-label="Strange grounds surfaces"]')).toBeNull();
+    const board = [...container.querySelectorAll('[role="option"]')].find((b) => b.textContent === 'Blacklight board')!;
+    click(board);
+    expect(c.getUvLight().on).toBe(true);
+    expect(container.querySelector('[data-testid="surface-name"]')!.textContent).toBe('Blacklight board');
+    const glow = container.querySelector('input[aria-label="UV glow"]') as HTMLInputElement;
+    expect(container.querySelector('input[aria-label="Age (years)"]')).toBeNull();
+    setValue(glow, '0.5', true);
+    expect(c.getUvLight().strength).toBe(0.5);
+    expect(c.document.paper.color).toBe('#16151c');
+    expect(c.historyLabels().undo).toEqual(['Surface', 'Surface']);
   });
 
   it('the colour panel sets colours from harmonies and swatches, and mixes on the pad', () => {

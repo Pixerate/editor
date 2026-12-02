@@ -4,6 +4,7 @@
   import PixelCanvas from './PixelCanvas.svelte';
   import TimeMachinePanel from './TimeMachinePanel.svelte';
   import CulturePanel from './CulturePanel.svelte';
+  import SurfacePanel from './SurfacePanel.svelte';
   import { attempt, button, paintEditorState, panel } from './paintEditorRune.svelte.js';
 
   interface Props {
@@ -25,6 +26,7 @@
 
 <!-- The paper library by family and the current paper's settings (each change one undo step), and the light for thick paint. The UV blacklight, heat, magnets and view tilt are in SpecialtyPanel. -->
 <div class={`${panel} ${className}`} data-testid="paper-panel">
+  <SurfacePanel {controller} />
   {#each PAPER_FAMILIES as family (family)}
     <div>
       <div class="mb-0.5 text-[10px] uppercase tracking-wide text-slate-500">{family}</div>

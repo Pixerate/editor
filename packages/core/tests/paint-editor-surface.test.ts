@@ -9,6 +9,8 @@ import {
   createPaintEditorToolProvider,
   normalizeSurface,
   surfaceOfPaper,
+  surfaceSliders,
+  SURFACE_SLIDERS,
 } from '../src/paint-editor';
 import { ToolRegistry } from '../src/tools/registry';
 
@@ -195,6 +197,33 @@ describe('setSurface applies a surface as one undo step (#960)', () => {
     expect(d.getSurface()).toEqual(c.getSurface());
     expect(d.getAge().years).toBe(120);
     expect(d.document.paper.depth).toBe(0.1);
+  });
+});
+
+describe('surface sliders (#966)', () => {
+  it('shows the sliders for what the surface sets and changes one value as one undo step', () => {
+    const c = editor();
+    expect(surfaceSliders(c.getSurface().surface)).toEqual([]);
+    c.setSurface({ id: 'old-master-panel', paper: { depth: 0.1 } });
+    expect(surfaceSliders(c.getSurface().surface).map((x) => x.path)).toEqual(SURFACE_SLIDERS.filter((x) => x.path.startsWith('age.')).map((x) => x.path));
+    c.setSurfaceValue('age.years', 80);
+    expect(c.getAge().years).toBe(80);
+    expect(c.document.paper.depth).toBe(0.1);
+    expect(c.getSurface().surface.settings).toMatchObject({ age: { years: 80, varnish: 0.7 } });
+    expect(c.historyLabels().undo).toEqual(['Surface', 'Surface']);
+    c.undo();
+    expect(c.getAge().years).toBe(200);
+  });
+
+  it('refuses paths the surface does not set', () => {
+    const c = editor();
+    expect(() => c.setSurfaceValue('age.years', 5)).toThrow(/the paper alone\) doesn't set "age.years"/);
+    c.setSurface({ id: 'blacklight-board' });
+    expect(() => c.setSurfaceValue('age.years', 5)).toThrow(/"blacklight-board" doesn't set "age.years"/);
+    expect(() => c.setSurfaceValue('uvLight.__proto__', 5)).toThrow(/doesn't set/);
+    expect(() => c.setSurfaceValue('uvLight.strength', Number.NaN)).toThrow(/finite number/);
+    expect(() => c.setSurfaceValue('uvLight.strength', 7)).toThrow(/strength 7 is out of range/);
+    expect(c.getUvLight().strength).toBe(1.2);
   });
 });
 
