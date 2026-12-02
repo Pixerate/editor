@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 const readPkgVersion = (path: string): string =>
   (JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as { version: string }).version;
@@ -19,7 +20,7 @@ export default defineConfig({
     __PIXERATE_VERSION__: JSON.stringify(versions.core),
     __PIXERATE_VERSIONS__: JSON.stringify(versions),
   },
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
     port: 3000,
     // Cross-origin isolation, so wet paint runs in Web Workers on shared memory (see GOTCHAS).
