@@ -1,5 +1,5 @@
 import type { VideoEdit } from './edit.js';
-import { splitVideoAnimatable, videoEaseBezier, videoKeyframeBreakpoints, videoValueAt, type VideoEase, type VideoKey, type VideoKeyframes } from './keyframes.js';
+import { isLinearVideoEase, splitVideoAnimatable, videoKeyframeBreakpoints, videoValueAt, type VideoEase, type VideoKey, type VideoKeyframes } from './keyframes.js';
 import type { VideoClip, VideoMediaClip } from './types.js';
 
 /**
@@ -94,7 +94,7 @@ export function checkVideoTimeRemap(remap: VideoKeyframes, path = 'timeRemap'): 
 		const next = keys[i + 1];
 		if (!next) return;
 		if (next.v < k.v - 1e-6) throw new Error(`${path}.keys[${i + 1}] goes back in the source (${next.v} ms after ${k.v} ms); a ramp only plays forwards, so make each value at least the one before.`);
-		if (!videoEaseBezier(k.ease)) return;
+		if (isLinearVideoEase(k.ease) || k.ease === 'hold') return;
 		let prev = k.v;
 		for (let n = 1; n <= 32; n++) {
 			const v = videoValueAt(remap, k.t + ((next.t - k.t) * n) / 32);

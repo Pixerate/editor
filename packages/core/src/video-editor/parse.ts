@@ -1,7 +1,7 @@
 import type { CameraMoveSpec, EffectValue } from '../effects/types.js';
 import { VIDEO_GRADE_CONTROLS } from './grade.js';
 import { checkVideoTimeRemap } from './remap.js';
-import { VIDEO_EASE_NAMES, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes } from './keyframes.js';
+import { VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
 import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
 
 const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -40,6 +40,28 @@ function parseVideoEase(v: unknown, path: string): VideoEase | undefined {
 		if (v.length !== 4 || !v.every((n) => typeof n === 'number' && Number.isFinite(n))) fail(path, 'must be four numbers [x1, y1, x2, y2] (CSS cubic-bezier)');
 		if (v[0] < 0 || v[0] > 1 || v[2] < 0 || v[2] > 1) fail(path, 'must have x1 and x2 between 0 and 1');
 		return [v[0], v[1], v[2], v[3]];
+	}
+	if (v && typeof v === 'object') {
+		const o = v as Record<string, unknown>;
+		const extra = Object.keys(o).filter((k) => k !== 'spring' && k !== 'span');
+		if (!('spring' in o) || extra.length) fail(path, `must be a name, four numbers or { spring } (got ${extra.length ? `"${extra[0]}"` : 'no "spring"'})`);
+		let spring: VideoSpringEase['spring'];
+		if (typeof o.spring === 'string') spring = oneOf(o.spring, VIDEO_SPRING_PRESETS, `${path}.spring`)!;
+		else if (o.spring && typeof o.spring === 'object') {
+			const sp = o.spring as Record<string, unknown>;
+			const positive = (k: string, d?: number) => {
+				const x = sp[k] ?? d;
+				if (typeof x !== 'number' || !Number.isFinite(x) || x <= 0) fail(`${path}.spring.${k}`, 'must be a number above 0');
+				return x as number;
+			};
+			const unknown = Object.keys(sp).find((k) => !['stiffness', 'damping', 'mass'].includes(k));
+			if (unknown) fail(`${path}.spring`, `has an unknown field "${unknown}" (it takes stiffness, damping and mass)`);
+			spring = { stiffness: positive('stiffness'), damping: positive('damping'), ...(sp.mass !== undefined ? { mass: positive('mass') } : {}) };
+		} else return fail(`${path}.spring`, `must be a preset (${VIDEO_SPRING_PRESETS.map((x) => `"${x}"`).join(', ')}) or { stiffness, damping, mass }`);
+		if (o.span === undefined) return { spring };
+		const span = o.span as number[];
+		if (!Array.isArray(span) || span.length !== 2 || !span.every((x) => typeof x === 'number' && Number.isFinite(x)) || !(span[0] >= 0 && span[0] < span[1] && span[1] <= 1)) fail(`${path}.span`, 'must be [from, to] with 0 <= from < to <= 1');
+		return { spring, span: [span[0], span[1]] };
 	}
 	return oneOf(v, VIDEO_EASE_NAMES, path)! as VideoEase;
 }

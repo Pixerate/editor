@@ -4,12 +4,87 @@
  * segment that leaves it. Pure functions only, so previews, renders and exports agree.
  *
  * Easing is stored as CSS `cubic-bezier(x1, y1, x2, y2)` control points (named easings are the CSS
- * ones), which is also what After Effects / Lottie speed-and-influence handles convert to exactly.
+ * ones), which is also what After Effects / Lottie speed-and-influence handles convert to exactly,
+ * or as a spring (`{ spring }`), which exports sample.
  */
+import { SPRING_PRESETS, springAt, springSettleMs } from '../animation/easing.js';
 
-/** How a segment moves from its key to the next: a named curve, `hold` (jump at the next key) or CSS cubic-bezier points. */
-export type VideoEase = 'linear' | 'hold' | 'ease-in' | 'ease-out' | 'ease-in-out' | [number, number, number, number];
+/** The spring presets a video ease can name (the animation editor's `spring-*` presets). */
+export const VIDEO_SPRING_PRESETS = ['gentle', 'quick', 'bouncy', 'slow'] as const;
+export type VideoSpringPreset = (typeof VIDEO_SPRING_PRESETS)[number];
+
+/**
+ * A damped spring (`springAt`) stretched over the segment so it settles exactly at the next key,
+ * whatever the segment's length: the shape is the spring's, the timing the keys'. Under-damped
+ * springs overshoot the next value before settling on it.
+ */
+export interface VideoSpringEase {
+	spring: VideoSpringPreset | { stiffness: number; damping: number; mass?: number };
+	/**
+	 * The part of the spring's curve this segment plays (0–1 of its settling time, default the
+	 * whole). Splits set it so each half plays its own part of the same curve; leave it out.
+	 */
+	span?: [number, number];
+}
+
+/** How a segment moves from its key to the next: a named curve, `hold` (jump at the next key), CSS cubic-bezier points or a spring. */
+export type VideoEase = 'linear' | 'hold' | 'ease-in' | 'ease-out' | 'ease-in-out' | [number, number, number, number] | VideoSpringEase;
 export const VIDEO_EASE_NAMES = ['linear', 'hold', 'ease-in', 'ease-out', 'ease-in-out'] as const;
+
+/** JSON Schema for a spring ease in tool arguments (see {@link VideoSpringEase}). */
+export const VIDEO_SPRING_EASE_SCHEMA = {
+	type: 'object',
+	description: 'A spring that settles exactly at the next key, whatever the gap: gentle (soft, little overshoot), quick (snappy), bouncy (overshoots and wobbles), slow (long settle), or your own stiffness / damping / mass. Good for camera moves, zooms and pops.',
+	properties: {
+		spring: {
+			anyOf: [
+				{ type: 'string', enum: [...VIDEO_SPRING_PRESETS] },
+				{
+					type: 'object',
+					properties: {
+						stiffness: { type: 'number', exclusiveMinimum: 0, description: 'Spring stiffness (presets use 80-600; higher is snappier).' },
+						damping: { type: 'number', exclusiveMinimum: 0, description: 'Damping (presets use 15-20; lower overshoots more).' },
+						mass: { type: 'number', exclusiveMinimum: 0, description: 'Mass (default 1; higher is heavier and slower).' }
+					},
+					required: ['stiffness', 'damping'],
+					additionalProperties: false
+				}
+			],
+			description: 'A preset name or { stiffness, damping, mass }.'
+		},
+		span: { type: 'array', items: { type: 'number', minimum: 0, maximum: 1 }, minItems: 2, maxItems: 2, description: 'Set by splits (the part of the curve this segment plays); leave it out.' }
+	},
+	required: ['spring'],
+	additionalProperties: false
+} as const;
+
+export const isVideoSpringEase = (ease: unknown): ease is VideoSpringEase => typeof ease === 'object' && ease !== null && !Array.isArray(ease) && 'spring' in ease;
+
+/** Whether a segment with this ease moves in a straight line (linear or unset). */
+export const isLinearVideoEase = (ease: VideoEase | undefined): boolean => ease === undefined || ease === 'linear';
+
+/** A spring ease's parameters, as `springAt` takes them. */
+export function videoSpringParams(ease: VideoSpringEase): { mass: number; stiffness: number; damping: number; velocity: number } {
+	const s = ease.spring;
+	if (typeof s === 'string') return { ...SPRING_PRESETS[`spring-${s}`] };
+	return { mass: s.mass ?? 1, stiffness: s.stiffness, damping: s.damping, velocity: 0 };
+}
+
+/** The spring's position at `u` (0–1) of its settling time. */
+function springCurve(ease: VideoSpringEase): (u: number) => number {
+	const params = videoSpringParams(ease);
+	const settle = springSettleMs(params);
+	return (u) => springAt(params, (u * settle) / 1000);
+}
+
+function springProgress(ease: VideoSpringEase, p: number): number {
+	const S = springCurve(ease);
+	const [a, b] = ease.span ?? [0, 1];
+	const from = S(a);
+	const range = S(b) - from;
+	// Normalised by where the span ends, so the segment lands exactly on the next key.
+	return Math.abs(range) < 1e-12 ? p : (S(a + p * (b - a)) - from) / range;
+}
 
 export interface VideoKey {
 	/** Clip-relative time (ms from the clip's start). */
@@ -52,7 +127,7 @@ export const isVideoKeyframes = (v: unknown): v is VideoKeyframes => typeof v ==
 
 /** The cubic-bezier points for an ease (`null` for linear and hold). */
 export function videoEaseBezier(ease: VideoEase | undefined): [number, number, number, number] | null {
-	if (ease === undefined || ease === 'linear' || ease === 'hold') return null;
+	if (ease === undefined || ease === 'linear' || ease === 'hold' || isVideoSpringEase(ease)) return null;
 	return Array.isArray(ease) ? ease : NAMED[ease];
 }
 
@@ -88,6 +163,7 @@ export function videoEaseProgress(ease: VideoEase | undefined, p: number): numbe
 	if (p <= 0) return 0;
 	if (p >= 1) return ease === 'hold' ? 0 : 1;
 	if (ease === 'hold') return 0;
+	if (isVideoSpringEase(ease)) return springProgress(ease, p);
 	const b = videoEaseBezier(ease);
 	if (!b) return p;
 	return bez(b[1], b[3], bezierParam(b[0], b[2], p));
@@ -136,6 +212,12 @@ export function retimeVideoAnimatable<T extends VideoAnimatable | undefined>(pro
 /** Splits a cubic-bezier ease at progress `p`, giving the eases of the two halves (renormalised). */
 function splitEase(ease: VideoEase | undefined, p: number): [VideoEase | undefined, VideoEase | undefined] {
 	if (ease === 'hold') return ['hold', 'hold'];
+	if (isVideoSpringEase(ease)) {
+		// Each half plays its own part of the same spring curve.
+		const [a, z] = ease.span ?? [0, 1];
+		const m = a + (z - a) * p;
+		return [{ ...ease, span: [a, m] }, { ...ease, span: [m, z] }];
+	}
 	const b = videoEaseBezier(ease);
 	if (!b) return [ease, ease];
 	const s = bezierParam(b[0], b[2], p);
@@ -260,7 +342,7 @@ export function videoKeyframeBreakpoints(prop: VideoKeyframes, step: number): { 
 			holds.add(points.length - 1);
 			continue;
 		}
-		if (!videoEaseBezier(a.ease)) continue;
+		if (isLinearVideoEase(a.ease)) continue;
 		const n = Math.max(1, Math.ceil((b.t - a.t) / step));
 		for (let k = 1; k < n; k++) {
 			const t = a.t + ((b.t - a.t) * k) / n;
