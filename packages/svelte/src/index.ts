@@ -116,5 +116,6 @@ export * from "./tables/index.js";
 
 export * from "./chart-node/index.js";
 export * from "./loading-node/index.js";
+export { createSvelteInlineStickerNodeView } from "./stickers/createInlineStickerNodeView.svelte.js";
 
 export * from "./style/index.js";

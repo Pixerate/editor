@@ -169,6 +169,21 @@ document is read-only. Each write is one undo step and leaves the person's selec
 | `insert_table_of_contents` | Insert a table of contents at `at` (usually just after the title) listing headings `minLevel` (default 1) to `maxLevel` (default 3), with a `title` (default "Contents"). It updates itself as headings change, so never edit its entries. Returns its `pos` and `entries`. |
 | `update_table_of_contents` | Change the `title`, `minLevel` or `maxLevel` of the table of contents at `pos`. Returns it with its new `entries`. |
 
+### Inline stickers
+
+Present when the editor has the `inlineSticker` node (`createRichTextPreset({ inlineStickers })`
+or `InlineSticker`). An inline sticker is a small graphic in the line of text, like an emoji, that
+reads as its `:shortcode:` in plain text, Markdown and `get_text`. Get sticker ids from
+`find_stickers` (or the host app); for a free-standing sticker on a canvas, image or vector
+drawing, use `insert_sticker` instead. The write tools are hidden while the document is read-only;
+each write is one undo step.
+
+| Tool | Use it to |
+| --- | --- |
+| `list_inline_stickers` | List inline stickers in document order: `pos`, `id`, `shortcode`, `label`, `size` (px). Call before `remove_inline_sticker`. |
+| `insert_inline_sticker` | Insert a sticker by `id` at `at` (or the cursor), inside a paragraph, heading or cell. `shortcode` defaults to `:<id>:` (lowercase letters, digits, hyphens); pass one when the id has other characters. Give a `label` so screen readers name it. Returns the new sticker with its `pos`. |
+| `remove_inline_sticker` | Remove the sticker at `pos` (from `list_inline_stickers`). Returns the removed sticker and those left; later positions move back by one. |
+
 ### Review
 
 Present when the editor has the `Comments` and / or `TrackChanges` extensions (the host may give

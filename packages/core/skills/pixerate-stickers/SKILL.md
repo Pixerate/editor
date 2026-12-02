@@ -28,6 +28,8 @@ none, it is the editor's own stamps (`editorStickers()`: `editor:dot`, `editor:s
    them exactly. In the vector, image and canvas editors, `insert_sticker` puts one in (`x`,
    `y` centre, `width`): vector, a group of editable paths; image, a pixel layer; canvas, a
    shape node from its outline in one colour. A provider's art loads before it is drawn.
+   In a rich-text document, `insert_inline_sticker` puts one in the line of text, like an
+   emoji (give a `shortcode` such as `:star:`, since refs contain a colon, and a `label`).
 4. **Colour.** Tintable stickers (flat, single-colour art) take the paint colour or a sticker's
    `color`; the rest keep their own colours. A sticker whose `variants` include `dark` has art
    drawn for dark backgrounds: `insert_sticker` uses it when the host's canvas or theme is dark

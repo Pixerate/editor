@@ -144,6 +144,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#546)"
       },
       {
+        "feature": "Inline Sticker (`inlineSticker`: atomic inline `<span data-type=\"sticker\">` node, `:shortcode:` serialization & input/paste rules, `insertInlineSticker` command)",
+        "core": "`InlineSticker`, `createInlineStickerExtension`, `getInlineStickerNodes`, `createRichTextPreset({ inlineStickers })`; agent: `list_inline_stickers`, `insert_inline_sticker`, `remove_inline_sticker`",
+        "react": "`createReactInlineStickerNodeView`",
+        "svelte": "`createSvelteInlineStickerNodeView`",
+        "swift": "Planned (#546)"
+      },
+      {
         "feature": "Read-Only Token Renderer (`<TemplateRenderer />`)",
         "core": "AST Only",
         "react": "Component",

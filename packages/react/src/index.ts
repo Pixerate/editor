@@ -75,5 +75,6 @@ export * from "./find-replace";
 export * from "./tables";
 export * from "./chart-node";
 export * from "./loading-node";
+export { createReactInlineStickerNodeView, type InlineStickerNodeProps } from "./stickers/InlineStickerNodeView";
 
 export * from "./style";

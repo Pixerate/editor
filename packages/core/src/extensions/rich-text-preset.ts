@@ -62,6 +62,7 @@ import { ParagraphStyles, type ParagraphStylesOptions } from "./paragraph-styles
 import { createTableExtensions, type RichTextTableOptions } from "./table/extension";
 import { Chart, Sparkline, type ChartNodeOptions, type SparklineNodeOptions } from "./chart";
 import { TransformAwareScroll, type TransformAwareScrollOptions } from "./transform-aware-scroll";
+import { InlineSticker, type InlineStickerOptions } from "./inline-sticker";
 
 /**
  * The TipTap packages whose commands the preset installs. Exported only so the
@@ -145,6 +146,13 @@ export interface RichTextPresetOptions {
    * instead of a caption and a data table.
    */
   chart?: (Partial<ChartNodeOptions> & { sparkline?: Partial<SparklineNodeOptions> | boolean }) | boolean;
+  /**
+   * Inline stickers (`inlineSticker`): atomic graphics in the text that read as
+   * `:shortcode:`. Off by default. Pass `{ nodeView }` from the React or Svelte
+   * package to draw them, and `{ resolveShortcode }` to turn typed or pasted
+   * shortcodes into stickers.
+   */
+  inlineStickers?: Partial<InlineStickerOptions> | boolean;
 }
 
 const optionObject = <T>(value: T | boolean | undefined): T | Record<string, never> =>
@@ -383,6 +391,10 @@ export function createRichTextPreset(
     };
     extensions.push(Chart.configure(chartOptions));
     if (sparkline) extensions.push(Sparkline.configure(optionObject(sparkline)));
+  }
+
+  if (options.inlineStickers) {
+    extensions.push(InlineSticker.configure(optionObject(options.inlineStickers)));
   }
 
   if (options.paragraphStyles) {

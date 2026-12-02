@@ -25,3 +25,4 @@ export * from "./table";
 export * from "./chart";
 export * from "./agent-caret";
 export * from "./transform-aware-scroll";
+export * from "./inline-sticker";
