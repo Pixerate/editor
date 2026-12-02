@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.103.0
+
+### Minor Changes
+
+- 04133c6: Paint surfaces can set `magnetism` (#963): the painting's magnets then pull every wet layer's ordinary paint towards them (or push it away below 0), not only ferrofluid, and follow magnets added later. New catalog entry `lodestone-board`, `set_surface` `magnetism`, a Magnetism surface slider, and `surfaceMagnetism` in `get_wet_paint`.
+
 ## 0.102.0
 
 ### Minor Changes
