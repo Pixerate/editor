@@ -1287,6 +1287,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Not applicable: web pages only (a WKWebView host inlines the same script)"
       },
       {
+        "feature": "Three Kit and 3-D Chart Paradigm (the 3-D chart renderer with three.js as one strings-only bundle for sandboxed pages, with `mountChart3d`: HTML labels, focus and tooltip, the host's `control` and `theme` page messages, `ready`, or `error` without WebGL; `chart-3d` as a UI paradigm: an `html-page` engine whose descriptor names its kits, needs and chrome (a view toggle group the host draws), with a table fallback and encodings; a guide checked against the exports; web only)",
+        "core": "`THREE_KIT`, `THREE_KIT_GUIDE`, `THREE_KIT_FILES`, `THREE_KIT_VERSION`, `THREE_KIT_HASH` (`/three-kit`), `uiParadigms`, `chart3dUiSpec`, `chart3dUiColors`, `CHART_3D_UI_VIEWS` (`/chart`)",
+        "react": "Via core (put `chart-3d`'s page in a sandboxed frame)",
+        "svelte": "Via core (put `chart-3d`'s page in a sandboxed frame)",
+        "swift": "Not applicable: web pages only (a WKWebView host loads the same page)"
+      },
+      {
         "feature": "Drawing Lines On in Pieces and Linked Focus (several paths drawn on as one continuous stroke, each with its place along a shared length: frame-pure, whole at p = 1, any easing, Flair draw-on export; hover and keyboard focus that light every mark linked to a key and dim the rest, many-to-many, with arrow-key walk, Escape and screen-reader descriptions)",
         "core": "`drawPieces`, `drawPiecesToFlair` (`/animation`), `createLinkFocus`, `linkFocusLit` (`/tools`)",
         "react": "`useLinkFocus`",
