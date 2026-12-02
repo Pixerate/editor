@@ -1,5 +1,14 @@
 # @pixerate/swift
 
+## 0.95.1
+
+### Patch Changes
+
+- 439507d: Vector PDF export keeps gradient stop opacity (#518): a gradient with translucent stops gets a luminosity soft mask (`SMask`) drawing the same gradient in grey, so fading block (long) shadows and other fading fills fade in PDF instead of being drawn opaque, and the "Gradient stop opacity has no PDF shading equivalent" note is gone. The Swift vector editor's PDF export does the same, byte for byte.
+- 96cb1b4: Tool argument errors explain a failed `anyOf` / `oneOf` with the branch made for the value's type (then the one with the fewest errors), so a bad object gets the object branch's errors (`/paint/type Expected one of "color", got "bogus"`) instead of `Expected string`. The Swift validator matches.
+- fe5d95e: Xcode `#Preview`s for every public SwiftUI view in the paint, chart and vector editors and the Swift demo (#909), on shared debug-only preview models (`paintPreviewModel`, `vectorPreviewModel`). `EffectAuthoringTests` builds with Swift 6.2's region checks.
+- faa2139: A tool a provider hides for now says why when it is called (#509). `AgentToolProvider` takes an optional `unavailableTool(name)` returning the reason a tool it has is not listed (a write tool on a read-only document); calling that tool then fails with `Tool "video__add_video_clip" is not available now: The video project is read-only.` instead of "Unknown tool", still as an `unknown_tool` error. New `unavailableToolMessage`. The video editor's tool provider uses it for its write tools. The Swift `ToolRegistry` and `AgentToolProvider` match.
+
 ## 0.95.0
 
 ### Minor Changes
