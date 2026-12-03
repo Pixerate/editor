@@ -29,7 +29,7 @@
         "result": {
           "error": {
             "code": "tool_failed",
-            "message": "The surface (the paper alone) doesn't remember paint; choose one that does (healing-gesso, palimpsest-vellum) or set_surface with memory first."
+            "message": "The surface (the paper alone) neither remembers paint nor lives; choose one that does (healing-gesso, palimpsest-vellum, mould-linen) or set_surface with memory or life first."
           }
         },
         "isError": true
@@ -178,6 +178,7 @@
               "restored": 1319
             }
           ],
+          "life": null,
           "restored": 1319,
           "share": 0.5
         },
@@ -504,6 +505,7 @@
               "restored": 4096
             }
           ],
+          "life": null,
           "restored": 4096,
           "share": 0.9375
         },

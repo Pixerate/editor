@@ -181,7 +181,7 @@ describe('ground memory tools (#965)', () => {
   it('reads, advances, catches up and forgets through the registry', async () => {
     const { c, r } = setup();
     expect(ok(await r.callTool('get_ground_memory', {}))).toMatchObject({ remembers: false, layers: [], pendingHours: 0 });
-    expect(errorText(await r.callTool('advance_ground_time', { hours: 1 }))).toContain("doesn't remember paint");
+    expect(errorText(await r.callTool('advance_ground_time', { hours: 1 }))).toContain('neither remembers paint nor lives');
     ok(await r.callTool('set_surface', { id: 'healing-gesso', memory: { halfLife: 2 } }));
     c.fillLayer({ color: '#ff0000' });
     c.clearLayer();

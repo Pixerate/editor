@@ -116,6 +116,8 @@ public final class PaintDocumentState {
     public var groundMemory: OrderedMap<String, TiledSurface>?
     /// Epoch milliseconds when ground time last passed or the painting was saved, for `memory.whileClosed`.
     public var groundTimeAt: Double?
+    /// Living grounds (#965): spores a surface with `life` has sown, and the spore debt it carries.
+    public var groundLife: GroundSowing?
     /// Where this document's (0, 0) is in the coordinates of the canvas it grew from (missing = 0, 0).
     public var origin: LayerOffset?
     /// Effect layers: the provider effect each is drawn from (layer id → effect).
@@ -170,6 +172,7 @@ public final class PaintDocumentState {
         d.lastGrownAt = lastGrownAt
         d.groundMemory = groundMemory
         d.groundTimeAt = groundTimeAt
+        d.groundLife = groundLife
         d.origin = origin
         d.effectLayers = effectLayers
         d.paperEffect = paperEffect

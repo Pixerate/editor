@@ -631,16 +631,19 @@ export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'clock.drink', label: 'Thirst', min: 0, max: 1, step: 0.01 },
   { path: 'memory.halfLife', label: 'Healing half-life (hours)', min: 0.05, max: 48, step: 0.05 },
   { path: 'memory.show', label: 'Remembered', min: 0.05, max: 1, step: 0.01 },
+  { path: 'life.spores', label: 'Spores per hour', min: 0.1, max: 32, step: 0.1 },
+  { path: 'life.growth', label: 'Growth per hour', min: 1, max: 480, step: 1 },
+  { path: 'life.digest', label: 'Paint eaten', min: 0, max: 1, step: 0.01 },
   { path: 'warp.strength', label: 'Warp', min: 0, max: 1, step: 0.01 },
   { path: 'mirrors.segments', label: 'Mirror segments', min: 2, max: 32, step: 1 },
   { path: 'mirrors.rotation', label: 'Mirror rotation', min: 0, max: 360, step: 1 },
 ];
 
 /**
- * The surface panel's ground-time button (#965), shown when the surface remembers paint: lets
+ * The surface panel's ground-time button (#965), shown when the surface remembers paint or lives: lets
  * `hours` pass (`advanceGroundTime`), one undo step.
  */
-export const GROUND_TIME_BUTTON = { label: 'Let an hour pass', hours: 1, title: 'Let an hour of ground time pass: paint taken off this ground creeps back under the paint.' } as const;
+export const GROUND_TIME_BUTTON = { label: 'Let an hour pass', hours: 1, title: 'Let an hour of ground time pass: paint taken off this ground creeps back under the paint, and a living ground grows through it.' } as const;
 
 /** The surface sliders for what `surface` sets (none for a surface that sets nothing besides its paper). */
 export function surfaceSliders(surface: PaintSurface): SliderControl[] {

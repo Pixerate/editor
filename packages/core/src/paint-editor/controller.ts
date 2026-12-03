@@ -89,6 +89,7 @@ import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
 import { combineCopies, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from './surface-rules';
+import { MAX_GROUND_GROWTH_TICKS, groundCulture, groundLifeRgb, normalizeGroundLife, sporeSeed, sporeSite, sporesOwed, type GroundLifeSettings } from './ground-life';
 import { GROUND_MEMORY_SKIP_LABELS, MAX_GROUND_ADVANCE_HOURS, MAX_GROUND_CATCH_UP_HOURS, groundMemoryFromJSON, groundMemoryInfo, groundMemoryToJSON, healLayer, healShare, normalizeGroundMemory, rememberLoss, type GroundMemorySettings } from './ground-memory';
 import { cloneSurface, MAX_SURFACE_NAME, normalizeSurfaceHeat, surfaceHeatSources, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceHeatSource, type SurfaceMagnet, type SurfaceSettings } from './surface';
 import { ageNode, createPaintCompositor, downsampleRgba, paperGrain, paperNode, PAPER_EFFECT_NODE_ID, TRACING_NODE_ID, XRAY_NODE_ID, type AgeNode, type ImageNode, type ViewLayer } from './render';
@@ -467,15 +468,48 @@ export interface GroundTimeLayerResult {
   remembered: number;
 }
 
+/** What a living ground did in a run of ground time (#965). */
+export interface GroundLifeRunResult {
+  /** The layer it sows and grows in (the lowest visible, unlocked hand-painted pixel layer), or null when there is none. */
+  layerId: string | null;
+  /** Spores sown this run. */
+  sown: number;
+  /** Culture ticks grown this run. */
+  ticks: number;
+  segmentsAdded: number;
+  tipsAlive: number;
+  status: CultureStatus;
+}
+
 /** What `advanceGroundTime` / `catchUpGroundTime` return. */
 export interface GroundTimeResult {
   hours: number;
   /** `hours` times the clock's rate. */
   groundHours: number;
-  /** The share of what was remembered that came back (0..1). */
+  /** The share of what was remembered that came back (0..1; 0 on a ground without memory). */
   share: number;
   restored: number;
   layers: GroundTimeLayerResult[];
+  /** What a living ground sowed and grew, or null on a ground without life. */
+  life: GroundLifeRunResult | null;
+}
+
+/** What `getGroundLife` returns. */
+export interface GroundLifeInfo {
+  /** Whether the surface is alive. */
+  lives: boolean;
+  life: GroundLifeSettings | null;
+  /** How fast ground time runs (the surface clock's rate). */
+  rate: number;
+  /** The layer the ground sows and grows in, or null when no layer can take it. */
+  layerId: string | null;
+  /** Spores sown since the surface came alive. */
+  sown: number;
+  /** Living tips of the culture on that layer, and its status. */
+  tipsAlive: number;
+  status: CultureStatus;
+  /** Real hours a `whileClosed` ground has to catch up since the painting was saved. */
+  pendingHours: number;
 }
 
 export interface PaintCulturesStateInfo {
@@ -1689,6 +1723,49 @@ export class PaintEditorController {
     return m ? (m as GroundMemorySettings) : null;
   }
 
+  /** The surface's life settings (#965), when the ground is alive. */
+  private groundLifeSettings(doc: PaintDocumentState = this.doc): GroundLifeSettings | null {
+    const l = (doc.surface?.settings as SurfaceSettings | undefined)?.life;
+    return l ? (l as GroundLifeSettings) : null;
+  }
+
+  /** The layer a living ground sows into: the lowest visible, unlocked hand-painted pixel layer. */
+  private groundLifeLayer(doc: PaintDocumentState): PaintPixelLayer | null {
+    const wetIds = new Set(this.wet.wetLayerIds());
+    for (const l of flattenLayers(doc.layers)) {
+      if (this.groundRemembers(doc, l, wetIds) && l.visible && !isLayerLocked(l, 'pixels')) return l;
+    }
+    return null;
+  }
+
+  /** Real hours a `whileClosed` ground (memory or life) has to catch up since the painting was saved. */
+  private groundPendingHours(now: number): number {
+    const at = this.doc.groundTimeAt;
+    const closed = this.groundMemorySettings()?.whileClosed || this.groundLifeSettings()?.whileClosed;
+    const hours = closed && typeof at === 'number' && Number.isFinite(at) && now > at ? Math.min(MAX_GROUND_CATCH_UP_HOURS, (now - at) / 3_600_000) : 0;
+    return Math.round(hours * 1e6) / 1e6;
+  }
+
+  /**
+   * What a living ground is doing (#965): its life settings, the clock rate, the layer it sows into,
+   * the spores sown so far, that layer's culture (living tips, status) and the hours to catch up.
+   */
+  getGroundLife(now: number = Date.now()): GroundLifeInfo {
+    const settings = this.groundLifeSettings();
+    const layer = settings ? this.groundLifeLayer(this.doc) : null;
+    const culture = layer ? this.doc.cultures?.[layer.id] : undefined;
+    return {
+      lives: settings !== null,
+      life: settings ? { ...settings } : null,
+      rate: this.groundRate(),
+      layerId: layer?.id ?? null,
+      sown: this.doc.groundLife?.sown ?? 0,
+      tipsAlive: culture?.tips.length ?? 0,
+      status: culture?.status ?? 'extinct',
+      pendingHours: this.groundPendingHours(now),
+    };
+  }
+
   /** Whether the ground's memory acts on `l`: a pixel layer drawn by hand, not from strokes, an effect or wet paint. */
   private groundRemembers(doc: PaintDocumentState, l: PaintLayer | undefined, wetIds: ReadonlySet<string>): l is PaintPixelLayer {
     return isPixelLayer(l) && !doc.liveStrokes?.[l.id] && !doc.effectLayers?.[l.id] && !wetIds.has(l.id);
@@ -1730,15 +1807,13 @@ export class PaintEditorController {
       const b = info.bounds;
       layers.push({ layerId: l.id, pixels: info.pixels, bounds: b ? { ...b, x: b.x + l.offset.x, y: b.y + l.offset.y } : null });
     }
-    const at = this.doc.groundTimeAt;
-    const pendingHours =
-      settings?.whileClosed && typeof at === 'number' && Number.isFinite(at) && now > at ? Math.min(MAX_GROUND_CATCH_UP_HOURS, (now - at) / 3_600_000) : 0;
+    const pendingHours = this.groundPendingHours(now);
     return {
       remembers: settings !== null,
       memory: settings ? { ...settings } : null,
       rate: this.groundRate(),
       layers,
-      pendingHours: Math.round(pendingHours * 1e6) / 1e6,
+      pendingHours,
     };
   }
 
@@ -1754,16 +1829,17 @@ export class PaintEditorController {
    */
   advanceGroundTime(hours: number): GroundTimeResult {
     this.requireIdle('letting ground time pass');
-    const settings = this.groundMemorySettings();
-    if (!settings) {
+    const memory = this.groundMemorySettings();
+    const life = this.groundLifeSettings();
+    if (!memory && !life) {
       throw new PaintEditorError(
-        `The surface ${this.doc.surface ? `"${this.doc.surface.id}"` : '(the paper alone)'} doesn't remember paint; choose one that does (healing-gesso, palimpsest-vellum) or set_surface with memory first.`
+        `The surface ${this.doc.surface ? `"${this.doc.surface.id}"` : '(the paper alone)'} neither remembers paint nor lives; choose one that does (healing-gesso, palimpsest-vellum, mould-linen) or set_surface with memory or life first.`
       );
     }
     if (!(typeof hours === 'number' && Number.isFinite(hours) && hours > 0 && hours <= MAX_GROUND_ADVANCE_HOURS)) {
       throw new PaintEditorError(`hours ${hours} is out of range; use more than 0 and up to ${MAX_GROUND_ADVANCE_HOURS}.`);
     }
-    return this.runGroundTime(settings, hours, 'Ground time');
+    return this.runGroundTime(memory, life, hours, 'Ground time');
   }
 
   /**
@@ -1773,21 +1849,23 @@ export class PaintEditorController {
    */
   catchUpGroundTime(now: number = Date.now()): GroundTimeResult | null {
     this.requireIdle('catching up ground time');
-    const settings = this.groundMemorySettings();
-    const hours = this.getGroundMemory(now).pendingHours;
-    if (!settings || !(hours > 0)) return null;
-    return this.runGroundTime(settings, hours, 'Ground time while closed', Math.round(now));
+    const memory = this.groundMemorySettings();
+    const life = this.groundLifeSettings();
+    const hours = this.groundPendingHours(now);
+    if (!(hours > 0)) return null;
+    // Only what keeps going while the painting is closed catches up.
+    return this.runGroundTime(memory?.whileClosed ? memory : null, life?.whileClosed ? life : null, hours, 'Ground time while closed', Math.round(now));
   }
 
-  private runGroundTime(settings: GroundMemorySettings, hours: number, label: string, at?: number): GroundTimeResult {
+  private runGroundTime(memory: GroundMemorySettings | null, life: GroundLifeSettings | null, hours: number, label: string, at?: number): GroundTimeResult {
     this.flushCulturePreview();
     const groundHours = hours * this.groundRate();
-    const share = healShare(groundHours, settings.halfLife);
+    const share = memory ? healShare(groundHours, memory.halfLife) : 0;
     const wetIds = new Set(this.wet.wetLayerIds());
     let doc = this.doc;
     const layers: GroundTimeLayerResult[] = [];
     let restored = 0;
-    for (const l of flattenLayers(this.doc.layers)) {
+    for (const l of memory ? flattenLayers(this.doc.layers) : []) {
       const memory = this.doc.groundMemory?.[l.id];
       if (!memory || !this.groundRemembers(this.doc, l, wetIds) || isLayerLocked(l, 'pixels')) continue;
       const r = healLayer(l.surface, memory, share);
@@ -1800,9 +1878,70 @@ export class PaintEditorController {
       restored += r.restored;
       layers.push({ layerId: l.id, restored: r.restored, remembered: groundMemoryInfo(r.memory).pixels });
     }
+    let lifeResult: GroundLifeRunResult | null = null;
+    if (life) {
+      const lived = this.runGroundLife(doc, life, groundHours);
+      doc = lived.doc;
+      lifeResult = lived.result;
+    }
     if (at !== undefined) doc = { ...doc, groundTimeAt: at };
     if (doc !== this.doc) this.commit(label, doc);
-    return { hours: Math.round(hours * 1e6) / 1e6, groundHours: Math.round(groundHours * 1e6) / 1e6, share: Math.round(share * 1e6) / 1e6, restored, layers };
+    return { hours: Math.round(hours * 1e6) / 1e6, groundHours: Math.round(groundHours * 1e6) / 1e6, share: Math.round(share * 1e6) / 1e6, restored, layers, life: lifeResult };
+  }
+
+  /**
+   * A living ground's share of a run of ground time (#965): sows the spores `groundHours` owes into
+   * the lowest paint layer, each at the first of its hashed sites that holds paint, then grows that
+   * layer's culture `groundHours × growth` ticks, logging the growth as a `culture-grow` event.
+   */
+  private runGroundLife(base: PaintDocumentState, life: GroundLifeSettings, groundHours: number): { doc: PaintDocumentState; result: GroundLifeRunResult } {
+    let doc = base;
+    const layer = this.groundLifeLayer(doc);
+    const owed = sporesOwed(doc.groundLife?.carry ?? 0, groundHours, life.spores);
+    const sownBefore = doc.groundLife?.sown ?? 0;
+    const count = layer ? owed.count : 0;
+    doc = { ...doc, groundLife: { sown: sownBefore + count, carry: owed.carry } };
+    if (!layer) return { doc, result: { layerId: null, sown: 0, ticks: 0, segmentsAdded: 0, tipsAlive: 0, status: 'extinct' } };
+    const { width, height } = doc.canvas;
+    const paperSeed = doc.paper.seed ?? 1;
+    const ox = layer.offset.x;
+    const oy = layer.offset.y;
+    const hasPaint = (x: number, y: number) => readPixel(layer.surface, x - ox, y - oy)[3] > 0;
+    const culture = groundCulture(life);
+    const color = groundLifeRgb(life.color);
+    let current = doc.cultures?.[layer.id];
+    for (let i = 0; i < count; i++) {
+      const index = sownBefore + i;
+      const site = sporeSite(index, paperSeed, width, height, hasPaint);
+      current = seedCultureFromStroke({
+        existing: current,
+        points: [{ x: site.x - ox, y: site.y - oy }],
+        brushSize: life.size,
+        color,
+        culture,
+        strokeSeed: sporeSeed(index, paperSeed),
+        beforeSurface: layer.surface,
+        afterSurface: layer.surface,
+        canvasWidth: width,
+        canvasHeight: height,
+        offsetX: ox,
+        offsetY: oy,
+      }).culture;
+    }
+    if (current && current !== doc.cultures?.[layer.id]) doc = { ...doc, cultures: { ...(doc.cultures ?? {}), [layer.id]: current } };
+    const ticks = Math.min(MAX_GROUND_GROWTH_TICKS, Math.round(groundHours * life.growth));
+    let segmentsAdded = 0;
+    if (ticks > 0 && current?.tips.length) {
+      const stepped = this.stepCulturesInternal([layer.id], ticks, doc);
+      doc = stepped.nextDoc;
+      for (const [layerId, data] of stepped.events) doc = this.withPaintEvent(doc, { kind: 'culture-grow', layerId, data: data as unknown as Record<string, unknown> });
+      segmentsAdded = stepped.layerResults[0]?.segmentsAdded ?? 0;
+    }
+    const after = doc.cultures?.[layer.id];
+    return {
+      doc,
+      result: { layerId: layer.id, sown: count, ticks: current?.tips.length ? ticks : 0, segmentsAdded, tipsAlive: after?.tips.length ?? 0, status: after?.status ?? 'extinct' },
+    };
   }
 
   /**
@@ -2322,6 +2461,11 @@ export class PaintEditorController {
       if ('error' in checked) throw new PaintEditorError(checked.error);
       settings.memory = checked.memory;
     }
+    if (own.life || update.life) {
+      const checked = normalizeGroundLife({ ...(own.life ?? {}), ...(update.life ?? {}) });
+      if ('error' in checked) throw new PaintEditorError(checked.error);
+      settings.life = checked.life;
+    }
     if (own.warp || update.warp) {
       const checked = normalizeSurfaceWarp({ ...(own.warp ?? {}), ...(update.warp ?? {}) });
       if ('error' in checked) throw new PaintEditorError(checked.error);
@@ -2345,7 +2489,10 @@ export class PaintEditorController {
     const surface: PaintSurface = { id: preset.id, name, family: preset.family, tier: preset.tier, ...(Object.keys(settings).length ? { settings: JSON.parse(JSON.stringify(settings)) as SurfaceSettings } : {}) };
     let next: PaintDocumentState = { ...this.doc, paper, surface };
     // A ground that no longer remembers forgets what it held.
-    if (!settings.memory && (next.groundMemory || next.groundTimeAt !== undefined)) next = { ...next, groundMemory: undefined, groundTimeAt: undefined };
+    if (!settings.memory && next.groundMemory) next = { ...next, groundMemory: undefined };
+    // A ground no longer alive stops sowing; colonies it sowed stay, as cultures.
+    if (!settings.life && next.groundLife) next = { ...next, groundLife: undefined };
+    if (!settings.memory && !settings.life && next.groundTimeAt !== undefined) next = { ...next, groundTimeAt: undefined };
     if (magnets) {
       const ferro = this.advectDocumentFerro(next, magnets, 4);
       next = this.withPaintEvent({ ...next, magnets, ...(next.ferro ? { ferro } : {}) }, { kind: 'magnets', layerId: '', data: { magnets: magnets.map((m) => ({ ...m })), advect: true } });
@@ -2392,7 +2539,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'memory', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'memory', 'life', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
@@ -6489,13 +6636,13 @@ export class PaintEditorController {
     };
   }
 
-  private stepCulturesInternal(targetLayerIds: readonly string[], steps: number): {
+  private stepCulturesInternal(targetLayerIds: readonly string[], steps: number, base: PaintDocumentState = this.doc): {
     nextDoc: PaintDocumentState;
     layerResults: GrowCulturesLayerResult[];
     events: Map<string, CultureGrowEventData>;
     dirty: RasterRect[];
   } {
-    let doc = this.doc;
+    let doc = base;
     const { width, height } = doc.canvas;
     const maskSel = this.stencilSelection();
     const stencilSurface = maskSel ? surfaceFromPixels({ width: maskSel.width, height: maskSel.height, data: new Uint8ClampedArray(maskSel.data) }, 1) : null;
@@ -7720,7 +7867,7 @@ export class PaintEditorController {
     const layers = this.driedLayers(state.layers);
     if (layers !== state.layers) state = { ...state, layers };
     if (state.growWhileClosed) state = { ...state, lastGrownAt: Date.now() };
-    if (this.groundMemorySettings(state)?.whileClosed) state = { ...state, groundTimeAt: Date.now() };
+    if (this.groundMemorySettings(state)?.whileClosed || this.groundLifeSettings(state)?.whileClosed) state = { ...state, groundTimeAt: Date.now() };
     // The dry an opened document's log ends with is what opening the file does anyway: while it still ends the log, it isn't written.
     const events = state.wetEvents ?? [];
     const last = events[events.length - 1];
@@ -7899,6 +8046,8 @@ export class PaintEditorController {
     else delete ext.groundMemory;
     if (typeof state.groundTimeAt === 'number' && Number.isFinite(state.groundTimeAt)) ext.groundTimeAt = state.groundTimeAt;
     else delete ext.groundTimeAt;
+    if (state.groundLife) ext.groundLife = { sown: state.groundLife.sown, carry: state.groundLife.carry };
+    else delete ext.groundLife;
     return ext;
   }
 
@@ -8068,6 +8217,14 @@ export class PaintEditorController {
       if (Object.keys(memory).length) state = { ...state, groundMemory: memory };
     }
     if (typeof ext.groundTimeAt === 'number' && Number.isFinite(ext.groundTimeAt)) state = { ...state, groundTimeAt: Math.round(ext.groundTimeAt) };
+    if (ext.groundLife && typeof ext.groundLife === 'object') {
+      const { sown, carry } = ext.groundLife as { sown?: unknown; carry?: unknown };
+      if (Number.isInteger(sown) && (sown as number) >= 0 && Number.isInteger(carry) && (carry as number) >= 0 && (carry as number) < 1000) {
+        state = { ...state, groundLife: { sown: sown as number, carry: carry as number } };
+      } else {
+        problems.push('The ground\'s sowing record could not be read; the ground sows afresh.');
+      }
+    }
     if (ext.strokeTails && typeof ext.strokeTails === 'object') {
       const tails: Record<string, StrokeTail> = {};
       const logged = new Map(state.strokes.map((x) => [x.id, x]));

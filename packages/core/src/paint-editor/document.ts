@@ -20,6 +20,7 @@ import type { PaintEffectSource, PaintPaperEffect } from './effects';
 import type { PaintAuthoredEffect } from './authored-effects';
 import type { HeatField } from './heat';
 import type { LayerCulture } from '../paint/culture';
+import type { GroundSowing } from './ground-life';
 import type { PaintAgeSettings } from './age';
 import type { PaintSurface } from './surface';
 
@@ -100,8 +101,10 @@ export interface PaintDocumentState {
    * remembers and brings back as ground time passes (layer pixels, straight alpha).
    */
   groundMemory?: Readonly<Record<string, TiledSurface>>;
-  /** Timestamp (ms) when ground time last passed or the painting was saved, for `memory.whileClosed`. */
+  /** Timestamp (ms) when ground time last passed or the painting was saved, for `whileClosed` memory or life. */
   groundTimeAt?: number;
+  /** Living grounds (#965): spores a surface with `life` has sown, and the spore debt it carries (thousandths). */
+  groundLife?: Readonly<GroundSowing>;
   /** Effect layers: the provider effect each one is drawn from (layers that are gone are ignored). */
   effectLayers?: Readonly<Record<string, PaintEffectSource>>;
   /** Effect paper: a provider generator drawn over the paper, under the paint. */

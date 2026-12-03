@@ -47,7 +47,7 @@
       <PaintSlider control={c} value={readPath(surface.settings, c.path)} oncommit={(v) => run(() => controller.setSurfaceValue(c.path, v))} />
     {/each}
   {/if}
-  {#if (surface?.settings as { memory?: unknown } | undefined)?.memory}
+  {#if (surface?.settings as { memory?: unknown; life?: unknown } | undefined)?.memory || (surface?.settings as { life?: unknown } | undefined)?.life}
     <button
       type="button"
       data-testid="ground-time"

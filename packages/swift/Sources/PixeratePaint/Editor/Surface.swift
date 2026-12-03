@@ -151,6 +151,11 @@ private let TIME_SURFACES: [SurfacePreset] = [
         description: "Vellum that remembers: erased strokes surface again as faint ghosts beneath the new work, as they do while the painting is closed.",
         settings: ["paper": ["color": "#f1e6cf"], "memory": ["halfLife": 6, "show": 0.35, "whileClosed": true]]
     ),
+    SurfacePreset(
+        id: "mould-linen", name: "Mould linen", family: "time", tier: 4, paper: "fine-linen",
+        description: "A living ground: mould rises out of the linen as ground hours pass and threads through the paint, eating and carrying its colour, as it does while the painting is closed.",
+        settings: ["life": ["spores": 2, "growth": 120, "size": 16, "color": "#5d6b3c", "appetite": 0.8, "digest": 0.2, "whileClosed": true]]
+    ),
 ]
 
 /// Surfaces whose rules change how every stroke is laid (#964).
@@ -421,6 +426,9 @@ extension PaintEditorController {
         if let m = merged("memory") {
             settings["memory"] = try normalizeGroundMemory(m).json
         }
+        if let l = merged("life") {
+            settings["life"] = try normalizeGroundLife(l).json
+        }
         if let w = merged("warp") {
             settings["warp"] = try normalizeSurfaceWarp(w).json
         }
@@ -448,9 +456,10 @@ extension PaintEditorController {
         let surface = PaintSurface(id: preset.id, name: display, family: preset.family, tier: preset.tier, rules: rules)
         var next = doc.with { $0.paper = paper; $0.surface = surface }
         // A ground that no longer remembers forgets what it held.
-        if settings["memory"] == nil && (next.groundMemory != nil || next.groundTimeAt != nil) {
-            next = next.with { $0.groundMemory = nil; $0.groundTimeAt = nil }
-        }
+        if settings["memory"] == nil && next.groundMemory != nil { next = next.with { $0.groundMemory = nil } }
+        // A ground no longer alive stops sowing; colonies it sowed stay, as cultures.
+        if settings["life"] == nil && next.groundLife != nil { next = next.with { $0.groundLife = nil } }
+        if settings["memory"] == nil && settings["life"] == nil && next.groundTimeAt != nil { next = next.with { $0.groundTimeAt = nil } }
         if let magnets {
             let ferro = advectDocumentFerro(next, magnets, steps: 4)
             next = withPaintEvent(next.with { d in
@@ -498,7 +507,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "memory", "warp", "mirrors"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "memory", "life", "warp", "mirrors"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

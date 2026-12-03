@@ -11,6 +11,7 @@ export * from './noise';
 export * from './paper';
 export * from './surface';
 export * from './ground-memory';
+export * from './ground-life';
 export * from './surface-rules';
 export * from './document';
 export * from './brushes';

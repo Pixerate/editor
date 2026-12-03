@@ -1737,13 +1737,13 @@ extension PaintEditorController {
 
     /// `summaries: false` (live growth) leaves `layerResults[].bounds` nil instead of scanning each
     /// colony's occupancy; `dirty` is always just what these steps drew or faded.
-    func stepCulturesInternal(_ targetLayerIds: [String], _ steps: Int, summaries: Bool = true) -> (
+    func stepCulturesInternal(_ targetLayerIds: [String], _ steps: Int, summaries: Bool = true, base: PaintDocumentState? = nil) -> (
         nextDoc: PaintDocumentState,
         layerResults: [GrowCulturesLayerResult],
         events: [(String, CultureGrowEventData)],
         dirty: [RasterRect]
     ) {
-        var currentDoc = doc
+        var currentDoc = base ?? doc
         let width = currentDoc.canvas.width
         let height = currentDoc.canvas.height
         let maskSel = stencilSelection()

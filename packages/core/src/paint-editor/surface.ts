@@ -21,6 +21,7 @@ import type { SymmetryGuide } from './guides';
 import type { WetTilt } from '../paint/wet/model';
 import type { WetFlowSpec, WetTerrainSpec } from '../paint/wet/flow';
 import type { SurfaceWarp } from './surface-rules';
+import type { GroundLifeSettings } from './ground-life';
 import type { GroundMemorySettings } from './ground-memory';
 
 /**
@@ -127,6 +128,13 @@ export interface SurfaceSettings {
    * while the painting is closed (default false).
    */
   memory?: Partial<GroundMemorySettings>;
+  /**
+   * Life (#965): the ground sows mycelium spores into the lowest paint layer as ground time passes,
+   * `spores` per ground hour, and grows its colonies `growth` culture ticks per ground hour, so they
+   * grow through the paint (`size`, `color`, `reach`, `appetite`, `digest`, `glow` shape them;
+   * `whileClosed` keeps them growing while the painting is closed).
+   */
+  life?: Partial<GroundLifeSettings>;
   /** A warp (#964): bends every stroke as it is laid (twist, pinch, bulge or wave). */
   warp?: Partial<SurfaceWarp>;
   /**
@@ -137,7 +145,7 @@ export interface SurfaceSettings {
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'memory', 'warp', 'mirrors'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'memory', 'life', 'warp', 'mirrors'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -334,6 +342,15 @@ const TIME_SURFACES: readonly SurfacePreset[] = [
     paper: 'hot-pressed',
     description: 'Vellum that remembers: erased strokes surface again as faint ghosts beneath the new work, as they do while the painting is closed.',
     settings: { paper: { color: '#f1e6cf' }, memory: { halfLife: 6, show: 0.35, whileClosed: true } },
+  },
+  {
+    id: 'mould-linen',
+    name: 'Mould linen',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'fine-linen',
+    description: 'A living ground: mould rises out of the linen as ground hours pass and threads through the paint, eating and carrying its colour, as it does while the painting is closed.',
+    settings: { life: { spores: 2, growth: 120, size: 16, color: '#5d6b3c', appetite: 0.8, digest: 0.2, whileClosed: true } },
   },
 ];
 

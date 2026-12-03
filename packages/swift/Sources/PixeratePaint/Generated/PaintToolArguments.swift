@@ -220,6 +220,8 @@ public struct SetSurfaceArguments: Sendable {
     public var clock: JSONValue?
     /// Memory: the ground remembers paint taken off a pixel layer (erased, cleared, scraped) and brings it back under the paint there as ground time passes (advance_ground_time).
     public var memory: JSONValue?
+    /// Life: the ground sows mycelium spores into the lowest visible, unlocked hand-painted pixel layer as ground time passes (advance_ground_time) and grows them through the paint like biopaint cultures.
+    public var life: JSONValue?
     /// A warp: every stroke painted from now on (paint_stroke, live strokes) is bent as it is laid; its recorded points are the bent ones, so replay paints the same.
     public var warp: JSONValue?
     /// Mirrors: copies of every new stroke about the canvas centre, on top of the symmetry guide's (each guide copy is mirrored too, up to 63 copies), whether the guides are shown or not.
@@ -241,6 +243,7 @@ public struct SetSurfaceArguments: Sendable {
         magnetism = args.argument("magnetism")
         clock = args.argument("clock")
         memory = args.argument("memory")
+        life = args.argument("life")
         warp = args.argument("warp")
         mirrors = args.argument("mirrors")
     }
@@ -248,6 +251,13 @@ public struct SetSurfaceArguments: Sendable {
 
 /// Arguments of `get_ground_memory`.
 public struct GetGroundMemoryArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `get_ground_life`.
+public struct GetGroundLifeArguments: Sendable {
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
     }
@@ -4289,6 +4299,7 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .getSurface: try GetSurfaceArguments(args)
     case .setSurface: try SetSurfaceArguments(args)
     case .getGroundMemory: try GetGroundMemoryArguments(args)
+    case .getGroundLife: try GetGroundLifeArguments(args)
     case .advanceGroundTime: try AdvanceGroundTimeArguments(args)
     case .catchUpGroundTime: try CatchUpGroundTimeArguments(args)
     case .forgetGroundMemory: try ForgetGroundMemoryArguments(args)
