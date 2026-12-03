@@ -547,12 +547,16 @@ public final class PaintEditorModel {
 
     /// Runs the growth a `growWhileClosed` document missed while it was closed (one undo step), as React and Svelte do when the canvas mounts.
     public func catchUpCultures() {
-        attempt { _ = try controller.catchUpCultures() }
+        attempt {
+            _ = try controller.catchUpCultures()
+            _ = try controller.catchUpGroundTime()
+        }
     }
 
     /// `catchUpCultures` after the document is replaced: a refusal (the editor is busy) is skipped, not shown, like `startCultureCatchUp` in TS.
     private func catchUpCulturesQuietly() {
         _ = try? controller.catchUpCultures()
+        _ = try? controller.catchUpGroundTime()
     }
 
     /// Sets document-level biopaint options (`set_culture_options`).
@@ -610,6 +614,10 @@ public final class PaintEditorModel {
     public func surfaceValue(_ path: String) -> Double { track(); return readPath(controller.doc.surface?.rules["settings"]?.objectValue ?? JSONObject(), path) }
     /// Sets a surface slider (one undo step: call it when the drag ends).
     public func setSurfaceValue(_ path: String, _ value: Double) { attempt { try controller.setSurfaceValue(path, value) } }
+    /// Whether the surface remembers paint taken off it (#965): the panel shows the ground-time button.
+    public var groundRemembers: Bool { track(); return controller.groundMemorySettings() != nil }
+    /// Lets `hours` of ground time pass (the panel's "Let an hour pass", one undo step).
+    public func letGroundTimePass(hours: Double = 1) { attempt { _ = try controller.advanceGroundTime(hours) } }
 
     // MARK: - Light (thick paint, metallic paper)
 

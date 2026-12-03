@@ -218,6 +218,8 @@ public struct SetSurfaceArguments: Sendable {
     public var magnetism: JSONValue?
     /// A clock: how the ground acts on wet paint as time passes.
     public var clock: JSONValue?
+    /// Memory: the ground remembers paint taken off a pixel layer (erased, cleared, scraped) and brings it back under the paint there as ground time passes (advance_ground_time).
+    public var memory: JSONValue?
     /// A warp: every stroke painted from now on (paint_stroke, live strokes) is bent as it is laid; its recorded points are the bent ones, so replay paints the same.
     public var warp: JSONValue?
     /// Mirrors: copies of every new stroke about the canvas centre, on top of the symmetry guide's (each guide copy is mirrored too, up to 63 copies), whether the guides are shown or not.
@@ -238,8 +240,45 @@ public struct SetSurfaceArguments: Sendable {
         terrain = args.argument("terrain")
         magnetism = args.argument("magnetism")
         clock = args.argument("clock")
+        memory = args.argument("memory")
         warp = args.argument("warp")
         mirrors = args.argument("mirrors")
+    }
+}
+
+/// Arguments of `get_ground_memory`.
+public struct GetGroundMemoryArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_ground_time`.
+public struct AdvanceGroundTimeArguments: Sendable {
+    /// Real hours to pass, more than 0 and up to 1000.
+    public var hours: Double
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        hours = try args.required(try args.number("hours"), "hours")
+    }
+}
+
+/// Arguments of `catch_up_ground_time`.
+public struct CatchUpGroundTimeArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `forget_ground_memory`.
+public struct ForgetGroundMemoryArguments: Sendable {
+    /// Pixel layer id from list_layers.
+    public var layerId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        layerId = try args.string("layerId")
     }
 }
 
@@ -4249,6 +4288,10 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listSurfaces: try ListSurfacesArguments(args)
     case .getSurface: try GetSurfaceArguments(args)
     case .setSurface: try SetSurfaceArguments(args)
+    case .getGroundMemory: try GetGroundMemoryArguments(args)
+    case .advanceGroundTime: try AdvanceGroundTimeArguments(args)
+    case .catchUpGroundTime: try CatchUpGroundTimeArguments(args)
+    case .forgetGroundMemory: try ForgetGroundMemoryArguments(args)
     case .listLayers: try ListLayersArguments(args)
     case .addLayer: try AddLayerArguments(args)
     case .updateLayer: try UpdateLayerArguments(args)

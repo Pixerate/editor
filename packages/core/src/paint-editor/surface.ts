@@ -21,6 +21,7 @@ import type { SymmetryGuide } from './guides';
 import type { WetTilt } from '../paint/wet/model';
 import type { WetFlowSpec, WetTerrainSpec } from '../paint/wet/flow';
 import type { SurfaceWarp } from './surface-rules';
+import type { GroundMemorySettings } from './ground-memory';
 
 /**
  * Surface families, from ordinary to strange: `grounded` papers and panels, grounds built from
@@ -119,6 +120,13 @@ export interface SurfaceSettings {
    * evaporation, a thirsty ground.
    */
   clock?: { rate?: number; drink?: number };
+  /**
+   * Memory (#965): the ground remembers paint taken off it and brings it back under the paint as
+   * ground time passes: `halfLife` ground hours for half of it (0.05..1000, default 1), `show` how much
+   * is remembered (0.05..1, default 1; less leaves a palimpsest), `whileClosed` whether time passes
+   * while the painting is closed (default false).
+   */
+  memory?: Partial<GroundMemorySettings>;
   /** A warp (#964): bends every stroke as it is laid (twist, pinch, bulge or wave). */
   warp?: Partial<SurfaceWarp>;
   /**
@@ -129,7 +137,7 @@ export interface SurfaceSettings {
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'warp', 'mirrors'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'memory', 'warp', 'mirrors'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -308,6 +316,24 @@ const TIME_SURFACES: readonly SurfacePreset[] = [
     paper: 'rough-watercolor',
     description: 'Time runs fast on this ground: wet paint blooms, runs and dries at three times its usual pace.',
     settings: { clock: { rate: 3 } },
+  },
+  {
+    id: 'healing-gesso',
+    name: 'Healing gesso',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'gesso',
+    description: 'A ground that heals: paint scraped or erased off it creeps back over the next ground hours, until the scar is gone.',
+    settings: { memory: { halfLife: 1, show: 1 } },
+  },
+  {
+    id: 'palimpsest-vellum',
+    name: 'Palimpsest vellum',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'hot-pressed',
+    description: 'Vellum that remembers: erased strokes surface again as faint ghosts beneath the new work, as they do while the painting is closed.',
+    settings: { paper: { color: '#f1e6cf' }, memory: { halfLife: 6, show: 0.35, whileClosed: true } },
   },
 ];
 

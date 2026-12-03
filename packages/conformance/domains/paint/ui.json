@@ -3219,6 +3219,20 @@
         "step": 0.01
       },
       {
+        "path": "memory.halfLife",
+        "label": "Healing half-life (hours)",
+        "min": 0.05,
+        "max": 48,
+        "step": 0.05
+      },
+      {
+        "path": "memory.show",
+        "label": "Remembered",
+        "min": 0.05,
+        "max": 1,
+        "step": 0.01
+      },
+      {
         "path": "warp.strength",
         "label": "Warp",
         "min": 0,

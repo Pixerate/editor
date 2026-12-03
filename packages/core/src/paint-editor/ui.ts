@@ -629,10 +629,18 @@ export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'magnetism.strength', label: 'Magnetism', min: -1, max: 1, step: 0.01 },
   { path: 'clock.rate', label: 'Time rate', min: 0.25, max: 4, step: 0.05 },
   { path: 'clock.drink', label: 'Thirst', min: 0, max: 1, step: 0.01 },
+  { path: 'memory.halfLife', label: 'Healing half-life (hours)', min: 0.05, max: 48, step: 0.05 },
+  { path: 'memory.show', label: 'Remembered', min: 0.05, max: 1, step: 0.01 },
   { path: 'warp.strength', label: 'Warp', min: 0, max: 1, step: 0.01 },
   { path: 'mirrors.segments', label: 'Mirror segments', min: 2, max: 32, step: 1 },
   { path: 'mirrors.rotation', label: 'Mirror rotation', min: 0, max: 360, step: 1 },
 ];
+
+/**
+ * The surface panel's ground-time button (#965), shown when the surface remembers paint: lets
+ * `hours` pass (`advanceGroundTime`), one undo step.
+ */
+export const GROUND_TIME_BUTTON = { label: 'Let an hour pass', hours: 1, title: 'Let an hour of ground time pass: paint taken off this ground creeps back under the paint.' } as const;
 
 /** The surface sliders for what `surface` sets (none for a surface that sets nothing besides its paper). */
 export function surfaceSliders(surface: PaintSurface): SliderControl[] {
@@ -834,7 +842,8 @@ export function startWetClock(controller: PaintEditorController, frame?: (cb: (t
 }
 
 /**
- * Catches biopaint up on growth while the file was closed: `controller.catchUpCultures()` now and
+ * Catches biopaint up on growth while the file was closed, and a remembering ground (#965) up on
+ * the ground time that passed: `controller.catchUpCultures()` and `catchUpGroundTime()` now and
  * again whenever the document is replaced (`onDocumentReplaced`: another document opened, or a new
  * canvas), so a mounted canvas never shows a stale culture. A refusal (e.g. a stroke in progress)
  * is skipped. Returns a function that stops listening. Bindings call it once per mounted canvas.
@@ -843,6 +852,7 @@ export function startCultureCatchUp(controller: PaintEditorController): () => vo
   const catchUp = () => {
     try {
       controller.catchUpCultures();
+      controller.catchUpGroundTime();
     } catch {
       // Busy (a stroke, a gesture): the next replace or mount catches up instead.
     }

@@ -21,6 +21,11 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### Ground memory must fill the gap, not composite under what already came back (#965)
+- **Issue / Symptom**: On `healing-gesso`, an erasure never healed completely: after any number of `advance_ground_time` steps the pixel stopped near alpha 191 instead of 255, and the result depended on how the time was split into steps.
+- **Root Cause**: Each step laid its share of the remembered paint *under* the layer with an ordinary "under" composite (`w = d · (1 − a/255)`). Paint that had already come back counted as paint covering the gap, so later shares were mostly hidden behind it while the memory was still used up.
+- **Solution / Workaround**: `healLayer` (TS `ground-memory.ts`, Swift `GroundMemory.swift`) adds `w = min(d, 255 − a)` of alpha, so the remembered paint fills exactly the gap the pixel's own paint leaves and the total returned equals what was remembered. Opaque paint laid since still shows none of it. The memory is consumed by `d` either way, so time under opaque paint is not banked for later.
+
 ### A surface's drink must not be written into a layer's own wet params (#965)
 - **Issue / Symptom**: After leaving a `thirsty-blotter` surface, a layer still dries fast, or `get_wet_paint` shows an evaporation the layer was never given.
 - **Root Cause**: Lane params reach the wet world in several places (`ensureLane`, `setParams`, snapshot restore, canvas resize). Adding the drink to the stored settings makes it stick.

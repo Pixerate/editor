@@ -89,6 +89,7 @@ import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
 import { combineCopies, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from './surface-rules';
+import { GROUND_MEMORY_SKIP_LABELS, MAX_GROUND_ADVANCE_HOURS, MAX_GROUND_CATCH_UP_HOURS, groundMemoryFromJSON, groundMemoryInfo, groundMemoryToJSON, healLayer, healShare, normalizeGroundMemory, rememberLoss, type GroundMemorySettings } from './ground-memory';
 import { cloneSurface, MAX_SURFACE_NAME, normalizeSurfaceHeat, surfaceHeatSources, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceHeatSource, type SurfaceMagnet, type SurfaceSettings } from './surface';
 import { ageNode, createPaintCompositor, downsampleRgba, paperGrain, paperNode, PAPER_EFFECT_NODE_ID, TRACING_NODE_ID, XRAY_NODE_ID, type AgeNode, type ImageNode, type ViewLayer } from './render';
 import {
@@ -436,6 +437,47 @@ export interface PaintLayerLivePatternsInfo extends LivePatternStats {
 }
 
 /** Biopaint (`culture`) state as panels and tools see it. */
+/** One layer the ground remembers paint of (#965). */
+export interface GroundMemoryLayerInfo {
+  layerId: string;
+  /** Pixels holding remembered paint. */
+  pixels: number;
+  /** Their bounds in document pixels. */
+  bounds: RasterRect | null;
+}
+
+/** What `getGroundMemory` returns. */
+export interface GroundMemoryState {
+  /** Whether the surface remembers paint taken off it. */
+  remembers: boolean;
+  memory: GroundMemorySettings | null;
+  /** How fast ground time runs (the surface clock's rate). */
+  rate: number;
+  layers: GroundMemoryLayerInfo[];
+  /** Real hours a `whileClosed` ground has to catch up since the painting was saved. */
+  pendingHours: number;
+}
+
+/** One layer's share of a run of ground time. */
+export interface GroundTimeLayerResult {
+  layerId: string;
+  /** Pixels whose paint changed. */
+  restored: number;
+  /** Pixels still holding remembered paint. */
+  remembered: number;
+}
+
+/** What `advanceGroundTime` / `catchUpGroundTime` return. */
+export interface GroundTimeResult {
+  hours: number;
+  /** `hours` times the clock's rate. */
+  groundHours: number;
+  /** The share of what was remembered that came back (0..1). */
+  share: number;
+  restored: number;
+  layers: GroundTimeLayerResult[];
+}
+
 export interface PaintCulturesStateInfo {
   layers: LayerCultureSummary[];
   growWhileClosed: boolean;
@@ -1596,7 +1638,7 @@ export class PaintEditorController {
   private commit(label: string, nextIn: PaintDocumentState, beforeIn = this.doc): void {
     const flushed = this.flushCultureInto(nextIn, beforeIn);
     const before = flushed.before;
-    const next = this.withUnlogged(label, flushed.next, this.doc);
+    const next = this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc);
     if (this.grouping) {
       // Inside `group`: the change joins the group's one step, and listeners hear it when the group ends.
       this.grouping.changed = true;
@@ -1632,13 +1674,161 @@ export class PaintEditorController {
       this.commit(label, flushed);
       return;
     }
-    const next = this.withUnlogged(label, flushed, this.doc);
+    const next = this.withGroundMemory(label, this.withUnlogged(label, flushed, this.doc), this.doc);
     last.after = next;
     this.redoStack = [];
     this.doc = next;
     this.docRevision++;
     this.notifyCommit({ kind: 'merge', label, origin: last.origin });
     this.emit();
+  }
+
+  /** The surface's memory settings (#965), when the ground remembers. */
+  private groundMemorySettings(doc: PaintDocumentState = this.doc): GroundMemorySettings | null {
+    const m = (doc.surface?.settings as SurfaceSettings | undefined)?.memory;
+    return m ? (m as GroundMemorySettings) : null;
+  }
+
+  /** Whether the ground's memory acts on `l`: a pixel layer drawn by hand, not from strokes, an effect or wet paint. */
+  private groundRemembers(doc: PaintDocumentState, l: PaintLayer | undefined, wetIds: ReadonlySet<string>): l is PaintPixelLayer {
+    return isPixelLayer(l) && !doc.liveStrokes?.[l.id] && !doc.effectLayers?.[l.id] && !wetIds.has(l.id);
+  }
+
+  /**
+   * `next` with what this change took off each pixel layer remembered by the ground (#965), when
+   * the surface has `memory`. Changes that move or rebuild pixels (`GROUND_MEMORY_SKIP_LABELS`, a
+   * moved layer) are not losses.
+   */
+  private withGroundMemory(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    const settings = this.groundMemorySettings(next);
+    if (!settings || next.layers === base.layers || GROUND_MEMORY_SKIP_LABELS.has(label)) return next;
+    const wetIds = new Set(this.wet.wetLayerIds());
+    let memory = next.groundMemory;
+    for (const l of flattenLayers(next.layers)) {
+      if (!this.groundRemembers(next, l, wetIds)) continue;
+      const old = findLayer(base.layers, l.id)?.layer;
+      if (!isPixelLayer(old) || old.surface === l.surface || old.offset.x !== l.offset.x || old.offset.y !== l.offset.y) continue;
+      const had = memory?.[l.id];
+      const m = rememberLoss(had, old.surface, l.surface, settings.show);
+      if (m && m !== had) memory = { ...(memory ?? {}), [l.id]: m };
+    }
+    return memory === next.groundMemory ? next : { ...next, groundMemory: memory };
+  }
+
+  /**
+   * What the ground remembers (#965): its memory settings, the clock rate ground time runs at, each
+   * layer holding remembered paint (pixel count and bounds in document pixels), and the real hours a
+   * `whileClosed` ground has to catch up since the painting was saved (`pendingHours`).
+   */
+  getGroundMemory(now: number = Date.now()): GroundMemoryState {
+    const settings = this.groundMemorySettings();
+    const layers: GroundMemoryLayerInfo[] = [];
+    for (const l of flattenLayers(this.doc.layers)) {
+      if (!isPixelLayer(l)) continue;
+      const info = groundMemoryInfo(this.doc.groundMemory?.[l.id]);
+      if (!info.pixels) continue;
+      const b = info.bounds;
+      layers.push({ layerId: l.id, pixels: info.pixels, bounds: b ? { ...b, x: b.x + l.offset.x, y: b.y + l.offset.y } : null });
+    }
+    const at = this.doc.groundTimeAt;
+    const pendingHours =
+      settings?.whileClosed && typeof at === 'number' && Number.isFinite(at) && now > at ? Math.min(MAX_GROUND_CATCH_UP_HOURS, (now - at) / 3_600_000) : 0;
+    return {
+      remembers: settings !== null,
+      memory: settings ? { ...settings } : null,
+      rate: this.groundRate(),
+      layers,
+      pendingHours: Math.round(pendingHours * 1e6) / 1e6,
+    };
+  }
+
+  /** How fast ground time runs: the surface clock's rate (1 without one). */
+  private groundRate(): number {
+    return ((this.doc.surface?.settings as SurfaceSettings | undefined)?.clock?.rate as number | undefined) ?? 1;
+  }
+
+  /**
+   * Lets `hours` of time pass on a ground that remembers (#965), as one undo step ("Ground time"):
+   * times the clock's rate, it brings back `1 - 2^(-groundHours / halfLife)` of what each layer
+   * remembers, under the paint there now. Locked layers wait.
+   */
+  advanceGroundTime(hours: number): GroundTimeResult {
+    this.requireIdle('letting ground time pass');
+    const settings = this.groundMemorySettings();
+    if (!settings) {
+      throw new PaintEditorError(
+        `The surface ${this.doc.surface ? `"${this.doc.surface.id}"` : '(the paper alone)'} doesn't remember paint; choose one that does (healing-gesso, palimpsest-vellum) or set_surface with memory first.`
+      );
+    }
+    if (!(typeof hours === 'number' && Number.isFinite(hours) && hours > 0 && hours <= MAX_GROUND_ADVANCE_HOURS)) {
+      throw new PaintEditorError(`hours ${hours} is out of range; use more than 0 and up to ${MAX_GROUND_ADVANCE_HOURS}.`);
+    }
+    return this.runGroundTime(settings, hours, 'Ground time');
+  }
+
+  /**
+   * Catches up the ground time that passed while a `whileClosed` painting was closed (up to
+   * `MAX_GROUND_CATCH_UP_HOURS`), as one undo step ("Ground time while closed"). `null` when there
+   * is none to catch up.
+   */
+  catchUpGroundTime(now: number = Date.now()): GroundTimeResult | null {
+    this.requireIdle('catching up ground time');
+    const settings = this.groundMemorySettings();
+    const hours = this.getGroundMemory(now).pendingHours;
+    if (!settings || !(hours > 0)) return null;
+    return this.runGroundTime(settings, hours, 'Ground time while closed', Math.round(now));
+  }
+
+  private runGroundTime(settings: GroundMemorySettings, hours: number, label: string, at?: number): GroundTimeResult {
+    this.flushCulturePreview();
+    const groundHours = hours * this.groundRate();
+    const share = healShare(groundHours, settings.halfLife);
+    const wetIds = new Set(this.wet.wetLayerIds());
+    let doc = this.doc;
+    const layers: GroundTimeLayerResult[] = [];
+    let restored = 0;
+    for (const l of flattenLayers(this.doc.layers)) {
+      const memory = this.doc.groundMemory?.[l.id];
+      if (!memory || !this.groundRemembers(this.doc, l, wetIds) || isLayerLocked(l, 'pixels')) continue;
+      const r = healLayer(l.surface, memory, share);
+      if (r.memory === memory) continue;
+      if (r.surface !== l.surface) doc = { ...doc, layers: mapLayer(doc.layers, l.id, (x) => ({ ...(x as PaintPixelLayer), surface: r.surface })) };
+      const groundMemory = { ...(doc.groundMemory ?? {}) };
+      if (r.memory) groundMemory[l.id] = r.memory;
+      else delete groundMemory[l.id];
+      doc = { ...doc, groundMemory: Object.keys(groundMemory).length ? groundMemory : undefined };
+      restored += r.restored;
+      layers.push({ layerId: l.id, restored: r.restored, remembered: groundMemoryInfo(r.memory).pixels });
+    }
+    if (at !== undefined) doc = { ...doc, groundTimeAt: at };
+    if (doc !== this.doc) this.commit(label, doc);
+    return { hours: Math.round(hours * 1e6) / 1e6, groundHours: Math.round(groundHours * 1e6) / 1e6, share: Math.round(share * 1e6) / 1e6, restored, layers };
+  }
+
+  /**
+   * Forgets what the ground remembers of one layer, or of every layer (#965), as one undo step
+   * ("Forget ground memory"): what was taken off it stays off. Returns the pixels forgotten.
+   */
+  forgetGroundMemory(layerId?: string): { forgotten: number; layers: string[] } {
+    this.requireIdle('forgetting ground memory');
+    if (layerId !== undefined) {
+      const l = findLayer(this.doc.layers, layerId)?.layer;
+      if (!l) throw new PaintEditorError(`Layer "${layerId}" not found; use a pixel layer id from list_layers.`);
+      if (!isPixelLayer(l)) throw new PaintEditorError(`Layer "${layerId}" is not a pixel layer; the ground only remembers pixel layers.`);
+    }
+    const ids = Object.keys(this.doc.groundMemory ?? {}).filter((id) => layerId === undefined || id === layerId);
+    let forgotten = 0;
+    const layers: string[] = [];
+    const groundMemory = { ...(this.doc.groundMemory ?? {}) };
+    for (const id of ids) {
+      const n = groundMemoryInfo(groundMemory[id]).pixels;
+      delete groundMemory[id];
+      if (!n) continue;
+      forgotten += n;
+      layers.push(id);
+    }
+    if (ids.length) this.commit('Forget ground memory', { ...this.doc, groundMemory: Object.keys(groundMemory).length ? groundMemory : undefined });
+    return { forgotten, layers };
   }
 
   /** Wet events logged only to dry a layer before a change outside the log (`dryLayersFirst`): they don't put that change in the log. */
@@ -1959,6 +2149,7 @@ export class PaintEditorController {
         if (next.fluor?.[id] && (ox || oy)) next = { ...next, fluor: { ...next.fluor, [id]: translateSurface(next.fluor[id], ox, oy) } };
         if (next.thermo?.[id] && (ox || oy)) next = { ...next, thermo: { ...next.thermo, [id]: translateSurface(next.thermo[id], ox, oy) } };
         if (next.light?.[id] && (ox || oy)) next = { ...next, light: { ...next.light, [id]: translateSurface(next.light[id], ox, oy) } };
+        if (next.groundMemory?.[id] && (ox || oy)) next = { ...next, groundMemory: { ...next.groundMemory, [id]: translateSurface(next.groundMemory[id], ox, oy) } };
         if (next.cultures?.[id] && (ox || oy)) next = { ...next, cultures: { ...next.cultures, [id]: translateLayerCulture(next.cultures[id], ox, oy, width, height) } };
       }
     }
@@ -2126,6 +2317,11 @@ export class PaintEditorController {
       if (!(typeof drink === 'number' && Number.isFinite(drink) && drink >= 0 && drink <= 1)) throw new PaintEditorError(`clock: drink ${drink} is out of range; use 0..1.`);
       settings.clock = { rate, drink };
     }
+    if (own.memory || update.memory) {
+      const checked = normalizeGroundMemory({ ...(own.memory ?? {}), ...(update.memory ?? {}) });
+      if ('error' in checked) throw new PaintEditorError(checked.error);
+      settings.memory = checked.memory;
+    }
     if (own.warp || update.warp) {
       const checked = normalizeSurfaceWarp({ ...(own.warp ?? {}), ...(update.warp ?? {}) });
       if ('error' in checked) throw new PaintEditorError(checked.error);
@@ -2148,6 +2344,8 @@ export class PaintEditorController {
 
     const surface: PaintSurface = { id: preset.id, name, family: preset.family, tier: preset.tier, ...(Object.keys(settings).length ? { settings: JSON.parse(JSON.stringify(settings)) as SurfaceSettings } : {}) };
     let next: PaintDocumentState = { ...this.doc, paper, surface };
+    // A ground that no longer remembers forgets what it held.
+    if (!settings.memory && (next.groundMemory || next.groundTimeAt !== undefined)) next = { ...next, groundMemory: undefined, groundTimeAt: undefined };
     if (magnets) {
       const ferro = this.advectDocumentFerro(next, magnets, 4);
       next = this.withPaintEvent({ ...next, magnets, ...(next.ferro ? { ferro } : {}) }, { kind: 'magnets', layerId: '', data: { magnets: magnets.map((m) => ({ ...m })), advect: true } });
@@ -2194,7 +2392,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'memory', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
@@ -7522,6 +7720,7 @@ export class PaintEditorController {
     const layers = this.driedLayers(state.layers);
     if (layers !== state.layers) state = { ...state, layers };
     if (state.growWhileClosed) state = { ...state, lastGrownAt: Date.now() };
+    if (this.groundMemorySettings(state)?.whileClosed) state = { ...state, groundTimeAt: Date.now() };
     // The dry an opened document's log ends with is what opening the file does anyway: while it still ends the log, it isn't written.
     const events = state.wetEvents ?? [];
     const last = events[events.length - 1];
@@ -7690,6 +7889,16 @@ export class PaintEditorController {
     const savedCultures = culturesExtensionToJSON(state);
     if (savedCultures) ext.cultures = savedCultures;
     else delete ext.cultures;
+    const memory: Record<string, unknown> = {};
+    for (const [id, m] of Object.entries(state.groundMemory ?? {})) {
+      if (!isPixelLayer(findLayer(state.layers, id)?.layer)) continue;
+      const saved = groundMemoryToJSON(m);
+      if (saved) memory[id] = saved;
+    }
+    if (Object.keys(memory).length) ext.groundMemory = memory;
+    else delete ext.groundMemory;
+    if (typeof state.groundTimeAt === 'number' && Number.isFinite(state.groundTimeAt)) ext.groundTimeAt = state.groundTimeAt;
+    else delete ext.groundTimeAt;
     return ext;
   }
 
@@ -7846,6 +8055,19 @@ export class PaintEditorController {
         state = { ...state, ...loadedCultures };
       }
     }
+    if (ext.groundMemory && typeof ext.groundMemory === 'object') {
+      const memory: Record<string, TiledSurface> = {};
+      for (const [id, v] of Object.entries(ext.groundMemory as Record<string, unknown>)) {
+        if (!isPixelLayer(findLayer(state.layers, id)?.layer)) continue;
+        try {
+          memory[id] = groundMemoryFromJSON(v);
+        } catch (e) {
+          problems.push(`The ground memory of layer "${id}" could not be read (${(e as Error).message}); it loads without it.`);
+        }
+      }
+      if (Object.keys(memory).length) state = { ...state, groundMemory: memory };
+    }
+    if (typeof ext.groundTimeAt === 'number' && Number.isFinite(ext.groundTimeAt)) state = { ...state, groundTimeAt: Math.round(ext.groundTimeAt) };
     if (ext.strokeTails && typeof ext.strokeTails === 'object') {
       const tails: Record<string, StrokeTail> = {};
       const logged = new Map(state.strokes.map((x) => [x.id, x]));
