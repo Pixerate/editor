@@ -1,5 +1,18 @@
 # @pixerate/editor-svelte
 
+## 0.235.2
+
+### Patch Changes
+
+- 8249deb: Accept React Flow 13 (`@xyflow/react` `^12.0.0 || ^13.0.0`) and Svelte Flow 2 (`@xyflow/svelte` `^1.6.0 || ^2.0.0`) as optional peers. With React Flow 13, `onNodesChange` receives a `NodeChangeset`: pass `changeset.toArray()` to `snapPositionChanges`, `snapResizeChanges` and `noteChanges`, and apply the result with `new NodeChangeset(changes).applyTo(nodes)`.
+
+## 0.235.1
+
+### Patch Changes
+
+- Updated dependencies [8fa3e87]
+  - @pixerate/editor@0.369.0
+
 ## 0.235.0
 
 ### Minor Changes

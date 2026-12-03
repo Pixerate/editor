@@ -359,7 +359,7 @@ The arrange controller wires it to the flow libraries. Options: `resizeSnapping`
 
 SvelteFlow's resizer calls `onResize` before it writes the raw size to `nodes`, so `resizerHandlers` snaps a microtask later (`arrange.resize(id)`) and writes the snapped box back. `beginResize(id)`, `resize(id, handle?)` and `endResize()` are available for custom wiring; the handle is inferred from the edges that moved since `beginResize`. Resizing a locked node puts it back to its starting box.
 
-React: pass changes through `arrange.snapResizeChanges` as well as `snapPositionChanges` (`applyNodeChanges(arrange.snapResizeChanges(arrange.snapPositionChanges(changes)), nodes)`). It snaps `dimensions` changes with `resizing: true` (and the matching `position` change for top / left handles), keeps the snapped size on the `resizing: false` end change (React Flow reports the raw pointer size there), and drops resize changes of locked nodes.
+React: pass changes through `arrange.snapResizeChanges` as well as `snapPositionChanges` (`new NodeChangeset(arrange.snapResizeChanges(arrange.snapPositionChanges(changeset.toArray()))).applyTo(nodes)`; with React Flow 12, `applyNodeChanges(…, nodes)`). It snaps `dimensions` changes with `resizing: true` (and the matching `position` change for top / left handles), keeps the snapped size on the `resizing: false` end change (React Flow reports the raw pointer size there), and drops resize changes of locked nodes.
 
 #### Distance measuring (Alt-hover)
 
@@ -559,7 +559,7 @@ type AutoLayoutChild = {
 `createCanvasAutoLayoutController({ getNodes, setNodes, history?, measure?, enabled?, dragReorder?, onGuidesChange? })` (React: `useCanvasAutoLayout({ nodes, setNodes, history })`, Svelte: `createCanvasAutoLayout({ getNodes, setNodes, history })`):
 
 - Actions, each one undoable step together with the relayout it causes: `addNode(node, { index? })`, `removeNodes(ids)` (descendants too), `resizeNode(id, { width?, height? })` (children follow constraints), `moveChild(id, index)`, `applyAutoLayout(frameId?)` (default: every frame).
-- Flow-originated changes are derived and not recorded: React passes each `onNodesChange` batch through `autoLayout.noteChanges(changes)` before applying it, and the hook flushes once React commits. Measured sizes, resize ends (children follow constraints from the size the resize started at), added and removed nodes relayout their frames. Svelte: `handleChanges(changes)`, `nodesDeleted(nodes)` (`ondelete`), `measured(id)` and `<NodeResizer {...autoLayout.resizerHandlers(id)} />`.
+- Flow-originated changes are derived and not recorded: React passes each `onNodesChange` batch through `autoLayout.noteChanges(changes)` before applying it (React Flow 13 hands over a `NodeChangeset`: pass `changeset.toArray()`), and the hook flushes once React commits. Measured sizes, resize ends (children follow constraints from the size the resize started at), added and removed nodes relayout their frames. Svelte: `handleChanges(changes)`, `nodesDeleted(nodes)` (`ondelete`), `measured(id)` and `<NodeResizer {...autoLayout.resizerHandlers(id)} />`.
 - **Reorder by dragging**: a flow child dragged inside its frame shows a drop marker (`guides`, for `<CanvasGuidesLayer>`) and on drop moves to the slot under its centre (reading order for grid and wrapped frames) in one undoable step whose undo restores the position the drag began at. Svelte: `onnodedrag={({ targetNode }) => autoLayout.dragReorder(targetNode.id)}` and `onnodedragstop={({ targetNode }) => autoLayout.endReorderDrag(targetNode.id)}`. Order is the node-array order (`moveLayoutChild` keeps parents before children).
 - The arrange controller takes `autoLayout: true | { measure }` to relayout frames around aligned, distributed or resized nodes in the same undo step.
 
@@ -646,7 +646,7 @@ exportCssAnimation(nodes, 'card', { loop: 'ping-pong' }).css; // @keyframes … 
 
   Expose them to agents with `createCommandToolProvider`.
 
-React: `useCanvasAnimation({ nodes, setNodes, history, clock })` returns the controller plus reactive `state`, `time`, `playing`, `recording`, `selection`, `drag` and `displayNodes`. Wire React Flow with `nodes={animation.displayNodes}` and `onNodesChange={(c) => animation.applyDisplayChanges(applyNodeChanges(c, animation.displayNodes))}`. `<AnimationTimeline animation width>` has:
+React: `useCanvasAnimation({ nodes, setNodes, history, clock })` returns the controller plus reactive `state`, `time`, `playing`, `recording`, `selection`, `drag` and `displayNodes`. Wire React Flow with `nodes={animation.displayNodes}` and `onNodesChange={(set) => animation.applyDisplayChanges(set.applyTo(animation.displayNodes))}` (React Flow 12: `applyNodeChanges(c, animation.displayNodes)`). `<AnimationTimeline animation width>` has:
 
 - play / pause, a record toggle and add keyframe;
 - a ruler you drag to scrub;

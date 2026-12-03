@@ -28,7 +28,8 @@ export interface UseCanvasAutoLayoutOptions<TNode extends CanvasNode = CanvasNod
  * hug / fill / fixed sizing, min / max, padding, alignment and constraints.
  *
  * Pass every `onNodesChange` batch through `noteChanges` before applying it
- * (`onNodesChange={(c) => setNodes((n) => applyNodeChanges(autoLayout.noteChanges(c), n))}`):
+ * (React Flow 13: `onNodesChange={(set) => { const c = set.toArray(); setNodes((n) => new NodeChangeset(autoLayout.noteChanges(c)).applyTo(n)); }}`;
+ * React Flow 12: `applyNodeChanges(autoLayout.noteChanges(c), n)`):
  * after the nodes update the hook relayouts frames whose children were measured, resized,
  * added or removed, and turns drags of a flow child inside its frame into a reorder (one
  * undoable step). Render `guides` (the drop marker) with `<CanvasGuidesLayer>`.

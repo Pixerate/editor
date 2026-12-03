@@ -1,6 +1,6 @@
 {
   "name": "@pixerate/editor-react",
-  "version": "0.220.0",
+  "version": "0.220.1",
   "description": "React bindings and prompt/rich-text components for @pixerate/editor",
   "author": "Pixerate",
   "license": "MIT",
@@ -288,13 +288,13 @@
   "dependencies": {},
   "peerDependencies": {
     "@dagrejs/dagre": "^1.1.8",
-    "@pixerate/editor": ">=0.368.0 <1.0.0-0",
+    "@pixerate/editor": ">=0.369.0 <1.0.0-0",
     "@tiptap/core": "^3.35.0",
     "@tiptap/extension-bubble-menu": "^3.35.0",
     "@tiptap/pm": "^3.35.0",
     "@tiptap/react": "^3.35.0",
     "@tiptap/starter-kit": "^3.35.0",
-    "@xyflow/react": "^12.0.0",
+    "@xyflow/react": "^12.0.0 || ^13.0.0",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
   },

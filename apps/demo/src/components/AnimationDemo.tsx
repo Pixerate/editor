@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { ReactFlow, ReactFlowProvider, Background, applyNodeChanges, type Node, type NodeChange, type NodeProps } from "@xyflow/react";
+import { ReactFlow, ReactFlowProvider, Background, type Node, type NodeChangeset, type NodeProps } from "@xyflow/react";
+import { applyNodeChanges } from "../flowChanges";
 import { AnimationTimeline, ShapeNode, useCanvasAnimation, withNodeAnimation, type CanvasAnimation } from "@pixerate/editor-react/canvas";
 import { useHistory, useHistoryShortcuts, useRegisterCommands } from "@pixerate/editor-react";
 import { createCanvasAnimationCommands, type AnimationCommandTarget } from "@pixerate/editor/commands";
@@ -96,7 +97,7 @@ const AnimationCanvas: React.FC = () => {
   const [css, setCss] = useState<string | null>(null);
 
   const onNodesChange = useCallback(
-    (changes: NodeChange<DemoNode>[]) => animation.applyDisplayChanges(applyNodeChanges(changes, animation.displayNodes)),
+    (changeset: NodeChangeset<DemoNode>) => { const changes = changeset.toArray(); animation.applyDisplayChanges(applyNodeChanges(changes, animation.displayNodes)); },
     [animation],
   );
 
@@ -119,9 +120,9 @@ const AnimationCanvas: React.FC = () => {
           nodes={animation.displayNodes}
           nodeTypes={NODE_TYPES}
           onNodesChange={onNodesChange}
-          colorMode="dark"
+          forceColorMode="dark"
           fitView
-          fitViewOptions={{ padding: 0.3 }}
+          fitViewOptions={{ padding: "12%" }}
           proOptions={{ hideAttribution: true }}
         >
           <Background />
