@@ -557,6 +557,57 @@ public struct PaintFerroPanel: View {
     }
 }
 
+/// Portal paint (#1011, `PortalsPanel`): pick the portal brush, list the portals, remove one or clear them all.
+public struct PaintPortalsPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let portals = model.portals
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Portals")
+            Text("Paint two or more portals with the Portal brush: a stroke that crosses into one also paints out of all the others, turned by the difference in their angles (at most \(MAX_PORTALS)).")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Portal brush") { model.selectBrush("portal-paint") }
+                if !portals.isEmpty {
+                    Button("Clear portals") { model.clearPortals() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(portals, id: \.id) { p in
+                HStack {
+                    Text("\(p.id) (\(Int(p.center.x.rounded())), \(Int(p.center.y.rounded()))) · \(Int(p.angle.rounded()))°").font(.caption)
+                    Spacer()
+                    Button { model.removePortals([p.id]) } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove portal \(p.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func portalsPreviewModel(count: Int) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    let paths: [[PenPoint]] = [
+        [PenPoint(x: 30, y: 20), PenPoint(x: 30, y: 60)],
+        [PenPoint(x: 90, y: 90), PenPoint(x: 140, y: 90)],
+    ]
+    for path in paths.prefix(count) { _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "portal-paint"), points: path) }
+    return model
+}
+
+#Preview("No portals") {
+    PaintPortalsPanel(model: portalsPreviewModel(count: 0)).padding().frame(width: 280)
+}
+
+#Preview("Two portals") {
+    PaintPortalsPanel(model: portalsPreviewModel(count: 2)).padding().frame(width: 280)
+}
+
 /// The virtual UV blacklight and thermochromic heat controls (`SpecialtyPanel`'s UV & heat section).
 public struct PaintUvHeatPanel: View {
     let model: PaintEditorModel
@@ -698,6 +749,7 @@ public struct PaintSpecialtyPanel: View {
                 Text("Ferrofluid and Ferro ink pool into liquid magnetic paint that magnets pull into 3D Rosensweig spikes.").font(.caption2).foregroundStyle(.secondary)
                 PaintFerroPanel(model: model)
             }
+            PaintPortalsPanel(model: model)
             PaintViewTiltPanel(model: model)
         }
     }

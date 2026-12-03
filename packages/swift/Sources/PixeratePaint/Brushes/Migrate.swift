@@ -75,6 +75,10 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
         brush["marks"] = ["kind": "antimatter"]
     case "scraper":
         brush["marks"] = ["kind": "scraper"]
+    case "portal":
+        brush["medium"] = "paint"
+        brush["variety"] = "portal"
+        brush["marks"] = ["kind": "portal"]
     case "vortex":
         let (medium, variety) = CATEGORY_MEDIUM[b.category] ?? ("paint", nil)
         brush["medium"] = .string(medium)

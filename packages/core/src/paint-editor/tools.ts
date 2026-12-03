@@ -36,6 +36,7 @@ import { createLayerEffectTools } from '../image-editor/effect-tools';
 import { createPaintWetTools } from './wet-tools';
 import { createPaintThickTools } from './thick-tools';
 import { createFerroTools } from './ferro-tools';
+import { createPortalTools } from './portal-tools';
 import { createTimeMachineTools } from './time-machine-tools';
 import { createCultureTools } from './culture-tools';
 import { createPaintReplayTools } from './replay-tools';
@@ -1128,7 +1129,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'paint_stroke',
     title: 'Paint a brush stroke',
     description:
-      'Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.',
+      'Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1145,7 +1146,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
       additionalProperties: false,
     },
     annotations: { title: 'Paint a brush stroke', ...WRITE },
-    coordinates: { in: ['points[]'], out: ['bounds'] },
+    coordinates: { in: ['points[]'], out: ['bounds', 'portal.center', 'portal.bounds', 'portalExits[].bounds'] },
     handler: async (a) => {
       await c.wetIdle();
       // Sticker brushes: load the stickers' art first, so the spray draws every one.
@@ -1167,7 +1168,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'stroke_path',
     title: 'Brush along a path',
     description:
-      'Brushes vector path data (SVG path d in document pixels: M, L, H, V, C, S, Q, T, A and Z) on a pixel layer with a library brush or the active one, as if drawn by hand along it: the outline of a shape, a lettering guide, a curve from a vector tool. Each subpath becomes one recorded stroke, sampled every spacing px, with an optional pressure profile spread along each subpath (a taper such as [0.2, 1, 0.2]); closed subpaths end where they start. Brushes behave as in paint_stroke (grain, pick-up, wet and thick paint, guides off). With an agent cursor (a director), each subpath is painted live in turn. One undo step for the whole path. Returns the layer id, changed bounds, dab count and the recorded strokeIds (for replay_strokes, update_stroke).',
+      'Brushes vector path data (SVG path d in document pixels: M, L, H, V, C, S, Q, T, A and Z) on a pixel layer with a library brush or the active one, as if drawn by hand along it: the outline of a shape, a lettering guide, a curve from a vector tool. Each subpath becomes one recorded stroke, sampled every spacing px, with an optional pressure profile spread along each subpath (a taper such as [0.2, 1, 0.2]); closed subpaths end where they start. Brushes behave as in paint_stroke (grain, pick-up, wet and thick paint, guides off). With an agent cursor (a director), each subpath is painted live in turn. One undo step for the whole path. Returns the layer id, changed bounds, dab count and the recorded strokeIds (for replay_strokes, update_stroke); with portal-paint, portals (one per subpath); with brushes that go through portals, portalExits ([{ strokeId, enteredPortalId, exitPortalId, from, bounds }]).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1186,7 +1187,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
       additionalProperties: false,
     },
     annotations: { title: 'Brush along a path', ...WRITE },
-    coordinates: { out: ['bounds'] },
+    coordinates: { out: ['bounds', 'portals[].center', 'portals[].bounds', 'portalExits[].bounds'] },
     handler: async (a) => {
       await c.wetIdle();
       const base = a.brushId ? c.getBrush(a.brushId as string) : c.getState().brush;
@@ -1256,7 +1257,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'list_strokes',
     title: 'List recorded strokes',
     description:
-      'Lists the recorded strokes, oldest first (every stroke is kept as data): id, layer, brush id and name, colour, point count, bounds, seed and whether it is live (editable now). With ids, also the points. Use the ids with replay_strokes. With live true, lists the strokes that can be edited now, bottom first per layer: every stroke of a stroke layer, and the strokes of a pixel layer painted since it was last flattened (by wet paint, a smudge, a fill, a filter or another change that can’t be redrawn); these are the ones update_stroke, edit_stroke_points, reorder_stroke and remove_strokes change. A stroke that is not live says why (notEditable).',
+      'Lists the recorded strokes, oldest first (every stroke is kept as data): id, layer, brush id and name, colour, point count, bounds, seed, how many symmetry copies and portal exits it painted (copies, portalExits) and whether it is live (editable now). With ids, also the points. Use the ids with replay_strokes. With live true, lists the strokes that can be edited now, bottom first per layer: every stroke of a stroke layer, and the strokes of a pixel layer painted since it was last flattened (by wet paint, a smudge, a fill, a filter or another change that can’t be redrawn); these are the ones update_stroke, edit_stroke_points, reorder_stroke and remove_strokes change. A stroke that is not live says why (notEditable).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1604,6 +1605,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
   tools.push(...createPaintWetTools(c));
   tools.push(...createPaintThickTools(c, { origin: options.origin }));
   tools.push(...createFerroTools(c));
+  tools.push(...createPortalTools(c));
   tools.push(...createTimeMachineTools(c));
   tools.push(...createCultureTools(c));
   tools.push(...createPaintReplayTools(c));
@@ -1721,6 +1723,7 @@ function strokeSummary(s: RecordedStroke, withPoints: boolean, live: boolean) {
     points: withPoints ? s.points : s.points.length,
     seed: s.seed,
     copies: s.copies?.length ?? 0,
+    portalExits: s.portalExits?.length ?? 0,
     live,
     bounds: { x: Math.floor(Math.min(...xs) - pad), y: Math.floor(Math.min(...ys) - pad), width: Math.ceil(Math.max(...xs) - Math.min(...xs) + 2 * pad), height: Math.ceil(Math.max(...ys) - Math.min(...ys) + 2 * pad) },
   };

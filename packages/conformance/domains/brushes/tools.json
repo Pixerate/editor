@@ -576,7 +576,7 @@
             "additionalProperties": false
           },
           "marks": {
-            "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+            "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
             "oneOf": [
               {
                 "type": "object",
@@ -970,6 +970,21 @@
                     "minimum": 0,
                     "maximum": 3,
                     "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "portal",
+                    "description": "Always \"portal\"."
                   }
                 },
                 "required": [
@@ -2438,7 +2453,7 @@
             "additionalProperties": false
           },
           "marks": {
-            "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+            "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
             "oneOf": [
               {
                 "type": "object",
@@ -2832,6 +2847,21 @@
                     "minimum": 0,
                     "maximum": 3,
                     "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "portal",
+                    "description": "Always \"portal\"."
                   }
                 },
                 "required": [

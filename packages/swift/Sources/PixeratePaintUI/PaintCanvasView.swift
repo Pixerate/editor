@@ -175,8 +175,19 @@ public struct PaintCanvasView: View {
                 ))
             }
         }
+        // Portals (#1011): each one's outline and a marker along its angle.
+        let portalColor = Color(red: 0.66, green: 0.33, blue: 0.97)
+        for p in model.portals {
+            let outline = portalOutline(p)
+            for (a, b) in outline.edges { out.append(GuideLine(from: Point2(x: a.x, y: a.y), to: Point2(x: b.x, y: b.y), color: portalColor.opacity(0.85))) }
+            out.append(GuideLine(from: Point2(x: outline.marker.0.x, y: outline.marker.0.y), to: Point2(x: outline.marker.1.x, y: outline.marker.1.y), color: portalColor, dashed: true))
+        }
         if let active = model.controller.activeStroke, active.open, !active.points.isEmpty {
             let b = active.brush
+            if b.engine == "portal" {
+                let pts = active.points
+                for k in pts.indices.dropFirst() { out.append(GuideLine(from: Point2(x: pts[k - 1].x, y: pts[k - 1].y), to: Point2(x: pts[k].x, y: pts[k].y), color: portalColor.opacity(0.6), dashed: true)) }
+            }
             if b.engine == "vortex" || (b.engine == "wet" && b.wet.tool == "vortex") {
                 for seg in active.vortexGuides {
                     let isReach = seg.kind == "vortex-reach"

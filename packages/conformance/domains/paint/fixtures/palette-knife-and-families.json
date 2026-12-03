@@ -174,10 +174,25 @@
               "surface": "wet",
               "tip": "round",
               "variety": "watercolor"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "portal",
+              "family": "volatile",
+              "id": "portal-paint",
+              "kind": "mark",
+              "marks": "portal",
+              "medium": "paint",
+              "name": "Portal",
+              "size": 40,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "portal"
             }
           ],
           "host": "paint",
-          "total": 8
+          "total": 9
         }
       }
     },
@@ -391,6 +406,7 @@
             "pickup": null,
             "reservoir": "#2050c0"
           },
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -434,6 +450,7 @@
             "pickup": null,
             "reservoir": "#e0c020"
           },
+          "portalExits": [],
           "strokeId": "s2"
         }
       }
@@ -508,6 +525,7 @@
             "pickup": null,
             "reservoir": null
           },
+          "portalExits": [],
           "strokeId": "s3"
         }
       }

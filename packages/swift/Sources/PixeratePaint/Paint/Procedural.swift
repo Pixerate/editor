@@ -24,6 +24,8 @@ protocol CoverageStroke: AnyObject {
     var film: FilmBuffer? { get set }
     func push(_ points: [PenPoint]) -> [RasterRect]
     func finish() -> [RasterRect]
+    /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
+    func openCopy(_ index: Int, _ from: Int)
 }
 
 extension DryStroke: CoverageStroke {}
@@ -98,6 +100,7 @@ class MarkStroke: CoverageStroke {
     let smoother: PenSmoother
     let copies: [StrokeCopy]
     let walkers: [PenDabWalker]
+    private let gate: CopyGate
     let depth: Double
     /// The brush's grain response, for paper regions that change the grain depth (0 on smooth paper).
     let grainResponse: Double
@@ -128,6 +131,7 @@ class MarkStroke: CoverageStroke {
         tipTable = sampler?.acrossTip == true ? sampler!.tipTable(TIP_GRADIENT_STEPS) : nil
         smoother = PenSmoother(brush.tip.smoothing, brush.pressureSmoothing)
         self.copies = copies.isEmpty ? [IDENTITY_COPY] : copies
+        gate = CopyGate(self.copies)
         // A fine walk (spacing a fraction of the tip): each walked dab is a simulation input.
         var fine = brush
         fine.tip.spacing = Swift.max(0.01, Swift.min(0.25, STEP_PX / Swift.max(1, brush.tip.size)))
@@ -137,13 +141,18 @@ class MarkStroke: CoverageStroke {
         depthAt = grainResponse > 0 ? grain?.depthAt : nil
     }
 
+    /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
+    func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
+
     func push(_ points: [PenPoint]) -> [RasterRect] {
         var rects: [RasterRect] = []
         for raw in points {
             lastRaw = raw
             let p = smoother.push(raw)
             lastFed = p
-            for (i, c) in copies.enumerated() {
+            let k = gate.samples
+            gate.samples += 1
+            for (i, c) in copies.enumerated() where gate.paints(i, k) {
                 var dabs: [PenDab] = []
                 walkers[i].push(c.map(p), &dabs)
                 for d in dabs { step(i, d, &rects) }
@@ -154,7 +163,7 @@ class MarkStroke: CoverageStroke {
 
     func finish() -> [RasterRect] {
         var rects: [RasterRect] = []
-        for (i, c) in copies.enumerated() {
+        for (i, c) in copies.enumerated() where gate.started(i) {
             var dabs: [PenDab] = []
             if let raw = lastRaw, let fed = lastFed, raw.x != fed.x || raw.y != fed.y {
                 var q = raw

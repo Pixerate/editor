@@ -67,7 +67,8 @@
           "objects",
           "antimatter",
           "scraper",
-          "vortex"
+          "vortex",
+          "portal"
         ]
       },
       "description": "Marks kinds it renders."

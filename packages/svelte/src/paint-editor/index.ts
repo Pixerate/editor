@@ -8,6 +8,7 @@ import type BrushLibraryBrowserComponent from '../brushes/BrushLibraryBrowser.sv
 import type PaperPanelComponent from './PaperPanel.svelte';
 import type SurfacePanelComponent from './SurfacePanel.svelte';
 import type FerroPanelComponent from './FerroPanel.svelte';
+import type PortalsPanelComponent from './PortalsPanel.svelte';
 import type SpecialtyPanelComponent from './SpecialtyPanel.svelte';
 import type SpecialtyGuideCardComponent from './SpecialtyGuideCard.svelte';
 import type TimeMachinePanelComponent from './TimeMachinePanel.svelte';
@@ -34,6 +35,7 @@ export { default as BrushLibraryBrowser } from '../brushes/BrushLibraryBrowser.s
 export { default as PaperPanel } from './PaperPanel.svelte';
 export { default as SurfacePanel } from './SurfacePanel.svelte';
 export { default as FerroPanel } from './FerroPanel.svelte';
+export { default as PortalsPanel } from './PortalsPanel.svelte';
 export { default as SpecialtyPanel } from './SpecialtyPanel.svelte';
 export { default as SpecialtyGuideCard } from './SpecialtyGuideCard.svelte';
 export { default as TimeMachinePanel } from './TimeMachinePanel.svelte';
@@ -70,6 +72,7 @@ export type BrushLibraryBrowserProps = ComponentProps<typeof BrushLibraryBrowser
 export type PaperPanelProps = ComponentProps<typeof PaperPanelComponent>;
 export type SurfacePanelProps = ComponentProps<typeof SurfacePanelComponent>;
 export type FerroPanelProps = ComponentProps<typeof FerroPanelComponent>;
+export type PortalsPanelProps = ComponentProps<typeof PortalsPanelComponent>;
 export type SpecialtyPanelProps = ComponentProps<typeof SpecialtyPanelComponent>;
 export type SpecialtyGuideCardProps = ComponentProps<typeof SpecialtyGuideCardComponent>;
 export type TimeMachinePanelProps = ComponentProps<typeof TimeMachinePanelComponent>;

@@ -192,7 +192,7 @@ public final class PaintLiveStroke {
                     throw error
                 }
             }
-            c.commit("\(run.brush.name) stroke", next, before: before)
+            c.commit(run.brush.engine == "portal" ? "Portal" : "\(run.brush.name) stroke", next, before: before)
             c.queueVortexAnimation(after: run.result)
             c.startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = c.doc.strokes.last(where: { $0.id == sid }) {
@@ -366,7 +366,7 @@ extension PaintEditorController {
      * their art has not failed to load (`prepareStickers` loads it). A brush picker leaves the rest out.
      */
     public func canPaint(_ brush: PaintBrush) -> Bool {
-        guard ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex"].contains(brush.engine) else { return false }
+        guard ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"].contains(brush.engine) else { return false }
         let provider = stickers.provider
         return brushStickerRefs(brush).allSatisfy { ref in
             guard let id = try? stickerIdFor(provider, ref), (try? provider.describe(id)) != nil else { return false }

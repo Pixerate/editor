@@ -14,6 +14,8 @@ export * from './ground-memory';
 export * from './ground-life';
 export * from './surface-rules';
 export * from './surface-deposit';
+export * from './portals';
+export { createPortalTools } from './portal-tools';
 export * from './document';
 export * from './brushes';
 export * from './engine';

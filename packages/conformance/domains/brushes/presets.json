@@ -2995,5 +2995,23 @@
         "rewet": 0.35
       }
     }
+  },
+  {
+    "id": "portal-paint",
+    "name": "Portal",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "portal",
+    "family": "volatile",
+    "tip": {
+      "shape": "round",
+      "size": 40
+    },
+    "marks": {
+      "kind": "portal"
+    },
+    "dynamics": {
+      "smoothing": 0.3
+    }
   }
 ]

@@ -709,6 +709,19 @@ public final class PaintEditorModel {
     /// Whether a library brush is specialty paint (`isSpecialtyBrush`), for the picker's Specialty group.
     public func isSpecialtyBrush(_ id: String) -> Bool { controller.getBrushSpec(id).map { !brushSpecialties($0).isEmpty } ?? false }
 
+    // MARK: - Portals (#1011)
+
+    /// Portals painted with the portal brush (`list_portals`).
+    public var portals: [PaintPortal] { track(); return controller.listPortals() }
+    /// Removes portals by id (one undo step).
+    public func removePortals(_ ids: [String]) {
+        attempt { _ = try controller.removePortals(ids) }
+    }
+    /// Removes every portal (one undo step).
+    public func clearPortals() {
+        attempt { _ = try controller.clearPortals() }
+    }
+
     // MARK: - Ferrofluid & Magnets
 
     /// Magnets placed on the canvas (`list_magnets`).

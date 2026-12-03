@@ -1497,10 +1497,25 @@
               "surface": "wet",
               "tip": "round",
               "variety": "watercolor"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "portal",
+              "family": "volatile",
+              "id": "portal-paint",
+              "kind": "mark",
+              "marks": "portal",
+              "medium": "paint",
+              "name": "Portal",
+              "size": 40,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "portal"
             }
           ],
           "host": "paint",
-          "total": 100
+          "total": 101
         }
       }
     },
@@ -1536,6 +1551,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         },
         "pixels": {
@@ -1580,6 +1596,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s2"
         },
         "pixels": {
@@ -1624,6 +1641,7 @@
           },
           "dabs": 16,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s3"
         },
         "pixels": {
@@ -1668,6 +1686,7 @@
           },
           "dabs": 19,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s4"
         },
         "pixels": {
@@ -1712,6 +1731,7 @@
           },
           "dabs": 7,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s5"
         },
         "pixels": {
@@ -1756,6 +1776,7 @@
           },
           "dabs": 26,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s6"
         },
         "pixels": {
@@ -1800,6 +1821,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s7"
         },
         "pixels": {
@@ -1844,6 +1866,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s8"
         },
         "pixels": {
@@ -1893,6 +1916,7 @@
             "pickup": "#202f5f",
             "reservoir": "#203060"
           },
+          "portalExits": [],
           "strokeId": "s9"
         },
         "pixels": {
@@ -1942,6 +1966,7 @@
             "pickup": null,
             "reservoir": "#3c5890"
           },
+          "portalExits": [],
           "strokeId": "s10"
         },
         "pixels": {
@@ -1986,6 +2011,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s11"
         },
         "pixels": {
@@ -2030,6 +2056,7 @@
           },
           "dabs": 33,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s12"
         },
         "pixels": {
@@ -2074,6 +2101,7 @@
           },
           "dabs": 32,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s13"
         },
         "pixels": {
@@ -2118,6 +2146,7 @@
           },
           "dabs": 138,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s14"
         },
         "pixels": {
@@ -2162,6 +2191,7 @@
           },
           "dabs": 21,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s15"
         },
         "pixels": {

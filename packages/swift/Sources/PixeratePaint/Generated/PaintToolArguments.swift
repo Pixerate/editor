@@ -852,7 +852,7 @@ public struct SetBrushArguments: Sendable {
     public var tool: Tool?
     /// The tip: its shape and the dab it lays.
     public var tip: JSONValue?
-    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).
+    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).
     public var marks: JSONValue?
     /// Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing.
     public var dynamics: JSONValue?
@@ -2473,6 +2473,31 @@ public struct CureFerrofluidArguments: Sendable {
     }
 }
 
+/// Arguments of `list_portals`.
+public struct ListPortalsArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `remove_portals`.
+public struct RemovePortalsArguments: Sendable {
+    /// The portals to remove (at least one).
+    public var ids: [String]
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.required(try args.strings("ids"), "ids")
+    }
+}
+
+/// Arguments of `clear_portals`.
+public struct ClearPortalsArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
 /// Arguments of `set_age`.
 public struct SetAgeArguments: Sendable {
     /// Simulated age in years, 0..500 (0 turns ageing off; 300 is three centuries; default 0).
@@ -3812,7 +3837,7 @@ public struct CreateBrushArguments: Sendable {
     public var tool: Tool?
     /// The tip: its shape and the dab it lays.
     public var tip: JSONValue?
-    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).
+    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).
     public var marks: JSONValue?
     /// Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing.
     public var dynamics: JSONValue?
@@ -3962,7 +3987,7 @@ public struct UpdateBrushArguments: Sendable {
     public var tool: Tool?
     /// The tip: its shape and the dab it lays.
     public var tip: JSONValue?
-    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).
+    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).
     public var marks: JSONValue?
     /// Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing.
     public var dynamics: JSONValue?
@@ -4414,6 +4439,9 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listMagnets: try ListMagnetsArguments(args)
     case .getFerrofluid: try GetFerrofluidArguments(args)
     case .cureFerrofluid: try CureFerrofluidArguments(args)
+    case .listPortals: try ListPortalsArguments(args)
+    case .removePortals: try RemovePortalsArguments(args)
+    case .clearPortals: try ClearPortalsArguments(args)
     case .setAge: try SetAgeArguments(args)
     case .getAge: try GetAgeArguments(args)
     case .bakeAge: try BakeAgeArguments(args)

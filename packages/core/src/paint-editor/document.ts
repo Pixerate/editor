@@ -88,6 +88,8 @@ export interface PaintDocumentState {
   ferroSettings?: Readonly<Record<string, FerroSettings>>;
   /** Dipole magnets placed on the canvas (document pixel coordinates). */
   magnets?: PaintMagnet[];
+  /** Portals painted with the portal brush (#1011): a stroke into one also paints out of the others. */
+  portals?: import('./portals').PaintPortal[];
   /** Thick paint: each layer's height and material channels (layers without relief are missing). */
   thick?: Readonly<Record<string, ThickChannels>>;
   /** Biopaint (`culture`): per-layer living mycelial colony state (`tick`, `nextId`, `tips`, `occupancy`, `segmentsTotal`, `status`). */

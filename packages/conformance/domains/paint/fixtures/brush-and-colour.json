@@ -159,6 +159,7 @@
           },
           "dabs": 87,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         },
         "pixels": {
@@ -274,6 +275,7 @@
             "pickup": null,
             "reservoir": "#a7b735"
           },
+          "portalExits": [],
           "strokeId": "s2"
         },
         "pixels": {

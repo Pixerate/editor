@@ -106,6 +106,8 @@ public final class PaintDocumentState {
     public var ferroSettings: OrderedMap<String, FerroSettings>?
     /// Magnets placed on the canvas that pull liquid ferrofluid into Rosensweig relief spikes.
     public var magnets: [PaintMagnet]?
+    /// Portals painted with the portal brush (#1011): a stroke into one comes out of the others.
+    public var portals: [PaintPortal]?
     /// Biopaint (`culture`): each layer's living mycelial colony and thread occupancy channel.
     public var cultures: OrderedMap<String, LayerCultureState>?
     /// Whether living cultures catch up elapsed growth when a saved painting is reopened.
@@ -167,6 +169,7 @@ public final class PaintDocumentState {
         d.ferro = ferro
         d.ferroSettings = ferroSettings
         d.magnets = magnets
+        d.portals = portals
         d.cultures = cultures
         d.growWhileClosed = growWhileClosed
         d.lastGrownAt = lastGrownAt

@@ -123,6 +123,7 @@ final class WetStrokeDriver {
     let initValues: WetStrokeInit
     private let smoother: PenSmoother
     private let states: [WetCopyState]
+    private let gate: CopyGate
     private let medium: WetMedium
     private let copies: [StrokeCopy]
     private var vortexPoints: [PenPoint] = []
@@ -162,6 +163,7 @@ final class WetStrokeDriver {
         }
         lightBase = (wet.tool == "paint" || vortexHasInk) ? STROKE_LIGHT * brush.light.amount * (1 - 0.6 * thin) * perDab : 0
         let rates = exchangeRates(brush.behavior.pickup, brush.behavior.mix, wet.load, brush.behavior.mixing)
+        gate = CopyGate(copies)
         states = copies.enumerated().map { k, c in
             WetCopyState(walker: PenDabWalker(brush, Int(Int32(truncatingIfNeeded: i.seed + k * 7919)), c.linear), exchange: (wet.tool == "paint" || vortexHasInk) ? PaintExchange(rates, i.load) : nil)
         }
@@ -180,6 +182,9 @@ final class WetStrokeDriver {
     /// What copy 0's brush carries after the dabs so far.
     var load: MixerLoad? { states[0].exchange?.load }
 
+    /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
+    func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
+
     /// Adds raw points and applies them. Returns where pixels changed.
     func push(_ points: [PenPoint]) throws -> [RasterRect] {
         var rects: [RasterRect] = []
@@ -196,7 +201,9 @@ final class WetStrokeDriver {
             lastRaw = raw
             let p = smoother.push(raw)
             lastFed = p
-            for (k, c) in copies.enumerated() {
+            let n = gate.samples
+            gate.samples += 1
+            for (k, c) in copies.enumerated() where gate.paints(k, n) {
                 var dabs: [PenDab] = []
                 states[k].walker.push(c.map(p), &dabs)
                 try applyDabs(k, dabs, &rects)
@@ -217,7 +224,7 @@ final class WetStrokeDriver {
             for r in rects { bounds = unionRect(bounds, r) }
             return rects
         }
-        for (k, c) in copies.enumerated() {
+        for (k, c) in copies.enumerated() where gate.started(k) {
             var dabs: [PenDab] = []
             if let raw = lastRaw, let fed = lastFed, raw.x != fed.x || raw.y != fed.y {
                 var q = raw

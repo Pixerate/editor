@@ -23,7 +23,7 @@ import {
 import { editorStampOf } from '../stickers/helpers';
 import type { Brush, BrushTool, ResolvedBrush } from './types';
 
-const ALL: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex'];
+const ALL: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'portal'];
 /** Engines that pick up and mix paint dab by dab (the exchange ratios apply). */
 const EXCHANGE: readonly PaintBrushEngine[] = ['dab', 'wet', 'impasto'];
 /** Engines that lay dabs from the pen dab walker: tip grain, count and flip apply. */
@@ -189,6 +189,7 @@ export function resolveEngine(brush: Pick<Brush, 'kind' | 'tool' | 'tip' | 'mark
   if (brush.marks?.kind === 'particles') return 'particle';
   if (brush.marks?.kind === 'objects') return 'sticker';
   if (brush.marks?.kind === 'scraper') return 'scraper';
+  if (brush.marks?.kind === 'portal') return 'portal';
   if (brush.tip.shape === 'bristle') return 'bristle';
   const surface = brush.behaviour?.surface;
   if (surface === 'thick') return 'impasto';
@@ -247,7 +248,7 @@ export function resolveCategory(brush: Brush, engine: PaintBrushEngine = resolve
 
 /**
  * What a paint does (`PaintFamily`): the brush's own `family` when it names one, else derived
- * from its facets: antimatter and vortices are volatile; ghost and fluorescent paint ethereal;
+ * from its facets: antimatter, vortices and portals are volatile; ghost and fluorescent paint ethereal;
  * thermochromic and ferrofluid paint reactive; culture, mutation and live patterns living; thin
  * films iridescent; light paint glow; objects stickers; particles strands; thick paint metallic
  * or thick; spray marks spray; then the medium (dry, ink; paint is wet). Tools and scrapers,
@@ -257,7 +258,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if (brush.kind === 'tool' || engine === 'scraper') return undefined;
   if (brush.family) return brush.family;
   const marks = brush.marks?.kind;
-  if (marks === 'antimatter' || marks === 'vortex') return 'volatile';
+  if (marks === 'antimatter' || marks === 'vortex' || marks === 'portal') return 'volatile';
   if (brush.ghost || (brush.fluorescence?.amount ?? 0) > 0) return 'ethereal';
   if (brush.thermochromic || brush.ferro) return 'reactive';
   if (brush.culture || brush.mutation || brush.livePatterns) return 'living';
@@ -309,8 +310,8 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
     setPath(input, 'impasto.tool', 'knife');
     setPath(input, 'impasto.load', 0);
   }
-  // Blenders, smudges, scrapers and the knife only work on paint already down.
-  if (engine === 'blender' || engine === 'smudge' || engine === 'scraper' || (brush.kind === 'tool' && brush.tool === 'knife')) input.loadsColor = false;
+  // Blenders, smudges, scrapers and the knife only work on paint already down; portals lay none.
+  if (engine === 'blender' || engine === 'smudge' || engine === 'scraper' || engine === 'portal' || (brush.kind === 'tool' && brush.tool === 'knife')) input.loadsColor = false;
   const paint = brush.colour?.default;
   if (paint && typeof paint === 'object' && 'type' in paint && paint.type === 'gradient') input.paint = copy(paint);
   return normalizePaintBrush({ ...(input as PaintBrushInput), ...(options.builtin ? { builtin: true } : {}) });

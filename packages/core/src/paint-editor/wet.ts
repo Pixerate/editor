@@ -44,7 +44,7 @@ import {
 } from '../paint/live-patterns';
 import { TILE, TiledSurface, translateSurface, type RasterRect } from '../raster/surface';
 import { brushVortex, type PaintBrush, type WetMediumKind } from './brushes';
-import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
+import { CopyGate, IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
 import { grainCatch, grainDepthAt, hexToRgb8, PaperGrain, PaperRegionField, type PaperGrain as PaperGrainType, type PaperSettings } from './paper';
 import type { FilmBuffer } from './thick';
 import {
@@ -196,6 +196,7 @@ export class WetStrokeDriver {
       last: null,
     }));
     this.copies = copies;
+    this.gate = new CopyGate(copies);
     this.depth = init.grain && !init.grain.flat ? Math.min(1, Math.max(0, init.paperDepth * brush.grain)) : 0;
     this.grainResponse = init.grain && !init.grain.flat ? brush.grain : 0;
     this.depthAt = this.grainResponse > 0 ? (init.grain?.depthAt ?? null) : null;
@@ -208,6 +209,13 @@ export class WetStrokeDriver {
   private readonly sample: PaintGradientSample = { rgb: [0, 0, 0], alpha: 1 };
 
   private readonly copies: readonly StrokeCopy[];
+  /** Counts the points as they are applied (they may wait in the queue), so a portal exit opens at its own sample (#1011). */
+  private readonly gate: CopyGate;
+
+  /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
+  openCopy(index: number, from: number): void {
+    this.gate.open(index, from);
+  }
 
   /** What copy 0's brush carries after the dabs so far. */
   get load(): MixerLoad | null {
@@ -255,7 +263,9 @@ export class WetStrokeDriver {
       this.lastRaw = raw;
       const p = this.smoother.push(raw);
       this.lastFed = p;
+      const k = this.gate.samples++;
       this.copies.forEach((c, i) => {
+        if (!this.gate.paints(i, k)) return;
         const dabs: PenDab[] = [];
         this.states[i].walker.push(c.map(p), dabs);
         this.applyDabs(i, dabs, rects);
@@ -266,6 +276,7 @@ export class WetStrokeDriver {
       const raw = this.lastRaw;
       const fed = this.lastFed;
       this.copies.forEach((c, i) => {
+        if (!this.gate.started(i)) return;
         const dabs: PenDab[] = [];
         if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.states[i].walker.push(c.map({ ...raw, pressure: fed.pressure }), dabs);
         this.states[i].walker.finish(dabs);

@@ -3,6 +3,7 @@
   import { untrack } from 'svelte';
   import PaintSlider from './PaintSlider.svelte';
   import FerroPanel from './FerroPanel.svelte';
+  import PortalsPanel from './PortalsPanel.svelte';
   import SpecialtyGuideCard from './SpecialtyGuideCard.svelte';
   import { attempt, button, chip, paintEditorState, panel } from './paintEditorRune.svelte.js';
 
@@ -62,6 +63,7 @@
     <p class="text-[11px] leading-snug text-slate-500">Ferrofluid and Ferro ink pool into liquid magnetic paint that magnets pull into 3D Rosensweig spikes.</p>
     <FerroPanel {controller} />
   </div>
+  <PortalsPanel {controller} />
   <div class="flex flex-col gap-1.5" data-testid="view-tilt-panel">
     <span class="font-medium text-slate-300">Thin-film iridescence &amp; view tilt</span>
     <p class="text-[11px] leading-snug text-slate-500">Scarab lacquer, Soap film and Pearl glaze shift colour with the viewing angle.</p>

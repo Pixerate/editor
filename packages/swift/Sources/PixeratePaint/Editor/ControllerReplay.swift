@@ -75,6 +75,9 @@ extension PaintEditorController {
         var bounds: RasterRect? = nil
         var dabs = 0
         var strokeIds: [String] = []
+        var portals: [JSONValue] = []
+        var portalExits: [JSONValue] = []
+        var exitsTaken = false
         var last: (doc: PaintDocumentState, result: PaintStrokeResult, brush: PaintBrush)? = nil
         for (k, points) in subpaths.enumerated() {
             var init_ = i
@@ -91,6 +94,17 @@ extension PaintEditorController {
             bounds = unionRectOpt(bounds, run.result.bounds)
             dabs += run.result.dabs
             if let id = run.result.strokeId { strokeIds.append(id) }
+            if let p = run.result.portal { portals.append(p) }
+            if let exits = run.result.portalExits {
+                exitsTaken = true
+                if let sid = run.result.strokeId {
+                    for e in exits {
+                        var o = e.json
+                        o["strokeId"] = .string(sid)
+                        portalExits.append(.object(o))
+                    }
+                }
+            }
         }
         if let run = last, let load = run.result.mixerLoad { keepLoad(run.brush, load) }
         if d !== before || wetOp != nil {
@@ -110,6 +124,8 @@ extension PaintEditorController {
         if let w = last?.result.wet { out["wet"] = .bool(w) }
         if let am = last?.result.antimatter { out["antimatter"] = am.json }
         if let v = last?.result.vortex { out["vortex"] = v.json }
+        if !portals.isEmpty { out["portals"] = .array(portals) }
+        if exitsTaken { out["portalExits"] = .array(portalExits) }
         return out
     }
 
@@ -161,6 +177,7 @@ extension PaintEditorController {
                 }
                 var i = PaintStrokeInit(layerId: layerId, color: options.color ?? s.color, brush: nil, seed: s.seed, copies: v.copies ?? [])
                 i.fixedBrush = brush
+                i.portalExits = v.portalExits ?? []
                 i.stencils = false
                 i.maskStencils = []
                 i.deposit = .some(s.deposit)

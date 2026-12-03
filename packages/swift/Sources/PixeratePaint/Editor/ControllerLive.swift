@@ -39,8 +39,10 @@ func redrawArea(_ s: PaintStrokeSession) -> RasterRect? {
 /// A stroke's extent in document pixels: its points and symmetry copies, padded by the brush.
 func liveStrokeBounds(_ stroke: RecordedStroke) -> RasterRect {
     var x0 = Double.infinity, y0 = Double.infinity, x1 = -Double.infinity, y1 = -Double.infinity
-    for m in [nil] + (stroke.copies ?? []).map(Optional.some) {
-        for p in stroke.points {
+    // The pen's path, its symmetry copies, and its portal exits (#1011) from where each opened.
+    let parts: [(Affine?, Int)] = [(nil, 0)] + (stroke.copies ?? []).map { ($0, 0) } + (stroke.portalExits ?? []).map { ($0.map, $0.from) }
+    for (m, from) in parts {
+        for p in stroke.points[Swift.min(from, stroke.points.count)...] {
             let q: (x: Double, y: Double) = m.map { applyAffine($0, p.x, p.y) } ?? (p.x, p.y)
             x0 = Swift.min(x0, q.x)
             y0 = Swift.min(y0, q.y)
@@ -333,6 +335,7 @@ extension PaintEditorController {
     private func drawLiveStroke(_ d: PaintDocumentState, _ plain: PaintLayer, _ surface: TiledSurface, _ st: RecordedStroke, _ film: TiledSurface = emptySurface(4, 0), light: TiledSurface?? = nil) throws -> (surface: TiledSurface, film: TiledSurface, bounds: RasterRect?, light: TiledSurface?) {
         var i = PaintStrokeInit(layerId: plain.id, color: st.color, seed: st.seed, copies: st.copies ?? [], load: st.load)
         i.fixedBrush = st.brush
+        i.portalExits = st.portalExits ?? []
         // At a moment of live effects (`liveEffectAt`), a live stroke paints that frame of its effect.
         if let at = liveEffectAt, let e = st.effect, e.live { i.paint = framePaint(e, at).json } else { i.paint = st.effect?.json ?? st.paint?.json }
         i.snapToPerspective = false
@@ -388,7 +391,7 @@ func strokeSummary(_ s: RecordedStroke, withPoints: Bool, live: Bool) -> JSONVal
     return [
         "id": .string(s.id), "layerId": .string(s.layerId), "brushId": .string(s.brush.id), "brushName": .string(s.brush.name), "color": .string(s.color),
         "points": withPoints ? .array(s.points.map(\.json)) : .number(Double(s.points.count)),
-        "seed": .number(Double(s.seed)), "copies": .number(Double(s.copies?.count ?? 0)), "live": .bool(live),
+        "seed": .number(Double(s.seed)), "copies": .number(Double(s.copies?.count ?? 0)), "portalExits": .number(Double(s.portalExits?.count ?? 0)), "live": .bool(live),
         "bounds": ["x": .number(JS.floor(minX - pad)), "y": .number(JS.floor(minY - pad)), "width": .number(JS.ceil(maxX - minX + 2 * pad)), "height": .number(JS.ceil(maxY - minY + 2 * pad))],
     ]
 }

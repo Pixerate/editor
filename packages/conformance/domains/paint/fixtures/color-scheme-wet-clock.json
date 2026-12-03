@@ -873,6 +873,7 @@
             "pickup": null,
             "reservoir": "#6ee7b7"
           },
+          "portalExits": [],
           "strokeId": "s3",
           "wet": true
         }

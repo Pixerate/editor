@@ -150,6 +150,9 @@ public struct PaintStrokeInit {
     /// How the ground takes this stroke's paint instead of the surface's `deposit` (replays pass the
     /// one recorded with the stroke; `.some(nil)`: none).
     public var deposit: SurfaceDeposit??
+    /// The portal exits to paint (#1011) instead of watching the document's portals: replays pass
+    /// the ones recorded with the stroke (`[]`: none). nil: a live or tool stroke opens exits as it enters portals.
+    public var portalExits: [PortalExit]?
     /// Scraper brushes: the layers to cut through, top to bottom, instead of the visible unlocked
     /// pixel layers from the top (replays pass `RecordedStroke.scrapeLayerIds`).
     public var scrapeLayerIds: [String]?
@@ -773,6 +776,7 @@ public final class PaintEditorController {
                     PaintMagnet(id: m.id, x: JS.round((m.x + Double(dx)) * 100) / 100, y: JS.round((m.y + Double(dy)) * 100) / 100, strength: m.strength, radius: m.radius)
                 }
             }
+            if let portals = d.portals { o.portals = portals.map { translatePortal($0, Double(dx), Double(dy)) } }
             if let events = d.wetEvents {
                 o.wetEvents = events.map { e in
                     guard let data = e.data?.objectValue else { return e }
@@ -1851,9 +1855,20 @@ public final class PaintEditorController {
         guard let loc = findLayer(d.layers, id) else { throw PaintEditorError("Unknown layer \"\(id)\". Call list_layers for the ids.") }
         var layer = loc.layer
         if !layer.isPixel { throw PaintEditorError("Layer \"\(layer.name)\" is a group; paint on a pixel layer inside it.") }
+        var brush = try strokeBrush(i)
+        // A portal (#1011) is the painting's, not the layer's: a locked or hidden layer doesn't stop it.
+        if brush.engine == "portal" {
+            if (d.portals?.count ?? 0) >= MAX_PORTALS { throw PaintEditorError("The painting already has \(MAX_PORTALS) portals, the most it can; remove one first (remove_portals, or clear_portals).") }
+            // The stroke lays nothing: its path becomes the portal when it ends.
+            return try PaintStrokeSession(StrokeSessionInit(
+                layerId: layer.id, surface: layer.pixelSurface, offset: layer.pixelOffset, lockTransparency: false,
+                brush: brush, color: [0, 0, 0, 255], background: rgbaOf(d.paper.color), grain: nil, paperDepth: 0, seed: 0,
+                colorHex: "#000000", affineCopies: [], copies: [IDENTITY_COPY], mixerLoad: EMPTY_MIXER_LOAD, secondary: nil, selection: nil,
+                inputFilter: strokeInputFilter(i), paint: nil
+            ))
+        }
         if isLayerLocked(layer.locks, .pixels) { throw PaintEditorError("Layer \"\(layer.name)\" has its pixels locked; unlock it (update_layer locks) to paint on it.") }
         if !layer.visible { throw PaintEditorError("Layer \"\(layer.name)\" is hidden; show it (update_layer visible true) to paint on it.") }
-        var brush = try strokeBrush(i)
         if brush.engine == "vortex" && wet.wetLayerIds().contains(layer.id) {
             brush.engine = "wet"
             brush.wet.tool = "vortex"
@@ -1984,12 +1999,12 @@ public final class PaintEditorController {
             let wetGradient = effect != nil ? nil : try strokeGradient(i, brush, wetColor)
             let load = i.load ?? brushLoadForStroke(brush, mixerLoad, rgb)
             let seedW = i.seed ?? Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
-            let copiesW = (i.copies ?? strokeCopies()).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
+            let copiesW = strokeCopySet(d, i, brush).engine
             let wetMask = i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil)
             let wetFilm = brush.iridescence != nil && (brush.wet.tool == "paint" || (brush.wet.tool == "vortex" && brushVortex(brush).ink > 0)) ? FilmBuffer(d.thick?.get(id)?.film ?? emptySurface(4, 0), LayerOffset(x: 0, y: 0), wetMask) : nil
             let driver = WetStrokeDriver(WetStrokeInit(
                 world: world, laneId: id, brush: brush, color: rgb, load: load, grain: paperGrain(d.paper), paperDepth: d.paper.depth, paperColor: hexToRgb8(d.paper.color),
-                seed: seedW, copies: ([IDENTITY_AFFINE] + copiesW).map(affineCopy), mask: i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil),
+                seed: seedW, copies: copiesW, mask: i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil),
                 paint: wetGradient, effect: effect?.pixels, film: wetFilm, speed: wet.speed
             ))
             i.seed = seedW
@@ -2060,18 +2075,21 @@ public final class PaintEditorController {
             seed = Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
             seedCounter += 1
         }
-        let copies = (i.copies ?? strokeCopies()).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
+        let copySet = strokeCopySet(d, i, brush)
+        let copies = copySet.affine
         let gradient = effect != nil ? nil : try strokeGradient(i, brush, color)
         // Only a stroke that paints its one colour keeps the pair (gradient and effect paint have their own colours).
         let keptDual: PaintDualColor? = dualColor.flatMap { dual in gradient == nil && effect == nil && dual.side(scheme) == color ? dual : nil }
         let initValues = StrokeSessionInit(
             layerId: layer.id, surface: layer.pixelSurface, offset: layer.pixelOffset, lockTransparency: isLayerLocked(layer.locks, .transparency),
             brush: brush, color: rgba, background: rgbaOf(d.paper.color), grain: paperGrain(d.paper), paperDepth: d.paper.depth, seed: seed,
-            colorHex: color, dualColor: keptDual, affineCopies: copies, copies: ([IDENTITY_AFFINE] + copies).map(affineCopy),
+            colorHex: color, dualColor: keptDual, affineCopies: copies, copies: copySet.engine,
             mixerLoad: i.load ?? brushLoadForStroke(brush, mixerLoad, [Double(rgba[0]) / 255, Double(rgba[1]) / 255, Double(rgba[2]) / 255]),
             secondary: rgbaOf(secondaryColor), selection: selection, inputFilter: inputFilter, paint: gradient
         )
         var withLight = initValues
+        withLight.portals = copySet.watch
+        withLight.portalExits = copySet.exits
         withLight.effect = effect
         withLight.wet = wetInit
         withLight.scraper = scraperDriver
@@ -2156,6 +2174,84 @@ public final class PaintEditorController {
         return out
     }
 
+    /**
+     * A stroke's copies (#1011): its extra copies as affine maps (recorded with it), and every copy
+     * as the engine paints it. A stroke whose brush goes through portals also gets its portal exits:
+     * the recorded ones for a replay (`portalExits`), or, for a live or tool stroke on a painting with
+     * two or more portals, one closed copy per ordered pair and a watch that opens them.
+     */
+    /// Perspective and stencil snapping, then the surface's warp (live and tool strokes only), for a stroke's raw samples.
+    func strokeInputFilter(_ i: PaintStrokeInit) -> ((PenPoint) -> PenPoint)? {
+        let perspective = guides.perspective
+        let snapper = i.snapToPerspective == true && perspective.enabled && perspective.snap ? PerspectiveSnapper(perspective) : nil
+        let useStencils = i.stencils != false
+        let stencilSnapper = useStencils && guides.stencils.contains(where: { $0.enabled && $0.mode == "guide" }) ? StencilSnapper(guides.stencils) : nil
+        var inputFilter: ((PenPoint) -> PenPoint)? = nil
+        if snapper != nil || stencilSnapper != nil {
+            inputFilter = { p in
+                let q = snapper?.snap(p) ?? p
+                return stencilSnapper?.snap(q) ?? q
+            }
+        }
+        if useStencils, let warp = surfaceWarpFilter() {
+            let snap = inputFilter
+            inputFilter = { p in warp(snap?(p) ?? p) }
+        }
+        return inputFilter
+    }
+
+    func strokeCopySet(_ d: PaintDocumentState, _ i: PaintStrokeInit, _ brush: PaintBrush) -> (affine: [Affine], engine: [StrokeCopy], watch: PortalWatch?, exits: [PortalExit]?) {
+        let affine = (i.copies ?? strokeCopies()).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
+        let plain = ([IDENTITY_AFFINE] + affine).map(affineCopy)
+        if !portalTakes(brush) { return (affine, plain, nil, nil) }
+        if let given = i.portalExits {
+            let exits = given.filter { $0.slot > affine.count }
+            return exits.isEmpty ? (affine, plain, nil, nil) : (affine, strokeEngineCopies(affine, exits), nil, exits)
+        }
+        let portals = d.portals ?? []
+        if i.stencils == false || portals.count < 2 { return (affine, plain, nil, nil) }
+        let watch = PortalWatch(portals, 1 + affine.count)
+        let closed = watch.maps().map { m -> StrokeCopy in
+            var c = affineCopy(m)
+            c.from = .infinity
+            return c
+        }
+        return (affine, plain + closed, watch, nil)
+    }
+
+    /// The portal a portal brush stroke makes (#1011), or nil when it has no points.
+    func portalOf(_ session: PaintStrokeSession, _ d: PaintDocumentState) throws -> PaintPortal? {
+        if session.points.isEmpty { return nil }
+        var n = 1
+        for p in d.portals ?? [] where p.id.hasPrefix("p") {
+            if let k = Int(p.id.dropFirst()), String(k) == String(p.id.dropFirst()) { n = Swift.max(n, k + 1) }
+        }
+        return try makePortal("p\(n)", session.points.map { PortalPoint(x: $0.x, y: $0.y) }, Swift.max(1, session.initValues.brush.tip.size))
+    }
+
+    /// Where each exit a live or tool stroke opened (#1011) put its paint: the mapped path from the exit on, padded by the tip.
+    func portalExitResults(_ session: PaintStrokeSession) -> [PortalExitResult] {
+        guard let watch = session.initValues.portals else { return [] }
+        let maps = watch.maps()
+        let pad = session.initValues.brush.tip.size / 2 + 1
+        let pts = session.points
+        return watch.opened.map { o in
+            let m = maps[o.copy - watch.firstCopy]
+            var x0 = Double.infinity, y0 = Double.infinity, x1 = -Double.infinity, y1 = -Double.infinity
+            for k in o.from..<pts.count {
+                let q = applyAffine(m, pts[k].x, pts[k].y)
+                x0 = Swift.min(x0, q.x)
+                y0 = Swift.min(y0, q.y)
+                x1 = Swift.max(x1, q.x)
+                y1 = Swift.max(y1, q.y)
+            }
+            let x = Int((x0 - pad).rounded(.down))
+            let y = Int((y0 - pad).rounded(.down))
+            return PortalExitResult(enteredPortalId: watch.portals[o.entered].id, exitPortalId: watch.portals[o.exit].id, from: o.from,
+                                    bounds: RasterRect(x: x, y: y, width: Int((x1 + pad).rounded(.up)) - x, height: Int((y1 + pad).rounded(.up)) - y))
+        }
+    }
+
     func record(_ s: PaintStrokeSession) -> RecordedStroke {
         let id = "s\(strokeCounter)"
         strokeCounter += 1
@@ -2183,6 +2279,8 @@ public final class PaintEditorController {
         if s.antimatterDriver != nil, let fuel = i.antimatter, !fuel.isEmpty { stroke.targets = fuel.map(\.id) }
         if let sc = i.scraper { stroke.scrapeLayerIds = sc.layerIds }
         if let dep = s.deposit { stroke.deposit = dep }
+        let exits = s.portalExits()
+        if !exits.isEmpty { stroke.portalExits = exits }
         if i.selection != nil {
             let masks = (s.maskStencils ?? guides.stencils).filter { $0.enabled && $0.mode == "mask" }
             if !masks.isEmpty { stroke.stencils = masks }
@@ -2224,6 +2322,13 @@ public final class PaintEditorController {
     /// Ends a stroke session and returns `d` with its pixels and its recorded stroke.
     func endStroke(_ d: PaintDocumentState, _ session: PaintStrokeSession) throws -> (doc: PaintDocumentState, result: PaintStrokeResult, brush: PaintBrush) {
         var result = try session.end()
+        if session.initValues.brush.engine == "portal" {
+            // The stroke's path becomes a portal (#1011); no pixels change.
+            guard let portal = try portalOf(session, d) else { return (d, result, session.initValues.brush) }
+            result.portal = portalSummaryJSON(portal)
+            return (d.with { $0.portals = (d.portals ?? []) + [portal] }, result, session.initValues.brush)
+        }
+        if portalTakes(session.initValues.brush) { result.portalExits = portalExitResults(session) }
         noteAntimatterDriver(session.antimatterDriver)
         var out = d
         if var surface = session.surfaceAfter {
@@ -2595,6 +2700,7 @@ public final class PaintEditorController {
         if let events = d.wetEvents, !events.isEmpty { out["wetEvents"] = .array(events.map(\.json)) }
         for (k, v) in thickJSON() { out[k] = v }
         for (k, v) in ferroJSON() { out[k] = v }
+        if let portals = d.portals, !portals.isEmpty { out["portals"] = .array(portals.map(\.json)) }
         for (k, v) in culturesJSON(d) { out[k] = v }
         for (k, v) in groundMemoryJSON(d) { out[k] = v }
         if let events = d.paintEvents, !events.isEmpty { out["paintEvents"] = .array(events.map(\.json)) }

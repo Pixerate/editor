@@ -30,6 +30,7 @@
           },
           "dabs": 120,
           "layerId": "@1",
+          "portalExits": [],
           "strokeIds": [
             "s1"
           ]
@@ -62,6 +63,7 @@
           },
           "dabs": 42,
           "layerId": "@1",
+          "portalExits": [],
           "strokeIds": [
             "s2"
           ]
