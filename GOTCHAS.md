@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### A living ground's spores must land the same in TS and Swift, so sow from hashes, not from `Math.random` or float maths
+
+- **Issue / Symptom**: Ground time on a living ground (`settings.life`, #965) could sow different spores in each run or each language, so the `surface-life` scenario would not replay and Swift would grow a different colony.
+- **Root Cause**: Spores per run are `groundHours × spores`, a fraction; rounding each run on its own makes four quarter-hours sow differently from one hour, and choosing sites with floats or a random source differs across runs and languages.
+- **Solution / Workaround**: Carry the spore debt in integer thousandths (`doc.groundLife.carry`, saved with the painting) and number every spore (`doc.groundLife.sown`); each site and colony seed comes from `cultureHash32` of that number and the paper seed (`sporeSite`, `sporeSeed`), unsigned in both languages (`h % width` on `UInt32` in Swift). Growth then runs through the existing integer-exact culture engine.
+
 ### Ground memory must fill the gap, not composite under what already came back (#965)
 - **Issue / Symptom**: On `healing-gesso`, an erasure never healed completely: after any number of `advance_ground_time` steps the pixel stopped near alpha 191 instead of 255, and the result depended on how the time was split into steps.
 - **Root Cause**: Each step laid its share of the remembered paint *under* the layer with an ordinary "under" composite (`w = d · (1 − a/255)`). Paint that had already come back counted as paint covering the gap, so later shares were mostly hidden behind it while the memory was still used up.

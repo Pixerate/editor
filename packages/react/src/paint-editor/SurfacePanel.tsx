@@ -51,7 +51,7 @@ export const SurfacePanel: React.FC<SurfacePanelProps> = ({ controller, classNam
             <PaintSlider key={c.path} control={c} value={readPath(surface.settings, c.path)} onCommit={(v) => attempt(() => controller.setSurfaceValue(c.path, v))} />
           ))
         : null}
-      {(surface?.settings as { memory?: unknown } | undefined)?.memory ? (
+      {(surface?.settings as { memory?: unknown; life?: unknown } | undefined)?.memory || (surface?.settings as { life?: unknown } | undefined)?.life ? (
         <button
           type="button"
           data-testid="ground-time"

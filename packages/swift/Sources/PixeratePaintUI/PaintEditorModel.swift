@@ -616,6 +616,8 @@ public final class PaintEditorModel {
     public func setSurfaceValue(_ path: String, _ value: Double) { attempt { try controller.setSurfaceValue(path, value) } }
     /// Whether the surface remembers paint taken off it (#965): the panel shows the ground-time button.
     public var groundRemembers: Bool { track(); return controller.groundMemorySettings() != nil }
+    /// Whether the surface is alive (#965): it sows and grows mycelium through the paint as ground time passes.
+    public var groundLives: Bool { track(); return controller.groundLifeSettings() != nil }
     /// Lets `hours` of ground time pass (the panel's "Let an hour pass", one undo step).
     public func letGroundTimePass(hours: Double = 1) { attempt { _ = try controller.advanceGroundTime(hours) } }
 

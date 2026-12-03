@@ -216,7 +216,7 @@ extension PaintEditorController {
     }
 
     /// Whether the ground's memory acts on `l`: a pixel layer drawn by hand, not from strokes, an effect or wet paint.
-    private func groundRemembers(_ d: PaintDocumentState, _ l: RasterLayer, _ wetIds: Set<String>) -> Bool {
+    func groundRemembers(_ d: PaintDocumentState, _ l: RasterLayer, _ wetIds: Set<String>) -> Bool {
         l.isPixel && d.liveStrokes?.get(l.id) == nil && d.effectLayers?.get(l.id) == nil && !wetIds.contains(l.id)
     }
 
@@ -243,7 +243,7 @@ extension PaintEditorController {
     }
 
     /// How fast ground time runs: the surface clock's rate (1 without one).
-    private func groundRate() -> Double {
+    func groundRate() -> Double {
         doc.surface?.rules["settings"]?.objectValue?["clock"]?.objectValue?["rate"]?.numberValue ?? 1
     }
 
@@ -258,16 +258,13 @@ extension PaintEditorController {
             let bounds: JSONValue = info.bounds.map { RasterRect(x: $0.x + o.x, y: $0.y + o.y, width: $0.width, height: $0.height).json } ?? .null
             layers.append(["layerId": .string(l.id), "pixels": .number(Double(info.pixels)), "bounds": bounds])
         }
-        var pending = 0.0
-        if settings?.whileClosed == true, let at = doc.groundTimeAt, at.isFinite, now > at {
-            pending = min(MAX_GROUND_CATCH_UP_HOURS, (now - at) / 3_600_000)
-        }
+        let pending = groundPendingHours(now)
         return [
             "remembers": .bool(settings != nil),
             "memory": settings?.json ?? .null,
             "rate": .number(groundRate()),
             "layers": .array(layers),
-            "pendingHours": .number(JS.round(pending * 1e6) / 1e6),
+            "pendingHours": .number(pending),
         ]
     }
 
@@ -275,35 +272,39 @@ extension PaintEditorController {
     @discardableResult
     public func advanceGroundTime(_ hours: Double) throws -> JSONObject {
         if liveStroke != nil { throw PaintEditorError("A stroke is in progress; end or cancel it before letting ground time pass.") }
-        guard let settings = groundMemorySettings() else {
+        let memory = groundMemorySettings()
+        let life = groundLifeSettings()
+        if memory == nil && life == nil {
             let named = doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)"
-            throw PaintEditorError("The surface \(named) doesn't remember paint; choose one that does (healing-gesso, palimpsest-vellum) or set_surface with memory first.")
+            throw PaintEditorError("The surface \(named) neither remembers paint nor lives; choose one that does (healing-gesso, palimpsest-vellum, mould-linen) or set_surface with memory or life first.")
         }
         guard hours.isFinite, hours > 0, hours <= MAX_GROUND_ADVANCE_HOURS else {
             throw PaintEditorError("hours \(jsText(hours)) is out of range; use more than 0 and up to \(jsText(MAX_GROUND_ADVANCE_HOURS)).")
         }
-        return runGroundTime(settings, hours, "Ground time")
+        return runGroundTime(memory, life, hours, "Ground time")
     }
 
     /// Catches up the ground time a `whileClosed` painting missed while closed (`catchUpGroundTime`); `nil` with none.
     @discardableResult
     public func catchUpGroundTime(now: Double = Date().timeIntervalSince1970 * 1000) throws -> JSONObject? {
         if liveStroke != nil { throw PaintEditorError("A stroke is in progress; end or cancel it before catching up ground time.") }
-        guard let settings = groundMemorySettings() else { return nil }
-        let hours = getGroundMemory(now: now)["pendingHours"]?.numberValue ?? 0
+        let memory = groundMemorySettings()
+        let life = groundLifeSettings()
+        let hours = groundPendingHours(now)
         guard hours > 0 else { return nil }
-        return runGroundTime(settings, hours, "Ground time while closed", at: JS.round(now))
+        // Only what keeps going while the painting is closed catches up.
+        return runGroundTime(memory?.whileClosed == true ? memory : nil, life?.whileClosed == true ? life : nil, hours, "Ground time while closed", at: JS.round(now))
     }
 
-    private func runGroundTime(_ settings: GroundMemorySettings, _ hours: Double, _ label: String, at: Double? = nil) -> JSONObject {
+    private func runGroundTime(_ memory: GroundMemorySettings?, _ life: GroundLifeSettings?, _ hours: Double, _ label: String, at: Double? = nil) -> JSONObject {
         flushCulturePreview()
         let groundHours = hours * groundRate()
-        let share = healShare(groundHours, settings.halfLife)
+        let share = memory.map { healShare(groundHours, $0.halfLife) } ?? 0
         let wetIds = Set(wet.wetLayerIds())
         var next = doc
         var layers: [JSONValue] = []
         var restored = 0
-        for l in flattenLayers(doc.layers) {
+        for l in memory != nil ? flattenLayers(doc.layers) : [] {
             guard let memory = doc.groundMemory?.get(l.id), groundRemembers(doc, l, wetIds), !isLayerLocked(l.locks, .pixels) else { continue }
             let r = healLayer(l.pixelSurface, memory, share)
             if r.memory === memory { continue }
@@ -317,6 +318,12 @@ extension PaintEditorController {
             restored += r.restored
             layers.append(["layerId": .string(l.id), "restored": .number(Double(r.restored)), "remembered": .number(Double(groundMemoryInfo(r.memory).pixels))])
         }
+        var lifeResult: JSONValue = .null
+        if let life {
+            let lived = runGroundLife(next, life, groundHours)
+            next = lived.doc
+            lifeResult = lived.result
+        }
         if let at { next = next.with { $0.groundTimeAt = at } }
         if next !== doc { commit(label, next) }
         return [
@@ -325,6 +332,7 @@ extension PaintEditorController {
             "share": .number(JS.round(share * 1e6) / 1e6),
             "restored": .number(Double(restored)),
             "layers": .array(layers),
+            "life": lifeResult,
         ]
     }
 
@@ -363,6 +371,7 @@ extension PaintEditorController {
         }
         if !memory.isEmpty { out["groundMemory"] = .object(memory) }
         if let at = d.groundTimeAt, at.isFinite { out["groundTimeAt"] = .number(at) }
+        if let g = d.groundLife { out["groundLife"] = ["sown": .number(Double(g.sown)), "carry": .number(Double(g.carry))] }
         return out
     }
 }
@@ -371,6 +380,7 @@ extension PaintEditorController {
 func paintGroundMemoryHandlers(_ c: PaintEditorController) -> [String: PaintToolHandler] {
     var h: [String: PaintToolHandler] = [:]
     h["get_ground_memory"] = { _ in .object(c.getGroundMemory()) }
+    h["get_ground_life"] = { _ in .object(c.getGroundLife()) }
     h["advance_ground_time"] = { a in .object(try c.advanceGroundTime(try AdvanceGroundTimeArguments(a).hours)) }
     h["catch_up_ground_time"] = { _ in try c.catchUpGroundTime().map { .object($0) } ?? .null }
     h["forget_ground_memory"] = { a in .object(try c.forgetGroundMemory(try ForgetGroundMemoryArguments(a).layerId)) }

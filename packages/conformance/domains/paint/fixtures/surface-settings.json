@@ -429,6 +429,25 @@
                 }
               },
               "tier": 4
+            },
+            {
+              "description": "A living ground: mould rises out of the linen as ground hours pass and threads through the paint, eating and carrying its colour, as it does while the painting is closed.",
+              "family": "time",
+              "id": "mould-linen",
+              "name": "Mould linen",
+              "paper": "fine-linen",
+              "settings": {
+                "life": {
+                  "appetite": 0.8,
+                  "color": "#5d6b3c",
+                  "digest": 0.2,
+                  "growth": 120,
+                  "size": 16,
+                  "spores": 2,
+                  "whileClosed": true
+                }
+              },
+              "tier": 4
             }
           ]
         }

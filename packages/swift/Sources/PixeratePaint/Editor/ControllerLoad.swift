@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -370,6 +370,14 @@ extension PaintEditorController {
             if !memory.isEmpty { state = state.with { $0.groundMemory = memory } }
         }
         if let at = ext["groundTimeAt"]?.numberValue, at.isFinite { state = state.with { $0.groundTimeAt = JS.round(at) } }
+        if let g = ext["groundLife"] {
+            if let o = g.objectValue, let sown = o["sown"]?.numberValue, sown >= 0, sown == sown.rounded(),
+               let carry = o["carry"]?.numberValue, carry >= 0, carry < 1000, carry == carry.rounded() {
+                state = state.with { $0.groundLife = GroundSowing(sown: Int(sown), carry: Int(carry)) }
+            } else if g.objectValue != nil {
+                problems.append("The ground's sowing record could not be read; the ground sows afresh.")
+            }
+        }
         if let raw = ext["strokeTails"]?.objectValue {
             var tails = OrderedMap<String, StrokeTail>()
             var logged: [String: String] = [:]

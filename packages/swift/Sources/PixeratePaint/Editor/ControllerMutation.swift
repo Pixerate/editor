@@ -674,7 +674,7 @@ extension PaintEditorController {
             let now = JS.round(Date().timeIntervalSince1970 * 1000)
             state = state.with { $0.lastGrownAt = now }
         }
-        if groundMemorySettings(state)?.whileClosed == true {
+        if groundMemorySettings(state)?.whileClosed == true || groundLifeSettings(state)?.whileClosed == true {
             let now = JS.round(Date().timeIntervalSince1970 * 1000)
             state = state.with { $0.groundTimeAt = now }
         }
