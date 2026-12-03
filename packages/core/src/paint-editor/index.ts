@@ -19,6 +19,7 @@ export * from './engine';
 export * from './dab-stroke';
 export * from './antimatter';
 export * from './stroke';
+export * from './erase-gesture';
 export * from './strokes';
 export * from './render';
 export * from './serialize';
