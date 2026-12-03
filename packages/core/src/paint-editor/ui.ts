@@ -629,6 +629,8 @@ export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'magnetism.strength', label: 'Magnetism', min: -1, max: 1, step: 0.01 },
   { path: 'clock.rate', label: 'Time rate', min: 0.25, max: 4, step: 0.05 },
   { path: 'clock.drink', label: 'Thirst', min: 0, max: 1, step: 0.01 },
+  { path: 'water.viscosity', label: 'Thickest water', min: 0, max: 1, step: 0.01 },
+  { path: 'water.evaporation', label: 'Fastest drying', min: 0, max: 1, step: 0.01 },
   { path: 'memory.halfLife', label: 'Healing half-life (hours)', min: 0.05, max: 48, step: 0.05 },
   { path: 'memory.show', label: 'Remembered', min: 0.05, max: 1, step: 0.01 },
   { path: 'life.spores', label: 'Spores per hour', min: 0.1, max: 32, step: 0.1 },

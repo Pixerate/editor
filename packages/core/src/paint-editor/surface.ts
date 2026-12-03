@@ -122,6 +122,12 @@ export interface SurfaceSettings {
    */
   clock?: { rate?: number; drink?: number };
   /**
+   * Water (#962): the thickest and quickest-drying water any wet layer runs with on this ground,
+   * `viscosity` and `evaporation` caps 0..1 (default 1, no cap), so a current, terrain or tilt has
+   * thin, slow-drying water to move on a full-size sheet. New layers run with it too.
+   */
+  water?: { viscosity?: number; evaporation?: number };
+  /**
    * Memory (#965): the ground remembers paint taken off it and brings it back under the paint as
    * ground time passes: `halfLife` ground hours for half of it (0.05..1000, default 1), `show` how much
    * is remembered (0.05..1, default 1; less leaves a palimpsest), `whileClosed` whether time passes
@@ -145,7 +151,7 @@ export interface SurfaceSettings {
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'memory', 'life', 'warp', 'mirrors'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -236,7 +242,7 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     tier: SURFACE_TIERS.field,
     paper: 'cold-pressed',
     description: 'Watercolour paper on an easel slanted 20° towards you: wet washes run down towards the bottom edge, and a tablet’s own tilt adds to the slant.',
-    settings: { tilt: { angle: 20, direction: 0 } },
+    settings: { tilt: { angle: 20, direction: 0 }, water: { viscosity: 0.08, evaporation: 0.15 } },
   },
   {
     id: 'whirlpool-basin',
@@ -245,7 +251,7 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     tier: SURFACE_TIERS.field,
     paper: 'smooth',
     description: 'A shallow basin with a slow whirlpool in it: wet paint on every layer is carried round the centre of the canvas while it is wet.',
-    settings: { flow: { kind: 'swirl', strength: 0.6, clockwise: true } },
+    settings: { flow: { kind: 'swirl', strength: 0.6, clockwise: true }, water: { viscosity: 0.08, evaporation: 0.15 } },
   },
   {
     id: 'rolling-hills',
@@ -254,7 +260,7 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     tier: SURFACE_TIERS.field,
     paper: 'rough-watercolor',
     description: 'Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.',
-    settings: { terrain: { kind: 'hills', depth: 0.7, scale: 96, seed: 3 } },
+    settings: { terrain: { kind: 'hills', depth: 0.7, scale: 96, seed: 3 }, water: { viscosity: 0.08, evaporation: 0.15 } },
   },
   {
     id: 'lodestone-board',

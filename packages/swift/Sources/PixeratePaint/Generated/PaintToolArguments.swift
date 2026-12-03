@@ -218,6 +218,8 @@ public struct SetSurfaceArguments: Sendable {
     public var magnetism: JSONValue?
     /// A clock: how the ground acts on wet paint as time passes.
     public var clock: JSONValue?
+    /// Water: caps on every wet layer's viscosity and evaporation, new layers included, so a current, terrain or tilt has thin, slow-drying water to move on a full-size sheet (slanted-easel, whirlpool-basin and rolling-hills set viscosity 0.08, evaporation 0.15).
+    public var water: JSONValue?
     /// Memory: the ground remembers paint taken off a pixel layer (erased, cleared, scraped) and brings it back under the paint there as ground time passes (advance_ground_time).
     public var memory: JSONValue?
     /// Life: the ground sows mycelium spores into the lowest visible, unlocked hand-painted pixel layer as ground time passes (advance_ground_time) and grows them through the paint like biopaint cultures.
@@ -242,6 +244,7 @@ public struct SetSurfaceArguments: Sendable {
         terrain = args.argument("terrain")
         magnetism = args.argument("magnetism")
         clock = args.argument("clock")
+        water = args.argument("water")
         memory = args.argument("memory")
         life = args.argument("life")
         warp = args.argument("warp")

@@ -263,6 +263,10 @@
                 "tilt": {
                   "angle": 20,
                   "direction": 0
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -278,6 +282,10 @@
                   "clockwise": true,
                   "kind": "swirl",
                   "strength": 0.6
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -294,6 +302,10 @@
                   "kind": "hills",
                   "scale": 96,
                   "seed": 3
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -731,7 +743,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, clock, memory, life, warp, mirrors.",
+                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, clock, water, memory, life, warp, mirrors.",
                 "path": "/extra"
               }
             ],

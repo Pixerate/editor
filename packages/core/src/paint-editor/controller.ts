@@ -419,6 +419,8 @@ export interface PaintWetStateInfo {
   surfaceMagnetism?: number;
   /** The surface's clock, when it sets one (#965): wet time runs at `rate` times `speed` and the ground drinks `drink` (added to evaporation). */
   surfaceClock?: { rate: number; drink: number };
+  /** The surface's water caps, when it sets one (#962): no wet layer runs thicker or quicker-drying than these. */
+  surfaceWater?: { viscosity: number; evaporation: number };
   /** The surface's tilt bias, when it sets one (#963): added to `tilt` for the water. */
   surfaceTilt?: WetTilt;
   /** The tilt the water runs down when the surface sets a bias: `tilt` plus `surfaceTilt`. */
@@ -1485,18 +1487,19 @@ export class PaintEditorController {
   }
 
   /**
-   * The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962), and clock (#965) through every change, undo
+   * The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962), clock (#965) and water caps through every change, undo
    * and load included.
    */
   private syncSurfaceWet(): void {
     const settings = this.doc.surface?.settings as SurfaceSettings | undefined;
-    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !this.wet.surfaceTerrain && !this.wet.surfaceMagnets && !this.wet.surfaceClock && !settings?.tilt && !settings?.flow && !settings?.terrain && !settings?.magnetism && !settings?.clock) return;
+    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !this.wet.surfaceTerrain && !this.wet.surfaceMagnets && !this.wet.surfaceClock && !this.wet.surfaceWater && !settings?.water && !settings?.tilt && !settings?.flow && !settings?.terrain && !settings?.magnetism && !settings?.clock) return;
     if (this.wet.world?.busy) return;
     this.wet.setTiltBias(settings?.tilt as WetTilt | undefined);
     this.wet.setSurfaceTerrain((settings?.terrain as WetTerrainSpec | undefined) ?? null);
     const magnetism = (settings?.magnetism as { strength?: number } | undefined)?.strength;
     this.wet.setSurfaceMagnets(magnetism !== undefined ? { magnetism, magnets: this.doc.magnets ?? [] } : null);
     this.wet.setSurfaceClock((settings?.clock as { rate: number; drink: number } | undefined) ?? null);
+    this.wet.setSurfaceWater((settings?.water as { viscosity: number; evaporation: number } | undefined) ?? null);
     this.wet.setSurfaceFlow((settings?.flow as WetFlowSpec | undefined) ?? null);
   }
 
@@ -1547,6 +1550,7 @@ export class PaintEditorController {
         ...(this.wet.surfaceTerrain ? { surfaceTerrain: { ...this.wet.surfaceTerrain } } : {}),
         ...(this.wet.surfaceMagnets ? { surfaceMagnetism: this.wet.surfaceMagnets.magnetism } : {}),
         ...(this.wet.surfaceClock ? { surfaceClock: { ...this.wet.surfaceClock } } : {}),
+        ...(this.wet.surfaceWater ? { surfaceWater: { ...this.wet.surfaceWater } } : {}),
         gpu: this.wet.gpuMode,
         gpuActive: Boolean(this.wet.world?.gpuActive),
       },
@@ -2456,6 +2460,14 @@ export class PaintEditorController {
       if (!(typeof drink === 'number' && Number.isFinite(drink) && drink >= 0 && drink <= 1)) throw new PaintEditorError(`clock: drink ${drink} is out of range; use 0..1.`);
       settings.clock = { rate, drink };
     }
+    if (own.water || update.water) {
+      const w = { ...(own.water ?? {}), ...(update.water ?? {}) };
+      const viscosity = w.viscosity ?? 1;
+      const evaporation = w.evaporation ?? 1;
+      if (!(typeof viscosity === 'number' && Number.isFinite(viscosity) && viscosity >= 0 && viscosity <= 1)) throw new PaintEditorError(`water: viscosity ${viscosity} is out of range; use 0..1.`);
+      if (!(typeof evaporation === 'number' && Number.isFinite(evaporation) && evaporation >= 0 && evaporation <= 1)) throw new PaintEditorError(`water: evaporation ${evaporation} is out of range; use 0..1.`);
+      settings.water = { viscosity, evaporation };
+    }
     if (own.memory || update.memory) {
       const checked = normalizeGroundMemory({ ...(own.memory ?? {}), ...(update.memory ?? {}) });
       if ('error' in checked) throw new PaintEditorError(checked.error);
@@ -2539,7 +2551,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'memory', 'life', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);

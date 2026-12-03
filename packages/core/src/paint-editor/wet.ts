@@ -829,7 +829,7 @@ export class PaintWetLayers {
     this.world.restore(moved);
     // The surface's current is laid out on the canvas (its centre is the canvas centre).
     if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
-    if (this.surfaceClock) this.applySurfaceParams();
+    if (this.surfaceClock || this.surfaceWater) this.applySurfaceParams();
     for (const id of this.world.laneIds()) this.patterns.set(id, this.world.livePatternField(id));
   }
 
@@ -1001,9 +1001,29 @@ export class PaintWetLayers {
 
   /** A lane's params as the world runs them: its own, with the surface's drink added to evaporation. */
   private laneParams(params: WetParams): WetParams {
+    const water = this.surfaceWater;
     const drink = this.surfaceClock?.drink ?? 0;
-    return drink > 0 ? { ...params, evaporation: Math.min(1, params.evaporation + drink) } : params;
+    if (!water && !(drink > 0)) return params;
+    const viscosity = water ? Math.min(params.viscosity, water.viscosity) : params.viscosity;
+    const evaporation = Math.min(1, (water ? Math.min(params.evaporation, water.evaporation) : params.evaporation) + drink);
+    return { ...params, viscosity, evaporation };
   }
+
+  /**
+   * The surface's water (#962): caps on every lane's viscosity and evaporation, so the ground's
+   * current, terrain or tilt has thin, slow-drying water to move. `null` when the surface sets none.
+   */
+  surfaceWater: { viscosity: number; evaporation: number } | null = null;
+
+  /** Sets the surface's water caps and gives every lane its params. Returns whether it changed. */
+  setSurfaceWater(spec: { viscosity: number; evaporation: number } | null): boolean {
+    const next = spec && (spec.viscosity < 1 || spec.evaporation < 1) ? { viscosity: spec.viscosity, evaporation: spec.evaporation } : null;
+    if (JSON.stringify(next) === JSON.stringify(this.surfaceWater)) return false;
+    this.surfaceWater = next;
+    this.applySurfaceParams();
+    return true;
+  }
+
 
   private applySurfaceParams(): void {
     if (!this.world) return;
@@ -1507,7 +1527,7 @@ export class PaintWetLayers {
       // A snapshot holds the world's tilt and flow maps when it was taken; the surface's may have changed since.
       if (this.tiltBias.angle !== 0) w.setTilt(this.effectiveTilt());
       if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
-      if (this.surfaceClock) this.applySurfaceParams();
+      if (this.surfaceClock || this.surfaceWater) this.applySurfaceParams();
       for (const id of w.laneIds()) {
         const f = w.livePatternField(id);
         this.patterns.set(id, f);

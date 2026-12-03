@@ -263,6 +263,10 @@
                 "tilt": {
                   "angle": 20,
                   "direction": 0
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -278,6 +282,10 @@
                   "clockwise": true,
                   "kind": "swirl",
                   "strength": 0.6
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -294,6 +302,10 @@
                   "kind": "hills",
                   "scale": 96,
                   "seed": 3
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2

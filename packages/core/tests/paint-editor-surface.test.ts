@@ -19,6 +19,7 @@ import { normalizePaper } from '../src/paint-editor/paper';
 import { combineCopies, MAX_STROKE_COPIES, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from '../src/paint-editor/surface-rules';
 import type { Affine } from '../src/paint-editor/strokes';
 import { ToolRegistry } from '../src/tools/registry';
+import { readPixel } from '../src/raster/surface';
 
 const editor = () => new PaintEditorController({ width: 48, height: 32, paper: 'cold-pressed' });
 
@@ -520,6 +521,51 @@ describe('surface terrain (#962)', () => {
     c.dispose();
     d.dispose();
   });
+});
+
+describe('surface water (#962)', () => {
+  const wetEditor = () => new PaintEditorController({ width: 64, height: 64, wet: { kernel: 'typescript', threads: 0, gpu: 'off' } });
+
+  it('caps every wet layer\'s viscosity and evaporation, new layers included, and lets the drink add after', () => {
+    const c = wetEditor();
+    c.setSurface({ id: 'smooth', water: { viscosity: 0.1, evaporation: 0.2 }, clock: { drink: 0.3 } });
+    expect(c.document.surface!.settings).toMatchObject({ water: { viscosity: 0.1, evaporation: 0.2 } });
+    c.paintStroke({ brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 1 }, { x: 44, y: 32, pressure: 1 }] });
+    const id = c.document.activeLayerId;
+    const lane = () => (c.wet.world as any).laneOf(id).params as { viscosity: number; evaporation: number };
+    expect(lane().viscosity).toBeCloseTo(0.1, 12);
+    expect(lane().evaporation).toBeCloseTo(0.5, 12);
+    expect(c.wetState().surfaceWater).toEqual({ viscosity: 0.1, evaporation: 0.2 });
+    // The layer's own settings stay as they were, and come back when the surface goes.
+    expect(c.wetState().layers[0].params.viscosity).toBe(0.3);
+    c.setSurface({ id: 'smooth' });
+    expect(lane().viscosity).toBeCloseTo(0.3, 12);
+    expect(c.wetState().surfaceWater).toBeUndefined();
+    c.undo();
+    expect(lane().viscosity).toBeCloseTo(0.1, 12);
+    expect(() => c.setSurface({ id: 'smooth', water: { viscosity: 2 } })).toThrow('water: viscosity 2 is out of range; use 0..1.');
+    c.setSurfaceValue('water.evaporation', 0.05);
+    expect(c.wetState().surfaceWater!.evaporation).toBe(0.05);
+    c.dispose();
+  });
+
+  it('lets a slanted easel run its wash further than the same slant with ordinary water', async () => {
+    const run = async (water?: { viscosity: number; evaporation: number }) => {
+      const c = wetEditor();
+      const reg = new ToolRegistry({ validateArguments: true });
+      reg.register(createPaintEditorToolProvider(c, { namespace: '' }));
+      ok(await reg.callTool('set_surface', water ? { id: 'slanted-easel', water } : { id: 'slanted-easel' }));
+      ok(await reg.callTool('paint_stroke', { brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 16, y: 20, pressure: 1 }, { x: 48, y: 20, pressure: 1 }] }));
+      ok(await reg.callTool('advance_wet_paint', { steps: 200 }));
+      ok(await reg.callTool('dry_paint', {}));
+      const surface = (c.document.layers[0] as { surface: Parameters<typeof readPixel>[0] }).surface;
+      let lowest = 0;
+      for (let y = 0; y < 64; y++) for (let x = 16; x < 48; x++) if (readPixel(surface, x, y)[3] > 24) lowest = y;
+      c.dispose();
+      return lowest;
+    };
+    expect(await run()).toBeGreaterThan(await run({ viscosity: 1, evaporation: 1 }));
+  }, 60_000);
 });
 
 describe('surface deposit rules (#964)', () => {
