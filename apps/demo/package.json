@@ -15,7 +15,7 @@
     "@tiptap/core": "^3.35.0",
     "@tiptap/pm": "^3.35.0",
     "@tiptap/react": "^3.35.0",
-    "@xyflow/react": "^12.12.1",
+    "@xyflow/react": "^13.0.3",
     "lottie-web": "5.13.0",
     "lucide-react": "^1.82.0",
     "react": "^19.3.1",

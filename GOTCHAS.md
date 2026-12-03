@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [react/canvas] React Flow 13 passes a `NodeChangeset`, not an array, and dropped `applyNodeChanges` and `colorMode`
+
+- **Issue / Symptom**: After upgrading `@xyflow/react` from 12 to 13 the demo build failed with `"applyNodeChanges" is not exported`, `onNodesChange={(c) => … arrange.snapPositionChanges(c)}` no longer typechecked, `colorMode="dark"` was rejected, and `fitViewOptions={{ padding: 0.2 }}` framed the nodes with almost no margin.
+- **Root Cause**: xyflow 13 (and `@xyflow/svelte` 2) hands `onNodesChange` / `onEdgesChange` a `NodeChangeset` / `EdgeChangeset` class and removed `applyNodeChanges` / `applyEdgeChanges`. `colorMode` became `forceColorMode` (the default now follows the system), and a number given as `fitView` padding is now pixels instead of the old relative unit. Our canvas helpers (`snapPositionChanges`, `snapResizeChanges`, `noteChanges`) still take and return change arrays, so they work with both majors.
+- **Solution / Workaround**: In the handler, read `changeset.toArray()` straight away (before any deferred `setNodes` updater), pass the array through the helpers, and apply it with `new NodeChangeset(changes).applyTo(nodes)` (see `apps/demo/src/flowChanges.ts`). Use `forceColorMode`, and give padding as a percentage string: `0.1` ≈ `"4.5%"`, `0.2` ≈ `"8%"`, `0.3` ≈ `"12%"`, `1` ≈ `"25%"`. `@pixerate/editor-react` accepts React Flow `^12 || ^13` and `@pixerate/editor-svelte` accepts Svelte Flow `^1.6 || ^2`.
+
 ### A surface terrain must refill the wet world's paper, not only its flow
 
 - **Issue / Symptom**: Setting a terrain on a surface ran the water downhill but left pigment settling just as it did on flat paper; and a terrain set after the wet world existed had no effect on the paper heights at all.
