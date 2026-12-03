@@ -499,6 +499,27 @@ export interface BrushLivePatterns {
 }
 
 /**
+ * Echo paint (`echo`, #838): the stroke repeats after a delay, each echo smaller and fainter by
+ * `decay` and moved on by the drift. Dab, Mixer Brush, particle, bristle and impasto marks.
+ */
+export interface BrushEcho {
+  /** How many echoes follow the stroke, 1..8 (default 3). */
+  count?: number;
+  /** Simulated seconds between echoes, 0.1..10 (default 1). */
+  delay?: number;
+  /** How much size and opacity each echo loses against the one before, 0..0.9 (default 0.3). */
+  decay?: number;
+  /** How far each echo moves right of the one before, px, -500..500 (default 16). */
+  dx?: number;
+  /** How far each echo moves down from the one before, px, -500..500 (default 16). */
+  dy?: number;
+  /** How far each echo turns against the one before, degrees clockwise, -90..90 (default 0). */
+  rotate?: number;
+  /** How much each echo grows against the one before, 0.5..1.5 (default 1). */
+  scale?: number;
+}
+
+/**
  * Biopaint (`culture`): living ink that seeds spores along a brush stroke, grows outward as
  * branching threads, steers towards paint on the layer and digests what it crosses.
  */
@@ -573,6 +594,7 @@ export interface Brush {
   motion?: BrushMotion;
   livePatterns?: BrushLivePatterns;
   culture?: BrushCulture;
+  echo?: BrushEcho;
   colour?: BrushColour;
 }
 

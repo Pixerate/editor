@@ -245,7 +245,9 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
   ]);
 
   const surfaces = profile.surfaces;
-  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
+  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
+  // Echo paint: mark brushes that lay their marks from the pen path alone.
+  const echoOk = !isTool && full(profile.echo ?? 'none') && brush.behaviour?.surface !== 'wet' && (marks === 'continuous' || marks === 'scatter' || marks === 'particles');
   const exchangeOk = (path: string | undefined) => !path?.startsWith('behaviour.exchange') || (path.startsWith('behaviour.exchange.reservoir') ? full(profile.reservoir) : exchangeFull);
   add('behaviour', engineControls?.title ?? 'Behaviour', [
     !isTool && surfaces.length > 1 && !refused.has('behaviour.surface') && choice('behaviour.surface', 'Surface', options(surfaces, SURFACE_LABELS), 'dry'),
@@ -267,6 +269,18 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
           slider({ path: 'culture.fuse', label: 'Fuse', min: 0, max: 1, step: 0.01 }),
           slider({ path: 'culture.thickness', label: 'Thread width', min: 0.02, max: 0.5, step: 0.01 }),
           slider({ path: 'culture.glow', label: 'Bioluminescence', min: 0, max: 1, step: 0.01 }),
+        ]
+      : []),
+    echoOk && withNote({ kind: 'toggle', path: 'echo', label: 'Echo', ariaLabel: 'Brush echo', value: Boolean(brush.echo) }),
+    ...(brush.echo && echoOk
+      ? [
+          slider({ path: 'echo.count', label: 'Echoes', min: 1, max: 8, step: 1 }),
+          slider({ path: 'echo.delay', label: 'Echo delay (s)', min: 0.1, max: 10, step: 0.1 }),
+          slider({ path: 'echo.decay', label: 'Echo decay', min: 0, max: 0.9, step: 0.01 }),
+          slider({ path: 'echo.dx', label: 'Echo drift x', min: -200, max: 200, step: 1 }),
+          slider({ path: 'echo.dy', label: 'Echo drift y', min: -200, max: 200, step: 1 }),
+          slider({ path: 'echo.rotate', label: 'Echo turn', min: -90, max: 90, step: 1 }),
+          slider({ path: 'echo.scale', label: 'Echo growth', min: 0.5, max: 1.5, step: 0.01 }),
         ]
       : []),
   ]);
@@ -410,6 +424,8 @@ function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
       return 'mutation paint';
     case 'culture':
       return 'biopaint';
+    case 'echo':
+      return 'echo paint';
     case 'motion':
       return 'motion';
     case 'dynamics.velocity':
@@ -542,6 +558,7 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
       delete next.mutation;
       delete next.ferro;
       delete next.culture;
+      delete next.echo;
       delete next.colour;
       next.tool = next.tool ?? 'eraser';
       if (next.tip.shape === 'stamp') next.tip = { shape: 'round', ...(next.tip.size !== undefined ? { size: next.tip.size } : {}) };
@@ -564,6 +581,9 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
   } else if (path === 'culture') {
     if (value) next.culture = next.culture ?? { species: 'mycelium' };
     else delete next.culture;
+  } else if (path === 'echo') {
+    if (value) next.echo = next.echo ?? {};
+    else delete next.echo;
   } else if (path === 'tip.grain.source' && (value === undefined || value === '')) {
     delete next.tip.grain;
   } else if (path === 'livePatterns.pattern' && (value === undefined || value === '')) {

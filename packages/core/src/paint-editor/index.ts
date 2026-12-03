@@ -57,6 +57,8 @@ export * from './scraper';
 export * from './time-machine-tools';
 export * from '../paint/culture';
 export * from './culture-tools';
+export * from './echo';
+export * from './echo-tools';
 export * from './replay';
 export * from './replay-tools';
 export * from './stencils';

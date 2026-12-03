@@ -204,6 +204,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "lichen", name: "Lichen ink", basedOn: "mycelial-ink", colour: { default: "#4d7c0f" }, culture: { glow: 0.5 } } }],
   },
   {
+    id: "ink-ripple-pen",
+    type: "ink",
+    host: "paint",
+    brief: "A ripple pen for the paint editor: each stroke repeats itself five times as time passes, every repeat a little fainter and shifted further to the right.",
+    checks: [
+      { why: "echoes", expect: { brush: { echo: { $type: "object" } } } },
+      { why: "five repeats", expect: { brush: { echo: { count: { $min: 5, $max: 5 } } } } },
+      { why: "drifts right", expect: { brush: { echo: { dx: { $min: 1 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "ripple-pen", name: "Ripple pen", basedOn: "echo-ink", echo: { count: 5, dx: 20, dy: 0 } } }],
+  },
+  {
     id: "ethereal-secret-pen",
     type: "ethereal",
     host: "paint",
@@ -282,6 +294,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "volatile", host: "paint", preset: "whirlpool", brief: "It winds the paint already down around where you draw." },
   { type: "reactive", host: "paint", preset: "ferro-ink", brief: "It behaves like a magnetic liquid." },
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
+  { type: "ink", host: "paint", preset: "echo-ink", brief: "As time passes, each stroke repeats itself a few times, fainter and drifting down and to the right." },
   { type: "tool", host: "paint", preset: "smudge", brief: "It works on paint already down rather than laying any." },
 ];
 

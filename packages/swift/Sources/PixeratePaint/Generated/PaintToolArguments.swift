@@ -829,6 +829,7 @@ public struct SetBrushArguments: Sendable {
         case motion
         case livePatterns
         case culture
+        case echo
         case colour
     }
 
@@ -878,6 +879,8 @@ public struct SetBrushArguments: Sendable {
     public var livePatterns: JSONValue?
     /// Biopaint: living mycelial ink that seeds spores along a brush stroke, grows outward as branching hyphal threads, steers towards paint on the layer and digests what it crosses.
     public var culture: JSONValue?
+    /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
+    public var echo: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -908,6 +911,7 @@ public struct SetBrushArguments: Sendable {
         motion = args.argument("motion")
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
+        echo = args.argument("echo")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -2498,6 +2502,35 @@ public struct ClearPortalsArguments: Sendable {
     }
 }
 
+/// Arguments of `list_echoes`.
+public struct ListEchoesArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_echoes`.
+public struct AdvanceEchoesArguments: Sendable {
+    /// Simulated seconds to move the echo clock on, above 0, at most 120 (default 1).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
+    }
+}
+
+/// Arguments of `silence_echoes`.
+public struct SilenceEchoesArguments: Sendable {
+    /// Only silence the echoes of this stroke (an id from list_echoes or a paint_stroke result).
+    public var strokeId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        strokeId = try args.string("strokeId")
+    }
+}
+
 /// Arguments of `set_age`.
 public struct SetAgeArguments: Sendable {
     /// Simulated age in years, 0..500 (0 turns ageing off; 300 is three centuries; default 0).
@@ -3863,6 +3896,8 @@ public struct CreateBrushArguments: Sendable {
     public var livePatterns: JSONValue?
     /// Biopaint: living mycelial ink that seeds spores along a brush stroke, grows outward as branching hyphal threads, steers towards paint on the layer and digests what it crosses.
     public var culture: JSONValue?
+    /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
+    public var echo: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
 
@@ -3892,6 +3927,7 @@ public struct CreateBrushArguments: Sendable {
         motion = args.argument("motion")
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
+        echo = args.argument("echo")
         colour = args.argument("colour")
     }
 }
@@ -3964,6 +4000,7 @@ public struct UpdateBrushArguments: Sendable {
         case motion
         case livePatterns
         case culture
+        case echo
         case colour
     }
 
@@ -4013,6 +4050,8 @@ public struct UpdateBrushArguments: Sendable {
     public var livePatterns: JSONValue?
     /// Biopaint: living mycelial ink that seeds spores along a brush stroke, grows outward as branching hyphal threads, steers towards paint on the layer and digests what it crosses.
     public var culture: JSONValue?
+    /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
+    public var echo: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -4043,6 +4082,7 @@ public struct UpdateBrushArguments: Sendable {
         motion = args.argument("motion")
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
+        echo = args.argument("echo")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -4442,6 +4482,9 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listPortals: try ListPortalsArguments(args)
     case .removePortals: try RemovePortalsArguments(args)
     case .clearPortals: try ClearPortalsArguments(args)
+    case .listEchoes: try ListEchoesArguments(args)
+    case .advanceEchoes: try AdvanceEchoesArguments(args)
+    case .silenceEchoes: try SilenceEchoesArguments(args)
     case .setAge: try SetAgeArguments(args)
     case .getAge: try GetAgeArguments(args)
     case .bakeAge: try BakeAgeArguments(args)

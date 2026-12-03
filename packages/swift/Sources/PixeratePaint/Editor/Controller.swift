@@ -2444,8 +2444,11 @@ public final class PaintEditorController {
             throw error
         }
         if let load = run.result.mixerLoad { keepLoad(run.brush, load) }
+        var result = run.result
         if run.doc !== before || wetOp != nil {
-            commit("\(run.brush.name) stroke", withWetEvents(run.doc), before: before)
+            let echoed = withEchoSchedule(withWetEvents(run.doc), run.result.strokeId.map { [$0] } ?? [])
+            if !echoed.scheduled.isEmpty { result.echoes = echoed.scheduled }
+            commit("\(run.brush.name) stroke", echoed.doc, before: before)
             queueVortexAnimation(after: run.result)
             startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = doc.strokes.last(where: { $0.id == sid }) {
@@ -2454,7 +2457,7 @@ public final class PaintEditorController {
         } else {
             emit()
         }
-        return run.result
+        return result
     }
 
     /// Checks stroke samples (finite x and y, pressure 0..1).
@@ -2701,6 +2704,7 @@ public final class PaintEditorController {
         for (k, v) in thickJSON() { out[k] = v }
         for (k, v) in ferroJSON() { out[k] = v }
         if let portals = d.portals, !portals.isEmpty { out["portals"] = .array(portals.map(\.json)) }
+        if let echoes = d.echoes { out["echoes"] = echoes.json }
         for (k, v) in culturesJSON(d) { out[k] = v }
         for (k, v) in groundMemoryJSON(d) { out[k] = v }
         if let events = d.paintEvents, !events.isEmpty { out["paintEvents"] = .array(events.map(\.json)) }

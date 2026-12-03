@@ -652,6 +652,13 @@
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
+            "value": false
           }
         ]
       },
@@ -2890,6 +2897,13 @@
             "path": "culture",
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
             "value": false
           }
         ]
@@ -6893,6 +6907,13 @@
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
+            "value": false
           }
         ]
       },
@@ -8588,6 +8609,13 @@
             "path": "culture",
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
             "value": false
           }
         ]
@@ -11544,6 +11572,13 @@
             "path": "culture",
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
             "value": false
           }
         ]

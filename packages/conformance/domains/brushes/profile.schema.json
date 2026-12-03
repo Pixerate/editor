@@ -214,6 +214,15 @@
         "none"
       ],
       "description": "Biopaint living ink (culture); missing: none."
+    },
+    "echo": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Echo paint, strokes that repeat themselves (echo); missing: none."
     }
   },
   "required": [

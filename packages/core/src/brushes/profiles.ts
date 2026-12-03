@@ -53,6 +53,8 @@ export interface BrushHostProfile {
   ferro?: BrushSupport;
   /** Biopaint living ink (`culture`); missing: `none`. */
   culture?: BrushSupport;
+  /** Echo paint, strokes that repeat themselves (`echo`); missing: `none`. */
+  echo?: BrushSupport;
 }
 
 export interface BrushIssue {
@@ -96,6 +98,7 @@ export const PAINT_PROFILE: BrushHostProfile = {
   iridescence: 'full',
   ferro: 'full',
   culture: 'full',
+  echo: 'full',
 };
 
 /** The image editor's brush: dry dabs on pixels, its Mixer Brush and the eraser. */
@@ -213,6 +216,7 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   }
   feature(profile.ferro ?? 'none', nonZero(brush.ferro?.amount), 'ferro', 'ferrofluid spikes and magnets', 'Remove ferro (or set ferro.amount to 0).');
   feature(profile.culture ?? 'none', !!brush.culture, 'culture', 'biopaint (mycelial ink)', 'Remove culture.');
+  feature(profile.echo ?? 'none', !!brush.echo, 'echo', 'echo paint', 'Remove echo.');
   const m = brush.motion;
   feature(profile.motion, !!m && (!!m.live || nonZero(m.waveSpeed) || m.fps !== undefined), 'motion', 'animation', 'Remove motion.');
   const d = brush.dynamics ?? {};
@@ -345,6 +349,9 @@ export function degrade(brush: Brush, profile: BrushHostProfile, options: { igno
         break;
       case 'culture':
         delete b.culture;
+        break;
+      case 'echo':
+        delete b.echo;
         break;
       case 'motion':
         delete b.motion;

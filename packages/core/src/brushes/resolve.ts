@@ -32,6 +32,8 @@ const DABS: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 
 const FILM: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle', 'vortex'];
 /** Engines whose strokes seed biopaint spores: a vortex warps paint already down and carries none. */
 const CULTURE_ENGINES: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle'];
+/** Engines whose strokes echo (#838). */
+const ECHO_ENGINES: readonly PaintBrushEngine[] = ['dab', 'mixer', 'impasto', 'particle', 'bristle'];
 
 /** One facet field and the engine field it sets. */
 export interface BrushField {
@@ -106,6 +108,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('thermochromic', 'thermochromic', ['hotColor', 'threshold']),
   ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),
+  ...each('echo', 'echo', ['count', 'delay', 'decay', 'dx', 'dy', 'rotate', 'scale'], ECHO_ENGINES),
   ...each('ferro', 'ferro', ['amount', 'wavelength', 'threshold']),
   // Paint exchange: the dab, wet and impasto engines' behaviour, or the Mixer Brush's settings.
   f('behaviour.exchange.pickup', 'behavior.pickup', EXCHANGE),
@@ -297,6 +300,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   if (brush.marks?.kind === 'vortex') input.vortex = { ...((input.vortex as object | undefined) ?? {}) };
   if (brush.iridescence && FILM.includes(engine)) input.iridescence = { ...((input.iridescence as object | undefined) ?? {}) };
   if (brush.culture && brush.kind !== 'tool' && CULTURE_ENGINES.includes(engine)) input.culture = { ...((input.culture as object | undefined) ?? {}) };
+  if (brush.echo && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.echo = { ...((input.echo as object | undefined) ?? {}) };
   if (engine === 'wet') {
     setPath(input, 'wet.tool', brush.kind === 'tool' ? WET_TOOL_OF[brush.tool!] : brush.marks?.kind === 'vortex' ? 'vortex' : 'paint');
     if (brush.kind === 'tool') delete input.livePatterns;

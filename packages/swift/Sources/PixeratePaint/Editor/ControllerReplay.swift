@@ -107,8 +107,11 @@ extension PaintEditorController {
             }
         }
         if let run = last, let load = run.result.mixerLoad { keepLoad(run.brush, load) }
+        var echoes: [PendingEcho] = []
         if d !== before || wetOp != nil {
-            commit("\(last?.brush.name ?? "Brush") path stroke", withWetEvents(d), before: before)
+            let echoed = withEchoSchedule(withWetEvents(d), strokeIds)
+            echoes = echoed.scheduled
+            commit("\(last?.brush.name ?? "Brush") path stroke", echoed.doc, before: before)
             if let run = last { queueVortexAnimation(after: run.result) }
             for sid in strokeIds {
                 if let recorded = doc.strokes.first(where: { $0.id == sid }) {
@@ -126,6 +129,7 @@ extension PaintEditorController {
         if let v = last?.result.vortex { out["vortex"] = v.json }
         if !portals.isEmpty { out["portals"] = .array(portals) }
         if exitsTaken { out["portalExits"] = .array(portalExits) }
+        if !echoes.isEmpty { out["echoes"] = scheduledEchoesJSON(echoes) }
         return out
     }
 

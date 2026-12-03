@@ -1,0 +1,1052 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "echoes",
+  "description": "Echo paint (#838): an echo-ink stroke schedules its echoes on the echo clock (in the same undo step); advance_echoes moves the clock on and paints the ones that fall due, each moved by the drift once per echo and fainter by its decay, recorded as strokes that do not echo again; a path stroke with a turning, growing echo; echoes on a locked layer are skipped; one stroke's echoes and then all are silenced as undo steps; out-of-range seconds and unknown strokes fail usefully; the waiting echoes save with the document.",
+  "setup": {
+    "width": 64,
+    "height": 64
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "echo-ink",
+        "brush": {
+          "echo": {
+            "count": 2,
+            "delay": 1,
+            "dx": 14,
+            "dy": 0
+          }
+        },
+        "color": "#1e3a8a",
+        "seed": 1,
+        "points": [
+          {
+            "x": 8,
+            "y": 8,
+            "pressure": 1
+          },
+          {
+            "x": 8,
+            "y": 24,
+            "pressure": 1
+          },
+          {
+            "x": 12,
+            "y": 40,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 44,
+            "width": 16,
+            "x": 2,
+            "y": 2
+          },
+          "dabs": 65,
+          "echoes": [
+            {
+              "at": 1,
+              "id": "e1",
+              "n": 1,
+              "strokeId": "s1"
+            },
+            {
+              "at": 2,
+              "id": "e2",
+              "n": 2,
+              "strokeId": "s1"
+            }
+          ],
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "list_echoes",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 0,
+          "pending": [
+            {
+              "at": 1,
+              "id": "e1",
+              "in": 1,
+              "n": 1,
+              "strokeId": "s1"
+            },
+            {
+              "at": 2,
+              "id": "e2",
+              "in": 2,
+              "n": 2,
+              "strokeId": "s1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_echoes",
+      "arguments": {
+        "seconds": 0.5
+      },
+      "expect": {
+        "result": {
+          "bounds": null,
+          "clock": 0.5,
+          "painted": [],
+          "pending": 2,
+          "seconds": 0.5,
+          "skipped": []
+        }
+      }
+    },
+    {
+      "tool": "advance_echoes",
+      "arguments": {
+        "seconds": 0.5
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 42,
+            "width": 14,
+            "x": 17,
+            "y": 3
+          },
+          "clock": 1,
+          "painted": [
+            {
+              "bounds": {
+                "height": 42,
+                "width": 14,
+                "x": 17,
+                "y": 3
+              },
+              "echoStrokeId": "s2",
+              "id": "e1",
+              "n": 1,
+              "strokeId": "s1"
+            }
+          ],
+          "pending": 1,
+          "seconds": 0.5,
+          "skipped": []
+        },
+        "pixels": {
+          "file": "png/echoes.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "f897415d16d21fca08f25bb2d9f0b0e95eca888ba4ff752195f52b3af0cc256b",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "advance_echoes",
+      "arguments": {},
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 40,
+            "width": 12,
+            "x": 32,
+            "y": 4
+          },
+          "clock": 2,
+          "painted": [
+            {
+              "bounds": {
+                "height": 40,
+                "width": 12,
+                "x": 32,
+                "y": 4
+              },
+              "echoStrokeId": "s3",
+              "id": "e2",
+              "n": 2,
+              "strokeId": "s1"
+            }
+          ],
+          "pending": 0,
+          "seconds": 1,
+          "skipped": []
+        },
+        "pixels": {
+          "file": "png/echoes.5.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "fce925ca697fdc4fadafdee6f6d0ba0330bdf831f5103dd763cb7f70565adf0c",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_strokes",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "strokes": [
+            {
+              "bounds": {
+                "height": 38,
+                "width": 10,
+                "x": 5,
+                "y": 5
+              },
+              "brushId": "echo-ink",
+              "brushName": "Echo ink",
+              "color": "#1e3a8a",
+              "copies": 0,
+              "id": "s1",
+              "layerId": "@1",
+              "live": true,
+              "points": 3,
+              "portalExits": 0,
+              "seed": 1
+            },
+            {
+              "bounds": {
+                "height": 37,
+                "width": 9,
+                "x": 19,
+                "y": 5
+              },
+              "brushId": "echo-ink",
+              "brushName": "Echo ink",
+              "color": "#1e3a8a",
+              "copies": 0,
+              "id": "s2",
+              "layerId": "@1",
+              "live": true,
+              "points": 3,
+              "portalExits": 0,
+              "seed": 2
+            },
+            {
+              "bounds": {
+                "height": 36,
+                "width": 8,
+                "x": 34,
+                "y": 6
+              },
+              "brushId": "echo-ink",
+              "brushName": "Echo ink",
+              "color": "#1e3a8a",
+              "copies": 0,
+              "id": "s3",
+              "layerId": "@1",
+              "live": true,
+              "points": 3,
+              "portalExits": 0,
+              "seed": 3
+            }
+          ],
+          "total": 3
+        }
+      }
+    },
+    {
+      "tool": "stroke_path",
+      "arguments": {
+        "path": "M 40 10 L 56 10",
+        "brushId": "afterimage",
+        "brush": {
+          "tip": {
+            "size": 6
+          },
+          "echo": {
+            "count": 3
+          }
+        },
+        "color": "#db2777",
+        "seed": 2
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 12,
+            "width": 28,
+            "x": 34,
+            "y": 4
+          },
+          "dabs": 27,
+          "echoes": [
+            {
+              "at": 2.6,
+              "id": "e3",
+              "n": 1,
+              "strokeId": "s4"
+            },
+            {
+              "at": 3.2,
+              "id": "e4",
+              "n": 2,
+              "strokeId": "s4"
+            },
+            {
+              "at": 3.8,
+              "id": "e5",
+              "n": 3,
+              "strokeId": "s4"
+            }
+          ],
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeIds": [
+            "s4"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_echoes",
+      "arguments": {
+        "seconds": 1.2
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 20,
+            "width": 30,
+            "x": 33,
+            "y": 0
+          },
+          "clock": 3.2,
+          "painted": [
+            {
+              "bounds": {
+                "height": 16,
+                "width": 30,
+                "x": 33,
+                "y": 2
+              },
+              "echoStrokeId": "s5",
+              "id": "e3",
+              "n": 1,
+              "strokeId": "s4"
+            },
+            {
+              "bounds": {
+                "height": 20,
+                "width": 30,
+                "x": 33,
+                "y": 0
+              },
+              "echoStrokeId": "s6",
+              "id": "e4",
+              "n": 2,
+              "strokeId": "s4"
+            }
+          ],
+          "pending": 1,
+          "seconds": 1.2,
+          "skipped": []
+        },
+        "pixels": {
+          "file": "png/echoes.8.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "96d20e742fdaa07d5989e726aad1e01607d3f2f85b3fc2a9c24902b87eb4d6f2",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "advance_echoes",
+      "arguments": {
+        "seconds": 500
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 120.",
+                "path": "/seconds"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__advance_echoes\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "silence_echoes",
+      "arguments": {
+        "strokeId": "s99"
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "No stroke \"s99\"; list_echoes names the strokes with echoes waiting."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "silence_echoes",
+      "arguments": {
+        "strokeId": "s4"
+      },
+      "expect": {
+        "result": {
+          "pending": 0,
+          "silenced": [
+            "e5"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Silence echo",
+          "nextUndo": "Afterimage path stroke",
+          "undone": "Silence echo"
+        }
+      }
+    },
+    {
+      "tool": "silence_echoes",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "pending": 0,
+          "silenced": [
+            "e5"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "list_echoes",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 3.2,
+          "pending": []
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "echo-ink",
+        "color": "#1e3a8a",
+        "seed": 3,
+        "points": [
+          {
+            "x": 20,
+            "y": 50,
+            "pressure": 1
+          },
+          {
+            "x": 30,
+            "y": 56,
+            "pressure": 1
+          }
+        ]
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 18,
+            "width": 22,
+            "x": 14,
+            "y": 44
+          },
+          "dabs": 24,
+          "echoes": [
+            {
+              "at": 4.2,
+              "id": "e6",
+              "n": 1,
+              "strokeId": "s7"
+            },
+            {
+              "at": 5.2,
+              "id": "e7",
+              "n": 2,
+              "strokeId": "s7"
+            },
+            {
+              "at": 6.2,
+              "id": "e8",
+              "n": 3,
+              "strokeId": "s7"
+            },
+            {
+              "at": 7.2,
+              "id": "e9",
+              "n": 4,
+              "strokeId": "s7"
+            }
+          ],
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s7"
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:21u-1ia2egf6jfg"
+            },
+            "dpi": 300,
+            "echoes": {
+              "clock": 3.2,
+              "next": 10,
+              "pending": [
+                {
+                  "at": 4.2,
+                  "id": "e6",
+                  "n": 1,
+                  "strokeId": "s7"
+                },
+                {
+                  "at": 5.2,
+                  "id": "e7",
+                  "n": 2,
+                  "strokeId": "s7"
+                },
+                {
+                  "at": 6.2,
+                  "id": "e8",
+                  "n": 3,
+                  "strokeId": "s7"
+                },
+                {
+                  "at": 7.2,
+                  "id": "e9",
+                  "n": 4,
+                  "strokeId": "s7"
+                }
+              ]
+            },
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 3,
+                "y": 2
+              }
+            ],
+            "paper": {
+              "absorption": 0.7,
+              "color": "#f7f3ea",
+              "depth": 0.5,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Cold pressed watercolour",
+              "pattern": "cold-pressed",
+              "permeability": 0.5,
+              "preset": "cold-pressed",
+              "roughness": 0.6,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokeTails": {
+              "@1": {
+                "base": null,
+                "ids": [
+                  "s1",
+                  "s2",
+                  "s3",
+                  "s4",
+                  "s5",
+                  "s6",
+                  "s7"
+                ]
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.3,
+                    "smoothing": 0.4
+                  },
+                  "echo": {
+                    "count": 2,
+                    "decay": 0.25,
+                    "dx": 14,
+                    "dy": 0
+                  },
+                  "id": "echo-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Echo ink",
+                  "tip": {
+                    "hardness": 0.9,
+                    "shape": "round",
+                    "size": 6,
+                    "spacing": 0.08
+                  }
+                },
+                "color": "#1e3a8a",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 8,
+                    "y": 8
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 8,
+                    "y": 24
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 12,
+                    "y": 40
+                  }
+                ],
+                "seed": 1
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.3,
+                    "smoothing": 0.4
+                  },
+                  "id": "echo-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Echo ink",
+                  "tip": {
+                    "hardness": 0.9,
+                    "opacity": 0.75,
+                    "shape": "round",
+                    "size": 4.5,
+                    "spacing": 0.08
+                  }
+                },
+                "color": "#1e3a8a",
+                "id": "s2",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 22,
+                    "y": 8
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22,
+                    "y": 24
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 26,
+                    "y": 40
+                  }
+                ],
+                "seed": 2
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.3,
+                    "smoothing": 0.4
+                  },
+                  "id": "echo-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Echo ink",
+                  "tip": {
+                    "hardness": 0.9,
+                    "opacity": 0.5625,
+                    "shape": "round",
+                    "size": 3.375,
+                    "spacing": 0.08
+                  }
+                },
+                "color": "#1e3a8a",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 36,
+                    "y": 8
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 36,
+                    "y": 24
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 40,
+                    "y": 40
+                  }
+                ],
+                "seed": 3
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "smoothing": 0.3
+                  },
+                  "echo": {
+                    "decay": 0.2,
+                    "delay": 0.6,
+                    "dx": 0,
+                    "dy": 0,
+                    "rotate": 12,
+                    "scale": 1.12
+                  },
+                  "id": "afterimage",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Afterimage",
+                  "tip": {
+                    "hardness": 0.6,
+                    "shape": "round",
+                    "size": 6
+                  }
+                },
+                "color": "#db2777",
+                "id": "s4",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "x": 40,
+                    "y": 10
+                  },
+                  {
+                    "x": 42,
+                    "y": 10
+                  },
+                  {
+                    "x": 44,
+                    "y": 10
+                  },
+                  {
+                    "x": 46,
+                    "y": 10
+                  },
+                  {
+                    "x": 48,
+                    "y": 10
+                  },
+                  {
+                    "x": 50,
+                    "y": 10
+                  },
+                  {
+                    "x": 52,
+                    "y": 10
+                  },
+                  {
+                    "x": 54,
+                    "y": 10
+                  },
+                  {
+                    "x": 56,
+                    "y": 10
+                  }
+                ],
+                "seed": 2
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "smoothing": 0.3
+                  },
+                  "id": "afterimage",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Afterimage",
+                  "tip": {
+                    "hardness": 0.6,
+                    "opacity": 0.8,
+                    "shape": "round",
+                    "size": 5.3759999999999994
+                  }
+                },
+                "color": "#db2777",
+                "id": "s5",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "x": 39.2357974974251,
+                    "y": 8.137111250272877
+                  },
+                  {
+                    "x": 41.42684812306882,
+                    "y": 8.602833437704657
+                  },
+                  {
+                    "x": 43.61789874871255,
+                    "y": 9.068555625136437
+                  },
+                  {
+                    "x": 45.808949374356274,
+                    "y": 9.53427781256822
+                  },
+                  {
+                    "x": 48,
+                    "y": 10
+                  },
+                  {
+                    "x": 50.19105062564372,
+                    "y": 10.465722187431783
+                  },
+                  {
+                    "x": 52.382101251287445,
+                    "y": 10.931444374863563
+                  },
+                  {
+                    "x": 54.57315187693117,
+                    "y": 11.397166562295343
+                  },
+                  {
+                    "x": 56.764202502574896,
+                    "y": 11.862888749727123
+                  }
+                ],
+                "seed": 3
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "smoothing": 0.3
+                  },
+                  "id": "afterimage",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Afterimage",
+                  "tip": {
+                    "hardness": 0.6,
+                    "opacity": 0.64,
+                    "shape": "round",
+                    "size": 4.816896
+                  }
+                },
+                "color": "#db2777",
+                "id": "s6",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "x": 38.83238862346497,
+                    "y": 5.918316439405736
+                  },
+                  {
+                    "x": 41.12429146759873,
+                    "y": 6.9387373295543
+                  },
+                  {
+                    "x": 43.41619431173248,
+                    "y": 7.959158219702864
+                  },
+                  {
+                    "x": 45.70809715586624,
+                    "y": 8.979579109851436
+                  },
+                  {
+                    "x": 48,
+                    "y": 10
+                  },
+                  {
+                    "x": 50.29190284413376,
+                    "y": 11.020420890148571
+                  },
+                  {
+                    "x": 52.58380568826752,
+                    "y": 12.040841780297136
+                  },
+                  {
+                    "x": 54.87570853240127,
+                    "y": 13.061262670445707
+                  },
+                  {
+                    "x": 57.16761137653502,
+                    "y": 14.081683560594271
+                  }
+                ],
+                "seed": 4
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.3,
+                    "smoothing": 0.4
+                  },
+                  "echo": {
+                    "count": 4,
+                    "decay": 0.25,
+                    "dx": 12,
+                    "dy": 12
+                  },
+                  "id": "echo-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Echo ink",
+                  "tip": {
+                    "hardness": 0.9,
+                    "shape": "round",
+                    "size": 6,
+                    "spacing": 0.08
+                  }
+                },
+                "color": "#1e3a8a",
+                "id": "s7",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 20,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 30,
+                    "y": 56
+                  }
+                ],
+                "seed": 3
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Echo ink stroke",
+          "nextUndo": "Silence echo",
+          "undone": "Echo ink stroke"
+        }
+      }
+    },
+    {
+      "tool": "list_echoes",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 3.2,
+          "pending": []
+        }
+      }
+    }
+  ]
+}

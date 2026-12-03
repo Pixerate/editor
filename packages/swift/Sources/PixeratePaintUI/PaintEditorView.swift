@@ -91,6 +91,7 @@ public struct PaintEditorView: View {
             await model.runWetClock()
         }
         .task { await model.runCultureClock() }
+        .task { await model.runEchoClock() }
         .task { await model.runEffectClock() }
         // Light / dark paint on pixel layers is replayed for the scheme in the background.
         .task { await model.runSchemeReplayClock() }

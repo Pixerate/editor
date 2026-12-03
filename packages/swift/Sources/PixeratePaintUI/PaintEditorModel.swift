@@ -722,6 +722,43 @@ public final class PaintEditorModel {
         attempt { _ = try controller.clearPortals() }
     }
 
+    // MARK: - Echoes (#838)
+
+    /// The echo clock and the echoes waiting on it (`list_echoes`); nil before any echo brush painted.
+    public var echoes: EchoState? { track(); return controller.doc.echoes }
+    /// Moves the echo clock on by `seconds` and paints the echoes that fall due (not an undo step).
+    public func advanceEchoes(seconds: Double = 1) {
+        attempt { _ = try controller.advanceEchoes(seconds: seconds) }
+    }
+    /// Silences waiting echoes, all or one stroke's (one undo step).
+    public func silenceEchoes(strokeId: String? = nil) {
+        attempt { _ = try controller.silenceEchoes(strokeId: strokeId) }
+    }
+    /// Whether the echo clock runs in real time (`runEchoClock`).
+    public var echoClockRunning = true
+
+    /**
+     * Runs the echo clock in real time (`playEchoes`) every `frameInterval` seconds (default 30
+     * times a second) until the task is cancelled (the editor view runs it): due echoes paint while
+     * `echoClockRunning` is on, waiting during strokes.
+     */
+    public func runEchoClock(frameInterval: Double = 1.0 / 30.0) async {
+        let sleepNs = UInt64(Swift.min(1, Swift.max(1.0 / 120.0, frameInterval)) * 1_000_000_000)
+        func nowMs() -> Double { Date().timeIntervalSinceReferenceDate * 1000 }
+        var player = controller.playEchoes(now: nowMs())
+        var running = echoClockRunning
+        while !Task.isCancelled {
+            if echoClockRunning != running {
+                running = echoClockRunning
+                // A paused clock does not catch up the time it was paused.
+                player = controller.playEchoes(now: nowMs())
+            }
+            if running && controller.hasPendingEchoes { player.tick(now: nowMs()) }
+            try? await Task.sleep(nanoseconds: sleepNs)
+        }
+        player.stop()
+    }
+
     // MARK: - Ferrofluid & Magnets
 
     /// Magnets placed on the canvas (`list_magnets`).

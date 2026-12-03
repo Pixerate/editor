@@ -161,6 +161,8 @@ export interface PaintStrokeResult {
   portal?: PortalSummary;
   /** Other brushes: the portal exits the stroke opened (empty when it entered no portal, or there are fewer than two). */
   portalExits?: PortalExitResult[];
+  /** Echo brushes (#838): the echoes the stroke scheduled on the document's echo clock (see advance_echoes). */
+  echoes?: import('./echo').PendingEcho[];
 }
 
 /** A portal as a stroke result reports it (#1011). */

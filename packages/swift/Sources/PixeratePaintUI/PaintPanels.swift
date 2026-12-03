@@ -608,6 +608,61 @@ private func portalsPreviewModel(count: Int) -> PaintEditorModel {
     PaintPortalsPanel(model: portalsPreviewModel(count: 2)).padding().frame(width: 280)
 }
 
+/// Echo paint (#838): the echo brush, the echo clock and the echoes waiting on it.
+public struct PaintEchoesPanel: View {
+    @Bindable var model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let state = model.echoes
+        let pending = state?.pending ?? []
+        let clock = state?.clock ?? 0
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Echoes")
+            Text("Paint with an echo brush: the stroke repeats itself, fainter and drifting, as time passes on the echo clock (\(String(format: "%.1f", clock)) s).")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Echo brush") { model.selectBrush("echo-ink") }
+                Toggle("Play", isOn: $model.echoClockRunning).toggleStyle(.button)
+                Button("+1 s") { model.advanceEchoes(seconds: 1) }.disabled(pending.isEmpty)
+                if !pending.isEmpty {
+                    Button("Silence") { model.silenceEchoes() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(pending.prefix(8), id: \.id) { e in
+                HStack {
+                    Text("\(e.id) · \(e.strokeId) #\(e.n) in \(String(format: "%.1f", Swift.max(0, e.at - clock))) s").font(.caption)
+                    Spacer()
+                    Button { model.silenceEchoes(strokeId: e.strokeId) } label: { Image(systemName: "speaker.slash") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Silence the echoes of \(e.strokeId)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func echoesPreviewModel(painted: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    if painted {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "echo-ink"), points: [PenPoint(x: 30, y: 20), PenPoint(x: 40, y: 70)])
+        _ = try? model.controller.advanceEchoes(seconds: 1)
+    }
+    return model
+}
+
+#Preview("No echoes") {
+    PaintEchoesPanel(model: echoesPreviewModel(painted: false)).padding().frame(width: 280)
+}
+
+#Preview("Echoes waiting") {
+    PaintEchoesPanel(model: echoesPreviewModel(painted: true)).padding().frame(width: 280)
+}
+
 /// The virtual UV blacklight and thermochromic heat controls (`SpecialtyPanel`'s UV & heat section).
 public struct PaintUvHeatPanel: View {
     let model: PaintEditorModel
@@ -750,6 +805,7 @@ public struct PaintSpecialtyPanel: View {
                 PaintFerroPanel(model: model)
             }
             PaintPortalsPanel(model: model)
+            PaintEchoesPanel(model: model)
             PaintViewTiltPanel(model: model)
         }
     }

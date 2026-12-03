@@ -100,6 +100,8 @@ public struct PaintStrokeResult {
     public var portal: JSONValue?
     /// Other brushes: the portal exits the stroke opened (empty when it entered none).
     public var portalExits: [PortalExitResult]?
+    /// Echo brushes (#838): the echoes the stroke scheduled on the echo clock.
+    public var echoes: [PendingEcho]?
 }
 
 /// One exit a stroke opened, as its result reports it (#1011): where the paint came out.
