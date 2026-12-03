@@ -1354,6 +1354,55 @@
       },
       "additionalProperties": false
     },
+    "echo": {
+      "type": "object",
+      "description": "Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes.",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "How many echoes follow the stroke (1..8, default 3)."
+        },
+        "delay": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10,
+          "description": "Simulated seconds between echoes (0.1..10, default 1)."
+        },
+        "decay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.9,
+          "description": "How much size and opacity each echo loses against the one before (0..0.9, default 0.3)."
+        },
+        "dx": {
+          "type": "number",
+          "minimum": -500,
+          "maximum": 500,
+          "description": "How far each echo moves right of the one before, in px (-500..500, default 16)."
+        },
+        "dy": {
+          "type": "number",
+          "minimum": -500,
+          "maximum": 500,
+          "description": "How far each echo moves down from the one before, in px (-500..500, default 16)."
+        },
+        "rotate": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "How far each echo turns against the one before, in degrees clockwise about the stroke centre (-90..90, default 0)."
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1.5,
+          "description": "How much each echo grows against the one before, about the stroke centre (0.5..1.5, default 1)."
+        }
+      },
+      "additionalProperties": false
+    },
     "colour": {
       "type": "object",
       "description": "The brush's colours. The user's colour still wins unless own is set.",

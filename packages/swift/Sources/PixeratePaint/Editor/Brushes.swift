@@ -606,6 +606,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var mutation: MutationSettings? = nil
     public var ferro: FerroSettings = DEFAULT_FERRO
     public var culture: CultureSettings? = nil
+    /// Echo paint (#838): the stroke repeats itself on the echo clock (nil: none).
+    public var echo: EchoSettings? = nil
     public var stamp: String?
     public var spray: SpraySettings?
     /// Dab engines: texture inside the tip (nil: none).
@@ -652,6 +654,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let tipGrain { o["tipGrain"] = tipGrain.json }
         if let livePatterns { o["livePatterns"] = livePatterns.json }
         if let culture { o["culture"] = culture.json }
+        if let echo { o["echo"] = echo.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -889,6 +892,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
             let canCulture = ["dab", "mixer", "wet", "impasto", "particle", "bristle"].contains(engine) && (engine != "wet" || wet.tool == "paint")
             return canCulture ? readCulture(raw["culture"], b.culture) : nil
         }(),
+        echo: ECHO_ENGINES.contains(engine) ? readEcho(raw["echo"], b.echo) : nil,
         stamp: readStamp(raw["stamp"], b.stamp),
         spray: readSpray(raw["spray"], b.spray),
         tipGrain: readTipGrain(raw["tipGrain"], b.tipGrain),

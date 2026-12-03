@@ -109,6 +109,7 @@ import {
 import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost } from './stroke';
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
+import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
 import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
 import { colorHarmony, DEFAULT_SWATCHES, readSwatch, type ColorWheel, type HarmonyColor, type HarmonyKind, type Swatch } from './color';
@@ -5615,7 +5616,9 @@ export class PaintEditorController {
           this.schemeViews.set(l.id, { scheme: viewScheme, list, base: drawn.surface, surface });
           next = canonical;
         }
-        this.commit(`${brush.name} stroke`, next, before);
+        const echoed = this.withEchoSchedule(next, [stroke.id]);
+        if (echoed.scheduled.length) s.result!.echoes = echoed.scheduled;
+        this.commit(`${brush.name} stroke`, echoed.doc, before);
         const anim = s.vortexAnimation();
         const committed = anim ? findLayer(this.doc.layers, l.id)?.layer : undefined;
         if (anim && isPixelLayer(committed)) {
@@ -6111,7 +6114,9 @@ export class PaintEditorController {
     }
     if (result.mixerLoad) this.keepLoad(brush, result.mixerLoad);
     if (doc !== before || this.wetOp) {
-      this.commit(`${brush.name} stroke`, this.withWetEvents(doc), before);
+      const echoed = this.withEchoSchedule(this.withWetEvents(doc), result.strokeId ? [result.strokeId] : []);
+      if (echoed.scheduled.length) result.echoes = echoed.scheduled;
+      this.commit(`${brush.name} stroke`, echoed.doc, before);
       if (antimatterDriver && brush.antimatter.duration > 0 && antimatterDriver.hasBlasts()) {
         this.startBlastAnimation(antimatterDriver, result.bounds);
       }
@@ -6132,7 +6137,7 @@ export class PaintEditorController {
    * with an optional `pressure` profile along each. All of it is one undo step. A given `seed`
    * seeds the first subpath; the next ones take the following seeds.
    */
-  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[] } {
+  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[]; echoes?: PendingEcho[] } {
     this.requireIdle('painting');
     if (typeof init.path !== 'string' || !init.path.trim()) throw new PaintEditorError('path is empty; give SVG path data in document pixels, e.g. "M 10 10 C 40 0 80 60 120 30".');
     let subpaths: PenPoint[][];
@@ -6151,6 +6156,7 @@ export class PaintEditorController {
     const portals: PortalSummary[] = [];
     const portalExits: (PortalExitResult & { strokeId: string })[] = [];
     let exitsTaken = false;
+    let echoes: PendingEcho[] = [];
     try {
       subpaths.forEach((points, i) => {
         last = this.runStroke(doc, { ...stroke, ...(stroke.seed !== undefined ? { seed: stroke.seed + i } : {}), start: points[0] }, points);
@@ -6172,7 +6178,9 @@ export class PaintEditorController {
     const run = last as ReturnType<PaintEditorController['runStroke']> | null;
     if (run?.result.mixerLoad) this.keepLoad(run.brush, run.result.mixerLoad);
     if (doc !== before || this.wetOp) {
-      this.commit(`${run?.brush.name ?? 'Brush'} path stroke`, this.withWetEvents(doc), before);
+      const echoed = this.withEchoSchedule(this.withWetEvents(doc), strokeIds);
+      if (echoed.scheduled.length) echoes = echoed.scheduled;
+      this.commit(`${run?.brush.name ?? 'Brush'} path stroke`, echoed.doc, before);
       if (run) {
         const anim = run.session.vortexAnimation();
         const l = findLayer(this.doc.layers, run.session.layerId)?.layer;
@@ -6196,6 +6204,7 @@ export class PaintEditorController {
       ...(run?.result.vortex ? { vortex: run.result.vortex } : {}),
       ...(portals.length ? { portals } : {}),
       ...(exitsTaken ? { portalExits } : {}),
+      ...(echoes.length ? { echoes } : {}),
     };
   }
 
@@ -6286,6 +6295,155 @@ export class PaintEditorController {
     this.effectPaintBatch = 0;
     this.trimEffectPaints();
     return { strokeIds: ids, bounds, layerIds: [...layerIds] };
+  }
+
+  // --- Echo paint (#838) ---------------------------------------------------------------
+
+  /**
+   * `doc` with the echoes of these just-painted strokes scheduled on its echo clock: echo `n` of a
+   * stroke paints `n × delay` simulated seconds from now. Called inside the stroke's own commit, so
+   * undoing the stroke drops its echoes. At most `MAX_PENDING_ECHOES` wait at once; the rest are not
+   * scheduled.
+   */
+  private withEchoSchedule(doc: PaintDocumentState, strokeIds: readonly string[]): { doc: PaintDocumentState; scheduled: PendingEcho[] } {
+    const state: EchoState = doc.echoes ?? { clock: 0, next: 1, pending: [] };
+    const scheduled: PendingEcho[] = [];
+    let next = state.next;
+    for (const id of strokeIds) {
+      const stroke = doc.strokes.find((s) => s.id === id);
+      const echo = stroke?.brush.echo;
+      if (!stroke || !echo || !stroke.points.length) continue;
+      for (let n = 1; n <= echo.count && state.pending.length + scheduled.length < MAX_PENDING_ECHOES; n++) {
+        scheduled.push({ id: `e${next++}`, strokeId: id, n, at: Math.round((state.clock + echo.delay * n) * 10000) / 10000 });
+      }
+    }
+    if (!scheduled.length) return { doc, scheduled };
+    const order = (e: PendingEcho) => Number(e.id.slice(1));
+    const pending = [...state.pending, ...scheduled].sort((a, b) => a.at - b.at || order(a) - order(b));
+    return { doc: { ...doc, echoes: { clock: state.clock, next, pending } }, scheduled: scheduled.map((e) => ({ ...e })) };
+  }
+
+  /** The echo clock and the echoes waiting on it, soonest first, each with the seconds until it paints. */
+  listEchoes(): { clock: number; pending: Array<PendingEcho & { in: number }> } {
+    const state = this.doc.echoes;
+    if (!state) return { clock: 0, pending: [] };
+    return { clock: state.clock, pending: state.pending.map((e) => ({ ...e, in: Math.max(0, Math.round((e.at - state.clock) * 10000) / 10000) })) };
+  }
+
+  /** The stroke echo `n` of `stroke` paints: the stroke moved by the echo's drift `n` times, with a weaker brush that does not echo. */
+  private echoStroke(stroke: RecordedStroke, n: number): RecordedStroke | null {
+    const echo = stroke.brush.echo;
+    if (!echo) return null;
+    const v = varyStroke(stroke, echoMap(echo, strokeCenter(stroke.points), n), {});
+    const k = echoStrength(echo, n);
+    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null }, v.brush);
+    return { ...v, brush, seed: stroke.seed + n };
+  }
+
+  /**
+   * Moves the echo clock on by `seconds` simulated seconds (above 0, at most `MAX_ECHO_ADVANCE`,
+   * default 1) and paints every echo that falls due, oldest first. Echoes whose stroke or layer is
+   * gone, or whose layer is locked, are dropped and reported as skipped. Not an undo step (time
+   * passing never is): undoing the stroke takes its painted echoes with it.
+   */
+  advanceEchoes(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; painted: Array<{ id: string; strokeId: string; n: number; echoStrokeId: string | null; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; n: number; reason: string }>; pending: number; bounds: RasterRect | null } {
+    this.requireIdle('advancing echoes');
+    const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
+    const seconds = raw ?? 1;
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_ECHO_ADVANCE)) {
+      throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_ECHO_ADVANCE}.`);
+    }
+    const state = this.doc.echoes;
+    if (!state?.pending.length) return { seconds, clock: state?.clock ?? 0, painted: [], skipped: [], pending: 0, bounds: null };
+    const clock = Math.round((state.clock + seconds) * 10000) / 10000;
+    const due = state.pending.filter((e) => e.at <= clock);
+    const rest = state.pending.filter((e) => e.at > clock);
+    let doc = this.doc;
+    let bounds: RasterRect | null = null;
+    const painted: Array<{ id: string; strokeId: string; n: number; echoStrokeId: string | null; bounds: RasterRect | null }> = [];
+    const skipped: Array<{ id: string; strokeId: string; n: number; reason: string }> = [];
+    for (const e of due) {
+      const stroke = doc.strokes.find((s) => s.id === e.strokeId);
+      const layer = stroke ? findLayer(doc.layers, stroke.layerId)?.layer : undefined;
+      let reason: string | null = null;
+      if (!stroke) reason = 'its stroke is gone';
+      else if (!isPixelLayer(layer)) reason = `its layer "${stroke.layerId}" is gone`;
+      else if (isLayerLocked(layer, 'pixels')) reason = `its layer "${layer.name}" is locked`;
+      const echo = stroke && !reason ? this.echoStroke(stroke, e.n) : null;
+      if (!stroke || !echo) {
+        skipped.push({ id: e.id, strokeId: e.strokeId, n: e.n, reason: reason ?? 'its stroke no longer echoes' });
+        continue;
+      }
+      const paint = echo.paint ? { paint: echo.paint } : {};
+      const run = this.runStroke(doc, { layerId: echo.layerId, color: echo.color, brush: echo.brush, seed: echo.seed, copies: echo.copies ?? [], portalExits: echo.portalExits ?? [], stencils: false, maskStencils: echo.stencils ?? [], deposit: echo.deposit ?? null, ...paint, ...(echo.load ? { load: echo.load } : {}) }, echo.points);
+      doc = run.doc;
+      bounds = unionRect(bounds, run.result.bounds);
+      painted.push({ id: e.id, strokeId: e.strokeId, n: e.n, echoStrokeId: run.result.strokeId, bounds: run.result.bounds });
+    }
+    // The clock and id counter stay once there are none left, so echo ids are never reused.
+    this.doc = { ...doc, echoes: { clock, next: state.next, pending: rest } };
+    this.docRevision++;
+    this.emit('all');
+    return { seconds, clock, painted, skipped, pending: rest.length, bounds };
+  }
+
+  /**
+   * Silences echoes not yet painted: all of them, or only those of `strokeId` (one undo step when
+   * any were silenced). Returns the ids silenced and how many still wait.
+   */
+  silenceEchoes(options: { strokeId?: string } = {}): { silenced: string[]; pending: number } {
+    this.requireIdle('silencing echoes');
+    const strokeId = options.strokeId;
+    if (strokeId !== undefined && !this.doc.strokes.some((s) => s.id === strokeId)) {
+      throw new PaintEditorError(`No stroke "${strokeId}"; list_echoes names the strokes with echoes waiting.`);
+    }
+    const state = this.doc.echoes;
+    const silenced = (state?.pending ?? []).filter((e) => strokeId === undefined || e.strokeId === strokeId);
+    if (!state || !silenced.length) return { silenced: [], pending: state?.pending.length ?? 0 };
+    const rest = state.pending.filter((e) => !silenced.includes(e));
+    this.commit(silenced.length === 1 ? 'Silence echo' : 'Silence echoes', { ...this.doc, echoes: { ...state, pending: rest } });
+    return { silenced: silenced.map((e) => e.id), pending: rest.length };
+  }
+
+  /**
+   * Runs the echo clock in the editor view on `clock`: while echoes wait, simulated time passes at
+   * `speed` seconds per second (default 1) and due echoes paint (`advanceEchoes`). Waits during
+   * strokes, previews and wet work.
+   */
+  playEchoes(clock: { now(): number; frame(cb: () => void): () => void } = defaultEffectClock, speed = 1): { stop(): void } {
+    let stopped = false;
+    let cancel = () => {};
+    let last = clock.now();
+    let acc = 0;
+    const tick = () => {
+      if (stopped) return;
+      const now = clock.now();
+      const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      const state = this.doc.echoes;
+      if (!state?.pending.length) acc = 0;
+      else if (!(this.session || this.grouping || this.previewing || this.wet.busy)) {
+        acc = Math.min(MAX_ECHO_ADVANCE, acc + dt * speed);
+        if (state.clock + acc >= state.pending[0]!.at) {
+          const seconds = acc;
+          acc = 0;
+          try {
+            this.advanceEchoes(seconds);
+          } catch {
+            // Busy (another operation started this frame): try again next frame.
+            acc = seconds;
+          }
+        }
+      }
+      cancel = clock.frame(tick);
+    };
+    cancel = clock.frame(tick);
+    return {
+      stop: () => {
+        stopped = true;
+        cancel();
+      },
+    };
   }
 
   // --- Light paint --------------------------------------------------------------------
@@ -8437,6 +8595,8 @@ export class PaintEditorController {
     else delete ext.magnets;
     if (this.doc.portals?.length) ext.portals = this.doc.portals.map(portalToJSON);
     else delete ext.portals;
+    if (this.doc.echoes) ext.echoes = echoStateToJSON(this.doc.echoes);
+    else delete ext.echoes;
     const effectLayers = effectLayersToJSON(this.doc.effectLayers ?? {}, (id) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
     if (effectLayers) ext.effectLayers = effectLayers;
     else delete ext.effectLayers;
@@ -8643,6 +8803,11 @@ export class PaintEditorController {
     if (ext.portals !== undefined) {
       const portals = portalsFromJSON(ext.portals);
       if (portals.length) state = { ...state, portals };
+    }
+    if (ext.echoes !== undefined) {
+      const echoes = echoStateFromJSON(ext.echoes);
+      if (echoes) state = { ...state, echoes };
+      else if (!echoes) problems.push('The pending echoes could not be read; the painting loads without them.');
     }
     if (ext.magnets !== undefined) {
       const magnets = magnetsFromJSON(ext.magnets);
@@ -8925,6 +9090,7 @@ export class PaintEditorController {
     delete this.extensions.ferro;
     delete this.extensions.magnets;
     delete this.extensions.portals;
+    delete this.extensions.echoes;
     delete this.extensions.lighting;
     delete this.extensions.stickers;
     delete this.extensions.liveStrokes;

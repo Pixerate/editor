@@ -344,6 +344,16 @@ const CULTURE = object('Biopaint: living mycelial ink that seeds spores along a 
   glow: unit('Bioluminescence written to doc.light along grown threads (0..1, default 0).'),
 });
 
+const ECHO = object('Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes.', {
+  count: { type: 'integer', minimum: 1, maximum: 8, description: 'How many echoes follow the stroke (1..8, default 3).' },
+  delay: num(0.1, 10, 'Simulated seconds between echoes (0.1..10, default 1).'),
+  decay: num(0, 0.9, 'How much size and opacity each echo loses against the one before (0..0.9, default 0.3).'),
+  dx: num(-500, 500, 'How far each echo moves right of the one before, in px (-500..500, default 16).'),
+  dy: num(-500, 500, 'How far each echo moves down from the one before, in px (-500..500, default 16).'),
+  rotate: num(-90, 90, 'How far each echo turns against the one before, in degrees clockwise about the stroke centre (-90..90, default 0).'),
+  scale: num(0.5, 1.5, 'How much each echo grows against the one before, about the stroke centre (0.5..1.5, default 1).'),
+});
+
 const SOLID: JsonSchema = {
   type: 'string',
   pattern: '^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$',
@@ -421,6 +431,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     motion: MOTION,
     livePatterns: LIVE_PATTERNS,
     culture: CULTURE,
+    echo: ECHO,
     colour: COLOUR,
   },
   ['id', 'name', 'kind', 'tip'],
@@ -443,6 +454,7 @@ export const BRUSH_FACET_SCHEMAS = {
   motion: MOTION,
   livePatterns: LIVE_PATTERNS,
   culture: CULTURE,
+  echo: ECHO,
   colour: COLOUR,
   paint: PAINT,
 } as const;

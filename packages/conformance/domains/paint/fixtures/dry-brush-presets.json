@@ -1367,6 +1367,36 @@
             },
             {
               "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "ink",
+              "id": "echo-ink",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Echo ink",
+              "size": 6,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "echo"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "wet",
+              "id": "afterimage",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Afterimage",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "echo"
+            },
+            {
+              "builtin": true,
               "category": "paint",
               "engine": "antimatter",
               "family": "volatile",
@@ -1515,7 +1545,7 @@
             }
           ],
           "host": "paint",
-          "total": 101
+          "total": 103
         }
       }
     },

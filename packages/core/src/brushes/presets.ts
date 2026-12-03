@@ -623,6 +623,21 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     culture: { reach: 15, branching: 0.45, glow: 0.85 },
     colour: { default: '#4ade80', palette: ['#4ade80', '#2dd4bf', '#a3e635', '#38bdf8', '#c084fc'] },
   },
+  // --- Echo paint: strokes that repeat themselves, fainter and drifting, as time passes ---
+  {
+    id: 'echo-ink', name: 'Echo ink', kind: 'mark', medium: 'ink', variety: 'echo', family: 'ink',
+    tip: { shape: 'round', size: 6, hardness: 0.9, spacing: 0.08 },
+    dynamics: { smoothing: 0.4, minSize: 0.3 },
+    echo: { count: 4, decay: 0.25, dx: 12, dy: 12 },
+    colour: { default: '#1e3a8a' },
+  },
+  {
+    id: 'afterimage', name: 'Afterimage', kind: 'mark', medium: 'paint', variety: 'echo', family: 'wet',
+    tip: { shape: 'round', size: 14, hardness: 0.6 },
+    dynamics: { smoothing: 0.3, minSize: 0.35 },
+    echo: { count: 5, delay: 0.6, decay: 0.2, dx: 0, dy: 0, rotate: 12, scale: 1.12 },
+    colour: { default: '#db2777', palette: ['#db2777', '#7c3aed', '#0ea5e9', '#f59e0b'] },
+  },
   // --- Antimatter paint: blasts that invert, scorch and destroy paint across visible layers ---
   {
     id: 'antimatter', name: 'Antimatter', kind: 'mark', medium: 'paint', variety: 'antimatter', family: 'volatile',

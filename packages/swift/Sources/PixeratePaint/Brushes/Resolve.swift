@@ -111,6 +111,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
     out += each("ferro", "ferro", ["amount", "wavelength", "threshold"])
     out += each("culture", "culture", ["species", "reach", "branching", "wander", "appetite", "digest", "fuse", "thickness", "glow"], CULTURE_ENGINES)
+    out += each("echo", "echo", ["count", "delay", "decay", "dx", "dy", "rotate", "scale"], ECHO_ENGINES)
     out.append(f("behaviour.exchange.pickup", "behavior.pickup", EXCHANGE))
     out.append(f("behaviour.exchange.mix", "behavior.mix", EXCHANGE))
     out.append(f("behaviour.exchange.dirty", "behavior.dirty", EXCHANGE))
@@ -298,6 +299,9 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     }
     if brush["culture"] != nil && brush["kind"]?.stringValue != "tool" && CULTURE_ENGINES.contains(engine) {
         input["culture"] = .object(brush["culture"]?.objectValue ?? [:])
+    }
+    if brush["echo"] != nil && brush["kind"]?.stringValue != "tool" && ECHO_ENGINES.contains(engine) {
+        input["echo"] = .object(brush["echo"]?.objectValue ?? [:])
     }
     // The palette knife tool: an impasto knife that carries no paint, so it only moves what is down.
     let knife = brush["kind"]?.stringValue == "tool" && brush["tool"]?.stringValue == "knife"

@@ -10,6 +10,7 @@ export * from './PaperPanel';
 export * from './SurfacePanel';
 export * from './FerroPanel';
 export * from './PortalsPanel';
+export * from './EchoesPanel';
 export * from './SpecialtyPanel';
 export * from './TimeMachinePanel';
 export * from './CulturePanel';

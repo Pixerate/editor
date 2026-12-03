@@ -30,6 +30,7 @@ more; this is where each one went.
 | Ghost paint (linger, smear) | `ghost` (`linger`, `smear`); `unset: ['ghost']` drops it |
 | Ferrofluid | `ferro` (`amount` 0..1 or numeric shorthand, `wavelength` 4..64 px, `threshold` 0..1); `unset: ['ferro']` drops it |
 | Biopaint (mycelial ink) | `culture` (`species`: `'mycelium'`, `reach` 1..100, `branching` 0..1, `wander` 0..1, `appetite` 0..1, `digest` 0..1, `fuse` 0..1, `thickness` 0.02..0.5, `glow` 0..1); `culture: null` or `unset: ['culture']` drops it |
+| Echo paint | `echo` (`count` 1..8, `delay` 0.1..10 s, `decay` 0..0.9, `dx` / `dy` px, `rotate` degrees, `scale` 0.5..1.5): the stroke repeats on the echo clock (`advance_echoes`); dry mark brushes only; `echo: null` or `unset: ['echo']` drops it |
 
 ## Examples
 

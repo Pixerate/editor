@@ -90,6 +90,8 @@ export interface PaintDocumentState {
   magnets?: PaintMagnet[];
   /** Portals painted with the portal brush (#1011): a stroke into one also paints out of the others. */
   portals?: import('./portals').PaintPortal[];
+  /** Echo paint (#838): the echo clock and the echoes waiting on it (missing: none pending). */
+  echoes?: import('./echo').EchoState;
   /** Thick paint: each layer's height and material channels (layers without relief are missing). */
   thick?: Readonly<Record<string, ThickChannels>>;
   /** Biopaint (`culture`): per-layer living mycelial colony state (`tick`, `nextId`, `tips`, `occupancy`, `segmentsTotal`, `status`). */

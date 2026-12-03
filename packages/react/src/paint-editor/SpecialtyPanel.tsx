@@ -3,6 +3,7 @@ import { UV_LIGHT_SLIDERS, VIEW_TILT_SLIDERS, brushSpecialtyGuides, readPath, re
 import { usePaintEditorState } from './usePaintEditor';
 import { FerroPanel } from './FerroPanel';
 import { PortalsPanel } from './PortalsPanel';
+import { EchoesPanel } from './EchoesPanel';
 import { ErrorLine, PaintSlider, button, chip, panel, useAttempt } from './shared';
 
 export interface SpecialtyGuideCardProps {
@@ -127,6 +128,7 @@ export const SpecialtyPanel: React.FC<SpecialtyPanelProps> = ({ controller, clas
         <FerroPanel controller={controller} />
       </div>
       <PortalsPanel controller={controller} />
+      <EchoesPanel controller={controller} />
       <div className="flex flex-col gap-1.5" data-testid="view-tilt-panel">
         <span className="font-medium text-slate-300">Thin-film iridescence &amp; view tilt</span>
         <p className="text-[11px] leading-snug text-slate-500">Scarab lacquer, Soap film and Pearl glaze shift colour with the viewing angle.</p>

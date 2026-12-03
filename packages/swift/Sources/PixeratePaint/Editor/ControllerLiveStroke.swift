@@ -175,6 +175,7 @@ public final class PaintLiveStroke {
             throw error
         }
         if let load = run.result.mixerLoad { c.keepLoad(run.brush, load) }
+        var result = run.result
         if run.doc !== current || c.wetOp != nil {
             var next = c.withWetEvents(run.doc)
             // Painted on the scheme's view of a stroke layer, or in a dual colour's dark side: the document draws it in its own colours.
@@ -192,7 +193,9 @@ public final class PaintLiveStroke {
                     throw error
                 }
             }
-            c.commit(run.brush.engine == "portal" ? "Portal" : "\(run.brush.name) stroke", next, before: before)
+            let echoed = c.withEchoSchedule(next, run.result.strokeId.map { [$0] } ?? [])
+            if !echoed.scheduled.isEmpty { result.echoes = echoed.scheduled }
+            c.commit(run.brush.engine == "portal" ? "Portal" : "\(run.brush.name) stroke", echoed.doc, before: before)
             c.queueVortexAnimation(after: run.result)
             c.startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = c.doc.strokes.last(where: { $0.id == sid }) {
@@ -201,7 +204,7 @@ public final class PaintLiveStroke {
         } else {
             c.emit()
         }
-        return run.result
+        return result
     }
 
     /// Drops the stroke: the layer goes back to how it was and nothing is recorded.

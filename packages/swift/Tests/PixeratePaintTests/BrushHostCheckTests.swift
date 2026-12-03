@@ -12,7 +12,7 @@ final class BrushHostCheckTests: XCTestCase {
     /// The support fields a profile may leave out (missing means `none`).
     private func optionalSupport(_ p: BrushHostProfile) -> [(String, String?)] {
         [("tipGrain", p.tipGrain), ("dabCount", p.dabCount), ("livePatterns", p.livePatterns),
-         ("iridescence", p.iridescence), ("ferro", p.ferro), ("culture", p.culture)]
+         ("iridescence", p.iridescence), ("ferro", p.ferro), ("culture", p.culture), ("echo", p.echo)]
     }
 
     /// A profile as `profiles.json` writes it: optional support fields are left out when unset.
@@ -48,7 +48,7 @@ final class BrushHostCheckTests: XCTestCase {
             velocity: try s("velocity"), tilt: try s("tilt"),
             tipGrain: o["tipGrain"]?.stringValue, dabCount: o["dabCount"]?.stringValue,
             livePatterns: o["livePatterns"]?.stringValue, iridescence: o["iridescence"]?.stringValue,
-            ferro: o["ferro"]?.stringValue, culture: o["culture"]?.stringValue
+            ferro: o["ferro"]?.stringValue, culture: o["culture"]?.stringValue, echo: o["echo"]?.stringValue
         )
     }
 

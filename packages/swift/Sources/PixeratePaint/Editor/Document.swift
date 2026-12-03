@@ -108,6 +108,8 @@ public final class PaintDocumentState {
     public var magnets: [PaintMagnet]?
     /// Portals painted with the portal brush (#1011): a stroke into one comes out of the others.
     public var portals: [PaintPortal]?
+    /// Echo paint (#838): the echo clock and the echoes waiting on it (nil: none scheduled yet).
+    public var echoes: EchoState?
     /// Biopaint (`culture`): each layer's living mycelial colony and thread occupancy channel.
     public var cultures: OrderedMap<String, LayerCultureState>?
     /// Whether living cultures catch up elapsed growth when a saved painting is reopened.
@@ -170,6 +172,7 @@ public final class PaintDocumentState {
         d.ferroSettings = ferroSettings
         d.magnets = magnets
         d.portals = portals
+        d.echoes = echoes
         d.cultures = cultures
         d.growWhileClosed = growWhileClosed
         d.lastGrownAt = lastGrownAt

@@ -58,7 +58,8 @@
     "livePatterns": "full",
     "iridescence": "full",
     "ferro": "full",
-    "culture": "full"
+    "culture": "full",
+    "echo": "full"
   },
   {
     "id": "image",
