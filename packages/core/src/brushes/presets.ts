@@ -83,6 +83,18 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { minSize: 0.5 },
     behaviour: { grain: 0.3 },
   },
+  // --- Time paint (#829): erasers that bring the layer back to how it looked earlier ---
+  {
+    id: 'time-eraser', name: 'Time eraser', kind: 'tool', tool: 'eraser',
+    tip: { shape: 'round', size: 36, hardness: 0.35, spacing: 0.08 },
+    dynamics: { pressureSize: false, pressureOpacity: true },
+    time: {},
+  },
+  {
+    id: 'rewind', name: 'Rewind', kind: 'tool', tool: 'eraser',
+    tip: { shape: 'round', size: 14, hardness: 0.9, spacing: 0.06 },
+    time: { depth: 1, pressure: false },
+  },
   {
     id: 'blender', name: 'Blender', kind: 'tool', tool: 'blender',
     tip: { shape: 'round', size: 34, hardness: 0.4 },

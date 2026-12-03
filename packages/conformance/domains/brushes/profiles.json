@@ -62,7 +62,8 @@
     "echo": "full",
     "gravity": "full",
     "undead": "full",
-    "shy": "full"
+    "shy": "full",
+    "time": "full"
   },
   {
     "id": "image",

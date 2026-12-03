@@ -65,6 +65,7 @@ export * from './undead';
 export * from './undead-tools';
 export * from './shy';
 export * from './shy-tools';
+export * from './time';
 export * from './replay';
 export * from './replay-tools';
 export * from './stencils';

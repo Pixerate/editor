@@ -550,6 +550,17 @@ export interface BrushUndead {
 }
 
 /**
+ * Time paint (`time`, #829): an eraser that, instead of taking paint away, brings the layer back
+ * to how it looked `depth` undo steps ago where it passes (a local undo). Eraser tools only.
+ */
+export interface BrushTime {
+  /** How many undo steps back it brings the layer, 1..50 (default 5). */
+  depth?: number;
+  /** Whether pressure scales the depth, so a light touch goes back less (default true). */
+  pressure?: boolean;
+}
+
+/**
  * Shy paint (`shy`, #839): a later stroke that comes within `reach` of the stroke makes it retreat
  * by up to `speed` px, moving its paint away (the pen path of any stroke, `cursor`, or the paint
  * of a mark stroke on its layer, `paint`, or both). With `recover` it creeps back when left alone.
@@ -645,6 +656,7 @@ export interface Brush {
   gravity?: BrushGravity;
   undead?: BrushUndead;
   shy?: BrushShy;
+  time?: BrushTime;
   colour?: BrushColour;
 }
 

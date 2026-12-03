@@ -311,6 +311,20 @@ const SCRATCH: Scratch[] = [
     ],
     solution: [{ tool: "create_brush", args: { id: "soft-blender", name: "Soft blender", basedOn: "blender", tip: { size: 48, hardness: 0.3 } } }],
   },
+  {
+    id: "tool-undo-brush",
+    type: "tool",
+    host: "paint",
+    brief: "An eraser that, instead of rubbing paint out, brings back what was there three steps ago wherever it passes, however hard I press, with a soft edge.",
+    checks: [
+      { why: "an eraser tool", expect: { brush: { kind: "tool", tool: "eraser" } } },
+      { why: "turns back time", expect: { brush: { time: { $type: "object" } } } },
+      { why: "three steps", expect: { brush: { time: { depth: 3 } } } },
+      { why: "however hard I press", expect: { brush: { time: { pressure: false } } } },
+      { why: "soft edge", expect: { brush: { tip: { hardness: { $max: 0.5 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "undo-brush", name: "Undo brush", basedOn: "time-eraser", time: { depth: 3, pressure: false } } }],
+  },
 ];
 
 /**
@@ -338,6 +352,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "living", host: "paint", preset: "wallflower", brief: "Paint close to a stroke of it and the stroke moves away from the new one." },
   { type: "ethereal", host: "paint", preset: "grave-ink", brief: "Erase it or paint over it and it seeps back a few seconds later, fainter each time." },
   { type: "ink", host: "paint", preset: "echo-ink", brief: "As time passes, each stroke repeats itself a few times, fainter and drifting down and to the right." },
+  { type: "tool", host: "paint", preset: "time-eraser", brief: "Where it passes, the layer comes back to how it looked a few undo steps ago; press harder to go further back." },
   { type: "tool", host: "paint", preset: "smudge", brief: "It works on paint already down rather than laying any." },
 ];
 

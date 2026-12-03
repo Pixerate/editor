@@ -1858,6 +1858,11 @@ public final class PaintEditorController {
         var layer = loc.layer
         if !layer.isPixel { throw PaintEditorError("Layer \"\(layer.name)\" is a group; paint on a pixel layer inside it.") }
         var brush = try strokeBrush(i)
+        if brush.time != nil {
+            // Time paint (#829) blends in earlier pixels: wet paint keeps moving, and a stroke layer is redrawn from its strokes.
+            if wet.isWet(layer.id) { throw PaintEditorError("Layer \"\(layer.name)\" has wet paint; time paint can't reach under it. Dry it first (dry_paint).") }
+            if d.liveStrokes?.get(layer.id) != nil { throw PaintEditorError("Layer \"\(layer.name)\" is a stroke layer; time paint works on pixel layers. Undo strokes instead, or paint on a pixel layer.") }
+        }
         // A portal (#1011) is the painting's, not the layer's: a locked or hidden layer doesn't stop it.
         if brush.engine == "portal" {
             if (d.portals?.count ?? 0) >= MAX_PORTALS { throw PaintEditorError("The painting already has \(MAX_PORTALS) portals, the most it can; remove one first (remove_portals, or clear_portals).") }
@@ -2366,6 +2371,11 @@ public final class PaintEditorController {
                 baseLayers = insertAfter(baseLayers, targetId, temp)
             }
             let layerBefore = findLayer(baseLayers, session.layerId)?.layer
+            if session.initValues.brush.time != nil, let lb = layerBefore, lb.isPixel {
+                let t = try timeSurface(d, lb, stroke)
+                surface = t.surface
+                result.time = t.reach
+            }
             // The ground takes the paint as its deposit rule says (#964).
             if let dep = session.deposit, !wetStroke, session.antimatterOutputs == nil, session.thickChannels() == nil, let lb = layerBefore, lb.isPixel {
                 surface = applySurfaceDeposit(dep, lb.pixelSurface, surface, offset: lb.pixelOffset, d.canvas.width, d.canvas.height)

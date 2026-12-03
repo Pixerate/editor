@@ -167,6 +167,8 @@ export interface PaintStrokeResult {
   gravityWell?: import('./gravity').GravityWellInfo;
   /** Shy paint (#839): the shy strokes this stroke made move, away or back home (missing: none moved). */
   shyMoves?: import('./shy').ShyMove[];
+  /** Time paint (#829): the undo steps the stroke asked to go back and reached. */
+  time?: import('./time').TimeReach;
 }
 
 /** A portal as a stroke result reports it (#1011). */

@@ -374,6 +374,11 @@ const SHY = object('Shy paint: a later stroke that comes within reach makes the 
   afraid: oneOf(['cursor', 'paint', 'both'], 'What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint\'s edge) or both (default).'),
 });
 
+const TIME = object('Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor\'s undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.', {
+  depth: num(1, 50, 'How many undo steps back it brings the layer (1..50, default 5; rounded).'),
+  pressure: { type: 'boolean', description: 'Whether pressure scales the depth, so a light touch goes back less and a firm one the full depth (default true).' },
+});
+
 const SOLID: JsonSchema = {
   type: 'string',
   pattern: '^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$',
@@ -455,6 +460,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     gravity: GRAVITY,
     undead: UNDEAD,
     shy: SHY,
+    time: TIME,
     colour: COLOUR,
   },
   ['id', 'name', 'kind', 'tip'],
@@ -481,6 +487,7 @@ export const BRUSH_FACET_SCHEMAS = {
   gravity: GRAVITY,
   undead: UNDEAD,
   shy: SHY,
+  time: TIME,
   colour: COLOUR,
   paint: PAINT,
 } as const;
