@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -358,6 +358,18 @@ extension PaintEditorController {
                 }
             }
         }
+        if let raw = ext["groundMemory"]?.objectValue {
+            var memory = OrderedMap<String, TiledSurface>()
+            for (id, v) in raw where findLayer(state.layers, id)?.layer.isPixel == true {
+                do {
+                    memory.set(id, try groundMemoryFromJSON(v))
+                } catch {
+                    problems.append("The ground memory of layer \"\(id)\" could not be read (\(errorMessage(error))); it loads without it.")
+                }
+            }
+            if !memory.isEmpty { state = state.with { $0.groundMemory = memory } }
+        }
+        if let at = ext["groundTimeAt"]?.numberValue, at.isFinite { state = state.with { $0.groundTimeAt = JS.round(at) } }
         if let raw = ext["strokeTails"]?.objectValue {
             var tails = OrderedMap<String, StrokeTail>()
             var logged: [String: String] = [:]

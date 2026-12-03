@@ -141,6 +141,16 @@ private let TIME_SURFACES: [SurfacePreset] = [
         description: "Time runs fast on this ground: wet paint blooms, runs and dries at three times its usual pace.",
         settings: ["clock": ["rate": 3]]
     ),
+    SurfacePreset(
+        id: "healing-gesso", name: "Healing gesso", family: "time", tier: 4, paper: "gesso",
+        description: "A ground that heals: paint scraped or erased off it creeps back over the next ground hours, until the scar is gone.",
+        settings: ["memory": ["halfLife": 1, "show": 1]]
+    ),
+    SurfacePreset(
+        id: "palimpsest-vellum", name: "Palimpsest vellum", family: "time", tier: 4, paper: "hot-pressed",
+        description: "Vellum that remembers: erased strokes surface again as faint ghosts beneath the new work, as they do while the painting is closed.",
+        settings: ["paper": ["color": "#f1e6cf"], "memory": ["halfLife": 6, "show": 0.35, "whileClosed": true]]
+    ),
 ]
 
 /// Surfaces whose rules change how every stroke is laid (#964).
@@ -408,6 +418,9 @@ extension PaintEditorController {
             guard let drink = d.finite, drink >= 0, drink <= 1 else { throw PaintEditorError("clock: drink \(shown(d)) is out of range; use 0..1.") }
             settings["clock"] = ["rate": .number(rate), "drink": .number(drink)]
         }
+        if let m = merged("memory") {
+            settings["memory"] = try normalizeGroundMemory(m).json
+        }
         if let w = merged("warp") {
             settings["warp"] = try normalizeSurfaceWarp(w).json
         }
@@ -434,6 +447,10 @@ extension PaintEditorController {
         if !settings.isEmpty { rules["settings"] = .object(settings) }
         let surface = PaintSurface(id: preset.id, name: display, family: preset.family, tier: preset.tier, rules: rules)
         var next = doc.with { $0.paper = paper; $0.surface = surface }
+        // A ground that no longer remembers forgets what it held.
+        if settings["memory"] == nil && (next.groundMemory != nil || next.groundTimeAt != nil) {
+            next = next.with { $0.groundMemory = nil; $0.groundTimeAt = nil }
+        }
         if let magnets {
             let ferro = advectDocumentFerro(next, magnets, steps: 4)
             next = withPaintEvent(next.with { d in
@@ -481,7 +498,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "warp", "mirrors"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "memory", "warp", "mirrors"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

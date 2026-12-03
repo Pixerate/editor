@@ -520,7 +520,7 @@ public final class PaintEditorController {
         // Live growth commits first as its own step, and its replay events carry into `next`.
         let flushed = flushCultureInto(nextIn, before: beforeIn ?? doc)
         let before = flushed.before
-        let next = withUnlogged(label, flushed.next, base: doc)
+        let next = withGroundMemory(label, withUnlogged(label, flushed.next, base: doc), base: doc)
         if grouping != nil {
             // Inside `group`: the change joins the group's one step.
             grouping!.changed = true
@@ -693,6 +693,7 @@ public final class PaintEditorController {
                     if let fl = next.fluor?.get(id) { d.settingFluor(id, translateSurface(fl, dx, dy)) }
                     if let th = next.thermo?.get(id) { d.settingThermo(id, translateSurface(th, dx, dy)) }
                     if let c = next.cultures?.get(id) { d.settingCulture(id, translateLayerCulture(c, dx, dy, width, height)) }
+                    if let m = next.groundMemory?.get(id), dx != 0 || dy != 0 { var g = next.groundMemory!; g.set(id, translateSurface(m, dx, dy)); d.groundMemory = g }
                     if let ch = next.thick?.get(id), (dx != 0 || dy != 0) {
                         var t = next.thick!
                         t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy)))
@@ -2582,6 +2583,7 @@ public final class PaintEditorController {
         for (k, v) in thickJSON() { out[k] = v }
         for (k, v) in ferroJSON() { out[k] = v }
         for (k, v) in culturesJSON(d) { out[k] = v }
+        for (k, v) in groundMemoryJSON(d) { out[k] = v }
         if let events = d.paintEvents, !events.isEmpty { out["paintEvents"] = .array(events.map(\.json)) }
         if let o = d.origin, o.x != 0 || o.y != 0 { out["origin"] = pointJSON(Double(o.x), Double(o.y)) }
         if let light = d.light {

@@ -112,6 +112,10 @@ public final class PaintDocumentState {
     public var growWhileClosed: Bool?
     /// Epoch milliseconds when cultures last grew (recorded on save when `growWhileClosed` is true).
     public var lastGrownAt: Double?
+    /// Ground memory (#965): per pixel layer, the paint taken off it that a surface with `memory` remembers.
+    public var groundMemory: OrderedMap<String, TiledSurface>?
+    /// Epoch milliseconds when ground time last passed or the painting was saved, for `memory.whileClosed`.
+    public var groundTimeAt: Double?
     /// Where this document's (0, 0) is in the coordinates of the canvas it grew from (missing = 0, 0).
     public var origin: LayerOffset?
     /// Effect layers: the provider effect each is drawn from (layer id → effect).
@@ -164,6 +168,8 @@ public final class PaintDocumentState {
         d.cultures = cultures
         d.growWhileClosed = growWhileClosed
         d.lastGrownAt = lastGrownAt
+        d.groundMemory = groundMemory
+        d.groundTimeAt = groundTimeAt
         d.origin = origin
         d.effectLayers = effectLayers
         d.paperEffect = paperEffect

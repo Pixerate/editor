@@ -95,6 +95,13 @@ export interface PaintDocumentState {
   growWhileClosed?: boolean;
   /** Timestamp (ms) when cultures were last grown or saved. */
   lastGrownAt?: number;
+  /**
+   * Ground memory (#965): per pixel layer, the paint taken off it that a surface with `memory`
+   * remembers and brings back as ground time passes (layer pixels, straight alpha).
+   */
+  groundMemory?: Readonly<Record<string, TiledSurface>>;
+  /** Timestamp (ms) when ground time last passed or the painting was saved, for `memory.whileClosed`. */
+  groundTimeAt?: number;
   /** Effect layers: the provider effect each one is drawn from (layers that are gone are ignored). */
   effectLayers?: Readonly<Record<string, PaintEffectSource>>;
   /** Effect paper: a provider generator drawn over the paper, under the paint. */

@@ -28,6 +28,7 @@ import { MAX_SURFACE_NAME, SURFACE_FAMILIES, SURFACE_GROUPINGS, SURFACE_LIBRARY 
 import { MAX_ZOOM, MIN_ZOOM } from './view';
 import { SYMMETRY_MODES } from './guides';
 import { SURFACE_WARP_KINDS } from './surface-rules';
+import { MAX_GROUND_ADVANCE_HOURS, MAX_GROUND_CATCH_UP_HOURS } from './ground-memory';
 import { WET_FLOW_KINDS, WET_TERRAIN_KINDS } from '../paint/wet/flow';
 import { createPaintGuideTools } from './guide-tools';
 import { createLayerEffectTools } from '../image-editor/effect-tools';
@@ -399,7 +400,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'set_surface',
     title: 'Set the surface',
     description:
-      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism and a clock for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
+      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism and a clock for wet paint, a memory that brings paint taken off back as ground time passes, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, no memory (what it remembered is forgotten), no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -527,6 +528,16 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           additionalProperties: false,
           description: 'A clock: how the ground acts on wet paint as time passes. Missing: the surface\'s own, or none.',
         },
+        memory: {
+          type: 'object',
+          properties: {
+            halfLife: { type: 'number', minimum: 0.05, maximum: 1000, description: 'Ground hours for half of what is remembered to come back, 0.05..1000 (default 1). Ground hours are real hours times the clock rate.' },
+            show: { type: 'number', minimum: 0.05, maximum: 1, description: 'How much of the paint taken off is remembered, 0.05..1 (default 1): 1 heals an erasure completely, less leaves a palimpsest, the old paint showing through faintly.' },
+            whileClosed: { type: 'boolean', description: 'Whether ground time also passes while the painting is closed: saving records the time and opening catches up (default false).' },
+          },
+          additionalProperties: false,
+          description: "Memory: the ground remembers paint taken off a pixel layer (erased, cleared, scraped) and brings it back under the paint there as ground time passes (advance_ground_time). Missing: the surface's own, or none; a surface without memory forgets what it held.",
+        },
         warp: {
           type: 'object',
           properties: {
@@ -557,7 +568,58 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     },
     annotations: { title: 'Set the surface', ...SET },
     coordinates: { in: ['symmetry.center', 'magnets[]', 'heat[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]', 'surface.settings.heat[]'] },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, clock: a.clock, warp: a.warp, mirrors: a.mirrors }),
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, clock: a.clock, memory: a.memory, warp: a.warp, mirrors: a.mirrors }),
+  });
+
+  add({
+    name: 'get_ground_memory',
+    title: 'Get the ground memory',
+    description:
+      'Reads what a remembering ground (a surface with memory, such as healing-gesso or palimpsest-vellum) holds: remembers (false for a surface without memory), its memory settings (halfLife, show, whileClosed), rate (how fast ground time runs, the clock rate), each pixel layer holding remembered paint (layerId, pixels, bounds in document pixels), and pendingHours: real hours a whileClosed ground has to catch up since the painting was saved (catch_up_ground_time runs them). Changes nothing.',
+    inputSchema: EMPTY,
+    annotations: { title: 'Get the ground memory', ...READ },
+    coordinates: { out: ['layers[].bounds'] },
+    handler: () => c.getGroundMemory(),
+  });
+
+  add({
+    name: 'advance_ground_time',
+    title: 'Let ground time pass',
+    description: `Lets hours of time pass on a remembering ground, as one undo step: times the clock rate (groundHours), it brings back 1 - 2^(-groundHours / halfLife) of what each pixel layer remembers, laid under the paint there now (an opaque pixel shows none of it). Locked, stroke, effect and wet layers wait. Throws when the surface has no memory. Returns hours, groundHours, share (the part that came back, 0..1), restored (pixels changed) and per layer restored and remembered (pixels still holding memory). Call get_ground_memory first to see what is remembered.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        hours: { type: 'number', exclusiveMinimum: 0, maximum: MAX_GROUND_ADVANCE_HOURS, description: `Real hours to pass, more than 0 and up to ${MAX_GROUND_ADVANCE_HOURS}.` },
+      },
+      required: ['hours'],
+      additionalProperties: false,
+    },
+    annotations: { title: 'Let ground time pass', ...WRITE },
+    handler: (a) => c.advanceGroundTime(a.hours as number),
+  });
+
+  add({
+    name: 'catch_up_ground_time',
+    title: 'Catch up ground time',
+    description: `Runs the ground time a whileClosed ground missed while the painting was closed (pendingHours from get_ground_memory, up to ${MAX_GROUND_CATCH_UP_HOURS} hours) as one undo step, as an editor does when it opens the painting. Returns what advance_ground_time returns, or null when there is nothing to catch up.`,
+    inputSchema: EMPTY,
+    annotations: { title: 'Catch up ground time', ...WRITE },
+    handler: () => c.catchUpGroundTime(),
+  });
+
+  add({
+    name: 'forget_ground_memory',
+    title: 'Forget the ground memory',
+    description: 'Forgets what the ground remembers of one pixel layer, or of every layer, as one undo step: what was taken off stays off as ground time passes. Returns forgotten (pixels) and the layer ids that held memory.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        layerId: { type: 'string', description: 'Pixel layer id from list_layers. Missing: every layer.' },
+      },
+      additionalProperties: false,
+    },
+    annotations: { title: 'Forget the ground memory', ...DESTRUCTIVE },
+    handler: (a) => c.forgetGroundMemory(a.layerId as string | undefined),
   });
 
   // --- Layers ------------------------------------------------------------------
