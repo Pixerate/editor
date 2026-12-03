@@ -622,6 +622,8 @@ public final class PaintEditorController {
         var currentPaper = doc.paper
         currentPaper.offset = nil
         let next = try createPaintDocument(width: Double(width ?? doc.canvas.width), height: Double(height ?? doc.canvas.height), dpi: dpi ?? doc.canvas.dpi, paper: try resolvePaper(paper) ?? currentPaper.json)
+        // A new painting: the opened document's unknown fields are not written into it (and, as in TS, undo does not bring them back).
+        extensions = JSONObject()
         guides.symmetry.center = Point2(x: Double(next.canvas.width) / 2, y: Double(next.canvas.height) / 2)
         guides.tracing = nil
         nextMagnetId = 1

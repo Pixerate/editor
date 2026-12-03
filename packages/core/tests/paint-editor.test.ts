@@ -422,6 +422,19 @@ describe('PaintEditorController', () => {
     expect(() => c.replayStrokes({ strokeIds: ['s1'], repeat: 0 })).toThrow(/repeat 0/);
   });
 
+  it('a new canvas drops the unknown fields of the opened document, and undo does not bring them back', () => {
+    const c = new PaintEditorController({ width: 16, height: 12 });
+    expect(c.loadJSON({ ...c.toJSON(), somethingUnknown: { a: 1 } })).toEqual([]);
+    expect((c.toJSON() as Record<string, unknown>).somethingUnknown).toEqual({ a: 1 });
+    c.newCanvas({ width: 8, height: 8 });
+    expect((c.toJSON() as Record<string, unknown>).somethingUnknown).toBeUndefined();
+    expect((c.toJSON({ strokes: false }) as Record<string, unknown>).somethingUnknown).toBeUndefined();
+    // The unknown fields are not part of the undo step (the Swift editor matches this).
+    expect(c.undo()).toBe('New canvas');
+    expect(c.document.canvas.width).toBe(16);
+    expect((c.toJSON() as Record<string, unknown>).somethingUnknown).toBeUndefined();
+  });
+
   it('saves and loads JSON with PNG assets, strokes and unknown fields', () => {
     const c = new PaintEditorController({ width: 96, height: 64, dpi: 150, paper: 'laid' });
     c.paintStroke({ points: line(5, 5, 90, 60), brushId: 'pencil-6b', color: '#123456' });
