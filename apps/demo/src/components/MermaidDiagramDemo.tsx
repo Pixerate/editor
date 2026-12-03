@@ -7,15 +7,16 @@ import {
   Handle,
   MarkerType,
   Position,
-  applyNodeChanges,
   useReactFlow,
   useViewport,
   type Connection,
   type Edge,
   type Node,
   type NodeChange,
+  type NodeChangeset,
   type NodeProps,
 } from "@xyflow/react";
+import { applyNodeChanges } from "../flowChanges";
 import { DiagramPresenceLayer, MermaidDiagramGroup, MermaidDiagramNode, MermaidFamilyScene, MermaidThumbnail, useDiagramDirector, useMermaidDiagram, useMermaidStream, type UseMermaidDiagramResult } from "@pixerate/editor-react/canvas";
 import { useAgentToolProvider } from "@pixerate/editor-react";
 import { demoStyles } from "../houseStyles";
@@ -253,7 +254,7 @@ const MermaidEditorPane: React.FC = () => {
 
   // Fit once the panel has its final size, and again when another diagram is opened.
   const flow = useReactFlow();
-  const refit = useCallback(() => requestAnimationFrame(() => requestAnimationFrame(() => void flow.fitView({ padding: 0.2, duration: 200 }))), [flow]);
+  const refit = useCallback(() => requestAnimationFrame(() => requestAnimationFrame(() => void flow.fitView({ padding: "8%", duration: 200 }))), [flow]);
   useEffect(() => void refit(), [refit]);
 
   const [draft, setDraft] = useState(diagram.source);
@@ -262,7 +263,8 @@ const MermaidEditorPane: React.FC = () => {
     if (!focused) setDraft(diagram.source);
   }, [diagram.source, focused]);
 
-  const onNodesChange = useCallback((changes: NodeChange[]) => {
+  const onNodesChange = useCallback((changeset: NodeChangeset) => {
+    const changes = changeset.toArray();
     setNodes((current) => applyNodeChanges(changes.filter((c) => c.type !== "remove"), current));
     const selected = changes.filter((c) => c.type === "select");
     if (selected.length) {
@@ -397,9 +399,9 @@ const MermaidEditorPane: React.FC = () => {
                 const label = window.prompt("Edge label", String(edge.label ?? ""));
                 if (label !== null) diagram.apply({ type: "setEdgeLabel", id: edge.id, label }, "Label edge");
               }}
-              colorMode="dark"
+              forceColorMode="dark"
               fitView
-              fitViewOptions={{ padding: 0.2 }}
+              fitViewOptions={{ padding: "8%" }}
               minZoom={0.1}
               proOptions={{ hideAttribution: true }}
             >
@@ -464,7 +466,8 @@ const MermaidStreamPane: React.FC = () => {
   // Every glide frame makes new node objects; passing back what React Flow measured keeps
   // its handle bounds, so edges do not drop out (see GOTCHAS.md).
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
-  const onNodesChange = useCallback((changes: NodeChange[]) => {
+  const onNodesChange = useCallback((changeset: NodeChangeset) => {
+    const changes = changeset.toArray();
     const sized = changes.filter((c): c is Extract<NodeChange, { type: "dimensions" }> => c.type === "dimensions" && !!c.dimensions);
     if (sized.length) setMeasured((m) => ({ ...m, ...Object.fromEntries(sized.map((c) => [c.id, c.dimensions!])) }));
   }, []);
@@ -473,7 +476,7 @@ const MermaidStreamPane: React.FC = () => {
   const count = stream.nodes.length;
   useEffect(() => {
     if (!stream.settled || !count) return;
-    const frame = requestAnimationFrame(() => void flow.fitView({ padding: 0.2, duration: 250 }));
+    const frame = requestAnimationFrame(() => void flow.fitView({ padding: "8%", duration: 250 }));
     return () => cancelAnimationFrame(frame);
   }, [stream.settled, count, flow]);
   const play = () => {
@@ -508,7 +511,7 @@ const MermaidStreamPane: React.FC = () => {
             nodesDraggable={false}
             nodesConnectable={false}
             minZoom={0.1}
-            colorMode="dark"
+            forceColorMode="dark"
             fitView
             proOptions={{ hideAttribution: true }}
           >

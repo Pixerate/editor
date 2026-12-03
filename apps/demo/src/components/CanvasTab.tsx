@@ -7,16 +7,15 @@ import {
   Handle,
   NodeResizer,
   Position,
-  applyNodeChanges,
-  applyEdgeChanges,
   useReactFlow,
   useViewport,
   type Edge,
-  type EdgeChange,
+  type EdgeChangeset,
   type Node,
-  type NodeChange,
+  type NodeChangeset,
   type NodeProps,
 } from "@xyflow/react";
+import { applyNodeChanges, applyEdgeChanges } from "../flowChanges";
 import "@xyflow/react/dist/style.css";
 import {
   useCanvasArrange,
@@ -543,12 +542,14 @@ const CanvasDemo: React.FC = () => {
   }, [flow, addNodeWithUndo, activeGradDef, draw.style.color]);
 
   const onNodesChange = useCallback(
-    (changes: NodeChange<BoxNode>[]) =>
-      setNodes((current) => applyNodeChanges(arrange.snapResizeChanges(arrange.snapPositionChanges(changes)), current)),
+    (changeset: NodeChangeset<BoxNode>) => {
+      const changes = changeset.toArray();
+      setNodes((current) => applyNodeChanges(arrange.snapResizeChanges(arrange.snapPositionChanges(changes)), current));
+    },
     [arrange]
   );
   const onEdgesChange = useCallback(
-    (changes: EdgeChange[]) => setEdges((current) => applyEdgeChanges(changes, current)),
+    (changeset: EdgeChangeset) => { const changes = changeset.toArray(); setEdges((current) => applyEdgeChanges(changes, current)); },
     []
   );
 
@@ -1001,7 +1002,7 @@ const CanvasDemo: React.FC = () => {
           onNodeDragStop={() => requestAnimationFrame(() => dragUndo.end("Move"))}
           onNodeMouseEnter={measure.onNodeMouseEnter}
           onNodeMouseLeave={measure.onNodeMouseLeave}
-          colorMode="dark"
+          forceColorMode="dark"
           fitView
           proOptions={{ hideAttribution: true }}
         >

@@ -3,12 +3,12 @@ import {
   ReactFlow,
   ReactFlowProvider,
   Background,
-  applyNodeChanges,
   useViewport,
   type Node,
-  type NodeChange,
+  type NodeChangeset,
   type NodeProps,
 } from "@xyflow/react";
+import { applyNodeChanges } from "../flowChanges";
 import {
   useCanvasAutoLayout,
   CanvasGuidesLayer,
@@ -98,7 +98,7 @@ const AutoLayoutCanvas: React.FC = () => {
   const autoLayout = useCanvasAutoLayout<ItemNode>({ nodes, setNodes, history: history.manager });
 
   const onNodesChange = useCallback(
-    (changes: NodeChange<ItemNode>[]) => setNodes((current) => applyNodeChanges(autoLayout.noteChanges(changes), current)),
+    (changeset: NodeChangeset<ItemNode>) => { const changes = changeset.toArray(); setNodes((current) => applyNodeChanges(autoLayout.noteChanges(changes), current)); },
     [autoLayout]
   );
 
@@ -127,9 +127,9 @@ const AutoLayoutCanvas: React.FC = () => {
           nodes={nodes}
           nodeTypes={NODE_TYPES}
           onNodesChange={onNodesChange}
-          colorMode="dark"
+          forceColorMode="dark"
           fitView
-          fitViewOptions={{ padding: 0.3 }}
+          fitViewOptions={{ padding: "12%" }}
           proOptions={{ hideAttribution: true }}
         >
           <Background />

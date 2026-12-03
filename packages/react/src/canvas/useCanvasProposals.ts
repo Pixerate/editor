@@ -38,7 +38,7 @@ export interface CanvasProposalsHandle<TNode extends CanvasNode = CanvasNode, TE
  * Agent-suggested canvas additions for nodes and edges held in React state: ghosts the user
  * accepts (one undo step on `history`, made by the proposer) or rejects. Render `view` instead of
  * your nodes and edges so the ghosts show; changes React Flow reports for ghost ids are no-ops in
- * `applyNodeChanges`. The same API as the Svelte `createCanvasProposalState`. Pass a stable
+ * `NodeChangeset.applyTo` (`applyNodeChanges` in React Flow 12). The same API as the Svelte `createCanvasProposalState`. Pass a stable
  * `history`; the other options are read when used.
  */
 export function useCanvasProposals<TNode extends CanvasNode = CanvasNode, TEdge extends CanvasEdgeLike = CanvasEdge>(

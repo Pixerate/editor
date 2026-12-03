@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ReactFlow, ReactFlowProvider, Background, applyNodeChanges, useReactFlow, type Node, type NodeChange, type NodeProps } from "@xyflow/react";
+import { ReactFlow, ReactFlowProvider, Background, useReactFlow, type Node, type NodeChangeset, type NodeProps } from "@xyflow/react";
+import { applyNodeChanges } from "../flowChanges";
 import {
   CanvasComponentsPanel,
   CanvasInstanceInspector,
@@ -112,7 +113,7 @@ const ComponentsCanvas: React.FC = () => {
     nodes,
     setNodes,
     history: history.manager,
-    onReveal: (node) => flow.fitView({ nodes: [{ id: node.id }], padding: 1, duration: 300 }),
+    onReveal: (node) => flow.fitView({ nodes: [{ id: node.id }], padding: "25%", duration: 300 }),
   });
   const selected = nodes.filter((n) => n.selected).map((n) => n.id);
   // "+ Variant" duplicates the selected Button variant, else the set's default one.
@@ -123,7 +124,7 @@ const ComponentsCanvas: React.FC = () => {
   useEffect(() => demoCommandRegistry.invalidate(), [nodes]);
   const provider = useMemo(() => createCanvasComponentToolProvider(components, { id: "canvas-components", namespace: "components" }), [components]);
   useAgentToolProvider(demoToolRegistry, provider);
-  const onNodesChange = useCallback((changes: NodeChange<DemoNode>[]) => setNodes((current) => applyNodeChanges(changes, current)), []);
+  const onNodesChange = useCallback((changeset: NodeChangeset<DemoNode>) => { const changes = changeset.toArray(); setNodes((current) => applyNodeChanges(changes, current)); }, []);
   const report = (result: { ok: boolean; reason?: string } | undefined) => setError(result && !result.ok ? result.reason ?? null : null);
 
   // Editing a main: recolour the primary variants; every instance follows (overrides stay).
@@ -207,7 +208,7 @@ const ComponentsCanvas: React.FC = () => {
           onDragOver={(e) => e.preventDefault()}
           onDrop={onDrop}
         >
-          <ReactFlow nodes={nodes} nodeTypes={NODE_TYPES} onNodesChange={onNodesChange} colorMode="dark" fitView fitViewOptions={{ padding: 0.2 }} proOptions={{ hideAttribution: true }}>
+          <ReactFlow nodes={nodes} nodeTypes={NODE_TYPES} onNodesChange={onNodesChange} forceColorMode="dark" fitView fitViewOptions={{ padding: "8%" }} proOptions={{ hideAttribution: true }}>
             <Background />
           </ReactFlow>
         </div>

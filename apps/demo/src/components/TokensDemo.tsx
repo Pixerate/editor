@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { ReactFlow, ReactFlowProvider, Background, applyNodeChanges, type Node, type NodeChange, type NodeProps } from "@xyflow/react";
+import { ReactFlow, ReactFlowProvider, Background, type Node, type NodeChangeset, type NodeProps } from "@xyflow/react";
+import { applyNodeChanges } from "../flowChanges";
 import {
   ShapeNode,
   TokenBindingPicker,
@@ -95,7 +96,7 @@ const TokensCanvas: React.FC = () => {
   // Auto layout reacts to bound gap / padding: relayout whenever node data changes.
   const laidOut = useMemo(() => applyNodeUpdates(nodes, layoutAll(nodes)), [nodes]);
   const onNodesChange = useCallback(
-    (changes: NodeChange<DemoNode>[]) => setNodes((current) => applyNodeChanges(changes, current)),
+    (changeset: NodeChangeset<DemoNode>) => { const changes = changeset.toArray(); setNodes((current) => applyNodeChanges(changes, current)); },
     [],
   );
   // App theming from the same tokens: the panel takes the card's mode.
@@ -122,7 +123,7 @@ const TokensCanvas: React.FC = () => {
       </div>
       <div className="grid gap-3 lg:grid-cols-[1fr_320px]">
         <div className="h-[260px] rounded-xl overflow-hidden border border-slate-800 bg-slate-950" data-testid="tokens-pane">
-          <ReactFlow nodes={laidOut} nodeTypes={NODE_TYPES} onNodesChange={onNodesChange} colorMode="dark" fitView fitViewOptions={{ padding: 0.4 }} proOptions={{ hideAttribution: true }}>
+          <ReactFlow nodes={laidOut} nodeTypes={NODE_TYPES} onNodesChange={onNodesChange} forceColorMode="dark" fitView fitViewOptions={{ padding: 0.4 }} proOptions={{ hideAttribution: true }}>
             <Background />
           </ReactFlow>
         </div>
