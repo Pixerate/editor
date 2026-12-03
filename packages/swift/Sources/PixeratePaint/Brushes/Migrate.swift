@@ -29,6 +29,7 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
     if b.engine == "eraser" || b.engine == "blender" || b.engine == "smudge" {
         brush["kind"] = "tool"
         brush["tool"] = .string(b.engine)
+        if b.time != nil { brush["time"] = [:] }
         return brush
     }
     // The palette knife tool: an impasto knife that carries no paint.

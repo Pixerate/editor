@@ -39,6 +39,7 @@ import {
   readRegion,
   writeRegion,
   emptySurface,
+  solidSurface,
   readPixel,
   surfaceFromPixels,
   TILE,
@@ -111,6 +112,7 @@ import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type Pai
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
 import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
+import { timeComposite, timeDepth, type TimeReach } from './time';
 import { describeShy, moveShyFootprint, shyBounds, shyCentroid, shyClampMove, shyNearest, shyPath, shyRetreat, shyStateFromJSON, shyStateToJSON, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
 import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
 import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
@@ -5061,6 +5063,11 @@ export class PaintEditorController {
       return l;
     })();
     let brush = this.strokeBrush(init);
+    if (brush.time) {
+      // Time paint (#829) blends in earlier pixels: wet paint keeps moving, and a stroke layer is redrawn from its strokes.
+      if (this.wet.isWet(layer.id)) throw new PaintEditorError(`Layer "${layer.name}" has wet paint; time paint can't reach under it. Dry it first (dry_paint).`);
+      if (doc.liveStrokes?.[layer.id]) throw new PaintEditorError(`Layer "${layer.name}" is a stroke layer; time paint works on pixel layers. Undo strokes instead, or paint on a pixel layer.`);
+    }
     if (brush.engine === 'portal') {
       if ((doc.portals?.length ?? 0) >= MAX_PORTALS) throw new PaintEditorError(`The painting already has ${MAX_PORTALS} portals, the most it can; remove one first (remove_portals, or clear_portals).`);
       // The stroke lays nothing: its path becomes the portal when it ends.
@@ -5574,6 +5581,11 @@ export class PaintEditorController {
           s.result!.wet = this.wet.isWet(s.layerId);
         }
         const l = this.getLayer(s.layerId) as PaintPixelLayer;
+        if (s.init.brush.time) {
+          const t = this.timeSurface(this.doc, l, stroke);
+          surface = t.surface;
+          s.result!.time = t.reach;
+        }
         // The ground takes the paint as its deposit rule says (#964).
         if (s.deposit && !wetStroke && !s.thickChannels()) surface = applySurfaceDeposit(s.deposit, l.surface, surface, l.offset, this.doc.canvas.width, this.doc.canvas.height);
         let ch = s.thickChannels();
@@ -6029,6 +6041,11 @@ export class PaintEditorController {
           if (temp) out = { ...out, layers: insertAfter(out.layers, targetId, temp) };
         }
         const l = findLayer(out.layers, s.layerId)!.layer as PaintPixelLayer;
+        if (s.init.brush.time) {
+          const t = this.timeSurface(out, l, stroke);
+          surface = t.surface;
+          s.result!.time = t.reach;
+        }
         const offset = s.init.wet ? { x: 0, y: 0 } : l.offset;
         if (s.deposit && !s.init.wet && !s.thickChannels()) surface = applySurfaceDeposit(s.deposit, l.surface, surface, l.offset, out.canvas.width, out.canvas.height);
         let ch = s.thickChannels();
@@ -6550,6 +6567,45 @@ export class PaintEditorController {
         cancel();
       },
     };
+  }
+
+  // --- Time paint (#829) ---------------------------------------------------------------
+
+  /**
+   * What a time stroke leaves on layer `l` of `doc` (the document before the stroke): the layer as
+   * it is, with the layer as it was `depth` undo steps back blended in through the eraser's
+   * coverage. The coverage is the same recorded stroke erased from an opaque copy of the layer.
+   */
+  private timeSurface(doc: PaintDocumentState, l: PaintPixelLayer, stroke: RecordedStroke): { surface: TiledSurface; reach: TimeReach } {
+    const t = stroke.brush.time!;
+    const depth = timeDepth(t, stroke.points);
+    const n = this.undoStack.length;
+    const reached = Math.min(depth, n);
+    const entry = reached > 0 ? this.undoStack[n - reached] : null;
+    const reach: TimeReach = { depth, reached, before: entry?.label ?? null };
+    if (!entry) return { surface: l.surface, reach };
+    const { width, height } = doc.canvas;
+    const opaque = solidSurface(4, { x: -l.offset.x, y: -l.offset.y, width, height }, 0xffffffff);
+    const scratch: PaintDocumentState = { ...doc, layers: mapLayer(doc.layers, l.id, () => ({ ...l, surface: opaque })) };
+    let mask: TiledSurface | null = null;
+    const host: StrokeSessionHost = {
+      update: () => {},
+      commit: (_s, surface, cancelled) => {
+        if (!cancelled && surface) mask = surface;
+      },
+    };
+    const brush = normalizePaintBrush({}, stroke.brush);
+    const session = this.sessionFor(scratch, { layerId: l.id, brush, seed: stroke.seed, copies: stroke.copies ?? [], portalExits: [], stencils: false, maskStencils: stroke.stencils ?? [], deposit: null }, host, stroke.points);
+    session.push(stroke.points);
+    const result = session.end();
+    if (!mask || !result.bounds) return { surface: l.surface, reach };
+    const was = findLayer(entry.before.layers, l.id)?.layer;
+    const earlier = isPixelLayer(was) ? was : null;
+    const b = result.bounds;
+    const x0 = Math.max(0, b.x);
+    const y0 = Math.max(0, b.y);
+    const rect = { x: x0, y: y0, width: Math.min(width, b.x + b.width) - x0, height: Math.min(height, b.y + b.height) - y0 };
+    return { surface: timeComposite(l.surface, l.offset, mask, earlier?.surface ?? null, earlier?.offset ?? { x: 0, y: 0 }, rect), reach };
   }
 
   // --- Shy paint (#839) ----------------------------------------------------------------

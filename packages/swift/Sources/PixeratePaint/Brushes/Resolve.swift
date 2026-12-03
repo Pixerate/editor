@@ -115,6 +115,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("gravity", "gravity", ["mass", "reach", "sign", "override"], GRAVITY_ENGINES)
     out += each("undead", "undead", ["rise", "fade", "lives"], UNDEAD_ENGINES)
     out += each("shy", "shy", ["reach", "speed", "recover", "afraid"], SHY_ENGINES)
+    out += each("time", "time", ["depth", "pressure"], ["eraser"])
     out.append(f("behaviour.exchange.pickup", "behavior.pickup", EXCHANGE))
     out.append(f("behaviour.exchange.mix", "behavior.mix", EXCHANGE))
     out.append(f("behaviour.exchange.dirty", "behavior.dirty", EXCHANGE))
@@ -314,6 +315,9 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     }
     if brush["shy"] != nil && brush["kind"]?.stringValue != "tool" && SHY_ENGINES.contains(engine) {
         input["shy"] = .object(brush["shy"]?.objectValue ?? [:])
+    }
+    if brush["time"] != nil && brush["kind"]?.stringValue == "tool" && engine == "eraser" {
+        input["time"] = .object(brush["time"]?.objectValue ?? [:])
     }
     // The palette knife tool: an impasto knife that carries no paint, so it only moves what is down.
     let knife = brush["kind"]?.stringValue == "tool" && brush["tool"]?.stringValue == "knife"

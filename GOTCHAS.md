@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### A scratch replay of a stroke must not go through the recording host
+
+- **Issue / Symptom**: While adding time paint (#829), replaying the eraser stroke on a scratch copy of the layer (to measure its coverage) would shift every later stroke id by one and break recorded scenarios, even though the scratch document is thrown away.
+- **Root Cause**: The stroke session's normal host calls `record()`, which advances the controller's stroke counter and notes painted bounds. That state lives on the controller, not the document, so a throwaway document does not contain it.
+- **Solution / Workaround**: Run scratch sessions with a host that only captures the surface (TS `timeSurface`), or in Swift read `session.surfaceAfter` after `end()` without calling `endStroke`/`record`. Pass `deposit: null` and `portalExits: []` so the replay does not touch the ground or the portals either.
+
 ### A rounded pixel move can be `-0`, and a no-op eraser commits nothing
 
 - **Issue / Symptom**: While adding shy paint (#839), a retreat straight down came back as `moved: { x: -0, y: 6 }`, and `toEqual({ x: 0, … })` failed. Separately, a test eraser stroke drawn through empty canvas next to a shy stroke didn't move it.

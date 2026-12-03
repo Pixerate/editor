@@ -245,7 +245,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
   ]);
 
   const surfaces = profile.surfaces;
-  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|gravity|undead|shy|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
+  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|gravity|undead|shy|time|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
   // Echo paint: mark brushes that lay their marks from the pen path alone.
   // Gravity paint: continuous mark brushes lay a well along the stroke.
   const gravityOk = !isTool && full(profile.gravity ?? 'none') && marks === 'continuous';
@@ -262,6 +262,10 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
     engineOk && engineControls?.mixingPath && (engine === 'wet' || exchangeFull) && fieldOf('behaviour.mixing') && choice('behaviour.mixing', 'Mixing', options(['pigment', 'rgb'], { pigment: 'Pigment', rgb: 'RGB' })),
     engineOk && engineControls?.dirty && exchangeFull && fieldOf('behaviour.exchange.dirty') && toggle('behaviour.exchange.dirty', 'Dirty brush'),
     engine === 'mixer' && engineOk && full(profile.reservoir) && toggle('behaviour.exchange.reservoir.refill', 'Load each stroke'),
+    isTool && brush.tool === 'eraser' && full(profile.time ?? 'none') && withNote({ kind: 'toggle', path: 'time', label: 'Turns back time', ariaLabel: 'Brush time', value: Boolean(brush.time) }),
+    ...(brush.time && isTool && brush.tool === 'eraser' && full(profile.time ?? 'none')
+      ? [slider({ path: 'time.depth', label: 'Steps back', min: 1, max: 50, step: 1 }), toggle('time.pressure', 'Pressure sets depth')]
+      : []),
     !isTool && full(profile.culture ?? 'none') && marks !== 'objects' && withNote({ kind: 'toggle', path: 'culture', label: 'Biopaint (mycelial ink)', ariaLabel: 'Brush biopaint', value: Boolean(brush.culture) }),
     ...(brush.culture && !isTool && full(profile.culture ?? 'none')
       ? [
@@ -462,6 +466,8 @@ function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
       return 'undead paint';
     case 'shy':
       return 'shy paint';
+    case 'time':
+      return 'time paint';
     case 'motion':
       return 'motion';
     case 'dynamics.velocity':
@@ -629,6 +635,9 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
   } else if (path === 'undead') {
     if (value) next.undead = next.undead ?? {};
     else delete next.undead;
+  } else if (path === 'time') {
+    if (value) next.time = next.time ?? {};
+    else delete next.time;
   } else if (path === 'shy') {
     if (value) next.shy = next.shy ?? {};
     else delete next.shy;

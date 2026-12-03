@@ -29,6 +29,7 @@ import { DEFAULT_ECHO, normalizeEcho, type EchoSettings } from './echo';
 import { DEFAULT_GRAVITY, normalizeGravity, type GravitySettings } from './gravity';
 import { DEFAULT_UNDEAD, normalizeUndead, type UndeadSettings } from './undead';
 import { DEFAULT_SHY, normalizeShy, type ShySettings } from './shy';
+import { DEFAULT_TIME, normalizeTime, type TimeSettings } from './time';
 import {
   DEFAULT_ANTIMATTER,
   DEFAULT_BRISTLE,
@@ -630,6 +631,8 @@ export interface PaintBrush {
   undead?: UndeadSettings;
   /** Shy paint (#839): later strokes that come near make the stroke move away (missing: none). */
   shy?: ShySettings;
+  /** Time paint (#829): the eraser brings back an earlier state of the layer instead (missing: none). */
+  time?: TimeSettings;
   /**
    * The brush's own gradient paint (`@pixerate/editor/paint` `PaintGradientSource`), used instead
    * of the editor's paint; `null` (default): the editor's paint. Stops may be `paint` / `secondary`
@@ -702,6 +705,13 @@ const withEcho = (e: EchoSettings | null): { echo?: EchoSettings } => (e ? { ech
 const withGravity = (g: GravitySettings | null): { gravity?: GravitySettings } => (g ? { gravity: g } : {});
 const withUndead = (u: UndeadSettings | null): { undead?: UndeadSettings } => (u ? { undead: u } : {});
 const withShy = (s: ShySettings | null): { shy?: ShySettings } => (s ? { shy: s } : {});
+const withTime = (t: TimeSettings | null): { time?: TimeSettings } => (t ? { time: t } : {});
+
+function readTime(raw: unknown, base: TimeSettings | null): TimeSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeTime(raw, base ?? DEFAULT_TIME);
+}
 
 function readShy(raw: unknown, base: ShySettings | null): ShySettings | null {
   if (raw === null) return null;
@@ -784,7 +794,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -806,6 +816,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   undead?: Partial<UndeadSettings> | null;
   /** Shy paint settings (`null` removes it). */
   shy?: Partial<ShySettings> | null;
+  /** Time paint settings (`null` removes it). */
+  time?: Partial<TimeSettings> | null;
   light?: Partial<LightSettings>;
   fluorescence?: Partial<FluorescenceSettings> | number;
   thermochromic?: Partial<ThermochromicSettings>;
@@ -1008,6 +1020,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withGravity(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'bristle' || (engine === 'wet' && wet.tool === 'paint') ? readGravity(raw.gravity, b.gravity ?? null) : null),
     ...withUndead(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readUndead(raw.undead, b.undead ?? null) : null),
     ...withShy(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readShy(raw.shy, b.shy ?? null) : null),
+    ...withTime(engine === 'eraser' ? readTime(raw.time, b.time ?? null) : null),
     paint,
     ...(raw.builtin ? { builtin: true } : {}),
   };

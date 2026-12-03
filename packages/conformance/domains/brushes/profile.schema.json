@@ -250,6 +250,15 @@
         "none"
       ],
       "description": "Shy paint, strokes that move away from later strokes (shy); missing: none."
+    },
+    "time": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Time paint, an eraser that brings back earlier states of the layer (time); missing: none."
     }
   },
   "required": [

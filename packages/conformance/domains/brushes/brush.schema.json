@@ -1495,6 +1495,23 @@
       },
       "additionalProperties": false
     },
+    "time": {
+      "type": "object",
+      "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.",
+      "properties": {
+        "depth": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "How many undo steps back it brings the layer (1..50, default 5; rounded)."
+        },
+        "pressure": {
+          "type": "boolean",
+          "description": "Whether pressure scales the depth, so a light touch goes back less and a firm one the full depth (default true)."
+        }
+      },
+      "additionalProperties": false
+    },
     "colour": {
       "type": "object",
       "description": "The brush's colours. The user's colour still wins unless own is set.",

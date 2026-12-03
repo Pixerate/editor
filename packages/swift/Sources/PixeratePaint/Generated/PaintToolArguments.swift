@@ -833,6 +833,7 @@ public struct SetBrushArguments: Sendable {
         case gravity
         case undead
         case shy
+        case time
         case colour
     }
 
@@ -890,6 +891,8 @@ public struct SetBrushArguments: Sendable {
     public var undead: JSONValue?
     /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
+    /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
+    public var time: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -924,6 +927,7 @@ public struct SetBrushArguments: Sendable {
         gravity = args.argument("gravity")
         undead = args.argument("undead")
         shy = args.argument("shy")
+        time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -4016,6 +4020,8 @@ public struct CreateBrushArguments: Sendable {
     public var undead: JSONValue?
     /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
+    /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
+    public var time: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
 
@@ -4049,6 +4055,7 @@ public struct CreateBrushArguments: Sendable {
         gravity = args.argument("gravity")
         undead = args.argument("undead")
         shy = args.argument("shy")
+        time = args.argument("time")
         colour = args.argument("colour")
     }
 }
@@ -4125,6 +4132,7 @@ public struct UpdateBrushArguments: Sendable {
         case gravity
         case undead
         case shy
+        case time
         case colour
     }
 
@@ -4182,6 +4190,8 @@ public struct UpdateBrushArguments: Sendable {
     public var undead: JSONValue?
     /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
+    /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
+    public var time: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -4216,6 +4226,7 @@ public struct UpdateBrushArguments: Sendable {
         gravity = args.argument("gravity")
         undead = args.argument("undead")
         shy = args.argument("shy")
+        time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }

@@ -116,6 +116,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('gravity', 'gravity', ['mass', 'reach', 'sign', 'override'], GRAVITY_ENGINES),
   ...each('undead', 'undead', ['rise', 'fade', 'lives'], ECHO_ENGINES),
   ...each('shy', 'shy', ['reach', 'speed', 'recover', 'afraid'], SHY_ENGINES),
+  ...each('time', 'time', ['depth', 'pressure'], ['eraser']),
   ...each('ferro', 'ferro', ['amount', 'wavelength', 'threshold']),
   // Paint exchange: the dab, wet and impasto engines' behaviour, or the Mixer Brush's settings.
   f('behaviour.exchange.pickup', 'behavior.pickup', EXCHANGE),
@@ -311,6 +312,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   if (brush.gravity && brush.kind !== 'tool' && GRAVITY_ENGINES.includes(engine)) input.gravity = { ...((input.gravity as object | undefined) ?? {}) };
   if (brush.undead && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.undead = { ...((input.undead as object | undefined) ?? {}) };
   if (brush.shy && brush.kind !== 'tool' && SHY_ENGINES.includes(engine)) input.shy = { ...((input.shy as object | undefined) ?? {}) };
+  if (brush.time && brush.kind === 'tool' && engine === 'eraser') input.time = { ...((input.time as object | undefined) ?? {}) };
   if (engine === 'wet') {
     setPath(input, 'wet.tool', brush.kind === 'tool' ? WET_TOOL_OF[brush.tool!] : brush.marks?.kind === 'vortex' ? 'vortex' : 'paint');
     if (brush.kind === 'tool') delete input.livePatterns;

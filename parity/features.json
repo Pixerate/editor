@@ -2352,6 +2352,13 @@
           "swift": "✅ `ShySettings`, `ShyState`, `ShyEntry`, `ShyMove`, `normalizeShy`, `shyRetreat`, `moveShyFootprint`; `PaintEditorController` `listShy`, `calmShy`; `PaintShyPanel` (in `PaintSpecialtyPanel`)"
         },
         {
+          "feature": "Time Paint (#829: the `time` brush facet on the eraser tool, `depth` 1..50 undo steps (default 5) and `pressure` (a light touch goes back fewer), presets `time-eraser` and `rewind`; where the eraser passes the layer comes back to how it was that many undo steps ago, weighted by the eraser's own coverage, in one undo step of its own; it reaches only as far as the undo history; `paint_stroke` and `stroke_path` report `time` (`depth`, `reached`, `before`); wet and stroke layers are refused)",
+          "core": "`normalizeTime`, `timeDepth`, `timeComposite`, `MAX_TIME_DEPTH` (`/paint-editor`); the `time` facet in `/brushes`",
+          "react": "`<BrushEditor>` time controls (Turns back time, Steps back, Pressure sets depth) (`/paint-editor`)",
+          "svelte": "`<BrushEditor>` time controls (Turns back time, Steps back, Pressure sets depth) (`/paint-editor`)",
+          "swift": "✅ `TimeSettings`, `TimeReach`, `normalizeTime`, `timeDepth`, `timeComposite`; `PaintEditorController` time strokes; presets `time-eraser`, `rewind` in the brush list"
+        },
+        {
           "feature": "Specialty Paint Guides & Specialty Panel (specialty brushes, the ones whose effect needs the canvas set up: ferrofluid, UV-fluorescent and thermochromic ink, thin-film iridescence, ghost, mutation and live-pattern paint (`BRUSH_SPECIALTIES`), filed in their own library group and edited in an opt-in Specialty section; a guide card on the brush panel for the active specialty brush with how to use it, the canvas's live readiness (UV blacklight off or on, canvas cool or warm against the ink's threshold, magnets placed, view tilted, a mutation agent connected, wet time running) and one-click setup (Turn on UV blacklight, Warm canvas, Step heat, Cool canvas, Add magnet, Cure spikes, Tilt view, Reset tilt, Seed pattern, Open Specialty panel); a Specialty tab beside Paper with the UV blacklight and heat, magnets and the view tilt, marked while specialty paint is in play; agent tool `get_specialty_guides`, whose actions name the tool and arguments that set the canvas up)",
           "core": "`brushSpecialtyGuides`, `runBrushSpecialtyAction`, `paintBrushSpecialties`, `specialtyInPlay`, `warmCanvasHeat`, `brushSpecialties`, `isSpecialtyBrush`, `BRUSH_SPECIALTIES` (`/paint-editor`, `/brushes`)",
           "react": "`<SpecialtyGuideCard>` (in `<BrushPanel>`), `<SpecialtyPanel>` (the Specialty tab of `<PaintEditor>`)",

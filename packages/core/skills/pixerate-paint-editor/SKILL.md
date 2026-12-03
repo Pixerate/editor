@@ -470,7 +470,7 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A paint
 - **Big soft brushes at full flow look flat.** Lower `flow` (airbrush 0.05..0.15) and build up.
 - **JPEG and WebP need a browser**; in Node use PNG. Exports never upscale (`scale` ≤ 1).
 - **Symmetry stays on until you turn it off.** Set `mode: "off"` after the symmetric part, or every later stroke is mirrored too.
-- **The tracing image is not in exports or previews of the painting alone**; paint over it on a layer. Turn `sampleColors` off before painting your own colours, or strokes without `color` keep taking its colours. **Erased undead paint comes back**: `seal_undead` before erasing what must stay gone. **Shy paint flees strokes laid near it** (and carries paint that overlaps its footprint): `calm_shy` before painting next to what must stay put.
+- **The tracing image is not in exports or previews of the painting alone**; paint over it on a layer. Turn `sampleColors` off before painting your own colours, or strokes without `color` keep taking its colours. **Erased undead paint comes back**: `seal_undead` before erasing what must stay gone. **Shy paint flees strokes laid near it** (and carries paint that overlaps its footprint): `calm_shy` before painting next to what must stay put. **A time eraser (`rewind`, `time-eraser`) is a local undo**: it reaches only as far back as the history (check `time.reached`), counts earlier time strokes as steps, and refuses wet layers.
 - **Strokes take real time when the host shows your cursor.** With a director (the demo and
   editors that set `createPaintEditorToolProvider({ director })`), `paint_stroke` paints live at
   the pace of the points' `t` (else about 1.5 px per ms, at most ~1.8 s), `stroke_path` paints

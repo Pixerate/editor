@@ -278,6 +278,32 @@
             },
             {
               "builtin": true,
+              "category": "eraser",
+              "engine": "eraser",
+              "id": "time-eraser",
+              "kind": "tool",
+              "marks": "continuous",
+              "name": "Time eraser",
+              "size": 36,
+              "surface": "dry",
+              "tip": "round",
+              "tool": "eraser"
+            },
+            {
+              "builtin": true,
+              "category": "eraser",
+              "engine": "eraser",
+              "id": "rewind",
+              "kind": "tool",
+              "marks": "continuous",
+              "name": "Rewind",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "tool": "eraser"
+            },
+            {
+              "builtin": true,
               "category": "blender",
               "engine": "blender",
               "id": "blender",
@@ -408,7 +434,7 @@
             }
           ],
           "host": "paint",
-          "total": 12
+          "total": 14
         }
       }
     },

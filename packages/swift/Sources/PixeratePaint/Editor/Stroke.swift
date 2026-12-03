@@ -106,6 +106,8 @@ public struct PaintStrokeResult {
     public var gravityWell: GravityWell?
     /// Shy paint (#839): the shy strokes this stroke moved.
     public var shyMoves: [ShyMove]?
+    /// What a time eraser reached back to (#829).
+    public var time: TimeReach?
 }
 
 /// One exit a stroke opened, as its result reports it (#1011): where the paint came out.
