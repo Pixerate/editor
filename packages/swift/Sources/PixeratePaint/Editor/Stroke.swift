@@ -131,6 +131,8 @@ final class PaintStrokeSession: PaintTileTarget {
     var result: PaintStrokeResult?
     /// The mask stencils this stroke was painted with when they are not the editor's (replays).
     var maskStencils: [Stencil]?
+    /// How the ground takes this stroke's paint (#964), applied when it is committed; nil: as painted.
+    var deposit: SurfaceDeposit?
     /// The new pixels after `end`, or nil when nothing changed.
     private(set) var surfaceAfter: TiledSurface?
 

@@ -147,6 +147,9 @@ public struct PaintStrokeInit {
     /// Use the editor's stencils (default true); `maskStencils` replaces its mask stencils.
     public var stencils: Bool?
     public var maskStencils: [Stencil]?
+    /// How the ground takes this stroke's paint instead of the surface's `deposit` (replays pass the
+    /// one recorded with the stroke; `.some(nil)`: none).
+    public var deposit: SurfaceDeposit??
     /// Scraper brushes: the layers to cut through, top to bottom, instead of the visible unlocked
     /// pixel layers from the top (replays pass `RecordedStroke.scrapeLayerIds`).
     public var scrapeLayerIds: [String]?
@@ -2101,6 +2104,9 @@ public final class PaintEditorController {
         if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.thermochromic.hotColor != nil || d.thermo?.get(layer.id) != nil) { withLight.thermo = d.thermo?.get(layer.id) ?? emptyThermo() }
         let session = try PaintStrokeSession(withLight)
         session.maskStencils = i.maskStencils
+        // A stroke layer redraws from its strokes, so the ground's deposit rule is for hand-painted layers.
+        let deposit: SurfaceDeposit? = i.deposit ?? (useStencils ? surfaceDeposit() : nil)
+        session.deposit = deposit != nil && d.liveStrokes?.get(session.layerId) == nil && depositTakes(brush.engine) ? deposit : nil
         if let w = wetInit { wet.driver = w.driver }
         return session
     }
@@ -2176,6 +2182,7 @@ public final class PaintEditorController {
         // The fuel layers the stroke read (visible pixel layers at the time, or the replayed ones): a replay reads fuel from exactly these.
         if s.antimatterDriver != nil, let fuel = i.antimatter, !fuel.isEmpty { stroke.targets = fuel.map(\.id) }
         if let sc = i.scraper { stroke.scrapeLayerIds = sc.layerIds }
+        if let dep = s.deposit { stroke.deposit = dep }
         if i.selection != nil {
             let masks = (s.maskStencils ?? guides.stencils).filter { $0.enabled && $0.mode == "mask" }
             if !masks.isEmpty { stroke.stencils = masks }
@@ -2219,7 +2226,7 @@ public final class PaintEditorController {
         var result = try session.end()
         noteAntimatterDriver(session.antimatterDriver)
         var out = d
-        if let surface = session.surfaceAfter {
+        if var surface = session.surfaceAfter {
             let stroke = record(session)
             result.strokeId = stroke.id
             paintedBounds[stroke.key] = .some(redrawArea(session))
@@ -2252,6 +2259,10 @@ public final class PaintEditorController {
                 baseLayers = insertAfter(baseLayers, targetId, temp)
             }
             let layerBefore = findLayer(baseLayers, session.layerId)?.layer
+            // The ground takes the paint as its deposit rule says (#964).
+            if let dep = session.deposit, !wetStroke, session.antimatterOutputs == nil, session.thickChannels() == nil, let lb = layerBefore, lb.isPixel {
+                surface = applySurfaceDeposit(dep, lb.pixelSurface, surface, offset: lb.pixelOffset, d.canvas.width, d.canvas.height)
+            }
             var nextCultures: OrderedMap<String, LayerCultureState>?
             if let amOutputs = session.antimatterOutputs {
                 // Biopaint threads a blast changed are no longer the culture's own, on every layer it changed.

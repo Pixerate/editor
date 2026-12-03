@@ -21,6 +21,7 @@ import type { SymmetryGuide } from './guides';
 import type { WetTilt } from '../paint/wet/model';
 import type { WetFlowSpec, WetTerrainSpec } from '../paint/wet/flow';
 import type { SurfaceWarp } from './surface-rules';
+import type { SurfaceDeposit } from './surface-deposit';
 import type { GroundLifeSettings } from './ground-life';
 import type { GroundMemorySettings } from './ground-memory';
 
@@ -148,10 +149,16 @@ export interface SurfaceSettings {
    * (`set_symmetry` fields but `center`), so a hall-of-mirrors ground works without the guides.
    */
   mirrors?: Partial<Omit<SymmetryGuide, 'center'>>;
+  /**
+   * Deposit (#964): how the ground takes dry paint laid on it. A multiplier map (`pattern` noise,
+   * bands or rings, down to `low`) thins each stroke in places, and `repel` makes paint thinner than
+   * that bead up into droplets of `bead` px and lift between them, a waxy or oily ground.
+   */
+  deposit?: Partial<SurfaceDeposit>;
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors', 'deposit'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -298,6 +305,24 @@ const RULE_SURFACES: readonly SurfacePreset[] = [
     paper: 'smooth',
     description: 'A mirrored board: every stroke is painted four times, reflected across both centre lines, with or without the symmetry guide.',
     settings: { mirrors: { mode: 'dual', rotation: 0 } },
+  },
+  {
+    id: 'waxed-board',
+    name: 'Waxed board',
+    family: 'rule',
+    tier: SURFACE_TIERS.rule,
+    paper: 'smooth',
+    description: 'A board rubbed with wax: full-strength paint takes, but thin strokes, soft edges and glazes bead up into droplets and lift between them.',
+    settings: { deposit: { pattern: 'even', repel: 0.6, bead: 4 } },
+  },
+  {
+    id: 'patchy-gesso',
+    name: 'Patchy gesso',
+    family: 'rule',
+    tier: SURFACE_TIERS.rule,
+    paper: 'gesso',
+    description: 'Unevenly primed gesso that takes paint in patches: every stroke goes on thick in places and thin in others.',
+    settings: { deposit: { pattern: 'noise', low: 0.25, scale: 48 } },
   },
 ];
 

@@ -89,6 +89,7 @@ import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
 import { combineCopies, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from './surface-rules';
+import { applySurfaceDeposit, depositIsNeutral, depositTakes, normalizeSurfaceDeposit, type SurfaceDeposit } from './surface-deposit';
 import { MAX_GROUND_GROWTH_TICKS, groundCulture, groundLifeRgb, normalizeGroundLife, sporeSeed, sporeSite, sporesOwed, type GroundLifeSettings } from './ground-life';
 import { GROUND_MEMORY_SKIP_LABELS, MAX_GROUND_ADVANCE_HOURS, MAX_GROUND_CATCH_UP_HOURS, groundMemoryFromJSON, groundMemoryInfo, groundMemoryToJSON, healLayer, healShare, normalizeGroundMemory, rememberLoss, type GroundMemorySettings } from './ground-memory';
 import { cloneSurface, MAX_SURFACE_NAME, normalizeSurfaceHeat, surfaceHeatSources, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceHeatSource, type SurfaceMagnet, type SurfaceSettings } from './surface';
@@ -727,6 +728,8 @@ export interface PaintStrokeInit {
   stencils?: boolean;
   /** Mask with these stencils instead (replays pass the ones recorded with the stroke). */
   maskStencils?: readonly Stencil[];
+  /** How the ground takes this stroke's paint instead of the surface's `deposit` (replays pass the one recorded with the stroke; `null`: none). */
+  deposit?: SurfaceDeposit | null;
   /** Antimatter strokes: the fuel layer ids (the visible pixel layers when painted). A replay reads fuel from exactly these and changes the editable ones, whatever is visible now. */
   targets?: readonly string[];
   /**
@@ -2495,6 +2498,11 @@ export class PaintEditorController {
       const { center: _c, ...mirrors } = normalizeSymmetry(m, defaultGuides(this.doc.canvas).symmetry);
       if (mirrors.mode !== 'off') settings.mirrors = mirrors;
     }
+    if (own.deposit || update.deposit) {
+      const checked = normalizeSurfaceDeposit({ ...(own.deposit ?? {}), ...(update.deposit ?? {}) });
+      if ('error' in checked) throw new PaintEditorError(checked.error);
+      settings.deposit = checked.deposit;
+    }
 
     // What the previous surface set and this one doesn't goes back to its default.
     const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
@@ -2556,7 +2564,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors', 'deposit'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
@@ -4956,6 +4964,15 @@ export class PaintEditorController {
     return combineCopies(guide, symmetryCopies(normalizeSymmetry({ ...mirrors, center: { x: width / 2, y: height / 2 } } as Partial<SymmetryGuide>, defaultGuides(this.doc.canvas).symmetry)));
   }
 
+  /**
+   * The surface's deposit rule (#964), or `null` when it has none that changes anything
+   * (`depositTakes` says which strokes it acts on).
+   */
+  private surfaceDeposit(): SurfaceDeposit | null {
+    const d = (this.doc.surface?.settings as SurfaceSettings | undefined)?.deposit as SurfaceDeposit | undefined;
+    return d && !depositIsNeutral(d) ? d : null;
+  }
+
   /** The surface's warp (#964) as a pen filter, or `null`. */
   private surfaceWarpFilter(): ((p: PenPoint) => PenPoint) | null {
     const warp = (this.doc.surface?.settings as SurfaceSettings | undefined)?.warp as SurfaceWarp | undefined;
@@ -5257,6 +5274,9 @@ export class PaintEditorController {
     });
     if (wet) this.wet.driver = wet.driver;
     if (init.maskStencils) session.maskStencils = init.maskStencils;
+    // A stroke layer redraws from its strokes, so the ground's deposit rule is for hand-painted layers.
+    const deposit = init.deposit !== undefined ? init.deposit : useStencils ? this.surfaceDeposit() : null;
+    session.deposit = deposit && !doc.liveStrokes?.[session.layerId] && depositTakes(brush) ? deposit : null;
     return session;
   }
 
@@ -5294,6 +5314,7 @@ export class PaintEditorController {
     const fuel = init.antimatter?.targets;
     if (fuel?.length) stroke.targets = fuel.map((t) => t.id);
     if (init.scraper) stroke.scrapeLayerIds = [...init.scraper.driver.layerIds];
+    if (session.deposit) stroke.deposit = { ...session.deposit };
     if (init.selection) {
       const masks = (session.maskStencils ?? this.guides.stencils).filter((x) => x.enabled && x.mode === 'mask');
       if (masks.length) stroke.stencils = masks.map((x) => ({ ...x }));
@@ -5432,6 +5453,8 @@ export class PaintEditorController {
           s.result!.wet = this.wet.isWet(s.layerId);
         }
         const l = this.getLayer(s.layerId) as PaintPixelLayer;
+        // The ground takes the paint as its deposit rule says (#964).
+        if (s.deposit && !wetStroke && !s.thickChannels()) surface = applySurfaceDeposit(s.deposit, l.surface, surface, l.offset, this.doc.canvas.width, this.doc.canvas.height);
         let ch = s.thickChannels();
         if (wetStroke) {
           const f = this.wet.patterns.get(l.id);
@@ -5875,6 +5898,7 @@ export class PaintEditorController {
         }
         const l = findLayer(out.layers, s.layerId)!.layer as PaintPixelLayer;
         const offset = s.init.wet ? { x: 0, y: 0 } : l.offset;
+        if (s.deposit && !s.init.wet && !s.thickChannels()) surface = applySurfaceDeposit(s.deposit, l.surface, surface, l.offset, out.canvas.width, out.canvas.height);
         let ch = s.thickChannels();
         if (s.init.wet) {
           const f = this.wet.patterns.get(l.id);
@@ -6120,7 +6144,7 @@ export class PaintEditorController {
         // Gradient paint replays as recorded; a recolour paints the one new colour.
         const paint = v.paint && options.color === undefined ? { paint: v.paint } : {};
         const targets = s.targets && options.layerId === undefined ? { targets: s.targets } : {};
-        const run = this.runStroke(doc, { layerId, color: options.color ?? s.color, brush, seed: s.seed, copies: v.copies ?? [], stencils: false, maskStencils: [], ...paint, ...targets, ...(load && options.brushId === undefined ? { load } : {}) }, v.points);
+        const run = this.runStroke(doc, { layerId, color: options.color ?? s.color, brush, seed: s.seed, copies: v.copies ?? [], stencils: false, maskStencils: [], deposit: s.deposit ?? null, ...paint, ...targets, ...(load && options.brushId === undefined ? { load } : {}) }, v.points);
         doc = run.doc;
         bounds = unionRect(bounds, run.result.bounds);
         if (run.result.strokeId) ids.push(run.result.strokeId);

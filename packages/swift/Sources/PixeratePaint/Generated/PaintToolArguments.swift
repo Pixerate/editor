@@ -228,6 +228,8 @@ public struct SetSurfaceArguments: Sendable {
     public var warp: JSONValue?
     /// Mirrors: copies of every new stroke about the canvas centre, on top of the symmetry guide's (each guide copy is mirrored too, up to 63 copies), whether the guides are shown or not.
     public var mirrors: JSONValue?
+    /// Deposit: how the ground takes dry mark strokes (dab, mixer, particle and bristle brushes; not wet paint, tools, impasto, stickers or stroke layers) painted from now on, applied when each stroke is committed and recorded with it, so replay lays the same paint.
+    public var deposit: JSONValue?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -249,6 +251,7 @@ public struct SetSurfaceArguments: Sendable {
         life = args.argument("life")
         warp = args.argument("warp")
         mirrors = args.argument("mirrors")
+        deposit = args.argument("deposit")
     }
 }
 

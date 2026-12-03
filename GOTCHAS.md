@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### A deposit rule that isn't recorded with the stroke vanishes on replay (`replay_strokes` builds its own init)
+
+- **Issue / Symptom**: Strokes painted on a patchy or waxed ground (`settings.deposit`, #964) came back solid when replayed with `replay_strokes`, and would have come back differently after the surface changed.
+- **Root Cause**: The deposit rule acts on the committed pixels, not on the points, so unlike a warp (which bends the recorded points) nothing in the stroke said how the ground took it. Replays pass `stencils: false`, which turns the surface's live rules off, and `replayStrokes` builds its own `PaintStrokeInit` rather than going through `replayStrokeInit`, so a field added there alone never reaches it.
+- **Solution / Workaround**: The rule is recorded as `RecordedStroke.deposit` and passed as `PaintStrokeInit.deposit` by every replay path (`replayStrokeInit`, scaled with `scale`, and `replayStrokes`); `null` means none, and `undefined` means "the surface's, when live". The brush filter (`depositTakes`: dab, mixer, particle, bristle) applies to a given rule too, so a replay with another brush never deposit-filters an eraser. The colour is divided by the unrounded alpha, so a pure colour laid on bare ground stays pure in both languages.
+
 ### Flow and tilt barely show on a full-size sheet: thin the water, don't scale the push
 
 - **Issue / Symptom**: A surface current, terrain or slant (or `set_canvas_tilt`) moved wet watercolour by a pixel or two on a 2000+ px canvas, so it looked like nothing happened.

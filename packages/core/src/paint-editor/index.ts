@@ -13,6 +13,7 @@ export * from './surface';
 export * from './ground-memory';
 export * from './ground-life';
 export * from './surface-rules';
+export * from './surface-deposit';
 export * from './document';
 export * from './brushes';
 export * from './engine';
