@@ -170,6 +170,16 @@ private let RULE_SURFACES: [SurfacePreset] = [
         description: "A mirrored board: every stroke is painted four times, reflected across both centre lines, with or without the symmetry guide.",
         settings: ["mirrors": ["mode": "dual", "rotation": 0]]
     ),
+    SurfacePreset(
+        id: "waxed-board", name: "Waxed board", family: "rule", tier: 3, paper: "smooth",
+        description: "A board rubbed with wax: full-strength paint takes, but thin strokes, soft edges and glazes bead up into droplets and lift between them.",
+        settings: ["deposit": ["pattern": "even", "repel": 0.6, "bead": 4]]
+    ),
+    SurfacePreset(
+        id: "patchy-gesso", name: "Patchy gesso", family: "rule", tier: 3, paper: "gesso",
+        description: "Unevenly primed gesso that takes paint in patches: every stroke goes on thick in places and thin in others.",
+        settings: ["deposit": ["pattern": "noise", "low": 0.25, "scale": 48]]
+    ),
 ]
 
 /// A surface heat source's radius (px) and centre temperature when not given (#963).
@@ -450,6 +460,9 @@ extension PaintEditorController {
             mirrors["center"] = nil
             if mode != "off" { settings["mirrors"] = .object(mirrors) }
         }
+        if let dep = merged("deposit") {
+            settings["deposit"] = try normalizeSurfaceDeposit(dep).json
+        }
 
         // What the previous surface set and this one doesn't goes back to its default.
         let previous = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
@@ -514,7 +527,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "water", "memory", "life", "warp", "mirrors"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "water", "memory", "life", "warp", "mirrors", "deposit"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

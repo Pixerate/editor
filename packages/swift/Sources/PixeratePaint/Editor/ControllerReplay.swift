@@ -163,6 +163,7 @@ extension PaintEditorController {
                 i.fixedBrush = brush
                 i.stencils = false
                 i.maskStencils = []
+                i.deposit = .some(s.deposit)
                 if options.layerId == nil, let targets = s.targets { i.targets = targets }
                 // Gradient paint replays as recorded; a recolour paints the one new colour.
                 if let e = v.effect, options.color == nil { i.paint = e.json } else if let p = v.paint, options.color == nil { i.paint = p.json }

@@ -240,6 +240,11 @@ func replayStrokeInit(_ st: RecordedStroke, scale s: Double = 1) -> PaintStrokeI
     i.stencils = false
     i.maskStencils = (st.stencils ?? []).map { s == 1 ? $0 : scaleStencil($0, s) }
     i.scrapeLayerIds = st.scrapeLayerIds
+    i.deposit = .some(st.deposit.map { dep in
+        var scaled = dep
+        if s != 1 { scaled.scale = dep.scale * s; scaled.bead = dep.bead * s }
+        return scaled
+    })
     return i
 }
 

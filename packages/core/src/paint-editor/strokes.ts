@@ -17,6 +17,7 @@ import type { Brush } from '../brushes/types';
 import type { Linear2, PenPoint, StrokeCopy } from './engine';
 import type { MixerLoad } from '../paint/exchange';
 import { normalizeStencil, type Stencil } from './stencils';
+import { normalizeSurfaceDeposit, type SurfaceDeposit } from './surface-deposit';
 import { readPaintSource, scalePaintGradient, type PaintGradientSource } from '../paint/gradient-paint';
 import { readPaintEffectPaint, withStrokePath, type PaintEffectPaint } from './effect-paint';
 import { normalizeDualColor, type DualColor } from '../color/dual';
@@ -69,6 +70,8 @@ export interface RecordedStroke {
    * whatever is hidden or locked when it runs (older documents without it derive them again).
    */
   scrapeLayerIds?: string[];
+  /** How the ground took the stroke's paint (#964): the surface's deposit rule when it was painted, applied again on replay. */
+  deposit?: SurfaceDeposit;
 }
 
 export function applyAffine(m: Affine, x: number, y: number): { x: number; y: number } {
@@ -192,6 +195,10 @@ export function normalizeBrushStroke(raw: unknown): RecordedStroke | null {
   if (effect) out.paint = effect;
   else if (paint && paint.type === 'gradient') out.paint = paint;
   if (Array.isArray(r.scrapeLayerIds) && r.scrapeLayerIds.every((v) => typeof v === 'string')) out.scrapeLayerIds = [...(r.scrapeLayerIds as string[])];
+  if (r.deposit && typeof r.deposit === 'object') {
+    const d = normalizeSurfaceDeposit(r.deposit as Partial<SurfaceDeposit>);
+    if ('deposit' in d) out.deposit = d.deposit;
+  }
   if (Array.isArray(r.steps) && r.steps.length === points.length && r.steps.every((v) => Number.isInteger(v) && v >= 0)) out.steps = [...(r.steps as number[])];
   if (out.steps && Number.isSafeInteger(r.endStep) && (r.endStep as number) > out.steps[out.steps.length - 1]) out.endStep = r.endStep as number;
   if (Array.isArray(r.targets)) {

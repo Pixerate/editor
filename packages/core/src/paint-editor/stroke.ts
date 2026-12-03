@@ -212,6 +212,8 @@ export class PaintStrokeSession {
   result: PaintStrokeResult | null = null;
   /** The mask stencils this stroke was painted with when they are not the editor's (replays). */
   maskStencils: readonly import('./stencils').Stencil[] | null = null;
+  /** How the ground takes this stroke's paint (#964), applied when it is committed; `null`: as painted. */
+  deposit: import('./surface-deposit').SurfaceDeposit | null = null;
 
   constructor(private readonly host: StrokeSessionHost, readonly init: StrokeSessionInit) {
     this.layerId = init.layerId;

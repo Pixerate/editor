@@ -366,6 +366,36 @@
               "tier": 3
             },
             {
+              "description": "A board rubbed with wax: full-strength paint takes, but thin strokes, soft edges and glazes bead up into droplets and lift between them.",
+              "family": "rule",
+              "id": "waxed-board",
+              "name": "Waxed board",
+              "paper": "smooth",
+              "settings": {
+                "deposit": {
+                  "bead": 4,
+                  "pattern": "even",
+                  "repel": 0.6
+                }
+              },
+              "tier": 3
+            },
+            {
+              "description": "Unevenly primed gesso that takes paint in patches: every stroke goes on thick in places and thin in others.",
+              "family": "rule",
+              "id": "patchy-gesso",
+              "name": "Patchy gesso",
+              "paper": "gesso",
+              "settings": {
+                "deposit": {
+                  "low": 0.25,
+                  "pattern": "noise",
+                  "scale": 48
+                }
+              },
+              "tier": 3
+            },
+            {
               "description": "A blotter that drinks the water out of wet paint: washes dry fast where they land and barely spread.",
               "family": "time",
               "id": "thirsty-blotter",
@@ -743,7 +773,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, clock, water, memory, life, warp, mirrors.",
+                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, clock, water, memory, life, warp, mirrors, deposit.",
                 "path": "/extra"
               }
             ],

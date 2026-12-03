@@ -319,7 +319,7 @@ describe('React paint editor', () => {
   it('the surface panel puts the painting on a surface and tunes what it sets (#966)', () => {
     const c = new PaintEditorController({ width: 32, height: 32 });
     render(<SurfacePanel controller={c} />);
-    expect([...container.querySelector('[aria-label="Strange grounds surfaces"]')!.querySelectorAll('[role="option"]')].map((b) => b.textContent)).toEqual(['Whirl card', 'Hall of mirrors']);
+    expect([...container.querySelector('[aria-label="Strange grounds surfaces"]')!.querySelectorAll('[role="option"]')].map((b) => b.textContent)).toEqual(['Whirl card', 'Hall of mirrors', 'Waxed board', 'Patchy gesso']);
     const board = [...container.querySelectorAll('[role="option"]')].find((b) => b.textContent === 'Blacklight board')!;
     click(board);
     expect(c.getUvLight().on).toBe(true);

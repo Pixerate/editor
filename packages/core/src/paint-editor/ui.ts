@@ -639,6 +639,9 @@ export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'warp.strength', label: 'Warp', min: 0, max: 1, step: 0.01 },
   { path: 'mirrors.segments', label: 'Mirror segments', min: 2, max: 32, step: 1 },
   { path: 'mirrors.rotation', label: 'Mirror rotation', min: 0, max: 360, step: 1 },
+  { path: 'deposit.low', label: 'Thinnest take', min: 0, max: 1, step: 0.01 },
+  { path: 'deposit.repel', label: 'Repel', min: 0, max: 1, step: 0.01 },
+  { path: 'deposit.scale', label: 'Patch size', min: 4, max: 512, step: 1 },
 ];
 
 /**

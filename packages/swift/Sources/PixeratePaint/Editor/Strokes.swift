@@ -50,6 +50,8 @@ public struct RecordedStroke {
     /// Scraper strokes: the layers it cut through, top to bottom, so a replay cuts the same ones
     /// whatever is hidden or locked when it runs (strokes without it derive them again).
     public var scrapeLayerIds: [String]?
+    /// How the ground took the stroke's paint (#964): the surface's deposit rule when it was painted, applied again on replay.
+    public var deposit: SurfaceDeposit?
     /// The light / dark pair the colour came from (both #rrggbb), when it came from one (`dualColor`).
     public var dualColor: PaintDualColor?
 }
@@ -117,6 +119,7 @@ func strokeToJSON(_ s: RecordedStroke) -> JSONValue {
     if let paint = s.paint { o["paint"] = paint.json }
     if let effect = s.effect { o["paint"] = effect.json }
     if let ids = s.scrapeLayerIds { o["scrapeLayerIds"] = .array(ids.map { .string($0) }) }
+    if let dep = s.deposit { o["deposit"] = dep.json }
     o["brush"] = .object(migrateBrushV1(s.brush))
     return .object(o)
 }
@@ -199,6 +202,7 @@ func normalizeBrushStroke(_ raw: JSONValue) -> RecordedStroke? {
         let strings = ids.compactMap(\.stringValue)
         if strings.count == ids.count { out.scrapeLayerIds = strings }
     }
+    if let raw = r["deposit"]?.objectValue, let dep = try? normalizeSurfaceDeposit(raw) { out.deposit = dep }
     if let steps = r["steps"]?.arrayValue, steps.count == points.count {
         let ints = steps.compactMap { v -> Int? in
             guard let n = v.finite, n >= 0, n == n.rounded(.towardZero), n <= 9_007_199_254_740_991 else { return nil }

@@ -302,6 +302,7 @@ export function replayStrokeInit(st: RecordedStroke, scale = 1) {
     stencils: false,
     maskStencils: (st.stencils ?? []).map((x) => (scale === 1 ? x : scaleStencil(x, scale))),
     ...(st.scrapeLayerIds ? { scrapeLayerIds: st.scrapeLayerIds } : {}),
+    deposit: st.deposit ? (scale === 1 ? st.deposit : { ...st.deposit, scale: st.deposit.scale * scale, bead: st.deposit.bead * scale }) : null,
   };
 }
 

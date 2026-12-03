@@ -466,7 +466,7 @@
         {
           "name": "set_surface",
           "title": "Set the surface",
-          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism, a clock and water caps for wet paint, a memory that brings paint taken off back as ground time passes, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, every layer with its own water, no memory (what it remembered is forgotten), no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
+          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism, a clock and water caps for wet paint, a memory that brings paint taken off back as ground time passes, a warp and mirrors for every stroke, a deposit rule that thins or beads dry paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, every layer with its own water, no memory (what it remembered is forgotten), no warp, no mirrors, paint taken as laid); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -1192,6 +1192,57 @@
                 ],
                 "additionalProperties": false,
                 "description": "Mirrors: copies of every new stroke about the canvas centre, on top of the symmetry guide's (each guide copy is mirrored too, up to 63 copies), whether the guides are shown or not. Missing: the surface's own, or none."
+              },
+              "deposit": {
+                "type": "object",
+                "properties": {
+                  "pattern": {
+                    "type": "string",
+                    "enum": [
+                      "even",
+                      "noise",
+                      "bands",
+                      "rings"
+                    ],
+                    "description": "The multiplier map: even (none, for repel alone), noise (patches), bands (stripes across angle) or rings (round the canvas centre). Default noise."
+                  },
+                  "low": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "The share of the paint the thinnest parts of the map take, 0..1 (default 0.4; 1: the map does nothing)."
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 4,
+                    "maximum": 2048,
+                    "description": "The map's feature size in pixels: patch size, stripe or ring spacing (default 64)."
+                  },
+                  "angle": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180,
+                    "description": "bands: the stripes' direction in degrees (default 0: vertical stripes)."
+                  },
+                  "repel": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Paint thinner than this share of full strength beads up into droplets and lifts between them, 0..1 (default 0: no repel). Soft edges, glazes and light pressure bead first."
+                  },
+                  "bead": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 64,
+                    "description": "The size of the beads in pixels (default 4)."
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "description": "Seed of the noise map and the beads (default 1)."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Deposit: how the ground takes dry mark strokes (dab, mixer, particle and bristle brushes; not wet paint, tools, impasto, stickers or stroke layers) painted from now on, applied when each stroke is committed and recorded with it, so replay lays the same paint. Missing: the surface's own, or none."
               }
             },
             "required": [
