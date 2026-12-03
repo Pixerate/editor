@@ -114,6 +114,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("echo", "echo", ["count", "delay", "decay", "dx", "dy", "rotate", "scale"], ECHO_ENGINES)
     out += each("gravity", "gravity", ["mass", "reach", "sign", "override"], GRAVITY_ENGINES)
     out += each("undead", "undead", ["rise", "fade", "lives"], UNDEAD_ENGINES)
+    out += each("shy", "shy", ["reach", "speed", "recover", "afraid"], SHY_ENGINES)
     out.append(f("behaviour.exchange.pickup", "behavior.pickup", EXCHANGE))
     out.append(f("behaviour.exchange.mix", "behavior.mix", EXCHANGE))
     out.append(f("behaviour.exchange.dirty", "behavior.dirty", EXCHANGE))
@@ -259,7 +260,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if marks == "antimatter" || marks == "vortex" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
     if brush["ghost"] != nil || brush["undead"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
     if brush["thermochromic"] != nil || brush["ferro"] != nil { return "reactive" }
-    if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil { return "living" }
+    if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil || brush["shy"] != nil { return "living" }
     if brush["iridescence"] != nil { return "iridescent" }
     if (brush.path("light.amount")?.numberValue ?? 0) > 0 { return "glow" }
     if engine == "sticker" { return "stickers" }
@@ -310,6 +311,9 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     }
     if brush["undead"] != nil && brush["kind"]?.stringValue != "tool" && UNDEAD_ENGINES.contains(engine) {
         input["undead"] = .object(brush["undead"]?.objectValue ?? [:])
+    }
+    if brush["shy"] != nil && brush["kind"]?.stringValue != "tool" && SHY_ENGINES.contains(engine) {
+        input["shy"] = .object(brush["shy"]?.objectValue ?? [:])
     }
     // The palette knife tool: an impasto knife that carries no paint, so it only moves what is down.
     let knife = brush["kind"]?.stringValue == "tool" && brush["tool"]?.stringValue == "knife"

@@ -3635,6 +3635,49 @@
                   }
                 ]
               },
+              "shy": {
+                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                    "properties": {
+                      "reach": {
+                        "type": "number",
+                        "minimum": 4,
+                        "maximum": 120,
+                        "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                      },
+                      "speed": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                      },
+                      "recover": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                      },
+                      "afraid": {
+                        "type": "string",
+                        "enum": [
+                          "cursor",
+                          "paint",
+                          "both"
+                        ],
+                        "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the shy facet."
+                  }
+                ]
+              },
               "colour": {
                 "type": "object",
                 "description": "The brush's colours. The user's colour still wins unless own is set.",
@@ -4151,6 +4194,7 @@
                     "echo",
                     "gravity",
                     "undead",
+                    "shy",
                     "colour"
                   ],
                   "description": "A facet to remove."
@@ -4523,7 +4567,7 @@
         {
           "name": "paint_stroke",
           "title": "Paint a brush stroke",
-          "description": "Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). Gravity brushes (a gravity facet: gravity-well, antigravity-well, heavy-wash) lay a gravity well along the stroke that pulls wet paint on the layer toward it or pushes it away (gravityWell in the result; see list_gravity_wells and advance_wet_paint). Undead brushes (an undead facet: grave-ink, revenant) come back after they are erased or covered (see list_undead). Echo brushes (an echo facet: echo-ink, afterimage) schedule fainter, drifting repeats of the stroke on the echo clock (echoes in the result: [{ id, strokeId, n, at }]); advance_echoes paints them as simulated time passes. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, for echo brushes echoes, for gravity brushes gravityWell, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.",
+          "description": "Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). Gravity brushes (a gravity facet: gravity-well, antigravity-well, heavy-wash) lay a gravity well along the stroke that pulls wet paint on the layer toward it or pushes it away (gravityWell in the result; see list_gravity_wells and advance_wet_paint). Undead brushes (an undead facet: grave-ink, revenant) come back after they are erased or covered (see list_undead). Shy brushes (a shy facet: wallflower, skittish) move away from later strokes that come within their reach (shyMoves in the result: [{ id, strokeId, kind, moved, offset, from, cornered }]; see list_shy). Echo brushes (an echo facet: echo-ink, afterimage) schedule fainter, drifting repeats of the stroke on the echo clock (echoes in the result: [{ id, strokeId, n, at }]); advance_echoes paints them as simulated time passes. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, for echo brushes echoes, for gravity brushes gravityWell, shyMoves when shy paint moved, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -6090,6 +6134,49 @@
                       {
                         "type": "null",
                         "description": "Remove the undead facet."
+                      }
+                    ]
+                  },
+                  "shy": {
+                    "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                        "properties": {
+                          "reach": {
+                            "type": "number",
+                            "minimum": 4,
+                            "maximum": 120,
+                            "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                          },
+                          "speed": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                          },
+                          "recover": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                          },
+                          "afraid": {
+                            "type": "string",
+                            "enum": [
+                              "cursor",
+                              "paint",
+                              "both"
+                            ],
+                            "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the shy facet."
                       }
                     ]
                   },
@@ -8306,6 +8393,49 @@
                       {
                         "type": "null",
                         "description": "Remove the undead facet."
+                      }
+                    ]
+                  },
+                  "shy": {
+                    "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                        "properties": {
+                          "reach": {
+                            "type": "number",
+                            "minimum": 4,
+                            "maximum": 120,
+                            "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                          },
+                          "speed": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                          },
+                          "recover": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                          },
+                          "afraid": {
+                            "type": "string",
+                            "enum": [
+                              "cursor",
+                              "paint",
+                              "both"
+                            ],
+                            "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the shy facet."
                       }
                     ]
                   },
@@ -10587,6 +10717,49 @@
                       {
                         "type": "null",
                         "description": "Remove the undead facet."
+                      }
+                    ]
+                  },
+                  "shy": {
+                    "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                        "properties": {
+                          "reach": {
+                            "type": "number",
+                            "minimum": 4,
+                            "maximum": 120,
+                            "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                          },
+                          "speed": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                          },
+                          "recover": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                          },
+                          "afraid": {
+                            "type": "string",
+                            "enum": [
+                              "cursor",
+                              "paint",
+                              "both"
+                            ],
+                            "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the shy facet."
                       }
                     ]
                   },
@@ -14894,6 +15067,50 @@
           }
         },
         {
+          "name": "list_shy",
+          "title": "List shy paint",
+          "description": "Lists the shy strokes the painting watches (strokes painted with a shy brush: wallflower, skittish, or any brush with a shy facet), in the order they were laid: each one's id (y1, y2, …), strokeId, layerId, offset (whole px its paint now sits from where it was laid), retreats (how many times it has fled), bounds (where its paint is now, px; null when its stroke is gone), reach (px from its edge it notices a stroke within) and afraid (cursor, paint or both). Call it before painting near shy paint, to see what will move. Changes nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "List shy paint",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "calm_shy",
+          "title": "Calm shy paint",
+          "description": "Calms shy strokes so later strokes no longer move them: ids from list_shy (every id is checked first), or all when ids is left out. Their paint stays where it is now. One undo step. Calm a shy stroke before painting close to it when it must stay put. Returns the calmed ids and how many are still shy.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "description": "Shy id from list_shy (y1, y2, …)."
+                },
+                "description": "The shy strokes to calm (default: all of them)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Calm shy paint",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
           "name": "set_age",
           "title": "Age the painting (preview)",
           "description": "Sets the non-destructive ageing preview on the painting: years (0..500, default 0), varnish (0..1 yellowing absorption over the composite, default 0.5), cracks (0..1 Voronoi / stress craquelure network that gets denser with layer count and thick height, darkens and carves height into lightTile so cracks catch the light, default 0.5), fading (0..1 deterministic hue-dependent lightfastness fading where reds and violets fade fastest, default 0.5), dust (0..1 low-frequency surface grain, default 0.25) and seed (integer >= 0, default 1). Ageing is one pass over the finished composite (paper and every visible layer, after blend modes and light spill), like a varnish film over the finished picture. Saved with the document, not an undo step (use bake_age to commit the aged look into a layer). Returns the age settings and active (whether years > 0 and any effect is above 0).",
@@ -17342,6 +17559,49 @@
                             {
                               "type": "null",
                               "description": "Remove the undead facet."
+                            }
+                          ]
+                        },
+                        "shy": {
+                          "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                              "properties": {
+                                "reach": {
+                                  "type": "number",
+                                  "minimum": 4,
+                                  "maximum": 120,
+                                  "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                                },
+                                "speed": {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 40,
+                                  "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                                },
+                                "recover": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                                },
+                                "afraid": {
+                                  "type": "string",
+                                  "enum": [
+                                    "cursor",
+                                    "paint",
+                                    "both"
+                                  ],
+                                  "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null",
+                              "description": "Remove the shy facet."
                             }
                           ]
                         },
@@ -22766,6 +23026,49 @@
                   }
                 ]
               },
+              "shy": {
+                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                    "properties": {
+                      "reach": {
+                        "type": "number",
+                        "minimum": 4,
+                        "maximum": 120,
+                        "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                      },
+                      "speed": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                      },
+                      "recover": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                      },
+                      "afraid": {
+                        "type": "string",
+                        "enum": [
+                          "cursor",
+                          "paint",
+                          "both"
+                        ],
+                        "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the shy facet."
+                  }
+                ]
+              },
               "colour": {
                 "type": "object",
                 "description": "The brush's colours. The user's colour still wins unless own is set.",
@@ -24777,6 +25080,49 @@
                   }
                 ]
               },
+              "shy": {
+                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                    "properties": {
+                      "reach": {
+                        "type": "number",
+                        "minimum": 4,
+                        "maximum": 120,
+                        "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                      },
+                      "speed": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                      },
+                      "recover": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                      },
+                      "afraid": {
+                        "type": "string",
+                        "enum": [
+                          "cursor",
+                          "paint",
+                          "both"
+                        ],
+                        "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the shy facet."
+                  }
+                ]
+              },
               "colour": {
                 "type": "object",
                 "description": "The brush's colours. The user's colour still wins unless own is set.",
@@ -25293,6 +25639,7 @@
                     "echo",
                     "gravity",
                     "undead",
+                    "shy",
                     "colour"
                   ],
                   "description": "A facet to remove."

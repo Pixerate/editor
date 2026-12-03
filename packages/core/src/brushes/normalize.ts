@@ -139,8 +139,8 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   const brush: Brush = { id: raw.id, name, ...out, kind, ...(tool ? { tool } : {}), tip: out.tip ?? { shape: 'round' } } as Brush;
   // Keep the key order of a hand-written brush: identity, what it is, then the facets.
   const ordered = (): Brush => {
-    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, colour } = brush;
-    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, colour };
+    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, colour } = brush;
+    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, colour };
     return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as unknown as Brush;
   };
 
@@ -227,6 +227,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
       drop('undead', 'tools lay no paint to come back');
       delete brush.undead;
     }
+    if (brush.shy) {
+      drop('shy', 'tools lay no paint to move away');
+      delete brush.shy;
+    }
   }
   if (brush.echo && (brush.behaviour?.surface === 'wet' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
     drop('echo', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving, so it does not echo yet' : `${brush.marks!.kind} marks do not echo`);
@@ -235,6 +239,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   if (brush.undead && (brush.behaviour?.surface === 'wet' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
     drop('undead', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving, so it cannot come back as it was yet' : `${brush.marks!.kind} marks do not come back`);
     delete brush.undead;
+  }
+  if (brush.shy && (brush.behaviour?.surface === 'wet' || brush.behaviour?.surface === 'thick' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
+    drop('shy', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving on its own' : brush.behaviour?.surface === 'thick' ? 'thick paint keeps its relief where it was laid' : `${brush.marks!.kind} marks do not move away`);
+    delete brush.shy;
   }
   if (brush.gravity && brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous') {
     drop('gravity', `${brush.marks.kind} marks lay no gravity wells`);

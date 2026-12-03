@@ -96,6 +96,8 @@ export interface PaintDocumentState {
   gravityWells?: import('./gravity').GravityWell[];
   /** Undead paint (#834): the undead clock and the undead strokes it watches (missing: none laid yet). */
   undead?: import('./undead').UndeadState;
+  /** Shy paint (#839): the shy strokes it watches and how far each has fled (missing: none laid yet). */
+  shy?: import('./shy').ShyState;
   /** Thick paint: each layer's height and material channels (layers without relief are missing). */
   thick?: Readonly<Record<string, ThickChannels>>;
   /** Biopaint (`culture`): per-layer living mycelial colony state (`tick`, `nextId`, `tips`, `occupancy`, `segmentsTotal`, `status`). */

@@ -367,6 +367,13 @@ const UNDEAD = object('Undead paint: erase or paint over the stroke and it seeps
   lives: num(1, 9, 'How many times it comes back before it rests for good (1..9, default 3; rounded).'),
 });
 
+const SHY = object('Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.', {
+  reach: num(4, 120, 'How far away it notices a stroke, px from its edge (4..120, default 24).'),
+  speed: num(1, 40, 'The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8).'),
+  recover: num(0, 1, 'The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled).'),
+  afraid: oneOf(['cursor', 'paint', 'both'], 'What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint\'s edge) or both (default).'),
+});
+
 const SOLID: JsonSchema = {
   type: 'string',
   pattern: '^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$',
@@ -447,6 +454,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     echo: ECHO,
     gravity: GRAVITY,
     undead: UNDEAD,
+    shy: SHY,
     colour: COLOUR,
   },
   ['id', 'name', 'kind', 'tip'],
@@ -472,6 +480,7 @@ export const BRUSH_FACET_SCHEMAS = {
   echo: ECHO,
   gravity: GRAVITY,
   undead: UNDEAD,
+  shy: SHY,
   colour: COLOUR,
   paint: PAINT,
 } as const;

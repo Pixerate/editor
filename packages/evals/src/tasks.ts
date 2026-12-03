@@ -242,6 +242,20 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "haunting-ink", name: "Haunting ink", basedOn: "grave-ink", undead: { rise: 10, fade: 0, lives: 4 } } }],
   },
   {
+    id: "living-timid-ink",
+    type: "living",
+    host: "paint",
+    brief: "A timid ink for the paint editor: it shies away only from the pen itself, not from paint, noticing it from about 50 px away, darting up to 20 px at a time, and drifting halfway home whenever it is left alone.",
+    checks: [
+      { why: "moves away", expect: { brush: { shy: { $type: "object" } } } },
+      { why: "only the pen", expect: { brush: { shy: { afraid: "cursor" } } } },
+      { why: "about 50 px", expect: { brush: { shy: { reach: { $min: 40, $max: 60 } } } } },
+      { why: "up to 20 px", expect: { brush: { shy: { speed: { $min: 18, $max: 22 } } } } },
+      { why: "halfway home", expect: { brush: { shy: { recover: { $min: 0.4, $max: 0.6 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "timid-ink", name: "Timid ink", basedOn: "wallflower", shy: { reach: 50, speed: 20, recover: 0.5, afraid: "cursor" } } }],
+  },
+  {
     id: "ethereal-secret-pen",
     type: "ethereal",
     host: "paint",
@@ -321,6 +335,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "reactive", host: "paint", preset: "ferro-ink", brief: "It behaves like a magnetic liquid." },
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
   { type: "volatile", host: "paint", preset: "gravity-well", brief: "It lays no paint: each stroke lays a well that pulls wet paint on the layer toward it." },
+  { type: "living", host: "paint", preset: "wallflower", brief: "Paint close to a stroke of it and the stroke moves away from the new one." },
   { type: "ethereal", host: "paint", preset: "grave-ink", brief: "Erase it or paint over it and it seeps back a few seconds later, fainter each time." },
   { type: "ink", host: "paint", preset: "echo-ink", brief: "As time passes, each stroke repeats itself a few times, fainter and drifting down and to the right." },
   { type: "tool", host: "paint", preset: "smudge", brief: "It works on paint already down rather than laying any." },

@@ -241,6 +241,15 @@
         "none"
       ],
       "description": "Undead paint, strokes that seep back after they are erased or covered (undead); missing: none."
+    },
+    "shy": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Shy paint, strokes that move away from later strokes (shy); missing: none."
     }
   },
   "required": [

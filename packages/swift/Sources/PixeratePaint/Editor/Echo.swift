@@ -188,7 +188,7 @@ extension PaintEditorController {
         var tip = v.brush.tip.json.objectValue!
         tip["size"] = .number(v.brush.tip.size * k)
         tip["opacity"] = .number(v.brush.tip.opacity * k)
-        v.brush = normalizePaintBrush(["tip": .object(tip), "echo": .null, "gravity": .null, "undead": .null], v.brush)
+        v.brush = normalizePaintBrush(["tip": .object(tip), "echo": .null, "gravity": .null, "undead": .null, "shy": .null], v.brush)
         v.seed = stroke.seed + n
         return v
     }

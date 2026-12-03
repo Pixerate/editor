@@ -40,7 +40,8 @@ function skeleton(b: ResolvedBrush): Brush {
   const echo = b.echo ? { echo: {} } : {};
   const grav = b.gravity ? { gravity: {} } : {};
   const und = b.undead ? { undead: {} } : {};
-  const brush: Brush = { id: b.id, name: b.name, kind: 'mark', tip: { shape: tipShape(b) }, ...irid, ...cult, ...echo, ...grav, ...und };
+  const shy = b.shy ? { shy: {} } : {};
+  const brush: Brush = { id: b.id, name: b.name, kind: 'mark', tip: { shape: tipShape(b) }, ...irid, ...cult, ...echo, ...grav, ...und, ...shy };
   if (b.engine === 'eraser' || b.engine === 'blender' || b.engine === 'smudge') return { id: b.id, name: b.name, kind: 'tool', tool: b.engine, tip: { shape: tipShape(b) } };
   // The palette knife tool: an impasto knife that carries no paint.
   if (b.engine === 'impasto' && b.impasto.tool === 'knife' && !b.loadsColor) return { id: b.id, name: b.name, kind: 'tool', tool: 'knife', tip: { shape: tipShape(b) } };
@@ -83,7 +84,7 @@ function skeleton(b: ResolvedBrush): Brush {
 }
 
 /** Key order of a hand-written brush. */
-const ORDER = ['id', 'name', 'description', 'tags', 'kind', 'medium', 'variety', 'family', 'tool', 'tip', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'iridescence', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'gravity', 'undead', 'colour'];
+const ORDER = ['id', 'name', 'description', 'tags', 'kind', 'medium', 'variety', 'family', 'tool', 'tip', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'iridescence', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'gravity', 'undead', 'shy', 'colour'];
 
 /**
  * The facet brush a v1 brush (any `PaintBrush`, or the JSON of one) amounts to: its engine's

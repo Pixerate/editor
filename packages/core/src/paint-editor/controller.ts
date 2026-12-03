@@ -111,6 +111,7 @@ import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type Pai
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
 import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
+import { describeShy, moveShyFootprint, shyBounds, shyCentroid, shyClampMove, shyNearest, shyPath, shyRetreat, shyStateFromJSON, shyStateToJSON, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
 import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
 import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
@@ -1695,7 +1696,7 @@ export class PaintEditorController {
   private commit(label: string, nextIn: PaintDocumentState, beforeIn = this.doc): void {
     const flushed = this.flushCultureInto(nextIn, beforeIn);
     const before = flushed.before;
-    const next = this.withUndead(label, this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc), before);
+    const next = this.withUndead(label, this.withShy(label, this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc), before), before);
     if (this.grouping) {
       // Inside `group`: the change joins the group's one step, and listeners hear it when the group ends.
       this.grouping.changed = true;
@@ -6134,6 +6135,7 @@ export class PaintEditorController {
       const echoed = this.withEchoSchedule(this.withWetEvents(doc), result.strokeId ? [result.strokeId] : []);
       if (echoed.scheduled.length) result.echoes = echoed.scheduled;
       this.commit(`${brush.name} stroke`, echoed.doc, before);
+      if (this.lastShyMoves.length) result.shyMoves = this.lastShyMoves;
       if (antimatterDriver && brush.antimatter.duration > 0 && antimatterDriver.hasBlasts()) {
         this.startBlastAnimation(antimatterDriver, result.bounds);
       }
@@ -6154,7 +6156,7 @@ export class PaintEditorController {
    * with an optional `pressure` profile along each. All of it is one undo step. A given `seed`
    * seeds the first subpath; the next ones take the following seeds.
    */
-  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[]; echoes?: PendingEcho[]; gravityWells?: GravityWellInfo[] } {
+  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[]; echoes?: PendingEcho[]; gravityWells?: GravityWellInfo[]; shyMoves?: ShyMove[] } {
     this.requireIdle('painting');
     if (typeof init.path !== 'string' || !init.path.trim()) throw new PaintEditorError('path is empty; give SVG path data in document pixels, e.g. "M 10 10 C 40 0 80 60 120 30".');
     let subpaths: PenPoint[][];
@@ -6174,6 +6176,7 @@ export class PaintEditorController {
     const portalExits: (PortalExitResult & { strokeId: string })[] = [];
     let exitsTaken = false;
     let echoes: PendingEcho[] = [];
+    let shyMoves: ShyMove[] = [];
     const wells: GravityWellInfo[] = [];
     try {
       subpaths.forEach((points, i) => {
@@ -6200,6 +6203,7 @@ export class PaintEditorController {
       const echoed = this.withEchoSchedule(this.withWetEvents(doc), strokeIds);
       if (echoed.scheduled.length) echoes = echoed.scheduled;
       this.commit(`${run?.brush.name ?? 'Brush'} path stroke`, echoed.doc, before);
+      shyMoves = this.lastShyMoves;
       if (run) {
         const anim = run.session.vortexAnimation();
         const l = findLayer(this.doc.layers, run.session.layerId)?.layer;
@@ -6224,6 +6228,7 @@ export class PaintEditorController {
       ...(portals.length ? { portals } : {}),
       ...(exitsTaken ? { portalExits } : {}),
       ...(echoes.length ? { echoes } : {}),
+      ...(shyMoves.length ? { shyMoves } : {}),
       ...(wells.length ? { gravityWells: wells } : {}),
     };
   }
@@ -6437,7 +6442,7 @@ export class PaintEditorController {
     if (!echo) return null;
     const v = varyStroke(stroke, echoMap(echo, strokeCenter(stroke.points), n), {});
     const k = echoStrength(echo, n);
-    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null, undead: null }, v.brush);
+    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null, undead: null, shy: null }, v.brush);
     return { ...v, brush, seed: stroke.seed + n };
   }
 
@@ -6547,6 +6552,115 @@ export class PaintEditorController {
     };
   }
 
+  // --- Shy paint (#839) ----------------------------------------------------------------
+
+  /** The shy strokes the last committed step moved (for the stroke result). */
+  private lastShyMoves: ShyMove[] = [];
+
+  /** The radius of a shy stroke's footprint: half its tip and a margin for soft edges. */
+  private shyRadius(stroke: RecordedStroke): number {
+    return Math.ceil(stroke.brush.tip.size / 2) + 2;
+  }
+
+  /**
+   * `next` with its shy strokes answering one undo step from `base`: each shy stroke that a
+   * stroke laid in this step came within reach of retreats (its footprint pixels move away, whole
+   * px, kept on the canvas); one left alone creeps back by its `recover`; shy strokes laid in this
+   * step start being watched; one whose layer was cleared or deleted, or whose stroke is gone,
+   * stops. Pen-down strokes only, so a replay of the same tools moves the same paint.
+   */
+  private withShy(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    this.lastShyMoves = [];
+    const state = next.shy;
+    const known = new Set(base.strokes.map((s) => s.id));
+    const born = next.strokes.filter((s) => !known.has(s.id));
+    if (!state?.entries.length && !born.some((s) => s.brush.shy)) return next;
+    const strokes = new Map(next.strokes.map((s) => [s.id, s]));
+    let layers = next.layers;
+    let idNext = state?.next ?? 1;
+    const entries: ShyEntry[] = [];
+    const moves: ShyMove[] = [];
+    const tool = (s: RecordedStroke) => s.brush.engine === 'eraser' || s.brush.engine === 'blender' || s.brush.engine === 'smudge';
+    for (const e of state?.entries ?? []) {
+      const stroke = strokes.get(e.strokeId);
+      const layer = findLayer(layers, e.layerId)?.layer;
+      if (!stroke?.brush.shy || !isPixelLayer(layer)) continue;
+      const old = findLayer(base.layers, e.layerId)?.layer;
+      if (label === 'Clear layer' && isPixelLayer(old) && old.surface !== layer.surface) continue;
+      const s = stroke.brush.shy;
+      const intruders = born.filter((b) => b.id !== e.strokeId);
+      if (!intruders.length || isLayerLocked(layer, 'pixels')) {
+        entries.push(e);
+        continue;
+      }
+      const path = shyPath(stroke.points, e.offset);
+      const radius = this.shyRadius(stroke);
+      let near: { gap: number; from: ShyPoint; to: ShyPoint; by: string } | null = null;
+      for (const b of intruders) {
+        const paint = s.afraid !== 'cursor' && b.layerId === e.layerId && !tool(b);
+        if (s.afraid === 'paint' && !paint) continue;
+        const n = shyNearest(shyPath(b.points), path);
+        const gap = n.d - radius - (paint ? b.brush.tip.size / 2 : 0);
+        if (gap < s.reach && (!near || gap < near.gap)) near = { gap, from: n.from, to: n.to, by: b.id };
+      }
+      let move: { x: number; y: number };
+      if (near) move = shyRetreat(s, near.gap, near.from, near.to, shyCentroid(path));
+      else if (s.recover > 0 && (e.offset.x || e.offset.y)) {
+        const home = (v: number) => (v === 0 ? 0 : -Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * s.recover)));
+        move = { x: home(e.offset.x), y: home(e.offset.y) };
+      } else {
+        entries.push(e);
+        continue;
+      }
+      move = shyClampMove(shyBounds(path, radius), move, next.canvas.width, next.canvas.height);
+      const surface = moveShyFootprint(layer.surface, path, radius, move, layer.offset);
+      if (surface !== layer.surface) layers = mapLayer(layers, e.layerId, (l) => ({ ...(l as PaintPixelLayer), surface }));
+      const moved: ShyEntry = { ...e, offset: { x: e.offset.x + move.x, y: e.offset.y + move.y }, retreats: e.retreats + (near ? 1 : 0) };
+      entries.push(moved);
+      moves.push({ id: e.id, strokeId: e.strokeId, kind: near ? 'retreat' : 'recover', moved: move, offset: { ...moved.offset }, ...(near ? { from: near.by } : {}), ...(!move.x && !move.y ? { cornered: true } : {}) });
+    }
+    for (const s of born) {
+      if (!s.brush.shy || entries.length >= MAX_SHY || !isPixelLayer(findLayer(layers, s.layerId)?.layer)) continue;
+      entries.push({ id: `y${idNext++}`, strokeId: s.id, layerId: s.layerId, offset: { x: 0, y: 0 }, retreats: 0 });
+    }
+    this.lastShyMoves = moves;
+    const unchanged = state && layers === next.layers && entries.length === state.entries.length && idNext === state.next && entries.every((e, i) => e === state.entries[i]);
+    if (unchanged) return next;
+    return { ...next, layers, shy: { next: idNext, entries } };
+  }
+
+  /** The shy strokes the painting watches, in the order they were laid: where each sits now and how often it has fled. */
+  listShy(): { shy: ReturnType<typeof describeShy>[] } {
+    const entries = this.doc.shy?.entries ?? [];
+    return {
+      shy: entries.map((e) => {
+        const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
+        return describeShy(e, stroke ? shyBounds(shyPath(stroke.points, e.offset), this.shyRadius(stroke)) : null, stroke?.brush.shy ?? null);
+      }),
+    };
+  }
+
+  /**
+   * Calms shy strokes so they stop moving (one undo step): these ids from `listShy`, or all of
+   * them. Their paint stays where it is. Returns the ids calmed and how many are still shy.
+   */
+  calmShy(options: { ids?: readonly string[] } = {}): { calmed: string[]; remaining: number } {
+    this.requireIdle('calming shy paint');
+    const state = this.doc.shy;
+    const entries = state?.entries ?? [];
+    if (options.ids !== undefined) {
+      if (!options.ids.length) throw new PaintEditorError('ids is empty; give shy ids from list_shy, or leave ids out to calm all.');
+      for (const id of options.ids) {
+        if (!entries.some((e) => e.id === id)) throw new PaintEditorError(entries.length ? `Unknown shy id "${id}". Call list_shy for the ids.` : `Unknown shy id "${id}": the painting has no shy paint.`);
+      }
+    }
+    const calmed = entries.filter((e) => options.ids === undefined || options.ids.includes(e.id));
+    if (!state || !calmed.length) return { calmed: [], remaining: entries.length };
+    const rest = entries.filter((e) => !calmed.includes(e));
+    this.commit(calmed.length === 1 ? 'Calm shy paint' : 'Calm shy paints', { ...this.doc, shy: { ...state, entries: rest } });
+    return { calmed: calmed.map((e) => e.id), remaining: rest.length };
+  }
+
   // --- Undead paint (#834) -------------------------------------------------------------
 
   /**
@@ -6643,7 +6757,7 @@ export class PaintEditorController {
       }
       const u = stroke.brush.undead;
       const n = e.risen + 1;
-      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null }, stroke.brush);
+      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null, shy: null }, stroke.brush);
       const paint = stroke.paint ? { paint: stroke.paint } : {};
       const run = this.runStroke(doc, { layerId: stroke.layerId, color: stroke.color, brush, seed: stroke.seed + n, copies: stroke.copies ?? [], portalExits: stroke.portalExits ?? [], stencils: false, maskStencils: stroke.stencils ?? [], deposit: stroke.deposit ?? null, ...paint, ...(stroke.load ? { load: stroke.load } : {}) }, stroke.points);
       doc = run.doc;
@@ -8878,6 +8992,8 @@ export class PaintEditorController {
     else delete ext.gravityWells;
     if (this.doc.undead) ext.undead = undeadStateToJSON(this.doc.undead);
     else delete ext.undead;
+    if (this.doc.shy) ext.shy = shyStateToJSON(this.doc.shy);
+    else delete ext.shy;
     const effectLayers = effectLayersToJSON(this.doc.effectLayers ?? {}, (id) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
     if (effectLayers) ext.effectLayers = effectLayers;
     else delete ext.effectLayers;
@@ -9084,6 +9200,10 @@ export class PaintEditorController {
     if (ext.portals !== undefined) {
       const portals = portalsFromJSON(ext.portals);
       if (portals.length) state = { ...state, portals };
+    }
+    if (ext.shy !== undefined) {
+      const shy = shyStateFromJSON(ext.shy);
+      if (shy) state = { ...state, shy };
     }
     if (ext.undead !== undefined) {
       const undead = undeadStateFromJSON(ext.undead);
@@ -9382,6 +9502,7 @@ export class PaintEditorController {
     delete this.extensions.echoes;
     delete this.extensions.gravityWells;
     delete this.extensions.undead;
+    delete this.extensions.shy;
     delete this.extensions.lighting;
     delete this.extensions.stickers;
     delete this.extensions.liveStrokes;

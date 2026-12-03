@@ -722,6 +722,15 @@ public final class PaintEditorModel {
         attempt { _ = try controller.clearPortals() }
     }
 
+    // MARK: - Shy paint (#839)
+
+    /// The shy strokes the painting watches (`list_shy`); nil before any was laid.
+    public var shy: ShyState? { track(); return controller.shyState }
+    /// Calms shy strokes, these ids or all, so later strokes no longer move them (one undo step).
+    public func calmShy(_ ids: [String]? = nil) {
+        attempt { _ = try controller.calmShy(ids: ids) }
+    }
+
     // MARK: - Undead paint (#834)
 
     /// The undead strokes the painting watches (`list_undead`); nil before any was laid.
