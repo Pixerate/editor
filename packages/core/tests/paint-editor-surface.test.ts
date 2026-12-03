@@ -13,7 +13,9 @@ import {
   SURFACE_SLIDERS,
 } from '../src/paint-editor';
 import { combineTilt } from '../src/paint/wet/model';
-import { magnetField, normalizeTerrain, terrainField, withTerrain } from '../src/paint/wet/flow';
+import { magnetField, normalizeTerrain, TERRAIN_HEIGHT_GAIN, terrainField, terrainHeight, withTerrain, withTerrainHeight } from '../src/paint/wet/flow';
+import { wetPaperInput } from '../src/paint-editor/wet';
+import { normalizePaper } from '../src/paint-editor/paper';
 import { combineCopies, MAX_STROKE_COPIES, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from '../src/paint-editor/surface-rules';
 import type { Affine } from '../src/paint-editor/strokes';
 import { ToolRegistry } from '../src/tools/registry';
@@ -455,6 +457,52 @@ describe('surface terrain (#962)', () => {
     expect(await run({ kind: 'basin', depth: 1 })).toBeLessThan(flat);
     expect(await run({ kind: 'dome', depth: 1 })).toBeGreaterThan(flat);
   }, 30_000);
+
+  it('raises the paper the water runs on where the terrain is high, its downhill matching the push', () => {
+    const t = (kind: 'basin' | 'dome' | 'ridges' | 'hills') => normalizeTerrain({ kind, depth: 1, scale: 40, seed: 3 });
+    for (const kind of ['basin', 'dome', 'ridges', 'hills'] as const) {
+      const h = terrainHeight(t(kind), 100, 100)!;
+      const push = terrainField(t(kind), 100, 100)!;
+      for (const [x, y] of [[80, 30], [23, 61], [55, 12]] as const) {
+        expect(h(x, y)).toBeGreaterThanOrEqual(0);
+        expect(h(x, y)).toBeLessThanOrEqual(1);
+        // Downhill: the push points to where the height falls.
+        const [px, py] = push(x, y);
+        const n = Math.hypot(px, py);
+        if (n < 1e-9) continue;
+        expect(h(x + px / n, y + py / n), `${kind} at ${x},${y}`).toBeLessThan(h(x, y));
+      }
+    }
+    expect(terrainHeight(t('basin'), 100, 100)!(50, 50)).toBe(0);
+    expect(terrainHeight(t('dome'), 100, 100)!(50, 50)).toBe(1);
+    expect(terrainHeight(normalizeTerrain({ kind: 'basin', depth: 0 }), 100, 100)).toBeNull();
+    const flat = () => 0.5;
+    expect(withTerrainHeight(flat, null, 100, 100)).toBe(flat);
+    expect(withTerrainHeight(flat, t('basin'), 100, 100)(50, 50)).toBeCloseTo(0.5 - TERRAIN_HEIGHT_GAIN / 2, 12);
+    // Smooth paper reads the terrain too.
+    const paper = normalizePaper({ preset: 'smooth' });
+    expect(wetPaperInput(paper).heightAt(50, 50)).toBe(0.5);
+    const shaped = wetPaperInput(paper, { spec: normalizeTerrain({ kind: 'dome', depth: 0.5 }), width: 100, height: 100 });
+    expect(shaped.heightAt(50, 50)).toBeCloseTo(0.5 + 0.25 * TERRAIN_HEIGHT_GAIN, 12);
+  });
+
+  it('gives the wet world the terrain\'s paper when the surface sets one, and back when it goes', () => {
+    const c = wetEditor();
+    c.setSurface({ id: 'smooth' });
+    c.paintStroke({ brushId: 'watercolor-round', color: '#2060c0', seed: 5, points: [{ x: 20, y: 32, pressure: 1 }, { x: 44, y: 32, pressure: 1 }] });
+    const world = c.wet.world!;
+    const papers: number[] = [];
+    const set = world.setPaper.bind(world);
+    world.setPaper = (p) => {
+      papers.push(p.heightAt(32, 32));
+      set(p);
+    };
+    c.setSurface({ id: 'smooth', terrain: { kind: 'basin', depth: 1 } });
+    c.setSurface({ id: 'smooth' });
+    expect(papers[0]).toBeCloseTo(0.5 - TERRAIN_HEIGHT_GAIN / 2, 12);
+    expect(papers[papers.length - 1]).toBe(0.5);
+    c.dispose();
+  });
 
   it('refuses a bad terrain before changing anything, and saves a good one', () => {
     const c = wetEditor();

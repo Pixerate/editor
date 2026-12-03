@@ -212,7 +212,7 @@ public struct SetSurfaceArguments: Sendable {
     public var tilt: JSONValue?
     /// A current for wet paint: the flow map every wet layer without its own runs with, new layers included (set_flow_map on a layer still wins there).
     public var flow: JSONValue?
-    /// A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows.
+    /// A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows, and whose height is added to the paper height the water reads, so rises hold the water off and drink less while hollows soak up the pigment.
     public var terrain: JSONValue?
     /// Magnetism for wet paint: the painting's magnets (magnets here, or add_magnet) move every wet layer's paint, not only ferrofluid.
     public var magnetism: JSONValue?

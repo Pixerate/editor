@@ -207,6 +207,56 @@ export function terrainField(spec: WetTerrainSpec, width: number, height: number
   }
 }
 
+/**
+ * How far a terrain at depth 1 raises or lowers the paper height wet paint reads, from its lowest
+ * to its highest point (#962): ridges and hilltops block the water and drink less, hollows let it
+ * soak in, so pigment settles in the valleys as well as running into them.
+ */
+export const TERRAIN_HEIGHT_GAIN = 0.6;
+
+/**
+ * A terrain's height, 0 (lowest) .. 1 (highest), whose downhill is `terrainField`'s push: the
+ * squared distance from the centre for `basin` (1 from the middle of each edge outwards), its
+ * opposite for `dome`, `0.5 + 0.5·sin` across `ridges`, the value noise for `hills`. `null` when flat.
+ */
+export function terrainHeight(spec: WetTerrainSpec, width: number, height: number): ((x: number, y: number) => number) | null {
+  if (spec.depth === 0) return null;
+  const cx = width / 2;
+  const cy = height / 2;
+  const r0 = Math.max(width, height) / 2;
+  const bowl = (x: number, y: number) => {
+    const dx = (x - cx) / r0;
+    const dy = (y - cy) / r0;
+    return Math.min(1, dx * dx + dy * dy);
+  };
+  switch (spec.kind) {
+    case 'basin':
+      return bowl;
+    case 'dome':
+      return (x, y) => 1 - bowl(x, y);
+    case 'ridges': {
+      const [s, c] = dsincos((spec.angle * Math.PI) / 180);
+      const dx = -s;
+      const dy = c;
+      const w = (2 * Math.PI) / spec.scale;
+      return (x, y) => {
+        const [sin] = dsincos((x * dx + y * dy) * w);
+        return 0.5 + 0.5 * sin;
+      };
+    }
+    case 'hills':
+      return (x, y) => valueNoise(x / spec.scale, y / spec.scale, spec.seed);
+  }
+}
+
+/** `paperHeight` with a terrain's height added (`TERRAIN_HEIGHT_GAIN × depth` from lowest to highest); unchanged when flat. */
+export function withTerrainHeight(paperHeight: (x: number, y: number) => number, spec: WetTerrainSpec | null, width: number, height: number): (x: number, y: number) => number {
+  const t = spec ? terrainHeight(spec, width, height) : null;
+  if (!t) return paperHeight;
+  const k = TERRAIN_HEIGHT_GAIN * spec!.depth;
+  return (x, y) => paperHeight(x, y) + k * (t(x, y) - 0.5);
+}
+
 /** A flow field times `strength` with a terrain's push added (one field the world runs at strength 1). */
 /** A magnet as wet paint feels it (#963): its position, polarity strength (-1..1) and radius (px). */
 export interface WetMagnetPull {
