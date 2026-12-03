@@ -37,6 +37,8 @@ public struct BrushHostProfile: Sendable {
     public var culture: String? = nil
     /// Echo paint, strokes that repeat themselves (`echo`); nil: `none`.
     public var echo: String? = nil
+    /// Gravity paint, strokes that lay gravity wells (`gravity`); nil: `none`.
+    public var gravity: String? = nil
 
     /// Public so hosts outside the module can build one (#747).
     public init(
@@ -61,7 +63,8 @@ public struct BrushHostProfile: Sendable {
         iridescence: String? = nil,
         ferro: String? = nil,
         culture: String? = nil,
-        echo: String? = nil
+        echo: String? = nil,
+        gravity: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -85,6 +88,7 @@ public struct BrushHostProfile: Sendable {
         self.ferro = ferro
         self.culture = culture
         self.echo = echo
+        self.gravity = gravity
     }
 }
 
@@ -93,7 +97,7 @@ private let ELLIPSES = ["round", "flat", "chisel"]
 public let BRUSH_TIP_SHAPES = ["round", "flat", "chisel", "bristle", "stamp"]
 public let BRUSH_MARKS_KINDS = ["continuous", "scatter", "particles", "objects", "antimatter", "scraper", "vortex", "portal"]
 
-public let PAINT_PROFILE = BrushHostProfile(id: "paint", name: "Paint editor", kinds: ["mark", "tool"], tools: BRUSH_TOOLS, tipShapes: BRUSH_TIP_SHAPES, marks: BRUSH_MARKS_KINDS, surfaces: ["dry", "wet", "thick"], exchange: "full", reservoir: "full", grain: "full", light: "full", motion: "full", colours: ALL_COLOURS, velocity: "full", tilt: "full", tipGrain: "full", dabCount: "full", livePatterns: "full", iridescence: "full", ferro: "full", culture: "full", echo: "full")
+public let PAINT_PROFILE = BrushHostProfile(id: "paint", name: "Paint editor", kinds: ["mark", "tool"], tools: BRUSH_TOOLS, tipShapes: BRUSH_TIP_SHAPES, marks: BRUSH_MARKS_KINDS, surfaces: ["dry", "wet", "thick"], exchange: "full", reservoir: "full", grain: "full", light: "full", motion: "full", colours: ALL_COLOURS, velocity: "full", tilt: "full", tipGrain: "full", dabCount: "full", livePatterns: "full", iridescence: "full", ferro: "full", culture: "full", echo: "full", gravity: "full")
 public let IMAGE_PROFILE = BrushHostProfile(id: "image", name: "Image editor", kinds: ["mark", "tool"], tools: ["eraser"], tipShapes: ELLIPSES, marks: ["continuous"], surfaces: ["dry"], exchange: "ignored", reservoir: "full", grain: "ignored", light: "none", motion: "none", colours: ["solid", "dual", "gradient"], velocity: "ignored", tilt: "ignored", tipGrain: "ignored", dabCount: "ignored", iridescence: "none")
 public let CANVAS_PROFILE = BrushHostProfile(id: "canvas", name: "Canvas", kinds: ["mark"], tools: [], tipShapes: ELLIPSES, marks: ["continuous"], surfaces: ["dry"], exchange: "ignored", reservoir: "none", grain: "full", light: "none", motion: "none", colours: ["solid", "dual", "gradient"], velocity: "ignored", tilt: "full", tipGrain: "ignored", dabCount: "ignored", iridescence: "none")
 /// Vector brushstrokes: as canvas, plus wet paint, the Mixer Brush, smudge and blender (#519); light paints as plain colour.
@@ -173,6 +177,7 @@ public func checkBrush(_ brush: Brush, _ profile: BrushHostProfile) -> BrushChec
     feature(profile.ferro ?? "none", nonZero(brush.path("ferro.amount")), "ferro", "ferrofluid spikes and magnets", "Remove ferro (or set ferro.amount to 0).")
     feature(profile.culture ?? "none", brush["culture"] != nil, "culture", "biopaint (mycelial ink)", "Remove culture.")
     feature(profile.echo ?? "none", brush["echo"] != nil, "echo", "echo paint", "Remove echo.")
+    feature(profile.gravity ?? "none", brush["gravity"] != nil, "gravity", "gravity paint (wells that pull wet paint)", "Remove gravity.")
     if let m = brush["motion"]?.objectValue {
         feature(profile.motion, m["live"] == .bool(true) || nonZero(m["waveSpeed"]) || m["fps"] != nil, "motion", "animation", "Remove motion.")
     }
@@ -242,6 +247,7 @@ public func degrade(_ brush: Brush, _ profile: BrushHostProfile, ignored: Bool =
         case "ferro": b["ferro"] = nil
         case "culture": b["culture"] = nil
         case "echo": b["echo"] = nil
+        case "gravity": b["gravity"] = nil
         case "motion": b["motion"] = nil
         case "dynamics.velocity": edit("dynamics") { o in o["velocitySize"] = nil; o["velocityOpacity"] = nil }
         case "dynamics.tilt": edit("dynamics") { o in o["tiltSize"] = nil; o["tiltRoundness"] = nil; o["tiltOpacity"] = nil }

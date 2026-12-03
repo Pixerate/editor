@@ -22,7 +22,9 @@ export type BrushPatch = {
         ? Brush['culture'] | null
         : K extends 'echo'
           ? Brush['echo'] | null
-          : Brush[K];
+          : K extends 'gravity'
+            ? Brush['gravity'] | null
+            : Brush[K];
 };
 
 const FACETS = BRUSH_JSON_SCHEMA.properties!;
@@ -52,11 +54,18 @@ export const BRUSH_PATCH_PROPERTIES: Readonly<Record<string, JsonSchema>> = (() 
       { type: 'null', description: 'Remove the echo facet.' },
     ],
   };
-  return { ...rest, tip: { ...tip, description: `${tip.description} In a patch, shape may be left out to keep it.` }, ferro, culture, echo };
+  const gravity: JsonSchema = {
+    description: `${BRUSH_FACET_SCHEMAS.gravity.description ?? 'Gravity paint.'} Pass null to remove the gravity facet.`,
+    anyOf: [
+      BRUSH_FACET_SCHEMAS.gravity,
+      { type: 'null', description: 'Remove the gravity facet.' },
+    ],
+  };
+  return { ...rest, tip: { ...tip, description: `${tip.description} In a patch, shape may be left out to keep it.` }, ferro, culture, echo, gravity };
 })();
 
 /** The facets a patch can remove (`unset`), back to the engine's defaults. */
-export const UNSETTABLE_BRUSH_FACETS = ['description', 'tags', 'medium', 'variety', 'family', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'iridescence', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'colour'] as const;
+export const UNSETTABLE_BRUSH_FACETS = ['description', 'tags', 'medium', 'variety', 'family', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'iridescence', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'gravity', 'colour'] as const;
 export type UnsettableBrushFacet = (typeof UNSETTABLE_BRUSH_FACETS)[number];
 
 /** The `unset` argument of tools that take a patch. */
@@ -73,7 +82,7 @@ export function mergeBrushPatch<T extends Record<string, unknown>>(base: T, patc
   const out: Record<string, unknown> = { ...base };
   for (const [k, rawV] of Object.entries(patch)) {
     if (rawV === undefined) continue;
-    if (path === '' && (k === 'culture' || k === 'echo') && rawV === null) {
+    if (path === '' && (k === 'culture' || k === 'echo' || k === 'gravity') && rawV === null) {
       delete out[k];
       continue;
     }

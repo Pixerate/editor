@@ -1,0 +1,1308 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "gravity",
+  "description": "Gravity paint (#840): a clear gravity-well stroke lays a well and no paint; a watercolour wash above it flows toward it as wet time passes; the well is turned to repel, moved and set to cancel most of the tilt (undo steps); a heavy-wash path stroke paints and lays its own well; unknown ids and out-of-range values fail usefully before anything changes; a well is removed and the removal undone; the wells save with the document.",
+  "setup": {
+    "width": 64,
+    "height": 64
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "gravity-well",
+        "color": "#000000",
+        "seed": 1,
+        "points": [
+          {
+            "x": 8,
+            "y": 52,
+            "pressure": 1
+          },
+          {
+            "x": 56,
+            "y": 52,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": null,
+          "dabs": 21,
+          "gravityWell": {
+            "bounds": {
+              "height": 144,
+              "width": 192,
+              "x": -64,
+              "y": -20
+            },
+            "id": "g1",
+            "layerId": "@1",
+            "mass": 0.7,
+            "override": 0,
+            "points": [
+              {
+                "x": 8,
+                "y": 52
+              },
+              {
+                "x": 56,
+                "y": 52
+              }
+            ],
+            "reach": 72,
+            "sign": "attract"
+          },
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": null
+        }
+      }
+    },
+    {
+      "tool": "list_gravity_wells",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "remaining": 15,
+          "wells": [
+            {
+              "bounds": {
+                "height": 144,
+                "width": 192,
+                "x": -64,
+                "y": -20
+              },
+              "id": "g1",
+              "layerId": "@1",
+              "mass": 0.7,
+              "override": 0,
+              "points": [
+                {
+                  "x": 8,
+                  "y": 52
+                },
+                {
+                  "x": 56,
+                  "y": 52
+                }
+              ],
+              "reach": 72,
+              "sign": "attract"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "watercolor-round",
+        "color": "#2060c0",
+        "seed": 5,
+        "points": [
+          {
+            "x": 16,
+            "y": 24,
+            "pressure": 1
+          },
+          {
+            "x": 48,
+            "y": 24,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 42,
+            "width": 72,
+            "x": -5,
+            "y": 3
+          },
+          "dabs": 10,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#2060c0"
+          },
+          "portalExits": [],
+          "strokeId": "s1",
+          "wet": true
+        }
+      }
+    },
+    {
+      "tool": "advance_wet_paint",
+      "arguments": {
+        "steps": 60
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "clock": 60,
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 46,
+                "width": 63,
+                "x": 0,
+                "y": 3
+              },
+              "wetCells": 2119
+            }
+          ],
+          "steps": 60,
+          "stillWet": true
+        },
+        "pixels": {
+          "file": "png/gravity.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "6cedcc1532c5e1a94b7eb7dd0a7eaab30de7a13f62660fcd76abacc6d9254c75",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "get_wet_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "backend": {
+            "kind": "typescript",
+            "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+            "threads": 1
+          },
+          "clock": 60,
+          "engine": {
+            "activeTiles": 1,
+            "adapter": null,
+            "cpu": {
+              "kind": "typescript",
+              "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+              "threads": 1
+            },
+            "maxTiles": 0,
+            "minTiles": 16,
+            "mode": "off",
+            "reason": "Forced to the CPU.",
+            "state": "off"
+          },
+          "gpu": "off",
+          "gpuActive": false,
+          "instantDry": false,
+          "layerIds": [
+            "@1"
+          ],
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 46,
+                "width": 63,
+                "x": 0,
+                "y": 3
+              },
+              "wetCells": 2119
+            }
+          ],
+          "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+          "overlay": false,
+          "paused": false,
+          "speed": 120,
+          "tilt": {
+            "angle": 0,
+            "direction": 0
+          },
+          "wet": true
+        }
+      }
+    },
+    {
+      "tool": "update_gravity_well",
+      "arguments": {
+        "id": "g1",
+        "sign": "repel",
+        "override": 0.8,
+        "dy": -30
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 144,
+            "width": 192,
+            "x": -64,
+            "y": -50
+          },
+          "id": "g1",
+          "layerId": "@1",
+          "mass": 0.7,
+          "override": 0.8,
+          "points": [
+            {
+              "x": 8,
+              "y": 22
+            },
+            {
+              "x": 56,
+              "y": 22
+            }
+          ],
+          "reach": 72,
+          "sign": "repel"
+        }
+      }
+    },
+    {
+      "tool": "set_canvas_tilt",
+      "arguments": {
+        "angle": 30,
+        "direction": 0
+      },
+      "expect": {
+        "result": {
+          "stillWet": true,
+          "tilt": {
+            "angle": 30,
+            "direction": 0
+          }
+        }
+      }
+    },
+    {
+      "tool": "advance_wet_paint",
+      "arguments": {
+        "steps": 40
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "clock": 100,
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 48,
+                "width": 63,
+                "x": 0,
+                "y": 3
+              },
+              "wetCells": 2166
+            }
+          ],
+          "steps": 40,
+          "stillWet": true
+        },
+        "pixels": {
+          "file": "png/gravity.8.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "9cce5c38db24e378a616a30ec7897ec5a792380a73467536c1aabf47f935e190",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "stroke_path",
+      "arguments": {
+        "path": "M 6 6 L 30 10",
+        "brushId": "heavy-wash",
+        "brush": {
+          "tip": {
+            "size": 12
+          }
+        },
+        "color": "#b91c1c",
+        "seed": 2
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 26,
+            "width": 46,
+            "x": -5,
+            "y": -5
+          },
+          "dabs": 21,
+          "gravityWells": [
+            {
+              "bounds": {
+                "height": 52,
+                "width": 72,
+                "x": -18,
+                "y": -18
+              },
+              "id": "g2",
+              "layerId": "@1",
+              "mass": 0.4,
+              "override": 0.6,
+              "points": [
+                {
+                  "x": 6,
+                  "y": 6
+                },
+                {
+                  "x": 7.85,
+                  "y": 6.31
+                },
+                {
+                  "x": 9.69,
+                  "y": 6.62
+                },
+                {
+                  "x": 11.54,
+                  "y": 6.92
+                },
+                {
+                  "x": 13.39,
+                  "y": 7.23
+                },
+                {
+                  "x": 15.23,
+                  "y": 7.54
+                },
+                {
+                  "x": 17.08,
+                  "y": 7.85
+                },
+                {
+                  "x": 18.92,
+                  "y": 8.15
+                },
+                {
+                  "x": 20.77,
+                  "y": 8.46
+                },
+                {
+                  "x": 22.62,
+                  "y": 8.77
+                },
+                {
+                  "x": 24.46,
+                  "y": 9.08
+                },
+                {
+                  "x": 26.31,
+                  "y": 9.39
+                },
+                {
+                  "x": 28.15,
+                  "y": 9.69
+                },
+                {
+                  "x": 30,
+                  "y": 10
+                }
+              ],
+              "reach": 24,
+              "sign": "attract"
+            }
+          ],
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#b91c1c"
+          },
+          "portalExits": [],
+          "strokeIds": [
+            "s2"
+          ],
+          "wet": true
+        }
+      }
+    },
+    {
+      "tool": "advance_wet_paint",
+      "arguments": {
+        "steps": 30
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "clock": 130,
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 54,
+                "width": 63,
+                "x": 0,
+                "y": 0
+              },
+              "wetCells": 2468
+            }
+          ],
+          "steps": 30,
+          "stillWet": true
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:5ha-1iwcdki3qfn"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "gravityWells": [
+              {
+                "id": "g1",
+                "layerId": "@1",
+                "mass": 0.7,
+                "override": 0.8,
+                "points": [
+                  {
+                    "x": 8,
+                    "y": 22
+                  },
+                  {
+                    "x": 56,
+                    "y": 22
+                  }
+                ],
+                "reach": 72,
+                "sign": "repel"
+              },
+              {
+                "id": "g2",
+                "layerId": "@1",
+                "mass": 0.4,
+                "override": 0.6,
+                "points": [
+                  {
+                    "x": 6,
+                    "y": 6
+                  },
+                  {
+                    "x": 7.85,
+                    "y": 6.31
+                  },
+                  {
+                    "x": 9.69,
+                    "y": 6.62
+                  },
+                  {
+                    "x": 11.54,
+                    "y": 6.92
+                  },
+                  {
+                    "x": 13.39,
+                    "y": 7.23
+                  },
+                  {
+                    "x": 15.23,
+                    "y": 7.54
+                  },
+                  {
+                    "x": 17.08,
+                    "y": 7.85
+                  },
+                  {
+                    "x": 18.92,
+                    "y": 8.15
+                  },
+                  {
+                    "x": 20.77,
+                    "y": 8.46
+                  },
+                  {
+                    "x": 22.62,
+                    "y": 8.77
+                  },
+                  {
+                    "x": 24.46,
+                    "y": 9.08
+                  },
+                  {
+                    "x": 26.31,
+                    "y": 9.39
+                  },
+                  {
+                    "x": 28.15,
+                    "y": 9.69
+                  },
+                  {
+                    "x": 30,
+                    "y": 10
+                  }
+                ],
+                "reach": 24,
+                "sign": "attract"
+              }
+            ],
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "paper": {
+              "absorption": 0.7,
+              "color": "#f7f3ea",
+              "depth": 0.5,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Cold pressed watercolour",
+              "pattern": "cold-pressed",
+              "permeability": 0.5,
+              "preset": "cold-pressed",
+              "roughness": 0.6,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "exchange": {
+                      "pickup": 0.55
+                    },
+                    "surface": "wet",
+                    "wet": {
+                      "rewet": 0.2,
+                      "water": 0.55
+                    }
+                  },
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "pressureOpacity": true,
+                    "smoothing": 0.25
+                  },
+                  "id": "watercolor-round",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Watercolour round",
+                  "tip": {
+                    "hardness": 0.6,
+                    "shape": "round",
+                    "size": 28,
+                    "spacing": 0.12
+                  },
+                  "variety": "watercolor"
+                },
+                "color": "#2060c0",
+                "id": "s1",
+                "layerId": "@1",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.12549019607843137,
+                    0.3764705882352941,
+                    0.7529411764705882
+                  ]
+                },
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 16,
+                    "y": 24
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 48,
+                    "y": 24
+                  }
+                ],
+                "seed": 5,
+                "steps": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "brush": {
+                  "behaviour": {
+                    "surface": "wet",
+                    "wet": {
+                      "pigment": 0.4,
+                      "water": 0.85
+                    }
+                  },
+                  "dynamics": {
+                    "pressureOpacity": true,
+                    "pressureSize": false,
+                    "smoothing": 0.3
+                  },
+                  "gravity": {
+                    "mass": 0.4,
+                    "override": 0.6,
+                    "reach": 4
+                  },
+                  "id": "heavy-wash",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Heavy wash",
+                  "tip": {
+                    "hardness": 0.35,
+                    "shape": "round",
+                    "size": 12
+                  },
+                  "variety": "watercolor"
+                },
+                "color": "#b91c1c",
+                "id": "s2",
+                "layerId": "@1",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.7254901960784313,
+                    0.10980392156862745,
+                    0.10980392156862745
+                  ]
+                },
+                "points": [
+                  {
+                    "x": 6,
+                    "y": 6
+                  },
+                  {
+                    "x": 7.846,
+                    "y": 6.308
+                  },
+                  {
+                    "x": 9.692,
+                    "y": 6.615
+                  },
+                  {
+                    "x": 11.538,
+                    "y": 6.923
+                  },
+                  {
+                    "x": 13.385,
+                    "y": 7.231
+                  },
+                  {
+                    "x": 15.231,
+                    "y": 7.538
+                  },
+                  {
+                    "x": 17.077,
+                    "y": 7.846
+                  },
+                  {
+                    "x": 18.923,
+                    "y": 8.154
+                  },
+                  {
+                    "x": 20.769,
+                    "y": 8.462
+                  },
+                  {
+                    "x": 22.615,
+                    "y": 8.769
+                  },
+                  {
+                    "x": 24.462,
+                    "y": 9.077
+                  },
+                  {
+                    "x": 26.308,
+                    "y": 9.385
+                  },
+                  {
+                    "x": 28.154,
+                    "y": 9.692
+                  },
+                  {
+                    "x": 30,
+                    "y": 10
+                  }
+                ],
+                "seed": 2,
+                "steps": [
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100,
+                  100
+                ]
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "wet": {
+              "clock": 130,
+              "layers": {
+                "@1": {
+                  "flow": {
+                    "angle": 0,
+                    "clockwise": true,
+                    "kind": "none",
+                    "scale": 120,
+                    "seed": 1,
+                    "strength": 0.5
+                  },
+                  "params": {
+                    "bleed": 0.3,
+                    "bloom": 0.4,
+                    "edgeDarkening": 0.5,
+                    "evaporation": 0.45,
+                    "fixture": 0.2,
+                    "granulation": 0.4,
+                    "pickup": 0.2,
+                    "pigmentWeight": 0.3,
+                    "viscosity": 0.3
+                  }
+                }
+              },
+              "tilt": {
+                "angle": 30,
+                "direction": 0
+              }
+            },
+            "wetEvents": [
+              {
+                "at": 1,
+                "clock": 60,
+                "data": {
+                  "angle": 30,
+                  "direction": 0
+                },
+                "kind": "tilt"
+              }
+            ],
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "update_gravity_well",
+      "arguments": {
+        "id": "g9",
+        "mass": 0.2
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown gravity well \"g9\". Call list_gravity_wells for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "update_gravity_well",
+      "arguments": {
+        "id": "g1",
+        "reach": 1
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be >= 2.",
+                "path": "/reach"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__update_gravity_well\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "remove_gravity_wells",
+      "arguments": {
+        "ids": [
+          "g1",
+          "g7"
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown gravity well \"g7\". Call list_gravity_wells for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "remove_gravity_wells",
+      "arguments": {
+        "ids": [
+          "g1"
+        ]
+      },
+      "expect": {
+        "result": {
+          "removed": [
+            "g1"
+          ],
+          "wells": [
+            {
+              "bounds": {
+                "height": 52,
+                "width": 72,
+                "x": -18,
+                "y": -18
+              },
+              "id": "g2",
+              "layerId": "@1",
+              "mass": 0.4,
+              "override": 0.6,
+              "points": [
+                {
+                  "x": 6,
+                  "y": 6
+                },
+                {
+                  "x": 7.85,
+                  "y": 6.31
+                },
+                {
+                  "x": 9.69,
+                  "y": 6.62
+                },
+                {
+                  "x": 11.54,
+                  "y": 6.92
+                },
+                {
+                  "x": 13.39,
+                  "y": 7.23
+                },
+                {
+                  "x": 15.23,
+                  "y": 7.54
+                },
+                {
+                  "x": 17.08,
+                  "y": 7.85
+                },
+                {
+                  "x": 18.92,
+                  "y": 8.15
+                },
+                {
+                  "x": 20.77,
+                  "y": 8.46
+                },
+                {
+                  "x": 22.62,
+                  "y": 8.77
+                },
+                {
+                  "x": 24.46,
+                  "y": 9.08
+                },
+                {
+                  "x": 26.31,
+                  "y": 9.39
+                },
+                {
+                  "x": 28.15,
+                  "y": 9.69
+                },
+                {
+                  "x": 30,
+                  "y": 10
+                }
+              ],
+              "reach": 24,
+              "sign": "attract"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "list_gravity_wells",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "remaining": 15,
+          "wells": [
+            {
+              "bounds": {
+                "height": 52,
+                "width": 72,
+                "x": -18,
+                "y": -18
+              },
+              "id": "g2",
+              "layerId": "@1",
+              "mass": 0.4,
+              "override": 0.6,
+              "points": [
+                {
+                  "x": 6,
+                  "y": 6
+                },
+                {
+                  "x": 7.85,
+                  "y": 6.31
+                },
+                {
+                  "x": 9.69,
+                  "y": 6.62
+                },
+                {
+                  "x": 11.54,
+                  "y": 6.92
+                },
+                {
+                  "x": 13.39,
+                  "y": 7.23
+                },
+                {
+                  "x": 15.23,
+                  "y": 7.54
+                },
+                {
+                  "x": 17.08,
+                  "y": 7.85
+                },
+                {
+                  "x": 18.92,
+                  "y": 8.15
+                },
+                {
+                  "x": 20.77,
+                  "y": 8.46
+                },
+                {
+                  "x": 22.62,
+                  "y": 8.77
+                },
+                {
+                  "x": 24.46,
+                  "y": 9.08
+                },
+                {
+                  "x": 26.31,
+                  "y": 9.39
+                },
+                {
+                  "x": 28.15,
+                  "y": 9.69
+                },
+                {
+                  "x": 30,
+                  "y": 10
+                }
+              ],
+              "reach": 24,
+              "sign": "attract"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Remove gravity well",
+          "nextUndo": "Heavy wash path stroke",
+          "undone": "Remove gravity well"
+        }
+      }
+    },
+    {
+      "tool": "list_gravity_wells",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "remaining": 14,
+          "wells": [
+            {
+              "bounds": {
+                "height": 144,
+                "width": 192,
+                "x": -64,
+                "y": -50
+              },
+              "id": "g1",
+              "layerId": "@1",
+              "mass": 0.7,
+              "override": 0.8,
+              "points": [
+                {
+                  "x": 8,
+                  "y": 22
+                },
+                {
+                  "x": 56,
+                  "y": 22
+                }
+              ],
+              "reach": 72,
+              "sign": "repel"
+            },
+            {
+              "bounds": {
+                "height": 52,
+                "width": 72,
+                "x": -18,
+                "y": -18
+              },
+              "id": "g2",
+              "layerId": "@1",
+              "mass": 0.4,
+              "override": 0.6,
+              "points": [
+                {
+                  "x": 6,
+                  "y": 6
+                },
+                {
+                  "x": 7.85,
+                  "y": 6.31
+                },
+                {
+                  "x": 9.69,
+                  "y": 6.62
+                },
+                {
+                  "x": 11.54,
+                  "y": 6.92
+                },
+                {
+                  "x": 13.39,
+                  "y": 7.23
+                },
+                {
+                  "x": 15.23,
+                  "y": 7.54
+                },
+                {
+                  "x": 17.08,
+                  "y": 7.85
+                },
+                {
+                  "x": 18.92,
+                  "y": 8.15
+                },
+                {
+                  "x": 20.77,
+                  "y": 8.46
+                },
+                {
+                  "x": 22.62,
+                  "y": 8.77
+                },
+                {
+                  "x": 24.46,
+                  "y": 9.08
+                },
+                {
+                  "x": 26.31,
+                  "y": 9.39
+                },
+                {
+                  "x": 28.15,
+                  "y": 9.69
+                },
+                {
+                  "x": 30,
+                  "y": 10
+                }
+              ],
+              "reach": 24,
+              "sign": "attract"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

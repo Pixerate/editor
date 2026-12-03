@@ -258,6 +258,7 @@ extension PaintEditorController {
     /// `dirty`: where the rendered canvas changed (document pixels), or nil for anywhere.
     func emit(_ dirty: [RasterRect]? = nil) {
         syncSurfaceTilt()
+        syncGravityWells()
         if previewing || grouping != nil { return }
         if emitHold > 0 {
             emitHeld = true

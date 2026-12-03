@@ -195,9 +195,11 @@ export function renderBrushThumbnail(brush: PaintBrush, options: { paper: PaperS
   // Fit the tip in the thumbnail: big brushes are drawn smaller.
   const maxSize = height * 0.42;
   // A portal brush lays no paint: show its footprint as a soft violet band (#1011).
-  const shown = brush.engine === 'portal' ? normalizePaintBrush({ engine: 'dab', tip: { ...brush.tip, hardness: 0.4, opacity: 0.55 } }, { ...brush, engine: 'dab' }) : brush;
+  // So does a clear gravity brush, which lays only a well (#840): teal pulls, orange pushes.
+  const clearWell = !!brush.gravity && brush.tip.opacity === 0;
+  const shown = brush.engine === 'portal' || clearWell ? normalizePaintBrush({ engine: 'dab', tip: { ...brush.tip, hardness: 0.4, opacity: 0.55 } }, { ...brush, engine: 'dab' }) : brush;
   const b = shown.tip.size > maxSize ? normalizePaintBrush({ tip: { ...shown.tip, size: maxSize } }, shown) : shown;
-  const color = brush.engine === 'portal' ? '#7c3aed' : options.color;
+  const color = brush.engine === 'portal' ? '#7c3aed' : clearWell ? (brush.gravity!.sign === 'repel' ? '#ea580c' : '#0d9488') : options.color;
   const rgba = [...hexToRgb8(color), 255];
   let surface: TiledSurface = emptySurface(4);
   if (b.engine === 'eraser' || b.engine === 'scraper') {

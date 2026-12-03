@@ -722,6 +722,20 @@ public final class PaintEditorModel {
         attempt { _ = try controller.clearPortals() }
     }
 
+    // MARK: - Gravity wells (#840)
+
+    /// The gravity wells strokes with a gravity brush laid (`list_gravity_wells`).
+    public var gravityWells: [GravityWell] { track(); return controller.listGravityWells() }
+    /// Flips a well between attract and repel (one undo step).
+    public func toggleGravitySign(_ id: String) {
+        guard let w = controller.listGravityWells().first(where: { $0.id == id }) else { return }
+        attempt { _ = try controller.updateGravityWell(id, sign: w.sign == "repel" ? "attract" : "repel") }
+    }
+    /// Removes gravity wells by id (one undo step).
+    public func removeGravityWells(_ ids: [String]) {
+        attempt { _ = try controller.removeGravityWells(ids) }
+    }
+
     // MARK: - Echoes (#838)
 
     /// The echo clock and the echoes waiting on it (`list_echoes`); nil before any echo brush painted.

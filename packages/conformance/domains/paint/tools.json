@@ -3559,6 +3559,48 @@
                   }
                 ]
               },
+              "gravity": {
+                "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                    "properties": {
+                      "mass": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                      },
+                      "reach": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                      },
+                      "sign": {
+                        "type": "string",
+                        "enum": [
+                          "attract",
+                          "repel"
+                        ],
+                        "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                      },
+                      "override": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the gravity facet."
+                  }
+                ]
+              },
               "colour": {
                 "type": "object",
                 "description": "The brush's colours. The user's colour still wins unless own is set.",
@@ -4073,6 +4115,7 @@
                     "livePatterns",
                     "culture",
                     "echo",
+                    "gravity",
                     "colour"
                   ],
                   "description": "A facet to remove."
@@ -4445,7 +4488,7 @@
         {
           "name": "paint_stroke",
           "title": "Paint a brush stroke",
-          "description": "Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). Echo brushes (an echo facet: echo-ink, afterimage) schedule fainter, drifting repeats of the stroke on the echo clock (echoes in the result: [{ id, strokeId, n, at }]); advance_echoes paints them as simulated time passes. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, for echo brushes echoes, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.",
+          "description": "Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). Gravity brushes (a gravity facet: gravity-well, antigravity-well, heavy-wash) lay a gravity well along the stroke that pulls wet paint on the layer toward it or pushes it away (gravityWell in the result; see list_gravity_wells and advance_wet_paint). Echo brushes (an echo facet: echo-ink, afterimage) schedule fainter, drifting repeats of the stroke on the echo clock (echoes in the result: [{ id, strokeId, n, at }]); advance_echoes paints them as simulated time passes. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, for echo brushes echoes, for gravity brushes gravityWell, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -5936,6 +5979,48 @@
                       {
                         "type": "null",
                         "description": "Remove the echo facet."
+                      }
+                    ]
+                  },
+                  "gravity": {
+                    "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                        "properties": {
+                          "mass": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                          },
+                          "sign": {
+                            "type": "string",
+                            "enum": [
+                              "attract",
+                              "repel"
+                            ],
+                            "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                          },
+                          "override": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the gravity facet."
                       }
                     ]
                   },
@@ -8076,6 +8161,48 @@
                       {
                         "type": "null",
                         "description": "Remove the echo facet."
+                      }
+                    ]
+                  },
+                  "gravity": {
+                    "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                        "properties": {
+                          "mass": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                          },
+                          "sign": {
+                            "type": "string",
+                            "enum": [
+                              "attract",
+                              "repel"
+                            ],
+                            "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                          },
+                          "override": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the gravity facet."
                       }
                     ]
                   },
@@ -10281,6 +10408,48 @@
                       {
                         "type": "null",
                         "description": "Remove the echo facet."
+                      }
+                    ]
+                  },
+                  "gravity": {
+                    "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                        "properties": {
+                          "mass": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                          },
+                          "sign": {
+                            "type": "string",
+                            "enum": [
+                              "attract",
+                              "repel"
+                            ],
+                            "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                          },
+                          "override": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the gravity facet."
                       }
                     ]
                   },
@@ -14410,6 +14579,116 @@
           }
         },
         {
+          "name": "list_gravity_wells",
+          "title": "List gravity wells",
+          "description": "Lists the gravity wells on the canvas in the order they were laid (strokes with a gravity brush: gravity-well, antigravity-well, heavy-wash): each one's id (g1, g2, …), layerId, mass (0..1), reach (px), sign (attract or repel), override (0..1: how much of the tilt it cancels within its reach), bounds of its pull and path points (px). Wells pull only wet paint on their own layer; a colourless well is invisible in renders. Also returns how many more can be laid (at most 16). Changes nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "List gravity wells",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "update_gravity_well",
+          "title": "Update gravity well",
+          "description": "Retunes or moves one gravity well by id from list_gravity_wells: any of mass, reach, sign and override, and dx / dy to move its path. Everything is checked before anything changes. The water responds as wet time passes (advance_wet_paint). One undo step. Returns the well as it is now.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Gravity well id from list_gravity_wells (g1, g2, …)."
+              },
+              "mass": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Strength of the pull at the path, 0..1 (default: unchanged)."
+              },
+              "reach": {
+                "type": "number",
+                "minimum": 2,
+                "maximum": 2000,
+                "description": "How far the pull reaches, px, 2..2000 (default: unchanged)."
+              },
+              "sign": {
+                "type": "string",
+                "enum": [
+                  "attract",
+                  "repel"
+                ],
+                "description": "attract pulls wet paint toward the path; repel pushes it away (default: unchanged)."
+              },
+              "override": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How much of the canvas tilt the well cancels within its reach, 0..1 (default: unchanged)."
+              },
+              "dx": {
+                "type": "number",
+                "minimum": -10000,
+                "maximum": 10000,
+                "description": "Move the path right by this many px (default 0)."
+              },
+              "dy": {
+                "type": "number",
+                "minimum": -10000,
+                "maximum": 10000,
+                "description": "Move the path down by this many px (default 0)."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Update gravity well",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "remove_gravity_wells",
+          "title": "Remove gravity wells",
+          "description": "Removes (cures) gravity wells by id from list_gravity_wells; every id is checked before any is removed. Wet paint stays where it has flowed to. One undo step. Returns the removed ids and the wells left.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "description": "Gravity well id from list_gravity_wells."
+                },
+                "description": "The wells to remove (at least one)."
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Remove gravity wells",
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
           "name": "set_age",
           "title": "Age the painting (preview)",
           "description": "Sets the non-destructive ageing preview on the painting: years (0..500, default 0), varnish (0..1 yellowing absorption over the composite, default 0.5), cracks (0..1 Voronoi / stress craquelure network that gets denser with layer count and thick height, darkens and carves height into lightTile so cracks catch the light, default 0.5), fading (0..1 deterministic hue-dependent lightfastness fading where reds and violets fade fastest, default 0.5), dust (0..1 low-frequency surface grain, default 0.25) and seed (integer >= 0, default 1). Ageing is one pass over the finished composite (paper and every visible layer, after blend modes and light spill), like a varnish film over the finished picture. Saved with the document, not an undo step (use bake_age to commit the aged look into a layer). Returns the age settings and active (whether years > 0 and any effect is above 0).",
@@ -16782,6 +17061,48 @@
                             {
                               "type": "null",
                               "description": "Remove the echo facet."
+                            }
+                          ]
+                        },
+                        "gravity": {
+                          "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                              "properties": {
+                                "mass": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                                },
+                                "reach": {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 40,
+                                  "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                                },
+                                "sign": {
+                                  "type": "string",
+                                  "enum": [
+                                    "attract",
+                                    "repel"
+                                  ],
+                                  "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                                },
+                                "override": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null",
+                              "description": "Remove the gravity facet."
                             }
                           ]
                         },
@@ -22130,6 +22451,48 @@
                   }
                 ]
               },
+              "gravity": {
+                "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                    "properties": {
+                      "mass": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                      },
+                      "reach": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                      },
+                      "sign": {
+                        "type": "string",
+                        "enum": [
+                          "attract",
+                          "repel"
+                        ],
+                        "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                      },
+                      "override": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the gravity facet."
+                  }
+                ]
+              },
               "colour": {
                 "type": "object",
                 "description": "The brush's colours. The user's colour still wins unless own is set.",
@@ -24065,6 +24428,48 @@
                   }
                 ]
               },
+              "gravity": {
+                "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                    "properties": {
+                      "mass": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                      },
+                      "reach": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                      },
+                      "sign": {
+                        "type": "string",
+                        "enum": [
+                          "attract",
+                          "repel"
+                        ],
+                        "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                      },
+                      "override": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the gravity facet."
+                  }
+                ]
+              },
               "colour": {
                 "type": "object",
                 "description": "The brush's colours. The user's colour still wins unless own is set.",
@@ -24579,6 +24984,7 @@
                     "livePatterns",
                     "culture",
                     "echo",
+                    "gravity",
                     "colour"
                   ],
                   "description": "A facet to remove."

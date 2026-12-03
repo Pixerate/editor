@@ -92,6 +92,8 @@ export interface PaintDocumentState {
   portals?: import('./portals').PaintPortal[];
   /** Echo paint (#838): the echo clock and the echoes waiting on it (missing: none pending). */
   echoes?: import('./echo').EchoState;
+  /** Gravity paint (#840): wells that pull wet paint on their layers (missing: none). */
+  gravityWells?: import('./gravity').GravityWell[];
   /** Thick paint: each layer's height and material channels (layers without relief are missing). */
   thick?: Readonly<Record<string, ThickChannels>>;
   /** Biopaint (`culture`): per-layer living mycelial colony state (`tick`, `nextId`, `tips`, `occupancy`, `segmentsTotal`, `status`). */

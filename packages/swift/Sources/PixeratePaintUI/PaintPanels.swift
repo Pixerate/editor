@@ -663,6 +663,61 @@ private func echoesPreviewModel(painted: Bool) -> PaintEditorModel {
     PaintEchoesPanel(model: echoesPreviewModel(painted: true)).padding().frame(width: 280)
 }
 
+/// Gravity paint (#840): the gravity brushes and the wells strokes laid, each flipped between attract and repel or removed.
+public struct PaintGravityPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let wells = model.gravityWells
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Gravity wells")
+            Text("Draw a well, then paint wet paint near it: the water flows toward it (or away, with antigravity).")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Well") { model.selectBrush("gravity-well") }
+                Button("Antigravity") { model.selectBrush("antigravity-well") }
+                if !wells.isEmpty {
+                    Button("Clear") { model.removeGravityWells(wells.map(\.id)) }
+                }
+            }
+            .controlSize(.small)
+            ForEach(wells, id: \.id) { w in
+                HStack {
+                    Text("\(w.id) · \(w.sign) · mass \(String(format: "%.2f", w.mass)) · \(Int(w.reach.rounded())) px").font(.caption)
+                    Spacer()
+                    Button { model.toggleGravitySign(w.id) } label: { Image(systemName: "arrow.up.arrow.down") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Make \(w.id) \(w.sign == "repel" ? "attract" : "repel")")
+                    Button { model.removeGravityWells([w.id]) } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove \(w.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func gravityPreviewModel(wells: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    if wells {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "gravity-well"), points: [PenPoint(x: 20, y: 90), PenPoint(x: 140, y: 90)])
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "antigravity-well"), points: [PenPoint(x: 20, y: 20), PenPoint(x: 140, y: 30)])
+    }
+    return model
+}
+
+#Preview("No gravity wells") {
+    PaintGravityPanel(model: gravityPreviewModel(wells: false)).padding().frame(width: 280)
+}
+
+#Preview("Two wells") {
+    PaintGravityPanel(model: gravityPreviewModel(wells: true)).padding().frame(width: 280)
+}
+
 /// The virtual UV blacklight and thermochromic heat controls (`SpecialtyPanel`'s UV & heat section).
 public struct PaintUvHeatPanel: View {
     let model: PaintEditorModel
@@ -806,6 +861,7 @@ public struct PaintSpecialtyPanel: View {
             }
             PaintPortalsPanel(model: model)
             PaintEchoesPanel(model: model)
+            PaintGravityPanel(model: model)
             PaintViewTiltPanel(model: model)
         }
     }

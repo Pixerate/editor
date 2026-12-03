@@ -710,4 +710,24 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     marks: { kind: 'portal' },
     dynamics: { smoothing: 0.3 },
   },
+  // --- Gravity paint (#840): strokes that lay wells pulling wet paint toward them, or away ---
+  {
+    id: 'gravity-well', name: 'Gravity well', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',
+    tip: { shape: 'round', size: 24, hardness: 0.5, opacity: 0 },
+    dynamics: { smoothing: 0.4 },
+    gravity: { mass: 0.7, reach: 6 },
+  },
+  {
+    id: 'antigravity-well', name: 'Antigravity', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',
+    tip: { shape: 'round', size: 24, hardness: 0.5, opacity: 0 },
+    dynamics: { smoothing: 0.4 },
+    gravity: { mass: 0.7, reach: 6, sign: 'repel' },
+  },
+  {
+    id: 'heavy-wash', name: 'Heavy wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'volatile',
+    tip: { shape: 'round', size: 40, hardness: 0.35 },
+    dynamics: { smoothing: 0.3, pressureSize: false, pressureOpacity: true },
+    behaviour: { surface: 'wet', wet: { water: 0.85, pigment: 0.4 } },
+    gravity: { mass: 0.4, reach: 4, override: 0.6 },
+  },
 ];

@@ -26,7 +26,8 @@ import { dabRect, rasterizeDab } from '../paint/brush';
 import { exchangeRates, PaintExchange, type MixerLoad, type RgbTriple } from '../paint/exchange';
 import { pigmentOf, PIGMENT_UNIT } from '../paint/wet/film';
 import type { WetFlowField } from '../paint/wet/world';
-import { DEFAULT_FLOW, flowField, magnetField, normalizeFlow, normalizeTerrain, terrainField, withTerrain, withTerrainHeight, type WetFlowSpec, type WetMagnetPull, type WetTerrainSpec } from '../paint/wet/flow';
+import { DEFAULT_FLOW, flowField, gravityField, magnetField, normalizeFlow, normalizeTerrain, terrainField, withTerrain, withTerrainHeight, type WetFlowSpec, type WetGravityPull, type WetMagnetPull, type WetTerrainSpec } from '../paint/wet/flow';
+import { tiltAccel } from '../paint/wet/model';
 import { WetMedium } from '../paint/wet/medium';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
@@ -924,7 +925,7 @@ export class PaintWetLayers {
       const base = this.host.layerSurface(layerId) ?? new TiledSurface(4, new Map(), 0);
       const s = this.settingsOf(layerId, medium);
       w.ensureLane(layerId, { params: this.laneParams(s.params), base, light: this.host.layerLight(layerId), ghost: s.ghost, livePatterns: lp });
-      if (s.flow.kind !== 'none' || this.surfaceFlow || this.groundShaped()) this.applyFlow(layerId);
+      if (s.flow.kind !== 'none' || this.surfaceFlow || this.shaped(layerId)) this.applyFlow(layerId);
     }
     return w;
   }
@@ -947,7 +948,7 @@ export class PaintWetLayers {
   /** Runs every lane without its own flow map on the surface's current (or none); with a terrain, every lane. */
   private applySurfaceFlow(): void {
     if (!this.world) return;
-    for (const id of this.world.laneIds()) if (this.groundShaped() || this.settingsOf(id).flow.kind === 'none') this.applyFlow(id);
+    for (const id of this.world.laneIds()) if (this.shaped(id) || this.settingsOf(id).flow.kind === 'none') this.applyFlow(id);
   }
 
   /**
@@ -1046,6 +1047,36 @@ export class PaintWetLayers {
     return Boolean(this.surfaceTerrain || this.surfaceMagnets);
   }
 
+  /** Whether something besides the flow map moves this lane's paint: the ground, or a gravity well on it. */
+  private shaped(layerId: string): boolean {
+    return this.groundShaped() || this.gravityWells.has(layerId);
+  }
+
+  /** Gravity wells (#840) by layer, as the water feels them. */
+  gravityWells = new Map<string, WetGravityPull[]>();
+
+  /** Every layer that has had a gravity well, whose flow map a restored snapshot may hold stale. */
+  private wellLanes = new Set<string>();
+
+  /** Sets the gravity wells by layer and runs the lanes whose wells changed on them. Returns whether any changed. */
+  setGravityWells(byLayer: ReadonlyMap<string, readonly WetGravityPull[]>): boolean {
+    const changed = new Set<string>();
+    for (const id of new Set([...this.gravityWells.keys(), ...byLayer.keys()])) {
+      if (JSON.stringify(this.gravityWells.get(id) ?? null) !== JSON.stringify(byLayer.get(id) ?? null)) changed.add(id);
+    }
+    if (!changed.size) return false;
+    for (const id of changed) this.wellLanes.add(id);
+    this.gravityWells = new Map([...byLayer].filter(([, list]) => list.length > 0).map(([id, list]) => [id, list.map((w) => ({ ...w, points: w.points.map((p) => ({ x: p.x, y: p.y })) }))]));
+    if (this.world) for (const id of changed) if (this.world.hasLane(id)) this.applyFlow(id);
+    return true;
+  }
+
+  /** Runs the lanes again whose wells cancel the tilt, after the tilt changed. */
+  private tiltChangedForWells(): void {
+    if (!this.world) return;
+    for (const [id, list] of this.gravityWells) if (list.some((w) => w.override > 0) && this.world.hasLane(id)) this.applyFlow(id);
+  }
+
   /** The ground's own pull on wet paint: the terrain's downhill plus the magnets', or `null`. */
   private groundField(width: number, height: number): WetFlowField | null {
     const terrain = this.surfaceTerrain ? terrainField(this.surfaceTerrain, width, height) : null;
@@ -1059,7 +1090,10 @@ export class PaintWetLayers {
     const spec = s.flow.kind !== 'none' ? s.flow : this.surfaceFlow;
     const { width, height } = this.host.canvas();
     const field = spec ? flowField(spec, width, height) : null;
-    const terrain = this.groundField(width, height);
+    const ground = this.groundField(width, height);
+    const wells = this.gravityWells.get(layerId);
+    const pull = wells ? gravityField(wells, tiltAccel(this.effectiveTilt())) : null;
+    const terrain = pull ? (ground ? withTerrain(ground, 1, pull) : pull) : ground;
     if (terrain) this.world?.setFlow(layerId, withTerrain(field, spec ? spec.strength : 0, terrain), 1);
     else this.world?.setFlow(layerId, field, spec ? spec.strength : s.flow.strength);
   }
@@ -1149,6 +1183,7 @@ export class PaintWetLayers {
   setTilt(update: Partial<WetTilt>): WetTilt {
     this.tilt = normalizeTilt(update, this.tilt);
     this.world?.setTilt(this.effectiveTilt());
+    this.tiltChangedForWells();
     return { ...this.tilt };
   }
 
@@ -1164,6 +1199,7 @@ export class PaintWetLayers {
     if (next.angle === this.tiltBias.angle && next.direction === this.tiltBias.direction) return false;
     this.tiltBias = next;
     this.world?.setTilt(this.effectiveTilt());
+    this.tiltChangedForWells();
     return true;
   }
 
@@ -1538,6 +1574,8 @@ export class PaintWetLayers {
       // A snapshot holds the world's tilt and flow maps when it was taken; the surface's may have changed since.
       if (this.tiltBias.angle !== 0) w.setTilt(this.effectiveTilt());
       if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
+      // So may the gravity wells (#840): run every lane that has had one on the wells as they are now.
+      for (const id of this.wellLanes) if (w.hasLane(id)) this.applyFlow(id);
       if (this.surfaceClock || this.surfaceWater) this.applySurfaceParams();
       for (const id of w.laneIds()) {
         const f = w.livePatternField(id);

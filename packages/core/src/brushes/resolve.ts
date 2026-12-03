@@ -34,6 +34,8 @@ const FILM: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'pa
 const CULTURE_ENGINES: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle'];
 /** Engines whose strokes echo (#838). */
 const ECHO_ENGINES: readonly PaintBrushEngine[] = ['dab', 'mixer', 'impasto', 'particle', 'bristle'];
+/** Engines whose strokes lay gravity wells (#840). */
+const GRAVITY_ENGINES: readonly PaintBrushEngine[] = ['dab', 'wet', 'mixer', 'impasto', 'bristle'];
 
 /** One facet field and the engine field it sets. */
 export interface BrushField {
@@ -109,6 +111,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),
   ...each('echo', 'echo', ['count', 'delay', 'decay', 'dx', 'dy', 'rotate', 'scale'], ECHO_ENGINES),
+  ...each('gravity', 'gravity', ['mass', 'reach', 'sign', 'override'], GRAVITY_ENGINES),
   ...each('ferro', 'ferro', ['amount', 'wavelength', 'threshold']),
   // Paint exchange: the dab, wet and impasto engines' behaviour, or the Mixer Brush's settings.
   f('behaviour.exchange.pickup', 'behavior.pickup', EXCHANGE),
@@ -251,7 +254,7 @@ export function resolveCategory(brush: Brush, engine: PaintBrushEngine = resolve
 
 /**
  * What a paint does (`PaintFamily`): the brush's own `family` when it names one, else derived
- * from its facets: antimatter, vortices and portals are volatile; ghost and fluorescent paint ethereal;
+ * from its facets: antimatter, vortices, portals and gravity wells are volatile; ghost and fluorescent paint ethereal;
  * thermochromic and ferrofluid paint reactive; culture, mutation and live patterns living; thin
  * films iridescent; light paint glow; objects stickers; particles strands; thick paint metallic
  * or thick; spray marks spray; then the medium (dry, ink; paint is wet). Tools and scrapers,
@@ -261,7 +264,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if (brush.kind === 'tool' || engine === 'scraper') return undefined;
   if (brush.family) return brush.family;
   const marks = brush.marks?.kind;
-  if (marks === 'antimatter' || marks === 'vortex' || marks === 'portal') return 'volatile';
+  if (marks === 'antimatter' || marks === 'vortex' || marks === 'portal' || brush.gravity) return 'volatile';
   if (brush.ghost || (brush.fluorescence?.amount ?? 0) > 0) return 'ethereal';
   if (brush.thermochromic || brush.ferro) return 'reactive';
   if (brush.culture || brush.mutation || brush.livePatterns) return 'living';
@@ -301,6 +304,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   if (brush.iridescence && FILM.includes(engine)) input.iridescence = { ...((input.iridescence as object | undefined) ?? {}) };
   if (brush.culture && brush.kind !== 'tool' && CULTURE_ENGINES.includes(engine)) input.culture = { ...((input.culture as object | undefined) ?? {}) };
   if (brush.echo && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.echo = { ...((input.echo as object | undefined) ?? {}) };
+  if (brush.gravity && brush.kind !== 'tool' && GRAVITY_ENGINES.includes(engine)) input.gravity = { ...((input.gravity as object | undefined) ?? {}) };
   if (engine === 'wet') {
     setPath(input, 'wet.tool', brush.kind === 'tool' ? WET_TOOL_OF[brush.tool!] : brush.marks?.kind === 'vortex' ? 'vortex' : 'paint');
     if (brush.kind === 'tool') delete input.livePatterns;

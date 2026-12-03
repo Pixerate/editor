@@ -520,6 +520,22 @@ export interface BrushEcho {
 }
 
 /**
+ * Gravity paint (`gravity`, #840): the stroke lays a gravity well along its path that pulls wet paint
+ * on its layer toward it (or pushes it away), and can cancel the tilt within its reach. Dab, wet
+ * paint, Mixer Brush, impasto and bristle marks; a clear tip (`tip.opacity` 0) lays only the well.
+ */
+export interface BrushGravity {
+  /** Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it. */
+  mass?: number;
+  /** How far the pull reaches, in tip radii, 1..40 (default 8). */
+  reach?: number;
+  /** `attract` (default) pulls wet paint in; `repel` pushes it away. */
+  sign?: 'attract' | 'repel';
+  /** How much of the tilt the well cancels within its reach, 0..1 (default 0: tilt and well add). */
+  override?: number;
+}
+
+/**
  * Biopaint (`culture`): living ink that seeds spores along a brush stroke, grows outward as
  * branching threads, steers towards paint on the layer and digests what it crosses.
  */
@@ -595,6 +611,7 @@ export interface Brush {
   livePatterns?: BrushLivePatterns;
   culture?: BrushCulture;
   echo?: BrushEcho;
+  gravity?: BrushGravity;
   colour?: BrushColour;
 }
 

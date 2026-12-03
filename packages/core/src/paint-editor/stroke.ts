@@ -163,6 +163,8 @@ export interface PaintStrokeResult {
   portalExits?: PortalExitResult[];
   /** Echo brushes (#838): the echoes the stroke scheduled on the document's echo clock (see advance_echoes). */
   echoes?: import('./echo').PendingEcho[];
+  /** Gravity brushes (#840): the well the stroke laid (see list_gravity_wells). */
+  gravityWell?: import('./gravity').GravityWellInfo;
 }
 
 /** A portal as a stroke result reports it (#1011). */

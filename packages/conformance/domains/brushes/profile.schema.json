@@ -223,6 +223,15 @@
         "none"
       ],
       "description": "Echo paint, strokes that repeat themselves (echo); missing: none."
+    },
+    "gravity": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Gravity paint, strokes that lay gravity wells (gravity); missing: none."
     }
   },
   "required": [

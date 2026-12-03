@@ -102,6 +102,8 @@ public struct PaintStrokeResult {
     public var portalExits: [PortalExitResult]?
     /// Echo brushes (#838): the echoes the stroke scheduled on the echo clock.
     public var echoes: [PendingEcho]?
+    /// Gravity brushes (#840): the well the stroke laid.
+    public var gravityWell: GravityWell?
 }
 
 /// One exit a stroke opened, as its result reports it (#1011): where the paint came out.

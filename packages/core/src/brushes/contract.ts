@@ -56,6 +56,7 @@ export const BRUSH_PROFILE_JSON_SCHEMA: JsonSchema = {
     ferro: { ...SUPPORT, description: 'Liquid ferrofluid (ferro); missing: none.' },
     culture: { ...SUPPORT, description: 'Biopaint living ink (culture); missing: none.' },
     echo: { ...SUPPORT, description: 'Echo paint, strokes that repeat themselves (echo); missing: none.' },
+    gravity: { ...SUPPORT, description: 'Gravity paint, strokes that lay gravity wells (gravity); missing: none.' },
   },
   required: ['id', 'name', 'kinds', 'tools', 'tipShapes', 'marks', 'surfaces', 'exchange', 'reservoir', 'grain', 'light', 'motion', 'colours', 'velocity', 'tilt'],
   additionalProperties: false,

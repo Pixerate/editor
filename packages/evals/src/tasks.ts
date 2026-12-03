@@ -216,6 +216,19 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "ripple-pen", name: "Ripple pen", basedOn: "echo-ink", echo: { count: 5, dx: 20, dy: 0 } } }],
   },
   {
+    id: "volatile-drain-wash",
+    type: "volatile",
+    host: "paint",
+    brief: "A watercolour wash for the paint editor whose own strokes pull the wet paint toward them, strongly enough to hold it against a tilted canvas.",
+    checks: [
+      { why: "lays gravity wells", expect: { brush: { gravity: { $type: "object" } } } },
+      { why: "attracts", expect: { brush: { gravity: { sign: { $not: "repel" } } } } },
+      { why: "cancels the tilt", expect: { brush: { gravity: { override: { $min: 0.5 } } } } },
+      { why: "wet paint", expect: { brush: { behaviour: { surface: "wet" } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "drain-wash", name: "Drain wash", basedOn: "heavy-wash", gravity: { mass: 0.6, override: 0.8 } } }],
+  },
+  {
     id: "ethereal-secret-pen",
     type: "ethereal",
     host: "paint",
@@ -294,6 +307,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "volatile", host: "paint", preset: "whirlpool", brief: "It winds the paint already down around where you draw." },
   { type: "reactive", host: "paint", preset: "ferro-ink", brief: "It behaves like a magnetic liquid." },
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
+  { type: "volatile", host: "paint", preset: "gravity-well", brief: "It lays no paint: each stroke lays a well that pulls wet paint on the layer toward it." },
   { type: "ink", host: "paint", preset: "echo-ink", brief: "As time passes, each stroke repeats itself a few times, fainter and drifting down and to the right." },
   { type: "tool", host: "paint", preset: "smudge", brief: "It works on paint already down rather than laying any." },
 ];
