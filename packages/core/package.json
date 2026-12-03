@@ -1,6 +1,6 @@
 {
   "name": "@pixerate/editor",
-  "version": "0.370.0",
+  "version": "0.371.0",
   "description": "UI-agnostic rich text and media editing core library",
   "author": "Pixerate",
   "license": "MIT",
