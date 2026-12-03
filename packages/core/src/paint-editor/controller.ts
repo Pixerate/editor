@@ -110,6 +110,7 @@ import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type Po
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
+import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
 import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
 import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
@@ -1694,7 +1695,7 @@ export class PaintEditorController {
   private commit(label: string, nextIn: PaintDocumentState, beforeIn = this.doc): void {
     const flushed = this.flushCultureInto(nextIn, beforeIn);
     const before = flushed.before;
-    const next = this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc);
+    const next = this.withUndead(label, this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc), before);
     if (this.grouping) {
       // Inside `group`: the change joins the group's one step, and listeners hear it when the group ends.
       this.grouping.changed = true;
@@ -6436,7 +6437,7 @@ export class PaintEditorController {
     if (!echo) return null;
     const v = varyStroke(stroke, echoMap(echo, strokeCenter(stroke.points), n), {});
     const k = echoStrength(echo, n);
-    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null }, v.brush);
+    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null, undead: null }, v.brush);
     return { ...v, brush, seed: stroke.seed + n };
   }
 
@@ -6531,6 +6532,182 @@ export class PaintEditorController {
             this.advanceEchoes(seconds);
           } catch {
             // Busy (another operation started this frame): try again next frame.
+            acc = seconds;
+          }
+        }
+      }
+      cancel = clock.frame(tick);
+    };
+    cancel = clock.frame(tick);
+    return {
+      stop: () => {
+        stopped = true;
+        cancel();
+      },
+    };
+  }
+
+  // --- Undead paint (#834) -------------------------------------------------------------
+
+  /**
+   * `next` with its undead watch brought up to date for one undo step from `base`: undead strokes
+   * this step laid start being watched; a resting one whose pixels this step changed (erased or
+   * covered) is scheduled to rise; one whose layer was cleared or deleted, or whose stroke is gone,
+   * is laid to rest.
+   */
+  private withUndead(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    const state = next.undead;
+    const known = new Set(base.strokes.map((s) => s.id));
+    const born = next.strokes.filter((s) => !known.has(s.id) && s.brush.undead);
+    if (!state?.entries.length && !born.length) return next;
+    const clock = state?.clock ?? 0;
+    let idNext = state?.next ?? 1;
+    const strokes = new Map(next.strokes.map((s) => [s.id, s]));
+    const entries: UndeadEntry[] = [];
+    for (const e of state?.entries ?? []) {
+      const stroke = strokes.get(e.strokeId);
+      const layer = findLayer(next.layers, e.layerId)?.layer;
+      if (!stroke?.brush.undead || !isPixelLayer(layer)) continue;
+      const old = findLayer(base.layers, e.layerId)?.layer;
+      const changed = next.layers !== base.layers && isPixelLayer(old) && old.surface !== layer.surface;
+      if (changed && label === 'Clear layer') continue;
+      if (e.at === null && changed && this.undeadDisturbed(old.surface, layer.surface, e.bounds, layer.offset)) {
+        entries.push({ ...e, at: Math.round((clock + stroke.brush.undead.rise) * 10000) / 10000 });
+      } else entries.push(e);
+    }
+    for (const s of born) {
+      if (entries.length >= MAX_UNDEAD) break;
+      const pad = Math.ceil(s.brush.tip.size / 2) + 1;
+      const b = strokeBounds(s.points);
+      const x = Math.floor(b.x - pad);
+      const y = Math.floor(b.y - pad);
+      entries.push({ id: `u${idNext++}`, strokeId: s.id, layerId: s.layerId, bounds: { x, y, width: Math.ceil(b.x + b.width + pad) - x, height: Math.ceil(b.y + b.height + pad) - y }, risen: 0, at: null });
+    }
+    const unchanged = state && entries.length === state.entries.length && idNext === state.next && entries.every((e, i) => e === state.entries[i]);
+    if (unchanged) return next;
+    return { ...next, undead: { clock, next: idNext, entries } };
+  }
+
+  /** Whether a surface's pixels changed within `bounds` (document px; the layer sits at `offset`). */
+  private undeadDisturbed(before: TiledSurface, after: TiledSurface, bounds: { x: number; y: number; width: number; height: number }, offset: { x: number; y: number }): boolean {
+    const box = { x: bounds.x - offset.x, y: bounds.y - offset.y, width: bounds.width, height: bounds.height };
+    const a = readRegion(before, box);
+    const b = readRegion(after, box);
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return true;
+    return false;
+  }
+
+  /** The undead strokes the painting watches, in the order they were laid, and the undead clock. */
+  listUndead(): { clock: number; undead: ReturnType<typeof describeUndead>[] } {
+    const state = this.doc.undead;
+    if (!state) return { clock: 0, undead: [] };
+    const lives = (e: UndeadEntry) => this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.undead?.lives ?? e.risen;
+    return { clock: state.clock, undead: state.entries.map((e) => describeUndead(e, state.clock, lives(e))) };
+  }
+
+  /**
+   * Moves the undead clock on by `seconds` simulated seconds (above 0, at most
+   * `MAX_UNDEAD_ADVANCE`, default 1) and brings back the strokes that are due: each is painted
+   * again over whatever covered it, fainter by its `fade`, as a new recorded stroke. Not an undo
+   * step. A stroke whose lives run out rests for good.
+   */
+  advanceUndead(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; risen: Array<{ id: string; strokeId: string; n: number; riseStrokeId: string | null; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; reason: string }>; rising: number; bounds: RasterRect | null } {
+    this.requireIdle('advancing undead paint');
+    const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
+    const seconds = raw ?? 1;
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_UNDEAD_ADVANCE)) {
+      throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_UNDEAD_ADVANCE}.`);
+    }
+    const state = this.doc.undead;
+    if (!state?.entries.some((e) => e.at !== null)) {
+      return { seconds, clock: state?.clock ?? 0, risen: [], skipped: [], rising: 0, bounds: null };
+    }
+    const clock = Math.round((state.clock + seconds) * 10000) / 10000;
+    let doc = this.doc;
+    let bounds: RasterRect | null = null;
+    const risen: Array<{ id: string; strokeId: string; n: number; riseStrokeId: string | null; bounds: RasterRect | null }> = [];
+    const skipped: Array<{ id: string; strokeId: string; reason: string }> = [];
+    const entries: UndeadEntry[] = [];
+    // Due strokes rise in the order they are due, then the order they were laid.
+    const due = state.entries.filter((e) => e.at !== null && e.at <= clock).sort((a, b) => a.at! - b.at! || state.entries.indexOf(a) - state.entries.indexOf(b));
+    const done = new Map<string, UndeadEntry | null>();
+    for (const e of due) {
+      const stroke = doc.strokes.find((s) => s.id === e.strokeId);
+      const layer = stroke ? findLayer(doc.layers, stroke.layerId)?.layer : undefined;
+      if (!stroke?.brush.undead || !isPixelLayer(layer) || isLayerLocked(layer, 'pixels')) {
+        // A locked layer keeps it waiting; anything else lays it to rest.
+        const locked = stroke?.brush.undead && isPixelLayer(layer);
+        skipped.push({ id: e.id, strokeId: e.strokeId, reason: locked ? `its layer "${layer!.name}" is locked` : !stroke ? 'its stroke is gone' : `its layer "${stroke.layerId}" is gone` });
+        done.set(e.id, locked ? e : null);
+        continue;
+      }
+      const u = stroke.brush.undead;
+      const n = e.risen + 1;
+      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null }, stroke.brush);
+      const paint = stroke.paint ? { paint: stroke.paint } : {};
+      const run = this.runStroke(doc, { layerId: stroke.layerId, color: stroke.color, brush, seed: stroke.seed + n, copies: stroke.copies ?? [], portalExits: stroke.portalExits ?? [], stencils: false, maskStencils: stroke.stencils ?? [], deposit: stroke.deposit ?? null, ...paint, ...(stroke.load ? { load: stroke.load } : {}) }, stroke.points);
+      doc = run.doc;
+      bounds = unionRect(bounds, run.result.bounds);
+      risen.push({ id: e.id, strokeId: e.strokeId, n, riseStrokeId: run.result.strokeId, bounds: run.result.bounds });
+      done.set(e.id, n >= u.lives ? null : { ...e, risen: n, at: null });
+    }
+    for (const e of state.entries) {
+      if (!done.has(e.id)) entries.push(e);
+      else if (done.get(e.id)) entries.push(done.get(e.id)!);
+    }
+    this.doc = { ...doc, undead: { clock, next: state.next, entries } };
+    this.docRevision++;
+    this.emit('all');
+    return { seconds, clock, risen, skipped, rising: entries.filter((e) => e.at !== null).length, bounds };
+  }
+
+  /**
+   * Seals undead strokes so they rest for good (one undo step): these ids from `listUndead`, or all
+   * of them. The paint stays as it is. Returns the ids sealed and how many are still watched.
+   */
+  sealUndead(options: { ids?: readonly string[] } = {}): { sealed: string[]; remaining: number } {
+    this.requireIdle('sealing undead paint');
+    const state = this.doc.undead;
+    const entries = state?.entries ?? [];
+    if (options.ids !== undefined) {
+      if (!options.ids.length) throw new PaintEditorError('ids is empty; give undead ids from list_undead, or leave ids out to seal all.');
+      for (const id of options.ids) {
+        if (!entries.some((e) => e.id === id)) throw new PaintEditorError(entries.length ? `Unknown undead id "${id}". Call list_undead for the ids.` : `Unknown undead id "${id}": the painting has no undead paint.`);
+      }
+    }
+    const sealed = entries.filter((e) => options.ids === undefined || options.ids.includes(e.id));
+    if (!state || !sealed.length) return { sealed: [], remaining: entries.length };
+    const rest = entries.filter((e) => !sealed.includes(e));
+    this.commit(sealed.length === 1 ? 'Seal undead paint' : 'Seal undead paints', { ...this.doc, undead: { ...state, entries: rest } });
+    return { sealed: sealed.map((e) => e.id), remaining: rest.length };
+  }
+
+  /**
+   * Runs the undead clock in the editor view on `clock`: while undead strokes are rising,
+   * simulated time passes at `speed` seconds per second (default 1) and due ones come back
+   * (`advanceUndead`). Waits during strokes, previews and wet work.
+   */
+  playUndead(clock: { now(): number; frame(cb: () => void): () => void } = defaultEffectClock, speed = 1): { stop(): void } {
+    let stopped = false;
+    let cancel = () => {};
+    let last = clock.now();
+    let acc = 0;
+    const tick = () => {
+      if (stopped) return;
+      const now = clock.now();
+      const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      const state = this.doc.undead;
+      const first = state ? Math.min(...state.entries.map((e) => e.at ?? Infinity)) : Infinity;
+      if (!state || first === Infinity) acc = 0;
+      else if (!(this.session || this.grouping || this.previewing || this.wet.busy || this.erase)) {
+        acc = Math.min(MAX_UNDEAD_ADVANCE, acc + dt * speed);
+        if (state.clock + acc >= first) {
+          const seconds = acc;
+          acc = 0;
+          try {
+            this.advanceUndead(seconds);
+          } catch {
             acc = seconds;
           }
         }
@@ -8699,6 +8876,8 @@ export class PaintEditorController {
     else delete ext.echoes;
     if (this.doc.gravityWells?.length) ext.gravityWells = this.doc.gravityWells.map(gravityWellToJSON);
     else delete ext.gravityWells;
+    if (this.doc.undead) ext.undead = undeadStateToJSON(this.doc.undead);
+    else delete ext.undead;
     const effectLayers = effectLayersToJSON(this.doc.effectLayers ?? {}, (id) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
     if (effectLayers) ext.effectLayers = effectLayers;
     else delete ext.effectLayers;
@@ -8905,6 +9084,10 @@ export class PaintEditorController {
     if (ext.portals !== undefined) {
       const portals = portalsFromJSON(ext.portals);
       if (portals.length) state = { ...state, portals };
+    }
+    if (ext.undead !== undefined) {
+      const undead = undeadStateFromJSON(ext.undead);
+      if (undead) state = { ...state, undead };
     }
     if (ext.gravityWells !== undefined) {
       const wells = gravityWellsFromJSON(ext.gravityWells);
@@ -9198,6 +9381,7 @@ export class PaintEditorController {
     delete this.extensions.portals;
     delete this.extensions.echoes;
     delete this.extensions.gravityWells;
+    delete this.extensions.undead;
     delete this.extensions.lighting;
     delete this.extensions.stickers;
     delete this.extensions.liveStrokes;

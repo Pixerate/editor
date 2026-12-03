@@ -12,6 +12,7 @@ export * from './FerroPanel';
 export * from './PortalsPanel';
 export * from './EchoesPanel';
 export * from './GravityPanel';
+export * from './UndeadPanel';
 export * from './SpecialtyPanel';
 export * from './TimeMachinePanel';
 export * from './CulturePanel';

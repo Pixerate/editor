@@ -361,6 +361,12 @@ const GRAVITY = object('Gravity paint: the stroke lays a gravity well along its 
   override: num(0, 1, 'How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path).'),
 });
 
+const UNDEAD = object('Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest.', {
+  rise: num(0.5, 60, 'Simulated seconds after the stroke is erased or covered before it seeps back (0.5..60, default 5).'),
+  fade: num(0, 0.9, 'How much opacity each return loses against the stroke (0..0.9, default 0.25; 0 comes back at full strength).'),
+  lives: num(1, 9, 'How many times it comes back before it rests for good (1..9, default 3; rounded).'),
+});
+
 const SOLID: JsonSchema = {
   type: 'string',
   pattern: '^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$',
@@ -440,6 +446,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     culture: CULTURE,
     echo: ECHO,
     gravity: GRAVITY,
+    undead: UNDEAD,
     colour: COLOUR,
   },
   ['id', 'name', 'kind', 'tip'],
@@ -464,6 +471,7 @@ export const BRUSH_FACET_SCHEMAS = {
   culture: CULTURE,
   echo: ECHO,
   gravity: GRAVITY,
+  undead: UNDEAD,
   colour: COLOUR,
   paint: PAINT,
 } as const;

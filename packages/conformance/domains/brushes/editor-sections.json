@@ -666,6 +666,13 @@
             "label": "Gravity well",
             "ariaLabel": "Brush gravity",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
+            "value": false
           }
         ]
       },
@@ -2918,6 +2925,13 @@
             "path": "gravity",
             "label": "Gravity well",
             "ariaLabel": "Brush gravity",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
             "value": false
           }
         ]
@@ -6935,6 +6949,13 @@
             "label": "Echo",
             "ariaLabel": "Brush echo",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
+            "value": false
           }
         ]
       },
@@ -8644,6 +8665,13 @@
             "path": "gravity",
             "label": "Gravity well",
             "ariaLabel": "Brush gravity",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
             "value": false
           }
         ]
@@ -11607,6 +11635,13 @@
             "path": "echo",
             "label": "Echo",
             "ariaLabel": "Brush echo",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
             "value": false
           }
         ]

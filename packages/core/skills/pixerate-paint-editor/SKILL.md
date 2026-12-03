@@ -364,6 +364,9 @@ Listing, saving, sharing and previewing brushes are the brush library's tools (`
 | `list_gravity_wells` | List the gravity wells strokes with a gravity brush laid (`gravity-well`, `antigravity-well` clear tips that lay only a well; `heavy-wash`; any brush given a `gravity` facet): `id`, `layerId`, `mass`, `reach` px, `sign`, `override`, `bounds`, path; and how many more fit (at most 16). `paint_stroke` / `stroke_path` return the well they laid (`gravityWell`). Wells pull only wet paint on their layer; `advance_wet_paint` lets it flow. Changes nothing. |
 | `update_gravity_well` | Retune or move one well by `id` (`mass` 0..1, `reach` 2..2000 px, `sign` attract / repel, `override` 0..1 of the tilt cancelled within reach, `dx` / `dy` px). One undo step. Returns the well. |
 | `remove_gravity_wells` | Remove (cure) wells by `ids` (all checked first); flowed paint stays. One undo step. Returns `removed` and the wells left. |
+| `list_undead` | List the undead strokes the painting watches (brushes with an `undead` facet: `grave-ink`, `revenant`): `id`, `strokeId`, `layerId`, `bounds`, `risen`, `livesLeft`, `state` (resting, or rising after it was erased or covered) and `in` seconds until it returns; and the undead `clock`. Call after erasing or covering paint. Changes nothing. |
+| `advance_undead` | Move the undead clock on by `seconds` (default 1, at most 120): due strokes come back over what covered them, fainter by `fade`, as new strokes. Not an undo step (undo the erase to stop a return). Returns `risen` (`riseStrokeId`, `bounds`), `skipped` and how many are `rising`. |
+| `seal_undead` | Seal undead strokes by `ids` (or all) so they never come back; the paint stays. One undo step. Returns `sealed` and how many are `remaining`. |
 | `get_ferrofluid` | Read a layer's liquid ferrofluid and live spikes (`ferro`, `bounds`, `peak`, `coverage`, `activeSpikeArea`, `maxSpikeHeight`, `magnetCount`, `wavelength`, `threshold`). Changes nothing. |
 | `cure_ferrofluid` | Bake a layer's current magnetic spikes into solid impasto height and dark glossy material, clearing its liquid ferrofluid so magnet edits no longer change it. One undo step. Returns `layerId`, `cured`, `bounds`, `maxSpikeHeight`, `activeSpikeArea`. |
 | `set_age` | Preview the painting aged over `years` (0..500; 0 = fresh paint) with pigment `fading` by hue, yellowed `varnish` absorption, seeded Voronoi / stress `cracks` (craquelure relief that catches `set_lighting`) and surface `dust` grain (`seed`). Saved with the document, not an undo step. Returns `age`. |
@@ -464,11 +467,8 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A paint
 - **Replays use the recorded load**: a replayed pick-up stroke starts with what the brush carried when it was painted, not with the current load.
 - **Big soft brushes at full flow look flat.** Lower `flow` (airbrush 0.05..0.15) and build up.
 - **JPEG and WebP need a browser**; in Node use PNG. Exports never upscale (`scale` ≤ 1).
-- **Symmetry stays on until you turn it off.** Set `mode: "off"` after the symmetric part, or
-  every later stroke is mirrored too.
-- **The tracing image is not in exports or previews of the painting alone**; paint over it on a
-  layer. Turn `sampleColors` off before painting your own colours, or strokes without `color`
-  keep taking its colours.
+- **Symmetry stays on until you turn it off.** Set `mode: "off"` after the symmetric part, or every later stroke is mirrored too.
+- **The tracing image is not in exports or previews of the painting alone**; paint over it on a layer. Turn `sampleColors` off before painting your own colours, or strokes without `color` keep taking its colours. **Erased undead paint comes back**: `seal_undead` before erasing what must stay gone.
 - **Strokes take real time when the host shows your cursor.** With a director (the demo and
   editors that set `createPaintEditorToolProvider({ director })`), `paint_stroke` paints live at
   the pace of the points' `t` (else about 1.5 px per ms, at most ~1.8 s), `stroke_path` paints

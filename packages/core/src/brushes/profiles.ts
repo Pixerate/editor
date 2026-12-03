@@ -57,6 +57,8 @@ export interface BrushHostProfile {
   echo?: BrushSupport;
   /** Gravity paint, strokes that lay gravity wells (`gravity`); missing: `none`. */
   gravity?: BrushSupport;
+  /** Undead paint, strokes that seep back after they are erased or covered (`undead`); missing: `none`. */
+  undead?: BrushSupport;
 }
 
 export interface BrushIssue {
@@ -102,6 +104,7 @@ export const PAINT_PROFILE: BrushHostProfile = {
   culture: 'full',
   echo: 'full',
   gravity: 'full',
+  undead: 'full',
 };
 
 /** The image editor's brush: dry dabs on pixels, its Mixer Brush and the eraser. */
@@ -221,6 +224,7 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   feature(profile.culture ?? 'none', !!brush.culture, 'culture', 'biopaint (mycelial ink)', 'Remove culture.');
   feature(profile.echo ?? 'none', !!brush.echo, 'echo', 'echo paint', 'Remove echo.');
   feature(profile.gravity ?? 'none', !!brush.gravity, 'gravity', 'gravity paint (wells that pull wet paint)', 'Remove gravity.');
+  feature(profile.undead ?? 'none', !!brush.undead, 'undead', 'undead paint (strokes that come back)', 'Remove undead.');
   const m = brush.motion;
   feature(profile.motion, !!m && (!!m.live || nonZero(m.waveSpeed) || m.fps !== undefined), 'motion', 'animation', 'Remove motion.');
   const d = brush.dynamics ?? {};
@@ -359,6 +363,9 @@ export function degrade(brush: Brush, profile: BrushHostProfile, options: { igno
         break;
       case 'gravity':
         delete b.gravity;
+        break;
+      case 'undead':
+        delete b.undead;
         break;
       case 'motion':
         delete b.motion;
