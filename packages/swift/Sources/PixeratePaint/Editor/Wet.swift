@@ -790,7 +790,7 @@ public final class PaintWetLayers {
         world!.restore(moved)
         // The surface's current is laid out on the canvas (its centre is the canvas centre).
         if surfaceFlow != nil || groundShaped { applySurfaceFlow() }
-        if surfaceClock != nil { applySurfaceParams() }
+        if surfaceClock != nil || surfaceWater != nil { applySurfaceParams() }
         for id in world!.laneIds() {
             if let f = try? world!.livePatternField(id) { patterns.set(id, f) }
         }
@@ -907,10 +907,27 @@ public final class PaintWetLayers {
     /// A lane's params as the world runs them: its own, with the surface's drink added to evaporation.
     private func laneParams(_ params: WetParams) -> WetParams {
         let drink = surfaceClock?.drink ?? 0
-        guard drink > 0 else { return params }
+        guard surfaceWater != nil || drink > 0 else { return params }
         var p = params
+        if let w = surfaceWater {
+            p.viscosity = Swift.min(p.viscosity, w.viscosity)
+            p.evaporation = Swift.min(p.evaporation, w.evaporation)
+        }
         p.evaporation = Swift.min(1, p.evaporation + drink)
         return p
+    }
+
+    /// The surface's water (#962): caps on every lane's viscosity and evaporation. nil when none.
+    public internal(set) var surfaceWater: (viscosity: Double, evaporation: Double)?
+
+    /// Sets the surface's water caps and gives every lane its params. Returns whether it changed.
+    @discardableResult
+    func setSurfaceWater(_ spec: (viscosity: Double, evaporation: Double)?) -> Bool {
+        let next = spec.flatMap { $0.viscosity < 1 || $0.evaporation < 1 ? $0 : nil }
+        if next?.viscosity == surfaceWater?.viscosity && next?.evaporation == surfaceWater?.evaporation { return false }
+        surfaceWater = next
+        applySurfaceParams()
+        return true
     }
 
     private func applySurfaceParams() {
@@ -1324,7 +1341,7 @@ public final class PaintWetLayers {
             // A snapshot holds the world's tilt when it was taken; the bias may have changed since.
             if tiltBias.angle != 0 { _ = w.setTilt(effectiveTilt) }
             if surfaceFlow != nil || groundShaped { applySurfaceFlow() }
-            if surfaceClock != nil { applySurfaceParams() }
+            if surfaceClock != nil || surfaceWater != nil { applySurfaceParams() }
             for id in w.laneIds() {
                 if let f = try? w.livePatternField(id) {
                     patterns.set(id, f)

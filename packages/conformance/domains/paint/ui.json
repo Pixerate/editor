@@ -3219,6 +3219,20 @@
         "step": 0.01
       },
       {
+        "path": "water.viscosity",
+        "label": "Thickest water",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
+        "path": "water.evaporation",
+        "label": "Fastest drying",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
         "path": "memory.halfLife",
         "label": "Healing half-life (hours)",
         "min": 0.05,

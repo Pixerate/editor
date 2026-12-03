@@ -466,7 +466,7 @@
         {
           "name": "set_surface",
           "title": "Set the surface",
-          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism and a clock for wet paint, a memory that brings paint taken off back as ground time passes, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, no memory (what it remembered is forgotten), no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
+          "description": "Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism, a clock and water caps for wet paint, a memory that brings paint taken off back as ground time passes, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, every layer with its own water, no memory (what it remembered is forgotten), no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -1017,6 +1017,25 @@
                 },
                 "additionalProperties": false,
                 "description": "A clock: how the ground acts on wet paint as time passes. Missing: the surface's own, or none."
+              },
+              "water": {
+                "type": "object",
+                "properties": {
+                  "viscosity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "The thickest water any wet layer runs with on this ground, 0 runny .. 1 (default 1, no cap). A layer thinner than this keeps its own."
+                  },
+                  "evaporation": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "The quickest any wet layer dries on this ground, 0 never .. 1 (default 1, no cap); the clock's drink is added after. A layer slower than this keeps its own."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Water: caps on every wet layer's viscosity and evaporation, new layers included, so a current, terrain or tilt has thin, slow-drying water to move on a full-size sheet (slanted-easel, whirlpool-basin and rolling-hills set viscosity 0.08, evaporation 0.15). get_wet_paint still shows each layer's own settings and surfaceWater. Missing: the surface's own, or none."
               },
               "memory": {
                 "type": "object",

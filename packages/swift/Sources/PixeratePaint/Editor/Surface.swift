@@ -102,17 +102,17 @@ private let FIELD_SURFACES: [SurfacePreset] = [
     SurfacePreset(
         id: "slanted-easel", name: "Slanted easel", family: "field", tier: 2, paper: "cold-pressed",
         description: "Watercolour paper on an easel slanted 20° towards you: wet washes run down towards the bottom edge, and a tablet’s own tilt adds to the slant.",
-        settings: ["tilt": ["angle": 20, "direction": 0]]
+        settings: ["tilt": ["angle": 20, "direction": 0], "water": ["viscosity": 0.08, "evaporation": 0.15]]
     ),
     SurfacePreset(
         id: "whirlpool-basin", name: "Whirlpool basin", family: "field", tier: 2, paper: "smooth",
         description: "A shallow basin with a slow whirlpool in it: wet paint on every layer is carried round the centre of the canvas while it is wet.",
-        settings: ["flow": ["kind": "swirl", "strength": 0.6, "clockwise": true]]
+        settings: ["flow": ["kind": "swirl", "strength": 0.6, "clockwise": true], "water": ["viscosity": 0.08, "evaporation": 0.15]]
     ),
     SurfacePreset(
         id: "rolling-hills", name: "Rolling hills", family: "field", tier: 2, paper: "rough-watercolor",
         description: "Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.",
-        settings: ["terrain": ["kind": "hills", "depth": 0.7, "scale": 96, "seed": 3]]
+        settings: ["terrain": ["kind": "hills", "depth": 0.7, "scale": 96, "seed": 3], "water": ["viscosity": 0.08, "evaporation": 0.15]]
     ),
     SurfacePreset(
         id: "lodestone-board", name: "Lodestone board", family: "field", tier: 2, paper: "cold-pressed",
@@ -423,6 +423,13 @@ extension PaintEditorController {
             guard let drink = d.finite, drink >= 0, drink <= 1 else { throw PaintEditorError("clock: drink \(shown(d)) is out of range; use 0..1.") }
             settings["clock"] = ["rate": .number(rate), "drink": .number(drink)]
         }
+        if let w = merged("water") {
+            func shown(_ v: JSONValue) -> String { v.numberValue.map(jsText) ?? jsTemplate(v) }
+            let vv = w["viscosity"] ?? .number(1), ev = w["evaporation"] ?? .number(1)
+            guard let viscosity = vv.finite, viscosity >= 0, viscosity <= 1 else { throw PaintEditorError("water: viscosity \(shown(vv)) is out of range; use 0..1.") }
+            guard let evaporation = ev.finite, evaporation >= 0, evaporation <= 1 else { throw PaintEditorError("water: evaporation \(shown(ev)) is out of range; use 0..1.") }
+            settings["water"] = ["viscosity": .number(viscosity), "evaporation": .number(evaporation)]
+        }
         if let m = merged("memory") {
             settings["memory"] = try normalizeGroundMemory(m).json
         }
@@ -507,7 +514,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "memory", "life", "warp", "mirrors"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "water", "memory", "life", "warp", "mirrors"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

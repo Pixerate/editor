@@ -120,6 +120,7 @@ extension PaintEditorController {
         if let t = wet.surfaceTerrain { o["surfaceTerrain"] = t.json }
         if let m = wet.surfaceMagnets { o["surfaceMagnetism"] = .number(m.magnetism) }
         if let k = wet.surfaceClock { o["surfaceClock"] = ["rate": .number(k.rate), "drink": .number(k.drink)] }
+        if let w = wet.surfaceWater { o["surfaceWater"] = ["viscosity": .number(w.viscosity), "evaporation": .number(w.evaporation)] }
         o["gpu"] = .string(wet.gpuMode)
         o["gpuActive"] = false
         return o
@@ -135,10 +136,12 @@ extension PaintEditorController {
         let terrain = settings?["terrain"]?.objectValue
         let magnetism = settings?["magnetism"]?.objectValue?["strength"]?.numberValue
         let clock = settings?["clock"]?.objectValue
-        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && wet.surfaceMagnets == nil && wet.surfaceClock == nil && bias == nil && flow == nil && terrain == nil && magnetism == nil && clock == nil { return }
+        let water = settings?["water"]?.objectValue
+        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && wet.surfaceMagnets == nil && wet.surfaceClock == nil && wet.surfaceWater == nil && bias == nil && flow == nil && terrain == nil && magnetism == nil && clock == nil && water == nil { return }
         wet.setTiltBias(bias.map { WetTilt(angle: $0["angle"]?.numberValue ?? 0, direction: $0["direction"]?.numberValue ?? 0) })
         wet.setSurfaceTerrain(terrain.map { normalizeTerrain($0) })
         wet.setSurfaceClock(clock.map { (rate: $0["rate"]?.numberValue ?? 1, drink: $0["drink"]?.numberValue ?? 0) })
+        wet.setSurfaceWater(water.map { (viscosity: $0["viscosity"]?.numberValue ?? 1, evaporation: $0["evaporation"]?.numberValue ?? 1) })
         wet.setSurfaceMagnets(magnetism.map { m in (magnetism: m, magnets: (doc.magnets ?? []).map { WetMagnetPull(x: $0.x, y: $0.y, strength: $0.strength, radius: $0.radius) }) })
         wet.setSurfaceFlow(flow.map { normalizeFlow($0) })
     }

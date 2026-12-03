@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### Flow and tilt barely show on a full-size sheet: thin the water, don't scale the push
+
+- **Issue / Symptom**: A surface current, terrain or slant (or `set_canvas_tilt`) moved wet watercolour by a pixel or two on a 2000+ px canvas, so it looked like nothing happened.
+- **Root Cause**: The push is in cells per step², the same on any canvas, but with the default water (evaporation 0.45, viscosity 0.3) a wash dries within a few hundred steps, before it can travel far; a few px of run is invisible at that size. Scaling the push with canvas size would change every existing painting that uses flow or tilt.
+- **Solution / Workaround**: A surface sets `water: { viscosity, evaporation }` caps that every wet layer runs under (`laneParams`: `min` with the layer's own, then the clock's `drink` added), new layers included; the flow surfaces' presets set 0.08 / 0.15. Surfaces save their settings in the document, so changing a preset leaves paintings already on it as they were. Apply the caps on world rebuild and snapshot restore as well as on change (`surfaceClock || surfaceWater` in `wet.ts` / `Wet.swift`).
+
 ### [react/canvas] React Flow 13 passes a `NodeChangeset`, not an array, and dropped `applyNodeChanges` and `colorMode`
 
 - **Issue / Symptom**: After upgrading `@xyflow/react` from 12 to 13 the demo build failed with `"applyNodeChanges" is not exported`, `onNodesChange={(c) => … arrange.snapPositionChanges(c)}` no longer typechecked, `colorMode="dark"` was rejected, and `fitViewOptions={{ padding: 0.2 }}` framed the nodes with almost no margin.
