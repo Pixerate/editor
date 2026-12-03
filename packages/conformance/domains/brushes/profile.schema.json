@@ -232,6 +232,15 @@
         "none"
       ],
       "description": "Gravity paint, strokes that lay gravity wells (gravity); missing: none."
+    },
+    "undead": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Undead paint, strokes that seep back after they are erased or covered (undead); missing: none."
     }
   },
   "required": [

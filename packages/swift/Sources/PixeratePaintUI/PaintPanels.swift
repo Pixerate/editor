@@ -718,6 +718,60 @@ private func gravityPreviewModel(wells: Bool) -> PaintEditorModel {
     PaintGravityPanel(model: gravityPreviewModel(wells: true)).padding().frame(width: 280)
 }
 
+/// Undead paint (#834): the undead brush and the strokes the painting watches, resting or rising.
+public struct PaintUndeadPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let state = model.undead
+        let entries = state?.entries ?? []
+        let clock = state?.clock ?? 0
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Undead paint")
+            Text("Paint with an undead brush, then erase or cover it: it seeps back after a while, fainter each time, until it is sealed.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Undead brush") { model.selectBrush("grave-ink") }
+                Button("+1 s") { model.advanceUndead(seconds: 1) }.disabled(!entries.contains { $0.at != nil })
+                if !entries.isEmpty {
+                    Button("Seal all") { model.sealUndead() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(entries, id: \.id) { e in
+                HStack {
+                    Text(e.at.map { "\(e.id) · \(e.strokeId) rises in \(String(format: "%.1f", Swift.max(0, $0 - clock))) s" } ?? "\(e.id) · \(e.strokeId) resting").font(.caption)
+                    Spacer()
+                    Button { model.sealUndead([e.id]) } label: { Image(systemName: "lock") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Seal \(e.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func undeadPreviewModel(erased: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "grave-ink"), points: [PenPoint(x: 40, y: 20), PenPoint(x: 50, y: 100)])
+    if erased {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "eraser-hard"), points: [PenPoint(x: 45, y: 10), PenPoint(x: 45, y: 110)])
+    }
+    return model
+}
+
+#Preview("Resting") {
+    PaintUndeadPanel(model: undeadPreviewModel(erased: false)).padding().frame(width: 280)
+}
+
+#Preview("Rising") {
+    PaintUndeadPanel(model: undeadPreviewModel(erased: true)).padding().frame(width: 280)
+}
+
 /// The virtual UV blacklight and thermochromic heat controls (`SpecialtyPanel`'s UV & heat section).
 public struct PaintUvHeatPanel: View {
     let model: PaintEditorModel
@@ -862,6 +916,7 @@ public struct PaintSpecialtyPanel: View {
             PaintPortalsPanel(model: model)
             PaintEchoesPanel(model: model)
             PaintGravityPanel(model: model)
+            PaintUndeadPanel(model: model)
             PaintViewTiltPanel(model: model)
         }
     }

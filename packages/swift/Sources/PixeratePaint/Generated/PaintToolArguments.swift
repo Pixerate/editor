@@ -831,6 +831,7 @@ public struct SetBrushArguments: Sendable {
         case culture
         case echo
         case gravity
+        case undead
         case colour
     }
 
@@ -884,6 +885,8 @@ public struct SetBrushArguments: Sendable {
     public var echo: JSONValue?
     /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
     public var gravity: JSONValue?
+    /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var undead: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -916,6 +919,7 @@ public struct SetBrushArguments: Sendable {
         culture = args.argument("culture")
         echo = args.argument("echo")
         gravity = args.argument("gravity")
+        undead = args.argument("undead")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -2588,6 +2592,35 @@ public struct RemoveGravityWellsArguments: Sendable {
     }
 }
 
+/// Arguments of `list_undead`.
+public struct ListUndeadArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_undead`.
+public struct AdvanceUndeadArguments: Sendable {
+    /// Simulated seconds to move the undead clock on (above 0, at most 120; default 1).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
+    }
+}
+
+/// Arguments of `seal_undead`.
+public struct SealUndeadArguments: Sendable {
+    /// The undead strokes to seal (default: all of them).
+    public var ids: [String]?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.strings("ids")
+    }
+}
+
 /// Arguments of `set_age`.
 public struct SetAgeArguments: Sendable {
     /// Simulated age in years, 0..500 (0 turns ageing off; 300 is three centuries; default 0).
@@ -3957,6 +3990,8 @@ public struct CreateBrushArguments: Sendable {
     public var echo: JSONValue?
     /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
     public var gravity: JSONValue?
+    /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var undead: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
 
@@ -3988,6 +4023,7 @@ public struct CreateBrushArguments: Sendable {
         culture = args.argument("culture")
         echo = args.argument("echo")
         gravity = args.argument("gravity")
+        undead = args.argument("undead")
         colour = args.argument("colour")
     }
 }
@@ -4062,6 +4098,7 @@ public struct UpdateBrushArguments: Sendable {
         case culture
         case echo
         case gravity
+        case undead
         case colour
     }
 
@@ -4115,6 +4152,8 @@ public struct UpdateBrushArguments: Sendable {
     public var echo: JSONValue?
     /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
     public var gravity: JSONValue?
+    /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var undead: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -4147,6 +4186,7 @@ public struct UpdateBrushArguments: Sendable {
         culture = args.argument("culture")
         echo = args.argument("echo")
         gravity = args.argument("gravity")
+        undead = args.argument("undead")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -4552,6 +4592,9 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listGravityWells: try ListGravityWellsArguments(args)
     case .updateGravityWell: try UpdateGravityWellArguments(args)
     case .removeGravityWells: try RemoveGravityWellsArguments(args)
+    case .listUndead: try ListUndeadArguments(args)
+    case .advanceUndead: try AdvanceUndeadArguments(args)
+    case .sealUndead: try SealUndeadArguments(args)
     case .setAge: try SetAgeArguments(args)
     case .getAge: try GetAgeArguments(args)
     case .bakeAge: try BakeAgeArguments(args)

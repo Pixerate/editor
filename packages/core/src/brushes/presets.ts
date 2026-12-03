@@ -710,6 +710,21 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     marks: { kind: 'portal' },
     dynamics: { smoothing: 0.3 },
   },
+  // --- Undead paint (#834): strokes that seep back after they are erased or covered ---
+  {
+    id: 'grave-ink', name: 'Grave ink', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',
+    tip: { shape: 'round', size: 8, hardness: 0.85, spacing: 0.08 },
+    dynamics: { smoothing: 0.35, minSize: 0.4 },
+    undead: { rise: 3, lives: 5 },
+    colour: { default: '#3f1d38' },
+  },
+  {
+    id: 'revenant', name: 'Revenant', kind: 'mark', medium: 'paint', variety: 'undead', family: 'ethereal',
+    tip: { shape: 'flat', size: 22, hardness: 0.7, roundness: 0.45, angle: 30 },
+    dynamics: { smoothing: 0.3, pressureOpacity: true },
+    undead: { rise: 10, fade: 0, lives: 9 },
+    colour: { default: '#7f1d1d' },
+  },
   // --- Gravity paint (#840): strokes that lay wells pulling wet paint toward them, or away ---
   {
     id: 'gravity-well', name: 'Gravity well', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',

@@ -1545,6 +1545,36 @@
             },
             {
               "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "ethereal",
+              "id": "grave-ink",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Grave ink",
+              "size": 8,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "undead"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "ethereal",
+              "id": "revenant",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Revenant",
+              "size": 22,
+              "surface": "dry",
+              "tip": "flat",
+              "variety": "undead"
+            },
+            {
+              "builtin": true,
               "category": "paint",
               "engine": "dab",
               "family": "volatile",
@@ -1590,7 +1620,7 @@
             }
           ],
           "host": "paint",
-          "total": 106
+          "total": 108
         }
       }
     },

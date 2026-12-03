@@ -165,7 +165,7 @@ private func readPaint(_ value: JSONValue, _ path: String, _ problems: inout [St
 }
 
 /// The facet order of a hand-written brush.
-let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "echo", "gravity", "motion", "colour", "livePatterns"]
+let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "echo", "gravity", "undead", "motion", "colour", "livePatterns"]
 
 func orderedBrush(_ brush: JSONObject) -> Brush {
     var out = Brush()
@@ -294,6 +294,10 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             drop("gravity", "tools lay no gravity wells")
             brush["gravity"] = nil
         }
+        if brush["undead"] != nil {
+            drop("undead", "tools lay no paint to come back")
+            brush["undead"] = nil
+        }
     }
     if brush["iridescence"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind == "objects" || marksKind == "antimatter" {
         drop("iridescence", marksKind == "antimatter" ? "antimatter marks detonate paint, not film" : "object marks are stickers, not film")
@@ -309,6 +313,14 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
         if wet || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
             drop("echo", wet ? "wet paint keeps moving, so it does not echo yet" : "\(marksKind!) marks do not echo")
             brush["echo"] = nil
+        }
+    }
+    if brush["undead"] != nil {
+        let wet = brush.path("behaviour.surface")?.stringValue == "wet"
+        let marksKind = brush.path("marks.kind")?.stringValue
+        if wet || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
+            drop("undead", wet ? "wet paint keeps moving, so it cannot come back as it was yet" : "\(marksKind!) marks do not come back")
+            brush["undead"] = nil
         }
     }
     if brush["gravity"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind != "continuous" {
@@ -453,13 +465,13 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
 // MARK: - Patches (`brushes/patch.ts`)
 
 /// The facets a patch can remove (`unset`), back to the engine's defaults.
-public let UNSETTABLE_BRUSH_FACETS = ["description", "tags", "medium", "variety", "family", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "echo", "gravity", "motion", "colour", "livePatterns"]
+public let UNSETTABLE_BRUSH_FACETS = ["description", "tags", "medium", "variety", "family", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "echo", "gravity", "undead", "motion", "colour", "livePatterns"]
 
 /// `base` with `patch` laid over it: objects merge, everything else (lists included) is replaced. Marks of another kind replace the marks.
 public func mergeBrushPatch(_ base: JSONObject, _ patch: JSONObject, _ path: String = "") -> JSONObject {
     var out = base
     for (k, rawV) in patch {
-        if path.isEmpty && (k == "culture" || k == "echo" || k == "gravity" || k == "mutation" || k == "ghost") && rawV == .null {
+        if path.isEmpty && (k == "culture" || k == "echo" || k == "gravity" || k == "undead" || k == "mutation" || k == "ghost") && rawV == .null {
             out[k] = nil
             continue
         }

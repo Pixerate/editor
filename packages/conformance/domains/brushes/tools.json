@@ -1760,6 +1760,40 @@
               }
             ]
           },
+          "undead": {
+            "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest. Pass null to remove the undead facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest.",
+                "properties": {
+                  "rise": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 60,
+                    "description": "Simulated seconds after the stroke is erased or covered before it seeps back (0.5..60, default 5)."
+                  },
+                  "fade": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.9,
+                    "description": "How much opacity each return loses against the stroke (0..0.9, default 0.25; 0 comes back at full strength)."
+                  },
+                  "lives": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 9,
+                    "description": "How many times it comes back before it rests for good (1..9, default 3; rounded)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the undead facet."
+              }
+            ]
+          },
           "colour": {
             "type": "object",
             "description": "The brush's colours. The user's colour still wins unless own is set.",
@@ -3737,6 +3771,40 @@
               }
             ]
           },
+          "undead": {
+            "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest. Pass null to remove the undead facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest.",
+                "properties": {
+                  "rise": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 60,
+                    "description": "Simulated seconds after the stroke is erased or covered before it seeps back (0.5..60, default 5)."
+                  },
+                  "fade": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.9,
+                    "description": "How much opacity each return loses against the stroke (0..0.9, default 0.25; 0 comes back at full strength)."
+                  },
+                  "lives": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 9,
+                    "description": "How many times it comes back before it rests for good (1..9, default 3; rounded)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the undead facet."
+              }
+            ]
+          },
           "colour": {
             "type": "object",
             "description": "The brush's colours. The user's colour still wins unless own is set.",
@@ -4252,6 +4320,7 @@
                 "culture",
                 "echo",
                 "gravity",
+                "undead",
                 "colour"
               ],
               "description": "A facet to remove."

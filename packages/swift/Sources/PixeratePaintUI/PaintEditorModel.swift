@@ -722,6 +722,19 @@ public final class PaintEditorModel {
         attempt { _ = try controller.clearPortals() }
     }
 
+    // MARK: - Undead paint (#834)
+
+    /// The undead strokes the painting watches (`list_undead`); nil before any was laid.
+    public var undead: UndeadState? { track(); return controller.undeadState }
+    /// Moves the undead clock on (not an undo step); `runEchoClock` also runs it live.
+    public func advanceUndead(seconds: Double = 1) {
+        attempt { _ = try controller.advanceUndead(seconds: seconds) }
+    }
+    /// Seals undead strokes, these ids or all (one undo step).
+    public func sealUndead(_ ids: [String]? = nil) {
+        attempt { _ = try controller.sealUndead(ids: ids) }
+    }
+
     // MARK: - Gravity wells (#840)
 
     /// The gravity wells strokes with a gravity brush laid (`list_gravity_wells`).
@@ -767,7 +780,7 @@ public final class PaintEditorModel {
                 // A paused clock does not catch up the time it was paused.
                 player = controller.playEchoes(now: nowMs())
             }
-            if running && controller.hasPendingEchoes { player.tick(now: nowMs()) }
+            if running && (controller.hasPendingEchoes || controller.hasRisingUndead) { player.tick(now: nowMs()) }
             try? await Task.sleep(nanoseconds: sleepNs)
         }
         player.stop()

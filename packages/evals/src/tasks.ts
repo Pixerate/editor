@@ -229,6 +229,19 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "drain-wash", name: "Drain wash", basedOn: "heavy-wash", gravity: { mass: 0.6, override: 0.8 } } }],
   },
   {
+    id: "ethereal-haunting-ink",
+    type: "ethereal",
+    host: "paint",
+    brief: "A haunting ink for the paint editor: erase it and it creeps back after about ten seconds, at full strength every time, and only gives up after its fourth return.",
+    checks: [
+      { why: "comes back", expect: { brush: { undead: { $type: "object" } } } },
+      { why: "after about ten seconds", expect: { brush: { undead: { rise: { $min: 8, $max: 12 } } } } },
+      { why: "full strength", expect: { brush: { undead: { fade: 0 } } } },
+      { why: "four returns", expect: { brush: { undead: { lives: 4 } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "haunting-ink", name: "Haunting ink", basedOn: "grave-ink", undead: { rise: 10, fade: 0, lives: 4 } } }],
+  },
+  {
     id: "ethereal-secret-pen",
     type: "ethereal",
     host: "paint",
@@ -308,6 +321,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "reactive", host: "paint", preset: "ferro-ink", brief: "It behaves like a magnetic liquid." },
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
   { type: "volatile", host: "paint", preset: "gravity-well", brief: "It lays no paint: each stroke lays a well that pulls wet paint on the layer toward it." },
+  { type: "ethereal", host: "paint", preset: "grave-ink", brief: "Erase it or paint over it and it seeps back a few seconds later, fainter each time." },
   { type: "ink", host: "paint", preset: "echo-ink", brief: "As time passes, each stroke repeats itself a few times, fainter and drifting down and to the right." },
   { type: "tool", host: "paint", preset: "smudge", brief: "It works on paint already down rather than laying any." },
 ];

@@ -610,6 +610,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var echo: EchoSettings? = nil
     /// Gravity paint (#840): the stroke lays a gravity well that pulls wet paint (nil: none).
     public var gravity: GravitySettings? = nil
+    /// Undead paint (#834): erased or covered, the stroke seeps back (nil: none).
+    public var undead: UndeadSettings? = nil
     public var stamp: String?
     public var spray: SpraySettings?
     /// Dab engines: texture inside the tip (nil: none).
@@ -658,6 +660,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let culture { o["culture"] = culture.json }
         if let echo { o["echo"] = echo.json }
         if let gravity { o["gravity"] = gravity.json }
+        if let undead { o["undead"] = undead.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -897,6 +900,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         }(),
         echo: ECHO_ENGINES.contains(engine) ? readEcho(raw["echo"], b.echo) : nil,
         gravity: GRAVITY_ENGINES.contains(engine) && (engine != "wet" || wet.tool == "paint") ? readGravity(raw["gravity"], b.gravity) : nil,
+        undead: UNDEAD_ENGINES.contains(engine) ? readUndead(raw["undead"], b.undead) : nil,
         stamp: readStamp(raw["stamp"], b.stamp),
         spray: readSpray(raw["spray"], b.spray),
         tipGrain: readTipGrain(raw["tipGrain"], b.tipGrain),

@@ -536,6 +536,20 @@ export interface BrushGravity {
 }
 
 /**
+ * Undead paint (`undead`, #834): erase or paint over the stroke and it seeps back after `rise`
+ * simulated seconds, fainter by `fade` each time, up to `lives` times or until it is sealed. Dab,
+ * Mixer Brush, impasto, particle and bristle marks; not wet paint or tools.
+ */
+export interface BrushUndead {
+  /** Simulated seconds after it is erased or covered before it seeps back, 0.5..60 (default 5). */
+  rise?: number;
+  /** Opacity each return loses against the stroke, 0..0.9 (default 0.25). */
+  fade?: number;
+  /** How many times it comes back, 1..9 (default 3). */
+  lives?: number;
+}
+
+/**
  * Biopaint (`culture`): living ink that seeds spores along a brush stroke, grows outward as
  * branching threads, steers towards paint on the layer and digests what it crosses.
  */
@@ -612,6 +626,7 @@ export interface Brush {
   culture?: BrushCulture;
   echo?: BrushEcho;
   gravity?: BrushGravity;
+  undead?: BrushUndead;
   colour?: BrushColour;
 }
 
