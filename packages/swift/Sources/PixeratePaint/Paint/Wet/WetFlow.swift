@@ -211,6 +211,50 @@ public func terrainField(_ spec: WetTerrainSpec, _ width: Int, _ height: Int) ->
     }
 }
 
+/// How far a terrain at depth 1 raises or lowers the paper height wet paint reads, lowest to highest (#962).
+public let TERRAIN_HEIGHT_GAIN = 0.6
+
+/// A terrain's height, 0 (lowest) .. 1 (highest), whose downhill is `terrainField`'s push (`terrainHeight` in `flow.ts`).
+public func terrainHeight(_ spec: WetTerrainSpec, _ width: Int, _ height: Int) -> ((Double, Double) -> Double)? {
+    if spec.depth == 0 { return nil }
+    let cx = Double(width) / 2
+    let cy = Double(height) / 2
+    let r0 = Double(Swift.max(width, height)) / 2
+    let bowl: (Double, Double) -> Double = { x, y in
+        let dx = (x - cx) / r0
+        let dy = (y - cy) / r0
+        return Swift.min(1, dx * dx + dy * dy)
+    }
+    switch spec.kind {
+    case "basin":
+        return bowl
+    case "dome":
+        return { x, y in 1 - bowl(x, y) }
+    case "ridges":
+        let (s, c) = dsincos((spec.angle * Double.pi) / 180)
+        let dx = -s
+        let dy = c
+        let w = (2 * Double.pi) / spec.scale
+        return { x, y in
+            let (sn, _) = dsincos((x * dx + y * dy) * w)
+            return 0.5 + 0.5 * sn
+        }
+    case "hills":
+        let sc = spec.scale
+        let seed = spec.seed
+        return { x, y in valueNoise(x / sc, y / sc, seed) }
+    default:
+        return nil
+    }
+}
+
+/// `paperHeight` with a terrain's height added (`withTerrainHeight` in `flow.ts`); unchanged when flat.
+public func withTerrainHeight(_ paperHeight: @escaping (Double, Double) -> Double, _ spec: WetTerrainSpec?, _ width: Int, _ height: Int) -> (Double, Double) -> Double {
+    guard let spec, let t = terrainHeight(spec, width, height) else { return paperHeight }
+    let k = TERRAIN_HEIGHT_GAIN * spec.depth
+    return { x, y in paperHeight(x, y) + k * (t(x, y) - 0.5) }
+}
+
 /// A magnet as wet paint feels it (#963): its position, polarity strength (-1..1) and radius (px).
 public struct WetMagnetPull: Equatable, Sendable {
     public var x: Double

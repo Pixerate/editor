@@ -26,7 +26,7 @@ import { dabRect, rasterizeDab } from '../paint/brush';
 import { exchangeRates, PaintExchange, type MixerLoad, type RgbTriple } from '../paint/exchange';
 import { pigmentOf, PIGMENT_UNIT } from '../paint/wet/film';
 import type { WetFlowField } from '../paint/wet/world';
-import { DEFAULT_FLOW, flowField, magnetField, normalizeFlow, normalizeTerrain, terrainField, withTerrain, type WetFlowSpec, type WetMagnetPull, type WetTerrainSpec } from '../paint/wet/flow';
+import { DEFAULT_FLOW, flowField, magnetField, normalizeFlow, normalizeTerrain, terrainField, withTerrain, withTerrainHeight, type WetFlowSpec, type WetMagnetPull, type WetTerrainSpec } from '../paint/wet/flow';
 import { WetMedium } from '../paint/wet/medium';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
@@ -71,7 +71,11 @@ function union(a: RasterRect | null, b: RasterRect): RasterRect {
 }
 
 /** The paper as the wet simulation reads it. */
-export function wetPaperInput(paper: PaperSettings): WetPaperInput {
+/**
+ * The paper as the wet simulation reads it, with a surface terrain's height (#962) added to the
+ * paper's grain height when there is one (on a `width` × `height` canvas).
+ */
+export function wetPaperInput(paper: PaperSettings, terrain: { spec: WetTerrainSpec | null; width: number; height: number } | null = null): WetPaperInput {
   const grain = new PaperGrain(paper, 'wet');
   const flat = grain.flat;
   // Paper regions that change a wet property (roughness only counts where the paper has grain).
@@ -82,7 +86,7 @@ export function wetPaperInput(paper: PaperSettings): WetPaperInput {
     permeability: paper.permeability,
     roughness: flat ? 0 : paper.roughness,
     color: hexToRgb8(paper.color),
-    heightAt: flat ? () => 0.5 : (x, y) => grain.at(x, y),
+    heightAt: terrain ? withTerrainHeight(flat ? () => 0.5 : (x, y) => grain.at(x, y), terrain.spec, terrain.width, terrain.height) : flat ? () => 0.5 : (x, y) => grain.at(x, y),
     ...(field
       ? {
           propertiesAt: (x: number, y: number) => {
@@ -772,7 +776,7 @@ export class PaintWetLayers {
   }
 
   private makeWorld(width: number, height: number, paper: PaperSettings): WetWorld {
-    const world = new WetWorld(width, height, wetPaperInput(paper), { kernel: this.options.kernel, threads: this.options.threads });
+    const world = new WetWorld(width, height, wetPaperInput(paper, { spec: this.surfaceTerrain, width, height }), { kernel: this.options.kernel, threads: this.options.threads });
     world.clock = this.clockBase;
     world.setTilt(this.effectiveTilt());
     world.gpuMinTiles = this.gpuMinTiles;
@@ -946,8 +950,17 @@ export class PaintWetLayers {
     const next = spec ? normalizeTerrain(spec) : null;
     if (JSON.stringify(next) === JSON.stringify(this.surfaceTerrain)) return false;
     this.surfaceTerrain = next;
-    if (this.world) for (const id of this.world.laneIds()) this.applyFlow(id);
+    if (this.world) {
+      // The terrain shapes the paper the water runs on as well as pushing it.
+      this.world.setPaper(this.paperInput(this.world));
+      for (const id of this.world.laneIds()) this.applyFlow(id);
+    }
     return true;
+  }
+
+  /** The host's paper as `world` reads it, with the surface terrain's height. */
+  private paperInput(world: WetWorld): WetPaperInput {
+    return wetPaperInput(this.host.paper(), { spec: this.surfaceTerrain, width: world.width, height: world.height });
   }
 
   /**
@@ -1130,7 +1143,7 @@ export class PaintWetLayers {
 
   /** The paper changed. */
   paperChanged(): void {
-    this.world?.setPaper(wetPaperInput(this.host.paper()));
+    this.world?.setPaper(this.paperInput(this.world));
   }
 
   /** A layer as tools describe it. */

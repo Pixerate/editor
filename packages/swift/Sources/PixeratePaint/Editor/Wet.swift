@@ -32,8 +32,8 @@ private let STROKE_LIGHT = 1.5
 /// Coverage quantum.
 private let COVERAGE_STEPS = 4096.0
 
-/// The paper as the wet simulation reads it.
-func wetPaperInput(_ paper: PaperSettings) -> WetPaperInput {
+/// The paper as the wet simulation reads it, with a surface terrain's height (#962) added when there is one.
+func wetPaperInput(_ paper: PaperSettings, terrain: (spec: WetTerrainSpec?, width: Int, height: Int)? = nil) -> WetPaperInput {
     let grain = PaperGrain(paper, media: "wet")
     let flat = grain.flat
     // Paper regions that change a wet property (roughness only counts where the paper has grain).
@@ -49,7 +49,11 @@ func wetPaperInput(_ paper: PaperSettings) -> WetPaperInput {
     }
     return WetPaperInput(
         absorption: paper.absorption, permeability: paper.permeability, roughness: flat ? 0 : paper.roughness, color: hexToRgb8(paper.color),
-        heightAt: flat ? { _, _ in 0.5 } : { x, y in grain.at(x, y) }, propertiesAt: propertiesAt
+        heightAt: { () -> (Double, Double) -> Double in
+            let base: (Double, Double) -> Double = flat ? { _, _ in 0.5 } : { x, y in grain.at(x, y) }
+            guard let terrain else { return base }
+            return withTerrainHeight(base, terrain.spec, terrain.width, terrain.height)
+        }(), propertiesAt: propertiesAt
     )
 }
 
@@ -746,7 +750,7 @@ public final class PaintWetLayers {
     }
 
     private func makeWorld(_ width: Int, _ height: Int, _ paper: PaperSettings) throws -> WetWorld {
-        let w = try WetWorld(width: width, height: height, paper: wetPaperInput(paper))
+        let w = try WetWorld(width: width, height: height, paper: wetPaperInput(paper, terrain: (surfaceTerrain, width, height)))
         w.setClock(clockBase)
         _ = w.setTilt(effectiveTilt)
         w.gpuMinTiles = gpuMinTiles
@@ -861,7 +865,11 @@ public final class PaintWetLayers {
     func setSurfaceTerrain(_ spec: WetTerrainSpec?) -> Bool {
         if spec == surfaceTerrain { return false }
         surfaceTerrain = spec
-        if let w = world { for id in w.laneIds() { try? applyFlow(id) } }
+        if let w = world {
+            // The terrain shapes the paper the water runs on as well as pushing it.
+            w.setPaper(paperInput(w))
+            for id in w.laneIds() { try? applyFlow(id) }
+        }
         return true
     }
 
@@ -1097,7 +1105,12 @@ public final class PaintWetLayers {
     }
 
     /// The paper changed.
-    func paperChanged() { world?.setPaper(wetPaperInput(host.paper())) }
+    func paperChanged() { if let w = world { w.setPaper(paperInput(w)) } }
+
+    /// The host's paper as `world` reads it, with the surface terrain's height.
+    private func paperInput(_ world: WetWorld) -> WetPaperInput {
+        wetPaperInput(host.paper(), terrain: (surfaceTerrain, world.width, world.height))
+    }
 
     /// A layer as tools describe it.
     func info(_ layerId: String) -> WetLayerInfo {

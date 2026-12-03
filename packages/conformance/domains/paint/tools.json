@@ -981,7 +981,7 @@
                   "kind"
                 ],
                 "additionalProperties": false,
-                "description": "A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows. Missing: the surface's own, or none."
+                "description": "A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows, and whose height is added to the paper height the water reads, so rises hold the water off and drink less while hollows soak up the pigment. Missing: the surface's own, or none."
               },
               "magnetism": {
                 "type": "object",

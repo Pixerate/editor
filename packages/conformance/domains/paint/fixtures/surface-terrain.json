@@ -134,7 +134,7 @@
                 "x": 4,
                 "y": 15
               },
-              "wetCells": 1662
+              "wetCells": 1664
             }
           ],
           "steps": 40,
@@ -144,7 +144,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2ry-1hb4jl3w27i"
+              "@1": "pixerate-asset:2sa-2dk7vmsmdwo"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -474,7 +474,7 @@
                 "x": 4,
                 "y": 14
               },
-              "wetCells": 1680
+              "wetCells": 1692
             }
           ],
           "steps": 20,
@@ -484,7 +484,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2ra-109n3i5ye7s"
+              "@1": "pixerate-asset:2tu-hjqvk9wusb"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -828,7 +828,7 @@
                 "x": 4,
                 "y": 14
               },
-              "wetCells": 1685
+              "wetCells": 1696
             }
           ],
           "steps": 20,
@@ -838,7 +838,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2gy-wo9xkgqbwg"
+              "@1": "pixerate-asset:2gy-1t0htnuolm1"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1139,7 +1139,7 @@
                 "x": 4,
                 "y": 14
               },
-              "wetCells": 1685
+              "wetCells": 1696
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
@@ -1262,7 +1262,7 @@
                 "x": 4,
                 "y": 14
               },
-              "wetCells": 1685
+              "wetCells": 1696
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
@@ -1350,7 +1350,7 @@
                 "x": 4,
                 "y": 14
               },
-              "wetCells": 1685
+              "wetCells": 1696
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
