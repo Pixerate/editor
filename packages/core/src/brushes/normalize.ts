@@ -139,8 +139,8 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   const brush: Brush = { id: raw.id, name, ...out, kind, ...(tool ? { tool } : {}), tip: out.tip ?? { shape: 'round' } } as Brush;
   // Keep the key order of a hand-written brush: identity, what it is, then the facets.
   const ordered = (): Brush => {
-    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, colour } = brush;
-    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, colour };
+    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, colour } = brush;
+    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, colour };
     return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as unknown as Brush;
   };
 
@@ -227,6 +227,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
       drop('undead', 'tools lay no paint to come back');
       delete brush.undead;
     }
+    if (brush.infection) {
+      drop('infection', 'tools lay no paint to start an outbreak');
+      delete brush.infection;
+    }
     if (brush.shy) {
       drop('shy', 'tools lay no paint to move away');
       delete brush.shy;
@@ -239,6 +243,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   if (brush.undead && (brush.behaviour?.surface === 'wet' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
     drop('undead', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving, so it cannot come back as it was yet' : `${brush.marks!.kind} marks do not come back`);
     delete brush.undead;
+  }
+  if (brush.infection && (brush.behaviour?.surface === 'wet' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
+    drop('infection', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving, so an outbreak has nothing to hold' : `${brush.marks!.kind} marks do not start an outbreak`);
+    delete brush.infection;
   }
   if (brush.time && !(kind === 'tool' && brush.tool === 'eraser')) {
     drop('time', kind === 'tool' ? `the ${brush.tool} does not turn back time; only the eraser does` : 'only the eraser turns back time (kind tool, tool eraser)');

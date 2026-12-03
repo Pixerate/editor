@@ -550,6 +550,23 @@ export interface BrushUndead {
 }
 
 /**
+ * Infection paint (`infection`, #831): the stroke starts an outbreak that spreads from its path
+ * through paint already on its layer (crossing bare canvas only up to `jump` px from paint), shifting what it
+ * reaches toward the stroke's colour, at `rate` px a simulated second, up to `reach` px. Dab,
+ * Mixer Brush, impasto, particle and bristle marks; not wet paint or tools.
+ */
+export interface BrushInfection {
+  /** How fast the front moves through paint, px per simulated second, 1..60 (default 8). */
+  rate?: number;
+  /** How far it reaches over bare canvas from paint, px, 0..12 (default 2): it crosses gaps up to twice this wide. */
+  jump?: number;
+  /** How far infected paint shifts toward the stroke's colour, 0..1 (default 0.75). */
+  strength?: number;
+  /** How far from the stroke's path it spreads before it stops, px, 8..1000 (default 300). */
+  reach?: number;
+}
+
+/**
  * Time paint (`time`, #829): an eraser that, instead of taking paint away, brings the layer back
  * to how it looked `depth` undo steps ago where it passes (a local undo). Eraser tools only.
  */
@@ -657,6 +674,7 @@ export interface Brush {
   undead?: BrushUndead;
   shy?: BrushShy;
   time?: BrushTime;
+  infection?: BrushInfection;
   colour?: BrushColour;
 }
 

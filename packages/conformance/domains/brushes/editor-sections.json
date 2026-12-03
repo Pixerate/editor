@@ -676,6 +676,13 @@
           },
           {
             "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "shy",
             "label": "Shy",
             "ariaLabel": "Brush shy",
@@ -2939,6 +2946,13 @@
             "path": "undead",
             "label": "Undead",
             "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
             "value": false
           },
           {
@@ -6973,6 +6987,13 @@
           },
           {
             "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "shy",
             "label": "Shy",
             "ariaLabel": "Brush shy",
@@ -8693,6 +8714,13 @@
             "path": "undead",
             "label": "Undead",
             "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
             "value": false
           },
           {
@@ -11670,6 +11698,13 @@
             "path": "undead",
             "label": "Undead",
             "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
             "value": false
           },
           {

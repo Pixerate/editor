@@ -834,6 +834,7 @@ public struct SetBrushArguments: Sendable {
         case undead
         case shy
         case time
+        case infection
         case colour
     }
 
@@ -891,6 +892,8 @@ public struct SetBrushArguments: Sendable {
     public var undead: JSONValue?
     /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var infection: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -927,6 +930,7 @@ public struct SetBrushArguments: Sendable {
         gravity = args.argument("gravity")
         undead = args.argument("undead")
         shy = args.argument("shy")
+        infection = args.argument("infection")
         time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
@@ -2647,6 +2651,35 @@ public struct CalmShyArguments: Sendable {
     }
 }
 
+/// Arguments of `list_infections`.
+public struct ListInfectionsArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_infection`.
+public struct AdvanceInfectionArguments: Sendable {
+    /// Simulated seconds to move the infection clock on (above 0, at most 120; default 1).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
+    }
+}
+
+/// Arguments of `cure_infection`.
+public struct CureInfectionArguments: Sendable {
+    /// The outbreaks to cure (default: all of them).
+    public var ids: [String]?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.strings("ids")
+    }
+}
+
 /// Arguments of `set_age`.
 public struct SetAgeArguments: Sendable {
     /// Simulated age in years, 0..500 (0 turns ageing off; 300 is three centuries; default 0).
@@ -4020,6 +4053,8 @@ public struct CreateBrushArguments: Sendable {
     public var undead: JSONValue?
     /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var infection: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -4055,6 +4090,7 @@ public struct CreateBrushArguments: Sendable {
         gravity = args.argument("gravity")
         undead = args.argument("undead")
         shy = args.argument("shy")
+        infection = args.argument("infection")
         time = args.argument("time")
         colour = args.argument("colour")
     }
@@ -4133,6 +4169,7 @@ public struct UpdateBrushArguments: Sendable {
         case undead
         case shy
         case time
+        case infection
         case colour
     }
 
@@ -4190,6 +4227,8 @@ public struct UpdateBrushArguments: Sendable {
     public var undead: JSONValue?
     /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var infection: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -4226,6 +4265,7 @@ public struct UpdateBrushArguments: Sendable {
         gravity = args.argument("gravity")
         undead = args.argument("undead")
         shy = args.argument("shy")
+        infection = args.argument("infection")
         time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
@@ -4637,6 +4677,9 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .sealUndead: try SealUndeadArguments(args)
     case .listShy: try ListShyArguments(args)
     case .calmShy: try CalmShyArguments(args)
+    case .listInfections: try ListInfectionsArguments(args)
+    case .advanceInfection: try AdvanceInfectionArguments(args)
+    case .cureInfection: try CureInfectionArguments(args)
     case .setAge: try SetAgeArguments(args)
     case .getAge: try GetAgeArguments(args)
     case .bakeAge: try BakeAgeArguments(args)

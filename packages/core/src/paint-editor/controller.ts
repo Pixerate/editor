@@ -111,6 +111,7 @@ import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type Po
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
+import { infectionLimit, infectionReach, infectionSeeds, infectionStateFromJSON, infectionStateToJSON, spreadInfection, MAX_INFECTIONS, MAX_INFECTION_ADVANCE, type InfectionEntry } from './infection';
 import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
 import { timeComposite, timeDepth, type TimeReach } from './time';
 import { describeShy, moveShyFootprint, shyBounds, shyCentroid, shyClampMove, shyNearest, shyPath, shyRetreat, shyStateFromJSON, shyStateToJSON, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
@@ -1698,7 +1699,7 @@ export class PaintEditorController {
   private commit(label: string, nextIn: PaintDocumentState, beforeIn = this.doc): void {
     const flushed = this.flushCultureInto(nextIn, beforeIn);
     const before = flushed.before;
-    const next = this.withUndead(label, this.withShy(label, this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc), before), before);
+    const next = this.withInfection(label, this.withUndead(label, this.withShy(label, this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc), before), before), before);
     if (this.grouping) {
       // Inside `group`: the change joins the group's one step, and listeners hear it when the group ends.
       this.grouping.changed = true;
@@ -6459,7 +6460,7 @@ export class PaintEditorController {
     if (!echo) return null;
     const v = varyStroke(stroke, echoMap(echo, strokeCenter(stroke.points), n), {});
     const k = echoStrength(echo, n);
-    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null, undead: null, shy: null }, v.brush);
+    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null, undead: null, shy: null, infection: null }, v.brush);
     return { ...v, brush, seed: stroke.seed + n };
   }
 
@@ -6813,7 +6814,7 @@ export class PaintEditorController {
       }
       const u = stroke.brush.undead;
       const n = e.risen + 1;
-      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null, shy: null }, stroke.brush);
+      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null, shy: null, infection: null }, stroke.brush);
       const paint = stroke.paint ? { paint: stroke.paint } : {};
       const run = this.runStroke(doc, { layerId: stroke.layerId, color: stroke.color, brush, seed: stroke.seed + n, copies: stroke.copies ?? [], portalExits: stroke.portalExits ?? [], stencils: false, maskStencils: stroke.stencils ?? [], deposit: stroke.deposit ?? null, ...paint, ...(stroke.load ? { load: stroke.load } : {}) }, stroke.points);
       doc = run.doc;
@@ -6877,6 +6878,186 @@ export class PaintEditorController {
           acc = 0;
           try {
             this.advanceUndead(seconds);
+          } catch {
+            acc = seconds;
+          }
+        }
+      }
+      cancel = clock.frame(tick);
+    };
+    cancel = clock.frame(tick);
+    return {
+      stop: () => {
+        stopped = true;
+        cancel();
+      },
+    };
+  }
+
+  // --- Infection paint (#831) ----------------------------------------------------------
+
+  /**
+   * `next` with its outbreaks brought up to date for one undo step from `base`: infection strokes
+   * this step laid start an outbreak at the clock's time; one whose layer was cleared or deleted, or
+   * whose stroke is gone, ends.
+   */
+  private withInfection(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    const state = next.infection;
+    const known = new Set(base.strokes.map((s) => s.id));
+    const born = next.strokes.filter((s) => !known.has(s.id) && s.brush.infection);
+    if (!state?.entries.length && !born.length) return next;
+    const clock = state?.clock ?? 0;
+    let idNext = state?.next ?? 1;
+    const strokes = new Map(next.strokes.map((s) => [s.id, s]));
+    const entries: InfectionEntry[] = [];
+    for (const e of state?.entries ?? []) {
+      const layer = findLayer(next.layers, e.layerId)?.layer;
+      if (!strokes.get(e.strokeId)?.brush.infection || !isPixelLayer(layer)) continue;
+      const old = findLayer(base.layers, e.layerId)?.layer;
+      if (label === 'Clear layer' && isPixelLayer(old) && old.surface !== layer.surface) continue;
+      entries.push(e);
+    }
+    for (const s of born) {
+      if (entries.length >= MAX_INFECTIONS || !isPixelLayer(findLayer(next.layers, s.layerId)?.layer)) continue;
+      const seeds = infectionSeeds(s.points);
+      if (!seeds.length) continue;
+      entries.push({ id: `i${idNext++}`, strokeId: s.id, layerId: s.layerId, seeds, born: clock, reached: 0, infected: 0 });
+    }
+    const unchanged = state && entries.length === state.entries.length && idNext === state.next && entries.every((e, i) => e === state.entries[i]);
+    if (unchanged) return next;
+    return { ...next, infection: { clock, next: idNext, entries } };
+  }
+
+  /** An outbreak as the tools describe it. */
+  private describeInfection(e: InfectionEntry): { id: string; strokeId: string; layerId: string; colour: string; rate: number; reach: number; reached: number; infected: number; state: 'spreading' | 'spent' } {
+    const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
+    const reach = stroke?.brush.infection?.reach ?? e.reached;
+    return { id: e.id, strokeId: e.strokeId, layerId: e.layerId, colour: stroke?.color ?? '#000000', rate: stroke?.brush.infection?.rate ?? 0, reach, reached: e.reached, infected: e.infected, state: e.reached >= reach ? 'spent' : 'spreading' };
+  }
+
+  /** The outbreaks the painting watches, in the order they started, and the infection clock. */
+  listInfections(): { clock: number; infections: ReturnType<PaintEditorController['describeInfection']>[] } {
+    const state = this.doc.infection;
+    if (!state) return { clock: 0, infections: [] };
+    return { clock: state.clock, infections: state.entries.map((e) => this.describeInfection(e)) };
+  }
+
+  /**
+   * Moves the infection clock on by `seconds` simulated seconds (above 0, at most
+   * `MAX_INFECTION_ADVANCE`, default 1): each outbreak still spreading moves its front out through
+   * the paint on its layer and recolours what it reaches. Not an undo step. Outbreaks on locked or
+   * wet layers wait (and catch up when they can).
+   */
+  advanceInfection(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; spread: Array<{ id: string; strokeId: string; reached: number; infected: number; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; reason: string }>; spreading: number; bounds: RasterRect | null } {
+    this.requireIdle('advancing infection paint');
+    const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
+    const seconds = raw ?? 1;
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_INFECTION_ADVANCE)) {
+      throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_INFECTION_ADVANCE}.`);
+    }
+    const state = this.doc.infection;
+    const reachOf = (e: InfectionEntry) => this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.infection?.reach ?? 0;
+    if (!state?.entries.some((e) => e.reached < reachOf(e))) {
+      return { seconds, clock: state?.clock ?? 0, spread: [], skipped: [], spreading: 0, bounds: null };
+    }
+    const clock = Math.round((state.clock + seconds) * 10000) / 10000;
+    let layers = this.doc.layers;
+    let bounds: RasterRect | null = null;
+    const spread: Array<{ id: string; strokeId: string; reached: number; infected: number; bounds: RasterRect | null }> = [];
+    const skipped: Array<{ id: string; strokeId: string; reason: string }> = [];
+    const { width: cw, height: ch } = this.doc.canvas;
+    const entries = state.entries.map((e): InfectionEntry => {
+      const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
+      const settings = stroke?.brush.infection;
+      if (!settings || e.reached >= settings.reach) return e;
+      const layer = findLayer(layers, e.layerId)?.layer;
+      if (!isPixelLayer(layer)) return e;
+      if (isLayerLocked(layer, 'pixels') || this.wet.isWet(layer.id)) {
+        skipped.push({ id: e.id, strokeId: e.strokeId, reason: isLayerLocked(layer, 'pixels') ? `its layer "${layer.name}" is locked` : `its layer "${layer.name}" has wet paint` });
+        return e;
+      }
+      const reached = infectionReach(settings, e.born, clock);
+      const from = infectionLimit(e.reached);
+      const to = infectionLimit(reached);
+      if (to <= from) return { ...e, reached };
+      // Every pixel within `to` is within to / 3 px (Chebyshev) of a seed; pad by the gap it jumps.
+      const pad = Math.floor(to / 3) + settings.jump + 1;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of e.seeds) {
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      }
+      const rx = Math.max(0, x0 - pad);
+      const ry = Math.max(0, y0 - pad);
+      const rw = Math.min(cw, x1 + pad + 1) - rx;
+      const rh = Math.min(ch, y1 + pad + 1) - ry;
+      if (rw <= 0 || rh <= 0) return { ...e, reached };
+      const local = { x: rx - layer.offset.x, y: ry - layer.offset.y, width: rw, height: rh };
+      const pixels = readRegion(layer.surface, local);
+      const hex = (stroke!.color ?? '#000000').replace('#', '');
+      const colour: [number, number, number] = [parseInt(hex.slice(0, 2), 16) || 0, parseInt(hex.slice(2, 4), 16) || 0, parseInt(hex.slice(4, 6), 16) || 0];
+      const seeds = e.seeds.map(([x, y]) => [x - rx, y - ry] as [number, number]);
+      const r = spreadInfection(pixels, rw, rh, seeds, settings.jump, from, to, colour, settings.strength);
+      const box = r.changed ? { x: rx + r.changed.x, y: ry + r.changed.y, width: r.changed.width, height: r.changed.height } : null;
+      if (r.changed) {
+        const surface = writeRegion(layer.surface, local, pixels);
+        layers = mapLayer(layers, layer.id, (l) => ({ ...(l as PaintPixelLayer), surface }));
+        bounds = unionRect(bounds, box);
+      }
+      spread.push({ id: e.id, strokeId: e.strokeId, reached, infected: r.reached, bounds: box });
+      return { ...e, reached, infected: e.infected + r.reached };
+    });
+    this.doc = { ...this.doc, layers, infection: { clock, next: state.next, entries } };
+    this.docRevision++;
+    this.emit('all');
+    return { seconds, clock, spread, skipped, spreading: entries.filter((e) => e.reached < reachOf(e)).length, bounds };
+  }
+
+  /**
+   * Cures outbreaks so they stop spreading (one undo step): these ids from `listInfections`, or all
+   * of them. The paint they recoloured stays as it is. Returns the ids cured and how many are still watched.
+   */
+  cureInfection(options: { ids?: readonly string[] } = {}): { cured: string[]; remaining: number } {
+    this.requireIdle('curing infection paint');
+    const state = this.doc.infection;
+    const entries = state?.entries ?? [];
+    if (options.ids !== undefined) {
+      if (!options.ids.length) throw new PaintEditorError('ids is empty; give infection ids from list_infections, or leave ids out to cure all.');
+      for (const id of options.ids) {
+        if (!entries.some((e) => e.id === id)) throw new PaintEditorError(entries.length ? `Unknown infection id "${id}". Call list_infections for the ids.` : `Unknown infection id "${id}": the painting has no infection paint.`);
+      }
+    }
+    const cured = entries.filter((e) => options.ids === undefined || options.ids.includes(e.id));
+    if (!state || !cured.length) return { cured: [], remaining: entries.length };
+    const rest = entries.filter((e) => !cured.includes(e));
+    this.commit(cured.length === 1 ? 'Cure infection' : 'Cure infections', { ...this.doc, infection: { ...state, entries: rest } });
+    return { cured: cured.map((e) => e.id), remaining: rest.length };
+  }
+
+  /**
+   * Runs the infection clock in the editor view on `clock`: while outbreaks are spreading,
+   * simulated time passes at `speed` seconds per second (default 1), about four ticks a second
+   * (`advanceInfection`). Waits during strokes, previews and wet work.
+   */
+  playInfection(clock: { now(): number; frame(cb: () => void): () => void } = defaultEffectClock, speed = 1): { stop(): void } {
+    let stopped = false;
+    let cancel = () => {};
+    let last = clock.now();
+    let acc = 0;
+    const tick = () => {
+      if (stopped) return;
+      const now = clock.now();
+      const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      const state = this.doc.infection;
+      const spreading = state?.entries.some((e) => e.reached < (this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.infection?.reach ?? 0));
+      if (!spreading) acc = 0;
+      else if (!(this.session || this.grouping || this.previewing || this.wet.busy || this.erase)) {
+        acc = Math.min(MAX_INFECTION_ADVANCE, acc + dt * speed);
+        if (acc >= 0.25) {
+          const seconds = acc;
+          acc = 0;
+          try {
+            this.advanceInfection(seconds);
           } catch {
             acc = seconds;
           }
@@ -9050,6 +9231,8 @@ export class PaintEditorController {
     else delete ext.undead;
     if (this.doc.shy) ext.shy = shyStateToJSON(this.doc.shy);
     else delete ext.shy;
+    if (this.doc.infection) ext.infection = infectionStateToJSON(this.doc.infection);
+    else delete ext.infection;
     const effectLayers = effectLayersToJSON(this.doc.effectLayers ?? {}, (id) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
     if (effectLayers) ext.effectLayers = effectLayers;
     else delete ext.effectLayers;
@@ -9260,6 +9443,10 @@ export class PaintEditorController {
     if (ext.shy !== undefined) {
       const shy = shyStateFromJSON(ext.shy);
       if (shy) state = { ...state, shy };
+    }
+    if (ext.infection !== undefined) {
+      const infection = infectionStateFromJSON(ext.infection);
+      if (infection) state = { ...state, infection };
     }
     if (ext.undead !== undefined) {
       const undead = undeadStateFromJSON(ext.undead);
@@ -9559,6 +9746,7 @@ export class PaintEditorController {
     delete this.extensions.gravityWells;
     delete this.extensions.undead;
     delete this.extensions.shy;
+    delete this.extensions.infection;
     delete this.extensions.lighting;
     delete this.extensions.stickers;
     delete this.extensions.liveStrokes;

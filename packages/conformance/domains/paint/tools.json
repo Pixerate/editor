@@ -3678,6 +3678,46 @@
                   }
                 ]
               },
+              "infection": {
+                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                    "properties": {
+                      "rate": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 60,
+                        "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                      },
+                      "jump": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 12,
+                        "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                      },
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                      },
+                      "reach": {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 1000,
+                        "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the infection facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -4222,6 +4262,7 @@
                     "undead",
                     "shy",
                     "time",
+                    "infection",
                     "colour"
                   ],
                   "description": "A facet to remove."
@@ -4594,7 +4635,7 @@
         {
           "name": "paint_stroke",
           "title": "Paint a brush stroke",
-          "description": "Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). Gravity brushes (a gravity facet: gravity-well, antigravity-well, heavy-wash) lay a gravity well along the stroke that pulls wet paint on the layer toward it or pushes it away (gravityWell in the result; see list_gravity_wells and advance_wet_paint). Undead brushes (an undead facet: grave-ink, revenant) come back after they are erased or covered (see list_undead). Time erasers (a time facet: time-eraser, rewind) bring the layer back to how it looked some undo steps ago where they pass, instead of erasing (a local undo; time in the result: { depth, reached, before }, where reached is less than depth when the history is shorter; refused on wet paint and stroke layers). Shy brushes (a shy facet: wallflower, skittish) move away from later strokes that come within their reach (shyMoves in the result: [{ id, strokeId, kind, moved, offset, from, cornered }]; see list_shy). Echo brushes (an echo facet: echo-ink, afterimage) schedule fainter, drifting repeats of the stroke on the echo clock (echoes in the result: [{ id, strokeId, n, at }]); advance_echoes paints them as simulated time passes. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, for echo brushes echoes, for gravity brushes gravityWell, shyMoves when shy paint moved, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.",
+          "description": "Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). Gravity brushes (a gravity facet: gravity-well, antigravity-well, heavy-wash) lay a gravity well along the stroke that pulls wet paint on the layer toward it or pushes it away (gravityWell in the result; see list_gravity_wells and advance_wet_paint). Undead brushes (an undead facet: grave-ink, revenant) come back after they are erased or covered (see list_undead). Infection brushes (an infection facet: contagion, blight) start an outbreak that spreads from the stroke through paint already on its layer as the infection clock runs (see list_infections, advance_infection). Time erasers (a time facet: time-eraser, rewind) bring the layer back to how it looked some undo steps ago where they pass, instead of erasing (a local undo; time in the result: { depth, reached, before }, where reached is less than depth when the history is shorter; refused on wet paint and stroke layers). Shy brushes (a shy facet: wallflower, skittish) move away from later strokes that come within their reach (shyMoves in the result: [{ id, strokeId, kind, moved, offset, from, cornered }]; see list_shy). Echo brushes (an echo facet: echo-ink, afterimage) schedule fainter, drifting repeats of the stroke on the echo clock (echoes in the result: [{ id, strokeId, n, at }]); advance_echoes paints them as simulated time passes. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, for echo brushes echoes, for gravity brushes gravityWell, shyMoves when shy paint moved, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -6204,6 +6245,46 @@
                       {
                         "type": "null",
                         "description": "Remove the shy facet."
+                      }
+                    ]
+                  },
+                  "infection": {
+                    "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                        "properties": {
+                          "rate": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 60,
+                            "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                          },
+                          "jump": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 12,
+                            "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                          },
+                          "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 8,
+                            "maximum": 1000,
+                            "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the infection facet."
                       }
                     ]
                   },
@@ -8489,6 +8570,46 @@
                       {
                         "type": "null",
                         "description": "Remove the shy facet."
+                      }
+                    ]
+                  },
+                  "infection": {
+                    "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                        "properties": {
+                          "rate": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 60,
+                            "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                          },
+                          "jump": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 12,
+                            "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                          },
+                          "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 8,
+                            "maximum": 1000,
+                            "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the infection facet."
                       }
                     ]
                   },
@@ -10839,6 +10960,46 @@
                       {
                         "type": "null",
                         "description": "Remove the shy facet."
+                      }
+                    ]
+                  },
+                  "infection": {
+                    "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                        "properties": {
+                          "rate": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 60,
+                            "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                          },
+                          "jump": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 12,
+                            "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                          },
+                          "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 8,
+                            "maximum": 1000,
+                            "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the infection facet."
                       }
                     ]
                   },
@@ -15216,6 +15377,74 @@
           }
         },
         {
+          "name": "list_infections",
+          "title": "List infection paint",
+          "description": "Lists the outbreaks the painting watches (each started by a stroke painted with an infection brush: contagion, blight, or any brush with an infection facet), in the order they started: each one's id (i1, i2, …), strokeId, layerId, colour (what infected paint shifts toward), rate (px per simulated second), reach (px it stops at), reached (px its front has gone from the stroke's path), infected (pixels it has recoloured) and state (spreading or spent). Also the infection clock. Changes nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "List infection paint",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "advance_infection",
+          "title": "Advance infection paint",
+          "description": "Moves the infection clock on by seconds (default 1, at most 120): each outbreak still spreading moves its front out from its stroke's path by rate px a second, only through paint on its layer (and gaps up to twice the brush's jump), and shifts the paint it reaches toward its colour. Bare canvas stops it; paint laid later behind the front stays as it is. Not an undo step (cure_infection stops it). Outbreaks on locked or wet layers wait. Returns spread (per outbreak: reached px, infected pixels this time, bounds), skipped, how many are still spreading, and the changed bounds.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 120,
+                "description": "Simulated seconds to move the infection clock on (above 0, at most 120; default 1)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Advance infection paint",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cure_infection",
+          "title": "Cure infection paint",
+          "description": "Cures outbreaks so they stop spreading: ids from list_infections (every id is checked first), or all when ids is left out. The paint they already turned stays as it is. One undo step. Returns the cured ids and how many are still watched.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "description": "Infection id from list_infections (i1, i2, …)."
+                },
+                "description": "The outbreaks to cure (default: all of them)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Cure infection paint",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
           "name": "set_age",
           "title": "Age the painting (preview)",
           "description": "Sets the non-destructive ageing preview on the painting: years (0..500, default 0), varnish (0..1 yellowing absorption over the composite, default 0.5), cracks (0..1 Voronoi / stress craquelure network that gets denser with layer count and thick height, darkens and carves height into lightTile so cracks catch the light, default 0.5), fading (0..1 deterministic hue-dependent lightfastness fading where reds and violets fade fastest, default 0.5), dust (0..1 low-frequency surface grain, default 0.25) and seed (integer >= 0, default 1). Ageing is one pass over the finished composite (paper and every visible layer, after blend modes and light spill), like a varnish film over the finished picture. Saved with the document, not an undo step (use bake_age to commit the aged look into a layer). Returns the age settings and active (whether years > 0 and any effect is above 0).",
@@ -17707,6 +17936,46 @@
                             {
                               "type": "null",
                               "description": "Remove the shy facet."
+                            }
+                          ]
+                        },
+                        "infection": {
+                          "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                              "properties": {
+                                "rate": {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 60,
+                                  "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                                },
+                                "jump": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 12,
+                                  "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                                },
+                                "strength": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                                },
+                                "reach": {
+                                  "type": "number",
+                                  "minimum": 8,
+                                  "maximum": 1000,
+                                  "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null",
+                              "description": "Remove the infection facet."
                             }
                           ]
                         },
@@ -23200,6 +23469,46 @@
                   }
                 ]
               },
+              "infection": {
+                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                    "properties": {
+                      "rate": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 60,
+                        "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                      },
+                      "jump": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 12,
+                        "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                      },
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                      },
+                      "reach": {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 1000,
+                        "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the infection facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -25280,6 +25589,46 @@
                   }
                 ]
               },
+              "infection": {
+                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                    "properties": {
+                      "rate": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 60,
+                        "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                      },
+                      "jump": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 12,
+                        "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                      },
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                      },
+                      "reach": {
+                        "type": "number",
+                        "minimum": 8,
+                        "maximum": 1000,
+                        "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the infection facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -25824,6 +26173,7 @@
                     "undead",
                     "shy",
                     "time",
+                    "infection",
                     "colour"
                   ],
                   "description": "A facet to remove."

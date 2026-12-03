@@ -1603,6 +1603,36 @@
               "builtin": true,
               "category": "ink",
               "engine": "dab",
+              "family": "living",
+              "id": "contagion",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Contagion",
+              "size": 8,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "infection"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "living",
+              "id": "blight",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Blight",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "infection"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
               "family": "ethereal",
               "id": "grave-ink",
               "kind": "mark",
@@ -1676,7 +1706,7 @@
             }
           ],
           "host": "paint",
-          "total": 112
+          "total": 114
         }
       }
     },

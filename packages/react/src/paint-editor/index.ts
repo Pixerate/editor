@@ -13,6 +13,7 @@ export * from './PortalsPanel';
 export * from './EchoesPanel';
 export * from './GravityPanel';
 export * from './UndeadPanel';
+export * from './InfectionPanel';
 export * from './ShyPanel';
 export * from './SpecialtyPanel';
 export * from './TimeMachinePanel';

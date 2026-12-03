@@ -744,6 +744,19 @@ public final class PaintEditorModel {
         attempt { _ = try controller.sealUndead(ids: ids) }
     }
 
+    // MARK: - Infection paint (#831)
+
+    /// The outbreaks the painting watches (`list_infections`).
+    public var infections: [InfectionSummary] { track(); return controller.infectionSummaries() }
+    /// Moves the infection clock on (not an undo step); `runEchoClock` also runs it live.
+    public func advanceInfection(seconds: Double = 1) {
+        attempt { _ = try controller.advanceInfection(seconds: seconds) }
+    }
+    /// Cures outbreaks, these ids or all (one undo step).
+    public func cureInfection(_ ids: [String]? = nil) {
+        attempt { _ = try controller.cureInfection(ids: ids) }
+    }
+
     // MARK: - Gravity wells (#840)
 
     /// The gravity wells strokes with a gravity brush laid (`list_gravity_wells`).
@@ -789,7 +802,7 @@ public final class PaintEditorModel {
                 // A paused clock does not catch up the time it was paused.
                 player = controller.playEchoes(now: nowMs())
             }
-            if running && (controller.hasPendingEchoes || controller.hasRisingUndead) { player.tick(now: nowMs()) }
+            if running && (controller.hasPendingEchoes || controller.hasRisingUndead || controller.hasSpreadingInfection) { player.tick(now: nowMs()) }
             try? await Task.sleep(nanoseconds: sleepNs)
         }
         player.stop()

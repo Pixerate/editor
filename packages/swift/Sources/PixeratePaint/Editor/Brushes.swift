@@ -616,6 +616,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var shy: ShySettings? = nil
     /// Time paint (#829): an eraser that brings back the layer as it was `depth` undo steps ago.
     public var time: TimeSettings? = nil
+    /// Infection paint (#831): the stroke starts an outbreak that spreads through other paint (nil: none).
+    public var infection: InfectionSettings? = nil
     public var stamp: String?
     public var spray: SpraySettings?
     /// Dab engines: texture inside the tip (nil: none).
@@ -667,6 +669,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let undead { o["undead"] = undead.json }
         if let shy { o["shy"] = shy.json }
         if let time { o["time"] = time.json }
+        if let infection { o["infection"] = infection.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -909,6 +912,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         undead: UNDEAD_ENGINES.contains(engine) ? readUndead(raw["undead"], b.undead) : nil,
         shy: SHY_ENGINES.contains(engine) ? readShy(raw["shy"], b.shy) : nil,
         time: engine == "eraser" ? readTime(raw["time"], b.time) : nil,
+        infection: INFECTION_ENGINES.contains(engine) ? readInfection(raw["infection"], b.infection) : nil,
         stamp: readStamp(raw["stamp"], b.stamp),
         spray: readSpray(raw["spray"], b.spray),
         tipGrain: readTipGrain(raw["tipGrain"], b.tipGrain),

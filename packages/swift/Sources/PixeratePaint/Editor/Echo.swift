@@ -188,7 +188,7 @@ extension PaintEditorController {
         var tip = v.brush.tip.json.objectValue!
         tip["size"] = .number(v.brush.tip.size * k)
         tip["opacity"] = .number(v.brush.tip.opacity * k)
-        v.brush = normalizePaintBrush(["tip": .object(tip), "echo": .null, "gravity": .null, "undead": .null, "shy": .null], v.brush)
+        v.brush = normalizePaintBrush(["tip": .object(tip), "echo": .null, "gravity": .null, "undead": .null, "shy": .null, "infection": .null], v.brush)
         v.seed = stroke.seed + n
         return v
     }
@@ -299,6 +299,7 @@ public final class PaintEchoPlayer {
     private var last: Double
     private var acc = 0.0
     private var undeadAcc = 0.0
+    private var infectionAcc = 0.0
     private let speed: Double
     public private(set) var stopped = false
 
@@ -316,7 +317,8 @@ public final class PaintEchoPlayer {
         last = now
         let echoed = c.stepLiveEchoes(dt: dt, speed: speed, acc: &acc)
         let risen = c.stepLiveUndead(dt: dt, speed: speed, acc: &undeadAcc)
-        return echoed || risen
+        let spread = c.stepLiveInfection(dt: dt, speed: speed, acc: &infectionAcc)
+        return echoed || risen || spread
     }
 
     public func stop() { stopped = true }

@@ -312,6 +312,20 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "soft-blender", name: "Soft blender", basedOn: "blender", tip: { size: 48, hardness: 0.3 } } }],
   },
   {
+    id: "living-slow-rot",
+    type: "living",
+    host: "paint",
+    brief: "A slow rot ink for the paint editor: anything it touches spreads through the paint already there at about 3 px a second, crossing gaps of up to 8 px (so 4 px over bare canvas from each side), turning the paint it reaches only halfway toward its colour, and dying out 200 px from where it was painted.",
+    checks: [
+      { why: "spreads through paint", expect: { brush: { infection: { $type: "object" } } } },
+      { why: "about 3 px a second", expect: { brush: { infection: { rate: { $min: 2, $max: 4 } } } } },
+      { why: "gaps of up to 8 px", expect: { brush: { infection: { jump: 4 } } } },
+      { why: "halfway", expect: { brush: { infection: { strength: { $min: 0.4, $max: 0.6 } } } } },
+      { why: "dies out at 200 px", expect: { brush: { infection: { reach: { $min: 180, $max: 220 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "slow-rot", name: "Slow rot", basedOn: "blight", infection: { rate: 3, jump: 4, strength: 0.5, reach: 200 } } }],
+  },
+  {
     id: "tool-undo-brush",
     type: "tool",
     host: "paint",
@@ -349,6 +363,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "reactive", host: "paint", preset: "ferro-ink", brief: "It behaves like a magnetic liquid." },
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
   { type: "volatile", host: "paint", preset: "gravity-well", brief: "It lays no paint: each stroke lays a well that pulls wet paint on the layer toward it." },
+  { type: "living", host: "paint", preset: "contagion", brief: "As time passes, it spreads from the stroke through any paint it touches and turns it green; bare canvas stops it." },
   { type: "living", host: "paint", preset: "wallflower", brief: "Paint close to a stroke of it and the stroke moves away from the new one." },
   { type: "ethereal", host: "paint", preset: "grave-ink", brief: "Erase it or paint over it and it seeps back a few seconds later, fainter each time." },
   { type: "ink", host: "paint", preset: "echo-ink", brief: "As time passes, each stroke repeats itself a few times, fainter and drifting down and to the right." },
