@@ -105,6 +105,7 @@ import {
   type StrokeLogOption,
 } from './serialize';
 import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type StrokeSessionHost } from './stroke';
+import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
 import { affineCopy, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
@@ -931,6 +932,8 @@ interface MutationEntry {
 const HEX = /^#[0-9a-f]{6}$/i;
 /** The most stickers one `addStickers` call places. */
 const MAX_ADD_STICKERS = 500;
+/** The eraser `beginErase` uses when neither it nor the active brush names one. */
+const DEFAULT_ERASER_ID = 'eraser-hard';
 
 function parseColor(value: unknown, what = 'color'): string {
   if (typeof value !== 'string' || !HEX.test(value.trim())) throw new PaintEditorError(`${what} is ${JSON.stringify(value)}; use #rrggbb, e.g. "#2a4b8d".`);
@@ -1595,6 +1598,7 @@ export class PaintEditorController {
   /** Why the document cannot be replaced or stepped through right now, or `null`. */
   busyReason(): string | null {
     if (this.session) return 'A stroke is in progress; end or cancel it first.';
+    if (this.erase && !this.erase.committing) return 'An erase is in progress; end or cancel it first.';
     if (this.grouping?.pending && !this.grouping.inside) return `"${this.grouping.label}" is still being painted; wait for it to finish first.`;
     if (this.wet.busy) return 'Wet paint is mid-step; wait a moment (wetIdle()) first.';
     return null;
@@ -1602,6 +1606,7 @@ export class PaintEditorController {
 
   private requireIdle(what: string): void {
     if (this.session) throw new PaintEditorError(`A stroke is in progress; end or cancel it before ${what}.`);
+    if (this.erase && !this.erase.committing) throw new PaintEditorError(`An erase is in progress (${this.erase.session.state}); end or cancel it before ${what}.`);
     if (this.pathStroke) throw new PaintEditorError(`The last stroke is still rendering the effect "${this.pathStroke.effect}" along its path; wait for it (strokeRendering) before ${what}.`);
     if (this.grouping?.pending && !this.grouping.inside) throw new PaintEditorError(`"${this.grouping.label}" is still being painted (one undo step); wait for it to finish before ${what}.`);
   }
@@ -4959,6 +4964,21 @@ export class PaintEditorController {
     return (p) => warpPoint(warp, width, height, p);
   }
 
+  /**
+   * What a new stroke's raw samples go through (a new filter per stroke: the snappers keep state):
+   * the perspective snap, guide stencils and the surface's warp, or `undefined` for none.
+   */
+  private strokeInputFilter(init: Pick<PaintStrokeInit, 'snapToPerspective' | 'stencils'>): ((p: PenPoint) => PenPoint) | undefined {
+    const perspective = this.guides.perspective;
+    const snapper = init.snapToPerspective && perspective.enabled && perspective.snap ? new PerspectiveSnapper(perspective) : null;
+    const useStencils = init.stencils !== false;
+    const stencilSnapper = useStencils && this.guides.stencils.some((x) => x.enabled && x.mode === 'guide') ? new StencilSnapper(this.guides.stencils) : null;
+    const snapFilter = snapper || stencilSnapper ? (p: PenPoint) => (stencilSnapper ? stencilSnapper.snap(snapper ? snapper.snap(p) : p) : snapper!.snap(p)) : undefined;
+    // The surface's warp bends live and tool strokes; replays (stencils: false) paint the points it already bent.
+    const warp = useStencils ? this.surfaceWarpFilter() : null;
+    return warp ? (snapFilter ? (p: PenPoint) => warp(snapFilter(p)) : warp) : snapFilter;
+  }
+
   private sessionFor(doc: PaintDocumentState, given: PaintStrokeInit, host: StrokeSessionHost, points?: readonly PenPoint[]): PaintStrokeSession {
     // A light / dark pair paints the scheme's side and is recorded with the stroke.
     let dualColor: DualColor | null = null;
@@ -5183,20 +5203,14 @@ export class PaintEditorController {
       dualColor = this.dualPaint(init.brushId);
       if (dualColor) color = dualColor[scheme];
     }
-    const perspective = this.guides.perspective;
-    const snapper = init.snapToPerspective && perspective.enabled && perspective.snap ? new PerspectiveSnapper(perspective) : null;
     const useStencils = init.stencils !== false;
-    const stencilSnapper = useStencils && this.guides.stencils.some((x) => x.enabled && x.mode === 'guide') ? new StencilSnapper(this.guides.stencils) : null;
     // Stickers are objects drawn whole (their layer is redrawn from the list unclipped), so a mask would only clip them until the next edit.
     if (brush.engine === 'sticker' && !init.maskStencils && useStencils && this.stencilSelection()) {
       const masks = this.guides.stencils.filter((x) => x.enabled && x.mode === 'mask').map((x) => x.id);
       throw new PaintEditorError(`Stickers can't be clipped by mask stencils (${masks.join(', ')}): they are objects drawn whole. Hide them (update_stencil enabled false) to spray stickers, or erase stickers you don't want (remove_stickers).`);
     }
     const selection = brush.engine === 'sticker' ? null : init.maskStencils ? this.stencilSelection(init.maskStencils) : useStencils ? this.stencilSelection() : null;
-    const snapFilter = snapper || stencilSnapper ? (p: PenPoint) => (stencilSnapper ? stencilSnapper.snap(snapper ? snapper.snap(p) : p) : snapper!.snap(p)) : undefined;
-    // The surface's warp bends live and tool strokes; replays (stencils: false) paint the points it already bent.
-    const warp = useStencils ? this.surfaceWarpFilter() : null;
-    const inputFilter = warp ? (snapFilter ? (p: PenPoint) => warp(snapFilter(p)) : warp) : snapFilter;
+    const inputFilter = this.strokeInputFilter(init);
     const rgba = rgbaOf(color);
     const seed = init.seed ?? mix32((this.seedCounter++ * 0x9e3779b1) >>> 0) & 0x7fffffff;
     const copies = (init.copies ?? this.strokeCopies()).filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
@@ -5535,6 +5549,238 @@ export class PaintEditorController {
   /** The current live stroke, if any. */
   get activeStroke(): PaintStrokeSession | null {
     return this.session;
+  }
+
+  // --- Erasing across layers, previewed live ---------------------------------------
+
+  /** The eraser drag in progress (`beginErase`), with its preview mask. */
+  private erase: {
+    session: PaintEraseSession;
+    mask: EraserPreviewMask;
+    /** Set once the drag is released and its strokes are being recorded: other edits may run again. */
+    committing: boolean;
+    /** After the commit, the view surfaces still to mask (the ones drawn before it, e.g. a colour scheme's replay still catching up). */
+    frozen: Set<TiledSurface> | null;
+  } | null = null;
+
+  /** The eraser drag in progress (`beginErase`), or `null`. */
+  get activeErase(): PaintEraseSession | null {
+    return this.erase?.session ?? null;
+  }
+
+  /**
+   * Starts an eraser drag across layers: each `push` shows its samples erased at once on every
+   * layer it reaches (wet paint still flowing, dual-colour paint in the scheme's replay, stroke,
+   * sticker and agent layers) through `compositeTiles`' dirty rectangles, without touching the
+   * document. `end` waits for wet paint to be between steps and erases the path from each layer it
+   * took paint from with one eraser stroke, all as one undo step (stickers it touches are
+   * removed); `cancel` drops it. Wet paint keeps flowing during the drag; other edits wait for it.
+   */
+  beginErase(init: PaintEraseInit = {}): PaintEraseSession {
+    // Refuses while another erase is still being dragged (a released one may be committing).
+    this.requireIdle('erasing');
+    const brush = this.strokeBrush({ brushId: init.brushId ?? (this.brush.engine === 'eraser' ? undefined : DEFAULT_ERASER_ID), ...(init.brush ? { brush: init.brush } : {}) });
+    if (brush.engine !== 'eraser') throw new PaintEditorError(`The ${brush.name} brush (${brush.id}) is not an eraser; pass an eraser preset as brushId (${DEFAULT_ERASER_ID}, eraser-soft) or leave it out.`);
+    const layerIds = init.layerIds ? [...new Set(init.layerIds)].map((id) => this.eraseTarget(id)) : flattenLayers(this.doc.layers).filter((l) => isPixelLayer(l) && this.layerShown(l.id) && !isLayerLocked(l, 'pixels')).map((l) => l.id);
+    const seed = init.seed ?? mix32((this.seedCounter++ * 0x9e3779b1) >>> 0) & 0x7fffffff;
+    const copies = this.strokeCopies().filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
+    const stencils = this.guides.stencils;
+    const doc = this.doc;
+    const mask = new EraserPreviewMask(brush, { grain: paperGrain(doc.paper), paperDepth: doc.paper.depth, seed, copies: [IDENTITY_AFFINE, ...copies].map(affineCopy), stampArt: this.stampArt, selection: this.stencilSelection(stencils) });
+    // As a hand-drawn stroke: snapped to the perspective guide and guide stencils, bent by the surface's warp.
+    const filter = this.strokeInputFilter({ snapToPerspective: true });
+    const label = init.label ?? 'Erase';
+    const removeStickers = init.stickers !== false;
+    const raw: PenPoint[] = [];
+    const filtered: PenPoint[] = [];
+    let state: PaintEraseSession['state'] = 'erasing';
+    let ending: Promise<PaintEraseResult> | null = null;
+    const entry = { session: null as unknown as PaintEraseSession, mask, committing: false, frozen: null as Set<TiledSurface> | null };
+    const drop = () => {
+      if (this.erase !== entry) return;
+      this.erase = null;
+      this.emit(mask.bounds ? [mask.bounds] : []);
+    };
+    const result = (changed: boolean, extra: Partial<PaintEraseResult> = {}): PaintEraseResult => ({ changed, label: changed ? label : null, layerIds: [], strokeIds: [], removedStickers: {}, skipped: [], bounds: mask.bounds, ...extra });
+    const finish = async (): Promise<PaintEraseResult> => {
+      if (!raw.length) {
+        state = 'done';
+        drop();
+        return result(false);
+      }
+      const tail = mask.finish();
+      if (tail.length) this.emit(tail);
+      const release = await this.wet.whenIdleForEdit();
+      let out: PaintEraseResult;
+      try {
+        // From here the preview masks only what the view drew before the commit: the erased layers
+        // are redrawn from the document, and a scheme replay shows the old pixels until it catches up.
+        entry.frozen = new Set(this.viewSurfaces(layerIds));
+        entry.committing = true;
+        out = this.commitErase({ layerIds, label, brush, seed, copies, stencils, points: filtered, mask, removeStickers, radius: brush.tip.size / 2, result });
+      } catch (e) {
+        state = 'cancelled';
+        drop();
+        throw e;
+      } finally {
+        release();
+      }
+      const replay = out.changed && this.shownSchemeReplay() ? this.schemeNeeds().replay : null;
+      if (replay && out.layerIds.some((id) => replay.has(id))) await this.colorSchemeViewReady().catch(() => undefined);
+      state = 'done';
+      drop();
+      return out;
+    };
+    const session: PaintEraseSession = {
+      layerIds,
+      brush,
+      seed,
+      get points() {
+        return raw;
+      },
+      get bounds() {
+        return mask.bounds;
+      },
+      get state() {
+        return state;
+      },
+      push: (points) => {
+        if (state !== 'erasing') throw new PaintEditorError(`This erase is ${state}; start another with beginErase.`);
+        if (!points.length) return;
+        const checked = this.checkPoints(points);
+        raw.push(...checked);
+        const next = filter ? checked.map(filter) : checked;
+        filtered.push(...next);
+        const rects = mask.push(next);
+        if (rects.length) this.emit(rects);
+      },
+      end: () => {
+        if (state === 'cancelled') return Promise.resolve(result(false));
+        if (!ending) {
+          state = 'committing';
+          ending = finish();
+        }
+        return ending;
+      },
+      cancel: () => {
+        if (state !== 'erasing') return;
+        state = 'cancelled';
+        drop();
+      },
+    };
+    entry.session = session;
+    // A released erase may still show its preview while a scheme replay catches up: this one takes over.
+    const previous = this.erase?.mask.bounds;
+    this.erase = entry;
+    if (previous) this.emit([previous]);
+    return session;
+  }
+
+  /** A layer `beginErase` may erase, or a sentence saying why not. */
+  private eraseTarget(id: string): string {
+    const l = findLayer(this.doc.layers, id)?.layer;
+    if (!l) throw new PaintEditorError(`Unknown layer "${id}". Call list_layers for the ids.`);
+    if (!isPixelLayer(l)) throw new PaintEditorError(`Layer "${l.name}" is a group; erase the pixel layers inside it.`);
+    if (!this.layerShown(id)) throw new PaintEditorError(`Layer "${l.name}" is hidden; show it (update_layer visible true) to erase it.`);
+    if (isLayerLocked(l, 'pixels')) throw new PaintEditorError(`Layer "${l.name}" has its pixels locked; unlock it (update_layer locks) to erase it.`);
+    return id;
+  }
+
+  /** Whether a layer and every group above it are visible. */
+  private layerShown(id: string): boolean {
+    const loc = findLayer(this.doc.layers, id);
+    return Boolean(loc && loc.layer.visible && loc.path.every((g) => g.visible));
+  }
+
+  /** The surfaces the view draws for `ids` now. */
+  private viewSurfaces(ids: readonly string[]): TiledSurface[] {
+    const layers = this.currentLayers(true);
+    const out: TiledSurface[] = [];
+    for (const id of ids) {
+      const l = findLayer(layers, id)?.layer;
+      if (isPixelLayer(l)) out.push(l.surface);
+    }
+    return out;
+  }
+
+  /** `layers` with the eraser drag's preview taken out of the layers it erases (view only). */
+  private erasedView(layers: PaintLayer[]): PaintLayer[] {
+    const e = this.erase!;
+    let out = layers;
+    for (const id of e.session.layerIds) {
+      const l = findLayer(out, id)?.layer;
+      if (!isPixelLayer(l)) continue;
+      if (e.frozen && !e.frozen.has(l.surface)) continue;
+      const masked = e.mask.mask(id, l.surface, l.offset);
+      if (masked !== l.surface) out = mapLayer(out, id, () => ({ ...l, surface: masked }));
+    }
+    return out;
+  }
+
+  /** Records a released eraser drag: one eraser stroke per layer it took paint from and the stickers it touched, as one undo step. */
+  private commitErase(o: {
+    layerIds: readonly string[];
+    label: string;
+    brush: PaintBrush;
+    seed: number;
+    copies: Affine[];
+    stencils: readonly Stencil[];
+    points: readonly PenPoint[];
+    mask: EraserPreviewMask;
+    removeStickers: boolean;
+    radius: number;
+    result: (changed: boolean, extra?: Partial<PaintEraseResult>) => PaintEraseResult;
+  }): PaintEraseResult {
+    const lastStep = this.undoStack[this.undoStack.length - 1];
+    const changed: string[] = [];
+    const strokeIds: string[] = [];
+    const removedStickers: Record<string, string[]> = {};
+    const skipped: PaintEraseResult['skipped'] = [];
+    const previousActive = this.doc.activeLayerId;
+    const brush = brushToJSON(o.brush) as PaintBrush;
+    this.group(o.label, () => {
+      for (const id of o.layerIds) {
+        const l = findLayer(this.doc.layers, id)?.layer;
+        if (!isPixelLayer(l)) {
+          skipped.push({ layerId: id, reason: 'The layer was removed during the erase.' });
+          continue;
+        }
+        if (!this.layerShown(id)) {
+          skipped.push({ layerId: id, reason: `Layer "${l.name}" was hidden during the erase.` });
+          continue;
+        }
+        if (isLayerLocked(l, 'pixels')) {
+          skipped.push({ layerId: id, reason: `Layer "${l.name}" was locked during the erase.` });
+          continue;
+        }
+        const stickers = this.doc.stickers?.[id];
+        if (stickers?.length) {
+          if (!o.removeStickers) continue;
+          const hit = stickers.filter((st) => o.points.some((p) => Math.hypot(p.x - st.x, p.y - st.y) <= Math.max(o.radius, st.size / 2))).map((st) => st.id);
+          if (hit.length) {
+            removedStickers[id] = this.removeStickers(id, hit);
+            changed.push(id);
+          }
+          continue;
+        }
+        // Only layers the eraser takes paint from get a stroke (a wet layer it misses keeps flowing).
+        if (!o.mask.touches(l.surface, l.offset)) continue;
+        try {
+          // The points already went through the drag's snapping and warp; the mask stencils still clip.
+          const r = this.paintStroke({ layerId: id, brush, seed: o.seed, copies: o.copies, points: o.points, snapToPerspective: false, stencils: false, maskStencils: o.stencils });
+          if (r.strokeId || r.bounds) {
+            changed.push(id);
+            if (r.strokeId) strokeIds.push(r.strokeId);
+          }
+        } catch (e) {
+          if (!(e instanceof PaintEditorError)) throw e;
+          skipped.push({ layerId: id, reason: e.message });
+        }
+      }
+      if (previousActive && this.doc.activeLayerId !== previousActive && findLayer(this.doc.layers, previousActive)) this.setActiveLayer(previousActive);
+    });
+    const recorded = this.undoStack[this.undoStack.length - 1] !== lastStep;
+    return o.result(recorded, { layerIds: changed, strokeIds, removedStickers, skipped });
   }
 
   /**
@@ -7771,7 +8017,9 @@ export class PaintEditorController {
   }
 
   private renderLayers(options: RenderOptions, view = false, withBacklight = true): ViewLayer[] {
-    const base = (options.wet ?? 'display') === 'dried' ? this.driedLayers(this.currentLayers(view), true) : this.currentLayers(view);
+    const current = (options.wet ?? 'display') === 'dried' ? this.driedLayers(this.currentLayers(view), true) : this.currentLayers(view);
+    // An eraser drag shows on the view only (`beginErase`), over the layers as they are drawn now.
+    const base = view && this.erase ? this.erasedView(current) : current;
     const useAge = (options.age ?? view) && isAgeActive(this.age);
     const paintedCount = useAge ? Math.max(1, paintedPixelLayers(base).length) : 1;
     let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.thermoLayers(base), useAge, paintedCount)));

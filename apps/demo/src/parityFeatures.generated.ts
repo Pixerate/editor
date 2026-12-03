@@ -2061,11 +2061,11 @@ export const PARITY_AREAS: ParityArea[] = [
     "title": "Paint editor",
     "features": [
       {
-        "feature": "Paint Editor Controller (canvas size and dpi, a canvas that grows on any side without losing paint (`extendCanvas`: layers, paper grain, guides and recorded strokes move together, wet paint dries first, one undo step, `document.origin` for hosts; agent `extend_canvas`), the shared layer stack with pixel layers and groups, one undo step per stroke or change, live stroke sessions on copy-on-write tiles, rendering through the shared compositor with the paper as its bottom layer)",
-        "core": "`PaintEditorController`, `extendCanvas`, `beginStroke`, `paintStroke`, `compositeTiles`",
+        "feature": "Paint Editor Controller (canvas size and dpi, a canvas that grows on any side without losing paint (`extendCanvas`: layers, paper grain, guides and recorded strokes move together, wet paint dries first, one undo step, `document.origin` for hosts; agent `extend_canvas`), the shared layer stack with pixel layers and groups, one undo step per stroke or change, live stroke sessions on copy-on-write tiles, an eraser drag previewed live across every layer it reaches (wet paint still flowing, dual-colour paint in the scheme replay) and committed as one undo step (`beginErase`), rendering through the shared compositor with the paper as its bottom layer)",
+        "core": "`PaintEditorController`, `extendCanvas`, `beginStroke`, `paintStroke`, `compositeTiles`, `beginErase`",
         "react": "`<PaintEditor>`, `<PaintCanvas>` & `usePaintEditor`",
         "svelte": "`<PaintEditor>`, `<PaintCanvas>` & `createReactivePaintEditor`",
-        "swift": "`PaintEditorController` (live strokes: `beginStroke`, `PaintLiveStroke`), `PaintEditorView`, `PaintCanvasView` & `PaintEditorModel`"
+        "swift": "`PaintEditorController` (live strokes: `beginStroke`, `PaintLiveStroke`), `PaintEditorView`, `PaintCanvasView` & `PaintEditorModel`; the cross-layer eraser drag (beginErase): Planned (#533)"
       },
       {
         "feature": "Paper (generated grain height maps in eleven patterns, seed, scale, repeat or mirror tiling, colour and shading, grain depth, dry and wet tuning, absorption / permeability / roughness for wet media; paper regions: up to four generated patterns (patches, bands, speckle) where the sheet has its own absorption, permeability, roughness, grain depth or colour, read by the wet kernels per cell and by dry media per pixel, moving with the grain; a library of papers in six families; `list_papers`, `get_paper`, `set_paper` (`regions`), `sample_paper` agent tools)",
