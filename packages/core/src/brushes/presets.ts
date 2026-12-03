@@ -710,6 +710,21 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     marks: { kind: 'portal' },
     dynamics: { smoothing: 0.3 },
   },
+  // --- Shy paint (#839): strokes that move away from later strokes ---
+  {
+    id: 'wallflower', name: 'Wallflower', kind: 'mark', medium: 'ink', variety: 'shy', family: 'living',
+    tip: { shape: 'round', size: 10, hardness: 0.8, spacing: 0.08 },
+    dynamics: { smoothing: 0.35, minSize: 0.5 },
+    shy: { reach: 30, speed: 10 },
+    colour: { default: '#be185d' },
+  },
+  {
+    id: 'skittish', name: 'Skittish', kind: 'mark', medium: 'dry', variety: 'shy', family: 'living',
+    tip: { shape: 'round', size: 18, hardness: 0.5 },
+    marks: { kind: 'scatter', density: 0.6, size: 0.05 },
+    shy: { reach: 40, speed: 16, recover: 0.5, afraid: 'cursor' },
+    colour: { default: '#0369a1' },
+  },
   // --- Undead paint (#834): strokes that seep back after they are erased or covered ---
   {
     id: 'grave-ink', name: 'Grave ink', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',

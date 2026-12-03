@@ -673,6 +673,13 @@
             "label": "Undead",
             "ariaLabel": "Brush undead",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
+            "value": false
           }
         ]
       },
@@ -2932,6 +2939,13 @@
             "path": "undead",
             "label": "Undead",
             "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
             "value": false
           }
         ]
@@ -6956,6 +6970,13 @@
             "label": "Undead",
             "ariaLabel": "Brush undead",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
+            "value": false
           }
         ]
       },
@@ -8672,6 +8693,13 @@
             "path": "undead",
             "label": "Undead",
             "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
             "value": false
           }
         ]
@@ -11642,6 +11670,13 @@
             "path": "undead",
             "label": "Undead",
             "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
             "value": false
           }
         ]

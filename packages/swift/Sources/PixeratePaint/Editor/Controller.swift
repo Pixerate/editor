@@ -335,6 +335,8 @@ public final class PaintEditorController {
     var compositedVersions: [ObjectIdentifier: Int] = [:]
     /// The live stroke being painted from pointer input (`beginStroke`), if any.
     var liveStroke: PaintLiveStroke?
+    /// The shy strokes the last committed step moved (for the stroke result, #839).
+    var lastShyMoves: [ShyMove] = []
     /// The antimatter blast expansion animation (view only; `ControllerBlastAnimation.swift`).
     let blastAnimation = BlastAnimationState()
     /// The compositor the canvas view draws with: its per-tile cache makes redraws touch only changed tiles.
@@ -526,7 +528,7 @@ public final class PaintEditorController {
         // Live growth commits first as its own step, and its replay events carry into `next`.
         let flushed = flushCultureInto(nextIn, before: beforeIn ?? doc)
         let before = flushed.before
-        let next = withUndead(label, withGroundMemory(label, withUnlogged(label, flushed.next, base: doc), base: doc), base: before)
+        let next = withUndead(label, withShy(label, withGroundMemory(label, withUnlogged(label, flushed.next, base: doc), base: doc), base: before), base: before)
         if grouping != nil {
             // Inside `group`: the change joins the group's one step.
             grouping!.changed = true
@@ -2453,6 +2455,7 @@ public final class PaintEditorController {
             let echoed = withEchoSchedule(withWetEvents(run.doc), run.result.strokeId.map { [$0] } ?? [])
             if !echoed.scheduled.isEmpty { result.echoes = echoed.scheduled }
             commit("\(run.brush.name) stroke", echoed.doc, before: before)
+            if !lastShyMoves.isEmpty { result.shyMoves = lastShyMoves }
             queueVortexAnimation(after: run.result)
             startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = doc.strokes.last(where: { $0.id == sid }) {
@@ -2711,6 +2714,7 @@ public final class PaintEditorController {
         if let echoes = d.echoes { out["echoes"] = echoes.json }
         if let wells = d.gravityWells, !wells.isEmpty { out["gravityWells"] = .array(wells.map(\.json)) }
         if let undead = d.undead { out["undead"] = undead.json }
+        if let shy = d.shy { out["shy"] = shy.json }
         for (k, v) in culturesJSON(d) { out[k] = v }
         for (k, v) in groundMemoryJSON(d) { out[k] = v }
         if let events = d.paintEvents, !events.isEmpty { out["paintEvents"] = .array(events.map(\.json)) }

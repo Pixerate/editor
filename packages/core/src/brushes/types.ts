@@ -550,6 +550,23 @@ export interface BrushUndead {
 }
 
 /**
+ * Shy paint (`shy`, #839): a later stroke that comes within `reach` of the stroke makes it retreat
+ * by up to `speed` px, moving its paint away (the pen path of any stroke, `cursor`, or the paint
+ * of a mark stroke on its layer, `paint`, or both). With `recover` it creeps back when left alone.
+ * Dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools.
+ */
+export interface BrushShy {
+  /** How far away it notices, px from its edge, 4..120 (default 24). */
+  reach?: number;
+  /** The most it retreats from one stroke, px, 1..40 (default 8). */
+  speed?: number;
+  /** The fraction of the way home it creeps back each time a stroke leaves it alone, 0..1 (default 0). */
+  recover?: number;
+  /** What it shrinks from: `cursor`, `paint` or `both` (default). */
+  afraid?: 'cursor' | 'paint' | 'both';
+}
+
+/**
  * Biopaint (`culture`): living ink that seeds spores along a brush stroke, grows outward as
  * branching threads, steers towards paint on the layer and digests what it crosses.
  */
@@ -627,6 +644,7 @@ export interface Brush {
   echo?: BrushEcho;
   gravity?: BrushGravity;
   undead?: BrushUndead;
+  shy?: BrushShy;
   colour?: BrushColour;
 }
 

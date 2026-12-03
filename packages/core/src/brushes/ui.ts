@@ -245,11 +245,13 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
   ]);
 
   const surfaces = profile.surfaces;
-  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|gravity|undead|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
+  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|gravity|undead|shy|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
   // Echo paint: mark brushes that lay their marks from the pen path alone.
   // Gravity paint: continuous mark brushes lay a well along the stroke.
   const gravityOk = !isTool && full(profile.gravity ?? 'none') && marks === 'continuous';
   const echoOk = !isTool && full(profile.echo ?? 'none') && brush.behaviour?.surface !== 'wet' && (marks === 'continuous' || marks === 'scatter' || marks === 'particles');
+  // Shy paint: dry, flat mark brushes whose pixels are the whole stroke.
+  const shyOk = !isTool && brush.behaviour?.surface !== 'wet' && brush.behaviour?.surface !== 'thick' && (marks === 'continuous' || marks === 'scatter' || marks === 'particles');
   const exchangeOk = (path: string | undefined) => !path?.startsWith('behaviour.exchange') || (path.startsWith('behaviour.exchange.reservoir') ? full(profile.reservoir) : exchangeFull);
   add('behaviour', engineControls?.title ?? 'Behaviour', [
     !isTool && surfaces.length > 1 && !refused.has('behaviour.surface') && choice('behaviour.surface', 'Surface', options(surfaces, SURFACE_LABELS), 'dry'),
@@ -300,6 +302,15 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
           slider({ path: 'undead.rise', label: 'Rises after (s)', min: 0.5, max: 60, step: 0.5 }),
           slider({ path: 'undead.fade', label: 'Fade per return', min: 0, max: 0.9, step: 0.01 }),
           slider({ path: 'undead.lives', label: 'Lives', min: 1, max: 9, step: 1 }),
+        ]
+      : []),
+    shyOk && full(profile.shy ?? 'none') && withNote({ kind: 'toggle', path: 'shy', label: 'Shy', ariaLabel: 'Brush shy', value: Boolean(brush.shy) }),
+    ...(brush.shy && shyOk && full(profile.shy ?? 'none')
+      ? [
+          slider({ path: 'shy.reach', label: 'Notices within (px)', min: 4, max: 120, step: 1 }),
+          slider({ path: 'shy.speed', label: 'Retreats up to (px)', min: 1, max: 40, step: 1 }),
+          slider({ path: 'shy.recover', label: 'Creeps back', min: 0, max: 1, step: 0.01 }),
+          choice('shy.afraid', 'Afraid of', options(['both', 'cursor', 'paint'], { both: 'Cursor and paint', cursor: 'Cursor', paint: 'Paint' })),
         ]
       : []),
   ]);
@@ -449,6 +460,8 @@ function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
       return 'gravity paint';
     case 'undead':
       return 'undead paint';
+    case 'shy':
+      return 'shy paint';
     case 'motion':
       return 'motion';
     case 'dynamics.velocity':
@@ -584,6 +597,7 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
       delete next.echo;
       delete next.gravity;
       delete next.undead;
+      delete next.shy;
       delete next.colour;
       next.tool = next.tool ?? 'eraser';
       if (next.tip.shape === 'stamp') next.tip = { shape: 'round', ...(next.tip.size !== undefined ? { size: next.tip.size } : {}) };
@@ -615,6 +629,9 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
   } else if (path === 'undead') {
     if (value) next.undead = next.undead ?? {};
     else delete next.undead;
+  } else if (path === 'shy') {
+    if (value) next.shy = next.shy ?? {};
+    else delete next.shy;
   } else if (path === 'tip.grain.source' && (value === undefined || value === '')) {
     delete next.tip.grain;
   } else if (path === 'livePatterns.pattern' && (value === undefined || value === '')) {

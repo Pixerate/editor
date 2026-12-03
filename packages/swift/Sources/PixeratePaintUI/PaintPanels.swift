@@ -718,6 +718,57 @@ private func gravityPreviewModel(wells: Bool) -> PaintEditorModel {
     PaintGravityPanel(model: gravityPreviewModel(wells: true)).padding().frame(width: 280)
 }
 
+/// Shy paint (#839): the shy brush and how far each shy stroke has fled from where it was laid.
+public struct PaintShyPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let entries = model.shy?.entries ?? []
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Shy paint")
+            Text("Paint with a shy brush, then paint near it: it moves away from the new stroke.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Shy brush") { model.selectBrush("wallflower") }
+                if !entries.isEmpty {
+                    Button("Calm all") { model.calmShy() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(entries, id: \.id) { e in
+                HStack {
+                    Text(e.offset.x != 0 || e.offset.y != 0 ? "\(e.id) · \(e.strokeId) fled \(e.offset.x), \(e.offset.y) px · \(e.retreats)×" : "\(e.id) · \(e.strokeId) at home · \(e.retreats)×").font(.caption)
+                    Spacer()
+                    Button { model.calmShy([e.id]) } label: { Image(systemName: "hand.raised") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Calm \(e.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func shyPreviewModel(scared: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "wallflower"), points: [PenPoint(x: 60, y: 20), PenPoint(x: 60, y: 100)])
+    if scared {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "marker"), points: [PenPoint(x: 85, y: 20), PenPoint(x: 85, y: 100)])
+    }
+    return model
+}
+
+#Preview("At home") {
+    PaintShyPanel(model: shyPreviewModel(scared: false)).padding().frame(width: 280)
+}
+
+#Preview("Fled") {
+    PaintShyPanel(model: shyPreviewModel(scared: true)).padding().frame(width: 280)
+}
+
 /// Undead paint (#834): the undead brush and the strokes the painting watches, resting or rising.
 public struct PaintUndeadPanel: View {
     let model: PaintEditorModel
@@ -917,6 +968,7 @@ public struct PaintSpecialtyPanel: View {
             PaintEchoesPanel(model: model)
             PaintGravityPanel(model: model)
             PaintUndeadPanel(model: model)
+            PaintShyPanel(model: model)
             PaintViewTiltPanel(model: model)
         }
     }

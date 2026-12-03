@@ -165,6 +165,8 @@ export interface PaintStrokeResult {
   echoes?: import('./echo').PendingEcho[];
   /** Gravity brushes (#840): the well the stroke laid (see list_gravity_wells). */
   gravityWell?: import('./gravity').GravityWellInfo;
+  /** Shy paint (#839): the shy strokes this stroke made move, away or back home (missing: none moved). */
+  shyMoves?: import('./shy').ShyMove[];
 }
 
 /** A portal as a stroke result reports it (#1011). */

@@ -61,7 +61,8 @@
     "culture": "full",
     "echo": "full",
     "gravity": "full",
-    "undead": "full"
+    "undead": "full",
+    "shy": "full"
   },
   {
     "id": "image",

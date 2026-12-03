@@ -104,6 +104,8 @@ public struct PaintStrokeResult {
     public var echoes: [PendingEcho]?
     /// Gravity brushes (#840): the well the stroke laid.
     public var gravityWell: GravityWell?
+    /// Shy paint (#839): the shy strokes this stroke moved.
+    public var shyMoves: [ShyMove]?
 }
 
 /// One exit a stroke opened, as its result reports it (#1011): where the paint came out.

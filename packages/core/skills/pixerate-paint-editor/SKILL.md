@@ -367,6 +367,8 @@ Listing, saving, sharing and previewing brushes are the brush library's tools (`
 | `list_undead` | List the undead strokes the painting watches (brushes with an `undead` facet: `grave-ink`, `revenant`): `id`, `strokeId`, `layerId`, `bounds`, `risen`, `livesLeft`, `state` (resting, or rising after it was erased or covered) and `in` seconds until it returns; and the undead `clock`. Call after erasing or covering paint. Changes nothing. |
 | `advance_undead` | Move the undead clock on by `seconds` (default 1, at most 120): due strokes come back over what covered them, fainter by `fade`, as new strokes. Not an undo step (undo the erase to stop a return). Returns `risen` (`riseStrokeId`, `bounds`), `skipped` and how many are `rising`. |
 | `seal_undead` | Seal undead strokes by `ids` (or all) so they never come back; the paint stays. One undo step. Returns `sealed` and how many are `remaining`. |
+| `list_shy` | List the shy strokes the painting watches (brushes with a `shy` facet: `wallflower`, `skittish`): `id`, `strokeId`, `layerId`, `offset` (px it has fled from where it was laid), `retreats`, `bounds` (where its paint is now), `reach` and `afraid`. A later stroke within reach moves one away in that stroke's undo step, and `paint_stroke` returns the move as `shyMoves`. Call before painting near shy paint. Changes nothing. |
+| `calm_shy` | Calm shy strokes by `ids` (or all) so later strokes no longer move them; the paint stays where it fled. One undo step. Returns `calmed` and how many are `remaining`. |
 | `get_ferrofluid` | Read a layer's liquid ferrofluid and live spikes (`ferro`, `bounds`, `peak`, `coverage`, `activeSpikeArea`, `maxSpikeHeight`, `magnetCount`, `wavelength`, `threshold`). Changes nothing. |
 | `cure_ferrofluid` | Bake a layer's current magnetic spikes into solid impasto height and dark glossy material, clearing its liquid ferrofluid so magnet edits no longer change it. One undo step. Returns `layerId`, `cured`, `bounds`, `maxSpikeHeight`, `activeSpikeArea`. |
 | `set_age` | Preview the painting aged over `years` (0..500; 0 = fresh paint) with pigment `fading` by hue, yellowed `varnish` absorption, seeded Voronoi / stress `cracks` (craquelure relief that catches `set_lighting`) and surface `dust` grain (`seed`). Saved with the document, not an undo step. Returns `age`. |
@@ -468,7 +470,7 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A paint
 - **Big soft brushes at full flow look flat.** Lower `flow` (airbrush 0.05..0.15) and build up.
 - **JPEG and WebP need a browser**; in Node use PNG. Exports never upscale (`scale` ≤ 1).
 - **Symmetry stays on until you turn it off.** Set `mode: "off"` after the symmetric part, or every later stroke is mirrored too.
-- **The tracing image is not in exports or previews of the painting alone**; paint over it on a layer. Turn `sampleColors` off before painting your own colours, or strokes without `color` keep taking its colours. **Erased undead paint comes back**: `seal_undead` before erasing what must stay gone.
+- **The tracing image is not in exports or previews of the painting alone**; paint over it on a layer. Turn `sampleColors` off before painting your own colours, or strokes without `color` keep taking its colours. **Erased undead paint comes back**: `seal_undead` before erasing what must stay gone. **Shy paint flees strokes laid near it** (and carries paint that overlaps its footprint): `calm_shy` before painting next to what must stay put.
 - **Strokes take real time when the host shows your cursor.** With a director (the demo and
   editors that set `createPaintEditorToolProvider({ director })`), `paint_stroke` paints live at
   the pace of the points' `t` (else about 1.5 px per ms, at most ~1.8 s), `stroke_path` paints
@@ -477,8 +479,7 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A paint
   paint a few long strokes and replay them rather than many short ones. A stroke fails with "A
   stroke is in progress" while the user is painting; try it again afterwards.
 - **Wet paint keeps changing.** A preview right after a wet stroke shows it before it has
-  flowed; `advance_wet_paint` first. Paint that should stay exactly where it was laid needs
-  `dry_paint` (or a dry medium).
+  flowed; `advance_wet_paint` first. Paint that must stay exactly where it was laid needs `dry_paint` (or a dry medium).
 - **Wet strokes on one layer interact**; washes that must not mix go on separate layers, or dry the first before painting the second (glazing). Ghost paint (`ghost-wash`, `ghost-gouache`, `ghost-oil`, `invisible-ink`) only meets and smears paint on its own layer, so a ghost stroke on a new empty layer simply vanishes; ghost paint and light paint cannot share a layer while the ghost is fading. At most 8 layers hold wet paint at once, and the simulation holds at most 328 wet tiles (256 × 256 px each) across them; water that spreads past that limit is lost (`dry_paint` frees tiles). Multi-threaded wet media needs a cross-origin isolated page (COOP / COEP, for `SharedArrayBuffer`) and runs on one thread otherwise, more slowly but with the same result.
 - **Undoing far back** past the wet undo memory (512 MB by default) leaves that paint dry as it looked, rather than wet.
 - **Replays repeat what was recorded**: strokes, fills, clears, flattened relief and wet events.

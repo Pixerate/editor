@@ -1547,6 +1547,36 @@
               "builtin": true,
               "category": "ink",
               "engine": "dab",
+              "family": "living",
+              "id": "wallflower",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Wallflower",
+              "size": 10,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "shy"
+            },
+            {
+              "builtin": true,
+              "category": "pencil",
+              "engine": "dab",
+              "family": "living",
+              "id": "skittish",
+              "kind": "mark",
+              "marks": "scatter",
+              "medium": "dry",
+              "name": "Skittish",
+              "size": 18,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "shy"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
               "family": "ethereal",
               "id": "grave-ink",
               "kind": "mark",
@@ -1620,7 +1650,7 @@
             }
           ],
           "host": "paint",
-          "total": 108
+          "total": 110
         }
       }
     },
