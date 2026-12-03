@@ -194,8 +194,11 @@ export function renderBrushThumbnail(brush: PaintBrush, options: { paper: PaperS
   const height = Math.max(16, Math.min(512, Math.round(options.height ?? 48)));
   // Fit the tip in the thumbnail: big brushes are drawn smaller.
   const maxSize = height * 0.42;
-  const b = brush.tip.size > maxSize ? normalizePaintBrush({ tip: { ...brush.tip, size: maxSize } }, brush) : brush;
-  const rgba = [...hexToRgb8(options.color), 255];
+  // A portal brush lays no paint: show its footprint as a soft violet band (#1011).
+  const shown = brush.engine === 'portal' ? normalizePaintBrush({ engine: 'dab', tip: { ...brush.tip, hardness: 0.4, opacity: 0.55 } }, { ...brush, engine: 'dab' }) : brush;
+  const b = shown.tip.size > maxSize ? normalizePaintBrush({ tip: { ...shown.tip, size: maxSize } }, shown) : shown;
+  const color = brush.engine === 'portal' ? '#7c3aed' : options.color;
+  const rgba = [...hexToRgb8(color), 255];
   let surface: TiledSurface = emptySurface(4);
   if (b.engine === 'eraser' || b.engine === 'scraper') {
     // Something to erase: a band of the colour.
@@ -210,8 +213,8 @@ export function renderBrushThumbnail(brush: PaintBrush, options: { paper: PaperS
   }
   let light: TiledSurface | null = null;
   let fluor: TiledSurface | null = null;
-  if (b.engine === 'wet') surface = paintWetTestStroke(b, options.paper, options.color, width, height);
-  else ({ surface, light, fluor } = paintTestStroke(surface, b, options.paper, options.color, width, height, options.stampArt));
+  if (b.engine === 'wet') surface = paintWetTestStroke(b, options.paper, color, width, height);
+  else ({ surface, light, fluor } = paintTestStroke(surface, b, options.paper, color, width, height, options.stampArt));
   const layer: ViewLayer = { type: 'pixel', id: 'thumbnail', name: 'thumbnail', visible: true, opacity: 1, blend: 'normal', surface, offset: { x: 0, y: 0 } };
   // Light paint and UV-fluorescent paint read on dark paper, with their spill; a multiply light brush (a highlighter) is a tint on paper.
   const paper = (light || fluor) && brushPreviewsOnDark(b) ? { ...options.paper, color: BRUSH_PREVIEW_DARK_PAPER } : options.paper;

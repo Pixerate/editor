@@ -46,8 +46,8 @@ export type BrushTipShape = 'round' | 'flat' | 'chisel' | 'bristle' | 'stamp';
 export const BRUSH_TIP_SHAPES: readonly BrushTipShape[] = ['round', 'flat', 'chisel', 'bristle', 'stamp'];
 
 /** How the tip is laid along the path. */
-export type BrushMarksKind = 'continuous' | 'scatter' | 'particles' | 'objects' | 'antimatter' | 'scraper' | 'vortex';
-export const BRUSH_MARKS_KINDS: readonly BrushMarksKind[] = ['continuous', 'scatter', 'particles', 'objects', 'antimatter', 'scraper', 'vortex'];
+export type BrushMarksKind = 'continuous' | 'scatter' | 'particles' | 'objects' | 'antimatter' | 'scraper' | 'vortex' | 'portal';
+export const BRUSH_MARKS_KINDS: readonly BrushMarksKind[] = ['continuous', 'scatter', 'particles', 'objects', 'antimatter', 'scraper', 'vortex', 'portal'];
 
 /** What the material does on the surface: stays where it lands (`dry`), flows and dries (`wet`) or stands up in relief (`thick`). */
 export type BrushSurface = 'dry' | 'wet' | 'thick';
@@ -256,7 +256,15 @@ export interface BrushVortexMarks {
   duration?: number;
 }
 
-export type BrushMarks = BrushContinuousMarks | BrushScatterMarks | BrushParticleMarks | BrushObjectMarks | BrushAntimatterMarks | BrushScraperMarks | BrushVortexMarks;
+/**
+ * Portal marks (#1011): the stroke lays no paint but makes a portal, its path plus the tip width.
+ * Once there are two or more, a stroke that crosses into one also paints out of all the others.
+ */
+export interface BrushPortalMarks {
+  kind: 'portal';
+}
+
+export type BrushMarks = BrushContinuousMarks | BrushScatterMarks | BrushParticleMarks | BrushObjectMarks | BrushAntimatterMarks | BrushScraperMarks | BrushVortexMarks | BrushPortalMarks;
 
 /** Pen feel. Every amount is 0 (off) .. 1 unless noted. */
 export interface BrushDynamics {

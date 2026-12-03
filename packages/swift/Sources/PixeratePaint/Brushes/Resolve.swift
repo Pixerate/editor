@@ -13,7 +13,7 @@ import PixerateRaster
  */
 public typealias Brush = JSONObject
 
-private let ALL = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex"]
+private let ALL = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"]
 /// Engines that pick up and mix paint dab by dab (the exchange ratios apply).
 private let EXCHANGE = ["dab", "wet", "impasto"]
 /// Engines that lay dabs from the pen dab walker: tip grain, count and flip apply.
@@ -203,6 +203,7 @@ public func resolveEngine(_ brush: Brush) -> String {
     if marks == "objects" { return "sticker" }
     if marks == "antimatter" { return "antimatter" }
     if marks == "scraper" { return "scraper" }
+    if marks == "portal" { return "portal" }
     if brush.path("tip.shape")?.stringValue == "bristle" { return "bristle" }
     if surface == "thick" { return "impasto" }
     if surface == "wet" { return "wet" }
@@ -252,7 +253,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if brush["kind"]?.stringValue == "tool" || engine == "scraper" { return nil }
     if let f = brush["family"]?.stringValue, PAINT_FAMILIES.contains(f) { return f }
     let marks = brush.path("marks.kind")?.stringValue
-    if marks == "antimatter" || marks == "vortex" { return "volatile" }
+    if marks == "antimatter" || marks == "vortex" || marks == "portal" { return "volatile" }
     if brush["ghost"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
     if brush["thermochromic"] != nil || brush["ferro"] != nil { return "reactive" }
     if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil { return "living" }
@@ -304,8 +305,8 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
         setPath(&input, "impasto.tool", "knife")
         setPath(&input, "impasto.load", 0)
     }
-    // Blenders, smudges, scrapers and the knife only work on paint already down.
-    if engine == "blender" || engine == "smudge" || engine == "scraper" || knife { input["loadsColor"] = false }
+    // Blenders, smudges, scrapers and the knife only work on paint already down; portals lay none.
+    if engine == "blender" || engine == "smudge" || engine == "scraper" || engine == "portal" || knife { input["loadsColor"] = false }
     if let paint = brush.path("colour.default"), paint.objectValue?["type"] == "gradient" { input["paint"] = paint }
     if builtin { input["builtin"] = true }
     return normalizePaintBrush(input)

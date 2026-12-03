@@ -13,7 +13,7 @@
  */
 
 import type { PaintBrush, PaintBrushEngine } from './brushes';
-import { applyAffine, type RecordedStroke } from './strokes';
+import { applyAffine, type Affine, type RecordedStroke } from './strokes';
 
 /** The engines a live stroke layer takes. */
 export const LIVE_STROKE_ENGINES: readonly PaintBrushEngine[] = ['dab', 'particle', 'bristle', 'mixer'];
@@ -45,14 +45,17 @@ export function liveStrokeRefusal(brush: PaintBrush): string | null {
   return null;
 }
 
-/** A stroke's extent in document pixels: its points and symmetry copies, padded by the brush. */
+/** A stroke's extent in document pixels: its points, symmetry copies and portal exits, padded by the brush. */
 export function liveStrokeBounds(stroke: RecordedStroke): { x: number; y: number; width: number; height: number } {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
-  for (const m of [null, ...(stroke.copies ?? [])]) {
-    for (const p of stroke.points) {
+  // The pen's path, its symmetry copies, and its portal exits (#1011) from where each opened.
+  const parts: [Affine | null, number][] = [[null, 0], ...(stroke.copies ?? []).map((m): [Affine, number] => [m, 0]), ...(stroke.portalExits ?? []).map((e): [Affine, number] => [e.map, e.from])];
+  for (const [m, from] of parts) {
+    for (let i = from; i < stroke.points.length; i++) {
+      const p = stroke.points[i];
       const q = m ? applyAffine(m, p.x, p.y) : p;
       if (q.x < x0) x0 = q.x;
       if (q.y < y0) y0 = q.y;

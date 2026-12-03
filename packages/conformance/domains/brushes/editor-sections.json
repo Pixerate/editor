@@ -466,6 +466,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "continuous"
@@ -2701,6 +2705,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "continuous"
@@ -4732,6 +4740,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "continuous"
@@ -6551,6 +6563,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "particles"
@@ -8370,6 +8386,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "continuous"
@@ -11339,6 +11359,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "scatter"

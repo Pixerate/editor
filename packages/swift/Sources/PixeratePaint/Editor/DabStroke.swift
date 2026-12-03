@@ -31,7 +31,10 @@ final class PaintDabStroke {
     private let seed: Int
     private let smoother: PenSmoother
     private let copies: [StrokeCopy]
-    private let states: [CopyState]
+    private let gate: CopyGate
+    /// Each copy's walker and tip, built when the copy first paints (a closed portal exit costs nothing).
+    private var states: [CopyState?]
+    private let makeState: (Int) -> CopyState
     private let medium: TileMedium
     private let depth: Double
     /// The brush's grain response, for paper regions that change the grain depth (0 on smooth paper).
@@ -71,13 +74,17 @@ final class PaintDabStroke {
         self.copies = copies.isEmpty ? [IDENTITY_COPY] : copies
         let exchanging = brush.engine == "mixer" || brush.engine == "dab"
         let rates = brush.engine == "mixer" ? mixerRates(brush.mixer) : exchangeRates(brush.behavior.pickup, brush.behavior.mix, 1, brush.behavior.mixing)
-        states = self.copies.enumerated().map { i, c in
+        gate = CopyGate(self.copies)
+        let copyList = self.copies
+        let make: (Int) -> CopyState = { i in
             CopyState(
-                walker: PenDabWalker(brush, Int(Int32(truncatingIfNeeded: seed + i * 7919)), c.linear),
+                walker: PenDabWalker(brush, Int(Int32(truncatingIfNeeded: seed + i * 7919)), copyList[i].linear),
                 exchange: exchanging ? PaintExchange(rates, load) : nil,
                 smudge: brush.engine == "smudge" ? SmudgeTip(brush.smudge, brush.tip.size * (1 + brush.dynamics.tiltSize * 1.5)) : nil
             )
         }
+        states = self.copies.enumerated().map { i, c in c.from == 0 ? make(i) : nil }
+        makeState = make
         // A Mixer Brush mixes as its settings say; a dab brush blends by its tip's blend mode.
         medium = TileMedium(target, blend: brush.engine == "dab" ? brush.tip.blend : nil)
         depth = grain != nil && !grain!.flat ? Swift.min(1, Swift.max(0, paperDepth * brush.grain)) : 0
@@ -92,7 +99,17 @@ final class PaintDabStroke {
     }
 
     /// What copy 0's brush carries after the dabs so far (mixer and wet-capable dab brushes).
-    var load: MixerLoad? { states[0].exchange?.load }
+    var load: MixerLoad? { states[0]?.exchange?.load }
+
+    private func state(_ i: Int) -> CopyState {
+        if let st = states[i] { return st }
+        let st = makeState(i)
+        states[i] = st
+        return st
+    }
+
+    /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
+    func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
 
     func push(_ points: [PenPoint]) -> [RasterRect] {
         var rects: [RasterRect] = []
@@ -100,9 +117,11 @@ final class PaintDabStroke {
             lastRaw = raw
             let p = smoother.push(raw)
             lastFed = p
-            for (i, c) in copies.enumerated() {
+            let k = gate.samples
+            gate.samples += 1
+            for (i, c) in copies.enumerated() where gate.paints(i, k) {
                 var dabs: [PenDab] = []
-                states[i].walker.push(c.map(p), &dabs)
+                state(i).walker.push(c.map(p), &dabs)
                 paintDabs(i, dabs, &rects)
             }
         }
@@ -112,14 +131,14 @@ final class PaintDabStroke {
     /// Ends the stroke: the smoothed path catches up with the last raw sample; a tap paints one dab.
     func finish() -> [RasterRect] {
         var rects: [RasterRect] = []
-        for (i, c) in copies.enumerated() {
+        for (i, c) in copies.enumerated() where gate.started(i) {
             var dabs: [PenDab] = []
             if let raw = lastRaw, let fed = lastFed, raw.x != fed.x || raw.y != fed.y {
                 var q = raw
                 q.pressure = fed.pressure
-                states[i].walker.push(c.map(q), &dabs)
+                state(i).walker.push(c.map(q), &dabs)
             }
-            states[i].walker.finish(&dabs)
+            state(i).walker.finish(&dabs)
             paintDabs(i, dabs, &rects)
         }
         return rects
@@ -162,7 +181,7 @@ final class PaintDabStroke {
 
     private func dab(_ copy: Int, _ d: PenDab, _ rect: RasterRect) {
         let (tip, cov) = rasterize(d, rect)
-        let st = states[copy]
+        let st = state(copy)
         if brush.engine == "blender" {
             blenderDab(medium, rect, cov, d.dab.opacity * d.dab.alpha * brush.tip.opacity, d.dab.radius, brush.blender, scratch!)
             return

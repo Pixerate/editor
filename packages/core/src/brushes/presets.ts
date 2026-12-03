@@ -688,4 +688,11 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { smoothing: 0.3, minSize: 0.35 },
     behaviour: { surface: 'wet', wet: { water: 0.6, rewet: 0.35 } },
   },
+  // --- Portal paint: paint two or more portals; a stroke into one comes out of all the others ---
+  {
+    id: 'portal-paint', name: 'Portal', kind: 'mark', medium: 'paint', variety: 'portal', family: 'volatile',
+    tip: { shape: 'round', size: 40 },
+    marks: { kind: 'portal' },
+    dynamics: { smoothing: 0.3 },
+  },
 ];

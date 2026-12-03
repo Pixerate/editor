@@ -2417,7 +2417,7 @@
                 "additionalProperties": false
               },
               "marks": {
-                "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+                "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
                 "oneOf": [
                   {
                     "type": "object",
@@ -2811,6 +2811,21 @@
                         "minimum": 0,
                         "maximum": 3,
                         "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "portal",
+                        "description": "Always \"portal\"."
                       }
                     },
                     "required": [
@@ -4371,7 +4386,7 @@
         {
           "name": "paint_stroke",
           "title": "Paint a brush stroke",
-          "description": "Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.",
+          "description": "Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -4723,7 +4738,7 @@
                     "additionalProperties": false
                   },
                   "marks": {
-                    "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+                    "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
                     "oneOf": [
                       {
                         "type": "object",
@@ -5117,6 +5132,21 @@
                             "minimum": 0,
                             "maximum": 3,
                             "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "portal",
+                            "description": "Always \"portal\"."
                           }
                         },
                         "required": [
@@ -6474,7 +6504,7 @@
         {
           "name": "stroke_path",
           "title": "Brush along a path",
-          "description": "Brushes vector path data (SVG path d in document pixels: M, L, H, V, C, S, Q, T, A and Z) on a pixel layer with a library brush or the active one, as if drawn by hand along it: the outline of a shape, a lettering guide, a curve from a vector tool. Each subpath becomes one recorded stroke, sampled every spacing px, with an optional pressure profile spread along each subpath (a taper such as [0.2, 1, 0.2]); closed subpaths end where they start. Brushes behave as in paint_stroke (grain, pick-up, wet and thick paint, guides off). With an agent cursor (a director), each subpath is painted live in turn. One undo step for the whole path. Returns the layer id, changed bounds, dab count and the recorded strokeIds (for replay_strokes, update_stroke).",
+          "description": "Brushes vector path data (SVG path d in document pixels: M, L, H, V, C, S, Q, T, A and Z) on a pixel layer with a library brush or the active one, as if drawn by hand along it: the outline of a shape, a lettering guide, a curve from a vector tool. Each subpath becomes one recorded stroke, sampled every spacing px, with an optional pressure profile spread along each subpath (a taper such as [0.2, 1, 0.2]); closed subpaths end where they start. Brushes behave as in paint_stroke (grain, pick-up, wet and thick paint, guides off). With an agent cursor (a director), each subpath is painted live in turn. One undo step for the whole path. Returns the layer id, changed bounds, dab count and the recorded strokeIds (for replay_strokes, update_stroke); with portal-paint, portals (one per subpath); with brushes that go through portals, portalExits ([{ strokeId, enteredPortalId, exitPortalId, from, bounds }]).",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -6790,7 +6820,7 @@
                     "additionalProperties": false
                   },
                   "marks": {
-                    "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+                    "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
                     "oneOf": [
                       {
                         "type": "object",
@@ -7184,6 +7214,21 @@
                             "minimum": 0,
                             "maximum": 3,
                             "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "portal",
+                            "description": "Always \"portal\"."
                           }
                         },
                         "required": [
@@ -8561,7 +8606,7 @@
         {
           "name": "list_strokes",
           "title": "List recorded strokes",
-          "description": "Lists the recorded strokes, oldest first (every stroke is kept as data): id, layer, brush id and name, colour, point count, bounds, seed and whether it is live (editable now). With ids, also the points. Use the ids with replay_strokes. With live true, lists the strokes that can be edited now, bottom first per layer: every stroke of a stroke layer, and the strokes of a pixel layer painted since it was last flattened (by wet paint, a smudge, a fill, a filter or another change that can’t be redrawn); these are the ones update_stroke, edit_stroke_points, reorder_stroke and remove_strokes change. A stroke that is not live says why (notEditable).",
+          "description": "Lists the recorded strokes, oldest first (every stroke is kept as data): id, layer, brush id and name, colour, point count, bounds, seed, how many symmetry copies and portal exits it painted (copies, portalExits) and whether it is live (editable now). With ids, also the points. Use the ids with replay_strokes. With live true, lists the strokes that can be edited now, bottom first per layer: every stroke of a stroke layer, and the strokes of a pixel layer painted since it was last flattened (by wet paint, a smudge, a fill, a filter or another change that can’t be redrawn); these are the ones update_stroke, edit_stroke_points, reorder_stroke and remove_strokes change. A stroke that is not live says why (notEditable).",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -8922,7 +8967,7 @@
                     "additionalProperties": false
                   },
                   "marks": {
-                    "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+                    "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
                     "oneOf": [
                       {
                         "type": "object",
@@ -9316,6 +9361,21 @@
                             "minimum": 0,
                             "maximum": 3,
                             "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "portal",
+                            "description": "Always \"portal\"."
                           }
                         },
                         "required": [
@@ -13990,6 +14050,70 @@
           }
         },
         {
+          "name": "list_portals",
+          "title": "List portals",
+          "description": "Lists the portals on the canvas in the order they were painted (portal-paint brush): each one's id, center (px), angle (degrees clockwise: the direction it was drawn in; exits turn by the difference between two portals' angles), width (px), bounds and path points (px). A stroke that crosses into one portal also paints out of every other one. Also returns how many more can be painted (at most 6). Changes nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "List portals",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "remove_portals",
+          "title": "Remove portals",
+          "description": "Removes portals by id from list_portals. Every id is checked before any is removed. Strokes already painted keep the paint that came out of the removed portals; later strokes only go through the portals that are left (with fewer than two, nothing comes out anywhere). One undo step. Returns the removed ids and the portals left.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "description": "Portal id from list_portals (p1, p2, …)."
+                },
+                "description": "The portals to remove (at least one)."
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Remove portals",
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "clear_portals",
+          "title": "Clear portals",
+          "description": "Removes every portal from the canvas (nothing when there are none). Painted strokes keep their exits. One undo step. Returns how many were removed.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Clear portals",
+            "readOnlyHint": false,
+            "destructiveHint": true,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
           "name": "set_age",
           "title": "Age the painting (preview)",
           "description": "Sets the non-destructive ageing preview on the painting: years (0..500, default 0), varnish (0..1 yellowing absorption over the composite, default 0.5), cracks (0..1 Voronoi / stress craquelure network that gets denser with layer count and thick height, darkens and carves height into lightTile so cracks catch the light, default 0.5), fading (0..1 deterministic hue-dependent lightfastness fading where reds and violets fade fastest, default 0.5), dust (0..1 low-frequency surface grain, default 0.25) and seed (integer >= 0, default 1). Ageing is one pass over the finished composite (paper and every visible layer, after blend modes and light spill), like a varnish film over the finished picture. Saved with the document, not an undo step (use bake_age to commit the aged look into a layer). Returns the age settings and active (whether years > 0 and any effect is above 0).",
@@ -15223,7 +15347,7 @@
                           "additionalProperties": false
                         },
                         "marks": {
-                          "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+                          "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
                           "oneOf": [
                             {
                               "type": "object",
@@ -15617,6 +15741,21 @@
                                   "minimum": 0,
                                   "maximum": 3,
                                   "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "portal",
+                                  "description": "Always \"portal\"."
                                 }
                               },
                               "required": [
@@ -20495,7 +20634,7 @@
                 "additionalProperties": false
               },
               "marks": {
-                "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+                "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
                 "oneOf": [
                   {
                     "type": "object",
@@ -20889,6 +21028,21 @@
                         "minimum": 0,
                         "maximum": 3,
                         "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "portal",
+                        "description": "Always \"portal\"."
                       }
                     },
                     "required": [
@@ -22357,7 +22511,7 @@
                 "additionalProperties": false
               },
               "marks": {
-                "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+                "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
                 "oneOf": [
                   {
                     "type": "object",
@@ -22751,6 +22905,21 @@
                         "minimum": 0,
                         "maximum": 3,
                         "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "portal",
+                        "description": "Always \"portal\"."
                       }
                     },
                     "required": [

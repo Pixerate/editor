@@ -337,6 +337,7 @@ const FACTORIES: Record<string, string> = {
 	createPaintEditorToolProvider: 'pixerate-paint-editor',
 	createPaintStyleToolProvider: 'pixerate-paint-editor',
 	createFerroTools: 'pixerate-paint-editor',
+	createPortalTools: 'pixerate-paint-editor',
 	createTimeMachineTools: 'pixerate-paint-editor',
 	createPaintEffectsToolProvider: 'pixerate-paint-editor',
 	createPaintProposalToolProvider: 'pixerate-paint-editor',

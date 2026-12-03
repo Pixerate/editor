@@ -27,7 +27,7 @@ import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSourc
 import { TILE, tileKeyIn, type RasterRect, type TileKey } from '../raster/surface';
 import type { PaintBrush } from './brushes';
 import { sampleEffectField, type EffectPaintPixels } from './effect-paint';
-import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
+import { CopyGate, IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
 import { rand01 } from './noise';
 import { grainCatch, grainDepthAt, type PaperGrain } from './paper';
 import { stampSampler } from './stamp-tip';
@@ -76,6 +76,8 @@ export interface CoverageStroke {
   dabCount: number;
   push(points: readonly PenPoint[]): RasterRect[];
   finish(): RasterRect[];
+  /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
+  openCopy(index: number, from: number): void;
 }
 
 /** Pixels of pen travel per simulation step. */
@@ -88,6 +90,7 @@ abstract class MarkStroke implements CoverageStroke {
   protected readonly smoother: PenSmoother;
   protected readonly copies: readonly StrokeCopy[];
   protected readonly walkers: PenDabWalker[];
+  private readonly gate: CopyGate;
   protected readonly depth: number;
   /** The brush's grain response, for paper regions that change the grain depth (0 on smooth paper). */
   protected readonly grainResponse: number;
@@ -112,6 +115,7 @@ abstract class MarkStroke implements CoverageStroke {
     this.tipTable = this.sampler?.acrossTip ? this.sampler.tipTable(TIP_GRADIENT_STEPS) : null;
     this.smoother = new PenSmoother(brush.tip.smoothing, brush.pressureSmoothing);
     this.copies = options.copies?.length ? options.copies : [IDENTITY_COPY];
+    this.gate = new CopyGate(this.copies);
     this.seed = options.seed ?? 0;
     // A fine walk (spacing a fraction of the tip): each walked dab is a simulation input.
     const fine: PaintBrush = { ...brush, tip: { ...brush.tip, spacing: Math.max(0.01, Math.min(0.25, STEP_PX / Math.max(1, brush.tip.size))) } };
@@ -121,13 +125,20 @@ abstract class MarkStroke implements CoverageStroke {
     this.depthAt = this.grainResponse > 0 ? (options.grain?.depthAt ?? null) : null;
   }
 
+  /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
+  openCopy(index: number, from: number): void {
+    this.gate.open(index, from);
+  }
+
   push(points: readonly PenPoint[]): RasterRect[] {
     const rects: RasterRect[] = [];
     for (const raw of points) {
       this.lastRaw = raw;
       const p = this.smoother.push(raw);
       this.lastFed = p;
+      const k = this.gate.samples++;
       this.copies.forEach((c, i) => {
+        if (!this.gate.paints(i, k)) return;
         const dabs: PenDab[] = [];
         this.walkers[i].push(c.map(p), dabs);
         for (const d of dabs) this.step(i, d, rects);
@@ -158,6 +169,7 @@ abstract class MarkStroke implements CoverageStroke {
     const raw = this.lastRaw;
     const fed = this.lastFed;
     this.copies.forEach((c, i) => {
+      if (!this.gate.started(i)) return;
       const dabs: PenDab[] = [];
       if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.walkers[i].push(c.map({ ...raw, pressure: fed.pressure }), dabs);
       this.walkers[i].finish(dabs);

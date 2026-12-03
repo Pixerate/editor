@@ -80,7 +80,7 @@ const MEDIUM_LABELS: Readonly<Record<BrushMedium, string>> = { paint: 'Paint', i
 const TOOL_LABELS: Readonly<Record<BrushTool, string>> = { eraser: 'Eraser', blender: 'Blender', smudge: 'Smudge', water: 'Add water', dryer: 'Dry', blow: 'Blow', blot: 'Blot', 'wet-blend': 'Wet blend', 'wet-drag': 'Wet smudge', knife: 'Palette knife' };
 const FAMILY_LABELS: Readonly<Record<PaintFamily, string>> = { dry: 'Dry', ink: 'Ink', wet: 'Wet', thick: 'Thick', metallic: 'Metallic', spray: 'Spray', glow: 'Glow', iridescent: 'Iridescent', strands: 'Strands', stickers: 'Stickers', living: 'Living', ethereal: 'Ethereal', volatile: 'Volatile', reactive: 'Reactive' };
 const SHAPE_LABELS: Readonly<Record<string, string>> = { round: 'Round', flat: 'Flat', chisel: 'Chisel', bristle: 'Bristle', stamp: 'Stamp' };
-const MARKS_LABELS: Readonly<Record<string, string>> = { continuous: 'Continuous', scatter: 'Spray', particles: 'Particles', objects: 'Stickers', antimatter: 'Antimatter', scraper: 'Scraper', vortex: 'Vortex' };
+const MARKS_LABELS: Readonly<Record<string, string>> = { continuous: 'Continuous', scatter: 'Spray', particles: 'Particles', objects: 'Stickers', antimatter: 'Antimatter', scraper: 'Scraper', vortex: 'Vortex', portal: 'Portal' };
 /** How an animated sticker's frames are picked along a stroke (`marks.frameMode`). */
 const STICKER_FRAME_MODE_LABELS: Readonly<Record<string, string>> = { perform: 'Play as drawn', random: 'Random frame' };
 const VORTEX_DIRECTION_LABELS: Readonly<Record<string, string>> = { follow: 'Follow stroke', cw: 'Clockwise', ccw: 'Counter-clockwise' };
@@ -371,7 +371,7 @@ export interface BrushEditorScope {
   note: string | null;
 }
 
-const MARKS_WORDS: Readonly<Record<string, string>> = { particles: 'particle marks', objects: 'sticker marks', continuous: 'continuous marks', antimatter: 'antimatter marks', scraper: 'scraper marks', vortex: 'vortex marks' };
+const MARKS_WORDS: Readonly<Record<string, string>> = { particles: 'particle marks', objects: 'sticker marks', continuous: 'continuous marks', antimatter: 'antimatter marks', scraper: 'scraper marks', vortex: 'vortex marks', portal: 'portal marks' };
 
 function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
   switch (issue.facet) {

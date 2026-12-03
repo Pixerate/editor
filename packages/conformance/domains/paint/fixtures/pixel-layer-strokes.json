@@ -41,6 +41,7 @@
           },
           "dabs": 81,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -75,6 +76,7 @@
           },
           "dabs": 19,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s2"
         }
       }
@@ -113,6 +115,7 @@
           },
           "dabs": 70,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s3"
         }
       }
@@ -150,6 +153,7 @@
           },
           "dabs": 89,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s4"
         },
         "pixels": {
@@ -185,6 +189,7 @@
               "layerId": "@1",
               "live": true,
               "points": 3,
+              "portalExits": 0,
               "seed": 13
             },
             {
@@ -202,6 +207,7 @@
               "layerId": "@1",
               "live": true,
               "points": 3,
+              "portalExits": 0,
               "seed": 14
             }
           ],
@@ -233,6 +239,7 @@
               "live": false,
               "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
               "points": 3,
+              "portalExits": 0,
               "seed": 11
             },
             {
@@ -251,6 +258,7 @@
               "live": false,
               "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
               "points": 3,
+              "portalExits": 0,
               "seed": 12
             },
             {
@@ -268,6 +276,7 @@
               "layerId": "@1",
               "live": true,
               "points": 3,
+              "portalExits": 0,
               "seed": 13
             },
             {
@@ -285,6 +294,7 @@
               "layerId": "@1",
               "live": true,
               "points": 3,
+              "portalExits": 0,
               "seed": 14
             }
           ],
@@ -315,6 +325,7 @@
             "layerId": "@1",
             "live": true,
             "points": 3,
+            "portalExits": 0,
             "seed": 14
           }
         }
@@ -351,6 +362,7 @@
             "layerId": "@1",
             "live": true,
             "points": 3,
+            "portalExits": 0,
             "seed": 5
           }
         },
@@ -426,6 +438,7 @@
                 "y": 19
               }
             ],
+            "portalExits": 0,
             "seed": 14
           }
         }
@@ -768,6 +781,7 @@
               "layerId": "@1",
               "live": true,
               "points": 3,
+              "portalExits": 0,
               "seed": 14
             }
           ],
@@ -1079,6 +1093,7 @@
             "layerId": "@1",
             "live": true,
             "points": 3,
+            "portalExits": 0,
             "seed": 7
           }
         },

@@ -497,6 +497,7 @@
           },
           "dabs": 15,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -997,6 +998,7 @@
             "pickup": null,
             "reservoir": "#0f766e"
           },
+          "portalExits": [],
           "strokeId": "s2",
           "wet": true
         }

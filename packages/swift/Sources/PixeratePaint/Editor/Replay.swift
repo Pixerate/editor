@@ -234,6 +234,12 @@ func advanceReplayClock(_ target: PaintEditorController, _ clock: Int, _ options
 func replayStrokeInit(_ st: RecordedStroke, scale s: Double = 1) -> PaintStrokeInit {
     var i = PaintStrokeInit(layerId: st.layerId, color: st.color, seed: st.seed, copies: st.copies ?? [], load: st.load)
     i.fixedBrush = st.brush
+    // The exits it opened (#1011), and none for a stroke that opened none.
+    i.portalExits = (st.portalExits ?? []).map { e in
+        var x = e
+        if s != 1 { x.map = [e.map[0], e.map[1], e.map[2], e.map[3], e.map[4] * s, e.map[5] * s] }
+        return x
+    }
     i.paint = st.effect?.json ?? st.paint?.json
     i.targets = st.targets
     i.snapToPerspective = false

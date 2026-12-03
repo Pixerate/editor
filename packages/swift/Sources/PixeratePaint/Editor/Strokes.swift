@@ -54,6 +54,9 @@ public struct RecordedStroke {
     public var deposit: SurfaceDeposit?
     /// The light / dark pair the colour came from (both #rrggbb), when it came from one (`dualColor`).
     public var dualColor: PaintDualColor?
+    /// The portal exits the stroke opened (#1011), each a copy that paints from point `from` on. A
+    /// replay paints exactly these, whatever portals there are by then.
+    public var portalExits: [PortalExit]?
 }
 
 /// A colour for each scheme, both #rrggbb (`DualColor` of `color/dual.ts`, as strokes keep it).
@@ -102,6 +105,28 @@ func affineCopy(_ m: Affine) -> StrokeCopy {
     StrokeCopy(map: { mapPenPoint(m, $0) }, linear: [m[0], m[1], m[2], m[3]])
 }
 
+/// A copy that never paints: it holds an exit's slot that the stroke did not open (#1011).
+let CLOSED_COPY = StrokeCopy(map: { $0 }, linear: [1, 0, 0, 1], from: .infinity)
+
+/// A stroke's engine copies: the pen's path, its extra copies, then its portal exits (#1011) each
+/// in its own slot, with closed copies in the slots between, so every copy seeds as it did.
+func strokeEngineCopies(_ copies: [Affine], _ exits: [PortalExit] = []) -> [StrokeCopy] {
+    var out = ([IDENTITY_AFFINE] + copies).map(affineCopy)
+    guard let top = exits.map(\.slot).max() else { return out }
+    var slot = out.count
+    while slot <= top {
+        if let e = exits.first(where: { $0.slot == slot }) {
+            var c = affineCopy(e.map)
+            c.from = Double(e.from)
+            out.append(c)
+        } else {
+            out.append(CLOSED_COPY)
+        }
+        slot += 1
+    }
+    return out
+}
+
 func loadJSON(_ l: MixerLoad) -> JSONValue {
     ["reservoir": l.reservoir.map { .array($0.map { .number($0) }) } ?? .null, "amount": .number(l.amount), "pickup": l.pickup.map { .array($0.map { .number($0) }) } ?? .null]
 }
@@ -120,6 +145,7 @@ func strokeToJSON(_ s: RecordedStroke) -> JSONValue {
     if let effect = s.effect { o["paint"] = effect.json }
     if let ids = s.scrapeLayerIds { o["scrapeLayerIds"] = .array(ids.map { .string($0) }) }
     if let dep = s.deposit { o["deposit"] = dep.json }
+    if let exits = s.portalExits { o["portalExits"] = .array(exits.map(\.json)) }
     o["brush"] = .object(migrateBrushV1(s.brush))
     return .object(o)
 }
@@ -203,6 +229,10 @@ func normalizeBrushStroke(_ raw: JSONValue) -> RecordedStroke? {
         if strings.count == ids.count { out.scrapeLayerIds = strings }
     }
     if let raw = r["deposit"]?.objectValue, let dep = try? normalizeSurfaceDeposit(raw) { out.deposit = dep }
+    if let raw = r["portalExits"]?.arrayValue {
+        let exits = raw.compactMap(portalExitFromJSON).filter { $0.from < points.count }
+        if !exits.isEmpty { out.portalExits = exits }
+    }
     if let steps = r["steps"]?.arrayValue, steps.count == points.count {
         let ints = steps.compactMap { v -> Int? in
             guard let n = v.finite, n >= 0, n == n.rounded(.towardZero), n <= 9_007_199_254_740_991 else { return nil }
@@ -287,6 +317,14 @@ func varyStroke(_ stroke: RecordedStroke, _ m: Affine, pressureScale: Double = 1
     }
     if let copies = stroke.copies, !copies.isEmpty, let inv = try? invertAffine(m) {
         out.copies = copies.map { composeAffine(m, composeAffine($0, inv)) }
+    }
+    // Portal exits move with the stroke as symmetry copies do (#1011).
+    if let exits = stroke.portalExits, !exits.isEmpty, let inv = try? invertAffine(m) {
+        out.portalExits = exits.map { e in
+            var x = e
+            x.map = composeAffine(m, composeAffine(e.map, inv))
+            return x
+        }
     }
     return out
 }

@@ -538,7 +538,10 @@ final class ThickStrokeDriver {
     var dabCount = 0
     let initValues: ThickStrokeInit
     private let smoother: PenSmoother
-    private let states: [ThickCopyState]
+    private let gate: CopyGate
+    /// Each copy's walker and tip, built when the copy first paints (a closed portal exit costs nothing).
+    private var states: [ThickCopyState?]
+    private let makeState: (Int) -> ThickCopyState
     private let medium: TileMedium
     private let copies: [StrokeCopy]
     private let sampler: PaintGradientSampler?
@@ -556,13 +559,18 @@ final class ThickStrokeDriver {
         smoother = PenSmoother(b.tip.smoothing, b.pressureSmoothing)
         copies = i.copies.isEmpty ? [IDENTITY_COPY] : i.copies
         let rates = exchangeRates(b.behavior.pickup, b.behavior.mix, 1, b.behavior.mixing)
-        states = copies.enumerated().map { k, c in
+        gate = CopyGate(copies)
+        let copyList = copies
+        let make: (Int) -> ThickCopyState = { k in
             ThickCopyState(
-                walker: PenDabWalker(b, Int(Int32(truncatingIfNeeded: i.seed + k * 7919)), c.linear),
+                walker: PenDabWalker(b, Int(Int32(truncatingIfNeeded: i.seed + k * 7919)), copyList[k].linear),
                 exchange: PaintExchange(rates, i.load),
                 smudge: b.impasto.tool == "knife" ? SmudgeTip(SmudgeSettings(strength: 0.85, length: 0.6 + 0.38 * b.impasto.drag, mixing: b.behavior.mixing), b.tip.size * 1.2) : nil
             )
         }
+        states = [ThickCopyState?](repeating: nil, count: copies.count)
+        for (k, c) in copies.enumerated() where c.from == 0 { states[k] = make(k) }
+        makeState = make
         medium = TileMedium(i.target, blend: nil)
         film = b.iridescence != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection) : nil
         if var g = i.paint {
@@ -574,7 +582,17 @@ final class ThickStrokeDriver {
     }
 
     /// What copy 0 carries after the dabs so far.
-    var load: MixerLoad { states[0].exchange.load }
+    var load: MixerLoad { state(0).exchange.load }
+
+    private func state(_ k: Int) -> ThickCopyState {
+        if let st = states[k] { return st }
+        let st = makeState(k)
+        states[k] = st
+        return st
+    }
+
+    /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
+    func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
 
     /// The channels with the stroke so far.
     func channels() -> ThickChannels {
@@ -626,9 +644,11 @@ final class ThickStrokeDriver {
             lastRaw = raw
             let p = smoother.push(raw)
             lastFed = p
-            for (k, c) in copies.enumerated() {
+            let n = gate.samples
+            gate.samples += 1
+            for (k, c) in copies.enumerated() where gate.paints(k, n) {
                 var dabs: [PenDab] = []
-                states[k].walker.push(c.map(p), &dabs)
+                state(k).walker.push(c.map(p), &dabs)
                 applyDabs(k, dabs, &rects)
             }
         }
@@ -637,14 +657,14 @@ final class ThickStrokeDriver {
 
     func finish() -> [RasterRect] {
         var rects: [RasterRect] = []
-        for (k, c) in copies.enumerated() {
+        for (k, c) in copies.enumerated() where gate.started(k) {
             var dabs: [PenDab] = []
             if let raw = lastRaw, let fed = lastFed, raw.x != fed.x || raw.y != fed.y {
                 var q = raw
                 q.pressure = fed.pressure
-                states[k].walker.push(c.map(q), &dabs)
+                state(k).walker.push(c.map(q), &dabs)
             }
-            states[k].walker.finish(&dabs)
+            state(k).walker.finish(&dabs)
             applyDabs(k, dabs, &rects)
         }
         return rects
@@ -663,7 +683,7 @@ final class ThickStrokeDriver {
     private func dab(_ copy: Int, _ d: PenDab, _ rect: RasterRect) {
         let b = initValues.brush
         let im = b.impasto
-        let st = states[copy]
+        let st = state(copy)
         let n = rect.width * rect.height
         var tip = [Float](repeating: 0, count: n)
         var flat = d.dab

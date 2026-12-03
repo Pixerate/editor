@@ -24,7 +24,7 @@ import { TILE, TiledSurface, finishTile, readRegion, surfaceFromSavedPixels, til
 import { decodePng, parseDataUrl, pngDataUrl } from '../raster/png';
 import type { IridescenceSettings } from './brush-model';
 import type { PaintBrush } from './brushes';
-import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
+import { CopyGate, IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
 import {
   FERRO_CARRIER_RGB,
   FERRO_DEFAULT_GLOSS,
@@ -596,7 +596,7 @@ interface CopyState {
 export class ThickStrokeDriver {
   dabCount = 0;
   private readonly smoother: PenSmoother;
-  private readonly states: CopyState[];
+  private readonly states: (CopyState | null)[];
   private readonly medium: TileMedium;
   private readonly height = new Map<TileKey, Uint8ClampedArray>();
   private readonly material = new Map<TileKey, Uint8ClampedArray>();
@@ -614,13 +614,16 @@ export class ThickStrokeDriver {
     const copies = init.copies.length ? init.copies : [IDENTITY_COPY];
     this.copies = copies;
     const rates = exchangeRates(b.behavior.pickup, b.behavior.mix, 1, b.behavior.mixing);
-    this.states = copies.map((c, i) => ({
-      walker: new PenDabWalker(b, (init.seed + i * 7919) | 0, c.linear),
+    this.gate = new CopyGate(copies);
+    this.makeState = (i) => ({
+      walker: new PenDabWalker(b, (init.seed + i * 7919) | 0, copies[i].linear),
       exchange: new PaintExchange(rates, init.load),
       smudge: b.impasto.tool === 'knife' ? new SmudgeTip({ strength: 0.85, length: 0.6 + 0.38 * b.impasto.drag, mixing: b.behavior.mixing }, b.tip.size * 1.2) : null,
       carried: null,
       amount: 1,
-    }));
+    });
+    // A closed portal exit (#1011) builds its state, smudge patch included, when it opens.
+    this.states = copies.map((c, i) => ((c.from ?? 0) === 0 ? this.makeState(i) : null));
     this.medium = new TileMedium(init.target, {});
     this.film = b.iridescence ? new FilmBuffer(init.channels.film, init.target.offset) : null;
     // Across the tip makes no sense for a loaded impasto tip: the colour follows the dab instead.
@@ -628,12 +631,24 @@ export class ThickStrokeDriver {
   }
 
   private readonly copies: readonly StrokeCopy[];
+  private readonly gate: CopyGate;
+  private readonly makeState: (i: number) => CopyState;
   private readonly sampler: PaintGradientSampler | null;
   private readonly sample: PaintGradientSample = { rgb: [0, 0, 0], alpha: 1 };
 
   /** What copy 0 carries after the dabs so far. */
   get load(): MixerLoad {
-    return this.states[0].exchange.load;
+    return this.state(0).exchange.load;
+  }
+
+  /** Copy `i`'s state, built on first use. */
+  private state(i: number): CopyState {
+    return (this.states[i] ??= this.makeState(i));
+  }
+
+  /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
+  openCopy(index: number, from: number): void {
+    this.gate.open(index, from);
   }
 
   /** The channels with the stroke so far (new objects whenever they changed). */
@@ -701,9 +716,11 @@ export class ThickStrokeDriver {
       this.lastRaw = raw;
       const p = this.smoother.push(raw);
       this.lastFed = p;
+      const k = this.gate.samples++;
       this.copies.forEach((c, i) => {
+        if (!this.gate.paints(i, k)) return;
         const dabs: PenDab[] = [];
-        this.states[i].walker.push(c.map(p), dabs);
+        this.state(i).walker.push(c.map(p), dabs);
         this.applyDabs(i, dabs, rects);
       });
     }
@@ -715,9 +732,10 @@ export class ThickStrokeDriver {
     const raw = this.lastRaw;
     const fed = this.lastFed;
     this.copies.forEach((c, i) => {
+      if (!this.gate.started(i)) return;
       const dabs: PenDab[] = [];
-      if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.states[i].walker.push(c.map({ ...raw, pressure: fed.pressure }), dabs);
-      this.states[i].walker.finish(dabs);
+      if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.state(i).walker.push(c.map({ ...raw, pressure: fed.pressure }), dabs);
+      this.state(i).walker.finish(dabs);
       this.applyDabs(i, dabs, rects);
     });
     return rects;
@@ -737,7 +755,7 @@ export class ThickStrokeDriver {
   private dab(copy: number, d: PenDab, rect: RasterRect): void {
     const b = this.init.brush;
     const im = b.impasto;
-    const st = this.states[copy];
+    const st = this.state(copy);
     const n = rect.width * rect.height;
     if (this.tip.length < n) this.tip = new Float32Array(n);
     const tip = this.tip.subarray(0, n);

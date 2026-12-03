@@ -140,6 +140,8 @@ public final class PaintProposals {
                 for s in strokeGenome ?? [] {
                     var i = PaintStrokeInit(layerId: layerId, color: s.color, seed: s.seed, copies: s.copies ?? [], load: s.load)
                     i.fixedBrush = s.brush
+                    // Exactly the portal exits proposed (#1011), none for a stroke without them.
+                    i.portalExits = s.portalExits ?? []
                     i.paint = s.effect?.json ?? s.paint?.json
                     i.snapToPerspective = false
                     i.stencils = false

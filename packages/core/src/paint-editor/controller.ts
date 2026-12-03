@@ -83,13 +83,14 @@ import {
   type StrokeTail,
 } from './document';
 import { defaultImageEncoder, type ImageEncoder, type ImageFormat } from './encode';
-import type { PenPoint } from './engine';
+import { IDENTITY_COPY, type PenPoint, type StrokeCopy } from './engine';
 import { samplePath, type PathSampleOptions } from './path-samples';
 import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
 import { combineCopies, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from './surface-rules';
 import { applySurfaceDeposit, depositIsNeutral, depositTakes, normalizeSurfaceDeposit, type SurfaceDeposit } from './surface-deposit';
+import { MAX_PORTALS, makePortal, portalBounds, portalTakes, portalToJSON, portalsFromJSON, translatePortal, PortalWatch, type PaintPortal, type PortalExit } from './portals';
 import { MAX_GROUND_GROWTH_TICKS, groundCulture, groundLifeRgb, normalizeGroundLife, sporeSeed, sporeSite, sporesOwed, type GroundLifeSettings } from './ground-life';
 import { GROUND_MEMORY_SKIP_LABELS, MAX_GROUND_ADVANCE_HOURS, MAX_GROUND_CATCH_UP_HOURS, groundMemoryFromJSON, groundMemoryInfo, groundMemoryToJSON, healLayer, healShare, normalizeGroundMemory, rememberLoss, type GroundMemorySettings } from './ground-memory';
 import { cloneSurface, MAX_SURFACE_NAME, normalizeSurfaceHeat, surfaceHeatSources, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceHeatSource, type SurfaceMagnet, type SurfaceSettings } from './surface';
@@ -105,10 +106,10 @@ import {
   type SerializedPaintDocument,
   type StrokeLogOption,
 } from './serialize';
-import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type StrokeSessionHost } from './stroke';
+import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost } from './stroke';
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
-import { affineCopy, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
+import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
 import { colorHarmony, DEFAULT_SWATCHES, readSwatch, type ColorWheel, type HarmonyColor, type HarmonyKind, type Swatch } from './color';
 import {
@@ -730,6 +731,12 @@ export interface PaintStrokeInit {
   maskStencils?: readonly Stencil[];
   /** How the ground takes this stroke's paint instead of the surface's `deposit` (replays pass the one recorded with the stroke; `null`: none). */
   deposit?: SurfaceDeposit | null;
+  /**
+   * The portal exits to paint (#1011) instead of watching the document's portals: replays pass the
+   * ones recorded with the stroke (`[]`: none). Missing: a live or tool stroke opens exits as it
+   * enters portals.
+   */
+  portalExits?: readonly PortalExit[];
   /** Antimatter strokes: the fuel layer ids (the visible pixel layers when painted). A replay reads fuel from exactly these and changes the editable ones, whatever is visible now. */
   targets?: readonly string[];
   /**
@@ -4965,6 +4972,27 @@ export class PaintEditorController {
   }
 
   /**
+   * A stroke's copies (#1011): its extra copies as affine maps (recorded with it), and every copy
+   * as the engine paints it. A stroke whose brush goes through portals also gets its portal exits:
+   * the recorded ones for a replay (`init.portalExits`), or, for a live or tool stroke on a
+   * painting with two or more portals, one closed copy per ordered pair of portals and a watch
+   * that opens them as the pen enters a portal.
+   */
+  private strokeCopySet(doc: PaintDocumentState, init: PaintStrokeInit, brush: PaintBrush): { affine: Affine[]; engine: StrokeCopy[]; watch: PortalWatch | null; exits?: PortalExit[] } {
+    const affine = (init.copies ?? this.strokeCopies()).filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
+    const plain = { affine, engine: [IDENTITY_AFFINE, ...affine].map(affineCopy), watch: null };
+    if (!portalTakes(brush)) return plain;
+    if (init.portalExits !== undefined) {
+      const exits = init.portalExits.filter((e) => e.slot > affine.length).map((e) => ({ from: e.from, slot: e.slot, map: e.map }));
+      return exits.length ? { affine, engine: strokeEngineCopies(affine, exits), watch: null, exits } : plain;
+    }
+    const portals = doc.portals ?? [];
+    if (init.stencils === false || portals.length < 2) return plain;
+    const watch = new PortalWatch(portals, 1 + affine.length);
+    return { affine, engine: [...plain.engine, ...watch.maps().map((m) => ({ ...affineCopy(m), from: Infinity }))], watch };
+  }
+
+  /**
    * The surface's deposit rule (#964), or `null` when it has none that changes anything
    * (`depositTakes` says which strokes it acts on).
    */
@@ -5013,6 +5041,8 @@ export class PaintEditorController {
       }
       else init = { ...init, paint: p };
     }
+    // A portal (#1011) is the painting's, not the layer's: a locked or hidden layer doesn't stop it.
+    const portalBrush = this.strokeBrush(init).engine === 'portal';
     let layer = (() => {
       const id = init.layerId ?? doc.activeLayerId;
       if (!id) throw new PaintEditorError('There is no active layer to paint on; add one with add_layer.');
@@ -5020,11 +5050,33 @@ export class PaintEditorController {
       if (!loc) throw new PaintEditorError(`Unknown layer "${id}". Call list_layers for the ids.`);
       const l = loc.layer;
       if (!isPixelLayer(l)) throw new PaintEditorError(`Layer "${l.name}" is a group; paint on a pixel layer inside it.`);
+      if (portalBrush) return l;
       if (isLayerLocked(l, 'pixels')) throw new PaintEditorError(`Layer "${l.name}" has its pixels locked; unlock it (update_layer locks) to paint on it.`);
       if (!l.visible) throw new PaintEditorError(`Layer "${l.name}" is hidden; show it (update_layer visible true) to paint on it.`);
       return l;
     })();
     let brush = this.strokeBrush(init);
+    if (brush.engine === 'portal') {
+      if ((doc.portals?.length ?? 0) >= MAX_PORTALS) throw new PaintEditorError(`The painting already has ${MAX_PORTALS} portals, the most it can; remove one first (remove_portals, or clear_portals).`);
+      // The stroke lays nothing: its path becomes the portal when it ends.
+      return new PaintStrokeSession(host, {
+        layerId: layer.id,
+        surface: layer.surface,
+        offset: layer.offset,
+        lockTransparency: false,
+        brush,
+        color: [0, 0, 0, 255],
+        background: rgbaOf(doc.paper.color),
+        grain: null,
+        paperDepth: 0,
+        seed: 0,
+        colorHex: '#000000',
+        affineCopies: [],
+        copies: [IDENTITY_COPY],
+        inputFilter: this.strokeInputFilter(init),
+        mixerLoad: EMPTY_MIXER_LOAD,
+      });
+    }
     if (brush.engine === 'vortex' && this.wet.wetLayerIds().includes(layer.id)) {
       brush = { ...brush, engine: 'wet', wet: { ...brush.wet, tool: 'vortex' }, vortex: brushVortex(brush) };
     }
@@ -5156,7 +5208,7 @@ export class PaintEditorController {
       const wetGradient = this.strokeGradient(init, brush, wetColor);
       const load = init.load ?? brushLoadForStroke(brush, this.mixerLoad, [r / 255, g / 255, b / 255]);
       const seedW = init.seed ?? mix32((this.seedCounter * 0x9e3779b1) >>> 0) & 0x7fffffff;
-      const copiesW = (init.copies ?? this.strokeCopies()).filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
+      const copiesW = this.strokeCopySet(doc, init, brush).engine;
       const wetMask = init.maskStencils ? this.stencilSelection(init.maskStencils) : init.stencils !== false ? this.stencilSelection() : null;
       const needWetFilm = Boolean((brush.wet.tool === 'paint' && brush.iridescence) || (brush.wet.tool === 'blot' && doc.thick?.[id]?.film.tiles.size));
       const wetFilm = needWetFilm ? new FilmBuffer((doc.thick?.[id] ?? emptyThickChannels()).film, layer.offset, wetMask) : null;
@@ -5170,7 +5222,7 @@ export class PaintEditorController {
         paperDepth: doc.paper.depth,
         paperColor: hexToRgb8(doc.paper.color),
         seed: seedW,
-        copies: [IDENTITY_AFFINE, ...copiesW].map(affineCopy),
+        copies: copiesW,
         mask: wetMask,
         paint: effect ? null : wetGradient,
         effect: effect?.pixels ?? null,
@@ -5230,7 +5282,8 @@ export class PaintEditorController {
     const inputFilter = this.strokeInputFilter(init);
     const rgba = rgbaOf(color);
     const seed = init.seed ?? mix32((this.seedCounter++ * 0x9e3779b1) >>> 0) & 0x7fffffff;
-    const copies = (init.copies ?? this.strokeCopies()).filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
+    const copySet = this.strokeCopySet(doc, init, brush);
+    const copies = copySet.affine;
     const hasThick = Boolean(doc.thick?.[layer.id]);
     const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
     const needRelief = brush.engine === 'vortex' && hasThick;
@@ -5251,7 +5304,9 @@ export class PaintEditorController {
       // Only a stroke that paints its one colour keeps the pair (gradient and effect paint have their own colours).
       ...(dualColor && !gradient && !effect && dualColor[scheme] === color ? { dualColor } : {}),
       affineCopies: copies,
-      copies: [IDENTITY_AFFINE, ...copies].map(affineCopy),
+      copies: copySet.engine,
+      portals: copySet.watch,
+      ...(copySet.exits ? { portalExits: copySet.exits } : {}),
       inputFilter,
       selection,
       mixerLoad: init.load ?? brushLoadForStroke(brush, this.mixerLoad, [rgba[0] / 255, rgba[1] / 255, rgba[2] / 255]),
@@ -5278,6 +5333,47 @@ export class PaintEditorController {
     const deposit = init.deposit !== undefined ? init.deposit : useStencils ? this.surfaceDeposit() : null;
     session.deposit = deposit && !doc.liveStrokes?.[session.layerId] && depositTakes(brush) ? deposit : null;
     return session;
+  }
+
+  /** The portal a portal brush stroke makes (#1011), or `null` when it has no points. */
+  private portalOf(session: PaintStrokeSession, doc: PaintDocumentState): PaintPortal | null {
+    if (!session.points.length) return null;
+    let n = 1;
+    for (const p of doc.portals ?? []) {
+      const m = /^p(\d+)$/.exec(p.id);
+      if (m) n = Math.max(n, Number(m[1]) + 1);
+    }
+    return makePortal(`p${n}`, session.points, Math.max(1, session.init.brush.tip.size));
+  }
+
+  /** A portal as stroke results and tools report it. */
+  portalSummary(p: PaintPortal): PortalSummary {
+    return { id: p.id, center: { ...p.center }, angle: p.angle, width: p.width, bounds: portalBounds(p) };
+  }
+
+  /** Where each exit a live or tool stroke opened (#1011) put its paint: the mapped path from the exit on, padded by the tip. */
+  private portalExitResults(session: PaintStrokeSession): PortalExitResult[] {
+    const watch = session.init.portals;
+    if (!watch) return [];
+    const maps = watch.maps();
+    const pad = session.init.brush.tip.size / 2 + 1;
+    return watch.opened.map((o) => {
+      const m = maps[o.copy - watch.firstCopy];
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (let i = o.from; i < session.points.length; i++) {
+        const q = applyAffine(m, session.points[i].x, session.points[i].y);
+        x0 = Math.min(x0, q.x);
+        y0 = Math.min(y0, q.y);
+        x1 = Math.max(x1, q.x);
+        y1 = Math.max(y1, q.y);
+      }
+      const x = Math.floor(x0 - pad);
+      const y = Math.floor(y0 - pad);
+      return { enteredPortalId: watch.portals[o.entered].id, exitPortalId: watch.portals[o.exit].id, from: o.from, bounds: { x, y, width: Math.ceil(x1 + pad) - x, height: Math.ceil(y1 + pad) - y } };
+    });
   }
 
   private record(session: PaintStrokeSession): RecordedStroke {
@@ -5315,6 +5411,8 @@ export class PaintEditorController {
     if (fuel?.length) stroke.targets = fuel.map((t) => t.id);
     if (init.scraper) stroke.scrapeLayerIds = [...init.scraper.driver.layerIds];
     if (session.deposit) stroke.deposit = { ...session.deposit };
+    const exits = session.portalExits();
+    if (exits.length) stroke.portalExits = exits.map((e) => ({ from: e.from, slot: e.slot, map: [...e.map] as unknown as Affine }));
     if (init.selection) {
       const masks = (session.maskStencils ?? this.guides.stencils).filter((x) => x.enabled && x.mode === 'mask');
       if (masks.length) stroke.stencils = masks.map((x) => ({ ...x }));
@@ -5406,6 +5504,16 @@ export class PaintEditorController {
         if (wetStroke) this.wet.driver = null;
         const brush = s.init.brush;
         if (!cancelled && s.result?.mixerLoad) this.keepLoad(brush, s.result.mixerLoad);
+        if (!cancelled && brush.engine === 'portal') {
+          const portal = this.portalOf(s, this.doc);
+          if (portal) {
+            s.result!.portal = this.portalSummary(portal);
+            this.commit('Portal', { ...this.doc, portals: [...(this.doc.portals ?? []), portal] }, before);
+          } else this.emit();
+          this.notifySample('end', s, [], null);
+          return;
+        }
+        if (!cancelled && s.result && portalTakes(brush)) s.result.portalExits = this.portalExitResults(s);
         if (cancelled || !surface) {
           if (this.wetOp) {
             // Put the wet paint back as it was before the stroke.
@@ -5840,7 +5948,7 @@ export class PaintEditorController {
       this.liveThermo = null;
       const masks = s.init.selection ? (s.maskStencils ?? this.guides.stencils).filter((x) => x.enabled && x.mode === 'mask') : [];
       const load = s.init.mixerLoad;
-      const result = this.paintStroke({ layerId: s.layerId, points: s.points, color: s.init.dualColor ?? s.init.colorHex, brush: brushToJSON(s.init.brush) as PaintBrush, seed: s.init.seed, copies: s.init.affineCopies as Affine[], ...(load.reservoir || load.pickup ? { load } : {}), paint, snapToPerspective: false, stencils: false, maskStencils: masks });
+      const result = this.paintStroke({ layerId: s.layerId, points: s.points, color: s.init.dualColor ?? s.init.colorHex, brush: brushToJSON(s.init.brush) as PaintBrush, seed: s.init.seed, copies: s.init.affineCopies as Affine[], portalExits: s.portalExits(), ...(load.reservoir || load.pickup ? { load } : {}), paint, snapToPerspective: false, stencils: false, maskStencils: masks });
       Object.assign(s.result!, result);
       // After the commit, so a listener that paints in reply finds the editor idle.
       this.notifySample('end', s, [], result.strokeId);
@@ -5878,6 +5986,14 @@ export class PaintEditorController {
       update: () => {},
       commit: (s, surface, cancelled) => {
         if (cancelled || !surface) return;
+        if (s.init.brush.engine === 'portal') {
+          const portal = this.portalOf(s, out);
+          if (portal) {
+            s.result!.portal = this.portalSummary(portal);
+            out = { ...out, portals: [...(out.portals ?? []), portal] };
+          }
+          return;
+        }
         const stroke = this.record(s);
         s.result!.strokeId = stroke.id;
         this.paintedBounds.set(stroke, redrawArea(s));
@@ -5954,6 +6070,7 @@ export class PaintEditorController {
     }
     session.push(points);
     const result = session.end();
+    if (portalTakes(session.init.brush)) result.portalExits = this.portalExitResults(session);
     if (session.init.wet) {
       this.wet.driver = null;
       if (this.wet.instantDry && result.strokeId) {
@@ -6015,7 +6132,7 @@ export class PaintEditorController {
    * with an optional `pressure` profile along each. All of it is one undo step. A given `seed`
    * seeds the first subpath; the next ones take the following seeds.
    */
-  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary } {
+  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[] } {
     this.requireIdle('painting');
     if (typeof init.path !== 'string' || !init.path.trim()) throw new PaintEditorError('path is empty; give SVG path data in document pixels, e.g. "M 10 10 C 40 0 80 60 120 30".');
     let subpaths: PenPoint[][];
@@ -6031,6 +6148,9 @@ export class PaintEditorController {
     let dabs = 0;
     const strokeIds: string[] = [];
     let last: ReturnType<PaintEditorController['runStroke']> | null = null;
+    const portals: PortalSummary[] = [];
+    const portalExits: (PortalExitResult & { strokeId: string })[] = [];
+    let exitsTaken = false;
     try {
       subpaths.forEach((points, i) => {
         last = this.runStroke(doc, { ...stroke, ...(stroke.seed !== undefined ? { seed: stroke.seed + i } : {}), start: points[0] }, points);
@@ -6038,6 +6158,12 @@ export class PaintEditorController {
         bounds = unionRect(bounds, last.result.bounds);
         dabs += last.result.dabs;
         if (last.result.strokeId) strokeIds.push(last.result.strokeId);
+        if (last.result.portal) portals.push(last.result.portal);
+        if (last.result.portalExits) {
+          exitsTaken = true;
+          const sid = last.result.strokeId;
+          if (sid) for (const e of last.result.portalExits) portalExits.push({ ...e, strokeId: sid });
+        }
       });
     } catch (e) {
       this.wetOp = null;
@@ -6068,6 +6194,8 @@ export class PaintEditorController {
       ...(run?.result.mixerLoad ? { mixerLoad: run.result.mixerLoad } : {}),
       ...(run?.result.wet !== undefined ? { wet: run.result.wet } : {}),
       ...(run?.result.vortex ? { vortex: run.result.vortex } : {}),
+      ...(portals.length ? { portals } : {}),
+      ...(exitsTaken ? { portalExits } : {}),
     };
   }
 
@@ -6144,7 +6272,7 @@ export class PaintEditorController {
         // Gradient paint replays as recorded; a recolour paints the one new colour.
         const paint = v.paint && options.color === undefined ? { paint: v.paint } : {};
         const targets = s.targets && options.layerId === undefined ? { targets: s.targets } : {};
-        const run = this.runStroke(doc, { layerId, color: options.color ?? s.color, brush, seed: s.seed, copies: v.copies ?? [], stencils: false, maskStencils: [], deposit: s.deposit ?? null, ...paint, ...targets, ...(load && options.brushId === undefined ? { load } : {}) }, v.points);
+        const run = this.runStroke(doc, { layerId, color: options.color ?? s.color, brush, seed: s.seed, copies: v.copies ?? [], portalExits: v.portalExits ?? [], stencils: false, maskStencils: [], deposit: s.deposit ?? null, ...paint, ...targets, ...(load && options.brushId === undefined ? { load } : {}) }, v.points);
         doc = run.doc;
         bounds = unionRect(bounds, run.result.bounds);
         if (run.result.strokeId) ids.push(run.result.strokeId);
@@ -6536,6 +6664,38 @@ export class PaintEditorController {
     return removed;
   }
 
+  // --- Portals (#1011) -----------------------------------------------------------
+
+  /** The portals on the canvas, in the order they were painted. */
+  listPortals(): PaintPortal[] {
+    return (this.doc.portals ?? []).map(portalToJSON);
+  }
+
+  /**
+   * Removes portals by id (one undo step). Every id is checked before any is removed. Strokes
+   * already painted keep their exits; later strokes go through the portals that are left.
+   */
+  removePortals(ids: readonly string[]): { removed: string[]; portals: PaintPortal[] } {
+    this.requireIdle('removing portals');
+    if (!Array.isArray(ids) || !ids.length) throw new PaintEditorError('ids is empty; give the portal ids to remove (list_portals lists them), or call clear_portals to remove them all.');
+    const existing = this.doc.portals ?? [];
+    for (const id of ids) {
+      if (!existing.some((p) => p.id === id)) throw new PaintEditorError(existing.length ? `Unknown portal "${id}". Call list_portals for the ids.` : `Unknown portal "${id}": the painting has no portals.`);
+    }
+    const removed = existing.filter((p) => ids.includes(p.id)).map((p) => p.id);
+    const next = existing.filter((p) => !ids.includes(p.id));
+    this.commit(removed.length === 1 ? 'Remove portal' : 'Remove portals', { ...this.doc, portals: next.length ? next : undefined });
+    return { removed, portals: next.map(portalToJSON) };
+  }
+
+  /** Removes every portal (one undo step; nothing when there are none). Returns how many were removed. */
+  clearPortals(): { removed: number } {
+    this.requireIdle('removing portals');
+    const n = this.doc.portals?.length ?? 0;
+    if (n) this.commit('Clear portals', { ...this.doc, portals: undefined });
+    return { removed: n };
+  }
+
   /** Replaces the canvas magnets (used by replay). */
   replaceMagnets(magnets: readonly PaintMagnet[], advect = false): void {
     const next = magnets.map((m) => normalizeMagnet(m));
@@ -6853,6 +7013,7 @@ export class PaintEditorController {
       const cleared = clearOccupancyUnderStroke(existing, layer.surface, afterSurface);
       return cleared === existing ? doc.cultures : { ...(doc.cultures ?? {}), [layer.id]: cleared };
     }
+    // Spores are seeded along the pen's path and its symmetry copies, not its portal exits (#1011).
     const copies = [IDENTITY_AFFINE, ...s.init.affineCopies];
     let current = existing;
     let totalSeeds = 0;
@@ -8274,6 +8435,8 @@ export class PaintEditorController {
     else delete ext.ferro;
     if (this.doc.magnets?.length) ext.magnets = this.doc.magnets.map((m) => ({ ...m }));
     else delete ext.magnets;
+    if (this.doc.portals?.length) ext.portals = this.doc.portals.map(portalToJSON);
+    else delete ext.portals;
     const effectLayers = effectLayersToJSON(this.doc.effectLayers ?? {}, (id) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
     if (effectLayers) ext.effectLayers = effectLayers;
     else delete ext.effectLayers;
@@ -8476,6 +8639,10 @@ export class PaintEditorController {
         }
       }
       if (Object.keys(ferro).length) state = { ...state, ferro, ferroSettings };
+    }
+    if (ext.portals !== undefined) {
+      const portals = portalsFromJSON(ext.portals);
+      if (portals.length) state = { ...state, portals };
     }
     if (ext.magnets !== undefined) {
       const magnets = magnetsFromJSON(ext.magnets);
@@ -8757,6 +8924,7 @@ export class PaintEditorController {
     delete this.extensions.lightSpill;
     delete this.extensions.ferro;
     delete this.extensions.magnets;
+    delete this.extensions.portals;
     delete this.extensions.lighting;
     delete this.extensions.stickers;
     delete this.extensions.liveStrokes;
@@ -9954,7 +10122,7 @@ export class PaintEditorController {
       },
     };
     const paint = st.paint && this.liveEffectAt !== null && isLiveEffect(st) ? this.framePaint(st.paint as PaintEffectPaint, this.liveEffectAt) : st.paint;
-    const init: PaintStrokeInit = { layerId: plain.id, color: st.color, brush: st.brush, seed: st.seed, copies: (st.copies ?? []) as Affine[], ...(st.load ? { load: st.load } : {}), ...(paint ? { paint } : {}), snapToPerspective: false, stencils: false, maskStencils: st.stencils ?? [] };
+    const init: PaintStrokeInit = { layerId: plain.id, color: st.color, brush: st.brush, seed: st.seed, copies: (st.copies ?? []) as Affine[], portalExits: st.portalExits ?? [], ...(st.load ? { load: st.load } : {}), ...(paint ? { paint } : {}), snapToPerspective: false, stencils: false, maskStencils: st.stencils ?? [] };
     const lights = { ...(doc.light ?? {}) };
     if (light !== undefined) lights[plain.id] = light ?? emptyLight();
     else delete lights[plain.id];
@@ -11594,6 +11762,7 @@ function shiftDocument(doc: PaintDocumentState, dx: number, dy: number): PaintDo
   };
   if (doc.stickers) out.stickers = Object.fromEntries(Object.entries(doc.stickers).map(([id, list]) => [id, moveStickers(list)]));
   if (doc.magnets) out.magnets = moveMagnets(doc.magnets);
+  if (doc.portals) out.portals = doc.portals.map((p) => translatePortal(p, dx, dy));
   if (doc.liveStrokes) out.liveStrokes = Object.fromEntries(Object.entries(doc.liveStrokes).map(([id, list]) => [id, list.map(moveStroke)]));
   if (doc.paintEvents) {
     out.paintEvents = doc.paintEvents.map((e) => {

@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -342,6 +342,10 @@ extension PaintEditorController {
                 }
             }
             if !ferro.isEmpty { state = state.with { $0.ferro = ferro; $0.ferroSettings = settings } }
+        }
+        if let raw = ext["portals"] {
+            let portals = portalsFromJSON(raw)
+            if !portals.isEmpty { state = state.with { $0.portals = portals } }
         }
         if let raw = ext["magnets"] {
             let magnets = magnetsFromJSON(raw)

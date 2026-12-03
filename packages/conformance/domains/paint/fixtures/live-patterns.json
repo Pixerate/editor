@@ -175,6 +175,7 @@
             "pickup": null,
             "reservoir": "#38bdf8"
           },
+          "portalExits": [],
           "strokeId": "s1",
           "wet": true
         }

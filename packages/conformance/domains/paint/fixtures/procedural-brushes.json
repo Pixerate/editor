@@ -38,6 +38,7 @@
           },
           "dabs": 1010,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         },
         "pixels": {
@@ -81,6 +82,7 @@
           },
           "dabs": 448,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s2"
         },
         "pixels": {
@@ -124,6 +126,7 @@
           },
           "dabs": 9,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s3"
         },
         "pixels": {
@@ -167,6 +170,7 @@
           },
           "dabs": 360,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s4"
         },
         "pixels": {
@@ -210,6 +214,7 @@
           },
           "dabs": 3530,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s5"
         },
         "pixels": {
@@ -253,6 +258,7 @@
           },
           "dabs": 5280,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s6"
         },
         "pixels": {
@@ -296,6 +302,7 @@
           },
           "dabs": 5251,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s7"
         },
         "pixels": {
@@ -339,6 +346,7 @@
           },
           "dabs": 369,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s8"
         },
         "pixels": {

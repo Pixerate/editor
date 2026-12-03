@@ -9,6 +9,7 @@ export { BrushLibraryBrowser, type BrushLibraryBrowserProps } from '../brushes/B
 export * from './PaperPanel';
 export * from './SurfacePanel';
 export * from './FerroPanel';
+export * from './PortalsPanel';
 export * from './SpecialtyPanel';
 export * from './TimeMachinePanel';
 export * from './CulturePanel';

@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### Portal exits replay wrong unless their copy slots are rebuilt (and a Swift debug stack overflows)
+
+- **Issue / Symptom**: While porting portal paint (#1011), a replayed stroke that went through a portal painted with different jitter from the live one; a map saved with `-0` came back as `0`, so the saved document didn't equal the live one; and the Swift paint scenarios crashed with `EXC_BAD_ACCESS` in `___chkstk_darwin` inside `PaintStrokeSession.init` once `StrokeSessionInit` grew two fields.
+- **Root Cause**: Every copy of a stroke seeds its dab walker from its index (`seed + i * 7919`). A live stroke gets one closed copy per ordered pair of portals, so an exit sits in a slot after the closed ones; a replay that built only the exits it recorded shifted them into earlier slots, with other seeds. Replays build their own `PaintStrokeInit` in several places (`replayStrokes`, `replayStrokeInit`, the stroke-layer redraw, proposals). `-sin` of 0 is `-0`, which JSON writes as `0`. In Swift debug builds the session init's frame is about 110 KB (four twins each copy the whole init struct) and the conformance runner calls it on a Task thread with a 512 KB stack, three levels deep.
+- **Solution / Workaround**: Record each opened exit with its slot (`RecordedStroke.portalExits: { from, slot, map }`) and rebuild the slots with `strokeEngineCopies`, which puts `CLOSED_COPY` placeholders in the gaps; pass `portalExits` (`[]` when there are none, which also turns live portal watching off) from every replay path. Write maps with `0 - sin`. In Swift, each twin is built in its own `@inline(never)` helper (`makeLightTwin` and the others in `Stroke.swift`), which keeps the init's frame small; do the same before adding more fields to `StrokeSessionInit`.
+
 ### A deposit rule that isn't recorded with the stroke vanishes on replay (`replay_strokes` builds its own init)
 
 - **Issue / Symptom**: Strokes painted on a patchy or waxed ground (`settings.deposit`, #964) came back solid when replayed with `replay_strokes`, and would have come back differently after the surface changed.

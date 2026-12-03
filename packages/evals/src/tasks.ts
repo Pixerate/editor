@@ -226,6 +226,17 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "tight-whirl", name: "Tight whirl", basedOn: "vortex", marks: { kind: "vortex", turns: 4 } } }],
   },
   {
+    id: "volatile-wide-portal",
+    type: "volatile",
+    host: "paint",
+    brief: "A portal brush for the paint editor that draws wide portals, about 80 px across, so strokes into one come out of the others.",
+    checks: [
+      { why: "portal marks", expect: { brush: { marks: { kind: "portal" } } } },
+      { why: "wide", expect: { brush: { tip: { size: { $min: 60 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "wide-portal", name: "Wide portal", basedOn: "portal-paint", tip: { size: 80 } } }],
+  },
+  {
     id: "reactive-heat-ink",
     type: "reactive",
     host: "paint",
@@ -270,6 +281,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "ethereal", host: "paint", preset: "ghost-gouache", brief: "A little while after it is laid, its own colour fades away." },
   { type: "volatile", host: "paint", preset: "whirlpool", brief: "It winds the paint already down around where you draw." },
   { type: "reactive", host: "paint", preset: "ferro-ink", brief: "It behaves like a magnetic liquid." },
+  { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
   { type: "tool", host: "paint", preset: "smudge", brief: "It works on paint already down rather than laying any." },
 ];
 

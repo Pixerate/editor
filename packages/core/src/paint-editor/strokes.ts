@@ -18,6 +18,7 @@ import type { Linear2, PenPoint, StrokeCopy } from './engine';
 import type { MixerLoad } from '../paint/exchange';
 import { normalizeStencil, type Stencil } from './stencils';
 import { normalizeSurfaceDeposit, type SurfaceDeposit } from './surface-deposit';
+import { portalExitFromJSON, type PortalExit } from './portals';
 import { readPaintSource, scalePaintGradient, type PaintGradientSource } from '../paint/gradient-paint';
 import { readPaintEffectPaint, withStrokePath, type PaintEffectPaint } from './effect-paint';
 import { normalizeDualColor, type DualColor } from '../color/dual';
@@ -72,6 +73,11 @@ export interface RecordedStroke {
   scrapeLayerIds?: string[];
   /** How the ground took the stroke's paint (#964): the surface's deposit rule when it was painted, applied again on replay. */
   deposit?: SurfaceDeposit;
+  /**
+   * The portal exits the stroke opened (#1011), each a copy that paints from point `from` on. A
+   * replay paints exactly these, whatever portals there are by then.
+   */
+  portalExits?: PortalExit[];
 }
 
 export function applyAffine(m: Affine, x: number, y: number): { x: number; y: number } {
@@ -110,6 +116,25 @@ export function mapPenPoint(m: Affine, p: PenPoint): PenPoint {
 export function affineCopy(m: Affine): StrokeCopy {
   const linear: Linear2 = [m[0], m[1], m[2], m[3]];
   return { map: (p) => mapPenPoint(m, p), linear };
+}
+
+/** A copy that never paints: it holds an exit's slot that the stroke did not open (#1011). */
+const CLOSED_COPY: StrokeCopy = { map: (p) => p, linear: [1, 0, 0, 1], from: Infinity };
+
+/**
+ * A stroke's engine copies: the pen's own path, its extra copies, then its portal exits (#1011)
+ * each in its own slot, opening at its point, with closed copies in the slots between, so every
+ * copy seeds as it did when the stroke was painted.
+ */
+export function strokeEngineCopies(copies: readonly Affine[], exits: readonly PortalExit[] = []): StrokeCopy[] {
+  const out = [IDENTITY_AFFINE, ...copies].map(affineCopy);
+  if (!exits.length) return out;
+  const top = Math.max(...exits.map((e) => e.slot));
+  for (let slot = out.length; slot <= top; slot++) {
+    const e = exits.find((x) => x.slot === slot);
+    out.push(e ? { ...affineCopy(e.map), from: e.from } : CLOSED_COPY);
+  }
+  return out;
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -198,6 +223,10 @@ export function normalizeBrushStroke(raw: unknown): RecordedStroke | null {
   if (r.deposit && typeof r.deposit === 'object') {
     const d = normalizeSurfaceDeposit(r.deposit as Partial<SurfaceDeposit>);
     if ('deposit' in d) out.deposit = d.deposit;
+  }
+  if (Array.isArray(r.portalExits)) {
+    const exits = r.portalExits.map(portalExitFromJSON).filter((e): e is PortalExit => e !== null && e.from < points.length);
+    if (exits.length) out.portalExits = exits;
   }
   if (Array.isArray(r.steps) && r.steps.length === points.length && r.steps.every((v) => Number.isInteger(v) && v >= 0)) out.steps = [...(r.steps as number[])];
   if (out.steps && Number.isSafeInteger(r.endStep) && (r.endStep as number) > out.steps[out.steps.length - 1]) out.endStep = r.endStep as number;
@@ -294,9 +323,11 @@ export function varyStroke(stroke: RecordedStroke, m: Affine, v: StrokeVariation
   if (stroke.paint?.type === 'effect' && stroke.paint.map?.by === 'stroke' && s !== 1) out.paint = { ...stroke.paint, map: { ...stroke.paint.map, length: Math.min(4096, Math.max(16, Math.round(stroke.paint.map.length * s))) } };
   // A path-mapped effect follows the varied stroke's new centreline.
   if (stroke.paint?.type === 'effect' && stroke.paint.map?.by === 'path') out.paint = withStrokePath(stroke.paint, points);
-  if (stroke.copies?.length) {
+  if (stroke.copies?.length || stroke.portalExits?.length) {
     const inv = invertAffine(m);
-    out.copies = stroke.copies.map((c) => composeAffine(m, composeAffine(c, inv)));
+    if (stroke.copies?.length) out.copies = stroke.copies.map((c) => composeAffine(m, composeAffine(c, inv)));
+    // Portal exits move with the stroke as symmetry copies do (#1011).
+    if (stroke.portalExits?.length) out.portalExits = stroke.portalExits.map((e) => ({ ...e, map: composeAffine(m, composeAffine(e.map, inv)) }));
   }
   return out;
 }

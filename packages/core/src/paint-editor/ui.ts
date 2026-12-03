@@ -533,10 +533,12 @@ export class PaintCanvasPresenter {
   }
 }
 
-export type GuideOverlayKind = 'symmetry' | 'perspective' | 'snap' | 'stencil' | 'sticker' | 'stroke' | 'vortex' | 'vortex-reach';
+export type GuideOverlayKind = 'symmetry' | 'perspective' | 'snap' | 'stencil' | 'sticker' | 'stroke' | 'vortex' | 'vortex-reach' | 'portal' | 'portal-angle';
+
+import { portalOutline } from './portals';
 
 /**
- * Lines to draw over the canvas for the guides, the picked sticker and the picked stroke of a stroke layer (moved by
+ * Lines to draw over the canvas for the guides, portals, the picked sticker and the picked stroke of a stroke layer (moved by
  * `drag` while it is dragged), in document pixels, with a style key.
  */
 export function guideOverlay(controller: PaintEditorController, drag?: { id: string; dx: number; dy: number } | null): Array<{ from: Point2; to: Point2; kind: GuideOverlayKind }> {
@@ -577,6 +579,15 @@ export function guideOverlay(controller: PaintEditorController, drag?: { id: str
     if (!st.enabled) continue;
     const line = stencilOutline(st);
     for (let i = 0; i + 1 < line.length; i++) out.push({ from: line[i], to: line[i + 1], kind: 'stencil' });
+  }
+  // Portals (#1011): each one's outline and a marker for its angle; the portal being painted, its path so far.
+  for (const p of s.document.portals ?? []) {
+    const { edges, marker } = portalOutline(p);
+    for (const [from, to] of edges) out.push({ from, to, kind: 'portal' });
+    out.push({ from: marker[0], to: marker[1], kind: 'portal-angle' });
+  }
+  if (active?.open && active.init.brush.engine === 'portal') {
+    for (let i = 1; i < active.points.length; i++) out.push({ from: active.points[i - 1], to: active.points[i], kind: 'portal' });
   }
   for (const [from, to] of symmetryAxisSegments(s.guides.symmetry, size)) out.push({ from, to, kind: 'symmetry' });
   if (s.guides.perspective.enabled) for (const [from, to] of perspectiveGuideLines(s.guides.perspective, size, 16)) out.push({ from, to, kind: 'perspective' });
