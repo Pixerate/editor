@@ -608,6 +608,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var culture: CultureSettings? = nil
     /// Echo paint (#838): the stroke repeats itself on the echo clock (nil: none).
     public var echo: EchoSettings? = nil
+    /// Gravity paint (#840): the stroke lays a gravity well that pulls wet paint (nil: none).
+    public var gravity: GravitySettings? = nil
     public var stamp: String?
     public var spray: SpraySettings?
     /// Dab engines: texture inside the tip (nil: none).
@@ -655,6 +657,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let livePatterns { o["livePatterns"] = livePatterns.json }
         if let culture { o["culture"] = culture.json }
         if let echo { o["echo"] = echo.json }
+        if let gravity { o["gravity"] = gravity.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -893,6 +896,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
             return canCulture ? readCulture(raw["culture"], b.culture) : nil
         }(),
         echo: ECHO_ENGINES.contains(engine) ? readEcho(raw["echo"], b.echo) : nil,
+        gravity: GRAVITY_ENGINES.contains(engine) && (engine != "wet" || wet.tool == "paint") ? readGravity(raw["gravity"], b.gravity) : nil,
         stamp: readStamp(raw["stamp"], b.stamp),
         spray: readSpray(raw["spray"], b.spray),
         tipGrain: readTipGrain(raw["tipGrain"], b.tipGrain),

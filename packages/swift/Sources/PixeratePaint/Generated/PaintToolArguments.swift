@@ -830,6 +830,7 @@ public struct SetBrushArguments: Sendable {
         case livePatterns
         case culture
         case echo
+        case gravity
         case colour
     }
 
@@ -881,6 +882,8 @@ public struct SetBrushArguments: Sendable {
     public var culture: JSONValue?
     /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
     public var echo: JSONValue?
+    /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
+    public var gravity: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -912,6 +915,7 @@ public struct SetBrushArguments: Sendable {
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
         echo = args.argument("echo")
+        gravity = args.argument("gravity")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -2531,6 +2535,59 @@ public struct SilenceEchoesArguments: Sendable {
     }
 }
 
+/// Arguments of `list_gravity_wells`.
+public struct ListGravityWellsArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `update_gravity_well`.
+public struct UpdateGravityWellArguments: Sendable {
+    /// attract pulls wet paint toward the path; repel pushes it away (default: unchanged).
+    public enum Sign: String, CaseIterable, Sendable {
+        case attract
+        case repel
+    }
+
+    /// Gravity well id from list_gravity_wells (g1, g2, …).
+    public var id: String
+    /// Strength of the pull at the path, 0..1 (default: unchanged).
+    public var mass: Double?
+    /// How far the pull reaches, px, 2..2000 (default: unchanged).
+    public var reach: Double?
+    /// attract pulls wet paint toward the path; repel pushes it away (default: unchanged).
+    public var sign: Sign?
+    /// How much of the canvas tilt the well cancels within its reach, 0..1 (default: unchanged).
+    public var override: Double?
+    /// Move the path right by this many px (default 0).
+    public var dx: Double?
+    /// Move the path down by this many px (default 0).
+    public var dy: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        id = try args.required(try args.string("id"), "id")
+        mass = try args.number("mass")
+        reach = try args.number("reach")
+        sign = try args.enumeration("sign", as: Sign.self)
+        override = try args.number("override")
+        dx = try args.number("dx")
+        dy = try args.number("dy")
+    }
+}
+
+/// Arguments of `remove_gravity_wells`.
+public struct RemoveGravityWellsArguments: Sendable {
+    /// The wells to remove (at least one).
+    public var ids: [String]
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.required(try args.strings("ids"), "ids")
+    }
+}
+
 /// Arguments of `set_age`.
 public struct SetAgeArguments: Sendable {
     /// Simulated age in years, 0..500 (0 turns ageing off; 300 is three centuries; default 0).
@@ -3898,6 +3955,8 @@ public struct CreateBrushArguments: Sendable {
     public var culture: JSONValue?
     /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
     public var echo: JSONValue?
+    /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
+    public var gravity: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
 
@@ -3928,6 +3987,7 @@ public struct CreateBrushArguments: Sendable {
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
         echo = args.argument("echo")
+        gravity = args.argument("gravity")
         colour = args.argument("colour")
     }
 }
@@ -4001,6 +4061,7 @@ public struct UpdateBrushArguments: Sendable {
         case livePatterns
         case culture
         case echo
+        case gravity
         case colour
     }
 
@@ -4052,6 +4113,8 @@ public struct UpdateBrushArguments: Sendable {
     public var culture: JSONValue?
     /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
     public var echo: JSONValue?
+    /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
+    public var gravity: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -4083,6 +4146,7 @@ public struct UpdateBrushArguments: Sendable {
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
         echo = args.argument("echo")
+        gravity = args.argument("gravity")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -4485,6 +4549,9 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listEchoes: try ListEchoesArguments(args)
     case .advanceEchoes: try AdvanceEchoesArguments(args)
     case .silenceEchoes: try SilenceEchoesArguments(args)
+    case .listGravityWells: try ListGravityWellsArguments(args)
+    case .updateGravityWell: try UpdateGravityWellArguments(args)
+    case .removeGravityWells: try RemoveGravityWellsArguments(args)
     case .setAge: try SetAgeArguments(args)
     case .getAge: try GetAgeArguments(args)
     case .bakeAge: try BakeAgeArguments(args)

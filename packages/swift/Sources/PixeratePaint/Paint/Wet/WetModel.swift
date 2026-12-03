@@ -239,6 +239,13 @@ let PAPER_CAPACITY = 0.08
 /// Largest tilt acceleration (cells per step²), at 90°.
 let MAX_TILT_ACCEL = 0.025
 
+/// The tilt's acceleration on the water, cells per step² (`(gx, gy)`, as the kernel reads them; `tiltAccel` in `model.ts`).
+public func tiltAccel(_ tilt: WetTilt) -> (Double, Double) {
+    let g = MAX_TILT_ACCEL * JS.sin((tilt.angle * Double.pi) / 180)
+    let dir = (tilt.direction * Double.pi) / 180
+    return (0 - g * JS.sin(dir), g * JS.cos(dir))
+}
+
 /// Packs a lane's settings into the f32 block the kernel reads. `flowStrength` 0 turns the flow map off.
 func packWetParams(_ params: WetParams, _ paper: WetPaper, _ tilt: WetTilt, _ flowStrength: Double) -> [Float] {
     var out = [Float](repeating: 0, count: PARAM_FLOATS)

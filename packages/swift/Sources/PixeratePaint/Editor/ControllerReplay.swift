@@ -76,6 +76,7 @@ extension PaintEditorController {
         var dabs = 0
         var strokeIds: [String] = []
         var portals: [JSONValue] = []
+        var wells: [JSONValue] = []
         var portalExits: [JSONValue] = []
         var exitsTaken = false
         var last: (doc: PaintDocumentState, result: PaintStrokeResult, brush: PaintBrush)? = nil
@@ -95,6 +96,7 @@ extension PaintEditorController {
             dabs += run.result.dabs
             if let id = run.result.strokeId { strokeIds.append(id) }
             if let p = run.result.portal { portals.append(p) }
+            if let w = run.result.gravityWell { wells.append(.object(w.info)) }
             if let exits = run.result.portalExits {
                 exitsTaken = true
                 if let sid = run.result.strokeId {
@@ -128,6 +130,7 @@ extension PaintEditorController {
         if let am = last?.result.antimatter { out["antimatter"] = am.json }
         if let v = last?.result.vortex { out["vortex"] = v.json }
         if !portals.isEmpty { out["portals"] = .array(portals) }
+        if !wells.isEmpty { out["gravityWells"] = .array(wells) }
         if exitsTaken { out["portalExits"] = .array(portalExits) }
         if !echoes.isEmpty { out["echoes"] = scheduledEchoesJSON(echoes) }
         return out

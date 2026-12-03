@@ -659,6 +659,13 @@
             "label": "Echo",
             "ariaLabel": "Brush echo",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "gravity",
+            "label": "Gravity well",
+            "ariaLabel": "Brush gravity",
+            "value": false
           }
         ]
       },
@@ -2905,6 +2912,13 @@
             "label": "Echo",
             "ariaLabel": "Brush echo",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "gravity",
+            "label": "Gravity well",
+            "ariaLabel": "Brush gravity",
+            "value": false
           }
         ]
       },
@@ -5020,6 +5034,13 @@
             "path": "culture",
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "gravity",
+            "label": "Gravity well",
+            "ariaLabel": "Brush gravity",
             "value": false
           }
         ]
@@ -8616,6 +8637,13 @@
             "path": "echo",
             "label": "Echo",
             "ariaLabel": "Brush echo",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "gravity",
+            "label": "Gravity well",
+            "ariaLabel": "Brush gravity",
             "value": false
           }
         ]

@@ -840,7 +840,7 @@ public final class PaintWetLayers {
             let base = host.layerSurface(layerId) ?? emptySurface(4)
             let s = settingsOf(layerId, medium ?? "watercolor")
             try w.ensureLane(layerId, params: laneParams(s.params), base: base, light: host.layerLight(layerId), ghost: s.ghost, livePatterns: lp)
-            if s.flow.kind != "none" || surfaceFlow != nil || groundShaped { try applyFlow(layerId) }
+            if s.flow.kind != "none" || surfaceFlow != nil || shaped(layerId) { try applyFlow(layerId) }
         }
         return w
     }
@@ -861,7 +861,7 @@ public final class PaintWetLayers {
     /// Runs every lane without its own flow map on the surface's current (or none).
     private func applySurfaceFlow() {
         guard let w = world else { return }
-        for id in w.laneIds() where groundShaped || settingsOf(id).flow.kind == "none" { try? applyFlow(id) }
+        for id in w.laneIds() where shaped(id) || settingsOf(id).flow.kind == "none" { try? applyFlow(id) }
     }
 
     /// The surface's terrain (#962): its downhill is added to every wet layer's flow map. nil when none.
@@ -945,6 +945,34 @@ public final class PaintWetLayers {
     /// Whether the ground itself moves wet paint on every lane (a terrain or magnetism).
     private var groundShaped: Bool { surfaceTerrain != nil || surfaceMagnets != nil }
 
+    /// Whether something besides the flow map moves this lane's paint: the ground, or a gravity well on it.
+    private func shaped(_ layerId: String) -> Bool { groundShaped || gravityWells[layerId] != nil }
+
+    /// Gravity wells (#840) by layer, as the water feels them.
+    public internal(set) var gravityWells: [String: [WetGravityPull]] = [:]
+
+    /// Every layer that has had a gravity well, whose flow map a restored snapshot may hold stale.
+    private var wellLanes = Set<String>()
+
+    /// Sets the gravity wells by layer and runs the lanes whose wells changed on them. Returns whether any changed.
+    @discardableResult
+    func setGravityWells(_ byLayer: [String: [WetGravityPull]]) -> Bool {
+        let next = byLayer.filter { !$0.value.isEmpty }
+        var changed = Set<String>()
+        for id in Set(gravityWells.keys).union(next.keys) where gravityWells[id] != next[id] { changed.insert(id) }
+        if changed.isEmpty { return false }
+        wellLanes.formUnion(changed)
+        gravityWells = next
+        if let w = world { for id in changed.sorted() where w.hasLane(id) { try? applyFlow(id) } }
+        return true
+    }
+
+    /// Runs the lanes again whose wells cancel the tilt, after the tilt changed.
+    private func tiltChangedForWells() {
+        guard let w = world else { return }
+        for (id, list) in gravityWells where list.contains(where: { $0.override > 0 }) && w.hasLane(id) { try? applyFlow(id) }
+    }
+
     /// The ground's own pull on wet paint: the terrain's downhill plus the magnets', or nil.
     private func groundField(_ width: Int, _ height: Int) -> WetFlowField? {
         let terrain = surfaceTerrain.flatMap { terrainField($0, width, height) }
@@ -958,7 +986,10 @@ public final class PaintWetLayers {
         let spec = s.flow.kind != "none" ? s.flow : surfaceFlow
         let c = host.canvas()
         let field = spec.flatMap { flowField($0, c.width, c.height) }
-        if let terrain = groundField(c.width, c.height) {
+        let ground = groundField(c.width, c.height)
+        let pull = gravityWells[layerId].flatMap { gravityField($0, tiltAccel(effectiveTilt)) }
+        let shape: WetFlowField? = pull.map { p in ground.map { withTerrain($0, 1, p) } ?? p } ?? ground
+        if let terrain = shape {
             try world?.setFlow(layerId, withTerrain(field, spec?.strength ?? 0, terrain), strength: 1)
         } else {
             try world?.setFlow(layerId, field, strength: spec?.strength ?? s.flow.strength)
@@ -1080,6 +1111,7 @@ public final class PaintWetLayers {
     func setTilt(angle: Double?, direction: Double?) -> WetTilt {
         tilt = normalizeTilt(angle: angle, direction: direction, tilt)
         _ = world?.setTilt(effectiveTilt)
+        tiltChangedForWells()
         return tilt
     }
 
@@ -1093,6 +1125,7 @@ public final class PaintWetLayers {
         if next == tiltBias { return false }
         tiltBias = next
         _ = world?.setTilt(effectiveTilt)
+        tiltChangedForWells()
         return true
     }
 
@@ -1348,6 +1381,8 @@ public final class PaintWetLayers {
             // A snapshot holds the world's tilt when it was taken; the bias may have changed since.
             if tiltBias.angle != 0 { _ = w.setTilt(effectiveTilt) }
             if surfaceFlow != nil || groundShaped { applySurfaceFlow() }
+            // So may the gravity wells (#840): run every lane that has had one on the wells as they are now.
+            for id in wellLanes.sorted() where w.hasLane(id) { try? applyFlow(id) }
             if surfaceClock != nil || surfaceWater != nil { applySurfaceParams() }
             for id in w.laneIds() {
                 if let f = try? w.livePatternField(id) {

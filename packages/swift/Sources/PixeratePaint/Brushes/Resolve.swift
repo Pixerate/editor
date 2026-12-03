@@ -112,6 +112,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("ferro", "ferro", ["amount", "wavelength", "threshold"])
     out += each("culture", "culture", ["species", "reach", "branching", "wander", "appetite", "digest", "fuse", "thickness", "glow"], CULTURE_ENGINES)
     out += each("echo", "echo", ["count", "delay", "decay", "dx", "dy", "rotate", "scale"], ECHO_ENGINES)
+    out += each("gravity", "gravity", ["mass", "reach", "sign", "override"], GRAVITY_ENGINES)
     out.append(f("behaviour.exchange.pickup", "behavior.pickup", EXCHANGE))
     out.append(f("behaviour.exchange.mix", "behavior.mix", EXCHANGE))
     out.append(f("behaviour.exchange.dirty", "behavior.dirty", EXCHANGE))
@@ -254,7 +255,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if brush["kind"]?.stringValue == "tool" || engine == "scraper" { return nil }
     if let f = brush["family"]?.stringValue, PAINT_FAMILIES.contains(f) { return f }
     let marks = brush.path("marks.kind")?.stringValue
-    if marks == "antimatter" || marks == "vortex" || marks == "portal" { return "volatile" }
+    if marks == "antimatter" || marks == "vortex" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
     if brush["ghost"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
     if brush["thermochromic"] != nil || brush["ferro"] != nil { return "reactive" }
     if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil { return "living" }
@@ -302,6 +303,9 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     }
     if brush["echo"] != nil && brush["kind"]?.stringValue != "tool" && ECHO_ENGINES.contains(engine) {
         input["echo"] = .object(brush["echo"]?.objectValue ?? [:])
+    }
+    if brush["gravity"] != nil && brush["kind"]?.stringValue != "tool" && GRAVITY_ENGINES.contains(engine) {
+        input["gravity"] = .object(brush["gravity"]?.objectValue ?? [:])
     }
     // The palette knife tool: an impasto knife that carries no paint, so it only moves what is down.
     let knife = brush["kind"]?.stringValue == "tool" && brush["tool"]?.stringValue == "knife"

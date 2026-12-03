@@ -354,6 +354,13 @@ const ECHO = object('Echo paint: the stroke repeats after a delay, each echo sma
   scale: num(0.5, 1.5, 'How much each echo grows against the one before, about the stroke centre (0.5..1.5, default 1).'),
 });
 
+const GRAVITY = object('Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.', {
+  mass: num(0, 1, 'Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it.'),
+  reach: num(1, 40, 'How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing.'),
+  sign: oneOf(['attract', 'repel'], 'attract (default) pulls wet paint toward the path; repel pushes it away.'),
+  override: num(0, 1, 'How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path).'),
+});
+
 const SOLID: JsonSchema = {
   type: 'string',
   pattern: '^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$',
@@ -432,6 +439,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     livePatterns: LIVE_PATTERNS,
     culture: CULTURE,
     echo: ECHO,
+    gravity: GRAVITY,
     colour: COLOUR,
   },
   ['id', 'name', 'kind', 'tip'],
@@ -455,6 +463,7 @@ export const BRUSH_FACET_SCHEMAS = {
   livePatterns: LIVE_PATTERNS,
   culture: CULTURE,
   echo: ECHO,
+  gravity: GRAVITY,
   colour: COLOUR,
   paint: PAINT,
 } as const;

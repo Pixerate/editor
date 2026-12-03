@@ -245,8 +245,10 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
   ]);
 
   const surfaces = profile.surfaces;
-  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
+  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|gravity|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
   // Echo paint: mark brushes that lay their marks from the pen path alone.
+  // Gravity paint: continuous mark brushes lay a well along the stroke.
+  const gravityOk = !isTool && full(profile.gravity ?? 'none') && marks === 'continuous';
   const echoOk = !isTool && full(profile.echo ?? 'none') && brush.behaviour?.surface !== 'wet' && (marks === 'continuous' || marks === 'scatter' || marks === 'particles');
   const exchangeOk = (path: string | undefined) => !path?.startsWith('behaviour.exchange') || (path.startsWith('behaviour.exchange.reservoir') ? full(profile.reservoir) : exchangeFull);
   add('behaviour', engineControls?.title ?? 'Behaviour', [
@@ -281,6 +283,15 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
           slider({ path: 'echo.dy', label: 'Echo drift y', min: -200, max: 200, step: 1 }),
           slider({ path: 'echo.rotate', label: 'Echo turn', min: -90, max: 90, step: 1 }),
           slider({ path: 'echo.scale', label: 'Echo growth', min: 0.5, max: 1.5, step: 0.01 }),
+        ]
+      : []),
+    gravityOk && withNote({ kind: 'toggle', path: 'gravity', label: 'Gravity well', ariaLabel: 'Brush gravity', value: Boolean(brush.gravity) }),
+    ...(brush.gravity && gravityOk
+      ? [
+          slider({ path: 'gravity.mass', label: 'Mass', min: 0, max: 1, step: 0.01 }),
+          slider({ path: 'gravity.reach', label: 'Reach (tip radii)', min: 1, max: 40, step: 1 }),
+          choice('gravity.sign', 'Pull', options(['attract', 'repel'], { attract: 'Attract', repel: 'Repel' })),
+          slider({ path: 'gravity.override', label: 'Tilt override', min: 0, max: 1, step: 0.01 }),
         ]
       : []),
   ]);
@@ -426,6 +437,8 @@ function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
       return 'biopaint';
     case 'echo':
       return 'echo paint';
+    case 'gravity':
+      return 'gravity paint';
     case 'motion':
       return 'motion';
     case 'dynamics.velocity':
@@ -559,6 +572,7 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
       delete next.ferro;
       delete next.culture;
       delete next.echo;
+      delete next.gravity;
       delete next.colour;
       next.tool = next.tool ?? 'eraser';
       if (next.tip.shape === 'stamp') next.tip = { shape: 'round', ...(next.tip.size !== undefined ? { size: next.tip.size } : {}) };
@@ -584,6 +598,9 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
   } else if (path === 'echo') {
     if (value) next.echo = next.echo ?? {};
     else delete next.echo;
+  } else if (path === 'gravity') {
+    if (value) next.gravity = next.gravity ?? {};
+    else delete next.gravity;
   } else if (path === 'tip.grain.source' && (value === undefined || value === '')) {
     delete next.tip.grain;
   } else if (path === 'livePatterns.pattern' && (value === undefined || value === '')) {

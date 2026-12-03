@@ -110,6 +110,8 @@ public final class PaintDocumentState {
     public var portals: [PaintPortal]?
     /// Echo paint (#838): the echo clock and the echoes waiting on it (nil: none scheduled yet).
     public var echoes: EchoState?
+    /// Gravity paint (#840): the wells strokes with a gravity brush laid (nil: none).
+    public var gravityWells: [GravityWell]?
     /// Biopaint (`culture`): each layer's living mycelial colony and thread occupancy channel.
     public var cultures: OrderedMap<String, LayerCultureState>?
     /// Whether living cultures catch up elapsed growth when a saved painting is reopened.
@@ -173,6 +175,7 @@ public final class PaintDocumentState {
         d.magnets = magnets
         d.portals = portals
         d.echoes = echoes
+        d.gravityWells = gravityWells
         d.cultures = cultures
         d.growWhileClosed = growWhileClosed
         d.lastGrownAt = lastGrownAt

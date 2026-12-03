@@ -2424,6 +2424,10 @@ public final class PaintEditorController {
             // A pixel layer keeps the strokes it can redraw editable (#902); a blast keeps none.
             if session.antimatterOutputs == nil { out = withTailStroke(d.with { $0.layers = baseLayers }, out, session, stroke) }
         }
+        if let well = wellOf(session, out) {
+            out = out.with { $0.gravityWells = (out.gravityWells ?? []) + [well] }
+            result.gravityWell = well
+        }
         if session.initValues.wet != nil { out = finishWetStroke(out, session, &result, at: out.strokes.count) }
         return (out, result, session.initValues.brush)
     }
@@ -2705,6 +2709,7 @@ public final class PaintEditorController {
         for (k, v) in ferroJSON() { out[k] = v }
         if let portals = d.portals, !portals.isEmpty { out["portals"] = .array(portals.map(\.json)) }
         if let echoes = d.echoes { out["echoes"] = echoes.json }
+        if let wells = d.gravityWells, !wells.isEmpty { out["gravityWells"] = .array(wells.map(\.json)) }
         for (k, v) in culturesJSON(d) { out[k] = v }
         for (k, v) in groundMemoryJSON(d) { out[k] = v }
         if let events = d.paintEvents, !events.isEmpty { out["paintEvents"] = .array(events.map(\.json)) }

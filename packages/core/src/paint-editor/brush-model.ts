@@ -26,6 +26,7 @@ import {
   type CultureSpecies,
 } from '../paint/culture';
 import { DEFAULT_ECHO, normalizeEcho, type EchoSettings } from './echo';
+import { DEFAULT_GRAVITY, normalizeGravity, type GravitySettings } from './gravity';
 import {
   DEFAULT_ANTIMATTER,
   DEFAULT_BRISTLE,
@@ -621,6 +622,8 @@ export interface PaintBrush {
   culture?: CultureSettings;
   /** Echo paint (#838): the stroke repeats after a delay, fainter each time (missing: none). */
   echo?: EchoSettings;
+  /** Gravity paint (#840): the stroke lays a gravity well that pulls wet paint (missing: none). */
+  gravity?: GravitySettings;
   /**
    * The brush's own gradient paint (`@pixerate/editor/paint` `PaintGradientSource`), used instead
    * of the editor's paint; `null` (default): the editor's paint. Stops may be `paint` / `secondary`
@@ -690,6 +693,13 @@ const withTipGrain = (g: TipGrainSettings | null): { tipGrain?: TipGrainSettings
 const withLivePatterns = (lp: LivePatternsSettings | null): { livePatterns?: LivePatternsSettings } => (lp ? { livePatterns: lp } : {});
 const withCulture = (c: CultureSettings | null): { culture?: CultureSettings } => (c ? { culture: c } : {});
 const withEcho = (e: EchoSettings | null): { echo?: EchoSettings } => (e ? { echo: e } : {});
+const withGravity = (g: GravitySettings | null): { gravity?: GravitySettings } => (g ? { gravity: g } : {});
+
+function readGravity(raw: unknown, base: GravitySettings | null): GravitySettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeGravity(raw, base ?? DEFAULT_GRAVITY);
+}
 
 function readEcho(raw: unknown, base: EchoSettings | null): EchoSettings | null {
   if (raw === null) return null;
@@ -754,7 +764,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -770,6 +780,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   culture?: Partial<CultureSettings> | null;
   /** Echo paint settings (`null` removes it). */
   echo?: Partial<EchoSettings> | null;
+  /** Gravity paint settings (`null` removes it). */
+  gravity?: Partial<GravitySettings> | null;
   light?: Partial<LightSettings>;
   fluorescence?: Partial<FluorescenceSettings> | number;
   thermochromic?: Partial<ThermochromicSettings>;
@@ -969,6 +981,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withLivePatterns(readLivePatterns(raw.livePatterns, b.livePatterns ?? null)),
     ...withCulture(canMutate || engine === 'mixer' ? readCulture(raw.culture, b.culture ?? null) : null),
     ...withEcho(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readEcho(raw.echo, b.echo ?? null) : null),
+    ...withGravity(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'bristle' || (engine === 'wet' && wet.tool === 'paint') ? readGravity(raw.gravity, b.gravity ?? null) : null),
     paint,
     ...(raw.builtin ? { builtin: true } : {}),
   };

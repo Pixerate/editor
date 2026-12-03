@@ -109,6 +109,7 @@ import {
 import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost } from './stroke';
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
+import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
 import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
 import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
@@ -1491,6 +1492,7 @@ export class PaintEditorController {
 
   private emit(dirty: RasterRect[] | 'all' = 'all'): void {
     this.syncSurfaceWet();
+    this.syncGravityWells();
     if (this.previewing) return;
     if (dirty === 'all' || this.dirty === 'all') this.dirty = 'all';
     else this.dirty.push(...dirty);
@@ -5515,6 +5517,14 @@ export class PaintEditorController {
           return;
         }
         if (!cancelled && s.result && portalTakes(brush)) s.result.portalExits = this.portalExitResults(s);
+        const well = cancelled ? null : this.wellOf(s, this.doc);
+        if (well) s.result!.gravityWell = describeGravityWell(well);
+        if (well && !surface && !this.wetOp) {
+          // A clear tip lays only the well.
+          this.commit(`${brush.name} stroke`, { ...this.doc, gravityWells: [...(this.doc.gravityWells ?? []), well] }, before);
+          this.notifySample('end', s, [], null);
+          return;
+        }
         if (cancelled || !surface) {
           if (this.wetOp) {
             // Put the wet paint back as it was before the stroke.
@@ -5616,6 +5626,7 @@ export class PaintEditorController {
           this.schemeViews.set(l.id, { scheme: viewScheme, list, base: drawn.surface, surface });
           next = canonical;
         }
+        if (well) next = { ...next, gravityWells: [...(next.gravityWells ?? []), well] };
         const echoed = this.withEchoSchedule(next, [stroke.id]);
         if (echoed.scheduled.length) s.result!.echoes = echoed.scheduled;
         this.commit(`${brush.name} stroke`, echoed.doc, before);
@@ -6074,6 +6085,11 @@ export class PaintEditorController {
     session.push(points);
     const result = session.end();
     if (portalTakes(session.init.brush)) result.portalExits = this.portalExitResults(session);
+    const well = this.wellOf(session, out);
+    if (well) {
+      out = { ...out, gravityWells: [...(out.gravityWells ?? []), well] };
+      result.gravityWell = describeGravityWell(well);
+    }
     if (session.init.wet) {
       this.wet.driver = null;
       if (this.wet.instantDry && result.strokeId) {
@@ -6102,7 +6118,7 @@ export class PaintEditorController {
       throw e;
     }
     const { doc, result, brush, session, antimatterDriver } = run;
-    if (!result.strokeId && this.wetOp) {
+    if (!result.strokeId && !result.gravityWell && this.wetOp) {
       const snap = this.wetOp.before;
       this.wetOp = null;
       this.pendingWetEvents = [];
@@ -6137,7 +6153,7 @@ export class PaintEditorController {
    * with an optional `pressure` profile along each. All of it is one undo step. A given `seed`
    * seeds the first subpath; the next ones take the following seeds.
    */
-  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[]; echoes?: PendingEcho[] } {
+  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[]; echoes?: PendingEcho[]; gravityWells?: GravityWellInfo[] } {
     this.requireIdle('painting');
     if (typeof init.path !== 'string' || !init.path.trim()) throw new PaintEditorError('path is empty; give SVG path data in document pixels, e.g. "M 10 10 C 40 0 80 60 120 30".');
     let subpaths: PenPoint[][];
@@ -6157,6 +6173,7 @@ export class PaintEditorController {
     const portalExits: (PortalExitResult & { strokeId: string })[] = [];
     let exitsTaken = false;
     let echoes: PendingEcho[] = [];
+    const wells: GravityWellInfo[] = [];
     try {
       subpaths.forEach((points, i) => {
         last = this.runStroke(doc, { ...stroke, ...(stroke.seed !== undefined ? { seed: stroke.seed + i } : {}), start: points[0] }, points);
@@ -6165,6 +6182,7 @@ export class PaintEditorController {
         dabs += last.result.dabs;
         if (last.result.strokeId) strokeIds.push(last.result.strokeId);
         if (last.result.portal) portals.push(last.result.portal);
+        if (last.result.gravityWell) wells.push(last.result.gravityWell);
         if (last.result.portalExits) {
           exitsTaken = true;
           const sid = last.result.strokeId;
@@ -6205,6 +6223,7 @@ export class PaintEditorController {
       ...(portals.length ? { portals } : {}),
       ...(exitsTaken ? { portalExits } : {}),
       ...(echoes.length ? { echoes } : {}),
+      ...(wells.length ? { gravityWells: wells } : {}),
     };
   }
 
@@ -6297,6 +6316,87 @@ export class PaintEditorController {
     return { strokeIds: ids, bounds, layerIds: [...layerIds] };
   }
 
+  // --- Gravity paint (#840) ------------------------------------------------------------
+
+  /** The wells the water was last given (`syncGravityWells`). */
+  private syncedWells: readonly GravityWell[] | undefined = undefined;
+
+  /** The water follows the document's gravity wells through every change, undo and load included. */
+  private syncGravityWells(): void {
+    const wells = this.doc.gravityWells;
+    if (wells === this.syncedWells || this.wet.world?.busy) return;
+    this.syncedWells = wells;
+    const byLayer = new Map<string, ReturnType<typeof wellPull>[]>();
+    for (const w of wells ?? []) {
+      if (!isPixelLayer(findLayer(this.doc.layers, w.layerId)?.layer)) continue;
+      byLayer.set(w.layerId, [...(byLayer.get(w.layerId) ?? []), wellPull(w)]);
+    }
+    this.wet.setGravityWells(byLayer);
+  }
+
+  /** The well a stroke with a gravity brush lays, or `null` (no gravity, no points, or the painting has `MAX_GRAVITY_WELLS`). */
+  private wellOf(session: PaintStrokeSession, doc: PaintDocumentState): GravityWell | null {
+    const g = session.init.brush.gravity;
+    if (!g || !session.points.length || (doc.gravityWells?.length ?? 0) >= MAX_GRAVITY_WELLS) return null;
+    return makeGravityWell(nextWellId(doc.gravityWells ?? []), session.layerId, session.points, g, Math.max(1, session.init.brush.tip.size));
+  }
+
+  /** The gravity wells on the canvas, in the order they were laid. */
+  listGravityWells(): GravityWellInfo[] {
+    return (this.doc.gravityWells ?? []).map(describeGravityWell);
+  }
+
+  /**
+   * Retunes or moves a well (one undo step): `mass` 0..1, `reach` px (2..2000), `sign`, `override`
+   * 0..1, and `dx` / `dy` px to move its path. Returns the well as it is now.
+   */
+  updateGravityWell(id: string, update: { mass?: number; reach?: number; sign?: GravitySign; override?: number; dx?: number; dy?: number }): GravityWellInfo {
+    this.requireIdle('changing a gravity well');
+    const wells = this.doc.gravityWells ?? [];
+    const w = wells.find((x) => x.id === id);
+    if (!w) throw new PaintEditorError(wells.length ? `Unknown gravity well "${id}". Call list_gravity_wells for the ids.` : `Unknown gravity well "${id}": the painting has no gravity wells.`);
+    const range = (name: string, v: number | undefined, lo: number, hi: number) => {
+      if (v !== undefined && !(Number.isFinite(v) && v >= lo && v <= hi)) throw new PaintEditorError(`${name} ${v} is out of range; use ${lo}..${hi}.`);
+    };
+    range('mass', update.mass, 0, 1);
+    range('reach', update.reach, 2, 2000);
+    range('override', update.override, 0, 1);
+    range('dx', update.dx, -10000, 10000);
+    range('dy', update.dy, -10000, 10000);
+    if (update.sign !== undefined && !GRAVITY_SIGNS.includes(update.sign)) throw new PaintEditorError(`sign "${update.sign}" is not one of attract, repel.`);
+    const round2 = (v: number) => Math.round(v * 100) / 100;
+    const round4 = (v: number) => Math.round(v * 10000) / 10000;
+    const dx = update.dx ?? 0;
+    const dy = update.dy ?? 0;
+    const next: GravityWell = {
+      ...w,
+      points: dx || dy ? w.points.map((p) => ({ x: round2(p.x + dx), y: round2(p.y + dy) })) : w.points,
+      mass: update.mass !== undefined ? round4(update.mass) : w.mass,
+      reach: update.reach !== undefined ? round2(update.reach) : w.reach,
+      sign: update.sign ?? w.sign,
+      override: update.override !== undefined ? round4(update.override) : w.override,
+    };
+    if (JSON.stringify(next) !== JSON.stringify(w)) this.commit('Change gravity well', { ...this.doc, gravityWells: wells.map((x) => (x.id === id ? next : x)) });
+    return describeGravityWell(next);
+  }
+
+  /**
+   * Removes wells by id (one undo step; every id checked first). Wet paint stays where it has
+   * flowed to (curing). Returns the ids removed and the wells left.
+   */
+  removeGravityWells(ids: readonly string[]): { removed: string[]; wells: GravityWellInfo[] } {
+    this.requireIdle('removing gravity wells');
+    if (!ids.length) throw new PaintEditorError('ids is empty; give the gravity well ids to remove (list_gravity_wells lists them).');
+    const wells = this.doc.gravityWells ?? [];
+    for (const id of ids) {
+      if (!wells.some((w) => w.id === id)) throw new PaintEditorError(wells.length ? `Unknown gravity well "${id}". Call list_gravity_wells for the ids.` : `Unknown gravity well "${id}": the painting has no gravity wells.`);
+    }
+    const left = wells.filter((w) => !ids.includes(w.id));
+    const removed = wells.filter((w) => ids.includes(w.id)).map((w) => w.id);
+    this.commit(removed.length === 1 ? 'Remove gravity well' : 'Remove gravity wells', { ...this.doc, gravityWells: left.length ? left : undefined });
+    return { removed, wells: left.map(describeGravityWell) };
+  }
+
   // --- Echo paint (#838) ---------------------------------------------------------------
 
   /**
@@ -6336,7 +6436,7 @@ export class PaintEditorController {
     if (!echo) return null;
     const v = varyStroke(stroke, echoMap(echo, strokeCenter(stroke.points), n), {});
     const k = echoStrength(echo, n);
-    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null }, v.brush);
+    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null }, v.brush);
     return { ...v, brush, seed: stroke.seed + n };
   }
 
@@ -8597,6 +8697,8 @@ export class PaintEditorController {
     else delete ext.portals;
     if (this.doc.echoes) ext.echoes = echoStateToJSON(this.doc.echoes);
     else delete ext.echoes;
+    if (this.doc.gravityWells?.length) ext.gravityWells = this.doc.gravityWells.map(gravityWellToJSON);
+    else delete ext.gravityWells;
     const effectLayers = effectLayersToJSON(this.doc.effectLayers ?? {}, (id) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
     if (effectLayers) ext.effectLayers = effectLayers;
     else delete ext.effectLayers;
@@ -8803,6 +8905,10 @@ export class PaintEditorController {
     if (ext.portals !== undefined) {
       const portals = portalsFromJSON(ext.portals);
       if (portals.length) state = { ...state, portals };
+    }
+    if (ext.gravityWells !== undefined) {
+      const wells = gravityWellsFromJSON(ext.gravityWells);
+      if (wells.length) state = { ...state, gravityWells: wells };
     }
     if (ext.echoes !== undefined) {
       const echoes = echoStateFromJSON(ext.echoes);
@@ -9091,6 +9197,7 @@ export class PaintEditorController {
     delete this.extensions.magnets;
     delete this.extensions.portals;
     delete this.extensions.echoes;
+    delete this.extensions.gravityWells;
     delete this.extensions.lighting;
     delete this.extensions.stickers;
     delete this.extensions.liveStrokes;
