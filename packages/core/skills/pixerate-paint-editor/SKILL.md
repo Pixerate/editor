@@ -368,6 +368,9 @@ Listing, saving, sharing and previewing brushes are the brush library's tools (`
 | `advance_undead` | Move the undead clock on by `seconds` (default 1, at most 120): due strokes come back over what covered them, fainter by `fade`, as new strokes. Not an undo step (undo the erase to stop a return). Returns `risen` (`riseStrokeId`, `bounds`), `skipped` and how many are `rising`. |
 | `seal_undead` | Seal undead strokes by `ids` (or all) so they never come back; the paint stays. One undo step. Returns `sealed` and how many are `remaining`. |
 | `list_shy` | List the shy strokes the painting watches (brushes with a `shy` facet: `wallflower`, `skittish`): `id`, `strokeId`, `layerId`, `offset` (px it has fled from where it was laid), `retreats`, `bounds` (where its paint is now), `reach` and `afraid`. A later stroke within reach moves one away in that stroke's undo step, and `paint_stroke` returns the move as `shyMoves`. Call before painting near shy paint. Changes nothing. |
+| `list_infections` | List the outbreaks the painting watches (brushes with an `infection` facet: `contagion`, `blight`): `id`, `strokeId`, `layerId`, `colour`, `rate`, `reach`, `reached` (px the front has gone), `infected` (pixels turned) and `state` (spreading or spent); and the infection `clock`. Changes nothing. |
+| `advance_infection` | Move the infection clock on by `seconds` (default 1, at most 120): each spreading outbreak moves out from its stroke's path through paint on its layer (gaps up to twice `jump`) and shifts what it reaches toward its colour. Not an undo step. Returns `spread` (`reached`, `infected`, `bounds`), `skipped` and how many are `spreading`. |
+| `cure_infection` | Cure outbreaks by `ids` (or all) so they stop spreading; turned paint stays. One undo step. Returns `cured` and how many are `remaining`. |
 | `calm_shy` | Calm shy strokes by `ids` (or all) so later strokes no longer move them; the paint stays where it fled. One undo step. Returns `calmed` and how many are `remaining`. |
 | `get_ferrofluid` | Read a layer's liquid ferrofluid and live spikes (`ferro`, `bounds`, `peak`, `coverage`, `activeSpikeArea`, `maxSpikeHeight`, `magnetCount`, `wavelength`, `threshold`). Changes nothing. |
 | `cure_ferrofluid` | Bake a layer's current magnetic spikes into solid impasto height and dark glossy material, clearing its liquid ferrofluid so magnet edits no longer change it. One undo step. Returns `layerId`, `cured`, `bounds`, `maxSpikeHeight`, `activeSpikeArea`. |
@@ -470,34 +473,13 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A paint
 - **Big soft brushes at full flow look flat.** Lower `flow` (airbrush 0.05..0.15) and build up.
 - **JPEG and WebP need a browser**; in Node use PNG. Exports never upscale (`scale` ≤ 1).
 - **Symmetry stays on until you turn it off.** Set `mode: "off"` after the symmetric part, or every later stroke is mirrored too.
-- **The tracing image is not in exports or previews of the painting alone**; paint over it on a layer. Turn `sampleColors` off before painting your own colours, or strokes without `color` keep taking its colours. **Erased undead paint comes back**: `seal_undead` before erasing what must stay gone. **Shy paint flees strokes laid near it** (and carries paint that overlaps its footprint): `calm_shy` before painting next to what must stay put. **A time eraser (`rewind`, `time-eraser`) is a local undo**: it reaches only as far back as the history (check `time.reached`), counts earlier time strokes as steps, and refuses wet layers.
-- **Strokes take real time when the host shows your cursor.** With a director (the demo and
-  editors that set `createPaintEditorToolProvider({ director })`), `paint_stroke` paints live at
-  the pace of the points' `t` (else about 1.5 px per ms, at most ~1.8 s), `stroke_path` paints
-  each subpath in turn (paced by its `speed` when given) as one undo step, and `fill_layer` /
-  `replay_strokes` move the cursor first. Results and undo are the same; it is one more reason to
-  paint a few long strokes and replay them rather than many short ones. A stroke fails with "A
-  stroke is in progress" while the user is painting; try it again afterwards.
-- **Wet paint keeps changing.** A preview right after a wet stroke shows it before it has
-  flowed; `advance_wet_paint` first. Paint that must stay exactly where it was laid needs `dry_paint` (or a dry medium).
+- **The tracing image is not in exports or previews of the painting alone**; paint over it on a layer. Turn `sampleColors` off before painting your own colours, or strokes without `color` keep taking its colours. **Erased undead paint comes back**: `seal_undead` before erasing what must stay gone. **Shy paint flees strokes laid near it** (and carries paint that overlaps its footprint): `calm_shy` before painting next to what must stay put. **A time eraser (`rewind`, `time-eraser`) is a local undo**: it reaches only as far back as the history (check `time.reached`), counts earlier time strokes as steps, and refuses wet layers. **Infection paint spreads through any paint it touches on its layer** as the clock runs: keep what must not change on another layer, leave a gap wider than twice `jump`, or `cure_infection`.
+- **Strokes take real time when the host shows your cursor.** With a director (the demo and editors that set `createPaintEditorToolProvider({ director })`), `paint_stroke` paints live at the pace of the points' `t` (else about 1.5 px per ms, at most ~1.8 s), `stroke_path` paints each subpath in turn (paced by its `speed` when given) as one undo step, and `fill_layer` / `replay_strokes` move the cursor first. Results and undo are the same; it is one more reason to paint a few long strokes and replay them rather than many short ones. A stroke fails with "A stroke is in progress" while the user is painting; try it again afterwards.
+- **Wet paint keeps changing.** A preview right after a wet stroke shows it before it has flowed; `advance_wet_paint` first. Paint that must stay exactly where it was laid needs `dry_paint` (or a dry medium).
 - **Wet strokes on one layer interact**; washes that must not mix go on separate layers, or dry the first before painting the second (glazing). Ghost paint (`ghost-wash`, `ghost-gouache`, `ghost-oil`, `invisible-ink`) only meets and smears paint on its own layer, so a ghost stroke on a new empty layer simply vanishes; ghost paint and light paint cannot share a layer while the ghost is fading. At most 8 layers hold wet paint at once, and the simulation holds at most 328 wet tiles (256 × 256 px each) across them; water that spreads past that limit is lost (`dry_paint` frees tiles). Multi-threaded wet media needs a cross-origin isolated page (COOP / COEP, for `SharedArrayBuffer`) and runs on one thread otherwise, more slowly but with the same result.
 - **Undoing far back** past the wet undo memory (512 MB by default) leaves that paint dry as it looked, rather than wet.
-- **Replays repeat what was recorded**: strokes, fills, clears, flattened relief and wet events.
-  Imported pixels, merges and layer moves are not data, so `export_time_lapse` and
-  `export_high_res` start those layers empty; paint with strokes when the replay matters.
-- **Effects are pixels in replays.** Effect paper, effect layers, effect fills and baked light
-  need the provider when they are made; replays and time-lapses do not repeat them. Add them
-  after the painting, or keep the effect layer and redraw it. Effect paint is the exception:
-  strokes record it, and replays render it again first, so they need the same provider (an
-  error names the effect and provider when it is missing; `color` on `replay_strokes` repaints
-  in one colour instead).
-- **Effect paint is fixed to the canvas by default** (`map: { by: "stroke" }` follows the stroke),
-  and in wet paint it flows with the water; for a crisp pattern in an exact shape, paint and dry
-  the shape, then `fill_layer_with_effect` (`lockTransparency: true`). Erasers, blenders and
-  smudges ignore it. Wait for `set_effect_paint` to return; strokes are refused while it renders.
-- **Don't paint with an effect meant to be seen whole.** A scene, loader, title or audio
-  visualiser shows only a still fragment inside a stroke. Search with `place: "paint"`; when the
-  provider has paint hints, only effects that suit paint come back. Put the others on an effect
-  layer (`add_effect_layer`) or in a fill (`fill_layer_with_effect`).
-- **Recorded strokes are kept in saved documents** (`save_paint_document`, `get_paint_document`),
-  so a painting can be replayed and repainted at a higher resolution.
+- **Replays repeat what was recorded**: strokes, fills, clears, flattened relief and wet events. Imported pixels, merges and layer moves are not data, so `export_time_lapse` and `export_high_res` start those layers empty; paint with strokes when the replay matters.
+- **Effects are pixels in replays.** Effect paper, effect layers, effect fills and baked light need the provider when they are made; replays and time-lapses do not repeat them. Add them after the painting, or keep the effect layer and redraw it. Effect paint is the exception: strokes record it, and replays render it again first, so they need the same provider (an error names the effect and provider when it is missing; `color` on `replay_strokes` repaints in one colour instead).
+- **Effect paint is fixed to the canvas by default** (`map: { by: "stroke" }` follows the stroke), and in wet paint it flows with the water; for a crisp pattern in an exact shape, paint and dry the shape, then `fill_layer_with_effect` (`lockTransparency: true`). Erasers, blenders and smudges ignore it. Wait for `set_effect_paint` to return; strokes are refused while it renders.
+- **Don't paint with an effect meant to be seen whole.** A scene, loader, title or audio visualiser shows only a still fragment inside a stroke. Search with `place: "paint"`; when the provider has paint hints, only effects that suit paint come back. Put the others on an effect layer (`add_effect_layer`) or in a fill (`fill_layer_with_effect`).
+- **Recorded strokes are kept in saved documents** (`save_paint_document`, `get_paint_document`), so a painting can be replayed and repainted at a higher resolution.

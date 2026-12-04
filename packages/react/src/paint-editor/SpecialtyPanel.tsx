@@ -6,6 +6,7 @@ import { PortalsPanel } from './PortalsPanel';
 import { EchoesPanel } from './EchoesPanel';
 import { GravityPanel } from './GravityPanel';
 import { UndeadPanel } from './UndeadPanel';
+import { InfectionPanel } from './InfectionPanel';
 import { ShyPanel } from './ShyPanel';
 import { ErrorLine, PaintSlider, button, chip, panel, useAttempt } from './shared';
 
@@ -135,6 +136,7 @@ export const SpecialtyPanel: React.FC<SpecialtyPanelProps> = ({ controller, clas
       <GravityPanel controller={controller} />
       <UndeadPanel controller={controller} />
       <ShyPanel controller={controller} />
+      <InfectionPanel controller={controller} />
       <div className="flex flex-col gap-1.5" data-testid="view-tilt-panel">
         <span className="font-medium text-slate-300">Thin-film iridescence &amp; view tilt</span>
         <p className="text-[11px] leading-snug text-slate-500">Scarab lacquer, Soap film and Pearl glaze shift colour with the viewing angle.</p>

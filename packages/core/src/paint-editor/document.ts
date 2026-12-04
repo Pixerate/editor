@@ -98,6 +98,8 @@ export interface PaintDocumentState {
   undead?: import('./undead').UndeadState;
   /** Shy paint (#839): the shy strokes it watches and how far each has fled (missing: none laid yet). */
   shy?: import('./shy').ShyState;
+  /** Infection paint (#831): the infection clock and the outbreaks it watches (missing: none started yet). */
+  infection?: import('./infection').InfectionState;
   /** Thick paint: each layer's height and material channels (layers without relief are missing). */
   thick?: Readonly<Record<string, ThickChannels>>;
   /** Biopaint (`culture`): per-layer living mycelial colony state (`tick`, `nextId`, `tips`, `occupancy`, `segmentsTotal`, `status`). */

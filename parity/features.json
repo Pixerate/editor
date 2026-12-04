@@ -2352,6 +2352,13 @@
           "swift": "✅ `ShySettings`, `ShyState`, `ShyEntry`, `ShyMove`, `normalizeShy`, `shyRetreat`, `moveShyFootprint`; `PaintEditorController` `listShy`, `calmShy`; `PaintShyPanel` (in `PaintSpecialtyPanel`)"
         },
         {
+          "feature": "Infection Paint (#831: the `infection` brush facet, `rate` 1..60 px a simulated second, `jump` 0..12 px over bare canvas, `strength` 0..1, `reach` 8..1000 px, on dab, mixer, impasto, particle and bristle mark brushes, presets `contagion` and `blight`; a stroke starts an outbreak at its path, saved as `doc.infection`; as the infection clock runs, its front moves only through paint on its layer (and gaps up to twice `jump`) by integer chamfer distance and shifts each paint pixel it reaches toward the stroke's colour once; ticks are not undo steps; locked and wet layers wait; agent tools `list_infections`, `advance_infection`, `cure_infection`)",
+          "core": "`normalizeInfection`, `infectionSeeds`, `infectionReach`, `spreadInfection`, `infectionStateFromJSON`, `createInfectionTools`, `PaintEditorController.listInfections`, `PaintEditorController.advanceInfection`, `PaintEditorController.cureInfection`, `PaintEditorController.playInfection` (`/paint-editor`)",
+          "react": "`<InfectionPanel>` (in `<SpecialtyPanel>`, runs the infection clock) (`/paint-editor`)",
+          "svelte": "`<InfectionPanel>` (in `<SpecialtyPanel>`, runs the infection clock) (`/paint-editor`)",
+          "swift": "✅ `InfectionSettings`, `InfectionState`, `InfectionEntry`, `InfectionSummary`, `normalizeInfection`, `infectionSeeds`, `spreadInfection`; `PaintEditorController` `listInfections`, `advanceInfection`, `cureInfection` (the echo player runs the infection clock too); `PaintInfectionPanel` (in `PaintSpecialtyPanel`)"
+        },
+        {
           "feature": "Time Paint (#829: the `time` brush facet on the eraser tool, `depth` 1..50 undo steps (default 5) and `pressure` (a light touch goes back fewer), presets `time-eraser` and `rewind`; where the eraser passes the layer comes back to how it was that many undo steps ago, weighted by the eraser's own coverage, in one undo step of its own; it reaches only as far as the undo history; `paint_stroke` and `stroke_path` report `time` (`depth`, `reached`, `before`); wet and stroke layers are refused)",
           "core": "`normalizeTime`, `timeDepth`, `timeComposite`, `MAX_TIME_DEPTH` (`/paint-editor`); the `time` facet in `/brushes`",
           "react": "`<BrushEditor>` time controls (Turns back time, Steps back, Pressure sets depth) (`/paint-editor`)",

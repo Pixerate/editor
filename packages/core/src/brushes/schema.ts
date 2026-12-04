@@ -367,6 +367,13 @@ const UNDEAD = object('Undead paint: erase or paint over the stroke and it seeps
   lives: num(1, 9, 'How many times it comes back before it rests for good (1..9, default 3; rounded).'),
 });
 
+const INFECTION = object('Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke\'s colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.', {
+  rate: num(1, 60, 'How fast the front moves through paint, px per simulated second (1..60, default 8).'),
+  jump: num(0, 12, 'How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded).'),
+  strength: num(0, 1, 'How far infected paint shifts toward the stroke\'s colour (0..1, default 0.75; 1 turns it the stroke\'s colour).'),
+  reach: num(8, 1000, 'How far from the stroke\'s path it spreads before it stops, px (8..1000, default 300; rounded).'),
+});
+
 const SHY = object('Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.', {
   reach: num(4, 120, 'How far away it notices a stroke, px from its edge (4..120, default 24).'),
   speed: num(1, 40, 'The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8).'),
@@ -460,6 +467,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     gravity: GRAVITY,
     undead: UNDEAD,
     shy: SHY,
+    infection: INFECTION,
     time: TIME,
     colour: COLOUR,
   },
@@ -487,6 +495,7 @@ export const BRUSH_FACET_SCHEMAS = {
   gravity: GRAVITY,
   undead: UNDEAD,
   shy: SHY,
+  infection: INFECTION,
   time: TIME,
   colour: COLOUR,
   paint: PAINT,

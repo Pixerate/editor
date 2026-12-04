@@ -63,7 +63,8 @@
     "gravity": "full",
     "undead": "full",
     "shy": "full",
-    "time": "full"
+    "time": "full",
+    "infection": "full"
   },
   {
     "id": "image",

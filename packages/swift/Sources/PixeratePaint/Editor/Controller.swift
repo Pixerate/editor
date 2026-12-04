@@ -528,7 +528,7 @@ public final class PaintEditorController {
         // Live growth commits first as its own step, and its replay events carry into `next`.
         let flushed = flushCultureInto(nextIn, before: beforeIn ?? doc)
         let before = flushed.before
-        let next = withUndead(label, withShy(label, withGroundMemory(label, withUnlogged(label, flushed.next, base: doc), base: doc), base: before), base: before)
+        let next = withInfection(label, withUndead(label, withShy(label, withGroundMemory(label, withUnlogged(label, flushed.next, base: doc), base: doc), base: before), base: before), base: before)
         if grouping != nil {
             // Inside `group`: the change joins the group's one step.
             grouping!.changed = true
@@ -2725,6 +2725,7 @@ public final class PaintEditorController {
         if let wells = d.gravityWells, !wells.isEmpty { out["gravityWells"] = .array(wells.map(\.json)) }
         if let undead = d.undead { out["undead"] = undead.json }
         if let shy = d.shy { out["shy"] = shy.json }
+        if let infection = d.infection { out["infection"] = infection.json }
         for (k, v) in culturesJSON(d) { out[k] = v }
         for (k, v) in groundMemoryJSON(d) { out[k] = v }
         if let events = d.paintEvents, !events.isEmpty { out["paintEvents"] = .array(events.map(\.json)) }

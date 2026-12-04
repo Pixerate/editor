@@ -823,6 +823,58 @@ private func undeadPreviewModel(erased: Bool) -> PaintEditorModel {
     PaintUndeadPanel(model: undeadPreviewModel(erased: true)).padding().frame(width: 280)
 }
 
+/// Infection paint (#831): the infection brush and the outbreaks the painting watches, spreading or spent.
+public struct PaintInfectionPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let list = model.infections
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Infection paint")
+            Text("Paint with an infection brush across other paint: as time passes it spreads through the paint it touches and turns it its colour. Bare canvas stops it.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Infection brush") { model.selectBrush("contagion") }
+                Button("+1 s") { model.advanceInfection(seconds: 1) }.disabled(!list.contains { !$0.spent })
+                if !list.isEmpty {
+                    Button("Cure all") { model.cureInfection() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(list, id: \.id) { e in
+                HStack {
+                    Circle().fill(Color(hex: e.colour)).frame(width: 8, height: 8)
+                    Text(e.spent ? "\(e.id) · \(e.strokeId) spent · \(e.infected) px" : "\(e.id) · \(e.strokeId) \(Int(e.reached)) / \(Int(e.reach)) px · \(e.infected) px").font(.caption)
+                    Spacer()
+                    Button { model.cureInfection([e.id]) } label: { Image(systemName: "cross.case") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Cure \(e.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func infectionPreviewModel(spread: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "marker"), points: [PenPoint(x: 20, y: 60), PenPoint(x: 140, y: 60)])
+    _ = try? model.controller.paintStroke(PaintStrokeInit(color: "#16a34a", brushId: "contagion"), points: [PenPoint(x: 22, y: 60), PenPoint(x: 28, y: 60)])
+    if spread { _ = try? model.controller.advanceInfection(seconds: 4) }
+    return model
+}
+
+#Preview("Started") {
+    PaintInfectionPanel(model: infectionPreviewModel(spread: false)).padding().frame(width: 280)
+}
+
+#Preview("Spreading") {
+    PaintInfectionPanel(model: infectionPreviewModel(spread: true)).padding().frame(width: 280)
+}
+
 /// The virtual UV blacklight and thermochromic heat controls (`SpecialtyPanel`'s UV & heat section).
 public struct PaintUvHeatPanel: View {
     let model: PaintEditorModel
@@ -969,6 +1021,7 @@ public struct PaintSpecialtyPanel: View {
             PaintGravityPanel(model: model)
             PaintUndeadPanel(model: model)
             PaintShyPanel(model: model)
+            PaintInfectionPanel(model: model)
             PaintViewTiltPanel(model: model)
         }
     }

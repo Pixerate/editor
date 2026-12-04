@@ -251,6 +251,15 @@
       ],
       "description": "Shy paint, strokes that move away from later strokes (shy); missing: none."
     },
+    "infection": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Infection paint, strokes that spread through other paint on their layer (infection); missing: none."
+    },
     "time": {
       "type": "string",
       "enum": [

@@ -28,6 +28,7 @@ import {
 import { DEFAULT_ECHO, normalizeEcho, type EchoSettings } from './echo';
 import { DEFAULT_GRAVITY, normalizeGravity, type GravitySettings } from './gravity';
 import { DEFAULT_UNDEAD, normalizeUndead, type UndeadSettings } from './undead';
+import { DEFAULT_INFECTION, normalizeInfection, type InfectionSettings } from './infection';
 import { DEFAULT_SHY, normalizeShy, type ShySettings } from './shy';
 import { DEFAULT_TIME, normalizeTime, type TimeSettings } from './time';
 import {
@@ -629,6 +630,8 @@ export interface PaintBrush {
   gravity?: GravitySettings;
   /** Undead paint (#834): erased or covered, the stroke seeps back (missing: none). */
   undead?: UndeadSettings;
+  /** Infection paint (#831): the stroke starts an outbreak that spreads through other paint (missing: none). */
+  infection?: InfectionSettings;
   /** Shy paint (#839): later strokes that come near make the stroke move away (missing: none). */
   shy?: ShySettings;
   /** Time paint (#829): the eraser brings back an earlier state of the layer instead (missing: none). */
@@ -704,6 +707,14 @@ const withCulture = (c: CultureSettings | null): { culture?: CultureSettings } =
 const withEcho = (e: EchoSettings | null): { echo?: EchoSettings } => (e ? { echo: e } : {});
 const withGravity = (g: GravitySettings | null): { gravity?: GravitySettings } => (g ? { gravity: g } : {});
 const withUndead = (u: UndeadSettings | null): { undead?: UndeadSettings } => (u ? { undead: u } : {});
+const withInfection = (i: InfectionSettings | null): { infection?: InfectionSettings } => (i ? { infection: i } : {});
+
+function readInfection(raw: unknown, base: InfectionSettings | null): InfectionSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeInfection(raw, base ?? DEFAULT_INFECTION);
+}
+
 const withShy = (s: ShySettings | null): { shy?: ShySettings } => (s ? { shy: s } : {});
 const withTime = (t: TimeSettings | null): { time?: TimeSettings } => (t ? { time: t } : {});
 
@@ -794,7 +805,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -816,6 +827,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   undead?: Partial<UndeadSettings> | null;
   /** Shy paint settings (`null` removes it). */
   shy?: Partial<ShySettings> | null;
+  /** Infection paint settings (`null` removes it). */
+  infection?: Partial<InfectionSettings> | null;
   /** Time paint settings (`null` removes it). */
   time?: Partial<TimeSettings> | null;
   light?: Partial<LightSettings>;
@@ -1019,6 +1032,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withEcho(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readEcho(raw.echo, b.echo ?? null) : null),
     ...withGravity(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'bristle' || (engine === 'wet' && wet.tool === 'paint') ? readGravity(raw.gravity, b.gravity ?? null) : null),
     ...withUndead(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readUndead(raw.undead, b.undead ?? null) : null),
+    ...withInfection(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readInfection(raw.infection, b.infection ?? null) : null),
     ...withShy(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readShy(raw.shy, b.shy ?? null) : null),
     ...withTime(engine === 'eraser' ? readTime(raw.time, b.time ?? null) : null),
     paint,

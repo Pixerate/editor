@@ -7,6 +7,7 @@
   import EchoesPanel from './EchoesPanel.svelte';
   import GravityPanel from './GravityPanel.svelte';
   import UndeadPanel from './UndeadPanel.svelte';
+  import InfectionPanel from './InfectionPanel.svelte';
   import ShyPanel from './ShyPanel.svelte';
   import SpecialtyGuideCard from './SpecialtyGuideCard.svelte';
   import { attempt, button, chip, paintEditorState, panel } from './paintEditorRune.svelte.js';
@@ -72,6 +73,7 @@
   <GravityPanel {controller} />
   <UndeadPanel {controller} />
   <ShyPanel {controller} />
+  <InfectionPanel {controller} />
   <div class="flex flex-col gap-1.5" data-testid="view-tilt-panel">
     <span class="font-medium text-slate-300">Thin-film iridescence &amp; view tilt</span>
     <p class="text-[11px] leading-snug text-slate-500">Scarab lacquer, Soap film and Pearl glaze shift colour with the viewing angle.</p>

@@ -1495,6 +1495,37 @@
       },
       "additionalProperties": false
     },
+    "infection": {
+      "type": "object",
+      "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+      "properties": {
+        "rate": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 60,
+          "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+        },
+        "jump": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 12,
+          "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+        },
+        "reach": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 1000,
+          "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+        }
+      },
+      "additionalProperties": false
+    },
     "time": {
       "type": "object",
       "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.",

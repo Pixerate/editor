@@ -63,6 +63,8 @@ export * from './gravity';
 export * from './gravity-tools';
 export * from './undead';
 export * from './undead-tools';
+export * from './infection';
+export * from './infection-tools';
 export * from './shy';
 export * from './shy-tools';
 export * from './time';

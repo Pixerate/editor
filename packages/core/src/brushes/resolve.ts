@@ -116,6 +116,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('gravity', 'gravity', ['mass', 'reach', 'sign', 'override'], GRAVITY_ENGINES),
   ...each('undead', 'undead', ['rise', 'fade', 'lives'], ECHO_ENGINES),
   ...each('shy', 'shy', ['reach', 'speed', 'recover', 'afraid'], SHY_ENGINES),
+  ...each('infection', 'infection', ['rate', 'jump', 'strength', 'reach'], ECHO_ENGINES),
   ...each('time', 'time', ['depth', 'pressure'], ['eraser']),
   ...each('ferro', 'ferro', ['amount', 'wavelength', 'threshold']),
   // Paint exchange: the dab, wet and impasto engines' behaviour, or the Mixer Brush's settings.
@@ -272,7 +273,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if (marks === 'antimatter' || marks === 'vortex' || marks === 'portal' || brush.gravity) return 'volatile';
   if (brush.ghost || brush.undead || (brush.fluorescence?.amount ?? 0) > 0) return 'ethereal';
   if (brush.thermochromic || brush.ferro) return 'reactive';
-  if (brush.culture || brush.mutation || brush.livePatterns || brush.shy) return 'living';
+  if (brush.culture || brush.mutation || brush.livePatterns || brush.shy || brush.infection) return 'living';
   if (brush.iridescence) return 'iridescent';
   if ((brush.light?.amount ?? 0) > 0) return 'glow';
   if (engine === 'sticker') return 'stickers';
@@ -312,6 +313,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   if (brush.gravity && brush.kind !== 'tool' && GRAVITY_ENGINES.includes(engine)) input.gravity = { ...((input.gravity as object | undefined) ?? {}) };
   if (brush.undead && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.undead = { ...((input.undead as object | undefined) ?? {}) };
   if (brush.shy && brush.kind !== 'tool' && SHY_ENGINES.includes(engine)) input.shy = { ...((input.shy as object | undefined) ?? {}) };
+  if (brush.infection && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.infection = { ...((input.infection as object | undefined) ?? {}) };
   if (brush.time && brush.kind === 'tool' && engine === 'eraser') input.time = { ...((input.time as object | undefined) ?? {}) };
   if (engine === 'wet') {
     setPath(input, 'wet.tool', brush.kind === 'tool' ? WET_TOOL_OF[brush.tool!] : brush.marks?.kind === 'vortex' ? 'vortex' : 'paint');

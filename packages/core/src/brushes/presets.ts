@@ -737,6 +737,20 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     shy: { reach: 40, speed: 16, recover: 0.5, afraid: 'cursor' },
     colour: { default: '#0369a1' },
   },
+  // --- Infection paint (#831): strokes that spread through paint already there ---
+  {
+    id: 'contagion', name: 'Contagion', kind: 'mark', medium: 'ink', variety: 'infection', family: 'living',
+    tip: { shape: 'round', size: 8, hardness: 0.85, spacing: 0.08 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    infection: { rate: 12 },
+    colour: { default: '#16a34a' },
+  },
+  {
+    id: 'blight', name: 'Blight', kind: 'mark', medium: 'paint', variety: 'infection', family: 'living',
+    tip: { shape: 'round', size: 14, hardness: 0.6 },
+    infection: { rate: 4, jump: 6, strength: 0.5, reach: 160 },
+    colour: { default: '#57534e' },
+  },
   // --- Undead paint (#834): strokes that seep back after they are erased or covered ---
   {
     id: 'grave-ink', name: 'Grave ink', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',
