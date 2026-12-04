@@ -774,6 +774,21 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     infection: { rate: 4, jump: 6, strength: 0.5, reach: 160 },
     colour: { default: '#57534e' },
   },
+  // --- Elastic paint (#832): strokes that stay springy on a stroke layer until cured ---
+  {
+    id: 'rubber-band', name: 'Rubber band', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',
+    tip: { shape: 'round', size: 6, hardness: 0.9, spacing: 0.06 },
+    dynamics: { smoothing: 0.3 },
+    elastic: { tension: 0.6, damping: 0.12 },
+    colour: { default: '#dc2626' },
+  },
+  {
+    id: 'slack-line', name: 'Slack line', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',
+    tip: { shape: 'round', size: 4, hardness: 0.95, spacing: 0.06 },
+    dynamics: { smoothing: 0.4 },
+    elastic: { tension: 0.15, damping: 0.4, pins: 'start' },
+    colour: { default: '#334155' },
+  },
   // --- Undead paint (#834): strokes that seep back after they are erased or covered ---
   {
     id: 'grave-ink', name: 'Grave ink', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',

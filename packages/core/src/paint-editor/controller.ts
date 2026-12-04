@@ -111,6 +111,7 @@ import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type Po
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
+import { ELASTIC_DT, ELASTIC_PLUCK_REACH, MAX_ELASTIC, MAX_ELASTIC_ADVANCE, MAX_ELASTIC_PLUCK, elasticChain, elasticPinned, elasticPoints, elasticStateFromJSON, elasticStateToJSON, stepElastic, type ElasticEntry, type ElasticInfo } from './elastic';
 import { infectionLimit, infectionReach, infectionSeeds, infectionStateFromJSON, infectionStateToJSON, spreadInfection, MAX_INFECTIONS, MAX_INFECTION_ADVANCE, type InfectionEntry } from './infection';
 import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
 import { timeComposite, timeDepth, type TimeReach } from './time';
@@ -986,6 +987,8 @@ function paintedPixelLayers(layers: readonly PaintLayer[], out: PaintPixelLayer[
   return out;
 }
 
+const ELASTIC_PLUCK_LABEL = 'Pluck elastic stroke';
+
 export class PaintEditorController {
   private doc: PaintDocumentState;
   private extensions: PaintDocumentExtensions = {};
@@ -1699,7 +1702,7 @@ export class PaintEditorController {
   private commit(label: string, nextIn: PaintDocumentState, beforeIn = this.doc): void {
     const flushed = this.flushCultureInto(nextIn, beforeIn);
     const before = flushed.before;
-    const next = this.withInfection(label, this.withUndead(label, this.withShy(label, this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc), before), before), before);
+    const next = this.withElastic(label, this.withInfection(label, this.withUndead(label, this.withShy(label, this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc), before), before), before), before);
     if (this.grouping) {
       // Inside `group`: the change joins the group's one step, and listeners hear it when the group ends.
       this.grouping.changed = true;
@@ -5032,6 +5035,15 @@ export class PaintEditorController {
     return warp ? (snapFilter ? (p: PenPoint) => warp(snapFilter(p)) : warp) : snapFilter;
   }
 
+  /** Elastic strokes (#832) stay springy only on a stroke layer: refuses a new one anywhere else. */
+  private requireElasticLayer(doc: PaintDocumentState, init: PaintStrokeInit): void {
+    const brush = this.strokeBrush(init);
+    if (!brush.elastic) return;
+    const id = init.layerId ?? doc.activeLayerId;
+    if (id && doc.liveStrokes?.[id]) return;
+    throw new PaintEditorError(`The ${brush.name} brush paints elastic strokes, which stay springy only on a stroke layer (its pixels are redrawn as the stroke moves); add one (add_layer with type strokes) and paint there, or remove elastic (set_brush elastic null).`);
+  }
+
   private sessionFor(doc: PaintDocumentState, given: PaintStrokeInit, host: StrokeSessionHost, points?: readonly PenPoint[]): PaintStrokeSession {
     // A light / dark pair paints the scheme's side and is recorded with the stroke.
     let dualColor: DualColor | null = null;
@@ -5663,6 +5675,7 @@ export class PaintEditorController {
     const viewScheme = this.colorScheme;
     let session: PaintStrokeSession;
     try {
+      this.requireElasticLayer(this.doc, init);
       session = this.sessionFor(viewBase && target ? { ...this.doc, layers: mapLayer(this.doc.layers, target.id, (x) => ({ ...(x as PaintPixelLayer), surface: viewBase })) } : this.doc, { snapToPerspective: true, ...init }, host);
     } catch (e) {
       this.wetOp = null;
@@ -6098,6 +6111,7 @@ export class PaintEditorController {
     this.paintScheme = target && doc.liveStrokes?.[target] ? 'light' : null;
     let session: PaintStrokeSession;
     try {
+      this.requireElasticLayer(doc, init);
       session = this.sessionFor(doc, init, host, points);
     } finally {
       this.paintScheme = null;
@@ -6460,7 +6474,7 @@ export class PaintEditorController {
     if (!echo) return null;
     const v = varyStroke(stroke, echoMap(echo, strokeCenter(stroke.points), n), {});
     const k = echoStrength(echo, n);
-    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null, undead: null, shy: null, infection: null }, v.brush);
+    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null, undead: null, shy: null, infection: null, elastic: null }, v.brush);
     return { ...v, brush, seed: stroke.seed + n };
   }
 
@@ -6814,7 +6828,7 @@ export class PaintEditorController {
       }
       const u = stroke.brush.undead;
       const n = e.risen + 1;
-      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null, shy: null, infection: null }, stroke.brush);
+      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null, shy: null, infection: null, elastic: null }, stroke.brush);
       const paint = stroke.paint ? { paint: stroke.paint } : {};
       const run = this.runStroke(doc, { layerId: stroke.layerId, color: stroke.color, brush, seed: stroke.seed + n, copies: stroke.copies ?? [], portalExits: stroke.portalExits ?? [], stencils: false, maskStencils: stroke.stencils ?? [], deposit: stroke.deposit ?? null, ...paint, ...(stroke.load ? { load: stroke.load } : {}) }, stroke.points);
       doc = run.doc;
@@ -6880,6 +6894,238 @@ export class PaintEditorController {
             this.advanceUndead(seconds);
           } catch {
             acc = seconds;
+          }
+        }
+      }
+      cancel = clock.frame(tick);
+    };
+    cancel = clock.frame(tick);
+    return {
+      stop: () => {
+        stopped = true;
+        cancel();
+      },
+    };
+  }
+
+  // --- Elastic paint (#832) ------------------------------------------------------------
+
+  /**
+   * `next` with its elastic strokes brought up to date for one undo step from `base`: elastic
+   * strokes this step laid on a stroke layer start moving; one whose points something else changed
+   * (an edit, a transform) starts again from its new shape; one whose stroke is gone or no longer
+   * elastic stops.
+   */
+  private withElastic(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    const state = next.elastic;
+    if (!state?.entries.length && next.liveStrokes === base.liveStrokes) return next;
+    const live = new Map<string, { stroke: RecordedStroke; layerId: string }>();
+    for (const [layerId, list] of Object.entries(next.liveStrokes ?? {})) for (const s of list) live.set(s.id, { stroke: s, layerId });
+    const old = new Map<string, RecordedStroke>();
+    for (const list of Object.values(base.liveStrokes ?? {})) for (const s of list) old.set(s.id, s);
+    let idNext = state?.next ?? 1;
+    const entries: ElasticEntry[] = [];
+    for (const e of state?.entries ?? []) {
+      const found = live.get(e.strokeId);
+      if (!found?.stroke.brush.elastic || found.layerId !== e.layerId) continue;
+      const was = old.get(e.strokeId);
+      if (label !== ELASTIC_PLUCK_LABEL && was && was !== found.stroke && was.points !== found.stroke.points) entries.push(this.elasticEntry(e.id, found.stroke, found.layerId));
+      else entries.push(e);
+    }
+    for (const { stroke, layerId } of live.values()) {
+      if (entries.length >= MAX_ELASTIC) break;
+      if (old.has(stroke.id) || !stroke.brush.elastic || entries.some((e) => e.strokeId === stroke.id)) continue;
+      entries.push(this.elasticEntry(`e${idNext++}`, stroke, layerId));
+    }
+    if (!state && !entries.length) return next;
+    const unchanged = state && entries.length === state.entries.length && idNext === state.next && entries.every((e, i) => e === state.entries[i]);
+    if (unchanged) return next;
+    return { ...next, elastic: { clock: state?.clock ?? 0, next: idNext, entries } };
+  }
+
+  /** A fresh elastic entry for a stroke: its chain at rest where the stroke lies. */
+  private elasticEntry(id: string, stroke: RecordedStroke, layerId: string): ElasticEntry {
+    const { nodes, along } = elasticChain(stroke.points);
+    return { id, strokeId: stroke.id, layerId, nodes, velocity: nodes.map((): [number, number] => [0, 0]), along, moving: nodes.length > 1 };
+  }
+
+  private elasticStroke(e: ElasticEntry, doc: PaintDocumentState = this.doc): RecordedStroke | undefined {
+    return doc.liveStrokes?.[e.layerId]?.find((s) => s.id === e.strokeId);
+  }
+
+  private describeElastic(e: ElasticEntry): ElasticInfo {
+    const settings = this.elasticStroke(e)?.brush.elastic;
+    return { id: e.id, strokeId: e.strokeId, layerId: e.layerId, tension: settings?.tension ?? 0, damping: settings?.damping ?? 0, pins: settings?.pins ?? 'ends', state: e.moving ? 'moving' : 'settled', path: e.nodes.map(([x, y]) => ({ x, y })) };
+  }
+
+  /** The elastic strokes still springy, in the order they were laid, and the elastic clock. */
+  listElastic(): { clock: number; elastic: ElasticInfo[] } {
+    const state = this.doc.elastic;
+    if (!state) return { clock: 0, elastic: [] };
+    return { clock: state.clock, elastic: state.entries.map((e) => this.describeElastic(e)) };
+  }
+
+  /** The document with these elastic strokes' points moved from their old chains to their new ones, layer by layer. */
+  private withElasticMoves(doc: PaintDocumentState, moves: ReadonlyArray<{ entry: ElasticEntry; nodes: ReadonlyArray<readonly [number, number]> }>, record: boolean): { doc: PaintDocumentState; bounds: Map<string, RasterRect | null> } {
+    const bounds = new Map<string, RasterRect | null>();
+    const byLayer = new Map<string, Array<{ entry: ElasticEntry; nodes: ReadonlyArray<readonly [number, number]> }>>();
+    for (const m of moves) byLayer.set(m.entry.layerId, [...(byLayer.get(m.entry.layerId) ?? []), m]);
+    for (const [layerId, list] of byLayer) {
+      const layer = findLayer(doc.layers, layerId)?.layer;
+      const strokes = doc.liveStrokes?.[layerId];
+      if (!isPixelLayer(layer) || !strokes) continue;
+      const was: RecordedStroke[] = [];
+      const next = strokes.map((s) => {
+        const m = list.find((x) => x.entry.strokeId === s.id);
+        if (!m) return s;
+        was.push(s);
+        const moved: RecordedStroke = { ...s, points: elasticPoints(s.points, m.entry.along, m.entry.nodes, m.nodes) };
+        // Estimated from the paths (not what was painted), so a loaded painting reports the same.
+        bounds.set(m.entry.id, unionRect(liveStrokeBounds(s), liveStrokeBounds(moved)));
+        return moved;
+      });
+      doc = this.withLiveStrokes(doc, layer, next, this.strokeAreas(was), { record });
+    }
+    return { doc, bounds };
+  }
+
+  /**
+   * Moves the elastic clock on by `seconds` simulated seconds (above 0, at most
+   * `MAX_ELASTIC_ADVANCE`, default 1) in fixed 1/30 s steps: each moving stroke's chain pulls toward
+   * straight between its pins and settles, and the stroke is redrawn along it. Not an undo step.
+   * Strokes on locked layers wait.
+   */
+  advanceElastic(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; moved: Array<{ id: string; strokeId: string; state: 'moving' | 'settled'; path: Array<{ x: number; y: number }>; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; reason: string }>; moving: number; bounds: RasterRect | null } {
+    this.requireIdle('advancing elastic paint');
+    const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
+    const seconds = raw ?? 1;
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_ELASTIC_ADVANCE)) {
+      throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_ELASTIC_ADVANCE}.`);
+    }
+    const state = this.doc.elastic;
+    if (!state?.entries.some((e) => e.moving)) return { seconds, clock: state?.clock ?? 0, moved: [], skipped: [], moving: 0, bounds: null };
+    const steps = Math.max(1, Math.round(seconds / ELASTIC_DT));
+    const clock = Math.round((state.clock + seconds) * 10000) / 10000;
+    const skipped: Array<{ id: string; strokeId: string; reason: string }> = [];
+    const moves: Array<{ entry: ElasticEntry; nodes: Array<[number, number]> }> = [];
+    const entries = state.entries.map((e): ElasticEntry => {
+      if (!e.moving) return e;
+      const stroke = this.elasticStroke(e);
+      const layer = findLayer(this.doc.layers, e.layerId)?.layer;
+      if (!stroke?.brush.elastic || !isPixelLayer(layer)) return e;
+      if (isLayerLocked(layer, 'pixels')) {
+        skipped.push({ id: e.id, strokeId: e.strokeId, reason: `its layer "${layer.name}" is locked` });
+        return e;
+      }
+      const r = stepElastic(e.nodes, e.velocity, stroke.brush.elastic, steps);
+      moves.push({ entry: e, nodes: r.nodes });
+      return { ...e, nodes: r.nodes, velocity: r.velocity, moving: r.moving };
+    });
+    const { doc, bounds: areas } = this.withElasticMoves(this.doc, moves, false);
+    let bounds: RasterRect | null = null;
+    const moved = moves.map(({ entry }) => {
+      const e = entries.find((x) => x.id === entry.id)!;
+      const b = areas.get(e.id) ?? null;
+      bounds = unionRect(bounds, b);
+      return { id: e.id, strokeId: e.strokeId, state: e.moving ? ('moving' as const) : ('settled' as const), path: e.nodes.map(([x, y]) => ({ x, y })), bounds: b };
+    });
+    this.doc = { ...doc, elastic: { clock, next: state.next, entries } };
+    this.docRevision++;
+    this.emit('all');
+    return { seconds, clock, moved, skipped, moving: entries.filter((e) => e.moving).length, bounds };
+  }
+
+  /**
+   * Plucks an elastic stroke (one undo step): pulls its free node nearest (x, y) (within
+   * `ELASTIC_PLUCK_REACH` px) by (dx, dy) (at most `MAX_ELASTIC_PLUCK` px) and lets go, so it
+   * springs back as the elastic clock runs. Returns the node plucked, the stroke's new path and
+   * the area that changed.
+   */
+  pluckElastic(options: { id: string; x: number; y: number; dx: number; dy: number }): { id: string; strokeId: string; node: number; path: Array<{ x: number; y: number }>; bounds: RasterRect | null } {
+    this.requireIdle('plucking elastic paint');
+    const state = this.doc.elastic;
+    const entries = state?.entries ?? [];
+    const e = entries.find((x) => x.id === options.id);
+    if (!state || !e) throw new PaintEditorError(entries.length ? `Unknown elastic id "${options.id}". Call list_elastic for the ids.` : `Unknown elastic id "${options.id}": the painting has no elastic strokes (paint one with an elastic brush, such as rubber-band, on a stroke layer).`);
+    for (const k of ['x', 'y', 'dx', 'dy'] as const) {
+      if (typeof options[k] !== 'number' || !Number.isFinite(options[k])) throw new PaintEditorError(`${k} must be a number of document pixels.`);
+    }
+    const pull = Math.hypot(options.dx, options.dy);
+    if (pull > MAX_ELASTIC_PLUCK) throw new PaintEditorError(`The pluck (${Math.round(pull * 10) / 10} px) is too far; pull at most ${MAX_ELASTIC_PLUCK} px.`);
+    const stroke = this.elasticStroke(e);
+    const layer = findLayer(this.doc.layers, e.layerId)?.layer;
+    if (!stroke?.brush.elastic || !isPixelLayer(layer)) throw new PaintEditorError(`Elastic stroke "${e.id}" has no stroke to pluck; call list_elastic for the ones there are.`);
+    if (isLayerLocked(layer, 'pixels')) throw new PaintEditorError(`Layer "${layer.name}" has its pixels locked; unlock it (update_layer locks) first.`);
+    const n = e.nodes.length;
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (elasticPinned(stroke.brush.elastic.pins, i, n)) continue;
+      const d = Math.hypot(e.nodes[i][0] - options.x, e.nodes[i][1] - options.y);
+      if (d < bestD) {
+        best = i;
+        bestD = d;
+      }
+    }
+    if (best < 0 || bestD > ELASTIC_PLUCK_REACH) {
+      const where = e.nodes.filter((_, i) => !elasticPinned(stroke.brush.elastic!.pins, i, n)).map(([x, y]) => `(${Math.round(x)}, ${Math.round(y)})`);
+      throw new PaintEditorError(where.length ? `No free point of "${e.id}" is within ${ELASTIC_PLUCK_REACH} px of (${options.x}, ${options.y}); pluck near one of its free points: ${where.slice(0, 8).join(', ')}${where.length > 8 ? ', …' : ''} (list_elastic gives the whole path).` : `"${e.id}" has no free point to pluck (it is too short, or held at every node).`);
+    }
+    const round4 = (v: number) => Math.round(v * 10000) / 10000 || 0;
+    const nodes = e.nodes.map(([x, y], i): [number, number] => (i === best ? [round4(x + options.dx), round4(y + options.dy)] : [x, y]));
+    const { doc, bounds } = this.withElasticMoves(this.doc, [{ entry: e, nodes }], true);
+    const plucked: ElasticEntry = { ...e, nodes, moving: true };
+    this.commit(ELASTIC_PLUCK_LABEL, { ...doc, elastic: { ...state, entries: entries.map((x) => (x === e ? plucked : x)) } });
+    return { id: e.id, strokeId: e.strokeId, node: best, path: nodes.map(([x, y]) => ({ x, y })), bounds: bounds.get(e.id) ?? null };
+  }
+
+  /**
+   * Cures elastic strokes so they stop moving (one undo step): these ids from `listElastic`, or
+   * all of them. Each keeps the shape it has as an ordinary stroke on its stroke layer. Returns the
+   * ids cured and how many are still springy.
+   */
+  cureElastic(options: { ids?: readonly string[] } = {}): { cured: string[]; remaining: number } {
+    this.requireIdle('curing elastic paint');
+    const state = this.doc.elastic;
+    const entries = state?.entries ?? [];
+    if (options.ids !== undefined) {
+      if (!options.ids.length) throw new PaintEditorError('ids is empty; give elastic ids from list_elastic, or leave ids out to cure all.');
+      for (const id of options.ids) {
+        if (!entries.some((e) => e.id === id)) throw new PaintEditorError(entries.length ? `Unknown elastic id "${id}". Call list_elastic for the ids.` : `Unknown elastic id "${id}": the painting has no elastic strokes.`);
+      }
+    }
+    const cured = entries.filter((e) => options.ids === undefined || options.ids.includes(e.id));
+    if (!state || !cured.length) return { cured: [], remaining: entries.length };
+    const rest = entries.filter((e) => !cured.includes(e));
+    this.commit(cured.length === 1 ? 'Cure elastic stroke' : 'Cure elastic strokes', { ...this.doc, elastic: { ...state, entries: rest } });
+    return { cured: cured.map((e) => e.id), remaining: rest.length };
+  }
+
+  /**
+   * Runs the elastic clock in the editor view on `clock`: while elastic strokes move, simulated
+   * time passes at `speed` seconds per second (default 1), a step at a time
+   * (`advanceElastic`). Waits during strokes, previews and wet work.
+   */
+  playElastic(clock: { now(): number; frame(cb: () => void): () => void } = defaultEffectClock, speed = 1): { stop(): void } {
+    let stopped = false;
+    let cancel = () => {};
+    let last = clock.now();
+    let acc = 0;
+    const tick = () => {
+      if (stopped) return;
+      const now = clock.now();
+      const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      if (!this.doc.elastic?.entries.some((e) => e.moving)) acc = 0;
+      else if (!(this.session || this.grouping || this.previewing || this.wet.busy || this.erase)) {
+        acc = Math.min(MAX_ELASTIC_ADVANCE, acc + dt * speed);
+        if (acc >= ELASTIC_DT) {
+          const seconds = Math.round(Math.floor(acc / ELASTIC_DT) * ELASTIC_DT * 10000) / 10000;
+          acc -= seconds;
+          try {
+            if (seconds > 0) this.advanceElastic(seconds);
+          } catch {
+            acc += seconds;
           }
         }
       }
@@ -9233,6 +9479,8 @@ export class PaintEditorController {
     else delete ext.shy;
     if (this.doc.infection) ext.infection = infectionStateToJSON(this.doc.infection);
     else delete ext.infection;
+    if (this.doc.elastic) ext.elastic = elasticStateToJSON(this.doc.elastic);
+    else delete ext.elastic;
     const effectLayers = effectLayersToJSON(this.doc.effectLayers ?? {}, (id) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
     if (effectLayers) ext.effectLayers = effectLayers;
     else delete ext.effectLayers;
@@ -9447,6 +9695,10 @@ export class PaintEditorController {
     if (ext.infection !== undefined) {
       const infection = infectionStateFromJSON(ext.infection);
       if (infection) state = { ...state, infection };
+    }
+    if (ext.elastic !== undefined) {
+      const elastic = elasticStateFromJSON(ext.elastic);
+      if (elastic) state = { ...state, elastic };
     }
     if (ext.undead !== undefined) {
       const undead = undeadStateFromJSON(ext.undead);
@@ -9747,6 +9999,7 @@ export class PaintEditorController {
     delete this.extensions.undead;
     delete this.extensions.shy;
     delete this.extensions.infection;
+    delete this.extensions.elastic;
     delete this.extensions.lighting;
     delete this.extensions.stickers;
     delete this.extensions.liveStrokes;

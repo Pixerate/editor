@@ -245,7 +245,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
   ]);
 
   const surfaces = profile.surfaces;
-  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|gravity|undead|shy|time|infection|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
+  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|gravity|undead|shy|time|infection|elastic|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
   // Echo paint: mark brushes that lay their marks from the pen path alone.
   // Gravity paint: continuous mark brushes lay a well along the stroke.
   const gravityOk = !isTool && full(profile.gravity ?? 'none') && marks === 'continuous';
@@ -315,6 +315,13 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
           slider({ path: 'infection.jump', label: 'Jumps gaps (px)', min: 0, max: 12, step: 1 }),
           slider({ path: 'infection.strength', label: 'Strength', min: 0, max: 1, step: 0.01 }),
           slider({ path: 'infection.reach', label: 'Reach (px)', min: 8, max: 1000, step: 1 }),
+        ]
+      : []),
+    shyOk && full(profile.elastic ?? 'none') && withNote({ kind: 'toggle', path: 'elastic', label: 'Stays springy', ariaLabel: 'Brush elastic', value: Boolean(brush.elastic) }),
+    ...(brush.elastic && shyOk && full(profile.elastic ?? 'none')
+      ? [
+          slider({ path: 'elastic.tension', label: 'Tension', min: 0.05, max: 1, step: 0.01 }),
+          slider({ path: 'elastic.damping', label: 'Damping', min: 0.01, max: 1, step: 0.01 }),
         ]
       : []),
     shyOk && full(profile.shy ?? 'none') && withNote({ kind: 'toggle', path: 'shy', label: 'Shy', ariaLabel: 'Brush shy', value: Boolean(brush.shy) }),
@@ -479,6 +486,8 @@ function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
       return 'time paint';
     case 'infection':
       return 'infection paint';
+    case 'elastic':
+      return 'elastic paint';
     case 'motion':
       return 'motion';
     case 'dynamics.velocity':
@@ -616,6 +625,7 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
       delete next.undead;
       delete next.shy;
       delete next.infection;
+      delete next.elastic;
       delete next.colour;
       next.tool = next.tool ?? 'eraser';
       if (next.tip.shape === 'stamp') next.tip = { shape: 'round', ...(next.tip.size !== undefined ? { size: next.tip.size } : {}) };
@@ -647,6 +657,9 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
   } else if (path === 'undead') {
     if (value) next.undead = next.undead ?? {};
     else delete next.undead;
+  } else if (path === 'elastic') {
+    if (value) next.elastic = next.elastic ?? {};
+    else delete next.elastic;
   } else if (path === 'infection') {
     if (value) next.infection = next.infection ?? {};
     else delete next.infection;

@@ -683,6 +683,13 @@
           },
           {
             "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "shy",
             "label": "Shy",
             "ariaLabel": "Brush shy",
@@ -2953,6 +2960,13 @@
             "path": "infection",
             "label": "Infects other paint",
             "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
             "value": false
           },
           {
@@ -6994,6 +7008,13 @@
           },
           {
             "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "shy",
             "label": "Shy",
             "ariaLabel": "Brush shy",
@@ -8721,6 +8742,13 @@
             "path": "infection",
             "label": "Infects other paint",
             "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
             "value": false
           },
           {
@@ -11705,6 +11733,13 @@
             "path": "infection",
             "label": "Infects other paint",
             "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
             "value": false
           },
           {

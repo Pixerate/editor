@@ -1678,6 +1678,36 @@
               "builtin": true,
               "category": "ink",
               "engine": "dab",
+              "family": "living",
+              "id": "rubber-band",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Rubber band",
+              "size": 6,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "elastic"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "living",
+              "id": "slack-line",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Slack line",
+              "size": 4,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "elastic"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
               "family": "ethereal",
               "id": "grave-ink",
               "kind": "mark",
@@ -1751,7 +1781,7 @@
             }
           ],
           "host": "paint",
-          "total": 117
+          "total": 119
         }
       }
     },

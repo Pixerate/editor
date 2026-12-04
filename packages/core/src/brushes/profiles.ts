@@ -65,6 +65,8 @@ export interface BrushHostProfile {
   time?: BrushSupport;
   /** Infection paint, strokes that spread through other paint (`infection`); missing: `none`. */
   infection?: BrushSupport;
+  /** Elastic paint, strokes that stay springy on a stroke layer (`elastic`); missing: `none`. */
+  elastic?: BrushSupport;
 }
 
 export interface BrushIssue {
@@ -114,6 +116,7 @@ export const PAINT_PROFILE: BrushHostProfile = {
   shy: 'full',
   time: 'full',
   infection: 'full',
+  elastic: 'full',
 };
 
 /** The image editor's brush: dry dabs on pixels, its Mixer Brush and the eraser. */
@@ -235,6 +238,7 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   feature(profile.gravity ?? 'none', !!brush.gravity, 'gravity', 'gravity paint (wells that pull wet paint)', 'Remove gravity.');
   feature(profile.undead ?? 'none', !!brush.undead, 'undead', 'undead paint (strokes that come back)', 'Remove undead.');
   feature(profile.shy ?? 'none', !!brush.shy, 'shy', 'shy paint (strokes that move away)', 'Remove shy.');
+  feature(profile.elastic ?? 'none', !!brush.elastic, 'elastic', 'elastic paint (strokes that stay springy)', 'Remove elastic.');
   feature(profile.infection ?? 'none', !!brush.infection, 'infection', 'infection paint (strokes that spread through other paint)', 'Remove infection.');
   feature(profile.time ?? 'none', !!brush.time, 'time', 'time paint (an eraser that brings back earlier states)', 'Remove time.');
   const m = brush.motion;
@@ -387,6 +391,9 @@ export function degrade(brush: Brush, profile: BrushHostProfile, options: { igno
         break;
       case 'infection':
         delete b.infection;
+        break;
+      case 'elastic':
+        delete b.elastic;
         break;
       case 'motion':
         delete b.motion;

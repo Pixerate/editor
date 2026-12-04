@@ -42,6 +42,7 @@ import { createGravityTools } from './gravity-tools';
 import { createUndeadTools } from './undead-tools';
 import { createShyTools } from './shy-tools';
 import { createInfectionTools } from './infection-tools';
+import { createElasticTools } from './elastic-tools';
 import { createColourshiftTools } from './colourshift-tools';
 import { createTimeMachineTools } from './time-machine-tools';
 import { createCultureTools } from './culture-tools';
@@ -1617,6 +1618,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
   tools.push(...createUndeadTools(c));
   tools.push(...createShyTools(c));
   tools.push(...createInfectionTools(c));
+  tools.push(...createElasticTools(c));
   tools.push(...createColourshiftTools());
   tools.push(...createTimeMachineTools(c));
   tools.push(...createCultureTools(c));

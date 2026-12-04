@@ -8,6 +8,7 @@
   import GravityPanel from './GravityPanel.svelte';
   import UndeadPanel from './UndeadPanel.svelte';
   import InfectionPanel from './InfectionPanel.svelte';
+  import ElasticPanel from './ElasticPanel.svelte';
   import ColourshiftPanel from './ColourshiftPanel.svelte';
   import ShyPanel from './ShyPanel.svelte';
   import SpecialtyGuideCard from './SpecialtyGuideCard.svelte';
@@ -75,6 +76,7 @@
   <UndeadPanel {controller} />
   <ShyPanel {controller} />
   <InfectionPanel {controller} />
+  <ElasticPanel {controller} />
   <ColourshiftPanel {controller} />
   <div class="flex flex-col gap-1.5" data-testid="view-tilt-panel">
     <span class="font-medium text-slate-300">Thin-film iridescence &amp; view tilt</span>

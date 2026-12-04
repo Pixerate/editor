@@ -374,6 +374,12 @@ const INFECTION = object('Infection paint: the stroke starts an outbreak that sp
   reach: num(8, 1000, 'How far from the stroke\'s path it spreads before it stops, px (8..1000, default 300; rounded).'),
 });
 
+const ELASTIC = object('Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.', {
+  tension: num(0.05, 1, 'How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second).'),
+  damping: num(0.01, 1, 'How quickly it settles (0.01..1, default 0.25; low values ring for a long time).'),
+  pins: oneOf(['ends', 'start', 'none'], 'Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held).'),
+});
+
 const SHY = object('Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.', {
   reach: num(4, 120, 'How far away it notices a stroke, px from its edge (4..120, default 24).'),
   speed: num(1, 40, 'The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8).'),
@@ -468,6 +474,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     undead: UNDEAD,
     shy: SHY,
     infection: INFECTION,
+    elastic: ELASTIC,
     time: TIME,
     colour: COLOUR,
   },
@@ -496,6 +503,7 @@ export const BRUSH_FACET_SCHEMAS = {
   undead: UNDEAD,
   shy: SHY,
   infection: INFECTION,
+  elastic: ELASTIC,
   time: TIME,
   colour: COLOUR,
   paint: PAINT,

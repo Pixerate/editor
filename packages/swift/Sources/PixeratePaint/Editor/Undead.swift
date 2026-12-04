@@ -214,7 +214,7 @@ extension PaintEditorController {
             var tip = s.brush.tip.json.objectValue!
             tip["opacity"] = .number(s.brush.tip.opacity * undeadStrength(u, n))
             var i = PaintStrokeInit(layerId: s.layerId, color: s.color, brush: nil, seed: s.seed + n, copies: s.copies ?? [])
-            i.fixedBrush = normalizePaintBrush(["tip": .object(tip), "undead": .null, "echo": .null, "gravity": .null, "shy": .null, "infection": .null], s.brush)
+            i.fixedBrush = normalizePaintBrush(["tip": .object(tip), "undead": .null, "echo": .null, "gravity": .null, "shy": .null, "infection": .null, "elastic": .null], s.brush)
             i.portalExits = s.portalExits ?? []
             i.stencils = false
             i.maskStencils = s.stencils ?? []

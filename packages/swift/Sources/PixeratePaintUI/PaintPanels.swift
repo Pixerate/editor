@@ -928,6 +928,61 @@ private func colourshiftPreviewModel() -> PaintEditorModel {
     PaintColourshiftPanel(model: colourshiftPreviewModel(), face: "#ffffff", grazing: "#000000").padding().frame(width: 280)
 }
 
+/// Elastic paint (#832): the elastic brush (on a stroke layer) and the strokes still springy, to pluck or cure.
+public struct PaintElasticPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let list = model.elasticStrokes
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Elastic paint")
+            Text("Paint with an elastic brush on a stroke layer: the stroke stays springy, pulling straight between its ends. Pluck it to make it ring; cure it to keep its shape.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Elastic brush") { model.selectElasticBrush() }
+                Button("+1 s") { model.advanceElastic(seconds: 1) }.disabled(!list.contains { $0.moving })
+                if !list.isEmpty {
+                    Button("Cure all") { model.cureElastic() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(list, id: \.id) { e in
+                HStack {
+                    Text("\(e.id) · \(e.strokeId) \(e.moving ? "moving" : "settled")").font(.caption)
+                    Spacer()
+                    Button { model.pluckElastic(e.id) } label: { Image(systemName: "waveform.path") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Pluck \(e.id)")
+                    Button { model.cureElastic([e.id]) } label: { Image(systemName: "checkmark.circle") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Cure \(e.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func elasticPreviewModel(laid: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    if laid {
+        _ = try? model.controller.addLayer(name: "Elastic", type: "strokes")
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "rubber-band"), points: [PenPoint(x: 20, y: 40), PenPoint(x: 80, y: 80), PenPoint(x: 140, y: 40)])
+    }
+    return model
+}
+
+#Preview("Empty") {
+    PaintElasticPanel(model: elasticPreviewModel(laid: false)).padding().frame(width: 280)
+}
+
+#Preview("Springy") {
+    PaintElasticPanel(model: elasticPreviewModel(laid: true)).padding().frame(width: 280)
+}
+
 /// The virtual UV blacklight and thermochromic heat controls (`SpecialtyPanel`'s UV & heat section).
 public struct PaintUvHeatPanel: View {
     let model: PaintEditorModel
@@ -1075,6 +1130,7 @@ public struct PaintSpecialtyPanel: View {
             PaintUndeadPanel(model: model)
             PaintShyPanel(model: model)
             PaintInfectionPanel(model: model)
+            PaintElasticPanel(model: model)
             PaintColourshiftPanel(model: model)
             PaintViewTiltPanel(model: model)
         }

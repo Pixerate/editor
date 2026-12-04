@@ -118,6 +118,8 @@ public final class PaintDocumentState {
     public var shy: ShyState?
     /// Infection paint (#831): the infection clock and the outbreaks it watches.
     public var infection: InfectionState?
+    /// Elastic paint (#832): the elastic clock and the springy strokes it moves.
+    public var elastic: ElasticState?
     /// Biopaint (`culture`): each layer's living mycelial colony and thread occupancy channel.
     public var cultures: OrderedMap<String, LayerCultureState>?
     /// Whether living cultures catch up elapsed growth when a saved painting is reopened.
@@ -185,6 +187,7 @@ public final class PaintDocumentState {
         d.undead = undead
         d.shy = shy
         d.infection = infection
+        d.elastic = elastic
         d.cultures = cultures
         d.growWhileClosed = growWhileClosed
         d.lastGrownAt = lastGrownAt

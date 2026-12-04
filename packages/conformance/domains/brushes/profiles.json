@@ -64,7 +64,8 @@
     "undead": "full",
     "shy": "full",
     "time": "full",
-    "infection": "full"
+    "infection": "full",
+    "elastic": "full"
   },
   {
     "id": "image",

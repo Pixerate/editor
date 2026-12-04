@@ -618,6 +618,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var time: TimeSettings? = nil
     /// Infection paint (#831): the stroke starts an outbreak that spreads through other paint (nil: none).
     public var infection: InfectionSettings? = nil
+    /// Elastic paint (#832): the stroke stays springy on a stroke layer until cured (nil: none).
+    public var elastic: ElasticSettings? = nil
     public var stamp: String?
     public var spray: SpraySettings?
     /// Dab engines: texture inside the tip (nil: none).
@@ -670,6 +672,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let shy { o["shy"] = shy.json }
         if let time { o["time"] = time.json }
         if let infection { o["infection"] = infection.json }
+        if let elastic { o["elastic"] = elastic.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -913,6 +916,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         shy: SHY_ENGINES.contains(engine) ? readShy(raw["shy"], b.shy) : nil,
         time: engine == "eraser" ? readTime(raw["time"], b.time) : nil,
         infection: INFECTION_ENGINES.contains(engine) ? readInfection(raw["infection"], b.infection) : nil,
+        elastic: ELASTIC_ENGINES.contains(engine) ? readElastic(raw["elastic"], b.elastic) : nil,
         stamp: readStamp(raw["stamp"], b.stamp),
         spray: readSpray(raw["spray"], b.spray),
         tipGrain: readTipGrain(raw["tipGrain"], b.tipGrain),

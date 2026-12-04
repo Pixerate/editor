@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -352,6 +352,9 @@ extension PaintEditorController {
         }
         if let raw = ext["infection"] {
             if let infection = infectionStateFromJSON(raw) { state = state.with { $0.infection = infection } }
+        }
+        if let raw = ext["elastic"] {
+            if let elastic = elasticStateFromJSON(raw) { state = state.with { $0.elastic = elastic } }
         }
         if let raw = ext["undead"] {
             if let undead = undeadStateFromJSON(raw) { state = state.with { $0.undead = undead } }

@@ -100,6 +100,8 @@ export interface PaintDocumentState {
   shy?: import('./shy').ShyState;
   /** Infection paint (#831): the infection clock and the outbreaks it watches (missing: none started yet). */
   infection?: import('./infection').InfectionState;
+  /** Elastic paint (#832): the elastic clock and the springy strokes it moves (missing: none laid yet). */
+  elastic?: import('./elastic').ElasticState;
   /** Thick paint: each layer's height and material channels (layers without relief are missing). */
   thick?: Readonly<Record<string, ThickChannels>>;
   /** Biopaint (`culture`): per-layer living mycelial colony state (`tick`, `nextId`, `tips`, `occupancy`, `segmentsTotal`, `status`). */

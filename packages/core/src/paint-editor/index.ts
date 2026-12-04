@@ -65,6 +65,8 @@ export * from './undead';
 export * from './undead-tools';
 export * from './infection';
 export * from './infection-tools';
+export * from './elastic';
+export * from './elastic-tools';
 export * from './colourshift';
 export * from './colourshift-tools';
 export * from './shy';
