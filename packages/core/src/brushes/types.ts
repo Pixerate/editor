@@ -555,6 +555,21 @@ export interface BrushUndead {
  * reaches toward the stroke's colour, at `rate` px a simulated second, up to `reach` px. Dab,
  * Mixer Brush, impasto, particle and bristle marks; not wet paint or tools.
  */
+/**
+ * Elastic paint (`elastic`, #832): the stroke stays springy after the pen lifts. It lives on a
+ * stroke layer (its pixels are redrawn from its points); a chain along its path pulls toward
+ * straight with `tension` and settles with `damping`, held at its `pins`. Dab, Mixer Brush,
+ * particle and bristle marks; not wet or thick paint or tools.
+ */
+export interface BrushElastic {
+  /** How hard the stroke pulls toward straight, 0.05..1 (default 0.4). */
+  tension?: number;
+  /** How quickly it settles, 0.01..1 (default 0.25; low rings for a long time). */
+  damping?: number;
+  /** Which ends are held: both ends, the start only, or none (default `ends`). */
+  pins?: 'ends' | 'start' | 'none';
+}
+
 export interface BrushInfection {
   /** How fast the front moves through paint, px per simulated second, 1..60 (default 8). */
   rate?: number;
@@ -675,6 +690,7 @@ export interface Brush {
   shy?: BrushShy;
   time?: BrushTime;
   infection?: BrushInfection;
+  elastic?: BrushElastic;
   colour?: BrushColour;
 }
 

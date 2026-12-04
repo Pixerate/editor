@@ -338,6 +338,19 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "copper-teal", name: "Copper teal", basedOn: "chameleon-copper-teal", iridescence: { thickness: 710, ior: 1.95, pressureToThickness: 0 } } }],
   },
   {
+    id: "living-guitar-string",
+    type: "living",
+    host: "paint",
+    brief: "A guitar-string line for the paint editor: thin and hard-edged, held at both ends, pulling tight hard so it snaps straight quickly, and ringing for a long time when plucked before it settles.",
+    checks: [
+      { why: "stays springy", expect: { brush: { elastic: { $type: "object" } } } },
+      { why: "pulls tight hard", expect: { brush: { elastic: { tension: { $min: 0.7 } } } } },
+      { why: "rings for a long time", expect: { brush: { elastic: { damping: { $max: 0.1 } } } } },
+      { why: "thin", expect: { brush: { tip: { size: { $max: 4 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "guitar-string", name: "Guitar string", basedOn: "rubber-band", tip: { size: 3 }, elastic: { tension: 0.9, damping: 0.05 } } }],
+  },
+  {
     id: "tool-undo-brush",
     type: "tool",
     host: "paint",
@@ -376,6 +389,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
   { type: "volatile", host: "paint", preset: "gravity-well", brief: "It lays no paint: each stroke lays a well that pulls wet paint on the layer toward it." },
   { type: "iridescent", host: "paint", preset: "chameleon-magenta-green", brief: "A chameleon paint over a near-black base: magenta face-on, green at a grazing angle." },
+  { type: "living", host: "paint", preset: "rubber-band", brief: "A springy line that pulls straight between its ends after you draw it, and rings when plucked." },
   { type: "living", host: "paint", preset: "contagion", brief: "As time passes, it spreads from the stroke through any paint it touches and turns it green; bare canvas stops it." },
   { type: "living", host: "paint", preset: "wallflower", brief: "Paint close to a stroke of it and the stroke moves away from the new one." },
   { type: "ethereal", host: "paint", preset: "grave-ink", brief: "Erase it or paint over it and it seeps back a few seconds later, fainter each time." },

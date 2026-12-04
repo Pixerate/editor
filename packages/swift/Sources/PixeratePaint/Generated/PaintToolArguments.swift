@@ -835,6 +835,7 @@ public struct SetBrushArguments: Sendable {
         case shy
         case time
         case infection
+        case elastic
         case colour
     }
 
@@ -894,6 +895,8 @@ public struct SetBrushArguments: Sendable {
     public var shy: JSONValue?
     /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var infection: JSONValue?
+    /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var elastic: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -931,6 +934,7 @@ public struct SetBrushArguments: Sendable {
         undead = args.argument("undead")
         shy = args.argument("shy")
         infection = args.argument("infection")
+        elastic = args.argument("elastic")
         time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
@@ -2680,6 +2684,58 @@ public struct CureInfectionArguments: Sendable {
     }
 }
 
+/// Arguments of `list_elastic`.
+public struct ListElasticArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `pluck_elastic`.
+public struct PluckElasticArguments: Sendable {
+    /// Elastic id from list_elastic (e1, e2, …).
+    public var id: String
+    /// Where to grab, document px (x); the nearest free point of the stroke's path is taken.
+    public var x: Double
+    /// Where to grab, document px (y).
+    public var y: Double
+    /// How far to pull it across, px (positive right; the pull is at most 200 px long).
+    public var dx: Double
+    /// How far to pull it down, px (positive down; the pull is at most 200 px long).
+    public var dy: Double
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        id = try args.required(try args.string("id"), "id")
+        x = try args.required(try args.number("x"), "x")
+        y = try args.required(try args.number("y"), "y")
+        dx = try args.required(try args.number("dx"), "dx")
+        dy = try args.required(try args.number("dy"), "dy")
+    }
+}
+
+/// Arguments of `advance_elastic`.
+public struct AdvanceElasticArguments: Sendable {
+    /// Simulated seconds to move the elastic clock on (above 0, at most 60; default 1).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
+    }
+}
+
+/// Arguments of `cure_elastic`.
+public struct CureElasticArguments: Sendable {
+    /// The strokes to cure (default: all of them).
+    public var ids: [String]?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.strings("ids")
+    }
+}
+
 /// Arguments of `solve_colourshift`.
 public struct SolveColourshiftArguments: Sendable {
     /// The colour wanted face-on, #rrggbb.
@@ -4072,6 +4128,8 @@ public struct CreateBrushArguments: Sendable {
     public var shy: JSONValue?
     /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var infection: JSONValue?
+    /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var elastic: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -4108,6 +4166,7 @@ public struct CreateBrushArguments: Sendable {
         undead = args.argument("undead")
         shy = args.argument("shy")
         infection = args.argument("infection")
+        elastic = args.argument("elastic")
         time = args.argument("time")
         colour = args.argument("colour")
     }
@@ -4187,6 +4246,7 @@ public struct UpdateBrushArguments: Sendable {
         case shy
         case time
         case infection
+        case elastic
         case colour
     }
 
@@ -4246,6 +4306,8 @@ public struct UpdateBrushArguments: Sendable {
     public var shy: JSONValue?
     /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var infection: JSONValue?
+    /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var elastic: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -4283,6 +4345,7 @@ public struct UpdateBrushArguments: Sendable {
         undead = args.argument("undead")
         shy = args.argument("shy")
         infection = args.argument("infection")
+        elastic = args.argument("elastic")
         time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
@@ -4697,6 +4760,10 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listInfections: try ListInfectionsArguments(args)
     case .advanceInfection: try AdvanceInfectionArguments(args)
     case .cureInfection: try CureInfectionArguments(args)
+    case .listElastic: try ListElasticArguments(args)
+    case .pluckElastic: try PluckElasticArguments(args)
+    case .advanceElastic: try AdvanceElasticArguments(args)
+    case .cureElastic: try CureElasticArguments(args)
     case .solveColourshift: try SolveColourshiftArguments(args)
     case .setAge: try SetAgeArguments(args)
     case .getAge: try GetAgeArguments(args)

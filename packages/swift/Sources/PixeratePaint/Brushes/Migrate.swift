@@ -100,6 +100,7 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
     if b.undead != nil { brush["undead"] = [:] }
     if b.shy != nil { brush["shy"] = [:] }
     if b.infection != nil { brush["infection"] = [:] }
+    if b.elastic != nil { brush["elastic"] = [:] }
     return brush
 }
 

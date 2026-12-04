@@ -317,6 +317,7 @@ extension PaintEditorController {
         let viewScheme = colorScheme
         let session: PaintStrokeSession
         do {
+            try requireElasticLayer(doc, i)
             if let viewBase, let targetLayer {
                 let d = doc
                 session = try sessionFor(d.with { $0.layers = mapLayer(d.layers, targetLayer.id) { $0.withSurface(viewBase) } }, i)

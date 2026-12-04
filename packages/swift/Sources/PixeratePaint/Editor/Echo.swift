@@ -188,7 +188,7 @@ extension PaintEditorController {
         var tip = v.brush.tip.json.objectValue!
         tip["size"] = .number(v.brush.tip.size * k)
         tip["opacity"] = .number(v.brush.tip.opacity * k)
-        v.brush = normalizePaintBrush(["tip": .object(tip), "echo": .null, "gravity": .null, "undead": .null, "shy": .null, "infection": .null], v.brush)
+        v.brush = normalizePaintBrush(["tip": .object(tip), "echo": .null, "gravity": .null, "undead": .null, "shy": .null, "infection": .null, "elastic": .null], v.brush)
         v.seed = stroke.seed + n
         return v
     }
@@ -293,13 +293,14 @@ extension PaintEditorController {
 }
 
 /// The echo clock on a frame clock (`playEchoes` in `controller.ts`), which also runs the undead clock
-/// (`playUndead`, #834): call `tick(now:)` every frame with the time in ms.
+/// (`playUndead`, #834), the infection clock (#831) and the elastic clock (`playElastic`, #832): call `tick(now:)` every frame with the time in ms.
 public final class PaintEchoPlayer {
     private weak var controller: PaintEditorController?
     private var last: Double
     private var acc = 0.0
     private var undeadAcc = 0.0
     private var infectionAcc = 0.0
+    private var elasticAcc = 0.0
     private let speed: Double
     public private(set) var stopped = false
 
@@ -318,7 +319,8 @@ public final class PaintEchoPlayer {
         let echoed = c.stepLiveEchoes(dt: dt, speed: speed, acc: &acc)
         let risen = c.stepLiveUndead(dt: dt, speed: speed, acc: &undeadAcc)
         let spread = c.stepLiveInfection(dt: dt, speed: speed, acc: &infectionAcc)
-        return echoed || risen || spread
+        let sprung = c.stepLiveElastic(dt: dt, speed: speed, acc: &elasticAcc)
+        return echoed || risen || spread || sprung
     }
 
     public func stop() { stopped = true }

@@ -1526,6 +1526,34 @@
       },
       "additionalProperties": false
     },
+    "elastic": {
+      "type": "object",
+      "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+      "properties": {
+        "tension": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 1,
+          "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+        },
+        "damping": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1,
+          "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+        },
+        "pins": {
+          "type": "string",
+          "enum": [
+            "ends",
+            "start",
+            "none"
+          ],
+          "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+        }
+      },
+      "additionalProperties": false
+    },
     "time": {
       "type": "object",
       "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.",

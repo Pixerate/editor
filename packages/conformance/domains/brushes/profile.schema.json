@@ -251,6 +251,15 @@
       ],
       "description": "Shy paint, strokes that move away from later strokes (shy); missing: none."
     },
+    "elastic": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Elastic paint, strokes that stay springy on a stroke layer until cured (elastic); missing: none."
+    },
     "infection": {
       "type": "string",
       "enum": [

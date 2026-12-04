@@ -3718,6 +3718,43 @@
                   }
                 ]
               },
+              "elastic": {
+                "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                    "properties": {
+                      "tension": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 1,
+                        "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                      },
+                      "damping": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 1,
+                        "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                      },
+                      "pins": {
+                        "type": "string",
+                        "enum": [
+                          "ends",
+                          "start",
+                          "none"
+                        ],
+                        "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the elastic facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -4263,6 +4300,7 @@
                     "shy",
                     "time",
                     "infection",
+                    "elastic",
                     "colour"
                   ],
                   "description": "A facet to remove."
@@ -6285,6 +6323,43 @@
                       {
                         "type": "null",
                         "description": "Remove the infection facet."
+                      }
+                    ]
+                  },
+                  "elastic": {
+                    "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                        "properties": {
+                          "tension": {
+                            "type": "number",
+                            "minimum": 0.05,
+                            "maximum": 1,
+                            "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                          },
+                          "damping": {
+                            "type": "number",
+                            "minimum": 0.01,
+                            "maximum": 1,
+                            "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                          },
+                          "pins": {
+                            "type": "string",
+                            "enum": [
+                              "ends",
+                              "start",
+                              "none"
+                            ],
+                            "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the elastic facet."
                       }
                     ]
                   },
@@ -8610,6 +8685,43 @@
                       {
                         "type": "null",
                         "description": "Remove the infection facet."
+                      }
+                    ]
+                  },
+                  "elastic": {
+                    "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                        "properties": {
+                          "tension": {
+                            "type": "number",
+                            "minimum": 0.05,
+                            "maximum": 1,
+                            "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                          },
+                          "damping": {
+                            "type": "number",
+                            "minimum": 0.01,
+                            "maximum": 1,
+                            "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                          },
+                          "pins": {
+                            "type": "string",
+                            "enum": [
+                              "ends",
+                              "start",
+                              "none"
+                            ],
+                            "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the elastic facet."
                       }
                     ]
                   },
@@ -11000,6 +11112,43 @@
                       {
                         "type": "null",
                         "description": "Remove the infection facet."
+                      }
+                    ]
+                  },
+                  "elastic": {
+                    "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                        "properties": {
+                          "tension": {
+                            "type": "number",
+                            "minimum": 0.05,
+                            "maximum": 1,
+                            "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                          },
+                          "damping": {
+                            "type": "number",
+                            "minimum": 0.01,
+                            "maximum": 1,
+                            "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                          },
+                          "pins": {
+                            "type": "string",
+                            "enum": [
+                              "ends",
+                              "start",
+                              "none"
+                            ],
+                            "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the elastic facet."
                       }
                     ]
                   },
@@ -15445,6 +15594,119 @@
           }
         },
         {
+          "name": "list_elastic",
+          "title": "List elastic paint",
+          "description": "Lists the elastic strokes that are still springy (each painted with an elastic brush, such as rubber-band or slack-line, on a stroke layer), in the order they were laid: each one's id (e1, e2, …), strokeId, layerId, tension, damping, pins (ends, start or none), state (moving or settled) and path (its chain of points {x, y}, document pixels, from the start of the stroke). Also the elastic clock. Changes nothing.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "List elastic paint",
+            "readOnlyHint": true,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "pluck_elastic",
+          "title": "Pluck elastic paint",
+          "description": "Plucks an elastic stroke: pulls its free point nearest (x, y) (within 64 px; pinned ends don't move) by (dx, dy) and lets go, so it springs back and rings as the elastic clock runs (advance_elastic). The stroke is redrawn bent there at once. One undo step. Returns the node index plucked, the stroke's new path and the changed bounds.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Elastic id from list_elastic (e1, e2, …)."
+              },
+              "x": {
+                "type": "number",
+                "description": "Where to grab, document px (x); the nearest free point of the stroke's path is taken."
+              },
+              "y": {
+                "type": "number",
+                "description": "Where to grab, document px (y)."
+              },
+              "dx": {
+                "type": "number",
+                "description": "How far to pull it across, px (positive right; the pull is at most 200 px long)."
+              },
+              "dy": {
+                "type": "number",
+                "description": "How far to pull it down, px (positive down; the pull is at most 200 px long)."
+              }
+            },
+            "required": [
+              "id",
+              "x",
+              "y",
+              "dx",
+              "dy"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Pluck elastic paint",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "advance_elastic",
+          "title": "Advance elastic paint",
+          "description": "Moves the elastic clock on by seconds (default 1, at most 60) in fixed 1/30 s steps: each moving elastic stroke pulls toward straight between its pins by its tension, slows by its damping, and is redrawn along its new path; it settles when it stops moving. Not an undo step (cure_elastic keeps a shape). Strokes on locked layers wait. Returns moved (per stroke: state, path, bounds), skipped, how many are still moving, and the changed bounds.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "seconds": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 60,
+                "description": "Simulated seconds to move the elastic clock on (above 0, at most 60; default 1)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Advance elastic paint",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
+          "name": "cure_elastic",
+          "title": "Cure elastic paint",
+          "description": "Cures elastic strokes so they stop moving and keep the shape they have, as ordinary strokes on their stroke layer: ids from list_elastic (every id is checked first), or all when ids is left out. One undo step. Returns the cured ids and how many are still springy.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "description": "Elastic id from list_elastic (e1, e2, …)."
+                },
+                "description": "The strokes to cure (default: all of them)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Cure elastic paint",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false
+          }
+        },
+        {
           "name": "solve_colourshift",
           "title": "Solve colourshift",
           "description": "Finds the thin film (iridescence thickness in nm and ior) whose colour comes closest to face face-on and to grazing at a grazing angle (60°), over a base colour (default #111111; colourshift reads best over a dark base, and interference is weak over light ones). Returns iridescence { thickness, ior } to set on a brush (set_brush or create_brush with iridescence, pressureToThickness 0 so the colours stay as solved, and colour.default the base), face and grazing ({ wanted, shows, distance }: the colour the film really shows and its RGB distance, 0..441), and close (both within 60). Not every pair is reachable: check shows before painting, and try a nearby pair when close is false. On the canvas the colours sweep between face and grazing as the view tilts and the light moves. Changes nothing.",
@@ -18013,6 +18275,43 @@
                             {
                               "type": "null",
                               "description": "Remove the infection facet."
+                            }
+                          ]
+                        },
+                        "elastic": {
+                          "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                              "properties": {
+                                "tension": {
+                                  "type": "number",
+                                  "minimum": 0.05,
+                                  "maximum": 1,
+                                  "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                                },
+                                "damping": {
+                                  "type": "number",
+                                  "minimum": 0.01,
+                                  "maximum": 1,
+                                  "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                                },
+                                "pins": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ends",
+                                    "start",
+                                    "none"
+                                  ],
+                                  "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null",
+                              "description": "Remove the elastic facet."
                             }
                           ]
                         },
@@ -23546,6 +23845,43 @@
                   }
                 ]
               },
+              "elastic": {
+                "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                    "properties": {
+                      "tension": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 1,
+                        "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                      },
+                      "damping": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 1,
+                        "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                      },
+                      "pins": {
+                        "type": "string",
+                        "enum": [
+                          "ends",
+                          "start",
+                          "none"
+                        ],
+                        "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the elastic facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -25666,6 +26002,43 @@
                   }
                 ]
               },
+              "elastic": {
+                "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                    "properties": {
+                      "tension": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 1,
+                        "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                      },
+                      "damping": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 1,
+                        "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                      },
+                      "pins": {
+                        "type": "string",
+                        "enum": [
+                          "ends",
+                          "start",
+                          "none"
+                        ],
+                        "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the elastic facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -26211,6 +26584,7 @@
                     "shy",
                     "time",
                     "infection",
+                    "elastic",
                     "colour"
                   ],
                   "description": "A facet to remove."

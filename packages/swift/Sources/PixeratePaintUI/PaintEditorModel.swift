@@ -771,6 +771,32 @@ public final class PaintEditorModel {
         }
     }
 
+    // MARK: - Elastic paint (#832)
+
+    /// The elastic strokes still springy (`list_elastic`).
+    public var elasticStrokes: [ElasticSummary] { track(); return controller.elasticSummaries() }
+    /// Picks an elastic brush, adding a stroke layer to paint it on when the active layer is not one.
+    public func selectElasticBrush(_ id: String = "rubber-band") {
+        attempt {
+            if liveStrokes == nil { _ = try controller.addLayer(name: "Elastic", type: "strokes") }
+            _ = try controller.setBrushFacets([:], id: id)
+        }
+    }
+    /// Moves the elastic clock on (not an undo step); `runEchoClock` also runs it live.
+    public func advanceElastic(seconds: Double = 1) {
+        attempt { _ = try controller.advanceElastic(seconds: seconds) }
+    }
+    /// Plucks an elastic stroke at the middle of its path, 20 px up (one undo step).
+    public func pluckElastic(_ id: String) {
+        guard let e = controller.elasticSummaries().first(where: { $0.id == id }), !e.path.isEmpty else { return }
+        let p = e.path[e.path.count / 2]
+        attempt { _ = try controller.pluckElastic(id: id, x: p.x, y: p.y, dx: 0, dy: -20) }
+    }
+    /// Cures elastic strokes, these ids or all (one undo step).
+    public func cureElastic(_ ids: [String]? = nil) {
+        attempt { _ = try controller.cureElastic(ids: ids) }
+    }
+
     // MARK: - Gravity wells (#840)
 
     /// The gravity wells strokes with a gravity brush laid (`list_gravity_wells`).
@@ -816,7 +842,7 @@ public final class PaintEditorModel {
                 // A paused clock does not catch up the time it was paused.
                 player = controller.playEchoes(now: nowMs())
             }
-            if running && (controller.hasPendingEchoes || controller.hasRisingUndead || controller.hasSpreadingInfection) { player.tick(now: nowMs()) }
+            if running && (controller.hasPendingEchoes || controller.hasRisingUndead || controller.hasSpreadingInfection || controller.hasMovingElastic) { player.tick(now: nowMs()) }
             try? await Task.sleep(nanoseconds: sleepNs)
         }
         player.stop()

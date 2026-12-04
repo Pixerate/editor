@@ -1,0 +1,770 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "elastic",
+  "description": "Elastic paint (#832): a rubber-band stroke pinned at both ends and a slack-line stroke held at its start, laid on a stroke layer, relax toward straight in fixed 1/30 s steps as the elastic clock runs and are redrawn along their chains; a pluck pulls a free point aside as one undo step and the band rings back; cure_elastic keeps a shape as an undo step; bad ids, far plucks and clock steps fail usefully.",
+  "setup": {
+    "width": 112,
+    "height": 96
+  },
+  "steps": [
+    {
+      "tool": "add_layer",
+      "arguments": {
+        "type": "strokes",
+        "name": "Bands"
+      },
+      "expect": {
+        "result": {
+          "active": true,
+          "blend": "normal",
+          "bounds": null,
+          "clipped": false,
+          "depth": 0,
+          "id": "@1",
+          "liveStrokes": 0,
+          "locks": {},
+          "name": "Bands",
+          "opacity": 1,
+          "parentId": null,
+          "type": "pixel",
+          "visible": true
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "rubber-band",
+        "seed": 1,
+        "points": [
+          {
+            "x": 16,
+            "y": 30,
+            "pressure": 1
+          },
+          {
+            "x": 22.67,
+            "y": 35.18,
+            "pressure": 1
+          },
+          {
+            "x": 29.33,
+            "y": 40,
+            "pressure": 1
+          },
+          {
+            "x": 36,
+            "y": 44.14,
+            "pressure": 1
+          },
+          {
+            "x": 42.67,
+            "y": 47.32,
+            "pressure": 1
+          },
+          {
+            "x": 49.33,
+            "y": 49.32,
+            "pressure": 1
+          },
+          {
+            "x": 56,
+            "y": 50,
+            "pressure": 1
+          },
+          {
+            "x": 62.67,
+            "y": 49.32,
+            "pressure": 1
+          },
+          {
+            "x": 69.33,
+            "y": 47.32,
+            "pressure": 1
+          },
+          {
+            "x": 76,
+            "y": 44.14,
+            "pressure": 1
+          },
+          {
+            "x": 82.67,
+            "y": 40,
+            "pressure": 1
+          },
+          {
+            "x": 89.33,
+            "y": 35.18,
+            "pressure": 1
+          },
+          {
+            "x": 96,
+            "y": 30,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 32,
+            "width": 92,
+            "x": 10,
+            "y": 24
+          },
+          "dabs": 182,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "slack-line",
+        "seed": 2,
+        "points": [
+          {
+            "x": 20,
+            "y": 70,
+            "pressure": 1
+          },
+          {
+            "x": 27.5,
+            "y": 60,
+            "pressure": 1
+          },
+          {
+            "x": 35,
+            "y": 53.37,
+            "pressure": 1
+          },
+          {
+            "x": 42.5,
+            "y": 52.35,
+            "pressure": 1
+          },
+          {
+            "x": 50,
+            "y": 57.27,
+            "pressure": 1
+          },
+          {
+            "x": 57.5,
+            "y": 66.49,
+            "pressure": 1
+          },
+          {
+            "x": 65,
+            "y": 76.89,
+            "pressure": 1
+          },
+          {
+            "x": 72.5,
+            "y": 84.97,
+            "pressure": 1
+          },
+          {
+            "x": 80,
+            "y": 88,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 43,
+            "width": 70,
+            "x": 15,
+            "y": 50
+          },
+          "dabs": 159,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "list_elastic",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 0,
+          "elastic": [
+            {
+              "damping": 0.12,
+              "id": "e1",
+              "layerId": "@1",
+              "path": [
+                {
+                  "x": 16,
+                  "y": 30
+                },
+                {
+                  "x": 41.2892,
+                  "y": 46.6617
+                },
+                {
+                  "x": 70.7108,
+                  "y": 46.6617
+                },
+                {
+                  "x": 96,
+                  "y": 30
+                }
+              ],
+              "pins": "ends",
+              "state": "moving",
+              "strokeId": "s1",
+              "tension": 0.6
+            },
+            {
+              "damping": 0.4,
+              "id": "e2",
+              "layerId": "@1",
+              "path": [
+                {
+                  "x": 20,
+                  "y": 70
+                },
+                {
+                  "x": 40.0663,
+                  "y": 52.681
+                },
+                {
+                  "x": 60.0223,
+                  "y": 69.9876
+                },
+                {
+                  "x": 80,
+                  "y": 88
+                }
+              ],
+              "pins": "start",
+              "state": "moving",
+              "strokeId": "s2",
+              "tension": 0.15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_elastic",
+      "arguments": {
+        "seconds": 0.5
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 84,
+            "width": 96,
+            "x": 8,
+            "y": 10
+          },
+          "clock": 0.5,
+          "moved": [
+            {
+              "bounds": {
+                "height": 48,
+                "width": 96,
+                "x": 8,
+                "y": 10
+              },
+              "id": "e1",
+              "path": [
+                {
+                  "x": 16,
+                  "y": 30
+                },
+                {
+                  "x": 42.0298,
+                  "y": 17.8227
+                },
+                {
+                  "x": 69.9702,
+                  "y": 17.8227
+                },
+                {
+                  "x": 96,
+                  "y": 30
+                }
+              ],
+              "state": "moving",
+              "strokeId": "s1"
+            },
+            {
+              "bounds": {
+                "height": 48,
+                "width": 73,
+                "x": 14,
+                "y": 46
+              },
+              "id": "e2",
+              "path": [
+                {
+                  "x": 20,
+                  "y": 70
+                },
+                {
+                  "x": 40.0142,
+                  "y": 69.6559
+                },
+                {
+                  "x": 60.0211,
+                  "y": 72.8876
+                },
+                {
+                  "x": 80.0023,
+                  "y": 82.2005
+                }
+              ],
+              "state": "moving",
+              "strokeId": "s2"
+            }
+          ],
+          "moving": 2,
+          "seconds": 0.5,
+          "skipped": []
+        },
+        "pixels": {
+          "file": "png/elastic.5.png",
+          "width": 112,
+          "height": 96,
+          "sha256": "93f5cf0c16d7ca9df99b6637bf0cd22e24a198a97309f37f3a1ffd9d9e78963a",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "pluck_elastic",
+      "arguments": {
+        "id": "e9",
+        "x": 56,
+        "y": 40,
+        "dx": 0,
+        "dy": 10
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown elastic id \"e9\". Call list_elastic for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "pluck_elastic",
+      "arguments": {
+        "id": "e1",
+        "x": 56,
+        "y": -60,
+        "dx": 0,
+        "dy": 10
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "No free point of \"e1\" is within 64 px of (56, -60); pluck near one of its free points: (42, 18), (70, 18) (list_elastic gives the whole path)."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "pluck_elastic",
+      "arguments": {
+        "id": "e1",
+        "x": 56,
+        "y": 40,
+        "dx": 0,
+        "dy": -24
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 51,
+            "width": 96,
+            "x": 8,
+            "y": -13
+          },
+          "id": "e1",
+          "node": 1,
+          "path": [
+            {
+              "x": 16,
+              "y": 30
+            },
+            {
+              "x": 42.0298,
+              "y": -6.1773
+            },
+            {
+              "x": 69.9702,
+              "y": 17.8227
+            },
+            {
+              "x": 96,
+              "y": 30
+            }
+          ],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/elastic.8.png",
+          "width": 112,
+          "height": 96,
+          "sha256": "9ccc402867dd74f5745969da44c500c27f5fab459a34cc4b6c9020eec927bb5b",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "advance_elastic",
+      "arguments": {
+        "seconds": 2
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 101,
+            "width": 96,
+            "x": 8,
+            "y": -13
+          },
+          "clock": 2.5,
+          "moved": [
+            {
+              "bounds": {
+                "height": 51,
+                "width": 96,
+                "x": 8,
+                "y": -13
+              },
+              "id": "e1",
+              "path": [
+                {
+                  "x": 16,
+                  "y": 30
+                },
+                {
+                  "x": 42.593,
+                  "y": 26.3844
+                },
+                {
+                  "x": 69.407,
+                  "y": 21.4509
+                },
+                {
+                  "x": 96,
+                  "y": 30
+                }
+              ],
+              "state": "moving",
+              "strokeId": "s1"
+            },
+            {
+              "bounds": {
+                "height": 27,
+                "width": 73,
+                "x": 14,
+                "y": 61
+              },
+              "id": "e2",
+              "path": [
+                {
+                  "x": 20,
+                  "y": 70
+                },
+                {
+                  "x": 40.0067,
+                  "y": 72.5537
+                },
+                {
+                  "x": 60.0133,
+                  "y": 75.1171
+                },
+                {
+                  "x": 80.0197,
+                  "y": 77.7424
+                }
+              ],
+              "state": "moving",
+              "strokeId": "s2"
+            }
+          ],
+          "moving": 2,
+          "seconds": 2,
+          "skipped": []
+        },
+        "pixels": {
+          "file": "png/elastic.9.png",
+          "width": 112,
+          "height": 96,
+          "sha256": "be848b12d28bff94ce03f7b74703643714c392d5c5413191b52f993b209659f9",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "advance_elastic",
+      "arguments": {
+        "seconds": 61
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 60.",
+                "path": "/seconds"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__advance_elastic\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "cure_elastic",
+      "arguments": {
+        "ids": [
+          "e5"
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown elastic id \"e5\". Call list_elastic for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "cure_elastic",
+      "arguments": {
+        "ids": [
+          "e2"
+        ]
+      },
+      "expect": {
+        "result": {
+          "cured": [
+            "e2"
+          ],
+          "remaining": 1
+        }
+      }
+    },
+    {
+      "tool": "list_elastic",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 2.5,
+          "elastic": [
+            {
+              "damping": 0.12,
+              "id": "e1",
+              "layerId": "@1",
+              "path": [
+                {
+                  "x": 16,
+                  "y": 30
+                },
+                {
+                  "x": 42.593,
+                  "y": 26.3844
+                },
+                {
+                  "x": 69.407,
+                  "y": 21.4509
+                },
+                {
+                  "x": 96,
+                  "y": 30
+                }
+              ],
+              "pins": "ends",
+              "state": "moving",
+              "strokeId": "s1",
+              "tension": 0.6
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Cure elastic stroke",
+          "nextUndo": "Pluck elastic stroke",
+          "undone": "Cure elastic stroke"
+        }
+      }
+    },
+    {
+      "tool": "advance_elastic",
+      "arguments": {
+        "seconds": 30
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 72,
+            "width": 96,
+            "x": 8,
+            "y": 14
+          },
+          "clock": 32.5,
+          "moved": [
+            {
+              "bounds": {
+                "height": 28,
+                "width": 96,
+                "x": 8,
+                "y": 14
+              },
+              "id": "e1",
+              "path": [
+                {
+                  "x": 16,
+                  "y": 30
+                },
+                {
+                  "x": 42.668,
+                  "y": 29.9806
+                },
+                {
+                  "x": 69.3318,
+                  "y": 29.9443
+                },
+                {
+                  "x": 96,
+                  "y": 30
+                }
+              ],
+              "state": "settled",
+              "strokeId": "s1"
+            },
+            {
+              "bounds": {
+                "height": 24,
+                "width": 73,
+                "x": 14,
+                "y": 62
+              },
+              "id": "e2",
+              "path": [
+                {
+                  "x": 20,
+                  "y": 70
+                },
+                {
+                  "x": 40.0067,
+                  "y": 72.6034
+                },
+                {
+                  "x": 60.0133,
+                  "y": 75.1456
+                },
+                {
+                  "x": 80.0197,
+                  "y": 77.6853
+                }
+              ],
+              "state": "settled",
+              "strokeId": "s2"
+            }
+          ],
+          "moving": 0,
+          "seconds": 30,
+          "skipped": []
+        }
+      }
+    },
+    {
+      "tool": "list_elastic",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 32.5,
+          "elastic": [
+            {
+              "damping": 0.12,
+              "id": "e1",
+              "layerId": "@1",
+              "path": [
+                {
+                  "x": 16,
+                  "y": 30
+                },
+                {
+                  "x": 42.668,
+                  "y": 29.9806
+                },
+                {
+                  "x": 69.3318,
+                  "y": 29.9443
+                },
+                {
+                  "x": 96,
+                  "y": 30
+                }
+              ],
+              "pins": "ends",
+              "state": "settled",
+              "strokeId": "s1",
+              "tension": 0.6
+            },
+            {
+              "damping": 0.4,
+              "id": "e2",
+              "layerId": "@1",
+              "path": [
+                {
+                  "x": 20,
+                  "y": 70
+                },
+                {
+                  "x": 40.0067,
+                  "y": 72.6034
+                },
+                {
+                  "x": 60.0133,
+                  "y": 75.1456
+                },
+                {
+                  "x": 80.0197,
+                  "y": 77.6853
+                }
+              ],
+              "pins": "start",
+              "state": "settled",
+              "strokeId": "s2",
+              "tension": 0.15
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

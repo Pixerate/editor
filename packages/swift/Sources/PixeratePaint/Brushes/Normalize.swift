@@ -165,7 +165,7 @@ private func readPaint(_ value: JSONValue, _ path: String, _ problems: inout [St
 }
 
 /// The facet order of a hand-written brush.
-let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "motion", "colour", "livePatterns"]
+let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "motion", "colour", "livePatterns"]
 
 func orderedBrush(_ brush: JSONObject) -> Brush {
     var out = Brush()
@@ -302,6 +302,10 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             drop("infection", "tools lay no paint to start an outbreak")
             brush["infection"] = nil
         }
+        if brush["elastic"] != nil {
+            drop("elastic", "tools lay no stroke to stay springy")
+            brush["elastic"] = nil
+        }
         if brush["shy"] != nil {
             drop("shy", "tools lay no paint to move away")
             brush["shy"] = nil
@@ -343,6 +347,14 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
         let tool = brush["tool"]?.stringValue ?? ""
         drop("time", brush["kind"]?.stringValue == "tool" ? "the \(tool) does not turn back time; only the eraser does" : "only the eraser turns back time (kind tool, tool eraser)")
         brush["time"] = nil
+    }
+    if brush["elastic"] != nil {
+        let surface = brush.path("behaviour.surface")?.stringValue
+        let marksKind = brush.path("marks.kind")?.stringValue
+        if surface == "wet" || surface == "thick" || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
+            drop("elastic", surface == "wet" ? "wet paint keeps moving on its own" : surface == "thick" ? "thick paint keeps its relief where it was laid" : "\(marksKind!) marks are not redrawn as a stroke")
+            brush["elastic"] = nil
+        }
     }
     if brush["shy"] != nil {
         let surface = brush.path("behaviour.surface")?.stringValue
@@ -494,13 +506,13 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
 // MARK: - Patches (`brushes/patch.ts`)
 
 /// The facets a patch can remove (`unset`), back to the engine's defaults.
-public let UNSETTABLE_BRUSH_FACETS = ["description", "tags", "medium", "variety", "family", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "motion", "colour", "livePatterns"]
+public let UNSETTABLE_BRUSH_FACETS = ["description", "tags", "medium", "variety", "family", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "motion", "colour", "livePatterns"]
 
 /// `base` with `patch` laid over it: objects merge, everything else (lists included) is replaced. Marks of another kind replace the marks.
 public func mergeBrushPatch(_ base: JSONObject, _ patch: JSONObject, _ path: String = "") -> JSONObject {
     var out = base
     for (k, rawV) in patch {
-        if path.isEmpty && (k == "culture" || k == "echo" || k == "gravity" || k == "undead" || k == "shy" || k == "time" || k == "infection" || k == "mutation" || k == "ghost") && rawV == .null {
+        if path.isEmpty && (k == "culture" || k == "echo" || k == "gravity" || k == "undead" || k == "shy" || k == "time" || k == "infection" || k == "elastic" || k == "mutation" || k == "ghost") && rawV == .null {
             out[k] = nil
             continue
         }
