@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.388.0
+
+### Minor Changes
+
+- 5d269a3: Global colours for vector documents (#573): `vector.addGlobalColor`, `vector.setGlobalColor`, `vector.removeGlobalColor` and `vector.listGlobalColors` keep named colours in `doc.globalColors`. They are linked by value, so every stored colour equal to one is a use of it; editing one recolours every use (locked nodes too) as one undo step, and a whole-document `vector.recolor` carries the global colours along. `vector.listColors` marks global colours with `global`. The Swift vector editor has the same commands.
+
 ## 0.387.0
 
 ### Minor Changes
