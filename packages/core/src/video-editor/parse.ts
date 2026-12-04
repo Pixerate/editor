@@ -1,7 +1,7 @@
 import type { CameraMoveSpec, EffectValue } from '../effects/types.js';
 import { VIDEO_GRADE_CONTROLS } from './grade.js';
 import { checkVideoTimeRemap } from './remap.js';
-import { VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
+import { isVideoSpringEase, VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
 import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
 
 const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -34,7 +34,7 @@ const oneOf = <T extends string>(v: unknown, options: readonly T[], path: string
 /** Copies only the defined keys, so parsed objects carry no `undefined` fields. */
 const compact = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
-function parseVideoEase(v: unknown, path: string): VideoEase | undefined {
+export function parseVideoEase(v: unknown, path: string): VideoEase | undefined {
 	if (v === undefined) return undefined;
 	if (Array.isArray(v)) {
 		if (v.length !== 4 || !v.every((n) => typeof n === 'number' && Number.isFinite(n))) fail(path, 'must be four numbers [x1, y1, x2, y2] (CSS cubic-bezier)');
@@ -123,11 +123,13 @@ export function parseVideoTimeRemap(v: unknown, speed: unknown, path: string): V
 
 export function parseVideoClipAnimation(v: unknown, path: string): VideoClipAnimation | undefined {
 	if (v === undefined) return undefined;
-	if (!isObject(v)) return fail(path, 'must be an object { effect, duration }');
-	return compact({
-		effect: oneOf(v.effect, VIDEO_CLIP_ANIMATION_EFFECTS, `${path}.effect`, false)!,
-		duration: num(v.duration, `${path}.duration`, { optional: true, positive: true })
-	});
+	if (!isObject(v)) return fail(path, 'must be an object { effect, duration, ease }');
+	const unknown = Object.keys(v).find((k) => !['effect', 'duration', 'ease'].includes(k));
+	if (unknown) fail(`${path}.${unknown}`, 'is not an animation field (effect, duration, ease)');
+	const effect = oneOf(v.effect, VIDEO_CLIP_ANIMATION_EFFECTS, `${path}.effect`, false)!;
+	const ease = parseVideoEase(v.ease, `${path}.ease`);
+	if (effect === 'fade' && isVideoSpringEase(ease)) fail(`${path}.ease`, 'is a spring, which would overshoot the fade\'s opacity; give a fade a named ease or cubic-bezier points, or pick a moving effect (rise, zoom, pop...) for a spring');
+	return compact({ effect, duration: num(v.duration, `${path}.duration`, { optional: true, positive: true }), ease });
 }
 
 export function parseVideoGrade(v: unknown, path: string): VideoGrade | undefined {
@@ -297,7 +299,7 @@ export function parseVideoAssetProxies(v: unknown, path: string): VideoAssetProx
 	return out.length ? out : undefined;
 }
 
-const CAMERA_KEYS = ['in', 'during', 'from', 'framing', 'base'];
+const CAMERA_KEYS = ['in', 'during', 'from', 'framing', 'ease', 'base'];
 
 function parseCameraFraming(v: unknown, path: string): VideoCameraFraming | undefined {
 	if (v === undefined) return undefined;
@@ -325,6 +327,7 @@ export function parseVideoClipCamera(v: unknown, path: string): VideoClipCamera 
 	const unknown = Object.keys(v).find((k) => !CAMERA_KEYS.includes(k));
 	if (unknown) fail(`${path}.${unknown}`, `is not a camera field; use ${CAMERA_KEYS.join(', ')}`);
 	if (v.in === undefined && v.during === undefined) fail(path, 'names no move: give "in", "during" or both, or remove the camera');
+	if (v.ease !== undefined && v.in === undefined) fail(`${path}.ease`, 'retimes the move in, and there is none; set an "in" move or leave "ease" out');
 	if (!isObject(v.base)) fail(`${path}.base`, 'must be the clip\'s transform before the moves were baked, { x, y, scale, rotation } as numbers');
 	const base = v.base as Record<string, unknown>;
 	const extra = Object.keys(base).find((k) => !['x', 'y', 'scale', 'rotation'].includes(k));
@@ -334,6 +337,7 @@ export function parseVideoClipCamera(v: unknown, path: string): VideoClipCamera 
 		during: parseCameraMove(v.during, `${path}.during`, true),
 		from: parseCameraFraming(v.from, `${path}.from`),
 		framing: parseCameraFraming(v.framing, `${path}.framing`),
+		ease: parseVideoEase(v.ease, `${path}.ease`),
 		base: compact({ x: num(base.x, `${path}.base.x`, { optional: true }), y: num(base.y, `${path}.base.y`, { optional: true }), scale: num(base.scale, `${path}.base.scale`, { optional: true, min: 0 }), rotation: num(base.rotation, `${path}.base.rotation`, { optional: true }) })
 	}) as VideoClipCamera;
 }

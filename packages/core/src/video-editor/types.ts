@@ -6,7 +6,7 @@
  * track draws over one on a later track. Clips on one track never overlap.
  */
 
-import type { VideoAnimatable, VideoKeyframes } from './keyframes.js';
+import type { VideoAnimatable, VideoEase, VideoKeyframes } from './keyframes.js';
 import type { CameraMoveSpec, EffectValue } from '../effects/types.js';
 
 export type VideoAssetKind = 'video' | 'audio' | 'image';
@@ -219,6 +219,14 @@ export interface VideoClipAnimation {
 	effect: VideoClipAnimationEffect;
 	/** Length (ms, default 500). */
 	duration?: number;
+	/**
+	 * The curve of the movement (x, y and scale), in place of the effect's own: a named ease,
+	 * cubic-bezier points or a spring (`{ spring: 'gentle' }`), which settles exactly as the
+	 * entrance ends (an exit's spring settles where it leaves to). The fade that comes with every
+	 * effect keeps its own curve, so a spring's overshoot never shows in opacity; on `fade`, which
+	 * has no movement, the ease is the fade's (springs are refused there).
+	 */
+	ease?: VideoEase;
 }
 
 interface VideoClipBase {
@@ -282,6 +290,13 @@ export interface VideoClipCamera {
 	from?: VideoCameraFraming;
 	/** Where `in` arrives and `during` plays (default the whole picture). */
 	framing?: VideoCameraFraming;
+	/**
+	 * Retimes the move in: how far along its path the camera is at each moment, as a named ease,
+	 * cubic-bezier points or a spring (`{ spring: 'gentle' }`) that settles as the move ends. Past
+	 * the end (a spring's overshoot) the camera carries on the way it arrived and comes back. Not
+	 * for moves that cut (a whip pan).
+	 */
+	ease?: VideoEase;
 	/** The clip's transform before the moves were baked. */
 	base: { x?: number; y?: number; scale?: number; rotation?: number };
 }

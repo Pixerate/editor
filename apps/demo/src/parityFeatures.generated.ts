@@ -1486,10 +1486,10 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
-        "feature": "Video Keyframes (clip `opacity`, `volume` and `transform` x / y / scale / rotation as a number or `{ keys: [{ t, v, ease }] }` in clip time; linear, hold, ease-in / out / in-out, `[x1, y1, x2, y2]` cubic-bezier or a spring (`{ spring: 'gentle' | 'quick' | 'bouncy' | 'slow' | { stiffness, damping, mass } }`, stretched to settle at the next key, overshoot allowed, split exactly by `span`, sampled for ffmpeg); two keys at one time make a jump (as at a camera move's cut); split partitions keys exactly, trims and rate stretches keep keys on their frames; ffmpeg export as piecewise-linear expressions; inspector keyframe toggle and add-at-playhead)",
-        "core": "`videoValueAt`, `splitVideoAnimatable`, `videoKeyframeRows`, `videoKeyframeToggleEdit`",
-        "react": "`<ClipInspector>`",
-        "svelte": "`<ClipInspector>`",
+        "feature": "Video Keyframes (clip `opacity`, `volume` and `transform` x / y / scale / rotation as a number or `{ keys: [{ t, v, ease }] }` in clip time; linear, hold, ease-in / out / in-out, `[x1, y1, x2, y2]` cubic-bezier or a spring (`{ spring: 'gentle' | 'quick' | 'bouncy' | 'slow' | { stiffness, damping, mass } }`, stretched to settle at the next key, overshoot allowed, split exactly by `span`, sampled for ffmpeg; also on clip entrances and exits (`animateIn.ease`, driving the movement while the fade keeps its curve), with `<VideoEasePicker>` and a curve preview (`videoEaseCurvePath`) in the inspector); two keys at one time make a jump (as at a camera move's cut); split partitions keys exactly, trims and rate stretches keep keys on their frames; ffmpeg export as piecewise-linear expressions; inspector keyframe toggle and add-at-playhead)",
+        "core": "`videoValueAt`, `splitVideoAnimatable`, `videoKeyframeRows`, `videoKeyframeToggleEdit`, `videoEaseCurvePath`, `VIDEO_EASE_CHOICES`, `videoClipAnimationEase`",
+        "react": "`<ClipInspector>`, `<VideoEasePicker>`",
+        "svelte": "`<ClipInspector>`, `<VideoEasePicker>`",
         "swift": "Planned (#533)"
       },
       {
@@ -1612,10 +1612,10 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
-        "feature": "Video Camera Moves (with an effects provider that has camera moves, such as Flair: a clip is the shot; a `transition` move (glide, whip pan, punch zoom, cut) moves from `from` to `framing` from the clip's start and a `hold` move (Ken Burns drift, crash zoom) plays across the rest of it; baked with `sampleEffectCameraMove` at the project's fps into the clip's x / y / scale / rotation keys over its transform, a cut kept as two keys at one time (a jump) so nothing tweens across it; `base` keeps the transform to put back; `camera-stale` after a trim; `list_video_camera_moves`, `set_clip_camera_move`, `clear_clip_camera_move`)",
+        "feature": "Video Camera Moves (with an effects provider that has camera moves, such as Flair: a clip is the shot; a `transition` move (glide, whip pan, punch zoom, cut) moves from `from` to `framing` from the clip's start and a `hold` move (Ken Burns drift, crash zoom) plays across the rest of it; baked with `sampleEffectCameraMove` at the project's fps into the clip's x / y / scale / rotation keys over its transform; the move in can be retimed by an ease or spring (`camera.ease`, overshoot carried on the way it arrived; refused for moves that cut) with an ease picker and curve preview; a cut kept as two keys at one time (a jump) so nothing tweens across it; `base` keeps the transform to put back; `camera-stale` after a trim; `list_video_camera_moves`, `set_clip_camera_move`, `clear_clip_camera_move`)",
         "core": "`VideoClipCamera`, `bakeVideoClipCamera`, `setClipCameraMove`, `clearClipCameraMove`",
-        "react": "`<ClipCameraMoves>` in `<ClipInspector>`",
-        "svelte": "`<ClipCameraMoves>` in `<ClipInspector>`",
+        "react": "`<ClipCameraMoves>` (with `<VideoEasePicker>`) in `<ClipInspector>`",
+        "svelte": "`<ClipCameraMoves>` (with `<VideoEasePicker>`) in `<ClipInspector>`",
         "swift": "Planned (#533)"
       },
       {

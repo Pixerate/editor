@@ -9,7 +9,7 @@
 
 import { cameraMoveParts, resolveCameraMoveSpec, sampleEffectCameraMove } from '../effects/helpers.js';
 import type { CameraKeyframe, CameraMoveRole, CameraMoveSpec, CameraStage, CameraView, EffectProvider } from '../effects/types.js';
-import { isVideoKeyframes, VIDEO_TRANSFORM_PROPERTIES, type VideoKey } from './keyframes.js';
+import { isLinearVideoEase, isVideoKeyframes, videoEaseProgress, VIDEO_TRANSFORM_PROPERTIES, type VideoEase, type VideoKey } from './keyframes.js';
 import type { VideoCameraFraming, VideoClip, VideoClipCamera, VideoProject, VideoTransform } from './types.js';
 
 type TransformProperty = (typeof VIDEO_TRANSFORM_PROPERTIES)[number];
@@ -40,6 +40,46 @@ export function videoTransformOfView(view: CameraView, base: VideoClipCamera['ba
 		scale: tidy((base.scale ?? 1) * view.zoom),
 		rotation: tidy((base.rotation ?? 0) + roll)
 	};
+}
+
+const VIEW_FIELDS = ['zoom', 'scrollX', 'scrollY', 'tilt', 'turn', 'roll', 'perspective', 'blur'] as const;
+
+/** The view `t` ms into sampled keys, straight between them; past either end the path is mirrored through that end. */
+function viewAlong(keys: readonly CameraKeyframe[], t: number, ms: number): CameraView {
+	if (t > ms) return mirrorView(keys[keys.length - 1].view, viewAlong(keys, Math.max(0, 2 * ms - t), ms));
+	if (t < 0) return mirrorView(keys[0].view, viewAlong(keys, Math.min(ms, -t), ms));
+	let i = 0;
+	while (i < keys.length - 2 && keys[i + 1].t <= t) i++;
+	const a = keys[i];
+	const b = keys[Math.min(i + 1, keys.length - 1)];
+	const u = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 1;
+	const out: CameraView = { ...a.view };
+	for (const f of VIEW_FIELDS) {
+		const x = a.view[f];
+		const y = b.view[f];
+		if (typeof x === 'number' && typeof y === 'number') out[f] = x + (y - x) * u;
+		else if (u >= 1 && y !== undefined) out[f] = y;
+	}
+	return out;
+}
+
+/** `p` reflected through `end`: an overshoot carries on the way the camera arrived (zoom stays above 0). */
+function mirrorView(end: CameraView, p: CameraView): CameraView {
+	const out: CameraView = { ...end };
+	for (const f of VIEW_FIELDS) {
+		const e = end[f];
+		const x = p[f];
+		if (typeof e === 'number' && typeof x === 'number') out[f] = 2 * e - x;
+	}
+	out.zoom = Math.max(end.zoom * 0.05, out.zoom);
+	if (out.blur !== undefined) out.blur = Math.max(0, out.blur);
+	return out;
+}
+
+/** A sampled move in played to an ease: the same frame times, each showing the view the ease has reached. */
+function retimeCameraKeys(keys: readonly CameraKeyframe[], ease: VideoEase, ms: number): CameraKeyframe[] {
+	if (keys.length < 2 || ms <= 0) return [...keys];
+	return keys.map((k) => ({ t: k.t, view: viewAlong(keys, videoEaseProgress(ease, k.t / ms) * ms, ms) }));
 }
 
 /** What baking a clip's camera moves gave: its transform with the keys, and notes on what could not be kept. */
@@ -83,7 +123,9 @@ export async function bakeVideoClipCamera(clip: VideoClip, camera: VideoClipCame
 		inMs = moveIn.ms ?? description.camera!.durationMs;
 		if (inMs > clip.duration) throw new Error(`The move into clip "${clip.id}" takes ${inMs} ms, longer than the clip (${clip.duration} ms); give a shorter "ms" or lengthen the clip.`);
 		const sample = await sampleEffectCameraMove(provider, moveIn.move, { from: videoCameraView(camera.from, stage), to, ms: inMs, stage, fps, values: moveIn.values });
-		keys.push(...sample.keys);
+		if (camera.ease !== undefined && !isLinearVideoEase(camera.ease) && sample.cut !== undefined)
+			throw new Error(`The move "${moveIn.move}" cuts partway, so it can't be eased: an ease would move the cut. Leave "ease" out for it, or pick a move without a cut.`);
+		keys.push(...(camera.ease === undefined || isLinearVideoEase(camera.ease) ? sample.keys : retimeCameraKeys(sample.keys, camera.ease, inMs)));
 		if (sample.cut !== undefined) cuts.push(sample.cut);
 		windows.in = { start: 0, end: inMs };
 	}

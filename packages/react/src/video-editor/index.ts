@@ -5,6 +5,7 @@ export * from './VideoTransport';
 export * from './VideoTimeline';
 export * from './ClipInspector';
 export * from './ClipCameraMoves';
+export * from './VideoEasePicker';
 export * from './MediaBin';
 export * from './TranscriptPanel';
 export * from './TranscriptEditor';
