@@ -6,6 +6,8 @@ import type {
 	ChartAxis,
 	ChartCurve,
 	ChartErrorBars,
+	ChartFacet,
+	ChartFacetBy,
 	ChartIssue,
 	ChartLabelPosition,
 	ChartLegend,
@@ -50,6 +52,11 @@ export const CHART_LIKERT_SORTS: readonly ChartLikertSort[] = ['none', 'positive
 export const CHART_SANKEY_LINK_COLORS: readonly ChartSankeyLinkColor[] = ['source', 'target', 'gray'];
 export const CHART_REFERENCE_AXES: readonly ChartReferenceAxis[] = ['y', 'y2', 'x'];
 export const CHART_ORIENTATIONS: readonly ChartOrientation[] = ['vertical', 'horizontal'];
+/** How small multiples split a chart. */
+export const CHART_FACET_BYS: readonly ChartFacetBy[] = ['series', 'category'];
+/** Chart types that can be drawn as small multiples. */
+export const CHART_FACET_TYPES: readonly ChartType[] = ['bar', 'line', 'area'];
+
 export const CHART_LEGEND_POSITIONS: readonly ChartLegendPosition[] = ['top', 'bottom', 'left', 'right', 'direct'];
 export const CHART_NUMBER_STYLES: readonly NonNullable<ChartNumberFormat['style']>[] = ['number', 'percent', 'currency', 'compact'];
 
@@ -706,6 +713,7 @@ export function normalizeChartSpec(input: unknown): { spec: ChartSpec; issues: C
 		if (value.raceTopN !== null && Number.isInteger(n) && n >= 1 && n <= 30) raceTopN = n;
 		else issues.push({ path: 'raceTopN', message: 'raceTopN must be a whole number of bars from 1 to 30.' });
 	}
+	const facet = normalizeChartFacet(value.facet, issues);
 	let view3d: ChartView3d | undefined;
 	if (value.view3d !== undefined && value.view3d !== null) {
 		const v = value.view3d;
@@ -804,7 +812,8 @@ export function normalizeChartSpec(input: unknown): { spec: ChartSpec; issues: C
 		map: text(value.map, 'europe', 'map', issues).trim() || 'europe',
 		mapSteps,
 		mapThresholds,
-		...(view3d ? { view3d } : {})
+		...(view3d ? { view3d } : {}),
+		...(facet ? { facet } : {})
 	};
 	if (spec.stacking === 'percent')
 		for (const name of ['yAxis', 'yAxis2'] as const) {
@@ -833,8 +842,31 @@ export function cloneChartSpec(spec: ChartSpec): ChartSpec {
 		tree: cloneChartTree(spec.tree),
 		links: spec.links.map((l) => ({ ...l })),
 		sankeyNodes: [...spec.sankeyNodes],
-		mapThresholds: [...spec.mapThresholds]
+		mapThresholds: [...spec.mapThresholds],
+		...(spec.facet ? { facet: { ...spec.facet } } : {})
 	};
+}
+
+/**
+ * Small-multiples settings from loose input: absent or `null` is none; `columns` is a whole
+ * number from 1 to 12 or `null`, and `sharedY` defaults to `true`.
+ */
+export function normalizeChartFacet(input: unknown, issues: ChartIssue[]): ChartFacet | undefined {
+	if (input === undefined || input === null) return undefined;
+	if (!isRecord(input)) {
+		issues.push({ path: 'facet', message: 'facet must be { by: "series" | "category", columns, sharedY } or null for one chart.' });
+		return undefined;
+	}
+	for (const k of Object.keys(input))
+		if (k !== 'by' && k !== 'columns' && k !== 'sharedY') issues.push({ path: `facet.${k}`, message: `facet has no "${k}"; it takes by, columns and sharedY.` });
+	const by = pick(input.by, CHART_FACET_BYS, 'series', 'facet.by', issues);
+	let columns: number | null = null;
+	if (input.columns !== undefined && input.columns !== null) {
+		const n = Number(input.columns);
+		if (typeof input.columns !== 'boolean' && Number.isInteger(n) && n >= 1 && n <= 12) columns = n;
+		else issues.push({ path: 'facet.columns', message: 'facet.columns must be a whole number of panels per row from 1 to 12, or null to fit the width.' });
+	}
+	return { by, columns, sharedY: flag(input.sharedY, true, 'facet.sharedY', issues) };
 }
 
 export function cloneChartSeries(series: ChartSeries): ChartSeries {

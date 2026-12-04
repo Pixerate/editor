@@ -251,6 +251,9 @@ public func chartToOoxml(_ inputSpec: ChartSpec) -> ChartOoxmlWriteResult {
             : "The 3-D view is not written: the chart is saved flat.")
     }
 
+    if spec.facet != nil {
+        issues.append("Office has no small multiples: the chart is saved as one \(spec.type.rawValue) chart with every series in it.")
+    }
     let catLit = strLit(spec.categories)
     // Direct labels are written as a name label on each line's last point, with no legend.
     let direct = spec.legend.show && spec.legend.position == .direct

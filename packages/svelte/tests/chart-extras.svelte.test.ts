@@ -113,6 +113,22 @@ describe("ChartInspector extras", () => {
   });
 });
 
+describe("ChartInspector small multiples", () => {
+  it("splits the chart into panels, sets panels per row and the shared range, and joins them again", () => {
+    const controller = new ChartController({ spec: { ...sales, type: "line" } });
+    const target = render(ChartInspector, { controller });
+    expect(target.querySelector('[data-option="facet.columns"]')).toBeNull();
+    choose(target.querySelector('[data-option="facet"]')!, "series");
+    expect(controller.getSpec().facet).toEqual({ by: "series", columns: null, sharedY: true });
+    choose(target.querySelector('[data-option="facet.columns"]')!, "2");
+    (target.querySelector('[data-option="facet.sharedY"]') as HTMLInputElement).click();
+    flushSync();
+    expect(controller.getSpec().facet).toEqual({ by: "series", columns: 2, sharedY: false });
+    choose(target.querySelector('[data-option="facet"]')!, "none");
+    expect(controller.getSpec().facet).toBeUndefined();
+  });
+});
+
 describe("ChartStreamingView and ChartSparkline", () => {
   it("draws a chart while its Mermaid source arrives", () => {
     const issues: unknown[][] = [];

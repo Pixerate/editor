@@ -1698,6 +1698,13 @@
           "swift": "`ChartLegendPosition`, `layoutChart`, `chartToOoxml`, `chartFromOoxml` & `ChartInspectorView`"
         },
         {
+          "feature": "Small Multiples (a bar, line or area chart split into a grid of matching panels, one per series titled in its colour or one per category; panels per row or fit to the width, one shared value range or each fitted, category labels on the bottom row, `panels-small` / `facets-skipped` warnings; Office export saves one chart; `set_chart_facets` / `remove_chart_facets` agent path)",
+          "core": "`ChartSpec.facet`, `layoutChart`, `chartFacetGrid`, `chartFacetProblem`, `ChartController.setFacets`",
+          "react": "`<ChartInspector>` Panels options & `<ChartCanvas>`",
+          "svelte": "`<ChartInspector>` Panels options & `<ChartCanvas>`",
+          "swift": "`ChartFacet`, `layoutChart`, `chartFacetGrid`, `ChartController.setFacets` & `ChartInspectorView`"
+        },
+        {
           "feature": "Slope, Likert & Parliament Charts (before → after slopes with dodged end labels, diverging survey bars with a split or separate neutral and agreement sorting, hemicycle seats with the majority line; Ursula chart-document parity)",
           "core": "`layoutChart` families, `chartLikertColor`, `likertNeutral` / `likertSort`, `parliamentArc` / `parliamentMajority` / `parliamentLabel`",
           "react": "`<ChartInspector>` & `<ChartCanvas>`",

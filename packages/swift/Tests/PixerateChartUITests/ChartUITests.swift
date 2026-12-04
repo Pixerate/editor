@@ -49,6 +49,20 @@ final class ChartUITests: XCTestCase {
         XCTAssertEqual(ticker.pendingCount, 0)
     }
 
+    func testChartEditorModelSmallMultiples() throws {
+        let model = try ChartEditorModel(width: 480, height: 300)
+        XCTAssertTrue(model.controller.update(["type": "line"]).ok)
+        let spec = model.controller.getSpec()
+        XCTAssertGreaterThanOrEqual(spec.series.filter { !($0.hidden ?? false) }.count, 2)
+        XCTAssertTrue(model.setFacets(by: .series))
+        XCTAssertTrue(model.setFacets(by: .series, columns: .some(2), sharedY: false))
+        XCTAssertEqual(model.controller.getSpec().facet, ChartFacet(by: .series, columns: 2, sharedY: false))
+        XCTAssertTrue(model.setFacets(by: .series, columns: .some(nil)))
+        XCTAssertNil(model.controller.getSpec().facet?.columns)
+        XCTAssertTrue(model.setFacets(by: nil))
+        XCTAssertNil(model.controller.getSpec().facet)
+    }
+
     func testChartEditorModelToolsAndPngRasterization() async throws {
         let model = try ChartEditorModel(width: 480, height: 300)
         let toolNames = Set(model.registry.listTools().map(\.name))

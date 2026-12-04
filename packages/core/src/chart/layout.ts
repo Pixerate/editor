@@ -2,6 +2,7 @@
 // (`legend`, `finalize`) (MIT OR Apache-2.0, © ArtCraft Team and contributors). See THIRD_PARTY_NOTICES.md.
 import { layoutCartesian, layoutXy, trendlineLegendItems } from './layout-cartesian.js';
 import { layoutStreamgraph } from './layout-streamgraph.js';
+import { chartFacetProblem, layoutFacets } from './layout-facets.js';
 import { applyHighlight, chartAnnotationFamily, drawCallouts, drawNote, noteHeight } from './layout-annotations.js';
 import { layoutBarRace, layoutBox, layoutChoropleth, layoutFunnel, layoutHistogram, layoutLikert, layoutParliament, layoutPie, layoutRadar, layoutSankey, layoutSlope, layoutSunburst, layoutTreemap, layoutTreemapTree, layoutWaterfall } from './layout-families.js';
 import { estimateChartTextWidth, sameChartSelection, type ChartLayoutOptions, type FamilyResult, type LayoutCtx } from './layout-shared.js';
@@ -138,14 +139,26 @@ export function layoutChart(spec: ChartSpec, options: ChartLayoutOptions): Chart
 	const family = chartFamily(spec);
 	const visible = spec.series.filter((s) => !s.hidden);
 
+	// Small multiples name each series over its own panel, so they need no legend.
+	let faceted = false;
+	if (spec.facet) {
+		const problem = chartFacetProblem(spec, visible);
+		if (problem) ctx.warn('facets-skipped', `The chart is drawn as one chart instead of small multiples: ${problem}`);
+		else faceted = true;
+	}
+
 	// Legend ----------------------------------------------------------------
-	const items = legendItems(spec, ctx);
+	const items = faceted && spec.facet!.by === 'series' ? [] : legendItems(spec, ctx);
 	let area: ChartRect = { x: pad, y: top, width: width - pad * 2, height: height - top - pad - noteHeight(spec, fs) };
 	const seriesLegend = family === 'cartesian' || family === 'xy' || family === 'radar' || family === 'histogram';
 	const hasTrend = items.some((i) => i.shape === 'dash');
 	const showLegend = spec.legend.show && items.length > 0 && (!seriesLegend || chartVariesColors(spec) || spec.series.length > 1 || spec.series.some((s) => s.hidden) || hasTrend);
 	if (showLegend) {
 		let position = spec.legend.position;
+		if (position === 'direct' && faceted) {
+			ctx.warn('legend-moved', 'The series names are in a legend at the top instead of at the line ends: small multiples by category repeat every series in each panel.');
+			position = 'top';
+		}
 		if (position === 'direct') {
 			const fit = directLabelWidth(spec, ctx, visible, area, hasTrend);
 			if (typeof fit === 'number') ctx.directLabels = fit;
@@ -158,7 +171,8 @@ export function layoutChart(spec: ChartSpec, options: ChartLayoutOptions): Chart
 	}
 
 	const finish = (result: FamilyResult): ChartScene => {
-		if (result.plot.width > 0) {
+		// Small multiples place callouts in their panels.
+		if (result.plot.width > 0 && !faceted) {
 			if (chartAnnotationFamily(chartFamily(spec))) drawCallouts(ctx, result.plot);
 			else if (spec.referenceLines.length || spec.referenceBands.length || spec.series.some((s) => s.callouts))
 				ctx.warn('annotations-skipped', `Reference lines, bands and callouts are drawn on bar, line, area, scatter and bubble charts; this ${spec.type} chart leaves them out.`);
@@ -190,6 +204,7 @@ export function layoutChart(spec: ChartSpec, options: ChartLayoutOptions): Chart
 	const needsCategories = family !== 'histogram' && family !== 'box' && family !== 'xy';
 	if ((needsCategories && !spec.categories.length) || !visible.length || !hasData) return empty(options.emptyMessage ?? 'No data');
 
+	if (faceted) return finish(layoutFacets(ctx, area, visible));
 	switch (family) {
 		case 'pie':
 			return finish(layoutPie(ctx, area, visible[0]));

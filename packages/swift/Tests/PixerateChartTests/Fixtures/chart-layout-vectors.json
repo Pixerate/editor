@@ -11085,6 +11085,2330 @@
       "trig": false,
       "spec": {
         "version": 1,
+        "type": "line",
+        "title": "Sales by region",
+        "subtitle": "",
+        "categories": [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4"
+        ],
+        "series": [
+          {
+            "id": "series-1",
+            "name": "North",
+            "values": [
+              3,
+              5,
+              2,
+              6
+            ]
+          },
+          {
+            "id": "series-2",
+            "name": "South",
+            "values": [
+              6,
+              10,
+              4,
+              12
+            ]
+          },
+          {
+            "id": "series-3",
+            "name": "East",
+            "values": [
+              9,
+              15,
+              6,
+              18
+            ]
+          },
+          {
+            "id": "series-4",
+            "name": "West",
+            "values": [
+              12,
+              20,
+              8,
+              24
+            ]
+          },
+          {
+            "id": "series-5",
+            "name": "Central",
+            "values": [
+              15,
+              25,
+              10,
+              30
+            ]
+          }
+        ],
+        "xAxis": {
+          "show": true,
+          "title": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "gridlines": false,
+          "format": {}
+        },
+        "yAxis": {
+          "show": true,
+          "title": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "gridlines": true,
+          "format": {}
+        },
+        "yAxis2": {
+          "show": true,
+          "title": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "gridlines": false,
+          "format": {}
+        },
+        "legend": {
+          "show": true,
+          "position": "bottom"
+        },
+        "stacking": "none",
+        "orientation": "vertical",
+        "curve": "linear",
+        "points": true,
+        "dataLabels": false,
+        "labelPosition": "auto",
+        "palette": [
+          "#4269d0",
+          "#efb118",
+          "#ff725c",
+          "#6cc5b0",
+          "#3ca951",
+          "#ff8ab7",
+          "#a463f2",
+          "#97bbf5",
+          "#9c6b4e",
+          "#9498a0"
+        ],
+        "innerRadius": 0.55,
+        "gapWidth": 0.28,
+        "overlap": -0.12,
+        "bins": null,
+        "showTotal": true,
+        "radarTicks": null,
+        "radarGraticule": "polygon",
+        "note": "",
+        "highlight": [],
+        "referenceLines": [],
+        "referenceBands": [],
+        "varyColors": false,
+        "likertNeutral": "split",
+        "likertSort": "none",
+        "parliamentArc": 180,
+        "parliamentMajority": null,
+        "parliamentLabel": "",
+        "tree": [],
+        "sunburstLabel": "",
+        "links": [],
+        "sankeyNodes": [],
+        "sankeyLinkColor": "source",
+        "raceTopN": 10,
+        "map": "europe",
+        "mapSteps": 5,
+        "mapThresholds": [],
+        "facet": {
+          "by": "series",
+          "columns": null,
+          "sharedY": true
+        }
+      },
+      "options": {
+        "width": 640,
+        "height": 400
+      },
+      "out": {
+        "width": 640,
+        "height": 400,
+        "plot": {
+          "x": 12,
+          "y": 38.25,
+          "width": 616,
+          "height": 349.75
+        },
+        "marks": [
+          {
+            "kind": "rect",
+            "key": "background",
+            "role": "background",
+            "x": 0,
+            "y": 0,
+            "width": 640,
+            "height": 400,
+            "fill": "#ffffff",
+            "target": {
+              "kind": "chart"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "title",
+            "role": "title",
+            "x": 320,
+            "y": 12,
+            "text": "Sales by region",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 15,
+            "weight": 600,
+            "fill": "#0f172a",
+            "target": {
+              "kind": "title"
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-0-title",
+            "role": "facet-title",
+            "x": 32.32,
+            "y": 38.25,
+            "text": "North",
+            "anchor": "start",
+            "baseline": "top",
+            "size": 11,
+            "weight": 600,
+            "fill": "#4269d0",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-1"
+            },
+            "selected": false
+          },
+          {
+            "kind": "line",
+            "key": "facet-0-grid-y-0",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 188.525,
+            "x2": 198.66666666666666,
+            "y2": 188.525,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-0-grid-y-1",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 126.1375,
+            "x2": 198.66666666666666,
+            "y2": 126.1375,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-0-grid-y-2",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 63.75,
+            "x2": 198.66666666666666,
+            "y2": 63.75,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "text",
+            "key": "facet-0-tick-y-0",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 188.525,
+            "text": "0",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-0-tick-y-1",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 126.1375,
+            "text": "20",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-0-tick-y-2",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 63.75,
+            "text": "40",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "line",
+            "key": "facet-0-axis-x",
+            "role": "axis",
+            "x1": 32.32,
+            "y1": 188.525,
+            "x2": 198.66666666666666,
+            "y2": 188.525,
+            "stroke": "#94a3b8",
+            "strokeWidth": 1,
+            "target": {
+              "kind": "axis",
+              "axis": "x"
+            }
+          },
+          {
+            "kind": "path",
+            "key": "facet-0-line-series-1",
+            "role": "line",
+            "d": "M53.11,179.17L94.7,172.93L136.29,182.29L177.87,169.81",
+            "fill": "none",
+            "stroke": "#4269d0",
+            "strokeWidth": 2,
+            "target": {
+              "kind": "series",
+              "seriesId": "series-1"
+            },
+            "selected": false
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-0-point-series-1-0",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-1",
+              "index": 0
+            },
+            "selected": false,
+            "cx": 53.11333333333333,
+            "cy": 179.166875,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#4269d0",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-0-point-series-1-1",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-1",
+              "index": 1
+            },
+            "selected": false,
+            "cx": 94.69999999999999,
+            "cy": 172.928125,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#4269d0",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-0-point-series-1-2",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-1",
+              "index": 2
+            },
+            "selected": false,
+            "cx": 136.28666666666666,
+            "cy": 182.28625,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#4269d0",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-0-point-series-1-3",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-1",
+              "index": 3
+            },
+            "selected": false,
+            "cx": 177.87333333333333,
+            "cy": 169.80875,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#4269d0",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "text",
+            "key": "facet-1-title",
+            "role": "facet-title",
+            "x": 242.98666666666665,
+            "y": 38.25,
+            "text": "South",
+            "anchor": "start",
+            "baseline": "top",
+            "size": 11,
+            "weight": 600,
+            "fill": "#efb118",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-2"
+            },
+            "selected": false
+          },
+          {
+            "kind": "line",
+            "key": "facet-1-grid-y-0",
+            "role": "grid",
+            "x1": 242.98666666666665,
+            "y1": 188.525,
+            "x2": 409.3333333333333,
+            "y2": 188.525,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-1-grid-y-1",
+            "role": "grid",
+            "x1": 242.98666666666665,
+            "y1": 126.1375,
+            "x2": 409.3333333333333,
+            "y2": 126.1375,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-1-grid-y-2",
+            "role": "grid",
+            "x1": 242.98666666666665,
+            "y1": 63.75,
+            "x2": 409.3333333333333,
+            "y2": 63.75,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "text",
+            "key": "facet-1-tick-y-0",
+            "role": "tick-label",
+            "x": 234.98666666666665,
+            "y": 188.525,
+            "text": "0",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-1-tick-y-1",
+            "role": "tick-label",
+            "x": 234.98666666666665,
+            "y": 126.1375,
+            "text": "20",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-1-tick-y-2",
+            "role": "tick-label",
+            "x": 234.98666666666665,
+            "y": 63.75,
+            "text": "40",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "line",
+            "key": "facet-1-axis-x",
+            "role": "axis",
+            "x1": 242.98666666666665,
+            "y1": 188.525,
+            "x2": 409.3333333333333,
+            "y2": 188.525,
+            "stroke": "#94a3b8",
+            "strokeWidth": 1,
+            "target": {
+              "kind": "axis",
+              "axis": "x"
+            }
+          },
+          {
+            "kind": "path",
+            "key": "facet-1-line-series-2",
+            "role": "line",
+            "d": "M263.78,169.81L305.37,157.33L346.95,176.05L388.54,151.09",
+            "fill": "none",
+            "stroke": "#efb118",
+            "strokeWidth": 2,
+            "target": {
+              "kind": "series",
+              "seriesId": "series-2"
+            },
+            "selected": false
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-1-point-series-2-0",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-2",
+              "index": 0
+            },
+            "selected": false,
+            "cx": 263.78,
+            "cy": 169.80875,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#efb118",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-1-point-series-2-1",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-2",
+              "index": 1
+            },
+            "selected": false,
+            "cx": 305.3666666666667,
+            "cy": 157.33125,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#efb118",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-1-point-series-2-2",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-2",
+              "index": 2
+            },
+            "selected": false,
+            "cx": 346.9533333333333,
+            "cy": 176.0475,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#efb118",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-1-point-series-2-3",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-2",
+              "index": 3
+            },
+            "selected": false,
+            "cx": 388.53999999999996,
+            "cy": 151.0925,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#efb118",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "text",
+            "key": "facet-2-title",
+            "role": "facet-title",
+            "x": 453.6533333333333,
+            "y": 38.25,
+            "text": "East",
+            "anchor": "start",
+            "baseline": "top",
+            "size": 11,
+            "weight": 600,
+            "fill": "#ff725c",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-3"
+            },
+            "selected": false
+          },
+          {
+            "kind": "line",
+            "key": "facet-2-grid-y-0",
+            "role": "grid",
+            "x1": 453.6533333333333,
+            "y1": 188.525,
+            "x2": 620,
+            "y2": 188.525,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-2-grid-y-1",
+            "role": "grid",
+            "x1": 453.6533333333333,
+            "y1": 126.1375,
+            "x2": 620,
+            "y2": 126.1375,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-2-grid-y-2",
+            "role": "grid",
+            "x1": 453.6533333333333,
+            "y1": 63.75,
+            "x2": 620,
+            "y2": 63.75,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "text",
+            "key": "facet-2-tick-y-0",
+            "role": "tick-label",
+            "x": 445.6533333333333,
+            "y": 188.525,
+            "text": "0",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-2-tick-y-1",
+            "role": "tick-label",
+            "x": 445.6533333333333,
+            "y": 126.1375,
+            "text": "20",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-2-tick-y-2",
+            "role": "tick-label",
+            "x": 445.6533333333333,
+            "y": 63.75,
+            "text": "40",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "line",
+            "key": "facet-2-axis-x",
+            "role": "axis",
+            "x1": 453.6533333333333,
+            "y1": 188.525,
+            "x2": 620,
+            "y2": 188.525,
+            "stroke": "#94a3b8",
+            "strokeWidth": 1,
+            "target": {
+              "kind": "axis",
+              "axis": "x"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-2-tick-x-0",
+            "role": "tick-label",
+            "x": 474.44666666666666,
+            "y": 194.525,
+            "text": "Q1",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-2-tick-x-1",
+            "role": "tick-label",
+            "x": 516.0333333333333,
+            "y": 194.525,
+            "text": "Q2",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-2-tick-x-2",
+            "role": "tick-label",
+            "x": 557.62,
+            "y": 194.525,
+            "text": "Q3",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-2-tick-x-3",
+            "role": "tick-label",
+            "x": 599.2066666666667,
+            "y": 194.525,
+            "text": "Q4",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 3
+            },
+            "selected": false
+          },
+          {
+            "kind": "path",
+            "key": "facet-2-line-series-3",
+            "role": "line",
+            "d": "M474.45,160.45L516.03,141.73L557.62,169.81L599.21,132.38",
+            "fill": "none",
+            "stroke": "#ff725c",
+            "strokeWidth": 2,
+            "target": {
+              "kind": "series",
+              "seriesId": "series-3"
+            },
+            "selected": false
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-2-point-series-3-0",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-3",
+              "index": 0
+            },
+            "selected": false,
+            "cx": 474.44666666666666,
+            "cy": 160.450625,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#ff725c",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-2-point-series-3-1",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-3",
+              "index": 1
+            },
+            "selected": false,
+            "cx": 516.0333333333333,
+            "cy": 141.734375,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#ff725c",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-2-point-series-3-2",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-3",
+              "index": 2
+            },
+            "selected": false,
+            "cx": 557.62,
+            "cy": 169.80875,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#ff725c",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-2-point-series-3-3",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-3",
+              "index": 3
+            },
+            "selected": false,
+            "cx": 599.2066666666667,
+            "cy": 132.37625,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#ff725c",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "text",
+            "key": "facet-3-title",
+            "role": "facet-title",
+            "x": 32.32,
+            "y": 220.125,
+            "text": "West",
+            "anchor": "start",
+            "baseline": "top",
+            "size": 11,
+            "weight": 600,
+            "fill": "#6cc5b0",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-4"
+            },
+            "selected": false
+          },
+          {
+            "kind": "line",
+            "key": "facet-3-grid-y-0",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 370.4,
+            "x2": 198.66666666666666,
+            "y2": 370.4,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-3-grid-y-1",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 308.0125,
+            "x2": 198.66666666666666,
+            "y2": 308.0125,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-3-grid-y-2",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 245.625,
+            "x2": 198.66666666666666,
+            "y2": 245.625,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "text",
+            "key": "facet-3-tick-y-0",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 370.4,
+            "text": "0",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-3-tick-y-1",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 308.0125,
+            "text": "20",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-3-tick-y-2",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 245.625,
+            "text": "40",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "line",
+            "key": "facet-3-axis-x",
+            "role": "axis",
+            "x1": 32.32,
+            "y1": 370.4,
+            "x2": 198.66666666666666,
+            "y2": 370.4,
+            "stroke": "#94a3b8",
+            "strokeWidth": 1,
+            "target": {
+              "kind": "axis",
+              "axis": "x"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-3-tick-x-0",
+            "role": "tick-label",
+            "x": 53.11333333333333,
+            "y": 376.4,
+            "text": "Q1",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-3-tick-x-1",
+            "role": "tick-label",
+            "x": 94.69999999999999,
+            "y": 376.4,
+            "text": "Q2",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-3-tick-x-2",
+            "role": "tick-label",
+            "x": 136.28666666666666,
+            "y": 376.4,
+            "text": "Q3",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-3-tick-x-3",
+            "role": "tick-label",
+            "x": 177.87333333333333,
+            "y": 376.4,
+            "text": "Q4",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 3
+            },
+            "selected": false
+          },
+          {
+            "kind": "path",
+            "key": "facet-3-line-series-4",
+            "role": "line",
+            "d": "M53.11,332.97L94.7,308.01L136.29,345.45L177.87,295.53",
+            "fill": "none",
+            "stroke": "#6cc5b0",
+            "strokeWidth": 2,
+            "target": {
+              "kind": "series",
+              "seriesId": "series-4"
+            },
+            "selected": false
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-3-point-series-4-0",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-4",
+              "index": 0
+            },
+            "selected": false,
+            "cx": 53.11333333333333,
+            "cy": 332.9675,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#6cc5b0",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-3-point-series-4-1",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-4",
+              "index": 1
+            },
+            "selected": false,
+            "cx": 94.69999999999999,
+            "cy": 308.0125,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#6cc5b0",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-3-point-series-4-2",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-4",
+              "index": 2
+            },
+            "selected": false,
+            "cx": 136.28666666666666,
+            "cy": 345.445,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#6cc5b0",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-3-point-series-4-3",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-4",
+              "index": 3
+            },
+            "selected": false,
+            "cx": 177.87333333333333,
+            "cy": 295.53499999999997,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#6cc5b0",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "text",
+            "key": "facet-4-title",
+            "role": "facet-title",
+            "x": 242.98666666666665,
+            "y": 220.125,
+            "text": "Central",
+            "anchor": "start",
+            "baseline": "top",
+            "size": 11,
+            "weight": 600,
+            "fill": "#3ca951",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-5"
+            },
+            "selected": false
+          },
+          {
+            "kind": "line",
+            "key": "facet-4-grid-y-0",
+            "role": "grid",
+            "x1": 242.98666666666665,
+            "y1": 370.4,
+            "x2": 409.3333333333333,
+            "y2": 370.4,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-4-grid-y-1",
+            "role": "grid",
+            "x1": 242.98666666666665,
+            "y1": 308.0125,
+            "x2": 409.3333333333333,
+            "y2": 308.0125,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "facet-4-grid-y-2",
+            "role": "grid",
+            "x1": 242.98666666666665,
+            "y1": 245.625,
+            "x2": 409.3333333333333,
+            "y2": 245.625,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "text",
+            "key": "facet-4-tick-y-0",
+            "role": "tick-label",
+            "x": 234.98666666666665,
+            "y": 370.4,
+            "text": "0",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-4-tick-y-1",
+            "role": "tick-label",
+            "x": 234.98666666666665,
+            "y": 308.0125,
+            "text": "20",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-4-tick-y-2",
+            "role": "tick-label",
+            "x": 234.98666666666665,
+            "y": 245.625,
+            "text": "40",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "line",
+            "key": "facet-4-axis-x",
+            "role": "axis",
+            "x1": 242.98666666666665,
+            "y1": 370.4,
+            "x2": 409.3333333333333,
+            "y2": 370.4,
+            "stroke": "#94a3b8",
+            "strokeWidth": 1,
+            "target": {
+              "kind": "axis",
+              "axis": "x"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "facet-4-tick-x-0",
+            "role": "tick-label",
+            "x": 263.78,
+            "y": 376.4,
+            "text": "Q1",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-4-tick-x-1",
+            "role": "tick-label",
+            "x": 305.3666666666667,
+            "y": 376.4,
+            "text": "Q2",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-4-tick-x-2",
+            "role": "tick-label",
+            "x": 346.9533333333333,
+            "y": 376.4,
+            "text": "Q3",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "facet-4-tick-x-3",
+            "role": "tick-label",
+            "x": 388.53999999999996,
+            "y": 376.4,
+            "text": "Q4",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 3
+            },
+            "selected": false
+          },
+          {
+            "kind": "path",
+            "key": "facet-4-line-series-5",
+            "role": "line",
+            "d": "M263.78,323.61L305.37,292.42L346.95,339.21L388.54,276.82",
+            "fill": "none",
+            "stroke": "#3ca951",
+            "strokeWidth": 2,
+            "target": {
+              "kind": "series",
+              "seriesId": "series-5"
+            },
+            "selected": false
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-4-point-series-5-0",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-5",
+              "index": 0
+            },
+            "selected": false,
+            "cx": 263.78,
+            "cy": 323.609375,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#3ca951",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-4-point-series-5-1",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-5",
+              "index": 1
+            },
+            "selected": false,
+            "cx": 305.3666666666667,
+            "cy": 292.415625,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#3ca951",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-4-point-series-5-2",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-5",
+              "index": 2
+            },
+            "selected": false,
+            "cx": 346.9533333333333,
+            "cy": 339.20624999999995,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#3ca951",
+            "strokeWidth": 2
+          },
+          {
+            "kind": "circle",
+            "role": "point",
+            "key": "facet-4-point-series-5-3",
+            "target": {
+              "kind": "point",
+              "seriesId": "series-5",
+              "index": 3
+            },
+            "selected": false,
+            "cx": 388.53999999999996,
+            "cy": 276.81875,
+            "r": 3.5,
+            "fill": "#ffffff",
+            "stroke": "#3ca951",
+            "strokeWidth": 2
+          }
+        ],
+        "percent": false,
+        "theme": {
+          "background": "#ffffff",
+          "surface": "#ffffff",
+          "text": "#0f172a",
+          "mutedText": "#64748b",
+          "grid": "#e2e8f0",
+          "axis": "#94a3b8",
+          "selection": "#2563eb",
+          "positive": "#3ca951",
+          "negative": "#e5484d",
+          "fontFamily": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+          "fontSize": 11,
+          "titleSize": 15
+        },
+        "warnings": []
+      }
+    },
+    {
+      "fn": "layoutChart",
+      "trig": false,
+      "spec": {
+        "version": 1,
+        "type": "bar",
+        "title": "Sales by region",
+        "subtitle": "",
+        "categories": [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4"
+        ],
+        "series": [
+          {
+            "id": "series-1",
+            "name": "North",
+            "values": [
+              3,
+              5,
+              2,
+              6
+            ]
+          },
+          {
+            "id": "series-2",
+            "name": "South",
+            "values": [
+              6,
+              10,
+              4,
+              12
+            ]
+          },
+          {
+            "id": "series-3",
+            "name": "East",
+            "values": [
+              9,
+              15,
+              6,
+              18
+            ]
+          },
+          {
+            "id": "series-4",
+            "name": "West",
+            "values": [
+              12,
+              20,
+              8,
+              24
+            ]
+          },
+          {
+            "id": "series-5",
+            "name": "Central",
+            "values": [
+              15,
+              25,
+              10,
+              30
+            ]
+          }
+        ],
+        "xAxis": {
+          "show": true,
+          "title": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "gridlines": false,
+          "format": {}
+        },
+        "yAxis": {
+          "show": true,
+          "title": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "gridlines": true,
+          "format": {}
+        },
+        "yAxis2": {
+          "show": true,
+          "title": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "gridlines": false,
+          "format": {}
+        },
+        "legend": {
+          "show": true,
+          "position": "direct"
+        },
+        "stacking": "none",
+        "orientation": "vertical",
+        "curve": "linear",
+        "points": true,
+        "dataLabels": false,
+        "labelPosition": "auto",
+        "palette": [
+          "#4269d0",
+          "#efb118",
+          "#ff725c",
+          "#6cc5b0",
+          "#3ca951",
+          "#ff8ab7",
+          "#a463f2",
+          "#97bbf5",
+          "#9c6b4e",
+          "#9498a0"
+        ],
+        "innerRadius": 0.55,
+        "gapWidth": 0.28,
+        "overlap": -0.12,
+        "bins": null,
+        "showTotal": true,
+        "radarTicks": null,
+        "radarGraticule": "polygon",
+        "note": "",
+        "highlight": [],
+        "referenceLines": [],
+        "referenceBands": [],
+        "varyColors": false,
+        "likertNeutral": "split",
+        "likertSort": "none",
+        "parliamentArc": 180,
+        "parliamentMajority": null,
+        "parliamentLabel": "",
+        "tree": [],
+        "sunburstLabel": "",
+        "links": [],
+        "sankeyNodes": [],
+        "sankeyLinkColor": "source",
+        "raceTopN": 10,
+        "map": "europe",
+        "mapSteps": 5,
+        "mapThresholds": []
+      },
+      "options": {
+        "width": 640,
+        "height": 400
+      },
+      "out": {
+        "width": 640,
+        "height": 400,
+        "plot": {
+          "x": 32.32,
+          "y": 70.45,
+          "width": 587.68,
+          "height": 299.95
+        },
+        "marks": [
+          {
+            "kind": "rect",
+            "key": "background",
+            "role": "background",
+            "x": 0,
+            "y": 0,
+            "width": 640,
+            "height": 400,
+            "fill": "#ffffff",
+            "target": {
+              "kind": "chart"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "title",
+            "role": "title",
+            "x": 320,
+            "y": 12,
+            "text": "Sales by region",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 15,
+            "weight": 600,
+            "fill": "#0f172a",
+            "target": {
+              "kind": "title"
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "legend-swatch-0",
+            "role": "legend-swatch",
+            "x": 175,
+            "y": 42.6,
+            "width": 10,
+            "height": 10,
+            "radius": 2,
+            "fill": "#4269d0",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-1"
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "legend-label-0",
+            "role": "legend-label",
+            "x": 191,
+            "y": 47.6,
+            "text": "North",
+            "anchor": "start",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#0f172a",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-1"
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "legend-swatch-1",
+            "role": "legend-swatch",
+            "x": 235.8,
+            "y": 42.6,
+            "width": 10,
+            "height": 10,
+            "radius": 2,
+            "fill": "#efb118",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-2"
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "legend-label-1",
+            "role": "legend-label",
+            "x": 251.8,
+            "y": 47.6,
+            "text": "South",
+            "anchor": "start",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#0f172a",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-2"
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "legend-swatch-2",
+            "role": "legend-swatch",
+            "x": 296.6,
+            "y": 42.6,
+            "width": 10,
+            "height": 10,
+            "radius": 2,
+            "fill": "#ff725c",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-3"
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "legend-label-2",
+            "role": "legend-label",
+            "x": 312.6,
+            "y": 47.6,
+            "text": "East",
+            "anchor": "start",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#0f172a",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-3"
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "legend-swatch-3",
+            "role": "legend-swatch",
+            "x": 351.24,
+            "y": 42.6,
+            "width": 10,
+            "height": 10,
+            "radius": 2,
+            "fill": "#6cc5b0",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-4"
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "legend-label-3",
+            "role": "legend-label",
+            "x": 367.24,
+            "y": 47.6,
+            "text": "West",
+            "anchor": "start",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#0f172a",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-4"
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "legend-swatch-4",
+            "role": "legend-swatch",
+            "x": 405.88,
+            "y": 42.6,
+            "width": 10,
+            "height": 10,
+            "radius": 2,
+            "fill": "#3ca951",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-5"
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "legend-label-4",
+            "role": "legend-label",
+            "x": 421.88,
+            "y": 47.6,
+            "text": "Central",
+            "anchor": "start",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#0f172a",
+            "target": {
+              "kind": "series",
+              "seriesId": "series-5"
+            },
+            "selected": false
+          },
+          {
+            "kind": "line",
+            "key": "grid-y-0",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 370.4,
+            "x2": 620,
+            "y2": 370.4,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "grid-y-1",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 270.41666666666663,
+            "x2": 620,
+            "y2": 270.41666666666663,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "grid-y-2",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 170.43333333333334,
+            "x2": 620,
+            "y2": 170.43333333333334,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "line",
+            "key": "grid-y-3",
+            "role": "grid",
+            "x1": 32.32,
+            "y1": 70.44999999999999,
+            "x2": 620,
+            "y2": 70.44999999999999,
+            "stroke": "#e2e8f0",
+            "strokeWidth": 1
+          },
+          {
+            "kind": "text",
+            "key": "tick-y-0",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 370.4,
+            "text": "0",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "tick-y-1",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 270.41666666666663,
+            "text": "10",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "tick-y-2",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 170.43333333333334,
+            "text": "20",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "tick-y-3",
+            "role": "tick-label",
+            "x": 24.32,
+            "y": 70.44999999999999,
+            "text": "30",
+            "anchor": "end",
+            "baseline": "middle",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "axis",
+              "axis": "y"
+            }
+          },
+          {
+            "kind": "line",
+            "key": "axis-x",
+            "role": "axis",
+            "x1": 32.32,
+            "y1": 370.4,
+            "x2": 620,
+            "y2": 370.4,
+            "stroke": "#94a3b8",
+            "strokeWidth": 1,
+            "target": {
+              "kind": "axis",
+              "axis": "x"
+            }
+          },
+          {
+            "kind": "text",
+            "key": "tick-x-0",
+            "role": "tick-label",
+            "x": 105.78,
+            "y": 376.4,
+            "text": "Q1",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "tick-x-1",
+            "role": "tick-label",
+            "x": 252.7,
+            "y": 376.4,
+            "text": "Q2",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "tick-x-2",
+            "role": "tick-label",
+            "x": 399.61999999999995,
+            "y": 376.4,
+            "text": "Q3",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "text",
+            "key": "tick-x-3",
+            "role": "tick-label",
+            "x": 546.54,
+            "y": 376.4,
+            "text": "Q4",
+            "anchor": "middle",
+            "baseline": "top",
+            "size": 11,
+            "fill": "#64748b",
+            "target": {
+              "kind": "category",
+              "index": 3
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-1-0",
+            "role": "bar",
+            "x": 52.88880000000001,
+            "y": 340.405,
+            "width": 19.303357664233573,
+            "height": 29.995000000000005,
+            "fill": "#4269d0",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-1",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-1-1",
+            "role": "bar",
+            "x": 199.8088,
+            "y": 320.4083333333333,
+            "width": 19.303357664233573,
+            "height": 49.991666666666674,
+            "fill": "#4269d0",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-1",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-1-2",
+            "role": "bar",
+            "x": 346.7288,
+            "y": 350.4033333333333,
+            "width": 19.303357664233573,
+            "height": 19.99666666666667,
+            "fill": "#4269d0",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-1",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-1-3",
+            "role": "bar",
+            "x": 493.6488,
+            "y": 310.40999999999997,
+            "width": 19.303357664233573,
+            "height": 59.99000000000001,
+            "fill": "#4269d0",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-1",
+              "index": 3
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-2-0",
+            "role": "bar",
+            "x": 74.50856058394162,
+            "y": 310.40999999999997,
+            "width": 19.303357664233573,
+            "height": 59.99000000000001,
+            "fill": "#efb118",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-2",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-2-1",
+            "role": "bar",
+            "x": 221.4285605839416,
+            "y": 270.41666666666663,
+            "width": 19.303357664233573,
+            "height": 99.98333333333335,
+            "fill": "#efb118",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-2",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-2-2",
+            "role": "bar",
+            "x": 368.3485605839416,
+            "y": 330.40666666666664,
+            "width": 19.303357664233573,
+            "height": 39.99333333333334,
+            "fill": "#efb118",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-2",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-2-3",
+            "role": "bar",
+            "x": 515.2685605839416,
+            "y": 250.41999999999996,
+            "width": 19.303357664233573,
+            "height": 119.98000000000002,
+            "fill": "#efb118",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-2",
+              "index": 3
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-3-0",
+            "role": "bar",
+            "x": 96.12832116788323,
+            "y": 280.41499999999996,
+            "width": 19.303357664233573,
+            "height": 89.98500000000001,
+            "fill": "#ff725c",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-3",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-3-1",
+            "role": "bar",
+            "x": 243.04832116788322,
+            "y": 220.42499999999998,
+            "width": 19.303357664233573,
+            "height": 149.975,
+            "fill": "#ff725c",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-3",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-3-2",
+            "role": "bar",
+            "x": 389.9683211678832,
+            "y": 310.40999999999997,
+            "width": 19.303357664233573,
+            "height": 59.99000000000001,
+            "fill": "#ff725c",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-3",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-3-3",
+            "role": "bar",
+            "x": 536.8883211678832,
+            "y": 190.42999999999998,
+            "width": 19.303357664233573,
+            "height": 179.97,
+            "fill": "#ff725c",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-3",
+              "index": 3
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-4-0",
+            "role": "bar",
+            "x": 117.74808175182483,
+            "y": 250.41999999999996,
+            "width": 19.303357664233573,
+            "height": 119.98000000000002,
+            "fill": "#6cc5b0",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-4",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-4-1",
+            "role": "bar",
+            "x": 264.6680817518248,
+            "y": 170.43333333333334,
+            "width": 19.303357664233573,
+            "height": 199.96666666666664,
+            "fill": "#6cc5b0",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-4",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-4-2",
+            "role": "bar",
+            "x": 411.5880817518248,
+            "y": 290.4133333333333,
+            "width": 19.303357664233573,
+            "height": 79.98666666666668,
+            "fill": "#6cc5b0",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-4",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-4-3",
+            "role": "bar",
+            "x": 558.5080817518248,
+            "y": 130.43999999999997,
+            "width": 19.303357664233573,
+            "height": 239.96,
+            "fill": "#6cc5b0",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-4",
+              "index": 3
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-5-0",
+            "role": "bar",
+            "x": 139.36784233576643,
+            "y": 220.42499999999998,
+            "width": 19.303357664233573,
+            "height": 149.975,
+            "fill": "#3ca951",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-5",
+              "index": 0
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-5-1",
+            "role": "bar",
+            "x": 286.2878423357664,
+            "y": 120.44166666666663,
+            "width": 19.303357664233573,
+            "height": 249.95833333333334,
+            "fill": "#3ca951",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-5",
+              "index": 1
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-5-2",
+            "role": "bar",
+            "x": 433.2078423357664,
+            "y": 270.41666666666663,
+            "width": 19.303357664233573,
+            "height": 99.98333333333335,
+            "fill": "#3ca951",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-5",
+              "index": 2
+            },
+            "selected": false
+          },
+          {
+            "kind": "rect",
+            "key": "bar-series-5-3",
+            "role": "bar",
+            "x": 580.1278423357664,
+            "y": 70.44999999999999,
+            "width": 19.303357664233573,
+            "height": 299.95,
+            "fill": "#3ca951",
+            "radius": 2,
+            "target": {
+              "kind": "point",
+              "seriesId": "series-5",
+              "index": 3
+            },
+            "selected": false
+          }
+        ],
+        "percent": false,
+        "theme": {
+          "background": "#ffffff",
+          "surface": "#ffffff",
+          "text": "#0f172a",
+          "mutedText": "#64748b",
+          "grid": "#e2e8f0",
+          "axis": "#94a3b8",
+          "selection": "#2563eb",
+          "positive": "#3ca951",
+          "negative": "#e5484d",
+          "fontFamily": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+          "fontSize": 11,
+          "titleSize": 15
+        },
+        "warnings": [
+          {
+            "code": "legend-moved",
+            "message": "The series names are in a legend at the top instead of at the line ends: direct labels go on charts whose series are all lines or areas."
+          }
+        ],
+        "valueScale": {
+          "axis": "y",
+          "domain": [
+            0,
+            30
+          ],
+          "range": [
+            370.4,
+            70.45
+          ],
+          "ticks": [
+            0,
+            10,
+            20,
+            30
+          ]
+        },
+        "categoryScale": {
+          "axis": "x",
+          "start": 32.32,
+          "length": 587.68,
+          "count": 4,
+          "reverse": false
+        }
+      }
+    },
+    {
+      "fn": "layoutChart",
+      "trig": false,
+      "spec": {
+        "version": 1,
         "type": "streamgraph",
         "title": "Streamgraph",
         "subtitle": "",

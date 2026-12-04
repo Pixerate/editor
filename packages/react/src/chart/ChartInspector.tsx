@@ -13,6 +13,7 @@ import {
   chartSupportsTrendlines,
   chartTrendlineName,
   CHART_CURVES,
+  CHART_FACET_TYPES,
   CHART_RADAR_GRATICULES,
   CHART_SANKEY_LINK_COLORS,
   CHART_LEGEND_POSITIONS,
@@ -76,6 +77,9 @@ function Toggle({ label, checked, onChange, name }: { label: string; checked: bo
     </label>
   );
 }
+
+const FACET_OPTIONS = ['none', 'series', 'category'] as const;
+const FACET_COLUMN_OPTIONS = ['auto', '1', '2', '3', '4', '5', '6'] as const;
 
 function Select<T extends string>({ id, value, options, onChange, name, labels }: { id?: string; value: T; options: readonly T[]; onChange: (value: T) => void; name: string; labels?: Partial<Record<T, string>> }) {
   return (
@@ -373,6 +377,33 @@ export function ChartInspector({ controller, sections, className, swatches }: Ch
             <Field label="Lines" htmlFor={`${idBase}-curve`}>
               <Select id={`${idBase}-curve`} name="curve" value={spec.curve} options={CHART_CURVES} onChange={(curve) => controller.update({ curve })} />
             </Field>
+          )}
+          {CHART_FACET_TYPES.includes(spec.type) && (
+            <Field label="Panels" htmlFor={`${idBase}-facet`}>
+              <Select
+                id={`${idBase}-facet`}
+                name="facet"
+                value={spec.facet?.by ?? 'none'}
+                options={FACET_OPTIONS}
+                labels={{ none: 'One chart', series: 'One per series', category: 'One per category' }}
+                onChange={(by) => (by === 'none' ? controller.removeFacets() : controller.setFacets({ by }))}
+              />
+            </Field>
+          )}
+          {CHART_FACET_TYPES.includes(spec.type) && spec.facet && (
+            <>
+              <Field label="Per row" htmlFor={`${idBase}-facet-columns`}>
+                <Select
+                  id={`${idBase}-facet-columns`}
+                  name="facet.columns"
+                  value={spec.facet.columns === null ? 'auto' : String(spec.facet.columns)}
+                  options={FACET_COLUMN_OPTIONS}
+                  labels={{ auto: 'Fit width' }}
+                  onChange={(c) => controller.setFacets({ columns: c === 'auto' ? null : Number(c) })}
+                />
+              </Field>
+              <Toggle label="Same value range" name="facet.sharedY" checked={spec.facet.sharedY} onChange={(sharedY) => controller.setFacets({ sharedY })} />
+            </>
           )}
           {spec.type === 'donut' && (
             <Field label="Hole" htmlFor={`${idBase}-hole`}>
