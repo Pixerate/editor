@@ -2,7 +2,7 @@
 // gridcraft-main/crates/chart/src/render.rs (`waterfall`, `funnel`, `radar`, `histogram`, `box_whisker`,
 // `treemap`) (MIT OR Apache-2.0, © ArtCraft Team and contributors). See THIRD_PARTY_NOTICES.md.
 import { categoryFrame, toValueScale } from './layout-cartesian.js';
-import { arcPath, axisScale, contrastingTextColor, r2, truncate, type FamilyResult, type LayoutCtx } from './layout-shared.js';
+import { arcPath, axisScale, contrastingTextColor, dodge, r2, truncate, type FamilyResult, type LayoutCtx } from './layout-shared.js';
 import { formatChartNumber, linearMap, niceScale, stepDecimals } from './scale.js';
 import { chartSeriesColor, chartSliceColor } from './spec.js';
 import { shadeChartColor } from './color.js';
@@ -372,15 +372,6 @@ export function layoutTreemap(ctx: LayoutCtx, area: ChartRect, series: ChartSeri
 }
 
 export type { ChartMark };
-
-/** Spreads label centres (sorted top to bottom) at least `gap` apart, kept within [top, bottom]. */
-function dodge(ys: number[], gap: number, top: number, bottom: number): number[] {
-	const out = [...ys];
-	for (let k = 1; k < out.length; k++) out[k] = Math.max(out[k], out[k - 1] + gap);
-	const over = out.length ? out[out.length - 1] - bottom : 0;
-	if (over > 0) for (let k = out.length - 1; k >= 0; k--) out[k] = Math.max(top, Math.min(out[k] - over, k < out.length - 1 ? out[k + 1] - gap : Infinity));
-	return out;
-}
 
 /** Slope: each category's value in the first series (left) joined to the second (right), labelled at both ends. */
 export function layoutSlope(ctx: LayoutCtx, area: ChartRect, visible: ChartSeries[]): FamilyResult {

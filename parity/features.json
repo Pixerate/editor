@@ -1691,6 +1691,13 @@
           "swift": "`ChartReferenceLine`, `ChartReferenceBand`, `series.callouts`, `highlight` & `ChartController`"
         },
         {
+          "feature": "Direct Line Labels (legend position `direct`: each line or area series named at its end in its colour, crowded ends pushed apart, a top legend with a `legend-moved` warning where the chart cannot take them; written to Office as a name label on each last point and read back; `update_chart` agent path)",
+          "core": "`CHART_LEGEND_POSITIONS`, `layoutChart`, `chartToOoxml`, `chartFromOoxml`",
+          "react": "`<ChartInspector>` Legend section & `<ChartCanvas>`",
+          "svelte": "`<ChartInspector>` Legend section & `<ChartCanvas>`",
+          "swift": "`ChartLegendPosition`, `layoutChart`, `chartToOoxml`, `chartFromOoxml` & `ChartInspectorView`"
+        },
+        {
           "feature": "Slope, Likert & Parliament Charts (before → after slopes with dodged end labels, diverging survey bars with a split or separate neutral and agreement sorting, hemicycle seats with the majority line; Ursula chart-document parity)",
           "core": "`layoutChart` families, `chartLikertColor`, `likertNeutral` / `likertSort`, `parliamentArc` / `parliamentMajority` / `parliamentLabel`",
           "react": "`<ChartInspector>` & `<ChartCanvas>`",

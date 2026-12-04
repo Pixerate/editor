@@ -459,9 +459,10 @@
                 "top",
                 "bottom",
                 "left",
-                "right"
+                "right",
+                "direct"
               ],
-              "description": "Where the legend goes."
+              "description": "Where the legend goes. \"direct\" names each line or area series at the end of its line, in its colour, instead of a legend (vertical line and area charts with one value axis; others, and charts too narrow for the names, put the legend at the top and say so in the warnings)."
             }
           },
           "additionalProperties": false

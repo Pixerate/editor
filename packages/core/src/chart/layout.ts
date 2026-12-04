@@ -21,6 +21,23 @@ interface LegendItem {
 	shape: 'square' | 'line' | 'dash';
 }
 
+/**
+ * The width direct series labels need right of the plot, or why the chart cannot have them: they
+ * go on vertical line and area charts with one value axis and categories left to right, and take at
+ * most 30% of the width.
+ */
+function directLabelWidth(spec: ChartSpec, ctx: LayoutCtx, visible: ChartSpec['series'], area: ChartRect, hasTrend: boolean): number | string {
+	if (chartFamily(spec) !== 'cartesian' || spec.type === 'choropleth' || spec.type === 'sankey') return `a ${spec.type} chart has no line ends to label.`;
+	if (spec.orientation === 'horizontal') return 'direct labels go on vertical charts.';
+	if (visible.some((s) => { const t = chartSeriesType(spec, s); return t !== 'line' && t !== 'area'; })) return 'direct labels go on charts whose series are all lines or areas.';
+	if (visible.some((s) => s.axis === 'secondary')) return 'the secondary value axis takes the right edge.';
+	if (hasTrend) return 'trendlines need the legend to say which is which.';
+	if (spec.xAxis.reverse) return 'the category axis is reversed, so the lines end on the left.';
+	const width = Math.max(0, ...visible.map((s) => ctx.measure(s.name, ctx.fs, 600))) + 10;
+	if (width > area.width * 0.3) return `the names need ${Math.ceil(width)} px and the chart is ${Math.round(area.width)} px wide (at most 30% goes to them).`;
+	return width;
+}
+
 function legendItems(spec: ChartSpec, ctx: LayoutCtx): LegendItem[] {
 	const family = chartFamily(spec);
 	// Funnel bars and slope lines are labelled along the side already.
@@ -127,7 +144,18 @@ export function layoutChart(spec: ChartSpec, options: ChartLayoutOptions): Chart
 	const seriesLegend = family === 'cartesian' || family === 'xy' || family === 'radar' || family === 'histogram';
 	const hasTrend = items.some((i) => i.shape === 'dash');
 	const showLegend = spec.legend.show && items.length > 0 && (!seriesLegend || chartVariesColors(spec) || spec.series.length > 1 || spec.series.some((s) => s.hidden) || hasTrend);
-	if (showLegend) area = layoutLegend(items, spec.legend.position, area, ctx, ctx.isSelected({ kind: 'legend' }));
+	if (showLegend) {
+		let position = spec.legend.position;
+		if (position === 'direct') {
+			const fit = directLabelWidth(spec, ctx, visible, area, hasTrend);
+			if (typeof fit === 'number') ctx.directLabels = fit;
+			else {
+				ctx.warn('legend-moved', `The series names are in a legend at the top instead of at the line ends: ${fit}`);
+				position = 'top';
+			}
+		}
+		if (position !== 'direct') area = layoutLegend(items, position, area, ctx, ctx.isSelected({ kind: 'legend' }));
+	}
 
 	const finish = (result: FamilyResult): ChartScene => {
 		if (result.plot.width > 0) {
