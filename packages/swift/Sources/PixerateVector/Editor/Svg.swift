@@ -50,9 +50,11 @@ private func gradientMarkup(_ def: SvgGradientDef, _ extra: String = "") -> Stri
 }
 
 /// A paint server's markup (`paintDefMarkup`): the first def of a gradient carries
-/// `data-vector-gradient` (the gradient as JSON) so import restores what SVG cannot say.
-private func paintDefMarkup(_ def: VectorPaintDef, _ gradient: JSONValue?) -> String {
-    let extra = gradient.map { " data-vector-gradient=\"\(escapeAttr($0.stringified()))\"" } ?? ""
+/// `data-vector-gradient` (the gradient as JSON) so import restores what SVG cannot say; a
+/// pattern's carries `data-vector-pattern` (the pattern without its art).
+private func paintDefMarkup(_ def: VectorPaintDef, _ gradient: JSONValue?, _ pattern: JSONObject? = nil) -> String {
+    let extra = gradient.map { " data-vector-gradient=\"\(escapeAttr($0.stringified()))\"" }
+        ?? pattern.map { " data-vector-pattern=\"\(escapeAttr(JSONValue.object(stripVectorPatternArt($0)).stringified()))\"" } ?? ""
     switch def {
     case let .gradient(g): return gradientMarkup(g, extra)
     case let .pattern(p):
@@ -63,7 +65,7 @@ private func paintDefMarkup(_ def: VectorPaintDef, _ gradient: JSONValue?) -> St
 
 /// Markup of a paint's defs, the gradient's data attribute on the first (`paintMarkup`).
 private func paintMarkup(_ paint: JSONValue?, _ defs: [VectorPaintDef]) -> [String] {
-    defs.enumerated().map { i, d in paintDefMarkup(d, i == 0 && isVectorGradient(paint) ? paint : nil) }
+    defs.enumerated().map { i, d in paintDefMarkup(d, i == 0 && isVectorGradient(paint) ? paint : nil, i == 0 && isVectorPattern(paint) ? paint?.objectValue : nil) }
 }
 
 /// Members a live path's hidden source leaves out (they stay on the live group).

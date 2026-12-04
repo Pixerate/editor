@@ -1,3 +1,4 @@
+import type { VectorPattern } from './pattern.js';
 import type { GenerationProvenance } from '../generation/provenance.js';
 import type { CanvasGradientDef } from '../canvas/gradient.js';
 import type { CanvasBrushPaint } from '../canvas/brushTypes.js';
@@ -169,8 +170,8 @@ export interface VectorGradient {
 	strokeMode?: VectorStrokeGradientMode;
 }
 
-/** A fill or stroke: any CSS colour, a gradient, or `null` / `'none'` for no paint. */
-export type VectorPaint = string | VectorGradient | VectorMeshGradient | VectorFreeformGradient | CanvasGradientDef | null;
+/** A fill or stroke: any CSS colour, a gradient, a pattern (#568), or `null` / `'none'` for no paint. */
+export type VectorPaint = string | VectorGradient | VectorMeshGradient | VectorFreeformGradient | VectorPattern | CanvasGradientDef | null;
 
 /**
  * A gradient mesh (Illustrator's Gradient Mesh, PDF shading types 6 and 7): a lattice of

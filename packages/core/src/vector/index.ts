@@ -41,6 +41,7 @@ export * from './mask.js';
 export * from './frames.js';
 export * from './connectors.js';
 export * from './shading.js';
+export * from './pattern.js';
 export * from './trace.js';
 export * from './lottie.js';
 export * from './pdf.js';

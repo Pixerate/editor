@@ -15,7 +15,8 @@
 
 import { decomposeRigid, isIdentityMatrix, multiplyMatrices } from '../geom/affine.js';
 import type { AffineMatrix } from '../geom/types.js';
-import type { VectorDocument, VectorGroupNode, VectorInstanceNode, VectorInstanceOverrides, VectorNode, VectorPaint, VectorStrokeLayer, VectorSymbol } from './types.js';
+import type { VectorDocument, VectorGroupNode, VectorInstanceNode, VectorInstanceOverrides, VectorNode, VectorPaint, VectorPathNode, VectorStrokeLayer, VectorSymbol } from './types.js';
+import { isVectorPattern, stripVectorPatternArt } from './pattern.js';
 
 /** Instances inside symbols nest at most this deep; deeper ones draw nothing. */
 export const VECTOR_SYMBOL_MAX_DEPTH = 16;
@@ -58,7 +59,7 @@ export function vectorSymbolUses(symbols: readonly VectorSymbol[], symbolId: str
  */
 export function resolveVectorSymbols(doc: VectorDocument): VectorDocument {
 	const symbols = doc.symbols ?? [];
-	if (!symbols.length && !hasInstances(doc.nodes)) return doc;
+	if (!symbols.length && !hasInstances(doc.nodes) && !hasPatterns(doc.nodes)) return doc;
 	// Symbols first: their own instances resolve to the (resolved) art of the symbols they use.
 	const resolved = new Map<string, VectorSymbol>();
 	const byId = new Map(symbols.map((s) => [s.id, s]));
@@ -89,6 +90,14 @@ export function resolveVectorSymbols(doc: VectorDocument): VectorDocument {
 			const children = resolveList(n.children);
 			return children === n.children ? n : { ...n, children };
 		}
+		if (n.type === 'path') return mapVectorPathPaints(n, (p) => {
+			if (!isVectorPattern(p)) return p;
+			const sym = symbolOf(p.symbolId);
+			const art = sym && !resolving.has(p.symbolId) ? sym.nodes : undefined;
+			if (p.art === art) return p;
+			if (!art) return stripVectorPatternArt(p);
+			return { ...p, art };
+		});
 		return n;
 	};
 	const resolveList = (list: VectorNode[]): VectorNode[] => {
@@ -105,6 +114,40 @@ export function resolveVectorSymbols(doc: VectorDocument): VectorDocument {
 	const symbolsChanged = nextSymbols.some((s, i) => s !== symbols[i]);
 	if (nodes === doc.nodes && !symbolsChanged) return doc;
 	return { ...doc, nodes, ...(doc.symbols ? { symbols: symbolsChanged ? nextSymbols : doc.symbols } : {}) };
+}
+
+/** The path with each of its paints (fill, stroke and every layer) passed through `f`; the same node when none changed. */
+export function mapVectorPathPaints(n: VectorPathNode, f: (p: VectorPaint | undefined) => VectorPaint | undefined): VectorPathNode {
+	let out: VectorPathNode | null = null;
+	const fill = f(n.fill);
+	if (fill !== n.fill) (out ??= { ...n }).fill = fill;
+	const stroke = f(n.stroke);
+	if (stroke !== n.stroke) (out ??= { ...n }).stroke = stroke;
+	for (const key of ['fills', 'strokes'] as const) {
+		const layers = n[key] as Array<{ paint?: VectorPaint }> | null | undefined;
+		if (!Array.isArray(layers)) continue;
+		let changed = false;
+		const next = layers.map((l) => {
+			const p = f(l.paint);
+			if (p === l.paint) return l;
+			changed = true;
+			return { ...l, paint: p };
+		});
+		if (changed) (out ??= { ...n })[key] = next as never;
+	}
+	return out ?? n;
+}
+
+function hasPatterns(nodes: readonly VectorNode[]): boolean {
+	let found = false;
+	visit(nodes, (n) => {
+		if (n.type !== 'path' || found) return;
+		mapVectorPathPaints(n, (p) => {
+			if (isVectorPattern(p)) found = true;
+			return p;
+		});
+	});
+	return found;
 }
 
 function hasInstances(nodes: readonly VectorNode[]): boolean {
@@ -124,6 +167,7 @@ export function stripVectorSymbolArt(doc: VectorDocument): VectorDocument {
 				return rest;
 			}
 			if (n.type === 'group') return { ...n, children: strip(n.children) };
+			if (n.type === 'path') return mapVectorPathPaints(n, (p) => (isVectorPattern(p) ? stripVectorPatternArt(p) : p));
 			return n;
 		});
 	return { ...doc, nodes: strip(doc.nodes), ...(doc.symbols ? { symbols: doc.symbols.map((s) => ({ ...s, nodes: strip(s.nodes) })) } : {}) };

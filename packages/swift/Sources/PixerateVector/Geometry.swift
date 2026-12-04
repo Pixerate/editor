@@ -375,14 +375,14 @@ private func bakeIntoGeometry(_ nodeIn: VectorNode, _ m: VectorMatrix) throws ->
     let flips = m.a * m.d - m.b * m.c < 0
     func layer(_ l: JSONValue) -> JSONValue {
         guard var o = l.objectValue else { return l }
-        if isVectorGradient(o["paint"]) || isVectorShadedPaint(o["paint"]) { o["paint"] = transformVectorPaint(o["paint"], m) }
+        if isVectorGradient(o["paint"]) || isVectorShadedPaint(o["paint"]) || isVectorPattern(o["paint"]) { o["paint"] = transformVectorPaint(o["paint"], m) }
         if flips, let profile = o["strokeWidthProfile"]?.arrayValue, !profile.isEmpty { o["strokeWidthProfile"] = .array(mirrorWidthProfile(profile)) }
         return .object(o)
     }
     if flips, let profile = node["strokeWidthProfile"]?.arrayValue, !profile.isEmpty { node["strokeWidthProfile"] = .array(mirrorWidthProfile(profile)) }
     // Gradients in the node's own space move with its geometry.
-    if isVectorGradient(node.fill) || isVectorShadedPaint(node.fill) { node.fill = transformVectorPaint(node.fill, m) }
-    if isVectorGradient(node.stroke) || isVectorShadedPaint(node.stroke) { node.stroke = transformVectorPaint(node.stroke, m) }
+    if isVectorGradient(node.fill) || isVectorShadedPaint(node.fill) || isVectorPattern(node.fill) { node.fill = transformVectorPaint(node.fill, m) }
+    if isVectorGradient(node.stroke) || isVectorShadedPaint(node.stroke) || isVectorPattern(node.stroke) { node.stroke = transformVectorPaint(node.stroke, m) }
     if let fills = node["fills"]?.arrayValue { node["fills"] = .array(fills.map(layer)) }
     if let strokes = node["strokes"]?.arrayValue { node["strokes"] = .array(strokes.map(layer)) }
     if node.isPath {

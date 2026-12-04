@@ -33,6 +33,18 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: The recorded cursor is pixels in the video and cannot be removed. The cursor layer is drawn by the preview's drawing (`drawVideoFrame`, `videoFrameToSvg`); ffmpeg's filter graph has no way to draw spring-smoothed vector paths per frame, so `toVideoFfmpeg` adds a note instead.
 - **Solution / Workaround**: Make the drawn cursor clearly larger (`size` 1.5-2) so it reads as the cursor, and record with the system cursor hidden when possible. To export it, render frames with `renderVideoFrameExact` and pass them as `frames`.
 
+### [Core/Vector] Paints that reference a symbol carry resolved `art`: strip it before saving
+
+- **Issue / Symptom**: A pattern fill drew nothing after an edit to its symbol, or saved documents grew with a copy of the motif on every patterned path.
+- **Root Cause**: Like `instance.art`, a pattern paint's `art` is filled in from its symbol by `resolveVectorSymbols` so renderers need no symbol lookup. Paints live on paths (and in fill and stroke stacks), not on instances, so code that only walked instances neither refreshed nor stripped them.
+- **Solution / Workaround**: Walk every paint slot with `mapVectorPathPaints` (fill, stroke and each layer) when resolving or stripping symbol art, and keep `stripVectorPatternArt` in `stripVectorSymbolArt`. Tests should compare `c.toJSON()`, which must hold no `art` on a pattern.
+
+### [swift/vector] SVG import caches by `ObjectIdentifier`: keep synthesized elements alive
+
+- **Issue / Symptom**: Porting `patternPaint`, the foreign `<pattern>`'s content is read through `symbolFor` on a copy of the element renamed to `symbol`. Once the copy is released, a later element can be allocated at the same address and `symbolFor` returns the wrong (cached) symbol.
+- **Root Cause**: The TS caches per element object in a `Map`/`WeakMap`, which keeps or forgets the key safely. The Swift `SvgImporter` keys `symbolOfElement` and `patternPaints` by `ObjectIdentifier`, which is only an address and says nothing about lifetime.
+- **Solution / Workaround**: Keep any `SvgElement` built during import alive for the importer's lifetime (`patternSymbolElements`) before caching anything under its `ObjectIdentifier`.
+
 ### [core/video-editor] A Rippled Speed-Up Is Refused When Another Track Holds a Clip Across the Clip's End
 
 - **Issue / Symptom**: `plan_video_speed_ups` (or `VideoSpeedUpPanel`'s Apply) on a screen recording failed with "Rippling out 10.40 s–20.00 s would pull track "v2" out of sync", although only one clip was being sped up.
