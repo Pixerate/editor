@@ -2,12 +2,20 @@ import MarkdownIt from "markdown-it";
 import taskLists from "markdown-it-task-lists";
 import { escapeHtml, getEditorText, type PlainTextOptions } from "./plain-text";
 import { resolveTrackedChanges } from "../extensions/track-changes";
+import {
+  citationsMarkdownIt,
+  emptyPandocCitationReport,
+  type PandocCitationReport,
+} from "../extensions/document-structure/citation-markdown";
+import type { CitationStyleId, CslItem } from "../extensions/document-structure/citation-styles";
 
 const md = new MarkdownIt({
   html: true,
   linkify: true,
   breaks: true,
 }).use(taskLists);
+// Reads Pandoc citations only when a render passes `citationSources`.
+citationsMarkdownIt(md);
 
 const defaultValidateLink = md.validateLink;
 md.validateLink = (url: string) => {
@@ -177,6 +185,18 @@ export interface MarkdownToHtmlOptions {
    * fully trusted input.
    */
   allowUnsafeHtml?: boolean;
+  /**
+   * Sources that Pandoc citations may cite (CSL-JSON, e.g. from
+   * `getCitationSources` or `parseSources`). With them, `[@key, p. 4]`,
+   * `[see @a; @b]`, `[-@key]` and a narrative `@key` of a known source become
+   * citation nodes (each carrying its sources, so the document's store is
+   * filled when the HTML loads); groups citing an unknown key stay as text.
+   */
+  citationSources?: readonly CslItem[];
+  /** Citation style, for the author names of narrative `@key` citations (default APA). */
+  citationStyle?: CitationStyleId;
+  /** Called with what was read: citations converted, and unknown keys left as text. */
+  onCitations?: (report: PandocCitationReport) => void;
 }
 
 /**
@@ -202,7 +222,13 @@ export function markdownToTipTapHtml(
     };
     content = preprocessMarkdownMentions(content, mentionOpts);
   }
-  return md.render(content, { allowUnsafeHtml: options?.allowUnsafeHtml });
+  const report = emptyPandocCitationReport();
+  const pixerateCitations = options?.citationSources?.length
+    ? { sources: options.citationSources, style: options.citationStyle, report }
+    : undefined;
+  const html = md.render(content, { allowUnsafeHtml: options?.allowUnsafeHtml, pixerateCitations });
+  options?.onCitations?.(report);
+  return html;
 }
 
 /**

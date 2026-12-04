@@ -289,6 +289,16 @@ function inTextAuthors(item: CslItem, style: CitationStyleId): string {
   return `${names[0]} et al.`;
 }
 
+/**
+ * The authors as a sentence names them ("Smith", "Smith and Jones", "Smith
+ * et al."), for narrative citations such as Pandoc's `@smith2020 says`;
+ * the title when there are no authors.
+ */
+export function narrativeAuthors(item: CslItem, style: CitationStyleId = DEFAULT_CITATION_STYLE): string {
+  const names = inTextAuthors(item, style === "ieee" || style === "chicago-note" ? "chicago-author-date" : style);
+  return names.replace(" & ", " and ") || str(item.title);
+}
+
 /** A sort key: authors (or title), year, title. */
 function sortKey(item: CslItem): string {
   const who = authorsOf(item).map((n) => `${family(n)} ${str(n.given)}`).join(" ") || str(item.title);

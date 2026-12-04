@@ -21,6 +21,30 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core/docx-export] Word Footnotes Need Two Separator Notes, `footnotePr` in Settings and a `footnoteRef` in Each Note
+
+- **Issue / Symptom**: A `footnotes.xml` with only the notes, or notes without their own number, opens in Word as "unreadable content" or with footnotes that have no number and no line above them.
+- **Root Cause**: Word expects the separator (`w:type="separator"`, id -1) and continuation separator (`w:type="continuationSeparator"`, id 0) notes, named again in `settings.xml` as `<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` (after `w:characterSpacingControl`, before `w:compat`). The number shown in a note is not automatic: the note's first paragraph starts with a `w:footnoteRef` run in the `FootnoteReference` style, then a space. Footnotes can't hold footnotes, and the part needs its own content-type override and document relationship.
+- **Solution / Workaround**: `DocxBuilder.footnotesXml` writes both separators and `settingsXml` the `footnotePr` whenever a footnote is written; each note is written lazily where its reference is (Word ids 1, 2, … in reading order), with the `footnoteRef` run as the first paragraph's prefix. A reference inside a footnote, or to a missing footnote, is written as its number in superscript and reported. `tests/docx-footnotes.test.ts` checks every part parses.
+
+### [core/docx-import] Sanitized Imports Drop `<section>`, So Footnotes Need an `ol[data-type="footnotes"]` Rule
+
+- **Issue / Symptom**: DOCX footnotes imported as footnote nodes came back as an ordinary numbered list at the end of the document.
+- **Root Cause**: `sanitizeImportedHtml` strips tags outside its allowlist (keeping their content), and `section` is not on it, so the `section[data-type="footnotes"]` wrapper the `Footnotes` node parses is gone by the time the HTML reaches the editor.
+- **Solution / Workaround**: The importer writes the notes as `<ol data-type="footnotes"><li data-type="footnote" data-id="docx-fn-N">`, and `Footnotes` also parses `ol[data-type="footnotes"]` (priority above `orderedList`). Editors without footnotes still get a numbered list. `notes: "list"` keeps the old `<sup>` + `<hr><ol>` output.
+
+### [core/citations] Markdown Loaded With `setContent` Loses the Document's Sources Unless Citations Carry Them
+
+- **Issue / Symptom**: After `setContent(markdown)`, Pandoc citations parsed into citation nodes showed as missing sources, and `[@key]` of a source added just before stayed as text.
+- **Root Cause**: `setContent` builds a new document whose attributes (`citationSources`, `citationStyle`) start empty, and tiptap-markdown's `parse.setup` runs before the parse with the old document, so the Markdown rule can only know the sources the document had before it.
+- **Solution / Workaround**: The Markdown rule reads the sources in `setup` (from the document before the parse) and writes each citation with its sources in `data-sources`; the citations plugin's `recoverSources` puts them back in the store on load. Add or import sources before loading Markdown; for Markdown already in the document use `convertPandocCitations` / `convert_pandoc_citations`. `markdownToTipTapHtml` reads citations only when given `citationSources`.
+
+### [svelte] Input Bindings to a Member of a Nullable `$state` Object Throw After It Is Set to `null`
+
+- **Issue / Symptom**: Closing the source form (`editing = null`) raised "Cannot read properties of null (reading 'form')" as an unhandled rejection from `bind:value={editing.form.title}`.
+- **Root Cause**: Svelte's input binding reads its getter again in a microtask after the change that removed the `{#if editing}` block, when `editing` is already `null`.
+- **Solution / Workaround**: Keep the bound object in its own non-null `$state` (`let form = $state(citationSourceToForm())`) and track whether the form is open separately (`editing = { id } | null`).
+
 ### [core/video-editor] Layout Ranges Do Not Move With Ripples or Extracts
 
 - **Issue / Symptom**: After a ripple delete, an extract or a speed-up of a screen recording, the camera bubble switched layout in the middle of a sentence or a click, and a camera-full intro covered part of the demo.

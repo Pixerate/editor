@@ -16,7 +16,9 @@ import {
 } from '../extensions/document-structure/citation-styles.js';
 import { normalizeCslItem, parseSources, SOURCE_FORMATS, type SourceFormat } from '../extensions/document-structure/citation-import.js';
 import {
+	applyPandocCitations,
 	citationCounts,
+	findDocumentPandocCitations,
 	getBibliographies,
 	getCitations,
 	getCitationSources,
@@ -346,6 +348,50 @@ export function createCitationTools(editor: () => Editor, changed: (ranges: Rang
 		}
 	};
 
+	const convertPandoc: AgentTool = {
+		name: 'convert_pandoc_citations',
+		title: 'Convert Pandoc citations',
+		description:
+			'Turns Pandoc citations written as text (from Markdown you inserted, pasted or imported) into live citations, as one undo step: `[@key]`, `[@key, p. 12]`, `[see @a, chap. 2; @b]`, `[-@key]` (no author) and a narrative `@key` ("@smith2020 argues" becomes "Smith (2020) argues"). Only known sources are converted: a bracketed citation naming an unknown key stays as text and is listed in `unconverted` with its `unknownKeys` (add_source or import_sources them, then call again); a bare `@name` that is not a source is left alone. Text in code is skipped. In a note style the new citations go into footnotes. Returns each `converted` citation (as written, its `sources` and the new citation: `pos`, rendered `text`, footnote details), `unconverted` and `unknownKeys`.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				from: { type: 'integer', minimum: 0, description: 'Start of the range to convert (a document position). Default: the start of the document.' },
+				to: { type: 'integer', minimum: 0, description: 'End of the range to convert (a document position). Default: the end of the document.' }
+			},
+			additionalProperties: false
+		},
+		annotations: { title: 'Convert Pandoc citations', ...WRITE_IDEMPOTENT },
+		handler: ({ from, to }) => {
+			const ed = editor();
+			if (from !== undefined) checkPosition(ed, from);
+			if (to !== undefined) checkPosition(ed, to);
+			if (from !== undefined && to !== undefined && from > to) throw new Error(`"from" (${from}) must not be after "to" (${to}).`);
+			const matches = findDocumentPandocCitations(ed.state.doc, { from, to });
+			const ready = matches.filter((m) => !m.unknown.length);
+			const unconverted = matches.filter((m) => m.unknown.length).map((m) => ({ pos: m.from, text: m.text, unknownKeys: m.unknown }));
+			const unknownKeys = [...new Set(unconverted.flatMap((u) => u.unknownKeys))];
+			if (!matches.length) throw new Error(`No Pandoc citations ([@key, p. 4] or a narrative @key of a known source) ${from !== undefined || to !== undefined ? 'in that range' : 'in the document'}. Use insert_citation to cite a source directly.`);
+			if (!ready.length) {
+				throw new Error(`Nothing converted: ${unknownKeys.map((k) => `"${k}"`).join(', ')} ${unknownKeys.length === 1 ? 'is' : 'are'} not a source. ${knownIds(sources().map((s) => s.id), 'source')} Add ${unknownKeys.length === 1 ? 'it' : 'them'} with add_source or import_sources, then call again.`);
+			}
+			let positions: number[] = [];
+			runAt(ed, null, (c) =>
+				c.command(({ tr }) => {
+					positions = applyPandocCitations(tr, ready);
+					return positions.length > 0;
+				})
+			);
+			const all = anchors();
+			const converted = ready.map((m, i) => {
+				const citation = all.find((c) => c.anchor === positions[i]);
+				return { text: m.text, sources: m.items, ...(m.narrative ? { narrative: true } : {}), ...(citation ? { citation: citationInfo(citation) } : {}) };
+			});
+			changed(positions.map((p) => ({ from: p, to: p + 1 })));
+			return { converted, unconverted, unknownKeys };
+		}
+	};
+
 	const setStyle: AgentTool = {
 		name: 'set_citation_style',
 		title: 'Set the citation style',
@@ -400,6 +446,6 @@ export function createCitationTools(editor: () => Editor, changed: (ranges: Rang
 
 	return {
 		read: () => (has() ? [listSources, listCitationsTool] : []),
-		write: () => (has() ? [addSource, updateSource, removeSource, importSources, insertCitation, setStyle, ...(editor().schema.nodes.bibliography ? [insertBibliography] : [])] : [])
+		write: () => (has() ? [addSource, updateSource, removeSource, importSources, insertCitation, convertPandoc, setStyle, ...(editor().schema.nodes.bibliography ? [insertBibliography] : [])] : [])
 	};
 }

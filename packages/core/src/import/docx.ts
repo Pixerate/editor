@@ -73,6 +73,15 @@ export interface DocxImportOptions {
   trackedChanges?: "accepted" | "original" | "marks";
   /** Import comments and mark their ranges (default `true`). */
   comments?: boolean;
+  /**
+   * Footnotes and endnotes: `"footnotes"` (default) writes the HTML the
+   * `footnotes` extension reads (`sup[data-type=footnote-reference]` and an
+   * `ol[data-type=footnotes]` of notes), so they come back as footnotes; in
+   * editors without footnotes they read as superscript numbers and a numbered
+   * list. `"list"` writes plain `<sup>` numbers and the notes as a list after
+   * a rule. Endnotes become footnotes, numbered with them in reference order.
+   */
+  notes?: "footnotes" | "list";
   /** Return the file's styles as `styles` and add `data-style` to styled paragraphs (default `true`). */
   paragraphStyles?: boolean;
   /** Embed images from `word/media` as data URLs (default `true`). */
@@ -195,6 +204,8 @@ interface RenderContext {
   styles: Map<string, StyleInfo>;
   numbering: Numbering;
   notes: Map<string, Note>;
+  /** Write footnote and endnote references as `footnoteReference` nodes and the notes as `footnotes` (option `notes`). */
+  noteNodes: boolean;
   /** Note keys (`footnote:1`) in order of first reference. */
   noteOrder: string[];
   tracked: "accepted" | "original" | "marks";
@@ -223,7 +234,7 @@ type Segment =
   | { kind: "text"; text: string; format: Format }
   | { kind: "br"; format: Format }
   | { kind: "img"; src: string; alt: string; format: Format }
-  | { kind: "note"; n: number; format: Format }
+  | { kind: "note"; n: number; format: Format; asNode?: boolean }
   | { kind: "chart"; chart: ImportedChart; format: Format }
   /** A `REF` field to a caption's bookmark: a live cross-reference with its cached text. */
   | { kind: "xref"; id: string; text: string; format: Format };
@@ -937,7 +948,7 @@ function renderSegments(segments: Segment[], code = false): string {
           ? escapeHtml(seg.text)
           : `<a data-type="cross-reference" data-target-type="caption" data-target-id="${escapeHtml(seg.id)}" data-label="${escapeHtml(seg.text)}">${escapeHtml(seg.text)}</a>`;
       }
-      else inner += `<sup>${seg.n}</sup>`;
+      else inner += seg.asNode ? `<sup data-type="footnote-reference" data-id="docx-fn-${seg.n}">${seg.n}</sup>` : `<sup>${seg.n}</sup>`;
     }
     const format = segments[i].format;
     // Code blocks hold plain text: only review marks are kept.
@@ -1238,7 +1249,7 @@ class ParagraphRenderer {
         if (!this.ctx.notes.has(key)) break;
         let index = this.ctx.noteOrder.indexOf(key);
         if (index === -1) index = this.ctx.noteOrder.push(key) - 1;
-        push({ kind: "note", n: index + 1, format: { ...format, sup: false, sub: false } });
+        push({ kind: "note", n: index + 1, format: { ...format, sup: false, sub: false }, asNode: this.ctx.noteNodes });
         break;
       }
       case "fldChar": {
@@ -1617,6 +1628,7 @@ export async function docxToDocumentImport(
     numbering: readNumbering(await readXmlPart(zip, Parser, numberingPath)),
     notes: new Map(),
     noteOrder: [],
+    noteNodes: options.notes !== "list",
     tracked: options.trackedChanges ?? "accepted",
     styleIds,
     people,
@@ -1652,9 +1664,14 @@ export async function docxToDocumentImport(
     let notesHtml = "";
     for (let i = 0; i < ctx.noteOrder.length; i++) {
       const note = ctx.notes.get(ctx.noteOrder[i])!;
-      notesHtml += `<li>${renderBlocks(note.element, ctx, note.part) || "<p></p>"}</li>`;
+      const item = ctx.noteNodes ? `<li data-type="footnote" data-id="docx-fn-${i + 1}">` : "<li>";
+      let content = renderBlocks(note.element, ctx, note.part) || "<p></p>";
+      // Word puts a space after the note's number; a footnote node shows its own number.
+      if (ctx.noteNodes) content = content.replace(/^(<p[^>]*>)[ \t]+/, "$1");
+      notesHtml += `${item}${content}</li>`;
     }
-    html += `<hr><ol>${notesHtml}</ol>`;
+    // Footnote nodes read `ol[data-type=footnotes]`; editors without them get a numbered list.
+    html += ctx.noteNodes ? `<ol data-type="footnotes">${notesHtml}</ol>` : `<hr><ol>${notesHtml}</ol>`;
   }
   const sanitized = sanitizeImportedHtml(html);
   const result: DocumentImport = { html: sanitized, text: htmlToPlainText(sanitized) };

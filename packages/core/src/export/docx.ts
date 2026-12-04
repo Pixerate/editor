@@ -26,6 +26,7 @@ import {
 import { XmlWriter, type XmlAttrs } from "./xml";
 import { captionBookmarkName, seqIdentifier } from "../extensions/document-structure/caption-fields";
 import { citationStyleInfo } from "../extensions/document-structure/citation-styles";
+import { citationInstruction, fieldBegin, fieldEnd, sourcesXml, wordSourcesOf, type WordSources } from "./docx-citations";
 
 const bibliographyDefaultTitle = (style: unknown) => citationStyleInfo(typeof style === "string" ? style : null).bibliographyTitle;
 import { writeZip, type ZipWriteEntry } from "./zip-writer";
@@ -42,6 +43,11 @@ import { writeZip, type ZipWriteEntry } from "./zip-writer";
  * ids), `docProps/core.xml` and `docProps/app.xml`, plus embedded images and
  * charts (`chart` nodes become native Word charts in `word/charts/chartN.xml`;
  * inline `sparkline` nodes are written as text: their label, or ▁▃▇ bars).
+ * Footnotes are Word footnotes (`w:footnoteReference` in the text,
+ * `footnotes.xml` with its separators), so Chicago-note citations land in
+ * them. Citations and bibliographies are their rendered text, or Word
+ * `CITATION` / `BIBLIOGRAPHY` fields with the sources in Word's source list
+ * (`citationFields`).
  *
  * Tracked insertions, deletions, moves (`w:moveFrom` / `w:moveTo` with
  * named move ranges), formatting changes (`w:rPrChange`) and block changes
@@ -109,6 +115,16 @@ export interface DocxExportOptions {
   now?: () => Date;
   /** ZIP compression (default `"auto"`: deflate when `CompressionStream` exists). */
   compression?: "auto" | "store";
+  /**
+   * Write citations as Word `CITATION` fields and bibliographies as a
+   * `BIBLIOGRAPHY` field, with the document's sources in Word's source list
+   * (`customXml`), so Word users can keep managing them under References >
+   * Citations & Bibliography. The rendered text stays as each field's result,
+   * so Word shows it as exported until fields are updated; updating them
+   * re-renders in Word's own style, which can differ in detail (Word's APA is
+   * the 6th edition). Default `false`: citations and bibliographies are text.
+   */
+  citationFields?: boolean;
 }
 
 export type DocxExportIssueKind = "node" | "mark" | "image" | "link" | "comment" | "style";
@@ -135,6 +151,10 @@ export interface DocxExportReport {
     comments: number;
     replies: number;
     trackedChanges: number;
+    /** Footnotes written to `word/footnotes.xml`. */
+    footnotes: number;
+    /** Citations written as Word `CITATION` fields (`citationFields`). */
+    citationFields: number;
   };
 }
 
@@ -184,6 +204,9 @@ const REL = {
   people: "http://schemas.microsoft.com/office/2011/relationships/people",
   image: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
   hyperlink: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+  footnotes: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes",
+  customXml: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml",
+  customXmlProps: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps",
 };
 
 const CT_WML = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
@@ -241,13 +264,17 @@ interface Revision {
   moveId?: string;
 }
 
-type PieceKind = "text" | "tab" | "br" | "image" | "field";
+type PieceKind = "text" | "tab" | "br" | "image" | "field" | "footnote" | "citation";
 
 interface Piece {
   kind: PieceKind;
   text?: string;
-  /** Field instruction (`field` pieces: a `w:fldSimple` with `text` as its cached result). */
+  /** Field instruction (`field` pieces: a `w:fldSimple` with `text` as its cached result; `citation` pieces: a `CITATION` field). */
   instr?: string;
+  /** Word footnote id (`footnote` pieces). */
+  noteId?: number;
+  /** Rendered runs of a `citation` piece, written as its field result. */
+  runs?: { text: string; italic?: boolean }[];
   node: DocxJSONNode;
   /** Last piece produced by `node` (comment range ends go after it). */
   last: boolean;
@@ -260,6 +287,8 @@ interface BlockContext {
   list?: { numId: number; level: number; task?: boolean; checked?: boolean };
   /** The list item's first paragraph gets the number; later ones are indented. */
   listItemFirst?: boolean;
+  /** Style of plain paragraphs (`FootnoteText` inside footnotes). */
+  baseStyle?: string;
 }
 
 interface BlockChangeRecord {
@@ -519,8 +548,16 @@ interface CommentEntry {
 class DocxBuilder {
   readonly report: DocxExportReport = {
     dropped: [],
-    written: { paragraphs: 0, tables: 0, images: 0, charts: 0, comments: 0, replies: 0, trackedChanges: 0 },
+    written: { paragraphs: 0, tables: 0, images: 0, charts: 0, comments: 0, replies: 0, trackedChanges: 0, footnotes: 0, citationFields: 0 },
   };
+  /** Footnote id → `footnote` node (from the document's `footnotes` list). */
+  private footnoteNodes = new Map<string, DocxJSONNode>();
+  /** Footnote id → Word footnote id (1, 2, …; -1 and 0 are the separators). */
+  private footnoteIds = new Map<string, number>();
+  private footnoteBody = new XmlWriter(false);
+  private inFootnote = false;
+  private wordSources: WordSources | null = null;
+  private sdtId = 0;
   private rels = new Relationships();
   private media: { name: string; bytes: Uint8Array }[] = [];
   private mediaTypes = new Set<string>();
@@ -550,6 +587,7 @@ class DocxBuilder {
     this.anonymous = options.privacy === "strip-authors";
     this.defaultAuthor = authorOf(options.author);
     this.styleIds = new Set(styles.styles.filter((s) => isValidStyleId(s.id)).map((s) => s.id));
+    if (options.citationFields) this.wordSources = wordSourcesOf(doc);
   }
 
   drop(kind: DocxExportIssueKind, name: string, reason: string): void {
@@ -623,9 +661,13 @@ class DocxBuilder {
 
   documentXml(): string {
     this.prepareComments();
+    this.prepareFootnotes();
     const body = new XmlWriter(false);
     const blocks = this.doc.type === "doc" || !this.doc.type ? (this.doc.content ?? []) : [this.doc];
     this.blocks(body, blocks, { depth: 0, quoteLevel: 0 });
+    for (const id of this.footnoteNodes.keys()) {
+      if (!this.footnoteIds.has(id)) this.drop("node", "footnote", "footnote without a reference in the text");
+    }
     // Word wants a paragraph before the section properties.
     if (!blocks.length || blocks[blocks.length - 1].type === "table") body.empty("w:p");
     // Ranges whose end was never written (e.g. text in a dropped node) are closed here.
@@ -645,6 +687,68 @@ class DocxBuilder {
       })
       .close("w:sectPr");
     w.close("w:body").close("w:document");
+    return w.toString();
+  }
+
+  // -- Footnotes ----------------------------------------------------------------
+
+  private prepareFootnotes(): void {
+    const visit = (node: DocxJSONNode, depth: number) => {
+      if (depth > MAX_DEPTH) return;
+      if (node.type === "footnotes") {
+        for (const note of node.content ?? []) {
+          const id = note.type === "footnote" && note.attrs?.id != null ? String(note.attrs.id) : "";
+          if (id && !this.footnoteNodes.has(id)) this.footnoteNodes.set(id, note);
+        }
+        return;
+      }
+      node.content?.forEach((child) => visit(child, depth + 1));
+    };
+    visit(this.doc, 0);
+  }
+
+  /** The Word id of footnote `id`, writing its content to `footnotes.xml` the first time. */
+  private footnoteId(id: string): number | null {
+    const known = this.footnoteIds.get(id);
+    if (known !== undefined) return known;
+    const note = this.footnoteNodes.get(id);
+    if (!note) return null;
+    const wordId = this.footnoteIds.size + 1;
+    this.footnoteIds.set(id, wordId);
+    this.report.written.footnotes++;
+    const w = this.footnoteBody;
+    // The footnote's own number: a `footnoteRef` in the reference style, then a space (as Word writes it).
+    const ref = new XmlWriter(false)
+      .open("w:r").open("w:rPr").val("w:rStyle", this.needStyle("FootnoteReference")).close("w:rPr").empty("w:footnoteRef").close("w:r")
+      .open("w:r").leaf("w:t", { "xml:space": "preserve" }, " ").close("w:r")
+      .toString();
+    const ctx: BlockContext = { depth: 1, quoteLevel: 0, baseStyle: "FootnoteText" };
+    const blocks = note.content ?? [];
+    this.inFootnote = true;
+    w.open("w:footnote", { "w:id": wordId });
+    if (blocks[0]?.type === "paragraph") {
+      this.paragraph(w, blocks[0], ctx, { prefix: ref });
+      this.blocks(w, blocks.slice(1), ctx);
+    } else {
+      w.open("w:p").open("w:pPr").val("w:pStyle", this.needStyle("FootnoteText")).close("w:pPr").raw(ref).close("w:p");
+      this.blocks(w, blocks, ctx);
+    }
+    w.close("w:footnote");
+    this.inFootnote = false;
+    return wordId;
+  }
+
+  /** `word/footnotes.xml`: the separators Word requires (ids -1 and 0), then the notes. */
+  footnotesXml(): string | null {
+    if (!this.footnoteIds.size) return null;
+    const w = new XmlWriter();
+    w.open("w:footnotes", BODY_NS);
+    for (const [id, type, mark] of [[-1, "separator", "w:separator"], [0, "continuationSeparator", "w:continuationSeparator"]] as const) {
+      w.open("w:footnote", { "w:type": type, "w:id": id }).open("w:p").open("w:pPr");
+      w.empty("w:spacing", { "w:after": 0, "w:line": 240, "w:lineRule": "auto" }).close("w:pPr");
+      w.open("w:r").empty(mark).close("w:r").close("w:p").close("w:footnote");
+    }
+    w.raw(this.footnoteBody.toString()).close("w:footnotes");
     return w.toString();
   }
 
@@ -704,18 +808,43 @@ class DocxBuilder {
       case "caption":
         this.captionParagraph(w, node, ctx);
         return;
+      case "footnotes":
+        // Each footnote is written to footnotes.xml where its reference is.
+        return;
       case "bibliography": {
-        // Written as its rendered entries (Word's own citation fields are not written).
+        // Its rendered entries; with `citationFields`, the result of a BIBLIOGRAPHY field.
         const runs = (list: unknown): DocxJSONNode[] =>
           (Array.isArray(list) ? list : [])
             .filter((r: any) => r?.text)
             .map((r: any) => ({ type: "text", text: String(r.text), ...(r.italic ? { marks: [{ type: "italic" }] } : {}) }));
         const title = node.attrs?.title ?? bibliographyDefaultTitle(node.attrs?.style);
+        const entries = ((node.attrs?.entries ?? []) as any[])
+          .map((entry) => {
+            const content = runs(entry?.runs);
+            if (entry?.number && content.length) content.unshift({ type: "text", text: `${entry.number} ` });
+            return content;
+          })
+          .filter((content) => content.length);
+        const fields = !!this.wordSources?.tags.size && !this.inFootnote;
+        if (fields) {
+          w.open("w:sdt").open("w:sdtPr").val("w:id", ++this.sdtId).open("w:docPartObj");
+          w.val("w:docPartGallery", "Bibliographies").empty("w:docPartUnique").close("w:docPartObj").close("w:sdtPr").open("w:sdtContent");
+        }
         if (title) this.paragraph(w, { type: "paragraph", content: [{ type: "text", text: String(title), marks: [{ type: "bold" }] }] }, ctx);
-        for (const entry of (node.attrs?.entries ?? []) as any[]) {
-          const content = runs(entry?.runs);
-          if (entry?.number) content.unshift({ type: "text", text: `${entry.number} ` });
-          if (content.length) this.paragraph(w, { type: "paragraph", content }, ctx);
+        if (fields) {
+          const begin = fieldBegin(" BIBLIOGRAPHY ");
+          const end = fieldEnd();
+          if (!entries.length) entries.push([]);
+          entries.forEach((content, i) =>
+            this.paragraph(w, { type: "paragraph", content }, ctx, {
+              style: "Bibliography",
+              prefix: i === 0 ? begin : undefined,
+              suffix: i === entries.length - 1 ? end : undefined,
+            }),
+          );
+          w.close("w:sdtContent").close("w:sdt");
+        } else {
+          for (const content of entries) this.paragraph(w, { type: "paragraph", content }, ctx);
         }
         return;
       }
@@ -794,6 +923,7 @@ class DocxBuilder {
     if (opts.code) return this.needStyle("Code");
     if (ctx.quoteLevel > 0) return this.needStyle("BlockText");
     if (ctx.list) return this.needStyle("ListParagraph");
+    if (ctx.baseStyle) return this.needStyle(ctx.baseStyle);
     return undefined;
   }
 
@@ -816,7 +946,7 @@ class DocxBuilder {
     w: XmlWriter,
     node: DocxJSONNode,
     ctx: BlockContext,
-    opts: { heading?: number; code?: boolean; style?: string; prefix?: string } = {},
+    opts: { heading?: number; code?: boolean; style?: string; prefix?: string; suffix?: string } = {},
   ): void {
     this.report.written.paragraphs++;
     const style = this.styleFor(node, ctx, opts);
@@ -858,6 +988,7 @@ class DocxBuilder {
       change && operation ? { kind: operation === "insert" ? "ins" : "del", attrs: change } : undefined;
     if (opts.prefix) w.raw(opts.prefix);
     this.inline(w, this.pieces(node.content ?? [], opts.code === true), synthetic);
+    if (opts.suffix) w.raw(opts.suffix);
     w.close("w:p");
   }
 
@@ -906,12 +1037,31 @@ class DocxBuilder {
           }
           break;
         }
-        case "citation": {
-          // Written as its rendered text (Word's own citation fields are not written).
-          for (const r of (Array.isArray(node.attrs?.runs) ? node.attrs.runs : []) as any[]) {
-            if (!r?.text) continue;
-            out.push({ kind: "text", text: String(r.text), node, last: true, marks: r.italic ? [...marks, { type: "italic" }] : marks });
+        case "footnoteReference": {
+          const id = node.attrs?.id != null ? String(node.attrs.id) : "";
+          // Word has no footnotes inside footnotes.
+          const noteId = id && !this.inFootnote ? this.footnoteId(id) : null;
+          if (noteId != null) {
+            out.push({ kind: "footnote", noteId, node, last: true, marks });
+          } else {
+            this.drop("node", "footnoteReference", this.inFootnote ? "footnote inside a footnote written as its number" : "footnote is not in the document, written as its number");
+            const number = node.attrs?.number;
+            if (number != null && number !== "") out.push({ kind: "text", text: String(number), node, last: true, marks: [...marks, { type: "superscript" }] });
           }
+          break;
+        }
+        case "citation": {
+          // Its rendered text; with `citationFields`, the result of a CITATION field.
+          const runs = ((Array.isArray(node.attrs?.runs) ? node.attrs.runs : []) as any[])
+            .filter((r) => r?.text)
+            .map((r) => ({ text: String(r.text), italic: !!r.italic }));
+          const instr = this.wordSources && !marks.some((m) => m.type === "deletion") ? citationInstruction(node.attrs, this.wordSources) : null;
+          if (instr && runs.length) {
+            this.report.written.citationFields++;
+            out.push({ kind: "citation", instr, runs, node, last: true, marks });
+            break;
+          }
+          for (const r of runs) out.push({ kind: "text", text: r.text, node, last: true, marks: r.italic ? [...marks, { type: "italic" }] : marks });
           break;
         }
         case "mention": {
@@ -1042,6 +1192,21 @@ class DocxBuilder {
       w.open("w:fldSimple", { "w:instr": piece.instr ?? "" });
       this.run(w, { ...piece, kind: "text" }, revs);
       w.close("w:fldSimple");
+      return;
+    }
+    if (piece.kind === "footnote") {
+      w.open("w:r").open("w:rPr").val("w:rStyle", this.needStyle("FootnoteReference")).close("w:rPr");
+      w.empty("w:footnoteReference", { "w:id": piece.noteId ?? 1 }).close("w:r");
+      return;
+    }
+    if (piece.kind === "citation") {
+      // A citation content control around a complex CITATION field, as Word's Insert Citation writes it.
+      w.open("w:sdt").open("w:sdtPr").val("w:id", ++this.sdtId).empty("w:citation").close("w:sdtPr").open("w:sdtContent");
+      w.raw(fieldBegin(piece.instr ?? ""));
+      for (const r of piece.runs ?? []) {
+        this.run(w, { ...piece, kind: "text", text: r.text, marks: r.italic ? [...piece.marks, { type: "italic" }] : piece.marks }, revs);
+      }
+      w.raw(fieldEnd()).close("w:sdtContent").close("w:sdt");
       return;
     }
     for (const mark of piece.marks) {
@@ -1379,6 +1544,8 @@ class DocxBuilder {
       }
       const run = characterFormatToRun(style.character);
       if (block?.type === "codeBlock" && !run.font) run.font = "Consolas";
+      // Style registries have no vertical alignment; Word's footnote reference style is superscript.
+      if (style === EXTRA_STYLES.FootnoteReference) run.vertAlign = "superscript";
       if (hasRunProps(run)) {
         w.open("w:rPr");
         writeRunProps(w, run);
@@ -1410,6 +1577,8 @@ class DocxBuilder {
     if (this.anonymous) w.empty("w:removePersonalInformation");
     w.val("w:defaultTabStop", 720);
     w.val("w:characterSpacingControl", "doNotCompress");
+    // Word names the separator footnotes here (after characterSpacingControl, before compat).
+    if (this.footnoteIds.size) w.open("w:footnotePr").empty("w:footnote", { "w:id": -1 }).empty("w:footnote", { "w:id": 0 }).close("w:footnotePr");
     w.open("w:compat").empty("w:compatSetting", {
       "w:name": "compatibilityMode",
       "w:uri": "http://schemas.microsoft.com/office/word",
@@ -1519,13 +1688,26 @@ class DocxBuilder {
     }
     const people = this.peopleXml();
     if (people) this.rels.add(REL.people, "people.xml");
-    // Styles last: the document and comments decide which extra styles are needed.
+    const footnotes = this.footnotesXml();
+    if (footnotes) this.rels.add(REL.footnotes, "footnotes.xml");
+    const sources = this.wordSources?.tags.size ? sourcesXml(this.wordSources, citationStyleInfo(this.doc.attrs?.citationStyle).id) : null;
+    if (sources) this.rels.add(REL.customXml, "../customXml/item1.xml");
+    // Styles last: the document, footnotes and comments decide which extra styles are needed.
     const styles = this.stylesXml();
 
     add("word/document.xml", document, `${CT_WML}document.main+xml`);
     add("word/styles.xml", styles, `${CT_WML}styles+xml`);
     add("word/settings.xml", this.settingsXml(), `${CT_WML}settings+xml`);
     if (numbering) add("word/numbering.xml", numbering, `${CT_WML}numbering+xml`);
+    if (footnotes) add("word/footnotes.xml", footnotes, `${CT_WML}footnotes+xml`);
+    if (sources) {
+      // Word's source list: a custom XML part (served as application/xml) with its properties part.
+      parts.push({ name: "customXml/item1.xml", data: sources.item });
+      add("customXml/itemProps1.xml", sources.props, "application/vnd.openxmlformats-officedocument.customXmlProperties+xml");
+      const rels = new Relationships();
+      rels.add(REL.customXmlProps, "itemProps1.xml");
+      parts.push({ name: "customXml/_rels/item1.xml.rels", data: rels.xml() });
+    }
     if (comments) {
       add("word/comments.xml", comments.comments, `${CT_WML}comments+xml`);
       add("word/commentsExtended.xml", comments.extended, `${CT_WML}commentsExtended+xml`);
@@ -1624,6 +1806,35 @@ const EXTRA_STYLES: Record<string, StyleDefinition> = {
     kind: "character",
     character: { fontSize: "8pt" },
     priority: 99,
+    hidden: true,
+    builtin: true,
+  },
+  FootnoteText: {
+    id: "FootnoteText",
+    name: "footnote text",
+    kind: "paragraph",
+    basedOn: NORMAL_STYLE_ID,
+    character: { fontSize: "10pt" },
+    paragraph: { spaceAfter: "0pt", lineHeight: "1" },
+    priority: 99,
+    hidden: true,
+    builtin: true,
+  },
+  FootnoteReference: {
+    id: "FootnoteReference",
+    name: "footnote reference",
+    kind: "character",
+    priority: 99,
+    hidden: true,
+    builtin: true,
+  },
+  Bibliography: {
+    id: "Bibliography",
+    name: "Bibliography",
+    kind: "paragraph",
+    basedOn: NORMAL_STYLE_ID,
+    next: NORMAL_STYLE_ID,
+    priority: 37,
     hidden: true,
     builtin: true,
   },
