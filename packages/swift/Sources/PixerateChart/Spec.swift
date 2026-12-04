@@ -17,6 +17,10 @@ public let CHART_SANKEY_LINK_COLORS: [ChartSankeyLinkColor] = ChartSankeyLinkCol
 public let CHART_REFERENCE_AXES: [ChartReferenceAxis] = ChartReferenceAxis.allCases
 public let CHART_ORIENTATIONS: [ChartOrientation] = ChartOrientation.allCases
 public let CHART_LEGEND_POSITIONS: [ChartLegendPosition] = ChartLegendPosition.allCases
+/// How small multiples split a chart.
+public let CHART_FACET_BYS: [ChartFacetBy] = ChartFacetBy.allCases
+/// Chart types that can be drawn as small multiples.
+public let CHART_FACET_TYPES: [ChartType] = [.bar, .line, .area]
 public let CHART_NUMBER_STYLES: [ChartNumberStyle] = ChartNumberStyle.allCases
 
 public let CHART_TYPE_LABELS: [ChartType: String] = [
@@ -416,6 +420,31 @@ private func boundField(
     if let n, n.isFinite { return n == 0 ? 0 : n }
     issues.append(ChartIssue(path: path, message: "\(path) must be a number or null."))
     return nil
+}
+
+/// Small-multiples settings from loose input: absent or `null` is none; `columns` is a whole
+/// number from 1 to 12 or `null`, and `sharedY` defaults to `true`.
+func normalizeChartFacet(_ input: JSONValue?, _ issues: inout [ChartIssue]) -> ChartFacet? {
+    guard let input, input != .null else { return nil }
+    guard case .object(let obj) = input else {
+        issues.append(ChartIssue(path: "facet", message: "facet must be { by: \"series\" | \"category\", columns, sharedY } or null for one chart."))
+        return nil
+    }
+    for k in obj.keys where k != "by" && k != "columns" && k != "sharedY" {
+        issues.append(ChartIssue(path: "facet.\(k)", message: "facet has no \"\(k)\"; it takes by, columns and sharedY."))
+    }
+    let by = pickEnum(obj["by"], CHART_FACET_BYS, .series, "facet.by", &issues)
+    var columns: Int? = nil
+    if let raw = obj["columns"], raw != .null {
+        if case .bool = raw {
+            issues.append(ChartIssue(path: "facet.columns", message: "facet.columns must be a whole number of panels per row from 1 to 12, or null to fit the width."))
+        } else if let n = jsNumberValue(raw), isWholeNumber(n), n >= 1, n <= 12 {
+            columns = Int(n)
+        } else {
+            issues.append(ChartIssue(path: "facet.columns", message: "facet.columns must be a whole number of panels per row from 1 to 12, or null to fit the width."))
+        }
+    }
+    return ChartFacet(by: by, columns: columns, sharedY: flagField(obj["sharedY"], true, "facet.sharedY", &issues))
 }
 
 private func jsNumberValue(_ value: JSONValue?) -> Double? {
@@ -1261,6 +1290,7 @@ public func normalizeChartSpec(_ input: JSONValue?) -> (spec: ChartSpec, issues:
         }
     }
 
+    let facet = normalizeChartFacet(value["facet"], &issues)
     var view3d: ChartView3d? = nil
     if let raw = value["view3d"], raw != .null {
         if case .object(let v) = raw {
@@ -1387,6 +1417,7 @@ public func normalizeChartSpec(_ input: JSONValue?) -> (spec: ChartSpec, issues:
         mapThresholds: mapThresholds,
         view3d: view3d
     )
+    spec.facet = facet
 
     if spec.stacking == .percent {
         if spec.yAxis.scale == .log {

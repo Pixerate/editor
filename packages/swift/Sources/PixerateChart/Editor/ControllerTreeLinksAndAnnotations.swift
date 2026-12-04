@@ -347,6 +347,34 @@ extension ChartController {
         return .success(categories: matchedCategories, series: matchedSeries)
     }
 
+    /// Splits the chart into small multiples (#567): one panel per visible series or per
+    /// category. Missing fields keep their current value or the defaults. Bar, line and area
+    /// charts with at least two panels only.
+    @discardableResult
+    public func setFacets(_ facet: JSONObject) -> ChartActionResult {
+        let s = spec
+        if !CHART_FACET_TYPES.contains(s.type) {
+            return reject("Small multiples split bar, line and area charts; this is a \(s.type.rawValue) chart. Change the type first (update_chart type \"line\", \"bar\" or \"area\").")
+        }
+        let by = facet["by"]?.stringValue.flatMap(ChartFacetBy.init(rawValue:)) ?? s.facet?.by ?? .series
+        let panels = chartFacetPanelNames(s, by)
+        if panels.count < 2 {
+            return reject(by == .series
+                ? "Small multiples by series need at least two visible series; this chart has \(panels.count). Add series, show hidden ones, or split by category instead."
+                : "Small multiples by category need at least two categories; this chart has \(panels.count).")
+        }
+        var patch = facet
+        patch["by"] = facet["by"] ?? .string(by.rawValue)
+        return update(JSONObject([("facet", .object(patch))]), options: ChartEditOptions(label: s.facet != nil ? "Change small multiples" : "Split into small multiples"))
+    }
+
+    /// Draws the chart as one chart again (no small multiples).
+    @discardableResult
+    public func removeFacets() -> ChartActionResult {
+        if spec.facet == nil { return .success() }
+        return update(JSONObject([("facet", .null)]), options: ChartEditOptions(label: "Remove small multiples"))
+    }
+
     internal func referenceProblem(_ axis: ChartReferenceAxis?, _ values: [Double]) -> String? {
         let s = spec
         let family = chartFamily(s)

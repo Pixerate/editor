@@ -116,7 +116,9 @@ the pitfalls, and uses the tools below.
 - **Sort bars** by value (largest first) unless the categories have a natural order (time,
   ranks, age bands). Reorder by sending the sorted table through `set_chart_data`.
 - **Limit colours.** Keep to about seven distinct series colours; beyond that, split into
-  small multiples or highlight one series and grey the rest (`color`, `pointColors`).
+  small multiples (`set_chart_facets` `{ by: "series" }`: one panel per series, titled in its
+  colour, on one shared value range) or highlight one series and mute the rest
+  (`highlight_chart`).
   Run `check_chart_colors` after any palette change; the `okabe-ito` scheme in
   `apply_chart_preset` stays distinct with colour-blindness. Do not encode meaning by
   colour alone: add labels or markers (`marker`).
@@ -226,6 +228,8 @@ it changed.
 | `remove_chart_reference_band` | Delete a reference band by `index`. Returns the rest. |
 | `set_chart_callout` | Pin a short `label` to one bar or point (`series`, `category`) with a leader line; `label: null` removes it. The point needs a value. Bar, line, area, scatter and bubble charts. Selects the point. |
 | `highlight_chart` | Keep the named categories and series (`names`) bright and mute everything else; `[]` clears it. Unknown names change nothing and are listed. Returns the matched category indexes and series ids. |
+| `set_chart_facets` | Draw a bar, line or area chart as small multiples: a grid of matching panels, one per visible series (`by: "series"`, titled in its colour, no legend) or per category (`by: "category"`, every series in each, with the legend). `columns` (1–12, null fits the width at 140 px or more a panel), `sharedY` (default true: same value range everywhere; false to compare shapes, not sizes). Missing fields keep their value. Refuses other types and fewer than two panels. Returns the facet and panel names; then `render_chart` and act on any `panels-small` warning (taller chart, more columns, fewer series). Dragging values is off in panels; Office export saves one chart. |
+| `remove_chart_facets` | Draw the chart as one chart again. Returns whether it had facets. |
 | `set_chart_tree` | Replace the data with grouped data (`tree`: items `{name, value}`, groups `{name, children}`, up to 6 levels, sibling names unique) for grouped treemaps and sunbursts; `[]` goes back to plain data and keeps the totals. Returns the tree, group totals and depth. |
 | `import_chart_tree_csv` | Replace the data with grouped data from CSV / TSV: names in every column but the last (group, ..., item), the value last; a blank group name repeats the one above. The quickest way to load a spreadsheet's hierarchy. |
 | `add_chart_tree_node` | Add an item or a group (`node`) under the group at `parent` (a path; `[]` for the top level) at `at`. Returns its `path` and the parent's new total. |

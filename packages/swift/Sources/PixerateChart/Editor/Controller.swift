@@ -411,6 +411,10 @@ extension ChartController {
                     }
                 }
                 merged[k] = .object(existingSub)
+            } else if k == "facet", case .object(let subPatch) = v, case .object(var existingSub) = merged[k] {
+                // `{ ...s.facet, ...patch.facet }` in TS.
+                for (sk, sv) in subPatch { existingSub[sk] = sv }
+                merged[k] = .object(existingSub)
             } else if k == "view3d", case .object(let subPatch) = v, case .object(var existingSub) = merged[k] {
                 // `mergeView3d` in TS: fields replace, and `particles` / `relief` merge (null removes).
                 for (sk, sv) in subPatch {
@@ -587,6 +591,7 @@ private let UPDATE_LABELS: [String: String] = [
     "map": "Change map",
     "mapSteps": "Change colour classes",
     "view3d": "Change 3-D view",
+    "facet": "Change small multiples",
     "mapThresholds": "Change class breaks",
     "sunburstLabel": "Edit centre caption",
     "tree": "Replace grouped data",

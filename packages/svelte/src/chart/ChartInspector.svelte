@@ -11,6 +11,7 @@
   import {
     CHART_COLOR_SCHEMES,
     CHART_CURVES,
+    CHART_FACET_TYPES,
     CHART_RADAR_GRATICULES,
     CHART_SANKEY_LINK_COLORS,
     CHART_ERROR_BAR_DIRECTIONS,
@@ -421,6 +422,44 @@
             {/each}
           </select>
         </div>
+      {/if}
+      {#if CHART_FACET_TYPES.includes(spec.type)}
+        <div class="flex items-center gap-2">
+          <label for="{idPrefix}-facet" class="{chartLabelClass} w-20 shrink-0">Panels</label>
+          <select
+            id="{idPrefix}-facet"
+            class={chartInputClass}
+            value={spec.facet?.by ?? 'none'}
+            data-option="facet"
+            onchange={(e) => {
+              const by = e.currentTarget.value;
+              if (by === 'none') controller.removeFacets();
+              else controller.setFacets({ by: by as 'series' | 'category' });
+            }}
+          >
+            <option value="none">One chart</option>
+            <option value="series">One per series</option>
+            <option value="category">One per category</option>
+          </select>
+        </div>
+        {#if spec.facet}
+          <div class="flex items-center gap-2">
+            <label for="{idPrefix}-facet-columns" class="{chartLabelClass} w-20 shrink-0">Per row</label>
+            <select
+              id="{idPrefix}-facet-columns"
+              class={chartInputClass}
+              value={spec.facet.columns === null ? 'auto' : String(spec.facet.columns)}
+              data-option="facet.columns"
+              onchange={(e) => controller.setFacets({ columns: e.currentTarget.value === 'auto' ? null : Number(e.currentTarget.value) })}
+            >
+              <option value="auto">Fit width</option>
+              {#each ['1', '2', '3', '4', '5', '6'] as c (c)}
+                <option value={c}>{c}</option>
+              {/each}
+            </select>
+          </div>
+          {@render toggle('Same value range', 'facet.sharedY', spec.facet.sharedY, (sharedY) => controller.setFacets({ sharedY }))}
+        {/if}
       {/if}
       {#if spec.type === 'histogram'}
         <div class="flex items-center gap-2">

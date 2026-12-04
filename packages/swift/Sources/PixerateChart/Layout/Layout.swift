@@ -190,8 +190,18 @@ public func layoutChart(_ spec: ChartSpec, _ options: ChartLayoutOptions) -> Cha
     let family = chartFamily(spec)
     let visible = spec.series.filter { !($0.hidden ?? false) }
 
+    // Small multiples name each series over its own panel, so they need no legend.
+    var faceted = false
+    if spec.facet != nil {
+        if let problem = chartFacetProblem(spec, visible) {
+            ctx.warn(.facetsSkipped, "The chart is drawn as one chart instead of small multiples: \(problem)")
+        } else {
+            faceted = true
+        }
+    }
+
     // Legend ----------------------------------------------------------------
-    let items = legendItems(spec, ctx)
+    let items = faceted && spec.facet!.by == .series ? [] : legendItems(spec, ctx)
     var area = ChartRect(
         x: pad,
         y: top,
@@ -209,6 +219,10 @@ public func layoutChart(_ spec: ChartSpec, _ options: ChartLayoutOptions) -> Cha
     )
     if showLegend {
         var position = spec.legend.position
+        if position == .direct && faceted {
+            ctx.warn(.legendMoved, "The series names are in a legend at the top instead of at the line ends: small multiples by category repeat every series in each panel.")
+            position = .top
+        }
         if position == .direct {
             switch directLabelWidth(spec, ctx, visible, area, hasTrend) {
             case .width(let w):
@@ -224,7 +238,8 @@ public func layoutChart(_ spec: ChartSpec, _ options: ChartLayoutOptions) -> Cha
     }
 
     func finish(_ result: FamilyResult) -> ChartScene {
-        if result.plot.width > 0 {
+        // Small multiples place callouts in their panels.
+        if result.plot.width > 0 && !faceted {
             if chartAnnotationFamily(chartFamily(spec)) {
                 drawCallouts(ctx, result.plot)
             } else if !spec.referenceLines.isEmpty || !spec.referenceBands.isEmpty || spec.series.contains(where: { $0.callouts != nil }) {
@@ -278,6 +293,7 @@ public func layoutChart(_ spec: ChartSpec, _ options: ChartLayoutOptions) -> Cha
         return empty(options.emptyMessage ?? "No data")
     }
 
+    if faceted { return finish(layoutFacets(ctx, area, visible)) }
     switch family {
     case .pie:
         return finish(layoutPie(ctx, area, visible[0]))

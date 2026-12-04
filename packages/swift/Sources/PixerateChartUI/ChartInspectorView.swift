@@ -159,6 +159,29 @@ private struct ChartMarksSection: View {
             )) {
                 ForEach(tables.curves, id: \.self) { Text($0.capitalized).tag($0) }
             }
+            if CHART_FACET_TYPES.contains(spec.type) {
+                Picker("Panels", selection: Binding(
+                    get: { spec.facet?.by.rawValue ?? "none" },
+                    set: { _ = model.setFacets(by: ChartFacetBy(rawValue: $0)) }
+                )) {
+                    Text("One chart").tag("none")
+                    Text("One per series").tag(ChartFacetBy.series.rawValue)
+                    Text("One per category").tag(ChartFacetBy.category.rawValue)
+                }
+                if let facet = spec.facet {
+                    Picker("Per row", selection: Binding(
+                        get: { facet.columns ?? 0 },
+                        set: { _ = model.setFacets(by: facet.by, columns: .some($0 == 0 ? nil : $0)) }
+                    )) {
+                        Text("Fit width").tag(0)
+                        ForEach(1...6, id: \.self) { Text("\($0)").tag($0) }
+                    }
+                    Toggle("Same value range", isOn: Binding(
+                        get: { facet.sharedY },
+                        set: { _ = model.setFacets(by: facet.by, sharedY: $0) }
+                    ))
+                }
+            }
             Toggle("Point markers", isOn: Binding(
                 get: { spec.points },
                 set: { _ = model.setPoints($0) }

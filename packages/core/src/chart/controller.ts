@@ -3,7 +3,7 @@ import type { Command, HistoryMark } from '../history/types.js';
 import { parseCsv, parseTsv } from '../spreadsheet/csv.js';
 import { sameChartSelection, type ChartTextMeasure } from './layout.js';
 import { chartPresetPatch } from './presets.js';
-import { chartFamily } from './spec.js';
+import { CHART_FACET_TYPES, chartFamily } from './spec.js';
 import { chartMovingAverage, chartSupportsTrendlines, fitChartTrendline, type ChartTrendFit } from './trend.js';
 import { chartLinksFromTable, normalizeChartLinks } from './links.js';
 import { chartTreeFromRows, chartTreeFromTable, cloneChartTree, findChartTreeNode, normalizeChartTree, type ChartTreeRow } from './tree.js';
@@ -26,6 +26,7 @@ import type {
 	ChartErrorBars,
 	ChartLegend,
 	ChartView3d,
+	ChartFacet,
 	ChartLink,
 	ChartMarker,
 	ChartNumberFormat,
@@ -135,13 +136,15 @@ function mergeView3d(current: ChartView3d | undefined, patch: Partial<ChartView3
 /** `view3d` in an update: each part optional, and `particles` / `relief` null to turn off. */
 export type ChartView3dPatch = Omit<ChartView3d, 'particles' | 'relief'> & { particles?: ChartView3d['particles'] | null; relief?: ChartView3d['relief'] | null };
 
-export type ChartSpecPatch = Partial<Omit<ChartSpec, 'version' | 'xAxis' | 'yAxis' | 'yAxis2' | 'legend' | 'view3d'>> & {
+export type ChartSpecPatch = Partial<Omit<ChartSpec, 'version' | 'xAxis' | 'yAxis' | 'yAxis2' | 'legend' | 'view3d' | 'facet'>> & {
 	xAxis?: Partial<ChartAxis>;
 	yAxis?: Partial<ChartAxis>;
 	yAxis2?: Partial<ChartAxis>;
 	legend?: Partial<ChartLegend>;
 	/** A partial 3-D view merges into the current one; `null` draws the chart flat again. */
 	view3d?: Partial<ChartView3dPatch> | null;
+	/** Small multiples: a partial facet merges into the current one; `null` draws one chart again. */
+	facet?: Partial<ChartFacet> | null;
 };
 
 export interface ChartSeriesInput {
@@ -405,6 +408,7 @@ export class ChartController {
 			yAxis2: patch.yAxis2 ? { ...s.yAxis2, ...patch.yAxis2 } : s.yAxis2,
 			legend: patch.legend ? { ...s.legend, ...patch.legend } : s.legend,
 			view3d: patch.view3d === null ? undefined : patch.view3d ? mergeView3d(s.view3d, patch.view3d) : s.view3d,
+			facet: patch.facet === null ? undefined : patch.facet ? { ...s.facet, ...patch.facet } : s.facet,
 			version: 1
 		};
 		const { spec, issues } = normalizeChartSpec(merged);
@@ -930,6 +934,37 @@ export class ChartController {
 	}
 
 	/**
+	 * Splits the chart into small multiples (#567): a grid of matching panels, one per visible
+	 * series (`by: 'series'`) or per category (`by: 'category'`). Missing fields keep their current
+	 * value or the defaults (`columns: null` fits the width, `sharedY: true`). Bar, line and area
+	 * charts with at least two panels only. Returns the facet and the panel names in order.
+	 */
+	setFacets(facet: Partial<ChartFacet>): { ok: true; facet: ChartFacet; panels: string[] } | { ok: false; message: string; issues?: ChartIssue[] } {
+		const s = this.spec;
+		if (!CHART_FACET_TYPES.includes(s.type))
+			return this.reject(`Small multiples split bar, line and area charts; this is a ${s.type} chart. Change the type first (update_chart type "line", "bar" or "area").`) as { ok: false; message: string };
+		const by = facet.by ?? s.facet?.by ?? 'series';
+		const panels = by === 'series' ? s.series.filter((x) => !x.hidden).map((x) => x.name) : [...s.categories];
+		if (panels.length < 2)
+			return this.reject(
+				by === 'series'
+					? `Small multiples by series need at least two visible series; this chart has ${panels.length}. Add series, show hidden ones, or split by category instead.`
+					: `Small multiples by category need at least two categories; this chart has ${panels.length}.`
+			) as { ok: false; message: string };
+		const result = this.update({ facet: { ...facet, by } }, { label: s.facet ? 'Change small multiples' : 'Split into small multiples' });
+		if (!result.ok) return result;
+		return { ok: true, facet: { ...this.spec.facet! }, panels };
+	}
+
+	/** Draws the chart as one chart again (no small multiples). Returns whether it had facets. */
+	removeFacets(): { ok: true; removed: boolean } | { ok: false; message: string; issues?: ChartIssue[] } {
+		if (!this.spec.facet) return { ok: true, removed: false };
+		const result = this.update({ facet: null }, { label: 'Remove small multiples' });
+		if (!result.ok) return result;
+		return { ok: true, removed: true };
+	}
+
+	/**
 	 * Draws the named categories (labels) and series (names or ids) normally and mutes the
 	 * rest; an empty list shows everything. Unknown names change nothing. Returns the category
 	 * indexes and series ids that matched.
@@ -1410,6 +1445,7 @@ function updateLabel(patch: ChartSpecPatch): string {
 		mapSteps: 'Change colour classes',
 		mapThresholds: 'Change class breaks',
 		view3d: 'Change 3-D view',
+		facet: 'Change small multiples',
 		sunburstLabel: 'Edit centre caption',
 		tree: 'Replace grouped data',
 		links: 'Replace flows',

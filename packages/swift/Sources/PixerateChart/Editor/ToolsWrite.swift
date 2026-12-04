@@ -362,6 +362,24 @@ extension ChartToolProviderImpl {
             ]
         }
 
+        add("set_chart_facets") { args in
+            var patch = JSONObject()
+            for k in ["by", "columns", "sharedY"] { if let v = args[k] { patch[k] = v } }
+            try self.check(self.controller.setFacets(patch))
+            let s = self.spec()
+            let facet = s.facet ?? ChartFacet()
+            let panels = chartFacetPanelNames(s, facet.by).enumerated().map { i, name -> JSONValue in
+                ["index": .number(Double(i)), "name": .string(name)]
+            }
+            return ["facet": facet.toJSON(), "panels": .array(panels)]
+        }
+
+        add("remove_chart_facets") { _ in
+            let had = self.spec().facet != nil
+            try self.check(self.controller.removeFacets())
+            return ["removed": .bool(had)]
+        }
+
         add("set_chart_tree") { args in
             try self.check(self.controller.setTree(args["tree"] ?? .array([])))
             return self.treeSummary()
