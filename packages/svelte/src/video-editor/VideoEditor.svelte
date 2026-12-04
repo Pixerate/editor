@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AgentPlayback } from '@pixerate/editor/tools';
   import { onDestroy } from 'svelte';
-  import { VideoEditorController, type VideoEditorOptions } from '@pixerate/editor/video-editor';
+  import { VideoEditorController, videoClipHasInputEvents, type VideoEditorOptions } from '@pixerate/editor/video-editor';
   import ClipInspector from './ClipInspector.svelte';
   import MediaBin from './MediaBin.svelte';
   import TranscriptPanel from './TranscriptPanel.svelte';
@@ -16,6 +16,7 @@
   import { useEffects } from '../effects/effects.svelte.js';
   import VideoEffectsPanel from './VideoEffectsPanel.svelte';
   import VideoFrameStylePanel from './VideoFrameStylePanel.svelte';
+  import VideoAutoZoomPanel from './VideoAutoZoomPanel.svelte';
 
   interface Props {
     /** The editor to show (default: one made from `options`, destroyed with the component). */
@@ -103,6 +104,12 @@
     <div class="flex min-w-0 flex-col gap-3">
       <ClipInspector controller={ctl} class="min-w-0" />
       {#if effectsShown}<VideoEffectsPanel controller={ctl} class="min-w-0" />{/if}
+      {#if editor.selection.length === 1 && videoClipHasInputEvents(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-auto-zoom-section="" open>
+          <summary class="cursor-pointer text-xs font-medium">Zoom on clicks</summary>
+          <VideoAutoZoomPanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
+        </details>
+      {/if}
       <details class="rounded-md border border-border p-2" data-frame-style-section="">
         <summary class="cursor-pointer text-xs font-medium">Frame style</summary>
         <VideoFrameStylePanel controller={ctl} class="mt-2" />

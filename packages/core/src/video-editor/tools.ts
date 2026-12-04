@@ -11,11 +11,12 @@ import { normalizeVideoInputEvents, parseVideoInputEvents, VIDEO_INPUT_EVENT_KIN
 import { videoFreezeFrameEdit, videoSpeedRampEdit, videoSpeedRampKeys } from './remap.js';
 import { VIDEO_GRADE_CONTROLS, VIDEO_GRADE_PRESET_NAMES, videoGradeLook, videoGradePreset } from './grade.js';
 import { describeVideoEditPlan, type VideoEditPlan } from './plan.js';
+import { planVideoAutoZooms, type VideoAutoZoom } from './auto-zoom.js';
 import { videoLutEdits } from './ui.js';
 import { videoFrameAt } from './evaluate.js';
 import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
 import { videoAssetProxy, videoProxyPlan } from './proxy.js';
-import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
+import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_SPRING_PRESETS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
 import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
 import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoProject, type VideoSequence, type VideoTrack } from './types.js';
@@ -1771,8 +1772,61 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject, listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const POINT = (what: string) => object({ x: { type: 'number', description: 'Pixels from the source picture\'s left edge.' }, y: { type: 'number', description: 'Pixels from the source picture\'s top edge.' } }, ['x', 'y'], what);
+	const planAutoZooms: AgentTool = {
+		name: 'plan_video_auto_zooms',
+		title: 'Propose zooms on clicks',
+		description:
+			'Proposes automatic zooms for a screen recording clip from its asset\'s click events, as one plan for review: nothing changes until apply_video_edit_plan, which applies it as one undo step. Each click (mapped through the clip\'s trim, speed and ramp) gets a window from leadInMs before it to holdMs after; windows closer than mergeGapMs merge into one zoom that pans between its clicks; clicks too near the clip\'s end to hold and ease out are skipped. Each zoom springs in to "zoom"× centred on the click (or, with follow, on the spring-smoothed pointer path), holds, and eases back out, kept inside the picture so it never shows past the edge. Written as the clip\'s scale, x and y keyframes; a clip that already keys them (or has a camera move) is refused. Returns the plan (id, title, summary), the zooms ({ id, start, zoomedAt, holdUntil, end (timeline ms), zoom, target (source px), follow, clicks }), skipped clicks and notes. To review: call again with "overrides" (by zoom id) to drop a zoom, change its level or centre it on another point, then discard the old plan.',
+		inputSchema: object(
+			{
+				clip: { ...CLIP_ID, description: 'The media clip playing the screen recording (its asset must have input events: set_video_asset_events).' },
+				zoom: { type: 'number', minimum: 1, maximum: 4, description: 'Zoom level, 1-4 (default 2; 1.5 for a gentle push, 2.5-3 for small UI).' },
+				leadInMs: { type: 'number', minimum: 0, maximum: 5000, description: 'How long the zoom takes to arrive before each click, ms (default 600); the zoom out takes as long.' },
+				holdMs: { type: 'number', minimum: 0, maximum: 30000, description: 'How long the zoom holds after the last click of its window, ms (default 1500).' },
+				mergeGapMs: { type: 'number', minimum: 0, maximum: 30000, description: 'Windows closer than this merge into one zoom that pans between their clicks, ms (default 1000). Raise it to stay zoomed through a busy stretch.' },
+				follow: { type: 'boolean', description: 'Follow the pointer, spring-smoothed, while zoomed in, instead of holding on the click (default false). Good for drags and typing that moves the caret.' },
+				spring: { type: 'string', enum: [...VIDEO_SPRING_PRESETS], description: 'The spring the zoom in plays: gentle (default), quick, bouncy (overshoots further in, then settles) or slow. Pans and zoom outs always use an over-damped spring so the framing never passes the edge.' },
+				buttons: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 2 }, minItems: 1, uniqueItems: true, description: 'Only clicks of these buttons: 0 main, 1 middle, 2 secondary (default all).' },
+				overrides: {
+					type: 'array',
+					maxItems: 200,
+					items: object(
+						{
+							id: { type: 'string', minLength: 1, description: 'A zoom id from an earlier call (e.g. "zoom2"); the ids stay the same while clip and options are unchanged.' },
+							enabled: { type: 'boolean', description: 'false leaves this zoom out (default true).' },
+							zoom: { type: 'number', minimum: 1, maximum: 4, description: 'This zoom\'s own level, 1-4.' },
+							target: POINT('Centre this zoom here instead of on the click (source pixels); the centre then stays put.')
+						},
+						['id'],
+						'A change to one proposed zoom.'
+					),
+					description: 'Per-zoom changes after review: drop a zoom, give it its own level, or a manual target point.'
+				},
+				title: { type: 'string', minLength: 1, maxLength: 120, description: 'The plan\'s title and undo label (default "Zoom in on N clicks").' }
+			},
+			['clip']
+		),
+		annotations: { title: 'Propose zooms on clicks', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+		handler: (args) => {
+			const r = planVideoAutoZooms(project(), args.clip, { zoom: args.zoom, leadInMs: args.leadInMs, holdMs: args.holdMs, mergeGapMs: args.mergeGapMs, follow: args.follow, spring: args.spring, buttons: args.buttons, overrides: args.overrides });
+			if (!r.ok) throw new Error(r.error);
+			const proposed = controller.proposePlan({ ...r.input, ...(args.title ? { title: args.title } : {}) });
+			if (!proposed.ok) throw new Error(proposed.error);
+			const off = new Set(r.excluded);
+			const zoomOut = (z: VideoAutoZoom) => ({ ...z, start: round(z.start), zoomedAt: round(z.zoomedAt), holdUntil: round(z.holdUntil), end: round(z.end), clicks: z.clicks.map((c) => ({ ...c, time: round(c.time) })), ...(off.has(z.id) ? { enabled: false } : {}) });
+			return {
+				plan: planOut(proposed.plan),
+				zooms: r.zooms.map(zoomOut),
+				...(r.skipped.length ? { skipped: r.skipped.map((s) => ({ ...s, time: round(s.time) })) } : {}),
+				...(r.notes.length ? { notes: r.notes } : {}),
+				hint: `Nothing changed yet. Show the user the zooms, then call apply_video_edit_plan with plan "${proposed.plan.id}" (or discard_video_edit_plan and plan again with overrides).`
+			};
+		}
+	};
+
+	const reads = [getProject,listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({

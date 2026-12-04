@@ -1,0 +1,170 @@
+{
+	"prompt": "Zoom in on every click in this screen recording, Screen Studio style, then ease back out.",
+	"fixture": {
+		"editor": "video",
+		"setup": [
+			{
+				"tool": "add_video_asset",
+				"args": {
+					"id": "screen",
+					"kind": "video",
+					"name": "screen.mp4",
+					"src": "screen.mp4",
+					"duration": 20000,
+					"width": 1920,
+					"height": 1080
+				}
+			},
+			{
+				"tool": "add_video_clip",
+				"args": {
+					"track": "v1",
+					"clip": {
+						"type": "media",
+						"asset": "screen",
+						"id": "rec",
+						"start": 0,
+						"duration": 20000
+					}
+				}
+			},
+			{
+				"tool": "set_video_asset_events",
+				"args": {
+					"asset": "screen",
+					"down": [
+						{
+							"t": 3000,
+							"x": 1500,
+							"y": 300,
+							"button": 0
+						},
+						{
+							"t": 9000,
+							"x": 400,
+							"y": 800,
+							"button": 0
+						},
+						{
+							"t": 14000,
+							"x": 960,
+							"y": 540,
+							"button": 0
+						}
+					],
+					"up": [
+						{
+							"t": 3090,
+							"x": 1500,
+							"y": 300,
+							"button": 0
+						},
+						{
+							"t": 9090,
+							"x": 400,
+							"y": 800,
+							"button": 0
+						},
+						{
+							"t": 14090,
+							"x": 960,
+							"y": 540,
+							"button": 0
+						}
+					]
+				}
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "the clip zooms in (its scale is keyed above 1.5)",
+			"tool": "get_video_project",
+			"expect": {
+				"tracks": {
+					"$some": {
+						"id": "v1",
+						"clips": {
+							"$some": {
+								"id": "rec",
+								"transform": {
+									"scale": {
+										"keys": {
+											"$some": {
+												"v": {
+													"$min": 1.5
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "at the first click the picture is zoomed (wider than the frame)",
+			"tool": "get_video_frame",
+			"args": {
+				"time": 3000
+			},
+			"expect": {
+				"layers": {
+					"$some": {
+						"clip": "rec",
+						"rect": {
+							"width": {
+								"$min": 2800
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "between zooms it is back to the whole picture",
+			"tool": "get_video_frame",
+			"args": {
+				"time": 6500
+			},
+			"expect": {
+				"layers": {
+					"$some": {
+						"clip": "rec",
+						"rect": {
+							"width": {
+								"$min": 1919,
+								"$max": 1921
+							}
+						}
+					}
+				}
+			}
+		}
+	],
+	"solution": [
+		{
+			"tool": "get_video_asset_events",
+			"args": {
+				"clip": "rec",
+				"kinds": [
+					"click"
+				]
+			}
+		},
+		{
+			"tool": "plan_video_auto_zooms",
+			"args": {
+				"clip": "rec"
+			}
+		},
+		{
+			"tool": "apply_video_edit_plan",
+			"args": {
+				"plan": "plan1"
+			}
+		}
+	]
+}

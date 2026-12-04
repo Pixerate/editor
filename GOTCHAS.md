@@ -33,6 +33,18 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: The TS caches per element object in a `Map`/`WeakMap`, which keeps or forgets the key safely. The Swift `SvgImporter` keys `symbolOfElement` and `patternPaints` by `ObjectIdentifier`, which is only an address and says nothing about lifetime.
 - **Solution / Workaround**: Keep any `SvgElement` built during import alive for the importer's lifetime (`patternSymbolElements`) before caching anything under its `ObjectIdentifier`.
 
+### [core/video-editor] A Speed Ramp Does Not Move Transform Keys, So Zooms Planned Before It Land on the Wrong Moments
+
+- **Issue / Symptom**: Automatic zooms (#553) applied to a screen recording, then a speed ramp to hurry the dead time: the zooms now arrive before or after their clicks.
+- **Root Cause**: Keyframes are in clip time. `set_time_remap` changes which source time each clip moment shows (and the clip's length) but leaves the transform keys where they were; clicks are kept in source time and re-map, the keys do not. Cuts (`remove_video_ranges`, `split_clip`) are fine: splits keep each key on its frame.
+- **Solution / Workaround**: Re-time first, zoom second: `planVideoAutoZooms` maps clicks through trims, speed and ramps. If the zooms are already in, remove the scale, x and y keys and plan again. The `pixerate-video-screen-demo` skill and `pixerate-video-editor` say so.
+
+### [core/video-editor] Overshooting Springs Are Safe on a Zoom In but Not on a Zoom Out or Pan
+
+- **Issue / Symptom**: An under-damped spring (`gentle`, `quick`, `bouncy`) on every segment of an automatic zoom makes a zoom easing back to 1× briefly scale below 1, and a pan between clicks swing past its clamped centre, showing the background past the picture's edge.
+- **Root Cause**: Interpolating scale, x and y with the same progress zooms about one fixed point. Overshooting further in shrinks the view toward that point, so it stays inside a view that already fits; overshooting a zoom out or a pan moves the view outside the picture.
+- **Solution / Workaround**: `videoAutoZoomKeys` uses the chosen spring only on the zoom in, and the over-damped `slow` spring on pans and zoom outs. Keep any new framing animation's overshoot pointing inward.
+
 ### [demo/video-editor] A Clip Added to the Video Tab's Sample Project Breaks the Agent Scripts
 
 - **Issue / Symptom**: Adding the screen-recording clip (#552) to `apps/demo/src/videoSample.ts` made `videoScripts.test.ts` fail: the tighten and night-look scripts refused their ripples, and the project stayed 12 s long after a cut that should have made it 10 s.
