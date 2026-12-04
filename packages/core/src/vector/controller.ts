@@ -189,6 +189,7 @@ import { vectorBoundsInside, isVectorFrame, vectorFrameDocument, type VectorFram
 import { VECTOR_HORIZONTAL_RESIZING, VECTOR_VERTICAL_RESIZING, type VectorFrame, type VectorHorizontalResizing, type VectorResizing, type VectorVerticalResizing } from './types.js';
 import type { TextShaper } from '../text/types.js';
 import { resolveVectorSymbols, stripVectorSymbolArt, vectorSymbolUses } from './symbols.js';
+import { isVectorPattern, sanitizeVectorPattern, stripVectorPatternArt, vectorPatternPlacements, VECTOR_PATTERN_MAX_CELLS, type VectorPattern } from './pattern.js';
 import {
 	addVectorConstraint,
 	findVectorAnchorById,
@@ -2472,7 +2473,7 @@ export class VectorEditorController {
 	}
 
 	/** Applies style (and opacity) to the selected (or given) nodes; groups pass it to every path inside. */
-	setStyle(style: VectorStyle & { opacity?: number }, ids: readonly string[] = this.selection, options: { label?: string } = {}): VectorActionResult {
+	setStyle(style: VectorStyle & { opacity?: number }, ids: readonly string[] = this.selection, options: { label?: string; merge?: string } = {}): VectorActionResult {
 		const targets = new Set<string>();
 		for (const id of ids) {
 			const node = this.getNode(id);
@@ -2482,7 +2483,7 @@ export class VectorEditorController {
 		if (!targets.size) return { ok: false, message: 'Nothing is selected.' };
 		this.change(options.label ?? 'Change Style', () => {
 			this.setDoc(mapTree(this.doc.nodes, (n) => (targets.has(n.id) ? withStyle(n as VectorPathNode, style) : n)));
-		});
+		}, options.merge);
 		return { ok: true };
 	}
 
@@ -9577,7 +9578,7 @@ export class VectorEditorController {
 	 * symbol whose registration point is their centre, and puts an instance in their place. One
 	 * undo step. Returns the symbol's and the instance's ids.
 	 */
-	makeSymbol(options: { ids?: readonly string[]; name?: string } = {}): VectorActionResult & { symbolId?: string; instanceId?: string } {
+	makeSymbol(options: { ids?: readonly string[]; name?: string; place?: boolean; label?: string; merge?: string } = {}): VectorActionResult & { symbolId?: string; instanceId?: string } {
 		const ids = options.ids ?? this.selectedRoots();
 		if (!ids.length) return { ok: false, message: 'Select the objects to make a symbol from.' };
 		const locs = ids.map((id) => locateVectorNode(this.doc.nodes, id));
@@ -9595,7 +9596,8 @@ export class VectorEditorController {
 		const instanceId = this.newId();
 		const name = options.name?.trim() || `Symbol ${this.getSymbols().length + 1}`;
 		const set = new Set(ids);
-		this.change('Make Symbol', () => {
+		const place = options.place !== false;
+		this.change(options.label ?? 'Make Symbol', () => {
 			const replace = (list: readonly VectorNode[]): VectorNode[] => {
 				const members = list.filter((n) => set.has(n.id));
 				const top = Math.max(...members.map((m) => list.indexOf(m)));
@@ -9603,17 +9605,96 @@ export class VectorEditorController {
 				this.doc = { ...this.doc, symbols: [...(this.doc.symbols ?? []), { id: symbolId, name, nodes: art }] };
 				const out: VectorNode[] = [];
 				list.forEach((n, i) => {
-					if (i === top) out.push({ id: instanceId, type: 'instance', name, symbolId, transform: translateMatrix(cx, cy) });
+					if (i === top && place) out.push({ id: instanceId, type: 'instance', name, symbolId, transform: translateMatrix(cx, cy) });
 					if (!set.has(n.id)) out.push(n);
 				});
 				return out;
 			};
 			if (parent === null) this.setDoc(replace(this.doc.nodes));
 			else this.setDoc(mapTree(this.doc.nodes, (n) => (n.id === parent && n.type === 'group' ? { ...n, children: replace(n.children) } : n)));
-			this.selection = [instanceId];
+			this.selection = place ? [instanceId] : [];
+			this.anchors = [];
+		}, options.merge);
+		return place ? { ok: true, symbolId, instanceId } : { ok: true, symbolId };
+	}
+
+	// ---- Patterns (#568) ------------------------------------------------------------------
+
+	/** Every pattern fill and stroke in the document: the node, which paint, the pattern and its symbol's name. */
+	listPatterns(): Array<{ nodeId: string; role: 'fill' | 'stroke'; layer: number | null; pattern: VectorPattern; symbolName: string | null }> {
+		const names = new Map(this.getSymbols().map((x) => [x.id, x.name]));
+		const out: Array<{ nodeId: string; role: 'fill' | 'stroke'; layer: number | null; pattern: VectorPattern; symbolName: string | null }> = [];
+		walkVectorNodes(this.doc.nodes, (n) => {
+			if (n.type !== 'path') return;
+			const add = (paint: VectorPaint | undefined, role: 'fill' | 'stroke', layer: number | null) => {
+				if (isVectorPattern(paint)) out.push({ nodeId: n.id, role, layer, pattern: stripVectorPatternArt(paint), symbolName: names.get(paint.symbolId) ?? null });
+			};
+			if (Array.isArray(n.fills)) n.fills.forEach((l, i) => add(l.paint, 'fill', i));
+			else add(n.fill, 'fill', null);
+			if (Array.isArray(n.strokes)) n.strokes.forEach((l, i) => add((l as { paint?: VectorPaint }).paint, 'stroke', i));
+			else add(n.stroke, 'stroke', null);
+		});
+		return out;
+	}
+
+	/**
+	 * Fills (or strokes) the paths in `ids` (default the selection; groups pass it on) with a
+	 * pattern of symbol `pattern.symbolId`, as one undo step. Fails for a missing symbol, or one
+	 * that would draw inside itself.
+	 */
+	setPattern(pattern: Omit<VectorPattern, 'type' | 'art'>, options: { ids?: readonly string[]; role?: 'fill' | 'stroke'; merge?: string } = {}): VectorActionResult & { pattern?: VectorPattern; ids?: string[] } {
+		const clean = sanitizeVectorPattern({ ...pattern, type: 'pattern' });
+		if (!clean) return { ok: false, message: 'A pattern needs a symbolId (vector.listSymbols lists them).' };
+		const sym = this.getSymbols().find((x) => x.id === clean.symbolId);
+		if (!sym) return { ok: false, message: `There is no symbol "${clean.symbolId}"; vector.listSymbols lists them, or make one with vector.makePattern.` };
+		if (this.symbolEdit && (clean.symbolId === this.symbolEdit.symbolId || vectorSymbolUses(this.getSymbols(), clean.symbolId, this.symbolEdit.symbolId))) {
+			return { ok: false, message: `"${sym.name}" would draw inside itself: a symbol cannot use itself as a pattern.` };
+		}
+		const ids = options.ids ?? this.selection;
+		if (!ids.length) return { ok: false, message: 'Select the shapes to fill with the pattern.' };
+		const targets: string[] = [];
+		for (const id of ids) {
+			const node = this.getNode(id);
+			if (!node) return { ok: false, message: `There is no node "${id}".` };
+			for (const p of collectPaintedNodes(node)) if (p.type === 'path') targets.push(p.id);
+		}
+		if (!targets.length) return { ok: false, message: 'Patterns fill paths; the selection has none (text and empty groups take no pattern).' };
+		const role = options.role ?? 'fill';
+		const r = this.setStyle({ [role]: clean } as VectorStyle, targets, { label: role === 'fill' ? 'Pattern Fill' : 'Pattern Stroke', ...(options.merge ? { merge: options.merge } : {}) });
+		if (!r.ok) return r;
+		return { ok: true, pattern: clean, ids: targets };
+	}
+
+	/**
+	 * Replaces a path's pattern fill by what it draws, as one undo step: a clipping group of the
+	 * path's outline and one instance of the symbol per copy, with the path's strokes kept on top.
+	 * Returns the new group's id and how many instances it holds.
+	 */
+	expandPattern(id: string): VectorActionResult & { groupId?: string; instances?: number } {
+		const node = this.getNode(id);
+		if (!node) return { ok: false, message: `There is no node "${id}".` };
+		if (node.type !== 'path' || !isVectorPattern(node.fill)) return { ok: false, message: `"${id}" has no pattern fill (vector.listPatterns lists them). Pattern strokes expand after vector.outlineStroke.` };
+		if (hiddenOrLocked(this.doc.nodes, id)) return { ok: false, message: 'Unlock and show the object first.' };
+		const pattern = node.fill;
+		const bounds = vectorPathLocalBounds(node);
+		if (!bounds || !pattern.art) return { ok: false, message: `The pattern's symbol "${pattern.symbolId}" draws nothing here.` };
+		const cells = vectorPatternPlacements(pattern, bounds);
+		if (cells.length >= VECTOR_PATTERN_MAX_CELLS) return { ok: false, message: `The pattern would expand to ${VECTOR_PATTERN_MAX_CELLS} or more copies; make it larger (scale) first.` };
+		const name = this.getSymbols().find((x) => x.id === pattern.symbolId)?.name ?? 'Pattern';
+		const { transform, ...shape } = node;
+		const clip: VectorPathNode = { ...shape, id: this.newId(), name: 'Clip', fill: '#000000', stroke: null, fills: null, strokes: null };
+		const copies: VectorNode[] = cells.map((m) => ({ id: this.newId(), type: 'instance', name, symbolId: pattern.symbolId, transform: [...m] as unknown as VectorMatrix }));
+		const groupId = this.newId();
+		const masked: VectorGroupNode = { id: groupId, type: 'group', name: `${node.name ?? 'Shape'} pattern`, mask: { type: 'clip' }, children: [clip, ...copies], ...(transform ? { transform } : {}) } as VectorGroupNode;
+		const hasStroke = vectorStrokes(node).some((l) => l.visible !== false);
+		const strokeOnly: VectorPathNode | null = hasStroke ? { ...node, id: this.newId(), fill: null, fills: null } : null;
+		const replacement: VectorNode = strokeOnly ? ({ id: this.newId(), type: 'group', name: node.name ?? 'Shape', children: [masked, strokeOnly] } as VectorGroupNode) : masked;
+		this.change('Expand Pattern', () => {
+			this.replaceNode(id, replacement);
+			this.selection = [replacement.id];
 			this.anchors = [];
 		});
-		return { ok: true, symbolId, instanceId };
+		return { ok: true, groupId: replacement.id, instances: copies.length };
 	}
 
 	/**

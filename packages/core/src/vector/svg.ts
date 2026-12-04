@@ -25,13 +25,14 @@ import { parseProvenance } from '../generation/provenance.js';
 import { resolveVectorMasterPages } from './pages.js';
 import { bezierPathToSvg } from '../canvas/pathops/bezier.js';
 import { bezierPathBounds, transformBezierPath } from '../canvas/pathops/bezier.js';
-import { invertMatrix } from '../geom/affine.js';
+import { applyMatrix, invertMatrix } from '../geom/affine.js';
 import { isVectorFrame, sanitizeVectorFrame, sanitizeVectorResizing, vectorFrameRectPath, type VectorFrameGroup } from './frames.js';
 import type { VectorConnector, VectorLens, VectorResizing, VectorStrokeLayer } from './types.js';
 import { sanitizeVectorConnector } from './connectors.js';
 import { isVectorLens, resolveVectorLenses, sanitizeVectorLens, vectorLensDrawn } from './lens.js';
 import { sanitizeVectorSymmetry, transformVectorSymmetry } from './symmetry.js';
 import { isVectorShadedPaint, sanitizeVectorShadedPaint, vectorShadedSvgDefs } from './shading.js';
+import { isVectorPattern, sanitizeVectorPattern, stripVectorPatternArt, vectorPatternSvgDef, type VectorPattern } from './pattern.js';
 
 /** `v` rounded to a whole number when within 1e-9 of one. */
 const tidy = (v: number) => (Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) + 0 : v);
@@ -223,6 +224,22 @@ const paintCache = new WeakMap<object, Map<string, VectorPaintDef[]>>();
 export function vectorPaintToSvg(paint: VectorPaint | undefined, gradientId: string, options: VectorPaintSvgOptions = {}): { value: string; defs: VectorPaintDef[] } {
 	if (!hasPaint(paint)) return { value: 'none', defs: [] };
 	if (typeof paint === 'string') return { value: paint, defs: [] };
+	if (isVectorPattern(paint)) {
+		// Patterns: the motif's outlines repeated over the shape (cached per paint and box).
+		const node = options.node;
+		const bounds = node ? vectorPathLocalBounds(node) : null;
+		if (!bounds) return { value: 'none', defs: [] };
+		const reach = node && options.role === 'stroke' ? vectorStrokeReach(node) + 1 : 1;
+		const area = { x: bounds.x - reach, y: bounds.y - reach, width: bounds.width + 2 * reach, height: bounds.height + 2 * reach };
+		const key = `${gradientId}|${options.role ?? 'fill'}|${options.precision ?? 3}|${[area.x, area.y, area.width, area.height].join(',')}`;
+		let byKey = paintCache.get(paint);
+		const hit = byKey?.get(key);
+		if (hit) return { value: `url(#${gradientId})`, defs: hit };
+		const defs = [vectorPatternSvgDef(paint, gradientId, area, options.precision ?? 3)];
+		if (!byKey) paintCache.set(paint, (byKey = new Map()));
+		byKey.set(key, defs);
+		return { value: `url(#${gradientId})`, defs };
+	}
 	if (isVectorShadedPaint(paint)) {
 		// Meshes and freeform gradients: a pattern of flat tiles over the shape (cached per paint and box).
 		const node = options.node;
@@ -377,8 +394,12 @@ function gradientMarkup(def: SvgGradientDef, extra = ''): string {
  * gradient as JSON, in the node's space) so import restores what SVG cannot say: midpoints,
  * interpolation, smoothness, conic / reflected / diamond styles and stroke modes.
  */
-function paintDefMarkup(def: VectorPaintDef, gradient?: VectorGradient): string {
-	const extra = gradient ? ` data-vector-gradient="${escapeAttr(JSON.stringify(gradient))}"` : '';
+function paintDefMarkup(def: VectorPaintDef, gradient?: VectorGradient, pattern?: VectorPattern): string {
+	const extra = gradient
+		? ` data-vector-gradient="${escapeAttr(JSON.stringify(gradient))}"`
+		: pattern
+			? ` data-vector-pattern="${escapeAttr(JSON.stringify(stripVectorPatternArt(pattern)))}"`
+			: '';
 	if (def.type !== 'pattern') return gradientMarkup(def, extra);
 	const attrs = Object.entries(def.attrs)
 		.map(([k, v]) => ` ${k}="${escapeAttr(String(v))}"`)
@@ -388,7 +409,8 @@ function paintDefMarkup(def: VectorPaintDef, gradient?: VectorGradient): string 
 }
 
 /** Markup of a paint's defs (the gradient's data attribute on the first). */
-const paintMarkup = (paint: VectorPaint | undefined, defs: readonly VectorPaintDef[]) => defs.map((d, i) => paintDefMarkup(d, i === 0 && isVectorGradient(paint) ? paint : undefined));
+const paintMarkup = (paint: VectorPaint | undefined, defs: readonly VectorPaintDef[]) =>
+	defs.map((d, i) => paintDefMarkup(d, i === 0 && isVectorGradient(paint) ? paint : undefined, i === 0 && isVectorPattern(paint) ? paint : undefined));
 
 /**
  * `data-vector-blend` (a blend group's options as JSON, its spine in the group's space) back to
@@ -1365,7 +1387,12 @@ export function parseVectorSvg(svg: string, options: VectorSvgImportOptions = {}
 	const paint = (value: string): VectorPaint => {
 		const v = value.trim();
 		const url = /^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/.exec(v);
-		if (url) return resolveGradient(url[1], rawGradients) ?? null;
+		if (url) {
+			const el = rawGradients.get(url[1]);
+			// Our gradients are exported as tile patterns carrying `data-vector-gradient`: read those as gradients.
+			if (el?.name === 'pattern' && !el.attrs['data-vector-gradient']) return patternPaint(el);
+			return resolveGradient(url[1], rawGradients) ?? null;
+		}
 		if (v === 'none' || v === '') return null;
 		return v;
 	};
@@ -1707,6 +1734,53 @@ export function parseVectorSvg(svg: string, options: VectorSvgImportOptions = {}
 		symbolOfElement.set(el, id);
 		return id;
 	};
+	/**
+	 * A `<pattern>` as a pattern paint: ours (`data-vector-pattern`) as written; any other's content
+	 * becomes a symbol tiled on a grid of its `width` × `height` from `x`, `y`, through its
+	 * `patternTransform` (rotation and uniform scale kept). Patterns sized by the painted box
+	 * (`patternUnits="objectBoundingBox"`) tile at their art's size.
+	 */
+	const patternPaints = new Map<Element, VectorPaint>();
+	function patternPaint(el: Element): VectorPaint {
+		const hit = patternPaints.get(el);
+		if (hit !== undefined) return hit;
+		patternPaints.set(el, null);
+		const own = sanitizeVectorPattern(json(el.attrs['data-vector-pattern']));
+		let out: VectorPaint = null;
+		if (own) {
+			const sym = [...byId.values()].find((e) => e.name === 'symbol' && (json(e.attrs['data-vector-symbol']) as { id?: string } | undefined)?.id === own.symbolId);
+			const symbolId = sym ? symbolFor(sym) : null;
+			out = symbolId ? { ...own, symbolId } : null;
+		} else {
+			// Content may come through `href` from another pattern.
+			let source: Element | undefined = el;
+			for (let i = 0; source && !source.children.length && i < 8; i++) {
+				const href: string | undefined = source.attrs.href ?? source.attrs['xlink:href'];
+				source = href?.startsWith('#') ? byId.get(href.slice(1)) : undefined;
+			}
+			if (source?.children.length) {
+				const symbolId = symbolFor({ ...source, name: 'symbol', attrs: { ...source.attrs, transform: '' } } as Element);
+				if (symbolId) {
+					const user = el.attrs.patternUnits === 'userSpaceOnUse';
+					const t = parseSvgTransform(el.attrs.patternTransform);
+					const k = Math.hypot(t[0], t[1]);
+					const angle = (Math.atan2(t[1], t[0]) * 180) / Math.PI;
+					const origin = applyMatrix(t, { x: user ? length(el.attrs.x) : 0, y: user ? length(el.attrs.y) : 0 });
+					out = sanitizeVectorPattern({
+						type: 'pattern',
+						symbolId,
+						...(user ? { width: length(el.attrs.width), height: length(el.attrs.height) } : {}),
+						x: origin.x,
+						y: origin.y,
+						scale: k,
+						angle
+					});
+				}
+			}
+		}
+		patternPaints.set(el, out);
+		return out;
+	}
 	/** A `<use>` as an instance of the symbol it refers to, placed by its transform and `x` / `y`. */
 	const useInstance = (el: Element, m: AffineMatrix, meta: Partial<VectorInstanceNode>): VectorInstanceNode | null => {
 		const href = (el.attrs.href ?? el.attrs['xlink:href'] ?? '').trim();

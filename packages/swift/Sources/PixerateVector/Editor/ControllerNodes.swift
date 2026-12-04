@@ -147,14 +147,14 @@ extension VectorEditorController {
 
     /// Applies style (and opacity) to the selected (or given) nodes; groups pass it to every path inside.
     @discardableResult
-    public func setStyle(_ style: JSONObject, ids: [String]? = nil, label: String? = nil) throws -> VectorActionResult {
+    public func setStyle(_ style: JSONObject, ids: [String]? = nil, label: String? = nil, merge: String? = nil) throws -> VectorActionResult {
         var targets: [String] = []
         for id in ids ?? selection {
             guard let node = getNode(id) else { return .failure("There is no node \"\(id)\".") }
             for p in collectPaintedNodes(node) where !targets.contains(p.id) { targets.append(p.id) }
         }
         if targets.isEmpty { return .failure("Nothing is selected.") }
-        try change(label ?? "Change Style") {
+        try change(label ?? "Change Style", merge: merge) {
             setDoc(try mapTree(doc.nodes) { n in targets.contains(n.id) ? try withStyle(n, style) : n })
         }
         return .success

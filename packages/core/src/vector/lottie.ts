@@ -22,6 +22,7 @@ import { bezierToSubpaths, ellipseSubpath, nodeMatrix, rectSubpath, subpathsToBe
 import { expandVectorGradientStops, isVectorGradient, parseVectorColor, vectorGradientHandles } from './gradient.js';
 import { vectorFills, vectorStrokes } from './paintLayers.js';
 import { isVectorShadedPaint } from './shading.js';
+import { isVectorPattern, vectorPatternShapes } from './pattern.js';
 import { hasStrokeExtras } from './stroke.js';
 import { isVectorMaskGroup } from './mask.js';
 import { isVectorFrame, vectorFrameDrawn } from './frames.js';
@@ -145,6 +146,11 @@ function paintItem(kind: 'fill' | 'stroke', layer: VectorPaintLayer | VectorStro
 	if (isVectorShadedPaint(paint)) {
 		notes.push(`${label(node)}: mesh and freeform gradients have no Lottie equivalent (their first colour used).`);
 		const first = paint.type === 'mesh' ? paint.colors[0] : paint.points[0]?.color;
+		return first ? { ty: kind === 'fill' ? 'fl' : 'st', ...base, c: st(colorOf(first)), o: st(round(100 * (layer.opacity ?? 1))), r: 1, ...extra } : null;
+	}
+	if (isVectorPattern(paint)) {
+		notes.push(`${label(node)}: patterns have no Lottie equivalent (the motif's first colour used; vector.expandPattern first to keep the copies).`);
+		const first = paint.art ? vectorPatternShapes(paint.art)[0]?.color : undefined;
 		return first ? { ty: kind === 'fill' ? 'fl' : 'st', ...base, c: st(colorOf(first)), o: st(round(100 * (layer.opacity ?? 1))), r: 1, ...extra } : null;
 	}
 	if (!isVectorGradient(paint)) return null;

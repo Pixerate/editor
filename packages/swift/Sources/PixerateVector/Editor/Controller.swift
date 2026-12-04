@@ -318,23 +318,23 @@ public final class VectorEditorController {
         notify()
     }
 
-    /// Records the change from `before` to the current state as one undo step.
-    func commit(_ name: String, _ before: VectorSnapshot) {
+    /// Records the change from `before` to the current state as one undo step (merged by `merge` key).
+    func commit(_ name: String, _ before: VectorSnapshot, merge: String? = nil) {
         doc = refreshed(doc)
         let after = snapshot()
         if before.doc == after.doc {
             notify()
             return
         }
-        let command = Command(name: name, execute: { [weak self] in self?.restore(after) }, undo: { [weak self] in self?.restore(before) }, redo: { [weak self] in self?.restore(after) })
+        let command = Command(name: name, tag: merge, execute: { [weak self] in self?.restore(after) }, undo: { [weak self] in self?.restore(before) }, redo: { [weak self] in self?.restore(after) })
         committing = true
-        history.execute(command)
+        if let merge { history.executeMerged(command, key: merge) } else { history.execute(command) }
         committing = false
     }
 
-    /// Runs `fn` (which updates fields) and records it as one undo step. When `fn` throws, the
-    /// state is put back and nothing is recorded.
-    func change(_ name: String, _ fn: () throws -> Void) rethrows {
+    /// Runs `fn` (which updates fields) and records it as one undo step (merged by `merge` key).
+    /// When `fn` throws, the state is put back and nothing is recorded.
+    func change(_ name: String, merge: String? = nil, _ fn: () throws -> Void) rethrows {
         let before = snapshot()
         do {
             try fn()
@@ -347,8 +347,11 @@ public final class VectorEditorController {
             symbolEdit = before.symbolEdit
             throw error
         }
-        commit(name, before)
+        commit(name, before, merge: merge)
     }
+
+    /// Ends a merged edit (a slider released): the next change starts a new undo step (`endMergedEdit`).
+    public func endMergedEdit() { history.endGesture() }
 
     func setDoc(_ nodes: [VectorNode]) {
         if nodes != doc.nodes { doc.nodes = nodes }
