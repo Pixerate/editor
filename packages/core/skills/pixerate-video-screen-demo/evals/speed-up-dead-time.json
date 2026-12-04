@@ -1,0 +1,162 @@
+{
+	"prompt": "Nothing happens in this recording between the first couple of clicks and the last two. Speed that stretch up so the demo keeps moving, but keep every click.",
+	"fixture": {
+		"editor": "video",
+		"setup": [
+			{
+				"tool": "add_video_asset",
+				"args": {
+					"id": "screen",
+					"kind": "video",
+					"name": "screen.mp4",
+					"src": "screen.mp4",
+					"duration": 20000,
+					"width": 1920,
+					"height": 1080
+				}
+			},
+			{
+				"tool": "add_video_clip",
+				"args": {
+					"track": "v1",
+					"clip": {
+						"type": "media",
+						"asset": "screen",
+						"id": "rec",
+						"start": 0,
+						"duration": 20000
+					}
+				}
+			},
+			{
+				"tool": "set_video_asset_events",
+				"args": {
+					"asset": "screen",
+					"down": [
+						{
+							"t": 1500,
+							"x": 400,
+							"y": 300,
+							"button": 0
+						},
+						{
+							"t": 2500,
+							"x": 800,
+							"y": 300,
+							"button": 0
+						},
+						{
+							"t": 15000,
+							"x": 1200,
+							"y": 700,
+							"button": 0
+						},
+						{
+							"t": 16500,
+							"x": 1500,
+							"y": 800,
+							"button": 0
+						}
+					],
+					"up": [
+						{
+							"t": 1590,
+							"x": 400,
+							"y": 300,
+							"button": 0
+						},
+						{
+							"t": 2590,
+							"x": 800,
+							"y": 300,
+							"button": 0
+						},
+						{
+							"t": 15090,
+							"x": 1200,
+							"y": 700,
+							"button": 0
+						},
+						{
+							"t": 16590,
+							"x": 1500,
+							"y": 800,
+							"button": 0
+						}
+					]
+				}
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "the demo is much shorter",
+			"tool": "get_video_project",
+			"expect": {
+				"duration": {
+					"$max": 13000
+				}
+			}
+		},
+		{
+			"why": "every click still plays",
+			"tool": "get_video_asset_events",
+			"args": {
+				"track": "v1",
+				"kinds": [
+					"click"
+				]
+			},
+			"expect": {
+				"counts": {
+					"click": 4
+				}
+			}
+		},
+		{
+			"why": "nothing is broken",
+			"tool": "check_video_project",
+			"expect": {
+				"issues": {
+					"$not": {
+						"$some": {
+							"severity": "error"
+						}
+					}
+				}
+			}
+		}
+	],
+	"solution": [
+		{
+			"tool": "get_video_asset_events",
+			"args": {
+				"clip": "rec",
+				"kinds": [
+					"click",
+					"key"
+				]
+			}
+		},
+		{
+			"tool": "set_video_speed_ramp",
+			"args": {
+				"clip": "rec",
+				"segments": [
+					{
+						"duration": 3000,
+						"speed": 1
+					},
+					{
+						"duration": 2875,
+						"speed": 4
+					},
+					{
+						"duration": 5500,
+						"speed": 1
+					}
+				]
+			}
+		}
+	]
+}

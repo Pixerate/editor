@@ -1118,6 +1118,19 @@ export const VIDEO_SCRIPTS: AgentScript[] = [
       { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
     ],
   },
+  {
+    id: "video-screen-zooms",
+    prompt: "Show the screen recording and zoom in where I click",
+    steps: [
+      { say: "Reading where the recording's clicks land on the timeline.", tool: "video__get_video_asset_events", args: { clip: "screen-rec", kinds: ["click"] } },
+      { say: "Showing the screen track, under the titles.", tool: "video__update_video_track", args: { track: "screen", set: { hidden: false } } },
+      { say: "Moving it above the stills.", tool: "video__move_video_track", args: { track: "screen", to: 1 } },
+      { say: "Proposing a 2× zoom on each click, springing in just before it and easing back out.", tool: "video__plan_video_auto_zooms", args: { clip: "screen-rec", zoom: 2 } },
+      { say: "Applying the zooms as one undo step.", tool: "video__apply_video_edit_plan", args: { plan: "plan1" } },
+      { say: "Rendering the two clicks to check each lands centred.", tool: "video__render_video_frame", args: { times: [1300, 4600], columns: 2 } },
+      { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
+    ],
+  },
 ];
 
 /** A wavy line across the paint canvas, `n` samples with a pressure swell and times for velocity. */

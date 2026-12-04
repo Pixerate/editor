@@ -13,6 +13,7 @@ import type TranscriptEditorComponent from "./TranscriptEditor.svelte";
 import type EditPlanPreviewComponent from "./EditPlanPreview.svelte";
 import type VideoEffectsPanelComponent from "./VideoEffectsPanel.svelte";
 import type VideoFrameStylePanelComponent from "./VideoFrameStylePanel.svelte";
+import type VideoAutoZoomPanelComponent from "./VideoAutoZoomPanel.svelte";
 
 export { default as VideoEditor } from "./VideoEditor.svelte";
 export { default as VideoPreview } from "./VideoPreview.svelte";
@@ -28,6 +29,7 @@ export { default as TranscriptEditor } from "./TranscriptEditor.svelte";
 export { default as EditPlanPreview } from "./EditPlanPreview.svelte";
 export { default as VideoEffectsPanel } from "./VideoEffectsPanel.svelte";
 export { default as VideoFrameStylePanel } from "./VideoFrameStylePanel.svelte";
+export { default as VideoAutoZoomPanel } from "./VideoAutoZoomPanel.svelte";
 export * from "./createVideoEditor.svelte.js";
 
 export type VideoEditorProps = ComponentProps<typeof VideoEditorComponent>;
@@ -44,3 +46,4 @@ export type TranscriptEditorProps = ComponentProps<typeof TranscriptEditorCompon
 export type EditPlanPreviewProps = ComponentProps<typeof EditPlanPreviewComponent>;
 export type VideoEffectsPanelProps = ComponentProps<typeof VideoEffectsPanelComponent>;
 export type VideoFrameStylePanelProps = ComponentProps<typeof VideoFrameStylePanelComponent>;
+export type VideoAutoZoomPanelProps = ComponentProps<typeof VideoAutoZoomPanelComponent>;
