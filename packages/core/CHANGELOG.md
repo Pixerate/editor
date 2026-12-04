@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.382.0
+
+### Minor Changes
+
+- 936e636: Weathering paint (#861, surface-aware deposit): a new `weathering` brush facet (`recess`, `ridge`, `metal`) lays paint where the surface under it lets it, read from the layer's thick paint: washes settle in hollows, dry-brushing catches raised edges, rust blooms on metal. Presets `grime-wash`, `dry-brush-edge` and `rust-bloom`; `paint_stroke` reports `weathering.kept`. The brush editor shows the controls in React, Svelte and Swift.
+
 ## 0.381.0
 
 ### Minor Changes
