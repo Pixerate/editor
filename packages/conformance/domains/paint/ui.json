@@ -3709,7 +3709,7 @@
       "label": "Thin-film iridescence",
       "group": "Iridescence",
       "summary": "A thin film whose interference colours shift with the viewing angle.",
-      "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it."
+      "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it. To get a colourshift between two colours (green to purple), solve the film for them (solve_colourshift) and paint it over a dark base."
     },
     {
       "id": "ghost",

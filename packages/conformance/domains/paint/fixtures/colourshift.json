@@ -1,0 +1,187 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "colourshift",
+  "description": "Colourshift (#862): solve_colourshift finds the thin film for a colour pair over a dark base (a fixed grid, so every implementation picks the same film), reports the colours it really shows and whether they are close, says when a pair is out of reach, refuses colours that are not #rrggbb, and the chameleon preset paints with the solved film.",
+  "setup": {
+    "width": 48,
+    "height": 48
+  },
+  "steps": [
+    {
+      "tool": "solve_colourshift",
+      "arguments": {
+        "face": "#db2777",
+        "grazing": "#16a34a"
+      },
+      "expect": {
+        "result": {
+          "base": "#111111",
+          "close": true,
+          "face": {
+            "distance": 55.9,
+            "shows": "#b23899",
+            "wanted": "#db2777"
+          },
+          "grazing": {
+            "distance": 15.7,
+            "shows": "#11ad3f",
+            "wanted": "#16a34a"
+          },
+          "iridescence": {
+            "ior": 1.8,
+            "thickness": 605
+          }
+        }
+      }
+    },
+    {
+      "tool": "solve_colourshift",
+      "arguments": {
+        "face": "#b45309",
+        "grazing": "#0d9488",
+        "base": "#111111"
+      },
+      "expect": {
+        "result": {
+          "base": "#111111",
+          "close": true,
+          "face": {
+            "distance": 35.6,
+            "shows": "#ab711a",
+            "wanted": "#b45309"
+          },
+          "grazing": {
+            "distance": 34.4,
+            "shows": "#259f9e",
+            "wanted": "#0d9488"
+          },
+          "iridescence": {
+            "ior": 1.95,
+            "thickness": 710
+          }
+        }
+      }
+    },
+    {
+      "tool": "solve_colourshift",
+      "arguments": {
+        "face": "#16a34a",
+        "grazing": "#7c3aed",
+        "base": "#1e293b"
+      },
+      "expect": {
+        "result": {
+          "base": "#1e293b",
+          "close": false,
+          "face": {
+            "distance": 14.6,
+            "shows": "#13b044",
+            "wanted": "#16a34a"
+          },
+          "grazing": {
+            "distance": 71.2,
+            "shows": "#a748b6",
+            "wanted": "#7c3aed"
+          },
+          "iridescence": {
+            "ior": 1.75,
+            "thickness": 545
+          }
+        }
+      }
+    },
+    {
+      "tool": "solve_colourshift",
+      "arguments": {
+        "face": "#ffffff",
+        "grazing": "#000000",
+        "base": "#000000"
+      },
+      "expect": {
+        "result": {
+          "base": "#000000",
+          "close": false,
+          "face": {
+            "distance": 143.9,
+            "shows": "#ada8af",
+            "wanted": "#ffffff"
+          },
+          "grazing": {
+            "distance": 102,
+            "shows": "#121163",
+            "wanted": "#000000"
+          },
+          "iridescence": {
+            "ior": 2,
+            "thickness": 880
+          }
+        }
+      }
+    },
+    {
+      "tool": "solve_colourshift",
+      "arguments": {
+        "face": "green",
+        "grazing": "#0d9488"
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must match pattern ^#[0-9a-fA-F]{6}$.",
+                "path": "/face"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__solve_colourshift\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "chameleon-blue-gold",
+        "color": "#111111",
+        "seed": 1,
+        "points": [
+          {
+            "x": 8,
+            "y": 24,
+            "pressure": 1
+          },
+          {
+            "x": 40,
+            "y": 24,
+            "pressure": 1
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 38,
+            "width": 69,
+            "x": -11,
+            "y": 5
+          },
+          "dabs": 21,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/colourshift.6.png",
+          "width": 48,
+          "height": 48,
+          "sha256": "00bd88582d8411cce5f33b5d79e42c16dc8ad424f08c711ce41fe10ebf7887a9",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}

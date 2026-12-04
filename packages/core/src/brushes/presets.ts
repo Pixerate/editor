@@ -555,6 +555,29 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     iridescence: { thickness: 560, pressureToThickness: 0.25, ior: 1.55 },
     colour: { default: { light: '#475569', dark: '#f1f5f9' }, palette: [{ light: '#475569', dark: '#f1f5f9' }, '#fbcfe8', '#ddd6fe', '#bae6fd', '#fef3c7'] },
   },
+  // Chameleon colourshift (#862): flat glazes over a near-black base, their films solved for a
+  // colour pair (solve_colourshift), named face-on → grazing as colourshift paints are sold.
+  {
+    id: 'chameleon-magenta-green', name: 'Chameleon magenta–green', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 26, hardness: 0.6, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    iridescence: { thickness: 605, ior: 1.8 },
+    colour: { default: '#111111' },
+  },
+  {
+    id: 'chameleon-copper-teal', name: 'Chameleon copper–teal', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 26, hardness: 0.6, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    iridescence: { thickness: 710, ior: 1.95 },
+    colour: { default: '#111111' },
+  },
+  {
+    id: 'chameleon-blue-gold', name: 'Chameleon blue–gold', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 26, hardness: 0.6, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    iridescence: { thickness: 640, ior: 2 },
+    colour: { default: '#111111' },
+  },
   // --- Ghost paint: wet paint whose colour vanishes, leaving only what it smeared ---
   {
     id: 'ghost-wash', name: 'Ghost wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'ethereal',

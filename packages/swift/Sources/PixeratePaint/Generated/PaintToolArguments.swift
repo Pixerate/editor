@@ -2680,6 +2680,23 @@ public struct CureInfectionArguments: Sendable {
     }
 }
 
+/// Arguments of `solve_colourshift`.
+public struct SolveColourshiftArguments: Sendable {
+    /// The colour wanted face-on, #rrggbb.
+    public var face: String
+    /// The colour wanted at a grazing angle (60° from face-on), #rrggbb.
+    public var grazing: String
+    /// The paint colour under the film, #rrggbb (default #111111).
+    public var base: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        face = try args.required(try args.string("face"), "face")
+        grazing = try args.required(try args.string("grazing"), "grazing")
+        base = try args.string("base")
+    }
+}
+
 /// Arguments of `set_age`.
 public struct SetAgeArguments: Sendable {
     /// Simulated age in years, 0..500 (0 turns ageing off; 300 is three centuries; default 0).
@@ -4680,6 +4697,7 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listInfections: try ListInfectionsArguments(args)
     case .advanceInfection: try AdvanceInfectionArguments(args)
     case .cureInfection: try CureInfectionArguments(args)
+    case .solveColourshift: try SolveColourshiftArguments(args)
     case .setAge: try SetAgeArguments(args)
     case .getAge: try GetAgeArguments(args)
     case .bakeAge: try BakeAgeArguments(args)
