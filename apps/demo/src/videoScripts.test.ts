@@ -103,6 +103,18 @@ describe("video agent scripts", () => {
     controller.destroy();
   });
 
+  it("draws the sample screen recording's cursor on its clicks, as one undo step", async () => {
+    const { controller, registry } = setup();
+    const { ok } = await runAgentScript(registry, VIDEO_SCRIPTS.find((s) => s.id === "video-screen-cursor")!, { control: { speed: Infinity, stopped: false } });
+    expect(ok).toBe(true);
+    // The click at source 3.3 s plays at 1.3 s: the drawn cursor is on it, its ripple starting.
+    const layer = controller.frame(1300).layers.find((l) => l.clip === "screen-rec")!;
+    expect(layer.cursor).toMatchObject({ x: 640, y: 360, size: 2, opacity: 1, clicks: [expect.objectContaining({ x: 640, y: 360, effect: "ripple", progress: 0 })] });
+    controller.undo();
+    expect((clip(controller, "screen-rec") as { cursor?: unknown }).cursor).toBeUndefined();
+    controller.destroy();
+  });
+
   it("the sample screen recording's clicks and keys read on the timeline through its trim", async () => {
     const { controller, registry } = setup();
     expect(controller.getState().issues.some((i) => i.code === "events-out-of-range")).toBe(false);

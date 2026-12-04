@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AgentPlayback } from '@pixerate/editor/tools';
   import { onDestroy } from 'svelte';
-  import { VideoEditorController, videoClipCanSpeedUp, videoClipHasInputEvents, type VideoClipHighlight, type VideoEditorOptions } from '@pixerate/editor/video-editor';
+  import { VideoEditorController, videoClipCanHaveCursor, videoClipCanSpeedUp, videoClipHasInputEvents, type VideoClipHighlight, type VideoEditorOptions } from '@pixerate/editor/video-editor';
   import ClipInspector from './ClipInspector.svelte';
   import MediaBin from './MediaBin.svelte';
   import TranscriptPanel from './TranscriptPanel.svelte';
@@ -17,6 +17,7 @@
   import VideoEffectsPanel from './VideoEffectsPanel.svelte';
   import VideoFrameStylePanel from './VideoFrameStylePanel.svelte';
   import VideoAutoZoomPanel from './VideoAutoZoomPanel.svelte';
+  import VideoCursorPanel from './VideoCursorPanel.svelte';
   import VideoSpeedUpPanel from './VideoSpeedUpPanel.svelte';
 
   interface Props {
@@ -116,6 +117,12 @@
         <details class="rounded-md border border-border p-2" data-auto-zoom-section="" open>
           <summary class="cursor-pointer text-xs font-medium">Zoom on clicks</summary>
           <VideoAutoZoomPanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
+        </details>
+      {/if}
+      {#if editor.selection.length === 1 && videoClipCanHaveCursor(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-cursor-section="">
+          <summary class="cursor-pointer text-xs font-medium">Cursor</summary>
+          <VideoCursorPanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
         </details>
       {/if}
       <details class="rounded-md border border-border p-2" data-frame-style-section="">

@@ -6,8 +6,9 @@ import { VideoEffectsPanel } from './VideoEffectsPanel';
 import { ClipInspector } from './ClipInspector';
 import { VideoFrameStylePanel } from './VideoFrameStylePanel';
 import { VideoAutoZoomPanel } from './VideoAutoZoomPanel';
+import { VideoCursorPanel } from './VideoCursorPanel';
 import { VideoSpeedUpPanel } from './VideoSpeedUpPanel';
-import { videoClipCanSpeedUp, videoClipHasInputEvents } from '@pixerate/editor/video-editor';
+import { videoClipCanHaveCursor, videoClipCanSpeedUp, videoClipHasInputEvents } from '@pixerate/editor/video-editor';
 import { MediaBin } from './MediaBin';
 import { TranscriptPanel } from './TranscriptPanel';
 import { TranscriptEditor } from './TranscriptEditor';
@@ -111,6 +112,12 @@ export function VideoEditor({ controller: given, options, editable = true, pxPer
               <details className="rounded-md border border-border p-2" data-auto-zoom-section="" open>
                 <summary className="cursor-pointer text-xs font-medium">Zoom on clicks</summary>
                 <VideoAutoZoomPanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
+            {state.selection.length === 1 && videoClipCanHaveCursor(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-cursor-section="">
+                <summary className="cursor-pointer text-xs font-medium">Cursor</summary>
+                <VideoCursorPanel controller={controller} clip={state.selection[0]} className="mt-2" />
               </details>
             )}
             <details className="rounded-md border border-border p-2" data-frame-style-section="">

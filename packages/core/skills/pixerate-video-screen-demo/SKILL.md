@@ -1,6 +1,6 @@
 ---
 name: pixerate-video-screen-demo
-description: The screen demo workflow in the Pixerate video editor - turning a raw screen recording into a product demo or tutorial by reading its input events (clicks, keys, pointer), speeding up or cutting the dead time between actions, zooming in on each click with springy automatic zooms reviewed as a plan, framing it with padding, rounded corners, a shadow and a background, and exporting. Use when asked to polish a screen recording, make a product demo, walkthrough, tutorial or screencast, zoom in where the user clicks, add auto zooms, speed up idle or typing stretches, or frame a recording nicely, or when get_video_asset_events, plan_video_speed_ups and plan_video_auto_zooms are available. Load with pixerate-video-editor, which lists every tool.
+description: The screen demo workflow in the Pixerate video editor - turning a raw screen recording into a product demo or tutorial by reading its input events (clicks, keys, pointer), speeding up or cutting the dead time between actions, zooming in on each click with springy automatic zooms reviewed as a plan, drawing a smooth, larger cursor with click ripples from the pointer events, framing it with padding, rounded corners, a shadow and a background, and exporting. Use when asked to polish a screen recording, make a product demo, walkthrough, tutorial or screencast, zoom in where the user clicks, add auto zooms, speed up idle or typing stretches, smooth or enlarge the cursor, show clicks, or frame a recording nicely, or when get_video_asset_events, plan_video_speed_ups, plan_video_auto_zooms and set_video_cursor_style are available. Load with pixerate-video-editor, which lists every tool.
 metadata:
   kind: workflow
   reference: pixerate-video-editor
@@ -22,6 +22,8 @@ This skill is the method. `pixerate-video-editor` has the full tool reference.
   easing back out after; no zoom ever shows past the picture's edge.
 - Dead time (no clicks or keys for more than about 2 s) is cut or played at 3-8× with a short
   glide in and out, so the demo keeps moving; the actions themselves play at 1×.
+- The cursor is easy to follow: drawn from the pointer events, smoothed, about 1.5-2× the
+  recorded one, with a ripple on every click exactly where it happened, fading out when idle.
 - The picture is framed: a destination aspect, padding 0.06-0.1, rounded corners 16-32 px, a
   soft shadow and a calm background (`set_video_frame_style`).
 - `check_video_project` has no errors; the zooms apply as one undo step, so the user can take
@@ -35,6 +37,8 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 - **Zoom level.** 2× by default; 1.5× for a large, simple app; 2.5-3× for small controls.
 - **Dead time.** Cut it (fastest) or speed it up (keeps continuity; the default for typing).
 - **Destination.** 16:9 for the web, 9:16 or 4:5 for social: the frame style's `aspect`.
+- **Cursor.** Default a drawn cursor (`smoothing` medium, `size` 1.5, a ripple); none when the
+  recording has no pointer moves, only clicks. The recorded cursor stays in the video either way.
 
 ## Working method
 
@@ -67,11 +71,21 @@ Ask when you cannot tell from the project; say what you assumed when you can.
    `overrides` by zoom id. Then `apply_video_edit_plan`.
    **Check:** `get_video_frame` at a click's time shows the clip scaled (its rect larger than
    the frame) and the click near the frame's centre, or held at an edge.
-6. **Frame it.** `set_video_frame_style` with the destination `aspect`, `padding`,
+6. **Draw the cursor.** `preview_video_cursor_path` on the clip (before any style: it previews
+   the defaults) to see how far the raw pointer jumps; then `set_video_cursor_style` with
+   `size` 1.5-2, `smoothing` `medium` (`smooth` for a slow tour), a `click` `{ effect: "ripple",
+   color }` that stands out from the app, `idleHideMs` 2000, and `shake` 3-6 when the hand
+   trembles. Where the user draws, drags or aims at small targets, give that stretch
+   `smoothingRanges` with `none` (sample `t` gives its source times).
+   **Check:** `preview_video_cursor_path` again: every entry of `clicks` has `drawnX` / `drawnY`
+   equal to `x` / `y`, and `get_video_frame` at a click shows the layer's `cursor` with a click.
+7. **Frame it.** `set_video_frame_style` with the destination `aspect`, `padding`,
    `cornerRadius`, `shadow` and a gradient or blurred image `background`;
    `list_video_aspect_presets` names the aspects.
    **Check:** the result's `content` rect sits inside `output`; `render_video_frame` at a zoom.
-7. **Check and export.** `check_video_project`, then `export_video_ffmpeg`.
+8. **Check and export.** `check_video_project`, then `export_video_ffmpeg`. Its plain filter
+   render leaves the drawn cursor out (it says so in `notes`); to keep it, render frames with
+   the preview's drawing (`renderVideoFrameExact`) and pass them as `frames`.
 
 ## Decision table
 
@@ -87,6 +101,11 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 | Narration with long pauses over a moving picture | `plan_video_speed_ups` with `source: "pauses"` (or `"silence"` without a transcript) |
 | The sound chatters while fast | `muteAbove: 2` |
 | The clip already has a speed ramp | `replaceRamp: true`, including the ranges marked `applied` to keep them |
+| The recorded cursor jitters or is hard to see | `set_video_cursor_style` with `size` 1.5-2, `smoothing` medium, `shake` 3-6 |
+| Drawing, dragging, precise aiming | `smoothingRanges` with `none` over that stretch (source ms) |
+| The pointer rests for long stretches | `idleHideMs` 1500-3000 |
+| A clip that loops (a hero video, a GIF) | `loopMs` 500-800 so the cursor ends where it began |
+| A mobile or touch demo | `sprite: "touch"`, `click` `{ effect: "circle" }` |
 | The clip already keys its scale, x or y (zooms already in) | `remove_video_keyframes` on them, speed up if needed, then plan the zooms |
 
 ## Recipes
@@ -101,6 +120,10 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 **One stretch by hand.** When the user names the times, `set_video_speed_ramp` `{ clip,
 segments: [{ duration: 4000, speed: 1 }, { duration: 2500, speed: 4 }, { duration: 6000,
 speed: 1 }] }` (10 s of source at 4× plays in 2.5 s).
+
+**Cursor.** `preview_video_cursor_path` `{ clip }` → `set_video_cursor_style` `{ clip, size:
+1.5, smoothing: "medium", click: { effect: "ripple", color: "#f59e0b" }, idleHideMs: 2000 }` →
+`preview_video_cursor_path` `{ clip }` (the `clicks` land on `drawnX` / `drawnY`).
 
 **Social version.** After the zooms, `set_video_frame_style` `{ aspect: "9:16", padding: 0.06,
 cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", from, to } }`.
@@ -121,6 +144,12 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
   (`keepMs`, default 300 for idle stretches).
 - **Two speed-up plans on one clip.** Applying a second plan rebuilds the clip's ramp: plan
   every source in one call (a `source` list) rather than one after another.
+- **Expecting the recorded cursor to go.** It is baked into the video; the drawn cursor sits on
+  top of it. Make the drawn one clearly bigger, and record with the system cursor hidden next
+  time.
+- **Smoothing a precise action.** A smooth spring rounds off a drawing or a drag: give that
+  stretch `smoothingRanges` with `none`. Clicks themselves are always exact.
+- **Exporting with the filter render.** It leaves the drawn cursor out; render frames for it.
 - **Times in the wrong clock.** `get_video_asset_events` with `asset` gives source ms; use
   `clip` or `track` for timeline times when choosing ranges.
 
@@ -132,5 +161,6 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
 - `remove_video_ranges`, `set_video_speed_ramp`: cut dead time, or ramp a stretch by hand
 - `plan_video_auto_zooms`, `apply_video_edit_plan`, `discard_video_edit_plan`: propose, review and apply the speed-ups and the zooms
 - `remove_video_keyframes`: clear old zoom keys before planning again
+- `set_video_cursor_style`, `preview_video_cursor_path`: draw a smooth, larger cursor with click effects, and check its path
 - `set_video_frame_style`, `list_video_aspect_presets`: frame the recording for its destination
 - `export_video_ffmpeg`: deliver
