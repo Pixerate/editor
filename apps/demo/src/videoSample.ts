@@ -104,6 +104,18 @@ export function sampleProject(): VideoProject {
         hasAudio: false,
         events: screenRecordingEvents(),
       },
+      // A webcam stand-in for the presenter, in the bin, for screen and camera layouts.
+      {
+        id: "presenter",
+        kind: "video",
+        name: "webcam.mp4",
+        src: still("Presenter", "#db2777", "#4c1d95"),
+        poster: still("Presenter", "#db2777", "#4c1d95"),
+        duration: 12000,
+        width: WIDTH,
+        height: HEIGHT,
+        hasAudio: false,
+      },
     ],
     tracks: [
       {

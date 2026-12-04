@@ -9,9 +9,10 @@ import { VideoAutoZoomPanel } from './VideoAutoZoomPanel';
 import { VideoCursorPanel } from './VideoCursorPanel';
 import { VideoKeystrokePanel } from './VideoKeystrokePanel';
 import { VideoCaptionPanel } from './VideoCaptionPanel';
+import { VideoLayoutPanel } from './VideoLayoutPanel';
 import { VideoRegionMaskPanel } from './VideoRegionMaskPanel';
 import { VideoSpeedUpPanel } from './VideoSpeedUpPanel';
-import { videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents, videoCaptionSourceTracks, videoCaptionTracks } from '@pixerate/editor/video-editor';
+import { videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents, videoCaptionSourceTracks, videoCaptionTracks, videoProjectCanHaveLayouts } from '@pixerate/editor/video-editor';
 import { MediaBin } from './MediaBin';
 import { TranscriptPanel } from './TranscriptPanel';
 import { TranscriptEditor } from './TranscriptEditor';
@@ -139,6 +140,12 @@ export function VideoEditor({ controller: given, options, editable = true, pxPer
               <details className="rounded-md border border-border p-2" data-captions-section="">
                 <summary className="cursor-pointer text-xs font-medium">Captions</summary>
                 <VideoCaptionPanel controller={controller} className="mt-2" />
+              </details>
+            )}
+            {videoProjectCanHaveLayouts(state.project) && (
+              <details className="rounded-md border border-border p-2" data-layout-section="">
+                <summary className="cursor-pointer text-xs font-medium">Screen and camera layout</summary>
+                <VideoLayoutPanel controller={controller} className="mt-2" />
               </details>
             )}
             <details className="rounded-md border border-border p-2" data-frame-style-section="">

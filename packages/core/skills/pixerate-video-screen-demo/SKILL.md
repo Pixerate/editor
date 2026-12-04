@@ -1,6 +1,6 @@
 ---
 name: pixerate-video-screen-demo
-description: The screen demo workflow in the Pixerate video editor - turning a raw screen recording into a product demo or tutorial from its input events (clicks, keys, pointer): speeding up or cutting dead time, springy automatic zooms on clicks reviewed as a plan, a smooth, larger drawn cursor with click ripples, keyboard shortcut overlays, blurred secrets and highlighted areas, framing with padding, rounded corners, a shadow and a background, and exporting. Use when asked to polish a screen recording, make a product demo, walkthrough, tutorial or screencast, zoom where the user clicks, speed up idle or typing stretches, smooth or enlarge the cursor, show clicks or keystrokes, blur or pixelate an email, password or API key, spotlight part of the screen, or frame a recording, or when plan_video_auto_zooms, set_video_cursor_style, generate_video_keystroke_overlays and add_video_region_mask are available. Load with pixerate-video-editor, which lists every tool.
+description: The screen demo workflow in the Pixerate video editor - turning a raw screen recording into a product demo or tutorial from its input events (clicks, keys, pointer): speeding up or cutting dead time, springy automatic zooms on clicks reviewed as a plan, a smooth, larger drawn cursor with click ripples, keyboard shortcut overlays, blurred secrets and highlighted areas, a webcam bubble or split, framing with padding, rounded corners, a shadow and a background, and exporting. Use when asked to polish a screen recording, make a product demo, walkthrough, tutorial or screencast, zoom where the user clicks, speed up idle or typing stretches, smooth or enlarge the cursor, show clicks or keystrokes, blur or pixelate an email, password or API key, spotlight part of the screen, show the webcam in a corner, or frame a recording, or when plan_video_auto_zooms, set_video_cursor_style, generate_video_keystroke_overlays and add_video_region_mask are available. Load with pixerate-video-editor, which lists every tool.
 metadata:
   kind: workflow
   reference: pixerate-video-editor
@@ -30,6 +30,8 @@ This skill is the method. `pixerate-video-editor` has the full tool reference.
   does not, unless it is a typing tutorial.
 - The picture is framed: a destination aspect, padding 0.06-0.1, rounded corners 16-32 px, a
   soft shadow and a calm background (`set_video_frame_style`).
+- With a webcam, the presenter opens and closes full frame and sits in a small bubble (or a split)
+  over the demo, moving between them with short spring transitions, never covering a click.
 - `check_video_project` has no errors; the zooms apply as one undo step, so the user can take
   them back.
 
@@ -43,6 +45,8 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 - **Destination.** 16:9 for the web, 9:16 or 4:5 for social: the frame style's `aspect`.
 - **Secrets.** What on screen is private (ask; also look for emails, keys and tokens yourself).
 - **Keystrokes.** Default shortcuts and special keys only; letters too for a typing tutorial.
+- **Presenter.** With a webcam track: full frame for the intro and outro, a bubble during the
+  demo by default; a split for a conversation; none when the user says so.
 - **Cursor.** Default a drawn cursor (`smoothing` medium, `size` 1.5, a ripple); none when the
   recording has no pointer moves, only clicks. The recorded cursor stays in the video either way.
 
@@ -99,13 +103,22 @@ Ask when you cannot tell from the project; say what you assumed when you can.
    0.5-0.7 for the few seconds it matters.
    **Check:** `get_video_frame` at its first and last moments lists the region on the clip's
    layer; `render_video_frame` there shows nothing readable.
-9. **Frame it.** `set_video_frame_style` with the destination `aspect`, `padding`,
+9. **Lay out the presenter** (with a webcam track). After every cut and speed-up (ranges do not
+   move with ripples), `set_video_layout_range` from start to end with no gaps: `camera-full` for
+   the intro, `camera-overlay` for the demo (`size` 0.22-0.28, an `anchor` the clicks avoid,
+   `shrinkWhenZoomed: true`), `screen-only` where the bubble would cover a click, `split` for a
+   conversation, `camera-full` to close; each later range `transition` 400-600 ms. The camera
+   track must be above the screen's (`move_video_track`).
+   **Check:** `list_video_layouts` lists the ranges back to back and `check_video_project` has no
+   `layout-` warnings; `list_video_layouts` with `time` at a click shows the bubble's `window`
+   clear of the click's place; `render_video_frame` inside each range.
+10. **Frame it.** `set_video_frame_style` with the destination `aspect`, `padding`,
    `cornerRadius`, `shadow` and a gradient or blurred image `background`;
    `list_video_aspect_presets` names the aspects.
    **Check:** the result's `content` rect sits inside `output`; `render_video_frame` at a zoom.
-10. **Check and export.** `check_video_project`, then `export_video_ffmpeg`. Its plain filter
-    render leaves the drawn cursor out (it says so in `notes`) and hides a moving region's whole
-    path; to keep them exact, render frames with the preview's drawing (`renderVideoFrameExact`)
+11. **Check and export.** `check_video_project`, then `export_video_ffmpeg`. Its plain filter
+    render leaves the drawn cursor out (it says so in `notes`), hides a moving region's whole
+    path, and cuts layout transitions with the bubble kept full size; to keep them exact, render frames with the preview's drawing (`renderVideoFrameExact`)
     and pass them as `frames`.
 
 ## Decision table
@@ -134,6 +147,10 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 | A typing tutorial | `generate_video_keystroke_overlays` with `showLetters: true` |
 | A shortcut must stay private, or one repeats constantly | `hidden: ["Meta+V"]`, or `mergeMs` up to merge the repeats |
 | The action is at the bottom of the screen | `anchor: "top-right"` (or another corner) |
+| A webcam over a screen demo | `set_video_layout_range` `camera-overlay`, circle, `shrinkWhenZoomed: true` |
+| An intro or outro to camera | `camera-full` ranges either side, with a `transition` into the next |
+| Two people, or the face matters as much as the screen | `split` (`ratio` 0.6-0.7 when the screen has small text) |
+| The bubble would cover a click | another `anchor` for that range, or `screen-only` over the click |
 | The clip already keys its scale, x or y (zooms already in) | `remove_video_keyframes` on them, speed up if needed, then plan the zooms |
 
 ## Recipes
@@ -156,6 +173,10 @@ speed: 1 }] }` (10 s of source at 4× plays in 2.5 s).
 **Secrets and shortcuts.** `add_video_region_mask` `{ clip, kind: "sensitive", bounds: { x,
 y, width, height }, from, to, blur: 30 }` → `generate_video_keystroke_overlays` `{ clip,
 hidden: ["Meta+V"] }` → `get_video_frame` `{ time: from }` (the layer lists the region).
+
+**Presenter.** `set_video_layout_range` `{ start: 0, end: 3000, type: "camera-full", screen,
+camera }` → `{ start: 3000, end, type: "camera-overlay", overlay: { size: 0.25,
+shrinkWhenZoomed: true }, transition: { duration: 500 } }` → `list_video_layouts` `{ time }`.
 
 **Social version.** After the zooms, `set_video_frame_style` `{ aspect: "9:16", padding: 0.06,
 cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", from, to } }`.
@@ -187,6 +208,9 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
   frame's: it follows zooms by itself, so never move it to follow one.
 - **Keystrokes before the re-time.** Overlays are clips on the timeline; generate them after the
   speed-ups and cuts, and regenerate after any later re-time.
+- **Laying out before the cut.** Layout ranges are timeline times and stay put through ripples,
+  speed-ups and cuts: lay out last, or move the ranges after a re-time. Leave no gaps: outside
+  every range both tracks show as placed, the camera full frame over the demo.
 - **Times in the wrong clock.** `get_video_asset_events` with `asset` gives source ms; use
   `clip` or `track` for timeline times when choosing ranges.
 
@@ -201,5 +225,6 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
 - `set_video_cursor_style`, `preview_video_cursor_path`: draw a smooth, larger cursor with click effects, and check its path
 - `generate_video_keystroke_overlays`, `set_video_keystroke_style`: show the shortcuts pressed, and restyle them
 - `add_video_region_mask`, `update_video_region_mask`, `remove_video_region_mask`: blur or pixelate secrets, highlight one area
+- `set_video_layout_range`, `list_video_layouts`, `remove_video_layout_range`, `move_video_track`: lay out the presenter's camera over time
 - `set_video_frame_style`, `list_video_aspect_presets`: frame the recording for its destination
 - `export_video_ffmpeg`: deliver

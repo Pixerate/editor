@@ -4,6 +4,7 @@ import { videoLayerCursor, type VideoLayerCursor } from './cursor.js';
 import { videoClipSourceTime, videoClipSpeedAt } from './remap.js';
 import { normalizeVideoGrade } from './grade.js';
 import { videoLayerMask, type VideoLayerMask } from './mask.js';
+import { videoLayoutAt, videoLayoutMapRect, videoLayoutMask, type VideoLayoutMoment, type VideoLayoutRole } from './layout.js';
 import { videoLayerRegions, videoRegionSourceSize, type VideoLayerRegion } from './regions.js';
 import { videoValueAt } from './keyframes.js';
 import { videoCaptionRevealWords, type VideoTextWord } from './captions.js';
@@ -105,6 +106,11 @@ export interface VideoLayer {
 	 * blurred or pixelated, everything outside highlight regions dimmed.
 	 */
 	regions?: VideoLayerRegion[];
+	/**
+	 * For a clip a layout range places (#556): the range, the role the clip plays in it and, while
+	 * the layout is moving in, how far through (0–1). `rect` and `mask` are already the layout's.
+	 */
+	layout?: { range: string; role: VideoLayoutRole; transition?: number };
 }
 
 /** One provider effect on a layer at a moment. */
@@ -279,7 +285,8 @@ const sourceTimeAt = (clip: VideoClip, time: number) => (clip.type === 'media' ?
  * compound's volume, fades and transitions.
  */
 export function videoFrameAt(project: VideoProject, time: number): VideoFrame {
-	const { layers, audio } = tracksAt(project, project.tracks, time, { assets: videoAssetMap(project), sequences: videoSequenceMap(project), within: [], prefix: '' });
+	const layout = videoLayoutAt(project, time);
+	const { layers, audio } = tracksAt(project, project.tracks, time, { assets: videoAssetMap(project), sequences: videoSequenceMap(project), within: [], prefix: '', layout });
 	const style = resolveVideoFrameStyle(project);
 	return { time, width: project.width, height: project.height, background: project.background ?? '#000000', ...(style ? { style } : {}), layers, audio };
 }
@@ -291,6 +298,8 @@ interface Scope {
 	within: string[];
 	/** Prepended to clip ids: the compound clips around, `a/b/`. */
 	prefix: string;
+	/** The layout at this moment, for the project's own tracks only (#556). */
+	layout?: VideoLayoutMoment | null;
 }
 
 /** The layers and sounds of `tracks` at `time` (in their own timeline). */
@@ -323,7 +332,7 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				const seq = scope.sequences.get(clip.sequence);
 				// A missing sequence, or one that would contain itself, plays nothing (checkVideoProject reports both).
 				if (!seq || scope.within.includes(seq.id)) continue;
-				nested = tracksAt(project, seq.tracks, sourceTime, { ...scope, within: [...scope.within, seq.id], prefix: `${prefix}${clip.id}/` });
+				nested = tracksAt(project, seq.tracks, sourceTime, { ...scope, within: [...scope.within, seq.id], prefix: `${prefix}${clip.id}/`, layout: null });
 			}
 			const audible = videoAssetHasSound(asset);
 			if (audible && clip.type === 'media' && !clip.muted && !track.muted) {
@@ -370,8 +379,14 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			const placed = placeVideoRect(project, size, clip.type === 'text' ? 'fill' : fit, shown.transform, clipTime);
 			const across = shiftDirection === 'left' || shiftDirection === 'right';
 			const sign = shiftDirection === 'left' || shiftDirection === 'up' ? -1 : 1;
-			const rect = shift ? { ...placed, ...(across ? { x: placed.x + sign * shift * project.width } : { y: placed.y + sign * shift * project.height }) } : placed;
+			const shifted = shift ? { ...placed, ...(across ? { x: placed.x + sign * shift * project.width } : { y: placed.y + sign * shift * project.height }) } : placed;
+			// A layout range (#556) moves the picture as placed (zooms and all) into its slot and cuts it to the slot.
+			const laid = scope.layout && clip.type !== 'adjustment' ? scope.layout.place(track.id, clip.id, placeVideoRect(project, size, clip.type === 'text' ? 'fill' : fit)) : null;
+			if (laid && laid.opacity <= 0) continue;
+			const rect = laid ? videoLayoutMapRect(laid, shifted) : shifted;
+			if (laid) opacity *= laid.opacity;
 			const layer: VideoLayer = { clip: prefix + clip.id, track: track.id, type: clip.type, opacity: clamp01(opacity), rect, rotation: videoValueAt(shown.transform?.rotation, clipTime, 0) };
+			if (laid) layer.layout = { range: laid.range, role: laid.role, ...(laid.transition !== undefined ? { transition: laid.transition } : {}) };
 			if (wipe) layer.wipe = wipe;
 			if (iris) layer.iris = iris;
 			if (clip.blend && clip.blend !== 'normal') layer.blend = clip.blend;
@@ -417,7 +432,10 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				} else deferred.push({ layer, keepBase });
 				continue;
 			}
-			if (clip.mask) layer.mask = videoLayerMask(clip.mask, layer.rect);
+			// The layout's slot replaces the clip's own mask while it cuts the picture.
+			const slot = laid ? videoLayoutMask(laid, project) : null;
+			if (slot) layer.mask = slot;
+			else if (clip.mask) layer.mask = videoLayerMask(clip.mask, layer.rect);
 			if (effectIn) {
 				// The outgoing clip's layer is drawn by the transition instead of on its own.
 				const before = videoClipBefore(track, clip);

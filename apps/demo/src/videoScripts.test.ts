@@ -161,6 +161,36 @@ describe("video agent scripts", () => {
     controller.destroy();
   });
 
+  it("lays the presenter out over the screen: full frame, a bubble that springs in, then a split", async () => {
+    const { controller, registry } = setup();
+    const { ok } = await runAgentScript(registry, VIDEO_SCRIPTS.find((s) => s.id === "video-screen-layout")!, { control: { speed: Infinity, stopped: false } });
+    expect(ok).toBe(true);
+    expect(controller.getProject().layouts?.map((r) => [r.start, r.end, r.type, r.screen, r.camera])).toEqual([
+      [0, 2000, "camera-full", "screen", "camera"],
+      [2000, 6000, "camera-overlay", "screen", "camera"],
+      [6000, 8000, "split", "screen", "camera"],
+    ]);
+    expect(controller.getState().issues.filter((i) => i.code.startsWith("layout-"))).toEqual([]);
+    const layer = (time: number, clipId: string) => controller.frame(time).layers.find((l) => l.clip === clipId);
+    // Full frame: the camera covers the frame and the screen is hidden under it.
+    expect(layer(1000, "presenter-cam")?.rect).toMatchObject({ x: 0, y: 0, width: 1280, height: 720 });
+    expect(layer(1000, "screen-rec")).toBeUndefined();
+    // In the bubble the camera is a circle in the bottom-right corner, over the whole screen.
+    const bubble = layer(4000, "presenter-cam")!;
+    const xs = bubble.mask!.points.map(([x]) => x);
+    const ys = bubble.mask!.points.map(([, y]) => y);
+    expect(Math.max(...xs)).toBeCloseTo(1280 - 40, 0);
+    expect(Math.max(...ys)).toBeCloseTo(720 - 40, 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(Math.max(...ys) - Math.min(...ys), 0);
+    expect(layer(4000, "screen-rec")?.layout?.role).toBe("screen");
+    // Mid-transition the bubble is between full frame and its corner.
+    const mid = controller.frame(2000).layers.find((l) => l.clip === "presenter-cam")!;
+    expect(mid.layout?.transition).toBeTruthy();
+    controller.undo();
+    expect(controller.getProject().layouts).toHaveLength(2);
+    controller.destroy();
+  });
+
   it("the sample screen recording's clicks and keys read on the timeline through its trim", async () => {
     const { controller, registry } = setup();
     expect(controller.getState().issues.some((i) => i.code === "events-out-of-range")).toBe(false);

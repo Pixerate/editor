@@ -45,6 +45,12 @@ See `pixerate-agent-tools` for errors and undo.
    with `get_video_frame` (audio gains) and look with `render_video_frame` for jump cuts in the
    picture: cover those with B-roll on a higher track or a slight push-in (`set_video_keyframes`
    `scale` 1 to 1.05).
+8. **Lay out the camera** when the talker is recorded with a screen or slides (two video
+   tracks): once the cut is final, cover the timeline with `set_video_layout_range` ranges,
+   `camera-full` where only the face matters (intro, outro, an aside), `camera-overlay` (a
+   circle in a free corner) while the screen carries the point, `split` for a conversation or
+   when the face matters as much as the screen. A switch of layout is also a good way to hide a
+   jump cut in the face. Check with `list_video_layouts` and `render_video_frame`.
 
 ## Best practices
 
@@ -65,6 +71,10 @@ See `pixerate-agent-tools` for errors and undo.
   before the plan is applied, or it is cut too.
 - **Duck music after cleanup.** Speech has moved, so duck background music once the dialogue
   is final (`duck_video_music`, in `pixerate-bgm-alignment`).
+- **Layouts after cleanup.** Layout ranges are timeline times and do not move with the cuts, so
+  lay out once the dialogue is final (or re-time the ranges after any later cut). Switch at a
+  sentence's end, not mid-word, with a 400-600 ms spring `transition`; bind the tracks, not the
+  clips, since the cleanup splits clips.
 - **Caption after cleanup.** Captions follow the cut only when generated, so make them once the
   dialogue is final (`generate_video_captions`, in `pixerate-video-editor`), and regenerate after
   any later cut.
@@ -85,5 +95,7 @@ See `pixerate-agent-tools` for errors and undo.
 - **Approximate transcripts.** Caption files share each cue's time among its words by length, so
   a "filler" may be a neighbour's syllable. Check the find's `text` against `get_video_transcript`, and prefer
   word-timed transcripts for cleanup.
+- **Gaps in the layout.** Outside every range the tracks play as placed (usually the camera
+  full frame over the screen); give the whole timeline a range, back to back.
 - **Transcripts come from the host.** Speech recognition is the host's job: the editor never sends
   media anywhere. Ask for a transcript rather than guessing words from audio levels.

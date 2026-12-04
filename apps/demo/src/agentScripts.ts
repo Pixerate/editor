@@ -1177,6 +1177,26 @@ export const VIDEO_SCRIPTS: AgentScript[] = [
       { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
     ],
   },
+  {
+    id: "video-screen-layout",
+    prompt: "Put my webcam over the screen recording: full screen to open, then a bubble in the corner, then side by side",
+    steps: [
+      { say: "Showing the screen track, under the titles.", tool: "video__update_video_track", args: { track: "screen", set: { hidden: false } } },
+      { say: "Moving it above the stills.", tool: "video__move_video_track", args: { track: "screen", to: 1 } },
+      { say: "Adding a presenter track above the screen.", tool: "video__add_video_track", args: { kind: "video", id: "camera", name: "Presenter", at: 1 } },
+      { say: "Putting the webcam on it for the length of the recording.", tool: "video__add_video_clip", args: { track: "camera", clip: { type: "media", asset: "presenter", id: "presenter-cam", start: 0, duration: 8000 } } },
+      { say: "Opening on the presenter, full frame.", tool: "video__set_video_layout_range", args: { start: 0, end: 2000, type: "camera-full", screen: "screen", camera: "camera" } },
+      {
+        say: "Then the demo, with the presenter in a circle bottom right that springs down from full frame and shrinks while the screen is zoomed.",
+        tool: "video__set_video_layout_range",
+        args: { start: 2000, end: 6000, type: "camera-overlay", overlay: { anchor: "bottom-right", size: 0.25, shrinkWhenZoomed: true }, transition: { duration: 500 } },
+      },
+      { say: "And side by side to close, the screen taking two thirds.", tool: "video__set_video_layout_range", args: { start: 6000, end: 8000, type: "split", split: { ratio: 0.65 }, transition: { duration: 500 } } },
+      { say: "Checking where each picture sits mid-way through the first transition.", tool: "video__list_video_layouts", args: { time: 2000 } },
+      { say: "Rendering one moment of each layout.", tool: "video__render_video_frame", args: { times: [1000, 4000, 7000], columns: 3 } },
+      { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
+    ],
+  },
 ];
 
 /** A wavy line across the paint canvas, `n` samples with a pressure swell and times for velocity. */

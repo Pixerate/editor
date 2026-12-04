@@ -18,13 +18,14 @@ import { exportVideoCaptions, resolveVideoCaptionStyle, VIDEO_CAPTION_FORMATS, V
 import { VIDEO_REGION_LIMITS, VIDEO_REGION_MAX_KEYS, videoAddRegionMaskEdit, videoRegionTimelineRange, videoRemoveRegionMaskEdit, videoUpdateRegionMaskEdit, type VideoRegionMaskPatch, type VideoRegionMaskSpec } from './regions.js';
 import { mergeVideoCursorStyle, resolveVideoCursorStyle, VIDEO_CURSOR_CLICK_EFFECTS, VIDEO_CURSOR_LIMITS, VIDEO_CURSOR_SMOOTHINGS, VIDEO_CURSOR_SPRITES, videoClipCursorPath, videoCursorTarget } from './cursor.js';
 import { videoLutEdits } from './ui.js';
+import { VIDEO_LAYOUT_DEFAULTS, VIDEO_LAYOUT_LIMITS, videoLayoutAt, videoLayoutSummaries, videoRemoveLayoutRangeEdit, videoSetLayoutRangeEdit, type VideoLayoutRangeSpec } from './layout.js';
 import { videoFrameAt } from './evaluate.js';
 import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
 import { videoAssetProxy, videoProxyPlan } from './proxy.js';
 import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_SPRING_PRESETS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
 import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
-import { VIDEO_CAPTION_LINE_GROWTHS, VIDEO_CAPTION_REVEALS, VIDEO_CAPTION_WORD_ENTRANCES, VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_REGION_MASK_KINDS, VIDEO_REGION_MASK_STYLES, VIDEO_TEXT_ANCHORS, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord } from './types.js';
+import { VIDEO_LAYOUT_ANCHORS, VIDEO_LAYOUT_SHAPES, VIDEO_LAYOUT_SPLIT_DIRECTIONS, VIDEO_LAYOUT_TYPES, VIDEO_CAPTION_LINE_GROWTHS, VIDEO_CAPTION_REVEALS, VIDEO_CAPTION_WORD_ENTRANCES, VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_REGION_MASK_KINDS, VIDEO_REGION_MASK_STYLES, VIDEO_TEXT_ANCHORS, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord } from './types.js';
 
 /** Times in results, to a tenth of a millisecond. */
 const round = (ms: number) => Math.round(ms * 10) / 10;
@@ -308,6 +309,7 @@ export function describeVideoProject(project: VideoProject) {
 		duration: videoProjectDuration(project),
 		...(project.background ? { background: project.background } : {}),
 		...(project.frame ? { frame: project.frame, output: videoFrameOutputSize(project) } : {}),
+		...(project.layouts?.length ? { layouts: project.layouts } : {}),
 		assets: project.assets.map(videoAssetOut),
 		tracks: describeVideoTracks(project.tracks),
 		...(project.sequences?.length ? { sequences: project.sequences.map((q) => describeVideoSequence(project, q, false)) } : {}),
@@ -1440,7 +1442,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 
 	const EDIT_OP: JsonSchema = {
 		type: 'object',
-		description: `One edit: { "op": one of ${VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project').join(', ')}, …its fields }. Fields match the single tools: add_clip { track, clip, mode, ripple }, move_clip { clip, start, track, mode }, trim_clip { clip, edge, to, ripple }, split_clip { clip, at, id }, delete_clips { clips, ripple }, update_clip { clip, set, remove }, set_transition { clip, transition }, set_keyframes { clip, property, keys (null removes) }, set_time_remap { clip, keys (clip ms → source ms after the in point; null removes), duration, ripple }, slip_clip { clip, delta }, roll_edit { left, right, delta }, slide_clip { clip, delta }, lift_range { from, to, tracks }, extract_range { from, to, tracks }, split_at { at, tracks }, close_gaps { track, from }, add_asset { asset }, update_asset { asset, set, remove }, remove_asset { asset }, add_track { track: { kind, id, … }, at }, update_track { track, set, remove }, remove_track { track }, move_track { track, to }, add_marker { marker: { time, label } }, update_marker { marker, set }, remove_marker { marker }, set_settings { name, width, height, fps, background, frame (a frame style, null removes it) }.`,
+		description: `One edit: { "op": one of ${VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project').join(', ')}, …its fields }. Fields match the single tools: add_clip { track, clip, mode, ripple }, move_clip { clip, start, track, mode }, trim_clip { clip, edge, to, ripple }, split_clip { clip, at, id }, delete_clips { clips, ripple }, update_clip { clip, set, remove }, set_transition { clip, transition }, set_keyframes { clip, property, keys (null removes) }, set_time_remap { clip, keys (clip ms → source ms after the in point; null removes), duration, ripple }, slip_clip { clip, delta }, roll_edit { left, right, delta }, slide_clip { clip, delta }, lift_range { from, to, tracks }, extract_range { from, to, tracks }, split_at { at, tracks }, close_gaps { track, from }, add_asset { asset }, update_asset { asset, set, remove }, remove_asset { asset }, add_track { track: { kind, id, … }, at }, update_track { track, set, remove }, remove_track { track }, move_track { track, to }, add_marker { marker: { time, label } }, update_marker { marker, set }, remove_marker { marker }, set_layout_range { range: a whole layout range { id, start, end, type, screen, camera, overlay, split, transition }; set_video_layout_range merges a patch instead }, remove_layout_range { range (its id) }, set_settings { name, width, height, fps, background, frame (a frame style, null removes it) }.`,
 		properties: { op: { type: 'string', enum: VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project'), description: 'Which edit.' } },
 		required: ['op']
 	};
@@ -2249,8 +2251,119 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject,listAspectPresets, listPlans, listSequences, getFrame, getTranscript, exportCaptions, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, generateCaptions, setCaptionStyle, editCaption, addRegionMask, updateRegionMask, removeRegionMask, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const LL = VIDEO_LAYOUT_LIMITS;
+	const LD = VIDEO_LAYOUT_DEFAULTS;
+	const LAYOUT_BINDING = (role: 'screen' | 'camera', what: string) => ({ type: 'string', minLength: 1, description: `The ${role}: a video track id (every clip on it follows the layout; best, since cuts keep it) or one picture clip's id on a top-level video track, e.g. "${what}". Default: the range's current ${role}, else the last range's.` }) as const;
+	const layoutRangeOut = (p: VideoProject, id: string) => {
+		const summary = videoLayoutSummaries(p).find((r) => r.id === id)!;
+		return { id, range: (p.layouts ?? []).find((r) => r.id === id)!, resolved: summary.resolved, slots: summary.slots, ...(summary.transitionWindow ? { transitionWindow: summary.transitionWindow } : {}) };
+	};
+	const setLayoutRange: AgentTool = {
+		name: 'set_video_layout_range',
+		title: 'Set a screen and camera layout',
+		description:
+			'Adds a layout range (leave out "id") or changes one, as one undo step: for a stretch of the timeline, how the screen recording and the camera show: "screen-only" (the camera hidden), "camera-overlay" (the screen full, the camera in a circle or rounded bubble in a corner), "split" (side by side, or stacked in a tall frame) or "camera-full" (the screen hidden). The screen and camera are bound by track id (or one clip). The bound pictures keep their own zoom keys (auto-zooms zoom the screen inside its slot) and are cut to their slot; outside every range the tracks play as placed. A transition eases in from what shows before (spring by default), centred on the range\'s start. Option groups are merged into the range\'s (null removes a field or the whole group). Refused, with the fix, for an unknown id, track or clip, a title, adjustment or audio binding, the same track for both, an end before the start, or an overlap with another range. Returns { id, created, range (as stored), resolved (every option with its default), slots ({ screen, camera }: settled rects in composition px with radius, null when hidden), transitionWindow, ranges ([{ id, start, end, type }]) }. Check with render_video_frame inside the range and list_video_layouts.',
+		inputSchema: object({
+			id: { type: 'string', minLength: 1, description: 'The range to change, from list_video_layouts (e.g. "layout1"). Leave out to add a range (then start, end and type are needed).' },
+			start: MS('Where the range starts on the timeline'),
+			end: MS('Where it ends (exclusive; after start)'),
+			type: { type: 'string', enum: [...VIDEO_LAYOUT_TYPES], description: 'screen-only, camera-overlay (a camera bubble over the screen), split (side by side) or camera-full.' },
+			screen: LAYOUT_BINDING('screen', 'screen'),
+			camera: LAYOUT_BINDING('camera', 'camera'),
+			overlay: nullable(
+				object(
+					{
+						anchor: nullable({ type: 'string', enum: [...VIDEO_LAYOUT_ANCHORS] }, `Corner or side the bubble sits against (default ${LD.anchor}). Keep it clear of what the screen shows there.`),
+						margin: nullable({ type: 'number', minimum: LL.margin.min, maximum: LL.margin.max }, `Space between the bubble and the frame's edges, composition px (default ${LD.margin}).`),
+						size: nullable({ type: 'number', minimum: LL.size.min, maximum: LL.size.max }, `Bubble height as a fraction of the frame's shorter side (default ${LD.size}; 0.2-0.3 keeps the screen readable).`),
+						shape: nullable({ type: 'string', enum: [...VIDEO_LAYOUT_SHAPES] }, 'circle (default) or rounded (a rectangle with rounded corners).'),
+						radius: nullable({ type: 'number', minimum: LL.radius.min, maximum: LL.radius.max }, `For rounded: corner radius as a fraction of half the bubble's shorter side, 0-1 (default ${LD.radius}).`),
+						aspect: nullable({ type: 'number', minimum: LL.aspect.min, maximum: LL.aspect.max }, 'For rounded: width / height of the bubble (default the camera picture\'s own, else 16:9; e.g. 1 square, 0.8 portrait).'),
+						shrinkWhenZoomed: nullable({ type: 'boolean' }, 'Shrink the bubble towards its anchor while the screen is zoomed in (by its scale keys, e.g. auto-zooms), so it does not cover the detail (default false).'),
+						shrinkTo: nullable({ type: 'number', minimum: LL.shrinkTo.min, maximum: LL.shrinkTo.max }, `With shrinkWhenZoomed: the bubble's size once the screen is zoomed 2x or more, as a fraction of its own (default ${LD.shrinkTo}).`)
+					},
+					[],
+					'The camera bubble for camera-overlay.'
+				),
+				'The camera bubble for camera-overlay: fields merged into the range\'s; null removes the group (all defaults). Kept when the type changes, so switching back restores it.'
+			),
+			split: nullable(
+				object(
+					{
+						direction: nullable({ type: 'string', enum: [...VIDEO_LAYOUT_SPLIT_DIRECTIONS] }, 'horizontal (side by side), vertical (stacked) or auto (default: side by side when the frame is at least as wide as tall, stacked otherwise).'),
+						ratio: nullable({ type: 'number', minimum: LL.ratio.min, maximum: LL.ratio.max }, `The screen's share of the frame, ${LL.ratio.min}-${LL.ratio.max} (default ${LD.ratio}; 0.6-0.7 when the screen holds small text).`),
+						flip: nullable({ type: 'boolean' }, 'Put the camera first (left or top) instead of the screen (default false).')
+					},
+					[],
+					'How a split divides the frame.'
+				),
+				'How a split divides the frame: fields merged into the range\'s; null removes the group.'
+			),
+			transition: nullable(
+				object(
+					{
+						duration: LENGTH(`Length in ms, centred on the range's start (half before, half after; clamped to the room either side). 300-700 reads as a smooth move; at most ${LL.transition.max}.`),
+						ease: videoEaseSchema('How it moves (default { "spring": "gentle" }); "quick" for a snappier switch, an ease-in-out for no overshoot.')
+					},
+					['duration'],
+					'An eased move into this range from what shows before it.'
+				),
+				'An eased move into this range from the range before it (or from the tracks as placed, after a gap); null makes it a cut.'
+			)
+		}),
+		annotations: { title: 'Set a screen and camera layout', ...WRITE },
+		handler: (args) => {
+			const { edit, range, created } = videoSetLayoutRangeEdit(project(), args as VideoLayoutRangeSpec);
+			return apply(edit, created ? 'Add layout' : 'Change layout', (r) => ({
+				...layoutRangeOut(r.project, range.id),
+				created,
+				ranges: (r.project.layouts ?? []).map((x) => ({ id: x.id, start: x.start, end: x.end, type: x.type }))
+			}));
+		}
+	};
+
+	const listLayouts: AgentTool = {
+		name: 'list_video_layouts',
+		title: 'List screen and camera layouts',
+		description:
+			'Lists the layout ranges in time order without changing anything: each { id, start, end, type, screen, camera, overlay, split, transition (as stored), resolved (every option with its default), slots ({ screen, camera }: settled rects in composition px with corner radius px; null for a role the range hides), transitionWindow ({ from, to, fromRange }) }. With "time", also what the layout does then: { time, range (null outside every range), from and progress while a transition plays, placements: [{ clip, track, role, range, rect (where the picture is drawn), window (the slot it is cut to), opacity, transition }] } after zooms, the shrink while zoomed and transitions.',
+		inputSchema: object({ time: MS('Also resolve the layout at this moment (default: only list the ranges)') }),
+		annotations: { title: 'List screen and camera layouts', ...READ },
+		handler: ({ time }) => {
+			const p = project();
+			const ranges = videoLayoutSummaries(p);
+			if (time === undefined) return { ranges };
+			const moment = videoLayoutAt(p, time);
+			const r2 = (v: number) => Math.round(v * 100) / 100;
+			const box = (pts: [number, number][]) => {
+				const xs = pts.map((q) => q[0]);
+				const ys = pts.map((q) => q[1]);
+				return { x: r2(Math.min(...xs)), y: r2(Math.min(...ys)), width: r2(Math.max(...xs) - Math.min(...xs)), height: r2(Math.max(...ys) - Math.min(...ys)) };
+			};
+			const placements = videoFrameAt(p, time)
+				.layers.filter((l) => l.layout)
+				.map((l) => ({ clip: l.clip, track: l.track, role: l.layout!.role, range: l.layout!.range, rect: { x: r2(l.rect.x), y: r2(l.rect.y), width: r2(l.rect.width), height: r2(l.rect.height) }, window: l.mask ? box(l.mask.points) : { x: 0, y: 0, width: p.width, height: p.height }, opacity: r2(l.opacity), ...(l.layout!.transition !== undefined ? { transition: r2(l.layout!.transition) } : {}) }));
+			return {
+				ranges,
+				at: { time, range: moment?.range.id ?? null, ...(moment?.progress !== undefined ? { from: moment.from?.id ?? null, progress: r2(moment.progress) } : {}), placements }
+			};
+		}
+	};
+
+	const removeLayoutRange: AgentTool = {
+		name: 'remove_video_layout_range',
+		title: 'Remove a layout range',
+		description: 'Removes a layout range (one undo step; undo brings it back): over its stretch the screen and camera play as their tracks place them again, and a transition into the range after it now starts from them. Returns { removed (its id), remaining (the other range ids) }.',
+		inputSchema: object({ id: { type: 'string', minLength: 1, description: 'The range\'s id, from list_video_layouts (e.g. "layout2").' } }, ['id']),
+		annotations: { title: 'Remove a layout range', ...DESTRUCTIVE },
+		handler: ({ id }) => {
+			const { edit, remaining } = videoRemoveLayoutRangeEdit(project(), id);
+			return apply(edit, 'Remove layout', () => ({ removed: id, remaining }));
+		}
+	};
+
+	const reads = [getProject,listAspectPresets, listLayouts, listPlans, listSequences, getFrame, getTranscript, exportCaptions, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, generateCaptions, setCaptionStyle, editCaption, addRegionMask, updateRegionMask, removeRegionMask, setLayoutRange, removeLayoutRange, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({

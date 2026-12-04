@@ -3,7 +3,7 @@ import { parseVideoKeystrokeStyle } from './keystrokes.js';
 import { parseVideoCaptionStyle } from './captions.js';
 import { checkVideoProject, videoIssueKey, type VideoIssue } from './check.js';
 import { isVideoKeyframes, retimeVideoAnimatable, sortVideoKeys, splitVideoAnimatable, VIDEO_KEYFRAME_LIMITS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, videoValueAt, type VideoAnimatable, type VideoKey, type VideoKeyframeProperty } from './keyframes.js';
-import { parseVideoAnimatable, parseVideoAsset, parseVideoClip, parseVideoMarker, parseVideoProject, parseVideoTimeRemap, parseVideoTransition } from './parse.js';
+import { parseVideoAnimatable, parseVideoAsset, parseVideoClip, parseVideoLayoutRange, parseVideoMarker, parseVideoProject, parseVideoTimeRemap, parseVideoTransition } from './parse.js';
 import { checkVideoTimeRemap, videoTimeRemapSpan } from './remap.js';
 import {
 	allVideoClipIds,
@@ -27,8 +27,9 @@ import {
 	videoSequenceMap,
 	videoTrackSyncLocked
 } from './timeline.js';
-import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoCaptionStyle, type VideoKeystrokeStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition } from './types.js';
+import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoCaptionStyle, type VideoKeystrokeStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition, type VideoLayoutRange } from './types.js';
 import { namedWithSuggestion } from '../animation-editor/issues.js';
+import { videoLayoutRangeProblem } from './layout.js';
 
 type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string; frame?: VideoFrameStyle | null };
 type TrackFields = { name?: string; muted?: boolean; hidden?: boolean; locked?: boolean; syncLocked?: boolean; volume?: number; keystrokes?: VideoKeystrokeStyle; captions?: VideoCaptionStyle };
@@ -71,6 +72,9 @@ export type VideoEdit =
 	| { op: 'add_marker'; marker: Omit<VideoMarker, 'id'> & { id?: string } }
 	| { op: 'update_marker'; marker: string; set?: Partial<Omit<VideoMarker, 'id'>>; remove?: string[] }
 	| { op: 'remove_marker'; marker: string }
+	/** Adds a layout range, or replaces the one with its id (#556); see `videoSetLayoutRangeEdit`, which builds it from a patch. */
+	| { op: 'set_layout_range'; range: VideoLayoutRange }
+	| { op: 'remove_layout_range'; range: string }
 	| { op: 'replace_project'; project: VideoProject };
 
 export type VideoEditOp = VideoEdit['op'];
@@ -102,6 +106,8 @@ export const VIDEO_EDIT_OPS: readonly VideoEditOp[] = [
 	'add_marker',
 	'update_marker',
 	'remove_marker',
+	'set_layout_range',
+	'remove_layout_range',
 	'replace_project'
 ];
 
@@ -113,6 +119,8 @@ export interface VideoEditOutcome {
 	track?: string;
 	asset?: string;
 	marker?: string;
+	/** For layout ops: the range's id. */
+	layout?: string;
 	/** Clips the op made by cutting others (the right-hand parts). */
 	created?: string[];
 	/** Clips it deleted to make room (overwrite, lift, extract). */
@@ -914,6 +922,22 @@ class Editor {
 				this.p.markers = markers.filter((m) => m.id !== e.marker);
 				if (!this.p.markers.length) delete this.p.markers;
 				return this.outcomes.push({ op: e.op, marker: e.marker });
+			}
+			case 'set_layout_range': {
+				const range = parseVideoLayoutRange(e.range, 'range');
+				const problem = videoLayoutRangeProblem(this.p, range);
+				if (problem) refuse(problem);
+				const layouts = (this.p.layouts ?? []).filter((r) => r.id !== range.id);
+				layouts.push(range);
+				this.p.layouts = layouts.sort((a, b) => a.start - b.start);
+				return this.outcomes.push({ op: e.op, layout: range.id });
+			}
+			case 'remove_layout_range': {
+				const layouts = this.p.layouts ?? [];
+				if (!layouts.some((r) => r.id === e.range)) refuse(`There is no layout range ${namedWithSuggestion(String(e.range), layouts.map((r) => r.id))}.`);
+				this.p.layouts = layouts.filter((r) => r.id !== e.range);
+				if (!this.p.layouts.length) delete this.p.layouts;
+				return this.outcomes.push({ op: e.op, layout: e.range });
 			}
 			case 'replace_project': {
 				this.p = parseVideoProject(e.project);
