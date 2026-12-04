@@ -174,6 +174,27 @@ document is read-only. Each write is one undo step and leaves the person's selec
 | `remove_caption` | Remove a caption by `id`. Later ones renumber; returns `brokenCrossReferences` to fix or remove. |
 | `insert_list_of_captions` | Insert a list of figures (or tables, by `label`) at `at`, usually after the table of contents, with an optional `title` (default "List of Figures"). It keeps itself current; never edit its entries. Returns its `pos` and `entries`. |
 
+### Citations
+
+Present when the editor has the citations extension (`createRichTextPreset({ citations })`).
+Sources are the works the document can cite, kept on the document as CSL-JSON with a citation
+key `id` ("smith2020"). Citations and the bibliography render in the document's style (`apa`
+by default, `mla`, `chicago-author-date`, `chicago-note`, `ieee`) and update by themselves: never
+type a citation or a reference entry as text. In `chicago-note` each citation is a footnote.
+Write tools are hidden while the document is read-only; each write is one undo step.
+
+| Tool | Use it to |
+| --- | --- |
+| `list_sources` | List the sources with `id`, `description`, `citedBy`, their bibliography `entry` and CSL `source` fields, and the current `style`. Call before citing, to reuse a source instead of adding it twice. |
+| `add_source` | Add a work from its published details (`type`, `title`, `author` as `{family, given}` or `{literal}`, `issued` "YYYY[-MM[-DD]]", `container-title`, `volume`, `issue`, `page`, `publisher`, `DOI`, `URL`, ...). Never invent missing details. Returns the new `id` and its `entry`. |
+| `update_source` | Change a source's fields by `id`; an empty string or list removes a field. Returns the source and its new `entry`. |
+| `remove_source` | Remove a source by `id`. Refuses while it is cited; remove those citations first. |
+| `import_sources` | Add sources from a reference manager's export: `format` `csl-json`, `bibtex` or `ris`, `data` the text. Keys already present are skipped. Returns `added`, `skipped`, `warnings`. |
+| `list_citations` | List citations in reading order (`pos`, cited `sources`, rendered `text`, `inNote`, `footnoteId`, `missing` ids) and the bibliographies with their entries. Use it to check every citation resolves. |
+| `insert_citation` | Cite one or more `sources` (`id`, optional `locator` with `label`, `prefix`, `suffix`) at `at`, right after the claim and before its full stop (a `find_text` match's `to`). `suppressAuthor` when the sentence names the author. Returns `pos` and rendered `text`; in a note style it lands in a new footnote. |
+| `set_citation_style` | Switch every citation and bibliography to `style`. Moving to or from `chicago-note` moves citations into or out of footnotes. Returns the re-rendered citations. |
+| `insert_bibliography` | Insert the self-updating reference list at `at` (usually the end), with an optional `title` (default the style's: "References", "Works Cited", "Bibliography"; empty under your own heading) and `includeUncited`. Returns its `pos` and `entries`. |
+
 ### Inline stickers
 
 Present when the editor has the `inlineSticker` node (`createRichTextPreset({ inlineStickers })`

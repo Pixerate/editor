@@ -223,6 +223,13 @@
           "swift": "Planned (#546)"
         },
         {
+          "feature": "Citations & Bibliography (`citations`: CSL-JSON sources on the document; APA, MLA, Chicago author-date and notes (as footnotes), IEEE; style switching; CSL-JSON, BibTeX and RIS import; Pandoc `[@key]` Markdown; DOCX as text)",
+          "core": "✅ (agent: `add_source`, `insert_citation`, `set_citation_style`, `insert_bibliography`, via `createRichTextToolProvider`)",
+          "react": "✅",
+          "svelte": "✅",
+          "swift": "Planned (#546)"
+        },
+        {
           "feature": "Autocorrect Rules & Exceptions (`autocorrect`)",
           "core": "✅",
           "react": "✅",

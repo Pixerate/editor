@@ -25,6 +25,9 @@ import {
 } from "./units";
 import { XmlWriter, type XmlAttrs } from "./xml";
 import { captionBookmarkName, seqIdentifier } from "../extensions/document-structure/caption-fields";
+import { citationStyleInfo } from "../extensions/document-structure/citation-styles";
+
+const bibliographyDefaultTitle = (style: unknown) => citationStyleInfo(typeof style === "string" ? style : null).bibliographyTitle;
 import { writeZip, type ZipWriteEntry } from "./zip-writer";
 
 /**
@@ -701,6 +704,21 @@ class DocxBuilder {
       case "caption":
         this.captionParagraph(w, node, ctx);
         return;
+      case "bibliography": {
+        // Written as its rendered entries (Word's own citation fields are not written).
+        const runs = (list: unknown): DocxJSONNode[] =>
+          (Array.isArray(list) ? list : [])
+            .filter((r: any) => r?.text)
+            .map((r: any) => ({ type: "text", text: String(r.text), ...(r.italic ? { marks: [{ type: "italic" }] } : {}) }));
+        const title = node.attrs?.title ?? bibliographyDefaultTitle(node.attrs?.style);
+        if (title) this.paragraph(w, { type: "paragraph", content: [{ type: "text", text: String(title), marks: [{ type: "bold" }] }] }, ctx);
+        for (const entry of (node.attrs?.entries ?? []) as any[]) {
+          const content = runs(entry?.runs);
+          if (entry?.number) content.unshift({ type: "text", text: `${entry.number} ` });
+          if (content.length) this.paragraph(w, { type: "paragraph", content }, ctx);
+        }
+        return;
+      }
       default:
         break;
     }
@@ -885,6 +903,14 @@ class DocxBuilder {
           } else {
             this.drop("node", "crossReference", "written as text");
             out.push({ kind: "text", text, node, last: true, marks });
+          }
+          break;
+        }
+        case "citation": {
+          // Written as its rendered text (Word's own citation fields are not written).
+          for (const r of (Array.isArray(node.attrs?.runs) ? node.attrs.runs : []) as any[]) {
+            if (!r?.text) continue;
+            out.push({ kind: "text", text: String(r.text), node, last: true, marks: r.italic ? [...marks, { type: "italic" }] : marks });
           }
           break;
         }
