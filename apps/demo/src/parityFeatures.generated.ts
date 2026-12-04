@@ -458,6 +458,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
+        "feature": "Spreadsheet Cell Styles (bold, italic, underline, strike, text and fill colour, alignment, wrap, borders; kept through sort, transpose, fill and paste, with HTML in and out)",
+        "core": "✅",
+        "react": "`<SpreadsheetFormatToolbar />` & `showFormatToolbar`",
+        "svelte": "`<SpreadsheetFormatToolbar />` & `showFormatToolbar`",
+        "swift": "Planned (#533)"
+      },
+      {
         "feature": "Spreadsheet Merged Cells",
         "core": "✅",
         "react": "✅",

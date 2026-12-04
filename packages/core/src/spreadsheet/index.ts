@@ -6,6 +6,7 @@ export * from './datasource';
 export * from './controller';
 export * from './csv';
 export * from './clipboard';
+export * from './cell-style';
 export * from './table';
 export * from './view';
 export * from './menu';

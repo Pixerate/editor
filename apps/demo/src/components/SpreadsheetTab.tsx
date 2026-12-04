@@ -376,7 +376,7 @@ const SpreadsheetDemo: React.FC = () => {
           void importFile(file);
         }}
       >
-        <SpreadsheetEditor state={state} showSheetTabs playback={demoPlayback} />
+        <SpreadsheetEditor state={state} showSheetTabs showFormatToolbar playback={demoPlayback} />
       </div>
       </div>
       <AgentScriptPanel scripts={SHEET_SCRIPTS} hint="Plays a scripted agent turn with the sheet__* tools: it reads a range, writes formulas with set_range and checks what they computed. The grid acts each call out with the agent's cursor." />

@@ -12,6 +12,8 @@
  */
 import { offsetFormulaReferences, type CellPosition } from './formula';
 import { parseTsv, serializeTsv } from './csv';
+import { cellStyleCssText, parseCellStyleCss, sanitizeCellStyle } from './cell-style';
+import type { CellStyle } from './types';
 
 export const SPREADSHEET_CLIPBOARD_MIME = 'application/x.pixerate.spreadsheet+json';
 
@@ -20,6 +22,8 @@ export interface SpreadsheetClipboardCell {
   value: unknown; // displayed value
   /** Display text for `text/plain` and `text/html` (e.g. `10%` for 0.1); defaults to the value as text. Not stored in the JSON payload. */
   text?: string;
+  /** The cell's style, written to the HTML and the internal format and pasted with them. */
+  style?: CellStyle;
 }
 
 export interface SpreadsheetClipboardPayload {
@@ -44,6 +48,12 @@ export interface ParsedSpreadsheetClipboard {
   rows: string[][];
   /** For internal pastes: where the block was copied from. */
   origin?: CellPosition;
+  /**
+   * Cell styles row by row (undefined: unstyled), for internal pastes and for
+   * HTML that carries any style; absent when the source has none, so a paste
+   * of plain text keeps the target's styles.
+   */
+  styles?: (CellStyle | undefined)[][];
 }
 
 const displayText = (value: unknown): string => (value === null || value === undefined ? '' : String(value));
@@ -56,12 +66,20 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Serializes displayed values as an HTML table. Line breaks become `<br>`. */
-export function serializeHtmlTable(values: ReadonlyArray<ReadonlyArray<unknown>>): string {
+/**
+ * Serializes displayed values as an HTML table. Line breaks become `<br>`;
+ * `styles` (same shape) are written as each cell's `style` attribute.
+ */
+export function serializeHtmlTable(values: ReadonlyArray<ReadonlyArray<unknown>>, styles?: ReadonlyArray<ReadonlyArray<CellStyle | undefined>>): string {
   const body = values
     .map(
-      (row) =>
-        `<tr>${row.map((v) => `<td>${escapeHtml(displayText(v)).replace(/\r?\n/g, '<br>')}</td>`).join('')}</tr>`,
+      (row, r) =>
+        `<tr>${row
+          .map((v, c) => {
+            const css = cellStyleCssText(styles?.[r]?.[c]);
+            return `<td${css ? ` style="${escapeHtml(css)}"` : ''}>${escapeHtml(displayText(v)).replace(/\r?\n/g, '<br>')}</td>`;
+          })
+          .join('')}</tr>`,
     )
     .join('');
   return `<table><tbody>${body}</tbody></table>`;
@@ -111,11 +129,20 @@ function cellHtmlToText(html: string): string {
  * blank cells so positions line up. Returns null when there is no table.
  */
 export function parseHtmlTable(html: string): string[][] | null {
+  return parseHtmlTableCells(html)?.rows ?? null;
+}
+
+/**
+ * Like `parseHtmlTable`, with each cell's style read from its `style`
+ * attribute and the emphasis tags around its text (undefined: unstyled).
+ */
+export function parseHtmlTableCells(html: string): { rows: string[][]; styles: (CellStyle | undefined)[][] } | null {
   const tableMatch = /<table[\s>][\s\S]*?<\/table\s*>/i.exec(html);
   if (!tableMatch) return null;
   const table = tableMatch[0];
 
   const rows: string[][] = [];
+  const styles: (CellStyle | undefined)[][] = [];
   // Cells still occupied by a rowspan from an earlier row: row -> cols.
   const occupied = new Map<number, Set<number>>();
   const rowPattern = /<tr[\s>]([\s\S]*?)<\/tr\s*>/gi;
@@ -124,6 +151,7 @@ export function parseHtmlTable(html: string): string[][] | null {
   let rowIndex = 0;
   while ((rowMatch = rowPattern.exec(table))) {
     const row: string[] = [];
+    const rowStyles: (CellStyle | undefined)[] = [];
     const taken = occupied.get(rowIndex) ?? new Set<number>();
     let col = 0;
     let cellMatch: RegExpExecArray | null;
@@ -134,6 +162,8 @@ export function parseHtmlTable(html: string): string[][] | null {
       const colspan = Math.max(1, parseInt(/colspan\s*=\s*["']?(\d+)/i.exec(attrs)?.[1] ?? '1', 10));
       const rowspan = Math.max(1, parseInt(/rowspan\s*=\s*["']?(\d+)/i.exec(attrs)?.[1] ?? '1', 10));
       row[col] = cellHtmlToText(cellMatch[3]);
+      const styleAttr = /\sstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(attrs);
+      rowStyles[col] = parseCellStyleCss(decodeEntities(styleAttr?.[2] ?? styleAttr?.[3] ?? ''), cellMatch[3]);
       for (let c = col; c < col + colspan; c++) {
         if (c > col) row[c] = '';
         for (let r = rowIndex + 1; r < rowIndex + rowspan; r++) {
@@ -145,9 +175,10 @@ export function parseHtmlTable(html: string): string[][] | null {
     }
     while (taken.has(col)) row[col++] = '';
     rows.push(Array.from(row, (v) => v ?? ''));
+    styles.push(Array.from({ length: row.length }, (_, c) => rowStyles[c]));
     rowIndex++;
   }
-  return rows.length > 0 ? rows : null;
+  return rows.length > 0 ? { rows, styles } : null;
 }
 
 /** Builds the three clipboard representations of a copied block. */
@@ -160,11 +191,11 @@ export function createSpreadsheetClipboardData(
     type: 'pixerate-spreadsheet',
     version: 1,
     origin,
-    cells: cells.map((row) => row.map(({ raw, value }) => ({ raw, value }))),
+    cells: cells.map((row) => row.map(({ raw, value, style }) => (style ? { raw, value, style } : { raw, value }))),
   };
   return {
     'text/plain': serializeTsv(texts),
-    'text/html': serializeHtmlTable(texts),
+    'text/html': serializeHtmlTable(texts, cells.map((row) => row.map((cell) => cell.style))),
     [SPREADSHEET_CLIPBOARD_MIME]: JSON.stringify(payload),
   };
 }
@@ -209,13 +240,14 @@ export function readSpreadsheetClipboard(source: SpreadsheetClipboardSource): Pa
       format: 'internal',
       origin: payload.origin,
       rows: payload.cells.map((row) => row.map((cell) => (typeof cell?.raw === 'string' ? cell.raw : displayText(cell?.value)))),
+      styles: payload.cells.map((row) => row.map((cell) => sanitizeCellStyle(cell?.style))),
     };
   }
 
   const html = readFormat(source, 'text/html');
   if (html) {
-    const rows = parseHtmlTable(html);
-    if (rows) return { format: 'html', rows };
+    const table = parseHtmlTableCells(html);
+    if (table) return table.styles.some((row) => row.some(Boolean)) ? { format: 'html', rows: table.rows, styles: table.styles } : { format: 'html', rows: table.rows };
   }
 
   const text = readFormat(source, 'text/plain');

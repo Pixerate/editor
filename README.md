@@ -265,7 +265,7 @@ Every feature is available from core and from both framework packages, except wh
 </details>
 
 <details>
-<summary><strong>Spreadsheet</strong> (27)</summary>
+<summary><strong>Spreadsheet</strong> (28)</summary>
 
 | Feature | Core | React | Svelte | Swift |
 | :--- | :---: | :---: | :---: | :---: |
@@ -273,6 +273,7 @@ Every feature is available from core and from both framework packages, except wh
 | Spreadsheet Filters (per-column rules, toggle) | ✅ | ✅ | ✅ | Planned (#533) |
 | Spreadsheet Freeze Panes, Header & Footer Rows | ✅ | ✅ | ✅ | Planned (#533) |
 | Spreadsheet Hide/Unhide Rows & Columns | ✅ | ✅ | ✅ | Planned (#533) |
+| Spreadsheet Cell Styles (bold, italic, underline, strike, text and fill colour, alignment, wrap, borders; kept through sort, transpose, fill and paste, with HTML in and out) | ✅ | `<SpreadsheetFormatToolbar />` & `showFormatToolbar` | `<SpreadsheetFormatToolbar />` & `showFormatToolbar` | Planned (#533) |
 | Spreadsheet Merged Cells | ✅ | ✅ | ✅ | Planned (#533) |
 | Spreadsheet Autofill (fill handle, series, formula shifting) | ✅ | ✅ | ✅ | Planned (#533) |
 | Spreadsheet Categories (grouped rows, summaries, collapse) | ✅ | ✅ | ✅ | Planned (#533) |
