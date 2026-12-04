@@ -40,6 +40,7 @@ the pitfalls, and uses the tools below.
 - `pixerate-video-social-cut`: vertical reframes, the hook first, platform lengths, titles in the safe area.
 - `pixerate-video-colour-grade`: correct and match shots, one look on an adjustment clip, LUTs and skin.
 - `pixerate-video-montage`: selects on the beat, pacing, transitions, music and the ending.
+- `pixerate-video-screen-demo`: screen recordings: zooms on clicks, dead time sped up, a frame style, export.
 
 ## Working method
 
@@ -70,7 +71,7 @@ the pitfalls, and uses the tools below.
    `set_video_asset_events` (or check `inputEvents` in `get_video_project`), then
    `get_video_asset_events` with `clip` or `track` and `kinds: ["click", "key"]` to see where
    on the timeline the person clicked and typed: places to zoom in, speed up typing or cut idle
-   stretches.
+   stretches. `plan_video_auto_zooms` turns the clicks into zooms for review.
 7. **Check.** `check_video_project` and fix every error and warning; `find_video_gaps` for
    unintended black or silence. With a house style (`get_style` with `domain: "video-editor"`),
    run `check_video_style`; `fix_video_style` applies the house frame rate, title sizes and
@@ -159,6 +160,16 @@ the pitfalls, and uses the tools below.
   than shifting times yourself. Times are ms of the recording and positions its pixels; a
   recorder that logs seconds or screen points needs converting before `set_video_asset_events`
   (its `warning` and `events-out-of-range` say when positions look wrong).
+- **Zoom on clicks with a plan, not by hand.** `plan_video_auto_zooms` on the recording's clip
+  proposes a zoom per click (merged when close), springing in `leadInMs` before it, holding
+  `holdMs`, easing out, and kept inside the picture. Show the user its `zooms`, apply with
+  `apply_video_edit_plan`; to drop one, change its level or centre it elsewhere, discard and plan
+  again with `overrides` by zoom id. Zoom 1.5-2 for a full-screen app, 2.5-3 for small controls.
+  Speed up dead time first: the planner maps clicks through cuts and ramps, but its keys are in
+  clip time, and a speed ramp added afterwards does not move them (cuts with
+  `remove_video_ranges` do keep them on their frames). A clip whose scale, x or y is already
+  keyed is refused: remove those keys first, or `remove_video_keyframes` and plan again after a
+  re-time.
 - **Tighten dialogue by ear, in numbers.** `find_video_silences` on an interview or voiceover clip
   lists the pauses in timeline time; extract the long ones (keep 150-300 ms either side so speech
   does not sound clipped: shrink each range before `extract_video_range`, and extract from the
@@ -321,6 +332,7 @@ the pitfalls, and uses the tools below.
 | `add_video_marker` | Add a marker at `time` with `label`, `color` and optional `id`, for beats, sections or review notes. Returns its id. |
 | `remove_video_marker` | Remove a `marker` by id. |
 | `plan_video_edits` | Propose `ops` (as for `edit_video`) with a `title` (also the undo label), an optional `description` and the `ranges` it cuts, without applying them. Fails, keeping nothing, if they do not apply. Returns the plan: id, summary (`durationBefore`, `durationAfter`, `durationDelta`, `clipsAdded`, `clipsRemoved`, `clipsChanged`, `newIssues`), ranges and a one-line `text`. The editor shows it for review. Follow with `apply_video_edit_plan` or `discard_video_edit_plan`. |
+| `plan_video_auto_zooms` | Propose zooms on a screen recording `clip`'s clicks as a plan for review (nothing changes until `apply_video_edit_plan`, one undo step). Each click's window runs `leadInMs` (default 600) before it to `holdMs` (default 1500) after; windows closer than `mergeGapMs` (default 1000) merge and pan between clicks; clicks too near the clip's end are skipped. `zoom` 1-4 (default 2), `follow` tracks the smoothed pointer, `spring` the zoom-in curve, `buttons` filters clicks. Written as the clip's scale, x and y keys, kept inside the picture; refused when they are already keyed. Returns the plan, `zooms` (`{ id, start, zoomedAt, holdUntil, end, zoom, target, clicks }`), `skipped` and `notes`. Re-plan with `overrides` (`[{ id, enabled, zoom, target }]`) after review. |
 | `list_video_edit_plans` | The plans waiting for review, oldest first, each with its summary, ranges and `stale` (the project changed since it was made; it is re-checked when applied). |
 | `apply_video_edit_plan` | Apply an open `plan` as one undo step labelled with its title and close it. A stale plan is checked again and refused, changing nothing, if its edits no longer apply. Returns the outcomes, length, issues and `stale`. |
 | `discard_video_edit_plan` | Close an open `plan` without applying it. Returns the plans still open. |

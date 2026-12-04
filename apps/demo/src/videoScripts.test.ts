@@ -81,6 +81,28 @@ describe("video agent scripts", () => {
     controller.destroy();
   });
 
+  it("zooms land on the sample screen recording's clicks, as one undo step", async () => {
+    const { controller, registry } = setup();
+    const { ok } = await runAgentScript(registry, VIDEO_SCRIPTS.find((s) => s.id === "video-screen-zooms")!, { control: { speed: Infinity, stopped: false } });
+    expect(ok).toBe(true);
+    // Clicks at source 3.3 s and 6.6 s play at 1.3 s and 4.6 s; the 9.9 s one is too near the clip's end.
+    for (const [time, x, y] of [
+      [1300, 640, 360],
+      [4600, 1040, 220],
+    ]) {
+      const layer = controller.frame(time).layers.find((l) => l.clip === "screen-rec")!;
+      expect(layer.rect.width).toBeCloseTo(controller.getProject().width * 2, 3);
+      // The click sits at the frame's centre, or as near as the picture's edge allows.
+      const at = { x: layer.rect.x + (x / 1280) * layer.rect.width, y: layer.rect.y + (y / 720) * layer.rect.height };
+      expect(layer.rect.x).toBeLessThanOrEqual(1e-6);
+      expect(layer.rect.y).toBeLessThanOrEqual(1e-6);
+      expect(Math.abs(at.x - 640) + Math.abs(at.y - 360)).toBeLessThan(400);
+    }
+    controller.undo();
+    expect(clip(controller, "screen-rec")?.transform).toBeUndefined();
+    controller.destroy();
+  });
+
   it("the sample screen recording's clicks and keys read on the timeline through its trim", async () => {
     const { controller, registry } = setup();
     expect(controller.getState().issues.some((i) => i.code === "events-out-of-range")).toBe(false);

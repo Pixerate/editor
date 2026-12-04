@@ -5,6 +5,8 @@ import { useEffects } from '../effects';
 import { VideoEffectsPanel } from './VideoEffectsPanel';
 import { ClipInspector } from './ClipInspector';
 import { VideoFrameStylePanel } from './VideoFrameStylePanel';
+import { VideoAutoZoomPanel } from './VideoAutoZoomPanel';
+import { videoClipHasInputEvents } from '@pixerate/editor/video-editor';
 import { MediaBin } from './MediaBin';
 import { TranscriptPanel } from './TranscriptPanel';
 import { TranscriptEditor } from './TranscriptEditor';
@@ -97,6 +99,12 @@ export function VideoEditor({ controller: given, options, editable = true, pxPer
           <div className="flex min-w-0 flex-col gap-3">
             <ClipInspector controller={controller} className="min-w-0" />
             {effectsShown && <VideoEffectsPanel controller={controller} className="min-w-0" />}
+            {state.selection.length === 1 && videoClipHasInputEvents(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-auto-zoom-section="" open>
+                <summary className="cursor-pointer text-xs font-medium">Zoom on clicks</summary>
+                <VideoAutoZoomPanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
             <details className="rounded-md border border-border p-2" data-frame-style-section="">
               <summary className="cursor-pointer text-xs font-medium">Frame style</summary>
               <VideoFrameStylePanel controller={controller} className="mt-2" />
