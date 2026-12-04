@@ -4,6 +4,7 @@
   import EffectParameters from '../effects/EffectParameters.svelte';
   import { effectDescriptionOf } from '../effects/effects.svelte.js';
   import { videoEditorStateOf } from './createVideoEditor.svelte.js';
+  import VideoEasePicker from './VideoEasePicker.svelte';
 
   interface Props {
     controller: VideoEditorController;
@@ -117,6 +118,12 @@
                   <input class={input} type="number" min="0" step="50" aria-label="Move length" placeholder={String(loaded.description.camera?.durationMs ?? '')} value={move.ms ?? ''} onchange={(e) => length(e.currentTarget.value)} />
                   <span class="text-[10px] text-muted-foreground">ms</span>
                 </label>
+              {/if}
+              {#if role === 'transition'}
+                <div class="flex items-center gap-1">
+                  <span class="w-16 shrink-0 text-muted-foreground">Ease</span>
+                  <VideoEasePicker class="flex-1" label="Move ease" defaultLabel="As the move plays" value={current.camera?.ease} fallback="linear" onchange={(ease) => report(controller.setClipCameraMove(clip, role, move, { ease }))} />
+                </div>
               {/if}
               <EffectParameters
                 description={loaded.description}

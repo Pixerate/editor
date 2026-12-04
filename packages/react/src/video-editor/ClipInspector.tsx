@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { ClipCameraMoves } from './ClipCameraMoves';
+import { VideoEasePicker } from './VideoEasePicker';
 import {
   findVideoClip,
   formatVideoSeconds,
   VIDEO_CLIP_ANIMATION_EFFECTS,
   VIDEO_CLIP_ANIMATION_LABELS,
+  videoClipAnimationEase,
+  isVideoSpringEase,
   normalizeVideoGrade,
   VIDEO_GRADE_CONTROLS,
   VIDEO_GRADE_PRESET_NAMES,
@@ -447,27 +450,49 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
         </>
       )}
       {at.track.kind === 'video' &&
-        (['animateIn', 'animateOut'] as const).map((key) => (
-          <Row key={key} label={key === 'animateIn' ? 'Animate in' : 'Animate out'} name={key}>
-            <select
-              className={field}
-              value={clip[key]?.effect ?? ''}
-              disabled={disabled}
-              aria-label={key === 'animateIn' ? 'Animate in' : 'Animate out'}
-              onChange={(e) => {
-                const effect = e.target.value as VideoClipAnimationEffect | '';
-                set(key, effect ? { ...clip[key], effect } : undefined, key === 'animateIn' ? 'Change entrance' : 'Change exit');
-              }}
-            >
-              <option value="">None</option>
-              {VIDEO_CLIP_ANIMATION_EFFECTS.map((effect) => (
-                <option key={effect} value={effect}>
-                  {VIDEO_CLIP_ANIMATION_LABELS[effect]}
-                </option>
-              ))}
-            </select>
-          </Row>
-        ))}
+        (['animateIn', 'animateOut'] as const).map((key) => {
+          const animation = clip[key];
+          return (
+            <React.Fragment key={key}>
+              <Row label={key === 'animateIn' ? 'Animate in' : 'Animate out'} name={key}>
+                <select
+                  className={field}
+                  value={animation?.effect ?? ''}
+                  disabled={disabled}
+                  aria-label={key === 'animateIn' ? 'Animate in' : 'Animate out'}
+                  onChange={(e) => {
+                    const effect = e.target.value as VideoClipAnimationEffect | '';
+                    // A spring can't drive a plain fade's opacity, so switching to fade drops it.
+                    const keep = animation && !(effect === 'fade' && isVideoSpringEase(animation.ease)) ? animation : { ...animation, ease: undefined };
+                    set(key, effect ? { ...keep, effect } : undefined, key === 'animateIn' ? 'Change entrance' : 'Change exit');
+                  }}
+                >
+                  <option value="">None</option>
+                  {VIDEO_CLIP_ANIMATION_EFFECTS.map((effect) => (
+                    <option key={effect} value={effect}>
+                      {VIDEO_CLIP_ANIMATION_LABELS[effect]}
+                    </option>
+                  ))}
+                </select>
+              </Row>
+              {animation && (
+                <Row label={key === 'animateIn' ? 'Entrance ease' : 'Exit ease'} name={`${key}.ease`}>
+                  <VideoEasePicker
+                    label={key === 'animateIn' ? 'Entrance ease' : 'Exit ease'}
+                    value={animation.ease}
+                    fallback={videoClipAnimationEase(animation, key === 'animateOut')}
+                    noSprings={animation.effect === 'fade'}
+                    disabled={disabled}
+                    onChange={(ease) => {
+                      const { ease: _old, ...rest } = animation;
+                      set(key, ease ? { ...rest, ease } : rest, key === 'animateIn' ? 'Change entrance ease' : 'Change exit ease');
+                    }}
+                  />
+                </Row>
+              )}
+            </React.Fragment>
+          );
+        })}
       <Row label="Fade in (ms)" name="fadeIn">
         {number('fadeIn', 'Fade in', { min: 0, step: 100 })}
       </Row>

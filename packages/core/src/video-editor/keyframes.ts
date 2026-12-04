@@ -8,6 +8,7 @@
  * or as a spring (`{ spring }`), which exports sample.
  */
 import { SPRING_PRESETS, springAt, springSettleMs } from '../animation/easing.js';
+import type { JsonSchema } from '../tools/schema.js';
 
 /** The spring presets a video ease can name (the animation editor's `spring-*` presets). */
 export const VIDEO_SPRING_PRESETS = ['gentle', 'quick', 'bouncy', 'slow'] as const;
@@ -57,6 +58,12 @@ export const VIDEO_SPRING_EASE_SCHEMA = {
 	required: ['spring'],
 	additionalProperties: false
 } as const;
+
+/** JSON Schema for any video ease in tool arguments, with `description`. */
+export const videoEaseSchema = (description: string): JsonSchema & { anyOf: readonly JsonSchema[] } => ({
+	description,
+	anyOf: [{ type: 'string', enum: [...VIDEO_EASE_NAMES] }, { type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4 }, VIDEO_SPRING_EASE_SCHEMA as unknown as JsonSchema]
+});
 
 export const isVideoSpringEase = (ease: unknown): ease is VideoSpringEase => typeof ease === 'object' && ease !== null && !Array.isArray(ease) && 'spring' in ease;
 
@@ -371,3 +378,24 @@ export function videoKeyframeFfmpegExpr(prop: VideoAnimatable | undefined, time:
 	}
 	return `if(lt(${time},${fmt(points[0][0])}),${fmt(points[0][1])},${expr})`;
 }
+
+/**
+ * An SVG path `d` drawing an ease's curve in a `width` × `height` box (progress across, value up),
+ * for ease pickers. The value axis runs from 0 to 1, stretched to fit any overshoot.
+ */
+export function videoEaseCurvePath(ease: VideoEase | undefined, width: number, height: number, samples = 40): string {
+	const ys = Array.from({ length: samples + 1 }, (_, i) => videoEaseProgress(ease, i / samples));
+	const lo = Math.min(0, ...ys);
+	const hi = Math.max(1, ...ys);
+	const r = (n: number) => Math.round(n * 100) / 100;
+	return ys.map((y, i) => `${i ? 'L' : 'M'}${r((i / samples) * width)} ${r(height - ((y - lo) / (hi - lo)) * height)}`).join('');
+}
+
+/** The eases an ease picker offers, with labels (the spring presets last). */
+export const VIDEO_EASE_CHOICES: readonly { label: string; ease: VideoEase }[] = [
+	{ label: 'Linear', ease: 'linear' },
+	{ label: 'Ease in', ease: 'ease-in' },
+	{ label: 'Ease out', ease: 'ease-out' },
+	{ label: 'Ease in-out', ease: 'ease-in-out' },
+	...VIDEO_SPRING_PRESETS.map((p) => ({ label: `Spring (${p})`, ease: { spring: p } as VideoEase }))
+];
