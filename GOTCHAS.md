@@ -21,6 +21,30 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core/video-editor] Region Masks Are in Source Time and Pixels, So Never Move Them to Follow a Zoom
+
+- **Issue / Symptom**: A blur over an email drifted off it during an auto-zoom, or started too late after a speed-up, when its bounds were written in frame pixels or its times on the timeline.
+- **Root Cause**: Zooms, speed changes, ramps and trims change where and when the recording's pixels appear in the frame; a box fixed in frame space or timeline time does not follow them.
+- **Solution / Workaround**: `VideoMediaClip.regions` store `from` / `to` / `keys[].t` in the asset's source ms and bounds in its source pixels (like input events). `videoLayerRegions` maps them into the layer's rect each frame, and the renderers draw them inside the layer's picture. The tools take timeline times and convert; never shift regions after a re-time or zoom.
+
+### [core/video-editor] A Renderer That Cannot Blur Must Hide the Region, Not Skip It
+
+- **Issue / Symptom**: A canvas without `ctx.filter` (some test fakes, older Safari) drew the secret in plain view under a "sensitive" region.
+- **Root Cause**: Skipping an effect the renderer cannot do is the safe default for looks, but the unsafe one for redaction.
+- **Solution / Workaround**: Where blur or pixelate is unavailable, fill the region with `VIDEO_REGION_FALLBACK_FILL` (opaque `#6b7280`). Canvas pixelate draws through scratch slot 7000 with `imageSmoothingEnabled = false` (set it unconditionally: `'imageSmoothingEnabled' in ctx` is false on proxy fakes).
+
+### [core/video-editor] ffmpeg Region Filters Run Before Re-timing, in Input Time
+
+- **Issue / Symptom**: An exported blur appeared at the wrong moment on a trimmed or sped-up clip, or covered the wrong pixels after scaling.
+- **Root Cause**: The region filters (split, crop, boxblur or a pixelating scale, overlay; drawbox for highlights) run on the raw input before `setpts` and `scale`, so `enable='between(t,…)'` is in the input's clock, which starts at `in - lead*speed` (or `in + span.from` for a ramp), and boxblur refuses a luma radius above `min(w,h)/2-1` (chroma `min/4-1`).
+- **Solution / Workaround**: Build windows with the clip's input start, clamp at 0 and clamp the blur radii. A keyframed region exports as the box holding every key, and overlapping highlights draw separately; both add a note. Render frames with the preview's drawing to export them exactly.
+
+### [core/video-editor] Keystroke Overlays Are Timeline Clips: Generate Them After Re-timing
+
+- **Issue / Symptom**: After a speed-up or cut, the `⌘Z` overlays showed at the old moments.
+- **Root Cause**: Unlike regions and the cursor, overlays are real text clips on the keystroke track, placed in timeline time when generated.
+- **Solution / Workaround**: Generate after the speed-ups and cuts, and regenerate after any later re-time: `generate_video_keystroke_overlays` replaces only the generated clips (those with a `keystroke` field) overlapping its source clip, in one undo step. `videoKeystrokeTrack` returns `null` (not `undefined`) when there is none.
+
 ### [core/video-editor] The Drawn Cursor Is Cached by Object Identity, So Mutating a Project in Place Shows a Stale Path
 
 - **Issue / Symptom**: After changing an asset's `events` or a clip's `cursor` by assigning to the project object directly (in a test or a host), frames still drew the cursor along the old path or with the old click times.

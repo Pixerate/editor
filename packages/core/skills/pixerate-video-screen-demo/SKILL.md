@@ -1,6 +1,6 @@
 ---
 name: pixerate-video-screen-demo
-description: The screen demo workflow in the Pixerate video editor - turning a raw screen recording into a product demo or tutorial by reading its input events (clicks, keys, pointer), speeding up or cutting the dead time between actions, zooming in on each click with springy automatic zooms reviewed as a plan, drawing a smooth, larger cursor with click ripples from the pointer events, framing it with padding, rounded corners, a shadow and a background, and exporting. Use when asked to polish a screen recording, make a product demo, walkthrough, tutorial or screencast, zoom in where the user clicks, add auto zooms, speed up idle or typing stretches, smooth or enlarge the cursor, show clicks, or frame a recording nicely, or when get_video_asset_events, plan_video_speed_ups, plan_video_auto_zooms and set_video_cursor_style are available. Load with pixerate-video-editor, which lists every tool.
+description: The screen demo workflow in the Pixerate video editor - turning a raw screen recording into a product demo or tutorial from its input events (clicks, keys, pointer): speeding up or cutting dead time, springy automatic zooms on clicks reviewed as a plan, a smooth, larger drawn cursor with click ripples, keyboard shortcut overlays, blurred secrets and highlighted areas, framing with padding, rounded corners, a shadow and a background, and exporting. Use when asked to polish a screen recording, make a product demo, walkthrough, tutorial or screencast, zoom where the user clicks, speed up idle or typing stretches, smooth or enlarge the cursor, show clicks or keystrokes, blur or pixelate an email, password or API key, spotlight part of the screen, or frame a recording, or when plan_video_auto_zooms, set_video_cursor_style, generate_video_keystroke_overlays and add_video_region_mask are available. Load with pixerate-video-editor, which lists every tool.
 metadata:
   kind: workflow
   reference: pixerate-video-editor
@@ -24,6 +24,10 @@ This skill is the method. `pixerate-video-editor` has the full tool reference.
   glide in and out, so the demo keeps moving; the actions themselves play at 1×.
 - The cursor is easy to follow: drawn from the pointer events, smoothed, about 1.5-2× the
   recorded one, with a ripple on every click exactly where it happened, fading out when idle.
+- Nothing private can be read in any frame: every email, key, token or customer name is under a
+  `sensitive` region from a few frames before it appears until after it goes.
+- Shortcuts pressed show as overlays (`⌘⇧P`) while they happen, clear of the action; plain typing
+  does not, unless it is a typing tutorial.
 - The picture is framed: a destination aspect, padding 0.06-0.1, rounded corners 16-32 px, a
   soft shadow and a calm background (`set_video_frame_style`).
 - `check_video_project` has no errors; the zooms apply as one undo step, so the user can take
@@ -37,6 +41,8 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 - **Zoom level.** 2× by default; 1.5× for a large, simple app; 2.5-3× for small controls.
 - **Dead time.** Cut it (fastest) or speed it up (keeps continuity; the default for typing).
 - **Destination.** 16:9 for the web, 9:16 or 4:5 for social: the frame style's `aspect`.
+- **Secrets.** What on screen is private (ask; also look for emails, keys and tokens yourself).
+- **Keystrokes.** Default shortcuts and special keys only; letters too for a typing tutorial.
 - **Cursor.** Default a drawn cursor (`smoothing` medium, `size` 1.5, a ripple); none when the
   recording has no pointer moves, only clicks. The recorded cursor stays in the video either way.
 
@@ -79,13 +85,28 @@ Ask when you cannot tell from the project; say what you assumed when you can.
    `smoothingRanges` with `none` (sample `t` gives its source times).
    **Check:** `preview_video_cursor_path` again: every entry of `clicks` has `drawnX` / `drawnY`
    equal to `x` / `y`, and `get_video_frame` at a click shows the layer's `cursor` with a click.
-7. **Frame it.** `set_video_frame_style` with the destination `aspect`, `padding`,
+7. **Show the shortcuts.** `generate_video_keystroke_overlays` on the clip (after steps 2-3: it
+   maps presses through the ramp), with `dryRun: true` first when unsure what it will show, an
+   `anchor` clear of the action (default bottom; a corner when the action is at the bottom) and
+   `hidden` for private shortcuts. Restyle with `set_video_keystroke_style`. Regenerate after
+   any later re-time: it replaces its own overlays only.
+   **Check:** the returned `overlays` hold the combos the user expects and `skipped.typing`
+   counts the typing left out.
+8. **Hide secrets, highlight.** For each private thing, `add_video_region_mask` kind
+   `sensitive` with `bounds` in the recording's pixels plus 10-20 px, `from` a few frames before
+   it appears, `to` after it goes, `blur` (or `style: "pixelate"`, `pixelSize`) at least the
+   text's height; `keys` when it scrolls. To point at one panel, kind `highlight` with `dim`
+   0.5-0.7 for the few seconds it matters.
+   **Check:** `get_video_frame` at its first and last moments lists the region on the clip's
+   layer; `render_video_frame` there shows nothing readable.
+9. **Frame it.** `set_video_frame_style` with the destination `aspect`, `padding`,
    `cornerRadius`, `shadow` and a gradient or blurred image `background`;
    `list_video_aspect_presets` names the aspects.
    **Check:** the result's `content` rect sits inside `output`; `render_video_frame` at a zoom.
-8. **Check and export.** `check_video_project`, then `export_video_ffmpeg`. Its plain filter
-   render leaves the drawn cursor out (it says so in `notes`); to keep it, render frames with
-   the preview's drawing (`renderVideoFrameExact`) and pass them as `frames`.
+10. **Check and export.** `check_video_project`, then `export_video_ffmpeg`. Its plain filter
+    render leaves the drawn cursor out (it says so in `notes`) and hides a moving region's whole
+    path; to keep them exact, render frames with the preview's drawing (`renderVideoFrameExact`)
+    and pass them as `frames`.
 
 ## Decision table
 
@@ -106,6 +127,13 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 | The pointer rests for long stretches | `idleHideMs` 1500-3000 |
 | A clip that loops (a hero video, a GIF) | `loopMs` 500-800 so the cursor ends where it began |
 | A mobile or touch demo | `sprite: "touch"`, `click` `{ effect: "circle" }` |
+| An email, API key or password on screen | `add_video_region_mask` `sensitive`, bounds plus a margin, from a few frames before it shows |
+| The secret scrolls or moves | The same with `keys` at the moments it moves |
+| One panel matters for a few seconds | `add_video_region_mask` `highlight`, `dim` 0.5-0.7, over just those seconds |
+| Shortcuts drive the demo | `generate_video_keystroke_overlays` (shortcuts and special keys only) |
+| A typing tutorial | `generate_video_keystroke_overlays` with `showLetters: true` |
+| A shortcut must stay private, or one repeats constantly | `hidden: ["Meta+V"]`, or `mergeMs` up to merge the repeats |
+| The action is at the bottom of the screen | `anchor: "top-right"` (or another corner) |
 | The clip already keys its scale, x or y (zooms already in) | `remove_video_keyframes` on them, speed up if needed, then plan the zooms |
 
 ## Recipes
@@ -124,6 +152,10 @@ speed: 1 }] }` (10 s of source at 4× plays in 2.5 s).
 **Cursor.** `preview_video_cursor_path` `{ clip }` → `set_video_cursor_style` `{ clip, size:
 1.5, smoothing: "medium", click: { effect: "ripple", color: "#f59e0b" }, idleHideMs: 2000 }` →
 `preview_video_cursor_path` `{ clip }` (the `clicks` land on `drawnX` / `drawnY`).
+
+**Secrets and shortcuts.** `add_video_region_mask` `{ clip, kind: "sensitive", bounds: { x,
+y, width, height }, from, to, blur: 30 }` → `generate_video_keystroke_overlays` `{ clip,
+hidden: ["Meta+V"] }` → `get_video_frame` `{ time: from }` (the layer lists the region).
 
 **Social version.** After the zooms, `set_video_frame_style` `{ aspect: "9:16", padding: 0.06,
 cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", from, to } }`.
@@ -150,6 +182,11 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
 - **Smoothing a precise action.** A smooth spring rounds off a drawing or a drag: give that
   stretch `smoothingRanges` with `none`. Clicks themselves are always exact.
 - **Exporting with the filter render.** It leaves the drawn cursor out; render frames for it.
+- **A region that starts on the secret.** A frame or two of it shows before the blur: start
+  `from` a few frames earlier and end `to` later. A region is in the recording's pixels, not the
+  frame's: it follows zooms by itself, so never move it to follow one.
+- **Keystrokes before the re-time.** Overlays are clips on the timeline; generate them after the
+  speed-ups and cuts, and regenerate after any later re-time.
 - **Times in the wrong clock.** `get_video_asset_events` with `asset` gives source ms; use
   `clip` or `track` for timeline times when choosing ranges.
 
@@ -162,5 +199,7 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
 - `plan_video_auto_zooms`, `apply_video_edit_plan`, `discard_video_edit_plan`: propose, review and apply the speed-ups and the zooms
 - `remove_video_keyframes`: clear old zoom keys before planning again
 - `set_video_cursor_style`, `preview_video_cursor_path`: draw a smooth, larger cursor with click effects, and check its path
+- `generate_video_keystroke_overlays`, `set_video_keystroke_style`: show the shortcuts pressed, and restyle them
+- `add_video_region_mask`, `update_video_region_mask`, `remove_video_region_mask`: blur or pixelate secrets, highlight one area
 - `set_video_frame_style`, `list_video_aspect_presets`: frame the recording for its destination
 - `export_video_ffmpeg`: deliver

@@ -7,8 +7,10 @@ import { ClipInspector } from './ClipInspector';
 import { VideoFrameStylePanel } from './VideoFrameStylePanel';
 import { VideoAutoZoomPanel } from './VideoAutoZoomPanel';
 import { VideoCursorPanel } from './VideoCursorPanel';
+import { VideoKeystrokePanel } from './VideoKeystrokePanel';
+import { VideoRegionMaskPanel } from './VideoRegionMaskPanel';
 import { VideoSpeedUpPanel } from './VideoSpeedUpPanel';
-import { videoClipCanHaveCursor, videoClipCanSpeedUp, videoClipHasInputEvents } from '@pixerate/editor/video-editor';
+import { videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents } from '@pixerate/editor/video-editor';
 import { MediaBin } from './MediaBin';
 import { TranscriptPanel } from './TranscriptPanel';
 import { TranscriptEditor } from './TranscriptEditor';
@@ -118,6 +120,18 @@ export function VideoEditor({ controller: given, options, editable = true, pxPer
               <details className="rounded-md border border-border p-2" data-cursor-section="">
                 <summary className="cursor-pointer text-xs font-medium">Cursor</summary>
                 <VideoCursorPanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
+            {state.selection.length === 1 && videoClipHasKeyEvents(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-keystrokes-section="">
+                <summary className="cursor-pointer text-xs font-medium">Keystrokes</summary>
+                <VideoKeystrokePanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
+            {state.selection.length === 1 && videoClipCanHaveRegions(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-regions-section="">
+                <summary className="cursor-pointer text-xs font-medium">Hide and highlight</summary>
+                <VideoRegionMaskPanel controller={controller} clip={state.selection[0]} className="mt-2" />
               </details>
             )}
             <details className="rounded-md border border-border p-2" data-frame-style-section="">

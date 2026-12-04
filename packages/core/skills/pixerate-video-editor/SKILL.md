@@ -72,8 +72,10 @@ the pitfalls, and uses the tools below.
    `get_video_asset_events` with `clip` or `track` and `kinds: ["click", "key"]` to see where
    on the timeline the person clicked and typed: places to zoom in, speed up typing or cut idle
    stretches. `plan_video_speed_ups` turns typing and idle stretches (or silences and pauses)
-   into a speed ramp for review; then `plan_video_auto_zooms` turns the clicks into zooms, and
-   `set_video_cursor_style` draws a smooth, larger cursor with click effects from the pointer.
+   into a speed ramp for review; then `plan_video_auto_zooms` turns the clicks into zooms,
+   `set_video_cursor_style` draws a smooth, larger cursor with click effects from the pointer,
+   `generate_video_keystroke_overlays` shows the shortcuts pressed, and `add_video_region_mask`
+   blurs secrets (`sensitive`) or dims all but one area (`highlight`).
 7. **Check.** `check_video_project` and fix every error and warning; `find_video_gaps` for
    unintended black or silence. With a house style (`get_style` with `domain: "video-editor"`),
    run `check_video_style`; `fix_video_style` applies the house frame rate, title sizes and
@@ -131,70 +133,63 @@ the pitfalls, and uses the tools below.
   Keep them short (300-1000 ms). `push` and `slide` suit graphics, montages and social edits
   more than drama; `iris` is a stylised period or comic effect. Every type but `dip` needs
   handles: half the duration of unused media past the cut on both clips; `dip` needs none.
-- **Insert vs overwrite.** `add_video_clip` and `move_video_clip` take `mode`: `refuse`
-  (default; the error names the next free place), `overwrite` (replace what is underneath, like
-  an overwrite edit) or `insert` (push later material along). Use `ripple: true` on trim and
-  delete, and `extract_video_range` rather than `lift_video_range`, to keep everything after
-  the edit in sync with no gap. Ripple and insert move every unlocked sync-locked track, so
-  dialogue and its picture stay together; turn `syncLocked` off with `update_video_track` for a
-  music bed that should stay put.
+- **Insert vs overwrite.** `add_video_clip` and `move_video_clip` take `mode`: `refuse` (default; the error names the next free place), `overwrite` (replace
+  what is underneath, like an overwrite edit) or `insert` (push later material along). Use `ripple: true` on trim and delete, and `extract_video_range` rather
+  than `lift_video_range`, to keep everything after the edit in sync with no gap. Ripple and insert move every unlocked sync-locked track, so dialogue and its
+  picture stay together; turn `syncLocked` off with `update_video_track` for a music bed that should stay put.
 - **Trim with the right tool.** To change *when* a cut happens without moving anything else,
   `roll_video_edit`; to change *which* moment a shot shows, `slip_video_clip`; to move a shot
   earlier or later between two others, `slide_video_clip`. All three keep the timeline
   gapless and report the delta they actually applied (clamped to available media).
-- **Keyframes sparingly.** Use `set_video_keyframes` for a push-in (`scale` 1 to 1.1 over the
-  shot), a duck under dialogue (`volume`), or a fade that is not at an edge; ease (`ease-in-out`)
-  rather than linear for motion. Simple fades at the clip edges are `fadeIn` / `fadeOut`.
-  For camera moves, push-ins, zooms and pops prefer a spring ease (`{ "spring": "gentle" }` for a
-  soft settle, `"quick"` for a snap, `"bouncy"` for a playful overshoot) over a bezier: it moves
-  like a physical camera and still lands on the next key. Keep springs off `volume` and speed ramps.
-  The same goes for a provider camera move in (`set_clip_camera_move` `ease`) and a title's
-  `animateIn` / `animateOut` (`ease`): a `pop` or `zoom` with `{ "spring": "quick" }` lands
-  crisply; save `bouncy` for playful work.
+- **Keyframes sparingly.** Use `set_video_keyframes` for a push-in (`scale` 1 to 1.1 over the shot), a duck under dialogue (`volume`), or a fade that is not at
+  an edge; ease (`ease-in-out`) rather than linear for motion. Simple fades at the clip edges are `fadeIn` / `fadeOut`. For camera moves, push-ins, zooms and
+  pops prefer a spring ease (`{ "spring": "gentle" }` for a soft settle, `"quick"` for a snap, `"bouncy"` for a playful overshoot) over a bezier: it moves like
+  a physical camera and still lands on the next key. Keep springs off `volume` and speed ramps. The same goes for a provider camera move in
+  (`set_clip_camera_move` `ease`) and a title's `animateIn` / `animateOut` (`ease`): a `pop` or `zoom` with `{ "spring": "quick" }` lands crisply; save `bouncy`
+  for playful work.
 - **Tighten dialogue by text first.** With a transcript, remove fillers and pauses with the find
   tools and one `remove_video_ranges`; review the fillers list first (a "you know" can be
   meant). Keep 150-300 ms around words (`keep`) so speech breathes. Without a transcript, use the
   sound itself, below.
-- **Screen recordings: read the input, not the pixels.** Clicks and key presses are exact; find
-  them with `get_video_asset_events` (`clip` or `track` for timeline times, `kinds: ["click",
-  "key"]`, since pointer moves are many) instead of guessing from frames. Events are kept in the
-  source, so they stay right through trims, speed changes and ramps: re-read after an edit rather
-  than shifting times yourself. Times are ms of the recording and positions its pixels; a
-  recorder that logs seconds or screen points needs converting before `set_video_asset_events`
-  (its `warning` and `events-out-of-range` say when positions look wrong).
-- **Zoom on clicks with a plan, not by hand.** `plan_video_auto_zooms` on the recording's clip
-  proposes a zoom per click (merged when close), springing in `leadInMs` before it, holding
-  `holdMs`, easing out, and kept inside the picture. Show the user its `zooms`, apply with
-  `apply_video_edit_plan`; to drop one, change its level or centre it elsewhere, discard and plan
-  again with `overrides` by zoom id. Zoom 1.5-2 for a full-screen app, 2.5-3 for small controls.
-  Speed up dead time first: the planner maps clicks through cuts and ramps, but its keys are in
-  clip time, and a speed ramp added afterwards does not move them (cuts with
-  `remove_video_ranges` do keep them on their frames). A clip whose scale, x or y is already
-  keyed is refused: remove those keys first, or `remove_video_keyframes` and plan again after a
-  re-time.
+- **Screen recordings: read the input, not the pixels.** Clicks and key presses are exact; find them with `get_video_asset_events` (`clip` or `track` for
+  timeline times, `kinds: ["click", "key"]`, since pointer moves are many) instead of guessing from frames. Events are kept in the source, so they stay right
+  through trims, speed changes and ramps: re-read after an edit rather than shifting times yourself. Times are ms of the recording and positions its pixels; a
+  recorder that logs seconds or screen points needs converting before `set_video_asset_events` (its `warning` and `events-out-of-range` say when positions look
+  wrong).
+- **Zoom on clicks with a plan, not by hand.** `plan_video_auto_zooms` on the recording's clip proposes a zoom per click (merged when close), springing in
+  `leadInMs` before it, holding `holdMs`, easing out, and kept inside the picture. Show the user its `zooms`, apply with `apply_video_edit_plan`; to drop one,
+  change its level or centre it elsewhere, discard and plan again with `overrides` by zoom id. Zoom 1.5-2 for a full-screen app, 2.5-3 for small controls. Speed
+  up dead time first: the planner maps clicks through cuts and ramps, but its keys are in clip time, and a speed ramp added afterwards does not move them (cuts
+  with `remove_video_ranges` do keep them on their frames). A clip whose scale, x or y is already keyed is refused: remove those keys first, or
+  `remove_video_keyframes` and plan again after a re-time.
 - **Draw the cursor from the pointer.** `set_video_cursor_style` draws a smoothed cursor with
   click effects from the asset's pointer events: `size` 1.5-2 at 1080p, `smoothing` medium
   (`none` in `smoothingRanges` for precise drags), `idleHideMs` 1500-3000, `loopMs` for loops,
   `shake` 3-6 for a shaky hand. Clicks stay exactly on the raw position; check with
   `preview_video_cursor_path`. The recorded cursor cannot be removed (both show), and the plain
   ffmpeg export leaves the drawn one out with a note: render frames to keep it.
-- **Speed up or cut.** Dead time can go two ways. Cut it (`remove_video_ranges`, or a cleanup
-  plan) when nothing in it matters: a false start, a long "um", a wait between takes, a load
-  screen the viewer has seen before. Speed it up (`plan_video_speed_ups`) when it shows how
-  you got somewhere: typing a command (2-3×, still readable), a page loading or a progress bar
-  (6-8×), the pointer travelling to the next control, a pause in a screen demo where the picture
-  keeps changing. A speed-up keeps continuity (no jump in the picture) and every click; a cut is
-  shorter. Pick `source` from what you have: `typing` and `idle-pointer` need input events,
-  `pauses` a transcript, `silence` only the sound; pass `["typing", "idle-pointer"]` to do a
-  screen recording's dead time in one ramp. Review the `ranges` with the user (drop some
-  with `include`), add `muteAbove: 2` when the sound would chatter (ramped sound is stepped),
-  and apply. Re-time before you key: the planner refuses clips whose transform, opacity or
-  volume is keyed, because keys are in clip time and would drift off their moments; speed up
-  first, then `plan_video_auto_zooms`. A clip that already has a ramp is refused unless
-  `replaceRamp: true` (which rebuilds it from the source at normal speed; ranges marked
-  `applied` are fast in the old ramp, so include them again to keep them). For a talking head,
-  where the picture barely changes, cut the pauses (`pixerate-talking-head-edit`); speed them up
-  when the picture keeps moving under the narration (a screen demo, a process shot).
+- **Hide secrets, draw attention.** Scrub the recording for anything private (emails, API keys,
+  tokens, names, customer data) and cover each with `add_video_region_mask` kind `sensitive`:
+  bounds in the recording's pixels with a margin of 10-20 px, `from` a few frames before it
+  appears and `to` after it goes, `blur` or `pixelSize` at least the text's height. Regions are in
+  source time and pixels, so they follow zooms, speed-ups and cuts; give `keys` when the secret
+  scrolls. Check with `render_video_frame` at its first and last moments; the ffmpeg export
+  covers a moving region's whole path. `highlight` (dim 0.4-0.7) points at one panel for a few
+  seconds; keep highlights apart in time. A blur never removes a secret from the source file.
+- **Show the shortcuts.** `generate_video_keystroke_overlays` after the re-time and cuts (it
+  maps presses through them; regenerate after any later re-time), `hidden` for anything private
+  (a password manager's shortcut), `showLetters` only for a typing tutorial; restyle with
+  `set_video_keystroke_style`, placing them clear of the action (a corner when it is at the bottom).
+- **Speed up or cut.** Dead time can go two ways. Cut it (`remove_video_ranges`, or a cleanup plan) when nothing in it matters: a false start, a long "um", a
+  wait between takes, a load screen the viewer has seen before. Speed it up (`plan_video_speed_ups`) when it shows how you got somewhere: typing a command
+  (2-3×, still readable), a page loading or a progress bar (6-8×), the pointer travelling to the next control, a pause in a screen demo where the picture keeps
+  changing. A speed-up keeps continuity (no jump in the picture) and every click; a cut is shorter. Pick `source` from what you have: `typing` and
+  `idle-pointer` need input events, `pauses` a transcript, `silence` only the sound; pass `["typing", "idle-pointer"]` to do a screen recording's dead time in
+  one ramp. Review the `ranges` with the user (drop some with `include`), add `muteAbove: 2` when the sound would chatter (ramped sound is stepped), and apply.
+  Re-time before you key: the planner refuses clips whose transform, opacity or volume is keyed, because keys are in clip time and would drift off their
+  moments; speed up first, then `plan_video_auto_zooms`. A clip that already has a ramp is refused unless `replaceRamp: true` (which rebuilds it from the source
+  at normal speed; ranges marked `applied` are fast in the old ramp, so include them again to keep them). For a talking head, where the picture barely changes,
+  cut the pauses (`pixerate-talking-head-edit`); speed them up when the picture keeps moving under the narration (a screen demo, a process shot).
 - **Tighten dialogue by ear, in numbers.** `find_video_silences` on an interview or voiceover clip
   lists the pauses in timeline time; extract the long ones (keep 150-300 ms either side so speech
   does not sound clipped: shrink each range before `extract_video_range`, and extract from the
@@ -361,6 +356,11 @@ the pitfalls, and uses the tools below.
 | `plan_video_speed_ups` | Propose speeding up a video or audio `clip`'s dead time instead of cutting it, as a plan for review (nothing changes until `apply_video_edit_plan`, one undo step). `source`: `silence` (sound below `thresholdDb`, default -40), `pauses` (gaps between transcript words), `typing` (key bursts closer than `gapMs`, default 1000, at least `minKeysPerSecond`, default 2; Ctrl / Meta shortcuts do not count) or `idle-pointer` (no clicks, keys or pointer moves over `stillPx`), or a list of them for one ramp (a source without its data is then skipped with a note). Stretches of at least `minMs` (default 1000-2000 by source) less `keepMs` at each end play at `factor`× the clip's speed (default 4, typing 3, idle 6) with `rampMs` glides (default 300); `muteAbove` dips the sound where it plays faster. Refused when the clip keys its transform, opacity or volume, or has a ramp without `replaceRamp`. Returns the plan (its `summary.durationDelta` is the project's change), `ranges` (`{ id, from, to, sourceFrom, sourceTo, speed, saved, reason, applied }`), the clip's `durationBefore`, `durationAfter` and `saved`, `muted` and `notes`. Re-plan with `include` (range ids) after review. Call before `plan_video_auto_zooms`. |
 | `set_video_cursor_style` | Draw a cursor over a screen recording `clip` from its asset's pointer events, or change it (one undo step): `smoothing` none / light / medium (default) / smooth, `smoothingRanges` `[{ from, to, smoothing }]` in source ms, `shake` px ignored, `size` 0.25-8 (default 1), `sprite` arrow / arrow-light / touch (vector, sharp at any size), `idleHideMs` (fade out when still), `loopMs` (glide back to the start before the end), `click` `{ effect: none / ripple / circle, color }`, `tilt` degrees. Merges into the current style; `null` removes a field, `clear: true` the cursor. Clicks stay exactly on the raw position. Needs pointer events (`set_video_asset_events`). Returns `{ clip, cursor, resolved }`. Check with `preview_video_cursor_path`. |
 | `preview_video_cursor_path` | Read-only: sample a `clip`'s drawn cursor every `step` ms (default 100) from `from` to `to` (timeline; default the clip), through its trim, speed and ramp, with its style or the defaults. Returns `style` and `samples` (`{ time, t (source ms), x, y, rawX, rawY, opacity, visible, rotation, clicks }`) and `clicks` (`{ time, x, y, drawnX, drawnY }`). Use before and after `set_video_cursor_style`; sample `t` gives source times for `smoothingRanges`. |
+| `generate_video_keystroke_overlays` | Turn a screen recording `clip`'s key presses (through its trim, speed and ramp) into title clips such as `⇧⌘P` or `⌘Z ×3` on the keystroke track (made at the top the first time; it keeps the style). Typing is left out unless `showLetters`; `hidden` combos (`"Meta+V"`, `"⌘⇧P"`) are dropped; repeats within `mergeMs` merge. Takes the style fields of `set_video_keystroke_style`. Regenerating replaces this clip's earlier overlays only; `dryRun` changes nothing. One undo step; returns `overlays` (`{ id, text, combo, count, start, end }`), `removed`, `skipped`. Needs key events. |
+| `set_video_keystroke_style` | Change the keystroke track's style (`null` resets a field): `fontSize`, `anchor` (center, a side or a corner; default bottom), `margin` px, `color`, `background`, `fontFamily` apply to every overlay at once; `fadeIn` / `fadeOut`, `showLetters`, `hidden`, `mergeMs`, `holdMs` are saved for the next `generate_video_keystroke_overlays` (`regenerate: true` says so). Returns `{ track, style, resolved, restyled }`. |
+| `add_video_region_mask` | Cover part of a media `clip`'s picture: `kind` `sensitive` (blur, or `style: "pixelate"`, inside) or `highlight` (`dim` 0-1, default 0.6, outside); `bounds` `{ x, y, width, height }` in the recording's pixels or moving `keys` `[{ time, x, y, width, height }]`; `from` / `to` timeline ms (default the clip); `blur` (default 24) / `pixelSize` (16) source px. Stored in source time and pixels. One undo step; returns `{ clip, id, region, timeline }`. |
+| `update_video_region_mask` | Change region `id` on `clip`: any field of `add_video_region_mask`; `null` removes `keys`, `name` or a strength; a new `kind` drops the other kind's settings. Returns `{ clip, id, region, timeline }`. |
+| `remove_video_region_mask` | Remove region `id` from `clip` (one undo step). Returns `{ removed, remaining }`. |
 | `list_video_edit_plans` | The plans waiting for review, oldest first, each with its summary, ranges and `stale` (the project changed since it was made; it is re-checked when applied). |
 | `apply_video_edit_plan` | Apply an open `plan` as one undo step labelled with its title and close it. A stale plan is checked again and refused, changing nothing, if its edits no longer apply. Returns the outcomes, length, issues and `stale`. |
 | `discard_video_edit_plan` | Close an open `plan` without applying it. Returns the plans still open. |

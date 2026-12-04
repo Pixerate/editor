@@ -4,13 +4,14 @@ import { videoLayerCursor, type VideoLayerCursor } from './cursor.js';
 import { videoClipSourceTime, videoClipSpeedAt } from './remap.js';
 import { normalizeVideoGrade } from './grade.js';
 import { videoLayerMask, type VideoLayerMask } from './mask.js';
+import { videoLayerRegions, videoRegionSourceSize, type VideoLayerRegion } from './regions.js';
 import { videoValueAt } from './keyframes.js';
 import { sortedVideoClips, videoAssetMap, videoClipAfter, videoClipBefore, videoClipEnd, videoClipSpeed, videoAssetHasSound, videoSequenceMap } from './timeline.js';
 import { videoTransitionAudioCurve } from './types.js';
 import type { EffectValue } from '../effects/types.js';
 import { isVideoKeyframes } from './keyframes.js';
 import type { VideoEffectValues } from './types.js';
-import type { VideoAsset, VideoBlendMode, VideoGrade, VideoClip, VideoFadeCurve, VideoFit, VideoProject, VideoSequence, VideoTransition, VideoTextClip, VideoTrack, VideoWipeDirection } from './types.js';
+import type { VideoAsset, VideoBlendMode, VideoGrade, VideoClip, VideoFadeCurve, VideoFit, VideoProject, VideoSequence, VideoTransition, VideoTextAnchor, VideoTextClip, VideoTrack, VideoWipeDirection } from './types.js';
 
 /** A rectangle in frame pixels. */
 export interface VideoRect {
@@ -56,7 +57,7 @@ export interface VideoLayer {
 	/** For an iris: only a circle on the frame's centre shows, its radius `progress` (0–1) of the way to the frame's corners. */
 	iris?: { progress: number };
 	/** For text: what to draw. */
-	text?: { text: string; color: string; fontSize: number; fontFamily: string; fontWeight: number; background?: string };
+	text?: { text: string; color: string; fontSize: number; fontFamily: string; fontWeight: number; background?: string; anchor?: VideoTextAnchor; margin?: number };
 	/** For colour clips and dips. */
 	color?: string;
 	/** How it mixes with the layers beneath (absent = normal). */
@@ -84,6 +85,12 @@ export interface VideoLayer {
 	 * pixels, placed through `rect` and turned with `rotation` (see `videoCursorDrawing`).
 	 */
 	cursor?: VideoLayerCursor;
+	/**
+	 * For a media clip with region masks (#561): the ones showing now, in frame pixels before
+	 * `rotation`. Drawn into the picture (inside its grade, mask and opacity): sensitive regions
+	 * blurred or pixelated, everything outside highlight regions dimmed.
+	 */
+	regions?: VideoLayerRegion[];
 }
 
 /** One provider effect on a layer at a moment. */
@@ -160,7 +167,16 @@ export function placeVideoRect(frame: { width: number; height: number }, size: {
 
 /** A title's text and style with the defaults filled in. */
 export function videoTextStyle(clip: VideoTextClip): NonNullable<VideoLayer['text']> {
-	return { text: clip.text, color: clip.color ?? '#ffffff', fontSize: clip.fontSize ?? 64, fontFamily: clip.fontFamily ?? 'sans-serif', fontWeight: clip.fontWeight ?? 700, ...(clip.background ? { background: clip.background } : {}) };
+	return {
+		text: clip.text,
+		color: clip.color ?? '#ffffff',
+		fontSize: clip.fontSize ?? 64,
+		fontFamily: clip.fontFamily ?? 'sans-serif',
+		fontWeight: clip.fontWeight ?? 700,
+		...(clip.background ? { background: clip.background } : {}),
+		...(clip.anchor && clip.anchor !== 'center' ? { anchor: clip.anchor } : {}),
+		...(clip.margin ? { margin: clip.margin } : {})
+	};
 }
 
 /**
@@ -348,6 +364,10 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			const grade = normalizeVideoGrade(clip.grade);
 			if (grade) layer.grade = grade;
 			if (clip.type === 'media') Object.assign(layer, { asset: asset!.id, assetKind: asset!.kind, src: asset!.src, sourceTime });
+			if (clip.type === 'media' && clip.regions?.length) {
+				const regions = videoLayerRegions(clip.regions, sourceTime, rect, videoRegionSourceSize(asset, project));
+				if (regions.length) layer.regions = regions;
+			}
 			if (clip.type === 'media' && clip.cursor) {
 				const cursor = videoLayerCursor(clip, asset, time, project);
 				if (cursor) layer.cursor = cursor;

@@ -5,6 +5,7 @@ import { videoGradeCssFilter, videoGradeSvgDefs, videoGradeSvgFilter } from './g
 import { applyVideoLutToPixels, type VideoLut } from './lut.js';
 import { formatVideoTimecode } from './timeline.js';
 import { videoMaskSvgPath, type VideoLayerMask } from './mask.js';
+import type { VideoLayerRegion } from './regions.js';
 import type { VideoProject } from './types.js';
 import { videoEffectFrameTime, videoEffectLayerKey, type VideoEffectJob, type VideoEffectsEngine } from './effects.js';
 import type { EffectPixels } from '../effects/types.js';
@@ -78,17 +79,10 @@ export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}
 				} else if (layer.type === 'color') inner = `<rect ${box} fill="${esc(layer.color ?? '#000000')}"/>`;
 				else if (layer.type === 'text' && layer.text) {
 					const t = layer.text;
-					const lines = t.text.split('\n');
-					const lh = t.fontSize * 1.2;
-					const cx = rect.x + rect.width / 2;
-					const cy = rect.y + rect.height / 2;
-					const top = cy - (lh * (lines.length - 1)) / 2;
-					if (t.background) {
-						const w = Math.max(...lines.map((l) => l.length)) * t.fontSize * 0.6 + t.fontSize;
-						const h = lh * lines.length + t.fontSize * 0.4;
-						inner += `<rect x="${n(cx - w / 2)}" y="${n(cy - h / 2)}" width="${n(w)}" height="${n(h)}" fill="${esc(t.background)}"/>`;
-					}
-					inner += `<text x="${n(cx)}" text-anchor="middle" dominant-baseline="central" font-family="${esc(t.fontFamily)}" font-size="${n(t.fontSize)}" font-weight="${t.fontWeight}" fill="${esc(t.color)}">${lines.map((l, k) => `<tspan x="${n(cx)}" y="${n(top + k * lh)}">${esc(l)}</tspan>`).join('')}</text>`;
+					const at = videoTextPlacement(rect, t, (l) => l.length * t.fontSize * 0.6);
+					if (at.box) inner += `<rect x="${n(at.box.x)}" y="${n(at.box.y)}" width="${n(at.box.width)}" height="${n(at.box.height)}" fill="${esc(t.background!)}"/>`;
+					const anchor = at.align === 'left' ? 'start' : at.align === 'right' ? 'end' : 'middle';
+					inner += `<text x="${n(at.x)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${esc(t.fontFamily)}" font-size="${n(t.fontSize)}" font-weight="${t.fontWeight}" fill="${esc(t.color)}">${at.lines.map((l) => `<tspan x="${n(at.x)}" y="${n(l.y)}">${esc(l.text)}</tspan>`).join('')}</text>`;
 				} else {
 					const href = options.imageFor ? options.imageFor(layer, frame) : layer.assetKind === 'image' ? (layer.src ?? null) : (posters.get(layer.asset ?? '') ?? null);
 					if (href) inner = `<image href="${esc(href)}" ${box} preserveAspectRatio="none"/>`;
@@ -97,6 +91,8 @@ export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}
 						const size = Math.max(10, Math.min(rect.height / 8, rect.width / Math.max(8, label.length * 0.6)));
 						inner = `<rect ${box} fill="#334155" stroke="#94a3b8" stroke-width="2"/><text x="${n(rect.x + rect.width / 2)}" y="${n(rect.y + rect.height / 2)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="${n(size)}" fill="#e2e8f0">${esc(label)}</text>`;
 					}
+					// Region masks (#561) inside the picture, so they turn, grade, mask and fade with it.
+					if (layer.regions?.length) inner += videoRegionsSvg(layer, href, i, defs);
 				}
 				if (layer.mask) {
 					// Inside the layer's rotation, so the mask turns with the picture; feathered with a blur.
@@ -122,6 +118,148 @@ export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}
 	const body = draw(frame.layers, '');
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(frame.width)} ${n(frame.height)}" width="${n(frame.width)}" height="${n(frame.height)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}<rect width="100%" height="100%" fill="${esc(frame.background)}"/>${body}</svg>`;
 	return frame.style ? videoFrameStyleSvg(frame.style, frame, svg) : svg;
+}
+
+/** Where a title's lines and box go in its rect: centred, or against a side or corner (`anchor`) inside `margin`. */
+export function videoTextPlacement(
+	rect: VideoRect,
+	t: NonNullable<VideoLayer['text']>,
+	widthOf: (line: string) => number
+): { align: 'left' | 'center' | 'right'; x: number; lines: { text: string; y: number }[]; box?: VideoRect } {
+	const lines = t.text.split('\n');
+	const lh = t.fontSize * 1.2;
+	const anchor = t.anchor ?? 'center';
+	const margin = t.margin ?? 0;
+	// The box behind the text pads it by half the font size across and a fifth down.
+	const padX = t.background ? t.fontSize / 2 : 0;
+	const padY = t.background ? t.fontSize * 0.2 : 0;
+	const height = lh * lines.length;
+	const cy = anchor.startsWith('top') ? rect.y + margin + padY + height / 2 : anchor.startsWith('bottom') ? rect.y + rect.height - margin - padY - height / 2 : rect.y + rect.height / 2;
+	const align = anchor === 'left' || anchor.endsWith('-left') ? 'left' : anchor === 'right' || anchor.endsWith('-right') ? 'right' : 'center';
+	const x = align === 'left' ? rect.x + margin + padX : align === 'right' ? rect.x + rect.width - margin - padX : rect.x + rect.width / 2;
+	const top = cy - (lh * (lines.length - 1)) / 2;
+	const out = lines.map((text, k) => ({ text, y: top + k * lh }));
+	if (!t.background) return { align, x, lines: out };
+	const w = Math.max(...lines.map(widthOf)) + 2 * padX;
+	const h = height + 2 * padY;
+	const bx = align === 'left' ? x - padX : align === 'right' ? x + padX - w : x - w / 2;
+	return { align, x, lines: out, box: { x: bx, y: cy - h / 2, width: w, height: h } };
+}
+
+/** What a sensitive region shows when it cannot be blurred or pixelated: an opaque fill, so the secret never shows. */
+export const VIDEO_REGION_FALLBACK_FILL = '#6b7280';
+
+const regionPathD = (points: readonly [number, number][]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('') + 'Z';
+
+/** The dim of a layer's highlight regions as an even-odd path: the picture's rect with each region cut out, at the strongest dim. */
+export function videoHighlightPath(layer: Pick<VideoLayer, 'rect' | 'regions'>): { d: string; dim: number } | null {
+	const highlights = (layer.regions ?? []).filter((r) => r.kind === 'highlight');
+	if (!highlights.length) return null;
+	const { x, y, width, height } = layer.rect;
+	const outer: [number, number][] = [
+		[x, y],
+		[x + width, y],
+		[x + width, y + height],
+		[x, y + height]
+	];
+	return { d: [outer, ...highlights.map((r) => r.points)].map(regionPathD).join(''), dim: Math.max(...highlights.map((r) => r.dim ?? 0)) };
+}
+
+/** Region masks as SVG over a layer's picture (`href`, or a placeholder when null); their defs go in `defs`. */
+function videoRegionsSvg(layer: VideoLayer, href: string | null, i: string, defs: string[]): string {
+	const { rect } = layer;
+	let out = '';
+	(layer.regions ?? []).forEach((r: VideoLayerRegion, j) => {
+		if (r.kind !== 'sensitive') return;
+		const id = `${i}-${j}`;
+		if (!href) {
+			out += `<path data-region="${esc(r.id)}" d="${regionPathD(r.points)}" fill="${VIDEO_REGION_FALLBACK_FILL}"/>`;
+			return;
+		}
+		defs.push(`<clipPath id="rc${id}"><path d="${regionPathD(r.points)}"/></clipPath>`);
+		if (r.style === 'pixelate') {
+			// The usual SVG mosaic: one dot per cell, tiled, keeps one colour per cell, which dilate spreads over it.
+			const c = r.pixelSize ?? 16;
+			const b = r.rect;
+			defs.push(
+				`<filter id="rf${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="${n(b.x)}" y="${n(b.y)}" width="${n(b.width)}" height="${n(b.height)}"><feFlood x="${n(b.x + c / 2)}" y="${n(b.y + c / 2)}" width="1" height="1"/><feComposite x="${n(b.x)}" y="${n(b.y)}" width="${n(c)}" height="${n(c)}"/><feTile result="cells"/><feComposite in="SourceGraphic" in2="cells" operator="in"/><feMorphology operator="dilate" radius="${n(c / 2)}"/></filter>`
+			);
+		} else defs.push(`<filter id="rf${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${n(r.blur ?? 24)}"/></filter>`);
+		out += `<g data-region="${esc(r.id)}" clip-path="url(#rc${id})"><image href="${esc(href)}" x="${n(rect.x)}" y="${n(rect.y)}" width="${n(rect.width)}" height="${n(rect.height)}" preserveAspectRatio="none" filter="url(#rf${id})"/></g>`;
+	});
+	const dim = videoHighlightPath(layer);
+	if (dim) out += `<path data-region="highlight" d="${dim.d}" fill-rule="evenodd" fill="#000000" opacity="${n4(dim.dim)}"/>`;
+	return out;
+}
+
+/**
+ * Draws a layer's region masks over its picture, in the context's current transform (the layer's
+ * rotation applied): sensitive regions blurred (the context's `filter`) or pixelated (through a
+ * scratch canvas, `options.scratch` slot 7000), or an opaque fill where the context can do
+ * neither; then everything outside the highlight regions dimmed.
+ */
+function paintVideoRegions(ctx: VideoCanvasContext, layer: VideoLayer, source: CanvasImageSource | null, scale: number, options: VideoDrawOptions) {
+	const p = ctx as VideoCanvasContext & PathContext & { imageSmoothingEnabled?: boolean };
+	if (!p.moveTo || !p.lineTo || !p.closePath || !p.fill) return;
+	const trace = (points: readonly [number, number][]) => {
+		points.forEach(([x, y], i) => (i ? p.lineTo!(x, y) : p.moveTo!(x, y)));
+		p.closePath!();
+	};
+	const { rect } = layer;
+	for (const r of layer.regions ?? []) {
+		if (r.kind !== 'sensitive') continue;
+		ctx.save();
+		ctx.beginPath();
+		trace(r.points);
+		ctx.clip();
+		let drawn = false;
+		if (source && r.style !== 'pixelate' && 'filter' in ctx) {
+			const before = ctx.filter && ctx.filter !== 'none' ? `${ctx.filter} ` : '';
+			ctx.filter = `${before}blur(${Math.max(0.5, (r.blur ?? 24) * scale)}px)`;
+			ctx.drawImage(source, rect.x, rect.y, rect.width, rect.height);
+			drawn = true;
+		} else if (source && r.style === 'pixelate') {
+			const c = r.pixelSize ?? 16;
+			const cw = Math.max(1, Math.ceil(r.rect.width / c));
+			const ch = Math.max(1, Math.ceil(r.rect.height / c));
+			const s = options.scratch?.(cw, ch, 7000);
+			if (s) {
+				const g = s.ctx;
+				g.save();
+				g.setTransform(1, 0, 0, 1, 0, 0);
+				g.clearRect(0, 0, cw, ch);
+				g.setTransform(1 / c, 0, 0, 1 / c, -r.rect.x / c, -r.rect.y / c);
+				g.globalAlpha = 1;
+				g.globalCompositeOperation = 'source-over';
+				g.drawImage(source, rect.x, rect.y, rect.width, rect.height);
+				g.restore();
+				p.imageSmoothingEnabled = false;
+				ctx.drawImage(s.canvas, 0, 0, cw, ch, r.rect.x, r.rect.y, cw * c, ch * c);
+				drawn = true;
+			}
+		}
+		if (!drawn) {
+			ctx.fillStyle = VIDEO_REGION_FALLBACK_FILL;
+			ctx.fillRect(r.rect.x, r.rect.y, r.rect.width, r.rect.height);
+		}
+		ctx.restore();
+	}
+	const highlights = (layer.regions ?? []).filter((r) => r.kind === 'highlight');
+	if (highlights.length) {
+		ctx.save();
+		ctx.globalAlpha *= Math.max(...highlights.map((r) => r.dim ?? 0));
+		ctx.fillStyle = '#000000';
+		ctx.beginPath();
+		trace([
+			[rect.x, rect.y],
+			[rect.x + rect.width, rect.y],
+			[rect.x + rect.width, rect.y + rect.height],
+			[rect.x, rect.y + rect.height]
+		]);
+		for (const r of highlights) trace(r.points);
+		(p.fill as (rule?: CanvasFillRule) => void)('evenodd');
+		ctx.restore();
+	}
 }
 
 /** A cursor drawing as SVG: click effects, then the sprite, in a group turned like its layer. */
@@ -273,7 +411,7 @@ interface DrawState {
 }
 
 /** Draws one layer's picture (clip shapes, grade filter, rotation and content), without its opacity or blend. */
-function paintVideoLayer(ctx: VideoCanvasContext, frame: VideoFrame, layer: VideoLayer, sourceFor: (layer: VideoLayer) => CanvasImageSource | null, options: VideoDrawOptions) {
+function paintVideoLayer(ctx: VideoCanvasContext, frame: VideoFrame, layer: VideoLayer, sourceFor: (layer: VideoLayer) => CanvasImageSource | null, options: VideoDrawOptions, scale = 1) {
 	const { rect } = layer;
 	if (layer.iris) {
 		ctx.beginPath();
@@ -302,21 +440,16 @@ function paintVideoLayer(ctx: VideoCanvasContext, frame: VideoFrame, layer: Vide
 		ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
 	} else if (layer.type === 'text' && layer.text) {
 		const t = layer.text;
-		const lines = t.text.split('\n');
-		const lh = t.fontSize * 1.2;
-		const cx = rect.x + rect.width / 2;
-		const top = rect.y + rect.height / 2 - (lh * (lines.length - 1)) / 2;
 		ctx.font = `${t.fontWeight} ${t.fontSize}px ${t.fontFamily}`;
-		ctx.textAlign = 'center';
+		const at = videoTextPlacement(rect, t, (l) => ctx.measureText(l).width);
+		ctx.textAlign = at.align;
 		ctx.textBaseline = 'middle';
-		if (t.background) {
-			const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + t.fontSize;
-			const h = lh * lines.length + t.fontSize * 0.4;
-			ctx.fillStyle = t.background;
-			ctx.fillRect(cx - w / 2, rect.y + rect.height / 2 - h / 2, w, h);
+		if (at.box) {
+			ctx.fillStyle = t.background!;
+			ctx.fillRect(at.box.x, at.box.y, at.box.width, at.box.height);
 		}
 		ctx.fillStyle = t.color;
-		lines.forEach((l, k) => ctx.fillText(l, cx, top + k * lh));
+		at.lines.forEach((l) => ctx.fillText(l.text, at.x, l.y));
 	} else {
 		const source = sourceFor(layer);
 		if (source) ctx.drawImage(source, rect.x, rect.y, rect.width, rect.height);
@@ -335,6 +468,8 @@ function paintVideoLayer(ctx: VideoCanvasContext, frame: VideoFrame, layer: Vide
 				ctx.fillText(label, rect.x + rect.width / 2, rect.y + rect.height / 2);
 			}
 		}
+		// Region masks (#561) inside the picture, so they turn, grade, mask and fade with it.
+		if (layer.regions?.length) paintVideoRegions(ctx, layer, source, scale, options);
 	}
 }
 
@@ -501,7 +636,7 @@ function effectPicture(frame: VideoFrame, layer: VideoLayer, source: (layer: Vid
 		const missing = state.missing;
 		const g = begin(s, w, h, scale, -rect.x * scale, -rect.y * scale);
 		const bare = unplaced(layer);
-		paintVideoLayer(g, frame, bare, (l) => source(l === bare ? layer : l), options);
+		paintVideoLayer(g, frame, bare, (l) => source(l === bare ? layer : l), options, scale);
 		g.restore();
 		// Only whole pictures go to the provider: a frame still loading would be cached wrong.
 		if (state.missing !== missing) return null;
@@ -593,7 +728,7 @@ function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: rea
 			const picture = effectPicture(frame, layer, source, scale, options, depth, state);
 			if (picture) {
 				// The processed picture is drawn like media, with the layer's placement, grade and blend.
-				const { layers: _l, text: _t, color: _c, generator: _g, effects: _e, ...rest } = layer;
+				const { layers: _l, text: _t, color: _c, generator: _g, effects: _e, regions: _r, ...rest } = layer;
 				const drawn: VideoLayer = { ...rest, type: 'media' };
 				layer = drawn;
 				source = (l) => (l === drawn ? picture : sourceFor(l));
@@ -612,7 +747,7 @@ function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: rea
 			s.setTransform(scale, 0, 0, scale, 0, 0);
 			s.globalAlpha = 1;
 			s.globalCompositeOperation = 'source-over';
-			paintVideoLayer(s, frame, layer, source, options);
+			paintVideoLayer(s, frame, layer, source, options, scale);
 			s.restore();
 			if (lut) {
 				const img = s.getImageData(0, 0, cw, ch);
@@ -638,7 +773,7 @@ function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: rea
 		} else {
 			ctx.globalAlpha = layer.opacity;
 			if (layer.blend && layer.blend !== 'normal') ctx.globalCompositeOperation = layer.blend === 'add' ? 'lighter' : layer.blend;
-			paintVideoLayer(ctx, frame, layer, source, options);
+			paintVideoLayer(ctx, frame, layer, source, options, scale);
 		}
 		ctx.restore();
 		// The cursor (#558) over the picture: placed and turned with it, not graded, masked or clipped.

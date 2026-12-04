@@ -115,6 +115,28 @@ describe("video agent scripts", () => {
     controller.destroy();
   });
 
+  it("shows the sample screen recording's shortcuts and blurs its secret, each as one undo step", async () => {
+    const { controller, registry } = setup();
+    const { ok } = await runAgentScript(registry, VIDEO_SCRIPTS.find((s) => s.id === "video-screen-keys-secrets")!, { control: { speed: Infinity, stopped: false } });
+    expect(ok).toBe(true);
+    // Source 2.6 s (Cmd+K), 4.7 s (Enter), 5.2 + 5.45 s (Cmd+Z twice) and 7.6 s play 2 s earlier; "hello" is typing and left out.
+    const keys = controller.getProject().tracks.find((t) => t.keystrokes)!;
+    expect(keys.clips.map((c) => [c.type === "text" ? c.text : "", c.start])).toEqual([
+      ["⌘K", 600],
+      ["↵", 2700],
+      ["⌘Z ×2", 3200],
+      ["⇧⌘P", 5600],
+    ]);
+    const layer = controller.frame(3300).layers.find((l) => l.clip === "screen-rec")!;
+    expect(layer.regions).toEqual([expect.objectContaining({ kind: "sensitive", style: "blur", blur: 30 })]);
+    expect(controller.frame(3300).layers.some((l) => l.text?.text === "⌘Z ×2")).toBe(true);
+    controller.undo();
+    expect((clip(controller, "screen-rec") as { regions?: unknown }).regions).toBeUndefined();
+    controller.undo();
+    expect(controller.getProject().tracks.find((t) => t.keystrokes)).toBeUndefined();
+    controller.destroy();
+  });
+
   it("the sample screen recording's clicks and keys read on the timeline through its trim", async () => {
     const { controller, registry } = setup();
     expect(controller.getState().issues.some((i) => i.code === "events-out-of-range")).toBe(false);
@@ -122,8 +144,8 @@ describe("video agent scripts", () => {
     expect(r.isError).toBeFalsy();
     const read = r.structuredContent as { counts: Record<string, number>; events: { kind: string; t: number; time: number }[] };
     // The clip plays source 2–10 s from 0: the first click (1.1 s) and Cmd+S (11 s) are cut out.
-    expect(read.counts).toMatchObject({ click: 3, key: 6 });
-    expect(read.events[0]).toMatchObject({ kind: "click", t: 3300, time: 1300 });
+    expect(read.counts).toMatchObject({ click: 3, key: 10 });
+    expect(read.events.find((e) => e.kind === "click")).toMatchObject({ kind: "click", t: 3300, time: 1300 });
     controller.destroy();
   });
 });

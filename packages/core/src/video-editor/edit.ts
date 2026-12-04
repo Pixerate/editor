@@ -1,4 +1,5 @@
 import { parseVideoFrameStyle } from './frame-style.js';
+import { parseVideoKeystrokeStyle } from './keystrokes.js';
 import { checkVideoProject, videoIssueKey, type VideoIssue } from './check.js';
 import { isVideoKeyframes, retimeVideoAnimatable, sortVideoKeys, splitVideoAnimatable, VIDEO_KEYFRAME_LIMITS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, videoValueAt, type VideoAnimatable, type VideoKey, type VideoKeyframeProperty } from './keyframes.js';
 import { parseVideoAnimatable, parseVideoAsset, parseVideoClip, parseVideoMarker, parseVideoProject, parseVideoTimeRemap, parseVideoTransition } from './parse.js';
@@ -25,12 +26,12 @@ import {
 	videoSequenceMap,
 	videoTrackSyncLocked
 } from './timeline.js';
-import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition } from './types.js';
+import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoKeystrokeStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition } from './types.js';
 import { namedWithSuggestion } from '../animation-editor/issues.js';
 
 type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string; frame?: VideoFrameStyle | null };
-type TrackFields = { name?: string; muted?: boolean; hidden?: boolean; locked?: boolean; syncLocked?: boolean; volume?: number };
-const TRACK_FIELD_KEYS = ['name', 'muted', 'hidden', 'locked', 'syncLocked', 'volume'];
+type TrackFields = { name?: string; muted?: boolean; hidden?: boolean; locked?: boolean; syncLocked?: boolean; volume?: number; keystrokes?: VideoKeystrokeStyle };
+const TRACK_FIELD_KEYS = ['name', 'muted', 'hidden', 'locked', 'syncLocked', 'volume', 'keystrokes'];
 /** A clip to add: `id` and `start` are optional (default: a fresh id, the end of the track). */
 export type NewVideoClip = { [K in VideoClip['type']]: Omit<Extract<VideoClip, { type: K }>, 'id' | 'start' | 'duration'> & { id?: string; start?: number; duration?: number } }[VideoClip['type']];
 
@@ -185,7 +186,7 @@ function retimeClipKeys(clip: VideoClip, fn: (v: VideoAnimatable) => VideoAnimat
 	}
 }
 
-const OPTIONAL_CLIP_FIELDS = ['name', 'effects', 'mask', 'camera', 'scope', 'targetTrack', 'values', 'provider', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'transition', 'in', 'speed', 'timeRemap', 'volume', 'muted', 'color', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'cursor'];
+const OPTIONAL_CLIP_FIELDS = ['name', 'effects', 'mask', 'camera', 'scope', 'targetTrack', 'values', 'provider', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'transition', 'in', 'speed', 'timeRemap', 'volume', 'muted', 'color', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'cursor', 'anchor', 'margin', 'keystroke', 'regions'];
 
 /** Times the new range and nudge ops require, checked before anything changes. */
 const TIME_FIELDS: Partial<Record<VideoEditOp, string[]>> = { slip_clip: ['delta'], roll_edit: ['delta'], slide_clip: ['delta'], lift_range: ['from', 'to'], extract_range: ['from', 'to'], split_at: ['at'] };
@@ -477,6 +478,10 @@ class Editor {
 				const id = e.track.id ?? freshId(e.track.kind === 'video' ? 'v' : 'a', ids);
 				const n = this.p.tracks.filter((t) => t.kind === e.track.kind).length + 1;
 				const track: VideoTrack = { name: `${e.track.kind === 'video' ? 'Video' : 'Audio'} ${n}`, ...e.track, id, clips: [] };
+				if (track.keystrokes !== undefined) {
+					if (track.kind !== 'video') refuse('Keystroke overlays are pictures: only a video track can hold them.');
+					track.keystrokes = parseVideoKeystrokeStyle(track.keystrokes, 'track.keystrokes');
+				}
 				// By default a video track goes above the other video tracks, an audio track below everything.
 				const at = e.at ?? (e.track.kind === 'video' ? 0 : this.p.tracks.length);
 				if (at > this.p.tracks.length) refuse(`"at" is ${at} but there are only ${this.p.tracks.length} tracks; use 0–${this.p.tracks.length}.`);
@@ -486,7 +491,8 @@ class Editor {
 			case 'update_track': {
 				const track = this.track(e.track);
 				for (const k of Object.keys(e.set ?? {})) if (!TRACK_FIELD_KEYS.includes(k)) refuse(`"${k}" cannot be set on a track; use ${TRACK_FIELD_KEYS.join(', ')}.`);
-				Object.assign(track, e.set);
+				if (e.set?.keystrokes !== undefined && track.kind !== 'video') refuse('Keystroke overlays are pictures: only a video track can hold them.');
+				Object.assign(track, e.set, e.set?.keystrokes !== undefined ? { keystrokes: parseVideoKeystrokeStyle(e.set.keystrokes, 'set.keystrokes') } : {});
 				for (const k of e.remove ?? []) delete (track as any)[k];
 				return this.outcomes.push({ op: e.op, track: track.id });
 			}

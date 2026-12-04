@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AgentPlayback } from '@pixerate/editor/tools';
   import { onDestroy } from 'svelte';
-  import { VideoEditorController, videoClipCanHaveCursor, videoClipCanSpeedUp, videoClipHasInputEvents, type VideoClipHighlight, type VideoEditorOptions } from '@pixerate/editor/video-editor';
+  import { VideoEditorController, videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents, type VideoClipHighlight, type VideoEditorOptions } from '@pixerate/editor/video-editor';
   import ClipInspector from './ClipInspector.svelte';
   import MediaBin from './MediaBin.svelte';
   import TranscriptPanel from './TranscriptPanel.svelte';
@@ -18,6 +18,8 @@
   import VideoFrameStylePanel from './VideoFrameStylePanel.svelte';
   import VideoAutoZoomPanel from './VideoAutoZoomPanel.svelte';
   import VideoCursorPanel from './VideoCursorPanel.svelte';
+  import VideoKeystrokePanel from './VideoKeystrokePanel.svelte';
+  import VideoRegionMaskPanel from './VideoRegionMaskPanel.svelte';
   import VideoSpeedUpPanel from './VideoSpeedUpPanel.svelte';
 
   interface Props {
@@ -123,6 +125,18 @@
         <details class="rounded-md border border-border p-2" data-cursor-section="">
           <summary class="cursor-pointer text-xs font-medium">Cursor</summary>
           <VideoCursorPanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
+        </details>
+      {/if}
+      {#if editor.selection.length === 1 && videoClipHasKeyEvents(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-keystrokes-section="">
+          <summary class="cursor-pointer text-xs font-medium">Keystrokes</summary>
+          <VideoKeystrokePanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
+        </details>
+      {/if}
+      {#if editor.selection.length === 1 && videoClipCanHaveRegions(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-regions-section="">
+          <summary class="cursor-pointer text-xs font-medium">Hide and highlight</summary>
+          <VideoRegionMaskPanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
         </details>
       {/if}
       <details class="rounded-md border border-border p-2" data-frame-style-section="">

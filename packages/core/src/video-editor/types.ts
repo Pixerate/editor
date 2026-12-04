@@ -112,6 +112,8 @@ export interface VideoTrack {
 	syncLocked?: boolean;
 	/** Gain applied to every clip on the track (1 = unchanged, default 1). */
 	volume?: number;
+	/** Marks the track holding keystroke overlays (#561), with their style. */
+	keystrokes?: VideoKeystrokeStyle;
 	clips: VideoClip[];
 }
 
@@ -412,6 +414,59 @@ export interface VideoMediaClip extends VideoClipBase {
 	 * with click effects (see `VideoCursorStyle`). Only drawn when the asset has pointer events.
 	 */
 	cursor?: VideoCursorStyle;
+	/**
+	 * Region masks over the picture (#561): blur or pixelate a secret (`sensitive`), or dim
+	 * everything but one area (`highlight`). Placed in the source's time and pixels, like input
+	 * events, so they stay on what they cover through trims, speed changes, ramps and zooms.
+	 */
+	regions?: VideoRegionMask[];
+}
+
+/** What a region mask does: `sensitive` hides what is inside it, `highlight` dims what is outside it. */
+export type VideoRegionMaskKind = 'sensitive' | 'highlight';
+export const VIDEO_REGION_MASK_KINDS = ['sensitive', 'highlight'] as const;
+/** How a sensitive region hides what is inside it. */
+export type VideoRegionMaskStyle = 'blur' | 'pixelate';
+export const VIDEO_REGION_MASK_STYLES = ['blur', 'pixelate'] as const;
+
+/** A rectangle of a source's picture, in source pixels from its top left. */
+export interface VideoRegionBounds {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/** Where a moving region is at source time `t` (ms); the bounds move in straight lines between keys. */
+export interface VideoRegionKey extends VideoRegionBounds {
+	t: number;
+}
+
+/**
+ * A region mask on a media clip's picture (#561). Its time (`from` / `to`) and keys are in source
+ * ms and its bounds in source pixels, so it stays on what it covers however the clip is cut, sped
+ * up or zoomed. Drawn after the picture's own pixels, inside its grade, mask and opacity.
+ */
+export interface VideoRegionMask {
+	/** Unique within the clip (e.g. `region1`). */
+	id: string;
+	kind: VideoRegionMaskKind;
+	name?: string;
+	/** When it starts and ends, source ms (`to` after `from`). */
+	from: number;
+	to: number;
+	/** Where it is (source px), when it has no keys. */
+	bounds: VideoRegionBounds;
+	/** Bounds that move: at least two, in time order; held before the first and after the last. Replaces `bounds` while present. */
+	keys?: VideoRegionKey[];
+	/** For sensitive: blur (default) or pixelate. */
+	style?: VideoRegionMaskStyle;
+	/** For sensitive blur: the blur radius, source px (default 24). */
+	blur?: number;
+	/** For sensitive pixelate: the size of each block, source px (default 16). */
+	pixelSize?: number;
+	/** For highlight: how dark everything outside the region gets, 0–1 (default 0.6). */
+	dim?: number;
 }
 
 /** How much a drawn cursor's path is smoothed: `none` follows the raw pointer, `smooth` glides most. */
@@ -462,6 +517,45 @@ export interface VideoTextClip extends VideoClipBase {
 	fontWeight?: number;
 	/** Box behind the text (CSS colour); none by default. */
 	background?: string;
+	/** Where the text sits in its frame: the centre (default), a side or a corner (see `VideoTextAnchor`). */
+	anchor?: VideoTextAnchor;
+	/** Space between the text and the frame's edges on its anchored sides, px (default 0). */
+	margin?: number;
+	/** Set on a keystroke overlay (#561): the key combo it shows. Regenerating overlays replaces these clips. */
+	keystroke?: string;
+}
+
+/** Where a title sits in the frame: `center`, a side (`top`, `bottom`, `left`, `right`) or a corner (`top-left`...). */
+export type VideoTextAnchor = 'center' | 'top' | 'bottom' | 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+export const VIDEO_TEXT_ANCHORS = ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
+
+/**
+ * How keystroke overlays look and which keys they show (#561), kept on their track so
+ * regenerating them gives the same result. Each overlay is a title clip on that track.
+ */
+export interface VideoKeystrokeStyle {
+	/** Text size, px (default 44). */
+	fontSize?: number;
+	/** Where the combos show (default `bottom`). */
+	anchor?: VideoTextAnchor;
+	/** Space from the frame's edges, px (default 64). */
+	margin?: number;
+	/** Fade in and out, ms (default 120 and 200). */
+	fadeIn?: number;
+	fadeOut?: number;
+	/** Text colour (default white) and the box behind it (default a dark translucent slate). */
+	color?: string;
+	background?: string;
+	/** Default `system-ui, sans-serif`. */
+	fontFamily?: string;
+	/** Show plain typing (letters, digits, space, backspace) too (default false: only shortcuts and special keys). */
+	showLetters?: boolean;
+	/** Combos never shown, as "Meta+Shift+P", "cmd+shift+p" or "⌘⇧P". */
+	hidden?: string[];
+	/** Presses of the same combo closer than this merge into one overlay with a count, ms (default 700). */
+	mergeMs?: number;
+	/** How long an overlay stays after its last press, ms (default 1200). */
+	holdMs?: number;
 }
 
 /** What shows behind a styled frame: a CSS colour, a linear gradient (CSS angle, default 135) or an image (cover, optionally blurred, px). */
