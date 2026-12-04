@@ -14,6 +14,14 @@ import {
   type CslItem,
   type RenderedBibliographyEntry,
 } from "./citation-styles";
+import {
+  citationsMarkdownIt,
+  emptyPandocCitationReport,
+  findPandocCitations,
+  narrativeCitationText,
+  type PandocCitationMatch,
+  type PandocCitationReport,
+} from "./citation-markdown";
 import { syncFootnotes } from "./footnotes";
 import { generateStructureId, STRUCTURE_PRIORITY, syncInitialContent, transactionsInsert } from "./utils";
 
@@ -58,6 +66,12 @@ declare module "@tiptap/core" {
       setCitationStyle: (style: CitationStyleId) => ReturnType;
       /** Cites sources at the selection (in a new footnote with a note style). */
       insertCitation: (options: InsertCitationOptions) => ReturnType;
+      /**
+       * Turns Pandoc citations typed or pasted as text (`[@key, p. 4]`,
+       * `@key`) into citation nodes, for known sources only. See
+       * `findDocumentPandocCitations`.
+       */
+      convertPandocCitations: (range?: { from?: number; to?: number }) => ReturnType;
     };
     bibliography: {
       /** Inserts a bibliography at the selection. */
@@ -167,6 +181,70 @@ export function citationCounts(doc: ProsemirrorNode): Map<string, number> {
 /** The bibliography a document's sources render to (cited sources, or all). */
 export function getBibliography(doc: ProsemirrorNode, includeUncited = false): RenderedBibliographyEntry[] {
   return renderCitations(getCitationSources(doc), collect(doc).map(inputOf), getCitationStyle(doc), { includeUncited }).bibliography;
+}
+
+/** A Pandoc citation in the document's text, with document positions. */
+export type DocumentPandocCitation = PandocCitationMatch;
+
+/**
+ * Pandoc citations written as text in the document (`[@key, p. 4]`,
+ * `[see @a; @b]`, `[-@key]`, narrative `@key`), with document positions.
+ * Bracketed groups citing an unknown source are listed with `unknown` set;
+ * a narrative `@key` is listed only for a known source. Text in code is skipped.
+ */
+export function findDocumentPandocCitations(doc: ProsemirrorNode, range: { from?: number; to?: number } = {}): DocumentPandocCitation[] {
+  const known = new Set(getCitationSources(doc).map((s) => s.id));
+  const lo = Math.max(0, range.from ?? 0);
+  const hi = Math.min(doc.content.size, range.to ?? doc.content.size);
+  const out: DocumentPandocCitation[] = [];
+  if (lo > hi) return out;
+  doc.nodesBetween(lo, hi, (node, pos) => {
+    if (!node.isTextblock) return true;
+    if (node.type.spec.code) return false;
+    // One character per position: other inline nodes and code become U+FFFC.
+    let text = "";
+    node.forEach((child) => {
+      text += child.isText && !child.marks.some((m) => m.type.spec.code) ? child.text! : "￼".repeat(child.nodeSize);
+    });
+    for (const match of findPandocCitations(text, { knownIds: known })) {
+      const from = pos + 1 + match.from;
+      const to = pos + 1 + match.to;
+      if (from >= lo && to <= hi) out.push({ ...match, from, to });
+    }
+    return false;
+  });
+  return out;
+}
+
+/**
+ * Replaces Pandoc citations found by `findDocumentPandocCitations` with
+ * citation nodes in `tr` (a narrative one becomes the authors' names and a
+ * citation without the author). Matches with unknown sources are skipped. In
+ * a note style the new citations move into footnotes. Returns the position
+ * of each new citation (its footnote reference in a note style) at the end of
+ * `tr`, in the order of `matches`.
+ */
+export function applyPandocCitations(tr: Transaction, matches: readonly DocumentPandocCitation[]): number[] {
+  const schema = tr.doc.type.schema;
+  const type = schema.nodes[CITATION];
+  if (!type) return [];
+  const sources = new Map(getCitationSources(tr.doc).map((s) => [s.id, s]));
+  const style = getCitationStyle(tr.doc);
+  const todo = matches.filter((m) => !m.unknown.length && m.items.every((it) => sources.has(it.id)));
+  // Last first, so earlier positions stay valid.
+  const placed = new Map<DocumentPandocCitation, { pos: number; step: number }>();
+  for (const m of [...todo].sort((a, b) => b.from - a.from)) {
+    const marks = tr.doc.nodeAt(m.from)?.marks ?? [];
+    const names = m.narrative ? narrativeCitationText(m, sources, style) : "";
+    const citation = type.create({ items: m.items, suppressAuthor: m.suppressAuthor || m.narrative });
+    tr.replaceWith(m.from, m.to, names ? [schema.text(`${names} `, marks), citation] : citation);
+    placed.set(m, { pos: m.from + (names ? names.length + 1 : 0), step: tr.steps.length });
+  }
+  if (placed.size && citationStyleInfo(style).kind === "note") moveCitations(tr, true);
+  return todo.map((m) => {
+    const p = placed.get(m)!;
+    return tr.mapping.slice(p.step).map(p.pos, -1);
+  });
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -339,7 +417,8 @@ export const CitationSources = Extension.create({
  * the document's style ("(Smith, 2020, p. 4)", "[3]", or a note in a
  * footnote) and updates when sources, style or order change.
  *
- * Markdown: Pandoc citations (`[see @smith2020, p. 4; @lee2019]`).
+ * Markdown: Pandoc citations (`[see @smith2020, p. 4; @lee2019]`), read back
+ * for the document's sources (see `citation-markdown.ts`).
  */
 export const Citation = Node.create<{ HTMLAttributes: Record<string, any> }>({
   name: CITATION,
@@ -408,9 +487,27 @@ export const Citation = Node.create<{ HTMLAttributes: Record<string, any> }>({
 
   addStorage() {
     return {
+      /** What the last Markdown parse read: citations converted, and unknown keys left as text. */
+      markdownImport: emptyPandocCitationReport() as PandocCitationReport,
       markdown: {
         serialize(state: any, node: any) {
           state.write(pandocCitation({ items: node.attrs.items ?? [], suppressAuthor: node.attrs.suppressAuthor }));
+        },
+        parse: {
+          // Pandoc citations of the document's sources (as they are before the parse) become citations.
+          setup(this: { editor?: any }, markdownit: any) {
+            citationsMarkdownIt(markdownit);
+            const report = emptyPandocCitationReport();
+            let doc: ProsemirrorNode | null = null;
+            try {
+              doc = this.editor?.state?.doc ?? null;
+            } catch {
+              doc = null;
+            }
+            markdownit.pixerateCitations = { sources: doc ? getCitationSources(doc) : [], style: doc ? getCitationStyle(doc) : undefined, report };
+            const storage = this.editor?.storage?.[CITATION];
+            if (storage) storage.markdownImport = report;
+          },
         },
       },
     };
@@ -485,6 +582,14 @@ export const Citation = Node.create<{ HTMLAttributes: Record<string, any> }>({
           } else {
             tr.replaceWith(from, to, citation);
           }
+          return true;
+        },
+      convertPandocCitations:
+        (range = {}) =>
+        ({ state, tr, dispatch }) => {
+          const matches = findDocumentPandocCitations(state.doc, range).filter((m) => !m.unknown.length);
+          if (!matches.length) return false;
+          if (dispatch) applyPandocCitations(tr, matches);
           return true;
         },
     };

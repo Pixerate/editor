@@ -472,7 +472,11 @@ export const Footnotes = Node.create({
   draggable: false,
 
   parseHTML() {
-    return [{ tag: 'section[data-type="footnotes"]', contentElement: "ol", priority: 60 }];
+    return [
+      { tag: 'section[data-type="footnotes"]', contentElement: "ol", priority: 60 },
+      // Sanitized imports (DOCX) drop `section`, so they mark the list itself.
+      { tag: 'ol[data-type="footnotes"]', priority: 60 },
+    ];
   },
 
   renderHTML({ HTMLAttributes }) {

@@ -225,15 +225,21 @@ describe("DOCX import: text structure", () => {
   });
 
   it("appends footnotes in reference order and skips separators", async () => {
-    const { html, text } = await docx({
+    const files = {
       footnotes:
         `<w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>` +
         `<w:footnote w:id="1">${p(`<w:r><w:footnoteRef/></w:r>${r(" First note")}`)}</w:footnote>` +
         `<w:footnote w:id="2">${p(r("Second note"))}</w:footnote>`,
       body: p(r("A") + `<w:r><w:footnoteReference w:id="2"/></w:r>` + r(" B") + `<w:r><w:footnoteReference w:id="1"/></w:r>`),
-    });
-    expect(html).toBe("<p>A<sup>1</sup> B<sup>2</sup></p><hr><ol><li><p>Second note</p></li><li><p> First note</p></li></ol>");
+    };
+    const { html, text } = await docx(files);
+    // As footnote nodes by default (#1036), without the space Word puts after the number.
+    expect(html).toBe(
+      '<p>A<sup data-type="footnote-reference" data-id="docx-fn-1">1</sup> B<sup data-type="footnote-reference" data-id="docx-fn-2">2</sup></p>' +
+        '<ol data-type="footnotes"><li data-type="footnote" data-id="docx-fn-1"><p>Second note</p></li><li data-type="footnote" data-id="docx-fn-2"><p>First note</p></li></ol>',
+    );
     expect(text).toContain("Second note");
+    expect((await docx(files, { notes: "list" })).html).toBe("<p>A<sup>1</sup> B<sup>2</sup></p><hr><ol><li><p>Second note</p></li><li><p> First note</p></li></ol>");
   });
 
   it("follows the officeDocument relationship to a non-default main part", async () => {

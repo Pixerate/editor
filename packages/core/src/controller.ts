@@ -9,6 +9,7 @@ import {
   getEditorMarkdown,
 } from "./serializers";
 import { stripPrototypeKeys } from "./tools/safe-json";
+import { getCitationSources, getCitationStyle } from "./extensions/document-structure/citations";
 
 export interface EditorControllerOptions extends Partial<
   Omit<EditorOptions, "element" | "content">
@@ -164,7 +165,12 @@ export class EditorController {
     if (this.editor.storage?.markdown?.parser) {
       this.editor.commands.setContent(markdown, { emitUpdate });
     } else {
-      const html = markdownToTipTapHtml(markdown);
+      // Pandoc citations of the document's sources come back as citations.
+      const doc = this.editor.state.doc;
+      const html = markdownToTipTapHtml(markdown, {
+        citationSources: getCitationSources(doc),
+        citationStyle: getCitationStyle(doc),
+      });
       this.editor.commands.setContent(html, { emitUpdate });
     }
   }
