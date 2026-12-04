@@ -1348,6 +1348,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "react": "✅ (the colour and global-colour commands in the command palette and agent tools)",
         "svelte": "✅ (the colour and global-colour commands in the command palette and agent tools)",
         "swift": "✅ (`listColors`, `recolor`, `reduceColors` and the global-colour methods on `VectorEditorController` with their commands, checked against the `recolor` and `global-colors` scenarios)"
+      },
+      {
+        "feature": "Vector Patterns (#568: fill or stroke a path with a symbol tiled in a grid, brick or hex layout with cell size, spacing, row offset, scale, angle and origin; editing the symbol updates every pattern; make a pattern from objects and fill shapes with it in one undo step; expand a pattern into a clipping group of instances; drawn in the canvas, SVG (`<pattern>`, round-tripping its settings; foreign SVG patterns import as symbols) and PDF as the motif flattened to flat-colour outlines; Lottie gets the motif's first colour with a note)",
+        "core": "`VectorPattern`, `vectorPatternCells`, `vectorPatternShapes`, `sanitizeVectorPattern`, `vector.listPatterns`, `vector.makePattern`, `vector.setPattern`, `vector.expandPattern`",
+        "react": "✅ (the pattern commands in the command palette and agent tools; pattern paints render in `VectorEditor`)",
+        "svelte": "✅ (the pattern commands in the command palette and agent tools; pattern paints render in `VectorEditor`)",
+        "swift": "Planned (#1037; the `patterns` scenario is skipped for Swift)"
       }
     ]
   },

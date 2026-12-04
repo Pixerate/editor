@@ -72,6 +72,7 @@ with `run_command`, or several as one undo step with `run_commands` and `atomic:
 | Sky or ground fading | Linear gradient, two or three stops |
 | Organic shading (fabric, a face) | Mesh or freeform gradient |
 | A highlight or texture over a colour | `vector.addFill` stacked on the same path, screen or overlay |
+| A repeating texture or background (dots, stripes, scales, leaves) | `vector.makePattern` from one motif, then `vector.setPattern` for tile, spacing, scale and angle; `vector.expandPattern` only when single copies must change |
 | An outline around an outline | `vector.addStroke` stacked, each with its own `strokeAlign` |
 | Art visible only inside a shape | `vector.makeClippingMask` (the frame on top) |
 | A fade-out or reflection | `vector.makeOpacityMask` with a white-to-black gradient |
@@ -119,3 +120,4 @@ opacity: 0.2, offsetX: 0, offsetY: 4, blur: 8 } }` on the object.
 - `vector.expandAppearance`, `vector.expandBlend`, `vector.exportSvg`, `vector.exportFrameSvg`: finish and export
 - `vector.listColors`, `vector.recolor`, `vector.reduceColors`: palette checks and colour variants
 - `vector.addGlobalColor`, `vector.setGlobalColor`: a named palette to tune in one step
+- `vector.makePattern`, `vector.setPattern`, `vector.expandPattern`: repeating textures and backgrounds

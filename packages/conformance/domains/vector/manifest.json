@@ -8,7 +8,7 @@
   "counts": {
     "providers": 4,
     "tools": 14,
-    "commands": 159
+    "commands": 163
   },
   "files": [
     "commands.json",

@@ -271,6 +271,15 @@ the browser's shaper they are kept but not drawn until outlines are available.
 | `vector.renameSymbol` | Rename `symbolId` to `name`. Returns the symbol summary. |
 | `vector.deleteSymbol` | Delete `symbolId`; fails while instances use it unless `detach: true` turns them into groups. |
 
+### Patterns
+
+| Command | Use it to |
+| --- | --- |
+| `vector.listPatterns` | List every pattern paint in the document: `nodeId`, `role` (`fill` or `stroke`), `layer` (index in a fill or stroke stack, or null), the `pattern` settings and `symbolName`. Call it before changing a pattern's tiling. |
+| `vector.makePattern` | Turn objects (`ids`, default the selection) into a pattern motif (a symbol named `name`, with no instance left behind) and, with `fill`, fill those paths with it, as one undo step. The motif can't include a path it fills. Returns `{ symbolId, filled }`. |
+| `vector.setPattern` | Fill (or with `role: "stroke"`, stroke) paths `ids` with symbol `symbolId` tiled across them: `tile` `grid` (default), `brick` (odd rows shifted by `offset` of a cell, default 0.5) or `hex` (rows ¾ apart, shifted half a cell); `width` / `height` (cell size, default the motif's bounds), `spacingX` / `spacingY` (gap between cells), `scale`, `angle` (degrees), `x` / `y` (tiling origin). Editing the symbol updates every pattern. Returns `{ pattern, ids }`. |
+| `vector.expandPattern` | Replace path `id`'s pattern fill with a clipping group holding a copy of the path as the clip and one symbol instance per visible cell, so each copy can be moved or recoloured. Strokes stay on top. Returns `{ groupId, instances }`. |
+
 ### Constraints
 
 | Command | Use it to |

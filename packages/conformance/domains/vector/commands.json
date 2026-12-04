@@ -10716,6 +10716,189 @@
     "readOnly": false
   },
   {
+    "id": "vector.listPatterns",
+    "label": "List Patterns",
+    "group": "Vector",
+    "keywords": [
+      "pattern",
+      "patterns",
+      "tile",
+      "repeat",
+      "texture"
+    ],
+    "description": "Lists every pattern fill and stroke: { patterns: [{ nodeId, role (\"fill\" or \"stroke\"), layer (index in a paint stack, or null), pattern (symbolId and tiling settings), symbolName }] }. The motif is the symbol: edit it (vector.editSymbol) to change every use.",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false,
+    "readOnly": true
+  },
+  {
+    "id": "vector.makePattern",
+    "label": "Make Pattern",
+    "group": "Vector",
+    "keywords": [
+      "pattern",
+      "make pattern",
+      "motif",
+      "tile",
+      "swatch"
+    ],
+    "description": "Turns objects that share a parent (`ids`, default the selection) into a pattern motif: a new symbol whose registration point is their centre. The objects leave the artboard. With `fill`, also fills those shapes with the pattern. One undo step. Returns { symbolId, filled (ids) }; pass symbolId to vector.setPattern.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Objects to make the motif from (default: the selection)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Symbol name (default \"Pattern n\")."
+        },
+        "fill": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Shapes to fill with the new pattern straight away (grid tiling, size to art). Default: none."
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.setPattern",
+    "label": "Pattern Fill…",
+    "group": "Vector",
+    "keywords": [
+      "pattern",
+      "pattern fill",
+      "pattern stroke",
+      "tile",
+      "repeat",
+      "brick",
+      "hex",
+      "texture"
+    ],
+    "description": "Fills (or strokes, with role \"stroke\") the shapes in `ids` (default the selection; groups pass it on) with a live pattern of symbol `symbolId`, tiled on a grid, brick or hex layout, scaled, rotated and offset. Editing the symbol updates every use. One undo step. Returns { pattern, ids (the paths painted) }.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "symbolId": {
+          "type": "string",
+          "description": "The motif: a symbol id from vector.listSymbols or vector.makePattern."
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Node ids (default: the selection)."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "fill",
+            "stroke"
+          ],
+          "description": "Which paint gets the pattern (default \"fill\")."
+        },
+        "tile": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "brick",
+            "hex"
+          ],
+          "description": "How copies are laid: \"grid\" (default), \"brick\" (every other row shifted by `offset`) or \"hex\" (rows ¾ of a cell apart, every other one shifted half a cell)."
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cell width in the symbol's units (default: the art's width, \"size tile to art\")."
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cell height in the symbol's units (default: the art's height)."
+        },
+        "spacingX": {
+          "type": "number",
+          "description": "Extra gap between cells across, symbol units (default 0; negative overlaps)."
+        },
+        "spacingY": {
+          "type": "number",
+          "description": "Extra gap between rows, symbol units (default 0)."
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Brick tiles: how far every other row shifts, as a fraction of the cell width (default 0.5)."
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Size of the motif on the shape (default 1)."
+        },
+        "angle": {
+          "type": "number",
+          "description": "Rotation of the whole pattern, degrees clockwise (default 0)."
+        },
+        "x": {
+          "type": "number",
+          "description": "Where a cell's origin (the symbol's registration point) sits, in the shape's own units (default 0). Move it to shift the pattern."
+        },
+        "y": {
+          "type": "number",
+          "description": "As x, down (default 0)."
+        }
+      },
+      "required": [
+        "symbolId"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.expandPattern",
+    "label": "Expand Pattern",
+    "group": "Vector",
+    "keywords": [
+      "pattern",
+      "expand",
+      "flatten pattern",
+      "release pattern"
+    ],
+    "description": "Replaces a shape's pattern fill with what it draws: a clipping group of the shape's outline and one instance of the symbol per copy (strokes kept on top). One undo step. Returns { groupId, instances }. Fails past 4000 copies: scale the pattern up first.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The shape with the pattern fill (vector.listPatterns)."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
     "id": "vector.traceImage",
     "label": "Image Trace…",
     "group": "Vector",

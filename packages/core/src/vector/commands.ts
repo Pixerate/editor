@@ -2170,6 +2170,116 @@ export function createVectorCommands(controller: VectorEditorController, options
 			}
 		}
 	];
+	const PATTERN_SETTINGS = {
+		tile: { type: 'string', enum: ['grid', 'brick', 'hex'], description: 'How copies are laid: "grid" (default), "brick" (every other row shifted by `offset`) or "hex" (rows ¾ of a cell apart, every other one shifted half a cell).' },
+		width: { type: 'number', exclusiveMinimum: 0, description: 'Cell width in the symbol\'s units (default: the art\'s width, "size tile to art").' },
+		height: { type: 'number', exclusiveMinimum: 0, description: 'Cell height in the symbol\'s units (default: the art\'s height).' },
+		spacingX: { type: 'number', description: 'Extra gap between cells across, symbol units (default 0; negative overlaps).' },
+		spacingY: { type: 'number', description: 'Extra gap between rows, symbol units (default 0).' },
+		offset: { type: 'number', minimum: 0, maximum: 1, description: 'Brick tiles: how far every other row shifts, as a fraction of the cell width (default 0.5).' },
+		scale: { type: 'number', minimum: 0.01, maximum: 100, description: 'Size of the motif on the shape (default 1).' },
+		angle: { type: 'number', description: 'Rotation of the whole pattern, degrees clockwise (default 0).' },
+		x: { type: 'number', description: 'Where a cell\'s origin (the symbol\'s registration point) sits, in the shape\'s own units (default 0). Move it to shift the pattern.' },
+		y: { type: 'number', description: 'As x, down (default 0).' }
+	} as const;
+	const patternCommands = (): CommandSpec[] => [
+		{
+			...base,
+			id: `${prefix}listPatterns`,
+			label: 'List Patterns',
+			readOnly: true,
+			keywords: ['pattern', 'patterns', 'tile', 'repeat', 'texture'],
+			description:
+				'Lists every pattern fill and stroke: { patterns: [{ nodeId, role ("fill" or "stroke"), layer (index in a paint stack, or null), pattern (symbolId and tiling settings), symbolName }] }. The motif is the symbol: edit it (vector.editSymbol) to change every use.',
+			params: { type: 'object', properties: {}, additionalProperties: false },
+			run: () => ({ patterns: controller.listPatterns() })
+		},
+		{
+			...base,
+			id: `${prefix}makePattern`,
+			label: 'Make Pattern',
+			keywords: ['pattern', 'make pattern', 'motif', 'tile', 'swatch'],
+			description:
+				'Turns objects that share a parent (`ids`, default the selection) into a pattern motif: a new symbol whose registration point is their centre. The objects leave the artboard. With `fill`, also fills those shapes with the pattern. One undo step. Returns { symbolId, filled (ids) }; pass symbolId to vector.setPattern.',
+			params: {
+				type: 'object',
+				properties: {
+					ids: { ...IDS, description: 'Objects to make the motif from (default: the selection).' },
+					name: { type: 'string', description: 'Symbol name (default "Pattern n").' },
+					fill: { ...IDS, description: 'Shapes to fill with the new pattern straight away (grid tiling, size to art). Default: none.' }
+				},
+				additionalProperties: false
+			},
+			undoable: true,
+			enabled: enabledFor,
+			run: (_ctx: unknown, params: { ids?: string[]; name?: string; fill?: string[] } | undefined) => {
+				const fillIds = params?.fill ?? [];
+				const motif = ids(params) ?? controller.getState().selection;
+				for (const id of fillIds) if (!controller.getNode(id)) return fail(`There is no node "${id}" to fill.`);
+				const overlap = fillIds.find((id) => motif.includes(id));
+				if (overlap) return fail(`"${overlap}" can't be both in the motif and filled by it.`);
+				// With `fill`, both changes merge into one undo step.
+				const merge = fillIds.length ? `make-pattern-${Date.now()}` : undefined;
+				const r = controller.makeSymbol({ ids: ids(params), name: params?.name?.trim() || `Pattern ${controller.getSymbols().length + 1}`, place: false, label: 'Make Pattern', ...(merge ? { merge } : {}) });
+				check(r);
+				let filled: string[] = [];
+				if (fillIds.length) {
+					const f = controller.setPattern({ symbolId: r.symbolId! }, { ids: fillIds, merge });
+					controller.endMergedEdit();
+					check(f);
+					filled = f.ids ?? [];
+				}
+				return { symbolId: r.symbolId, filled };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}setPattern`,
+			label: 'Pattern Fill…',
+			keywords: ['pattern', 'pattern fill', 'pattern stroke', 'tile', 'repeat', 'brick', 'hex', 'texture'],
+			description:
+				'Fills (or strokes, with role "stroke") the shapes in `ids` (default the selection; groups pass it on) with a live pattern of symbol `symbolId`, tiled on a grid, brick or hex layout, scaled, rotated and offset. Editing the symbol updates every use. One undo step. Returns { pattern, ids (the paths painted) }.',
+			params: {
+				type: 'object',
+				properties: {
+					symbolId: { type: 'string', description: 'The motif: a symbol id from vector.listSymbols or vector.makePattern.' },
+					ids: IDS,
+					role: { type: 'string', enum: ['fill', 'stroke'], description: 'Which paint gets the pattern (default "fill").' },
+					...PATTERN_SETTINGS
+				},
+				required: ['symbolId'],
+				additionalProperties: false
+			},
+			undoable: true,
+			enabled: enabledFor,
+			run: (_ctx: unknown, params: { symbolId: string; ids?: string[]; role?: 'fill' | 'stroke' } & Record<string, unknown>) => {
+				const { ids: targetIds, role, ...settings } = params;
+				const r = controller.setPattern(settings as never, { ...(targetIds ? { ids: targetIds } : {}), ...(role ? { role } : {}) });
+				if (!r.ok) return fail(r.message);
+				return { pattern: r.pattern, ids: r.ids };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}expandPattern`,
+			label: 'Expand Pattern',
+			keywords: ['pattern', 'expand', 'flatten pattern', 'release pattern'],
+			description:
+				'Replaces a shape\'s pattern fill with what it draws: a clipping group of the shape\'s outline and one instance of the symbol per copy (strokes kept on top). One undo step. Returns { groupId, instances }. Fails past 4000 copies: scale the pattern up first.',
+			params: {
+				type: 'object',
+				properties: { id: { type: 'string', description: 'The shape with the pattern fill (vector.listPatterns).' } },
+				required: ['id'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { id: string }) => {
+				const r = controller.expandPattern(params.id);
+				if (!r.ok) return fail(r.message);
+				return { groupId: r.groupId, instances: r.instances };
+			}
+		}
+	];
 	const shadingCommands = (): CommandSpec[] => [
 		{
 			...base,
@@ -2996,6 +3106,7 @@ export function createVectorCommands(controller: VectorEditorController, options
 		...shadingCommands(),
 		...colorCommands(),
 		...globalColorCommands(),
+		...patternCommands(),
 		...traceCommands(),
 		...lottieCommands(),
 		...pdfCommands(),
