@@ -1,0 +1,17 @@
+{
+	"prompt": "This is a vertical cut of a talking head with a transcript. Put captions of what is said on it, readable on a phone and clear of the app's buttons, and give me an SRT file to upload with it.",
+	"fixture": { "editor": "video", "setup": [{ "tool": "set_video_settings", "args": { "width": 1080, "height": 1920 } },
+			{ "tool": "add_video_asset", "args": { "id": "talk", "kind": "video", "src": "talk.mp4", "duration": 12000, "width": 1080, "height": 1920 } },
+			{ "tool": "add_video_clip", "args": { "track": "v1", "clip": { "type": "media", "asset": "talk", "id": "c1", "start": 0, "duration": 12000 } } },
+			{ "tool": "set_video_transcript", "args": { "asset": "talk", "text": "1\n00:00:00,500 --> 00:00:03,000\nThree things I wish I knew before I started.\n\n2\n00:00:03,600 --> 00:00:06,500\nFirst, ship something small every single week.\n\n3\n00:00:07,000 --> 00:00:11,000\nSecond, talk to the people who actually use it.\n" } }] },
+	"checks": [
+		{ "why": "captions generated from the transcript onto a caption track", "tool": "get_video_project", "expect": { "tracks": { "$some": { "captions": { "source": "v1" }, "clips": { "$some": { "type": "text", "caption": { "words": { "$some": { "text": "ship" } } } } } } } } },
+		{ "why": "short lines for a vertical frame: one line of at most 28 characters", "tool": "get_video_project", "expect": { "tracks": { "$some": { "captions": { "maxChars": { "$max": 28 }, "maxLines": 1 } } } } },
+		{ "why": "large enough to read and lifted clear of the bottom 350 px", "tool": "get_video_project", "expect": { "tracks": { "$some": { "captions": { "fontSize": { "$min": 48 }, "margin": { "$min": 300 } } } } } },
+		{ "why": "an SRT of the captions that is up to date with the cut", "tool": "export_video_captions", "args": { "format": "srt" }, "expect": { "stale": false, "count": { "$min": 5 }, "text": { "$match": ["^1\\n00:00:00,500 --> "] } } }
+	],
+	"solution": [
+		{ "tool": "generate_video_captions", "args": { "maxChars": 24, "maxLines": 1, "fontSize": 64, "anchor": "bottom", "margin": 380 } },
+		{ "tool": "export_video_captions", "args": { "format": "srt" } }
+	]
+}

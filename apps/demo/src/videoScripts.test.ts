@@ -137,6 +137,30 @@ describe("video agent scripts", () => {
     controller.destroy();
   });
 
+  it("captions the sample screen recording's narration word by word and exports WebVTT, as one undo step", async () => {
+    const { controller, registry } = setup();
+    const { ok } = await runAgentScript(registry, VIDEO_SCRIPTS.find((s) => s.id === "video-screen-captions")!, { control: { speed: Infinity, stopped: false } });
+    expect(ok).toBe(true);
+    const track = controller.getProject().tracks.find((t) => t.captions)!;
+    expect(track.captions).toMatchObject({ source: "screen", reveal: "word", lineGrowth: "center" });
+    // The clip plays the recording from 2 s, so the first cue (2.2 s) starts at 0.2 s.
+    const captions = track.clips.map((c) => [c.type === "text" ? c.text : "", c.start]);
+    expect(captions[0]).toEqual(["Open the command palette\nand find the file.", 200]);
+    expect(captions.map((c) => String(c[0]).replace(/\n/g, " ")).join(" ")).toBe("Open the command palette and find the file. Undo twice, then run the build from here. And that is the whole flow.");
+    // Half-way through the first caption only the words said so far have come in.
+    const layer = controller.frame(1200).layers.find((l) => l.text?.words)!;
+    const shown = layer.text!.words!.filter((w) => w.started).map((w) => w.text);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.length).toBeLessThan(layer.text!.words!.length);
+    const vtt = await registry.callTool("video__export_video_captions", { format: "vtt" });
+    expect((vtt.structuredContent as { text: string; stale: boolean }).stale).toBe(false);
+    expect((vtt.structuredContent as { text: string }).text).toContain("WEBVTT\n\n00:00:00.200 --> ");
+    expect((vtt.structuredContent as { text: string }).text).toContain("<v Jack>Open the command palette\nand find the file.");
+    controller.undo();
+    expect(controller.getProject().tracks.find((t) => t.captions)).toBeUndefined();
+    controller.destroy();
+  });
+
   it("the sample screen recording's clicks and keys read on the timeline through its trim", async () => {
     const { controller, registry } = setup();
     expect(controller.getState().issues.some((i) => i.code === "events-out-of-range")).toBe(false);

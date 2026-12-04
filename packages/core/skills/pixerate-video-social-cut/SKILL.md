@@ -1,6 +1,6 @@
 ---
 name: pixerate-video-social-cut
-description: The social video workflow in the Pixerate video editor - reframing for vertical (9:16) or square, opening on the hook in the first seconds, cutting to platform length, titles and captions inside the safe area, pacing for the feed, loudness for mobile and an export for Reels, TikTok, Shorts or a feed post. Use when asked to make a social cut, a vertical, Reels, TikTok, Shorts or story version, a teaser or trailer for social, a short clip from a longer video, or to reframe, caption or title a video for social, or when set_video_settings, update_video_clip and add_video_marker are available. Load with pixerate-video-editor, which lists every tool.
+description: The social video workflow in the Pixerate video editor - reframing for vertical (9:16) or square, opening on the hook in the first seconds, cutting to platform length, titles and captions inside the safe area, pacing for the feed, loudness for mobile and an export for Reels, TikTok, Shorts or a feed post. Use when asked to make a social cut, a vertical, Reels, TikTok, Shorts or story version, a teaser or trailer for social, a short clip from a longer video, or to reframe, caption or title a video for social, or when set_video_settings, update_video_clip, generate_video_captions and add_video_marker are available. Load with pixerate-video-editor, which lists every tool.
 metadata:
   kind: workflow
   reference: pixerate-video-editor
@@ -33,7 +33,8 @@ loudness see `pixerate-bgm-alignment`.
 
 - **Platform(s)** and so the frame and length.
 - **The hook:** a moment, a line or a marker; ask when nothing in the footage stands out.
-- **Words on screen:** captions of the speech, a title, a call to action.
+- **Words on screen:** captions of the speech (and whether the platform wants an SRT or VTT
+  file uploaded too), a title, a call to action.
 
 ## Working method
 
@@ -51,13 +52,22 @@ loudness see `pixerate-bgm-alignment`.
    pauses and fillers (`pixerate-talking-head-edit`), `extract_video_range` for whole passages.
    Keep shots short (1-3 s for montage, as long as the line for speech).
    **Check:** `get_video_project` `duration` is in range; `find_video_gaps` is empty.
-5. **Words.** A video track above the footage (`add_video_track` with `at: 0`), then text clips
-   (`add_video_clip` `type: "text"`) with `transform.y` in the upper or lower safe area,
-   `animateIn` / `animateOut` for motion. Captions follow the transcript's sentences.
-   **Check:** text clips are on the top track and inside the safe area.
-6. **Sound.** Music under, dialogue on top (`pixerate-bgm-alignment`); the first second should
+5. **Captions.** Once the cut is final, `generate_video_captions` from the transcript (attach
+   one with `set_video_transcript` first): it maps every word through the trims, speed-ups and
+   cuts, and keeps the style on a caption track at the top. Size them for the frame (decision
+   table), `anchor: "bottom"` with a `margin` that clears the interface, `reveal: "word"` for
+   the feed's word-by-word look. Fix a misheard word in the transcript and regenerate, or one
+   line with `edit_video_caption`; restyle with `set_video_caption_style`.
+   **Check:** `render_video_frame` mid-caption: readable, inside the safe area, nothing covered.
+6. **Titles.** A video track above the footage (`add_video_track` with `at: 0`), then text clips
+   (`add_video_clip` `type: "text"`) with `transform.y` in the upper safe area, `animateIn` /
+   `animateOut` for motion.
+   **Check:** titles are on a top track and inside the safe area, clear of the captions.
+7. **Sound.** Music under, dialogue on top (`pixerate-bgm-alignment`); the first second should
    work without sound and with it.
-7. **Check and export.** `check_video_project`; `export_video_ffmpeg` with the loudness target.
+8. **Check and export.** `check_video_project`; `export_video_ffmpeg` with the loudness target
+   (it burns the captions in); `export_video_captions` `format: "srt"` (or `"vtt"`) for a
+   caption file to upload alongside. **Check:** the export is not `stale`; regenerate if it is.
 
 ## Decision table
 
@@ -66,6 +76,12 @@ loudness see `pixerate-bgm-alignment`.
 | Reels, TikTok, Shorts, stories | 1080 × 1920 | 7-60 s; under 15 s loops |
 | Feed post | 1080 × 1350 or 1080 × 1080 | 15-60 s |
 | Landscape (YouTube, web) | 1920 × 1080 | The content's length |
+
+| Frame | Captions |
+| --- | --- |
+| 1080 × 1920 | `maxLines: 1`, `maxChars` 20-28, `fontSize` 60-72, `margin` 350-420 from the bottom, `reveal: "word"` with `lineGrowth: "center"` (kept in the ffmpeg export) |
+| 1080 × 1350 or 1080 × 1080 | `maxLines: 2`, `maxChars` 28-32, `fontSize` 52-60, `margin` 120-160 |
+| 1920 × 1080 | `maxLines: 2`, `maxChars` 36-42, `fontSize` 48-56, `margin` 60-90 |
 
 | Source | Reframe |
 | --- | --- |
@@ -86,8 +102,16 @@ start: 0 }]`.
 **Opening title.** `add_video_track` `{ kind: "video", at: 0 }` → `add_video_clip` on it with
 `{ type: "text", text, start: 0, duration: 3000, transform: { y: -600 } }`.
 
+**Burned-in captions.** `generate_video_captions` `{ maxChars: 24, maxLines: 1, fontSize: 64,
+margin: 380, reveal: "word", lineGrowth: "center" }` → `render_video_frame` at a caption →
+`export_video_captions` `{ format: "srt" }` for the upload.
+
 ## Pitfalls
 
+- **Hand-placed captions.** Text clips typed from the transcript drift off the words with every
+  cut and cannot export as SRT; generate them, and regenerate after the cut changes.
+- **Captioning before the cut is final.** Captions follow the cut only when regenerated;
+  `export_video_captions` says `stale` until then.
 - **Letterboxing.** A landscape clip in a vertical frame with `contain` shows black bars. When
   the whole landscape picture must stay visible (a screen recording, a slide), frame it instead:
   `set_video_frame_style` with `aspect: "9:16"`, a little padding, rounded corners and a
@@ -104,6 +128,9 @@ start: 0 }]`.
 - `update_video_clip`, `set_video_keyframes`: fit, reframe and move the picture
 - `set_video_frame_style`, `list_video_aspect_presets`: a vertical or square frame around a landscape picture that must not be cropped
 - `edit_video`, `trim_video_clip`, `move_video_clip`, `extract_video_range`, `remove_video_ranges`: cut to the hook and to length
-- `add_video_track`, `add_video_clip`: titles and captions on a track above
+- `set_video_transcript`, `generate_video_captions`, `set_video_caption_style`, `edit_video_caption`: captions from the speech, styled for the frame
+- `render_video_frame`: check a caption or title on the frame
+- `export_video_captions`: an SRT or VTT file to upload
+- `add_video_track`, `add_video_clip`: titles on a track above
 - `add_video_marker`: mark the hook and beats
 - `export_video_ffmpeg`: deliver

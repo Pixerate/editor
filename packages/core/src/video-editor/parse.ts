@@ -5,9 +5,10 @@ import { parseVideoInputEvents } from './events.js';
 import { parseVideoFrameStyle } from './frame-style.js';
 import { parseVideoCursorStyle } from './cursor.js';
 import { parseVideoKeystrokeStyle } from './keystrokes.js';
+import { parseVideoCaptionCue, parseVideoCaptionStyle } from './captions.js';
 import { parseVideoRegionMasks } from './regions.js';
 import { isVideoSpringEase, VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
-import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
+import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
 
 const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const fail = (path: string, what: string): never => {
@@ -257,9 +258,27 @@ export function parseVideoTranscriptWords(v: unknown, path: string): VideoTransc
 		const word = str(w.word, `${path}[${i}].word`)!;
 		const start = num(w.start, `${path}[${i}].start`, { min: 0 })!;
 		const end = num(w.end, `${path}[${i}].end`, { min: start })!;
-		return { word, start, end };
+		const speaker = str(w.speaker, `${path}[${i}].speaker`, true);
+		return speaker === undefined ? { word, start, end } : { word, start, end, speaker };
 	});
 	return words.sort((a, b) => a.start - b.start);
+}
+
+/** An asset's speaker table: `[{ id, name }]` with unique ids (#557). */
+export function parseVideoSpeakers(v: unknown, path: string): VideoSpeaker[] | undefined {
+	if (v === undefined) return undefined;
+	if (!Array.isArray(v)) return fail(path, 'must be a list of speakers { id, name }');
+	const ids = new Set<string>();
+	return v.map((s, i) => {
+		const at = `${path}[${i}]`;
+		if (!isObject(s)) return fail(at, 'must be an object { id, name }');
+		const unknown = Object.keys(s).find((k) => k !== 'id' && k !== 'name');
+		if (unknown) fail(`${at}.${unknown}`, 'is not a speaker field; use id, name');
+		const id = str(s.id, `${at}.id`)!;
+		if (ids.has(id)) fail(`${at}.id`, `repeats "${id}"; each speaker needs its own id`);
+		ids.add(id);
+		return { id, name: str(s.name, `${at}.name`)! };
+	});
 }
 
 export function parseVideoAsset(v: unknown, path = 'asset'): VideoAsset {
@@ -276,11 +295,13 @@ export function parseVideoAsset(v: unknown, path = 'asset'): VideoAsset {
 		hasAudio: bool(v.hasAudio, `${path}.hasAudio`),
 		poster: str(v.poster, `${path}.poster`, true),
 		transcript: parseVideoTranscriptWords(v.transcript, `${path}.transcript`),
+		speakers: parseVideoSpeakers(v.speakers, `${path}.speakers`),
 		events: parseVideoInputEvents(v.events, `${path}.events`),
 		proxies: parseVideoAssetProxies(v.proxies, `${path}.proxies`)
 	});
 	if (kind !== 'video' && asset.proxies) fail(`${path}.proxies`, 'are only for video assets');
 	if (kind === 'image' && asset.transcript) fail(`${path}.transcript`, 'is only for video and audio assets');
+	if (kind === 'image' && asset.speakers) fail(`${path}.speakers`, 'are only for video and audio assets');
 	if (kind === 'image' && asset.events) fail(`${path}.events`, 'are only for video and audio assets (a still has no time for them to happen in)');
 	if (kind === 'image' && asset.duration !== undefined) fail(`${path}.duration`, 'is only for video and audio assets');
 	return asset;
@@ -413,7 +434,8 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 			background: str(v.background, `${path}.background`, true),
 			anchor: oneOf(v.anchor, VIDEO_TEXT_ANCHORS, `${path}.anchor`),
 			margin: num(v.margin, `${path}.margin`, { optional: true, min: 0 }),
-			keystroke: str(v.keystroke, `${path}.keystroke`, true)
+			keystroke: str(v.keystroke, `${path}.keystroke`, true),
+			caption: parseVideoCaptionCue(v.caption, `${path}.caption`)
 		});
 	if (type === 'adjustment') {
 		const scope = oneOf(v.scope, VIDEO_ADJUSTMENT_SCOPES, `${path}.scope`);
@@ -442,6 +464,7 @@ export function parseVideoTrack(v: unknown, path = 'track'): VideoTrack {
 		syncLocked: bool(v.syncLocked, `${path}.syncLocked`),
 		volume: num(v.volume, `${path}.volume`, { optional: true, min: 0, max: 4 }),
 		keystrokes: parseVideoKeystrokeStyle(v.keystrokes, `${path}.keystrokes`),
+		captions: parseVideoCaptionStyle(v.captions, `${path}.captions`),
 		clips: ((v.clips ?? []) as unknown[]).map((c, i) => parseVideoClip(c, `${path}.clips[${i}]`))
 	});
 }

@@ -1,6 +1,6 @@
 import type { VideoEdit } from './edit.js';
 import { snapToVideoFrame, sortedVideoClips, videoAssetMap, videoClipEnd, videoClipSpeed, VIDEO_TIME_EPSILON } from './timeline.js';
-import type { VideoProject, VideoTranscriptWord } from './types.js';
+import type { VideoProject, VideoSpeaker, VideoTranscriptWord } from './types.js';
 
 /**
  * Text-based editing: an asset's transcript is a list of words timed in its source, so it stays
@@ -22,25 +22,128 @@ function cueTime(s: string): number {
 	return ((Number(m[1] ?? 0) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 + Number(m[4].padEnd(3, '0'));
 }
 
-/** Words of a cue spread evenly across its time (cues have no word timings). */
-function cueWords(text: string, start: number, end: number): VideoTranscriptWord[] {
-	const words = text
-		.replace(/<[^>]+>/g, '')
-		.split(/\s+/)
-		.filter(Boolean);
-	const step = (end - start) / Math.max(1, words.length);
-	return words.map((word, i) => ({ word, start: Math.round(start + i * step), end: Math.round(start + (i + 1) * step) }));
+/** A word whose times may be missing, before `interpolateVideoTranscriptWords` fills them in. */
+export interface VideoTranscriptWordDraft {
+	word: string;
+	start?: number;
+	end?: number;
+	speaker?: string;
+}
+
+/**
+ * Fills in missing word times inside a segment (#557). Each word takes a share of the segment
+ * weighted by its length in characters, so "a" is quicker than "extraordinary". Times a word does
+ * have are kept as anchors: the words between two anchors share the time between them, so a
+ * line-level SRT cue, a coarse transcript with a few known words, or a Whisper segment with gaps
+ * all become word-level timings. Times come out whole ms and in order, each word ending where the
+ * next starts unless an anchor says otherwise.
+ */
+export function interpolateVideoTranscriptWords(words: readonly VideoTranscriptWordDraft[], segment: { start: number; end: number }): VideoTranscriptWord[] {
+	if (!words.length) return [];
+	if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end)) throw new Error('A segment needs a numeric start and end to time its words.');
+	const weights = words.map((w) => Math.max(1, [...w.word].length));
+	const offsets: number[] = [];
+	let total = 0;
+	for (const w of weights) {
+		offsets.push(total);
+		total += w;
+	}
+	const known = (v: number | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
+	// Anchors in character space: the segment's ends and every time a word has.
+	const anchors: { at: number; time: number }[] = [{ at: 0, time: segment.start }];
+	words.forEach((w, i) => {
+		if (known(w.start)) anchors.push({ at: offsets[i], time: w.start });
+		if (known(w.end)) anchors.push({ at: offsets[i] + weights[i], time: w.end });
+	});
+	anchors.push({ at: total, time: Math.max(segment.end, segment.start) });
+	anchors.sort((a, b) => a.at - b.at);
+	const timeAt = (at: number): number => {
+		let lo = anchors[0];
+		let hi = anchors[anchors.length - 1];
+		for (const a of anchors) {
+			if (a.at <= at) lo = a;
+			if (a.at >= at) {
+				hi = a;
+				break;
+			}
+		}
+		if (hi.at === lo.at) return lo.time;
+		return lo.time + ((hi.time - lo.time) * (at - lo.at)) / (hi.at - lo.at);
+	};
+	let last = segment.start;
+	return words.map((w, i) => {
+		const start = Math.max(last, Math.round(known(w.start) ? w.start : timeAt(offsets[i])));
+		const end = Math.max(start, Math.round(known(w.end) ? w.end : timeAt(offsets[i] + weights[i])));
+		last = start;
+		return { word: w.word, start, end, ...(w.speaker !== undefined ? { speaker: w.speaker } : {}) };
+	});
+}
+
+/** A speaker id made from a name: lower case, runs of other characters as "-" ("Dr. Ada Lovelace" → "dr-ada-lovelace"). */
+export const videoSpeakerId = (name: string): string =>
+	name
+		.trim()
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]+/gu, '-')
+		.replace(/^-+|-+$/g, '') || 'speaker';
+
+/** Caption text without markup: tags such as `<i>` dropped, entities such as `&amp;` read. */
+const cueText = (text: string) =>
+	text
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&nbsp;/g, ' ')
+		.replace(/&amp;/g, '&');
+
+const VOICE = /^<v(?:\.[^\s>]*)?\s+([^>]+)>$/;
+
+/**
+ * A cue's words with their speakers, timed by `interpolateVideoTranscriptWords`. WebVTT voice tags
+ * (`<v Ada>`, `<v.loud Ada>`) name the speaker of the words after them; `speakers` collects them.
+ */
+function cueWords(text: string, start: number, end: number, speakers?: Map<string, string>): VideoTranscriptWord[] {
+	const drafts: VideoTranscriptWordDraft[] = [];
+	let speaker: string | undefined;
+	for (const part of text.split(/(<v(?:\.[^\s>]*)?\s+[^>]+>|<\/v>)/)) {
+		const voice = part.match(VOICE);
+		if (voice) {
+			const name = voice[1].trim();
+			speaker = videoSpeakerId(name);
+			if (speakers && !speakers.has(speaker)) speakers.set(speaker, name);
+			continue;
+		}
+		if (part === '</v>') {
+			speaker = undefined;
+			continue;
+		}
+		for (const word of cueText(part).split(/\s+/).filter(Boolean)) drafts.push({ word, ...(speaker !== undefined ? { speaker } : {}) });
+	}
+	return interpolateVideoTranscriptWords(drafts, { start, end });
+}
+
+/** What `parseVideoTranscript` reads: the words, whether their times were interpolated, and who speaks. */
+export interface VideoParsedTranscript {
+	words: VideoTranscriptWord[];
+	/** True when some word times were filled in by `interpolateVideoTranscriptWords` (captions, segments without word times). */
+	approximate: boolean;
+	/** The speakers the words name, when the file says who speaks (VTT voice tags, diarized JSON). */
+	speakers?: VideoSpeaker[];
 }
 
 /**
  * A transcript from text a speech-to-text service or captioning tool wrote: Whisper-style JSON
  * (`{ segments: [{ words: [{ word, start, end }] }] }` or `{ words: [...] }`, times in seconds, or a
  * plain `[{ word, start, end }]` array in ms), SubRip (`.srt`) or WebVTT. Captions have no word
- * timings, so their words are spread evenly across each cue (`approximate: true`). Throws when it
- * finds no words.
+ * timings, so each cue's time is shared among its words by length (`approximate: true`); so is a
+ * segment's, for words that have no times. Speakers come from WebVTT voice tags (`<v Ada>`) and
+ * from a `speaker` on JSON words or segments (WhisperX), named by a top-level `speakers` table
+ * `[{ id, name }]` when there is one. Throws when it finds no words.
  */
-export function parseVideoTranscript(input: string | unknown): { words: VideoTranscriptWord[]; approximate: boolean } {
+export function parseVideoTranscript(input: string | unknown): VideoParsedTranscript {
 	let data: unknown = input;
+	const voices = new Map<string, string>();
+	const withSpeakers = (out: VideoParsedTranscript): VideoParsedTranscript => (voices.size ? { ...out, speakers: [...voices].map(([id, name]) => ({ id, name })) } : out);
 	if (typeof input === 'string') {
 		const text = input.replace(/^﻿/, '').trim();
 		if (text.startsWith('{') || text.startsWith('[')) {
@@ -57,36 +160,68 @@ export function parseVideoTranscript(input: string | unknown): { words: VideoTra
 				const at = lines.findIndex((l) => l.includes('-->'));
 				if (at < 0) continue;
 				const [a, b] = lines[at].split('-->');
-				words.push(...cueWords(lines.slice(at + 1).join(' '), cueTime(a), cueTime(b.trim().split(/\s+/)[0])));
+				words.push(...cueWords(lines.slice(at + 1).join(' '), cueTime(a), cueTime(b.trim().split(/\s+/)[0]), voices));
 			}
 			if (!words.length) throw new Error('No words found: expected Whisper-style JSON with word timings, SubRip (.srt) or WebVTT.');
-			return { words, approximate: true };
+			return withSpeakers({ words, approximate: true });
 		}
 	}
 	const seconds = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) : NaN);
-	const fromList = (list: unknown[], toMs: (v: unknown) => number) =>
+	const speakerOf = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : undefined);
+	const note = (id: string | undefined) => {
+		if (id !== undefined && !voices.has(id)) voices.set(id, id);
+		return id;
+	};
+	if (isRecord(data) && Array.isArray(data.speakers))
+		for (const s of data.speakers) {
+			const id = isRecord(s) ? speakerOf(s.id) : undefined;
+			if (id !== undefined) voices.set(id, String((s as Record<string, unknown>).name ?? id).trim() || id);
+		}
+	let approximate = false;
+	const draftsOf = (list: unknown[], toMs: (v: unknown) => number, segmentSpeaker: string | undefined, at: number): VideoTranscriptWordDraft[] =>
 		list.map((w, i) => {
-			if (!isRecord(w)) throw new Error(`Word ${i + 1} is not an object { word, start, end }.`);
+			if (!isRecord(w)) throw new Error(`Word ${at + i + 1} is not an object { word, start, end }.`);
 			const word = String(w.word ?? w.text ?? '').trim();
+			if (!word) throw new Error(`Word ${at + i + 1} needs a word and numeric start and end.`);
 			const start = toMs(w.start);
 			const end = toMs(w.end);
-			if (!word || !Number.isFinite(start) || !Number.isFinite(end)) throw new Error(`Word ${i + 1} needs a word and numeric start and end.`);
-			return { word, start, end: Math.max(start, end) };
+			const speaker = note(speakerOf(w.speaker) ?? segmentSpeaker);
+			return {
+				word,
+				...(Number.isFinite(start) ? { start } : {}),
+				...(Number.isFinite(end) ? { end: Number.isFinite(start) ? Math.max(start, end) : end } : {}),
+				...(speaker !== undefined ? { speaker } : {})
+			};
+		});
+	/** Words that must all have times (there is no segment to share out). */
+	const timed = (drafts: VideoTranscriptWordDraft[], at: number): VideoTranscriptWord[] =>
+		drafts.map((d, i) => {
+			if (d.start === undefined || d.end === undefined) throw new Error(`Word ${at + i + 1} needs a word and numeric start and end.`);
+			return d as VideoTranscriptWord;
 		});
 	let words: VideoTranscriptWord[] = [];
-	if (Array.isArray(data)) words = fromList(data, (v) => (typeof v === 'number' ? v : NaN));
-	else if (isRecord(data) && Array.isArray(data.words)) words = fromList(data.words, seconds);
+	if (Array.isArray(data)) words = timed(draftsOf(data, (v) => (typeof v === 'number' ? v : NaN), undefined, 0), 0);
+	else if (isRecord(data) && Array.isArray(data.words)) words = timed(draftsOf(data.words, seconds, undefined, 0), 0);
 	else if (isRecord(data) && Array.isArray(data.segments)) {
-		const segments = data.segments.filter(isRecord);
-		if (segments.some((s) => Array.isArray(s.words))) words = fromList(segments.flatMap((s) => (Array.isArray(s.words) ? s.words : [])), seconds);
-		else {
-			for (const s of segments) words.push(...cueWords(String(s.text ?? ''), seconds(s.start), seconds(s.end)));
-			if (!words.length) throw new Error('No words found in the segments.');
-			return { words, approximate: true };
+		for (const s of data.segments.filter(isRecord)) {
+			const speaker = note(speakerOf(s.speaker));
+			const bounds = { start: seconds(s.start), end: seconds(s.end) };
+			const drafts = Array.isArray(s.words)
+				? draftsOf(s.words, seconds, speaker, words.length)
+				: String(s.text ?? '')
+						.split(/\s+/)
+						.filter(Boolean)
+						.map((word): VideoTranscriptWordDraft => ({ word, ...(speaker !== undefined ? { speaker } : {}) }));
+			if (drafts.every((d) => d.start !== undefined && d.end !== undefined)) words.push(...timed(drafts, words.length));
+			else if (Number.isFinite(bounds.start) && Number.isFinite(bounds.end)) {
+				approximate = true;
+				words.push(...interpolateVideoTranscriptWords(drafts, bounds));
+			} else words.push(...timed(drafts, words.length));
 		}
+		if (!words.length) throw new Error('No words found in the segments.');
 	}
 	if (!words.length) throw new Error('No words found: expected Whisper-style JSON with word timings, SubRip (.srt) or WebVTT.');
-	return { words: words.sort((a, b) => a.start - b.start), approximate: false };
+	return withSpeakers({ words: words.sort((a, b) => a.start - b.start), approximate });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -104,6 +239,8 @@ export interface VideoTimelineWord {
 	track: string;
 	/** Its index in the asset's transcript. */
 	index: number;
+	/** Who says it (a speaker id of the asset), when the transcript says. */
+	speaker?: string;
 }
 
 /**
@@ -142,7 +279,7 @@ export function videoTimelineTranscript(project: VideoProject, options: { track?
 		words.forEach((w, index) => {
 			const mid = (w.start + w.end) / 2;
 			if (mid < from || mid >= to) return;
-			out.push({ word: w.word, start: toTimeline(w.start), end: toTimeline(w.end), clip: clip.id, track: track.id, index });
+			out.push({ word: w.word, start: toTimeline(w.start), end: toTimeline(w.end), clip: clip.id, track: track.id, index, ...(w.speaker !== undefined ? { speaker: w.speaker } : {}) });
 		});
 	}
 	return out;
@@ -256,7 +393,8 @@ export function videoWordsRange(words: readonly VideoTimelineWord[], a: number, 
 
 /** The edit that attaches a transcript file's text to an asset (see `parseVideoTranscript`). Throws a readable error for text it cannot read. */
 export function videoTranscriptEdit(assetId: string, text: string): VideoEdit {
-	return { op: 'update_asset', asset: assetId, set: { transcript: parseVideoTranscript(text).words } };
+	const parsed = parseVideoTranscript(text);
+	return { op: 'update_asset', asset: assetId, set: { transcript: parsed.words, ...(parsed.speakers ? { speakers: parsed.speakers } : {}) } };
 }
 
 /** The word playing at a timeline time, as its index in `words`, or -1. */

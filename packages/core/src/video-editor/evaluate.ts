@@ -6,12 +6,13 @@ import { normalizeVideoGrade } from './grade.js';
 import { videoLayerMask, type VideoLayerMask } from './mask.js';
 import { videoLayerRegions, videoRegionSourceSize, type VideoLayerRegion } from './regions.js';
 import { videoValueAt } from './keyframes.js';
+import { videoCaptionRevealWords, type VideoTextWord } from './captions.js';
 import { sortedVideoClips, videoAssetMap, videoClipAfter, videoClipBefore, videoClipEnd, videoClipSpeed, videoAssetHasSound, videoSequenceMap } from './timeline.js';
 import { videoTransitionAudioCurve } from './types.js';
 import type { EffectValue } from '../effects/types.js';
 import { isVideoKeyframes } from './keyframes.js';
 import type { VideoEffectValues } from './types.js';
-import type { VideoAsset, VideoBlendMode, VideoGrade, VideoClip, VideoFadeCurve, VideoFit, VideoProject, VideoSequence, VideoTransition, VideoTextAnchor, VideoTextClip, VideoTrack, VideoWipeDirection } from './types.js';
+import type { VideoAsset, VideoBlendMode, VideoCaptionLineGrowth, VideoGrade, VideoClip, VideoFadeCurve, VideoFit, VideoProject, VideoSequence, VideoTransition, VideoTextAnchor, VideoTextClip, VideoTrack, VideoWipeDirection } from './types.js';
 
 /** A rectangle in frame pixels. */
 export interface VideoRect {
@@ -57,7 +58,20 @@ export interface VideoLayer {
 	/** For an iris: only a circle on the frame's centre shows, its radius `progress` (0–1) of the way to the frame's corners. */
 	iris?: { progress: number };
 	/** For text: what to draw. */
-	text?: { text: string; color: string; fontSize: number; fontFamily: string; fontWeight: number; background?: string; anchor?: VideoTextAnchor; margin?: number };
+	text?: {
+		text: string;
+		color: string;
+		fontSize: number;
+		fontFamily: string;
+		fontWeight: number;
+		background?: string;
+		anchor?: VideoTextAnchor;
+		margin?: number;
+		/** A caption revealed word by word (#557): each word of `text` with how far it has come in; the renderers place them one by one. */
+		words?: VideoTextWord[];
+		/** Where a line being revealed sits: at its final place (`whole`), growing from its left edge, or centred as it grows. */
+		growth?: VideoCaptionLineGrowth;
+	};
 	/** For colour clips and dips. */
 	color?: string;
 	/** How it mixes with the layers beneath (absent = normal). */
@@ -373,7 +387,12 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				if (cursor) layer.cursor = cursor;
 			}
 			if (clip.type === 'sequence') Object.assign(layer, { sequence: clip.sequence, sourceTime, layers: nested!.layers });
-			if (clip.type === 'text') layer.text = videoTextStyle(clip);
+			if (clip.type === 'text') {
+				layer.text = videoTextStyle(clip);
+				// A caption on a caption track revealed word by word (#557).
+				const words = clip.caption && track.captions ? videoCaptionRevealWords(clip, track.captions, clipTime) : null;
+				if (words) Object.assign(layer.text, { words, growth: track.captions?.lineGrowth ?? 'whole' });
+			}
 			if (clip.type === 'color') layer.color = clip.color;
 			if (clip.type === 'effect') layer.generator = { effect: clip.effect, ...(clip.name ? { name: clip.name } : {}), values: videoEffectValuesAt(clip.values, clipTime), time: Math.max(0, clipTime) };
 			const effects = (clip.effects ?? [])

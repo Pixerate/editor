@@ -56,14 +56,14 @@ describe('parseVideoTranscript', () => {
 		expect(parseVideoTranscript({ segments: [{ start: 0, end: 1, text: 'one two' }] })).toEqual({ words: [{ word: 'one', start: 0, end: 500 }, { word: 'two', start: 500, end: 1000 }], approximate: true });
 	});
 
-	it('reads SubRip and WebVTT, spreading each cue', () => {
+	it('reads SubRip and WebVTT, sharing each cue among its words by length', () => {
 		const srt = '﻿1\r\n00:00:01,000 --> 00:00:02,000\r\nHello <i>big</i>\r\nworld\r\n\r\n2\r\n00:00:03,500 --> 00:00:04,000\r\nBye\r\n';
 		expect(parseVideoTranscript(srt)).toEqual({
-			words: [{ word: 'Hello', start: 1000, end: 1333 }, { word: 'big', start: 1333, end: 1667 }, { word: 'world', start: 1667, end: 2000 }, { word: 'Bye', start: 3500, end: 4000 }],
+			words: [{ word: 'Hello', start: 1000, end: 1385 }, { word: 'big', start: 1385, end: 1615 }, { word: 'world', start: 1615, end: 2000 }, { word: 'Bye', start: 3500, end: 4000 }],
 			approximate: true
 		});
 		const vtt = 'WEBVTT\n\nNOTE made by hand\n\n00:01.000 --> 00:02.000 align:start\nHi you\n';
-		expect(parseVideoTranscript(vtt).words).toEqual([{ word: 'Hi', start: 1000, end: 1500 }, { word: 'you', start: 1500, end: 2000 }]);
+		expect(parseVideoTranscript(vtt).words).toEqual([{ word: 'Hi', start: 1000, end: 1400 }, { word: 'you', start: 1400, end: 2000 }]);
 	});
 
 	it('says what is wrong', () => {

@@ -23,8 +23,9 @@ See `pixerate-agent-tools` for errors and undo.
 
 1. **Make sure there is a transcript.** `get_video_project` shows which assets have one; if the
    speech has none, ask the host or user for a Whisper-style JSON, `.srt` or `.vtt` file and
-   attach it with `set_video_transcript`. Captions without word timings are approximate: cuts
-   on them may clip words, so prefer word-timed transcripts.
+   attach it with `set_video_transcript`. Captions without word timings are approximate (each
+   cue's time is shared among its words by length): cuts on them may clip words, so prefer
+   word-timed transcripts.
 2. **Read the speech.** `get_video_transcript` for the text and the word list (the indexes the
    find tool returns refer to it).
 3. **Find what to tidy.** `find_video_disfluencies` lists fillers (um, uh, er, you know, I
@@ -64,6 +65,9 @@ See `pixerate-agent-tools` for errors and undo.
   before the plan is applied, or it is cut too.
 - **Duck music after cleanup.** Speech has moved, so duck background music once the dialogue
   is final (`duck_video_music`, in `pixerate-bgm-alignment`).
+- **Caption after cleanup.** Captions follow the cut only when generated, so make them once the
+  dialogue is final (`generate_video_captions`, in `pixerate-video-editor`), and regenerate after
+  any later cut.
 
 ## Tool reference
 
@@ -78,8 +82,8 @@ See `pixerate-agent-tools` for errors and undo.
   so it is cut once. Do not add the same stretch again through `remove_video_ranges`.
 - **Stale plans.** Applying a plan after other edits re-checks it; if it is refused, run the find
   and plan again rather than applying old times by hand.
-- **Approximate transcripts.** Captions spread words evenly over each cue, so a "filler" may be a
-  neighbour's syllable. Check the find's `text` against `get_video_transcript`, and prefer
+- **Approximate transcripts.** Caption files share each cue's time among its words by length, so
+  a "filler" may be a neighbour's syllable. Check the find's `text` against `get_video_transcript`, and prefer
   word-timed transcripts for cleanup.
 - **Transcripts come from the host.** Speech recognition is the host's job: the editor never sends
   media anywhere. Ask for a transcript rather than guessing words from audio levels.
