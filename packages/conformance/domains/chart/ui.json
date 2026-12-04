@@ -403,7 +403,8 @@
     "top",
     "bottom",
     "left",
-    "right"
+    "right",
+    "direct"
   ],
   "numberStyles": [
     "number",

@@ -843,7 +843,7 @@ internal func layoutTreemap(_ ctx: LayoutCtx, _ area: ChartRect, _ series: Chart
 }
 
 /// Spreads label centres (sorted top to bottom) at least `gap` apart, kept within [top, bottom].
-private func dodge(_ ys: [Double], _ gap: Double, _ top: Double, _ bottom: Double) -> [Double] {
+internal func dodge(_ ys: [Double], _ gap: Double, _ top: Double, _ bottom: Double) -> [Double] {
     var out = ys
     if out.count > 1 {
         for k in 1..<out.count {

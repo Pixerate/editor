@@ -50,7 +50,7 @@ export const CHART_LIKERT_SORTS: readonly ChartLikertSort[] = ['none', 'positive
 export const CHART_SANKEY_LINK_COLORS: readonly ChartSankeyLinkColor[] = ['source', 'target', 'gray'];
 export const CHART_REFERENCE_AXES: readonly ChartReferenceAxis[] = ['y', 'y2', 'x'];
 export const CHART_ORIENTATIONS: readonly ChartOrientation[] = ['vertical', 'horizontal'];
-export const CHART_LEGEND_POSITIONS: readonly ChartLegendPosition[] = ['top', 'bottom', 'left', 'right'];
+export const CHART_LEGEND_POSITIONS: readonly ChartLegendPosition[] = ['top', 'bottom', 'left', 'right', 'direct'];
 export const CHART_NUMBER_STYLES: readonly NonNullable<ChartNumberFormat['style']>[] = ['number', 'percent', 'currency', 'compact'];
 
 /** Labels for pickers, shared by the React and Svelte components. */

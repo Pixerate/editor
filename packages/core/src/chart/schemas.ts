@@ -189,7 +189,7 @@ export const CHART_UPDATE_PROPERTIES: Record<string, JsonSchema> = {
 				legend: {
 					type: 'object',
 					description: 'Legend.',
-					properties: { show: { type: 'boolean', description: 'Show the legend.' }, position: { type: 'string', enum: [...CHART_LEGEND_POSITIONS], description: 'Where the legend goes.' } },
+					properties: { show: { type: 'boolean', description: 'Show the legend.' }, position: { type: 'string', enum: [...CHART_LEGEND_POSITIONS], description: 'Where the legend goes. "direct" names each line or area series at the end of its line, in its colour, instead of a legend (vertical line and area charts with one value axis; others, and charts too narrow for the names, put the legend at the top and say so in the warnings).' } },
 					additionalProperties: false
 				},
 				stacking: { type: 'string', enum: [...CHART_STACKINGS], description: 'none, stacked, or percent (each category scaled to 100%).' },

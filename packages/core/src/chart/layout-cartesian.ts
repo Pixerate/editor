@@ -9,6 +9,7 @@ import {
 	contrastingTextColor,
 	curvePath,
 	markerPath,
+	dodge,
 	r2,
 	truncate,
 	type FamilyResult,
@@ -133,6 +134,7 @@ export function categoryFrame(ctx: LayoutCtx, area: ChartRect, input: CategoryFr
 	} else {
 		left = (primary.axis.show ? valueLabelWidth + 8 : 2) + (primary.axis.title ? titleBand : 0);
 		if (secondary) right = (secondary.axis.show ? valueLabelWidth2 + 8 : 8) + (secondary.axis.title ? titleBand : 0);
+		else if (ctx.directLabels) right = Math.max(right, ctx.directLabels);
 		const band = (area.width - left - right) / n;
 		if (xAxis.show && xAxis.kind === 'date') dateLabels = chartDateLabels(labels, band, (t) => measure(t, fs));
 		if (xAxis.show && !dateLabels && catLabelWidth > band * 0.92) rotate = -40;
@@ -517,6 +519,8 @@ export function layoutCartesian(ctx: LayoutCtx, area: ChartRect, visible: ChartS
 	const errorMarks: ChartMark[] = [];
 	const trendLabels: TrendLabel[] = [];
 	let hiddenLabels = 0;
+	/** Where each line and area series ends (its last drawn point), for direct labels. */
+	const ends: { s: ChartSeries; color: string; y: number }[] = [];
 	const trendsAllowed = chartSupportsTrendlines(spec.type, spec.stacking);
 
 	const drawOrder = [...visible].sort((a, b) => order(types.get(a.id)!) - order(types.get(b.id)!));
@@ -601,6 +605,8 @@ export function layoutCartesian(ctx: LayoutCtx, area: ChartRect, visible: ChartS
 				return pts;
 			};
 			const drawn = runs.map(thin);
+			const last = runs[runs.length - 1]?.[runs[runs.length - 1].length - 1];
+			if (last && (type === 'line' || type === 'area')) ends.push({ s, color, y: last.v });
 
 			if (type === 'area') {
 				// Stacked areas fill down to the series below; others down to zero.
@@ -683,6 +689,7 @@ export function layoutCartesian(ctx: LayoutCtx, area: ChartRect, visible: ChartS
 	drawReferences(ctx, plot, refAxes, 'lines');
 	marks.push(...errorMarks, ...labelMarks);
 	drawTrendLabels(ctx, plot, trendLabels);
+	if (ctx.directLabels) drawDirectLabels(ctx, plot, ends);
 	if (hiddenLabels) ctx.warn('data-labels-hidden', `${hiddenLabels} data label${hiddenLabels === 1 ? '' : 's'} did not fit and ${hiddenLabels === 1 ? 'is' : 'are'} hidden.`);
 	return {
 		plot,
@@ -691,6 +698,26 @@ export function layoutCartesian(ctx: LayoutCtx, area: ChartRect, visible: ChartS
 		categoryScale: { axis: horizontal ? 'y' : 'x', start: catStart, length: frame.catLen, count: frame.n, reverse: !!spec.xAxis.reverse },
 		percent
 	};
+}
+
+/** Each series' name right of the plot, level with where its line ends, pushed apart where ends are close. */
+function drawDirectLabels(ctx: LayoutCtx, plot: ChartRect, ends: { s: ChartSeries; color: string; y: number }[]) {
+	const { marks, fs, measure } = ctx;
+	const sorted = [...ends].sort((a, b) => a.y - b.y || ctx.spec.series.indexOf(a.s) - ctx.spec.series.indexOf(b.s));
+	const ys = dodge(sorted.map((e) => e.y), fs * 1.15, plot.y - fs / 2, plot.y + plot.height + fs / 2);
+	const x = plot.x + plot.width + 6;
+	let moved = 0;
+	sorted.forEach((e, k) => {
+		if (Math.abs(ys[k] - e.y) > 0.5) moved++;
+		const target: ChartSelection = { kind: 'series', seriesId: e.s.id };
+		const selected = ctx.seriesSelected(e.s.id);
+		marks.push({ kind: 'text', key: `label-direct-${e.s.id}`, role: 'legend-label', x, y: ys[k], text: e.s.name, anchor: 'start', baseline: 'middle', size: fs, weight: 600, fill: e.color, target, selected });
+		if (selected) {
+			const w = measure(e.s.name, fs, 600);
+			ctx.outline(`label-direct-${e.s.id}-selection`, { x: x - 3, y: ys[k] - fs * 0.7, width: w + 6, height: fs * 1.4 });
+		}
+	});
+	if (moved) ctx.warn('labels-truncated', `${moved} series label${moved === 1 ? ' was' : 's were'} moved off ${moved === 1 ? 'its line end' : 'their line ends'} so the labels do not overlap.`);
 }
 
 /** Scatter (with x values) and bubble charts: numeric x against numeric y. */

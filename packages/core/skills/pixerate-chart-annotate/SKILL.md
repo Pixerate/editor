@@ -46,9 +46,14 @@ This skill is the method. `pixerate-chart` has the full tool reference.
    **Check:** `spec.referenceLines` / `referenceBands` have the values and labels.
 5. **Callouts** for points that need a word (`set_chart_callout` on a series and category), such
    as "Launch" or "Strike".
-6. **Source and units.** `update_chart` `note` ("Source: …"); the axis `format` or title for
+6. **Name the lines.** On a line or area chart with two to about six series, `update_chart`
+   `{ legend: { position: "direct" } }` puts each name at its line end, in its colour, so the
+   reader does not look back and forth to a legend.
+   **Check:** `render_chart` at the display size has no `legend-moved` warning; if it has one,
+   it says why (too narrow, bars, a secondary axis) and the legend stays at the top.
+7. **Source and units.** `update_chart` `note` ("Source: …"); the axis `format` or title for
    units.
-7. **Review.** `render_chart`; remove any annotation that does not help the message.
+8. **Review.** `render_chart`; remove any annotation that does not help the message.
 
 ## Decision table
 
@@ -59,6 +64,7 @@ This skill is the method. `pixerate-chart` has the full tool reference.
 | Inside or outside a normal range | `add_chart_reference_band`, labelled |
 | Compared with the average | Reference line at the average, labelled "Average" |
 | Something happened here | `set_chart_callout` on that point |
+| Which line is which | `legend.position: "direct"` (names at the line ends) |
 | Where the numbers came from | `note` |
 | The trend, not the noise | `add_chart_trendline` (say what it models) |
 
@@ -79,7 +85,10 @@ record quarter" }`.
 - **Annotation clutter**: many lines, bands and callouts hide the data.
 - **Recolouring instead of highlighting**: changing one series' colour by hand breaks palettes
   and colour checks; `highlight_chart` keeps them.
-- **Unlabelled lines**: a line without a label is a puzzle.
+- **Unlabelled lines**: a line without a label is a puzzle. Name series lines directly
+  (`legend.position: "direct"`) rather than leaving the reader to match colours to a legend.
+- **Direct labels on a narrow chart**: names wider than 30% of the chart go back to a top legend
+  (`legend-moved`); shorten the series names or render at the real size before deciding.
 - **Targets on the wrong axis**: put a reference line on the axis of the series it belongs to
   (`axis: "y2"` for a secondary-axis series).
 - **Claims the data does not support**: the title must be true of the chart as drawn.
@@ -87,7 +96,7 @@ record quarter" }`.
 ## Tools used
 
 - `get_chart`, `render_chart`: read and look
-- `update_chart`: title, subtitle, note and axis formats
+- `update_chart`: title, subtitle, note, axis formats and direct line labels
 - `highlight_chart`: what stands out
 - `add_chart_reference_line`, `update_chart_reference_line`, `remove_chart_reference_line`: targets and averages
 - `add_chart_reference_band`, `update_chart_reference_band`, `remove_chart_reference_band`: ranges

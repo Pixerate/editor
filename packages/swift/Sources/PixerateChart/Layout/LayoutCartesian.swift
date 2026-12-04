@@ -129,6 +129,8 @@ internal func categoryFrame(_ ctx: LayoutCtx, _ area: ChartRect, _ input: Catego
         left = (primary.axis.show ? valueLabelWidth + 8.0 : 2.0) + (!primary.axis.title.isEmpty ? titleBand : 0)
         if let secondary {
             right = (secondary.axis.show ? valueLabelWidth2 + 8.0 : 8.0) + (!secondary.axis.title.isEmpty ? titleBand : 0)
+        } else if let direct = ctx.directLabels, direct > 0 {
+            right = Swift.max(right, direct)
         }
         let band0 = (area.width - left - right) / Double(n)
         if xAxis.show && xAxis.kind == .date {
@@ -955,6 +957,8 @@ internal func layoutCartesian(_ ctx: LayoutCtx, _ area: ChartRect, _ visible: [C
     var errorMarks: [ChartMark] = []
     var trendLabels: [TrendLabel] = []
     var hiddenLabels = 0
+    /// Where each line and area series ends (its last drawn point), for direct labels.
+    var ends: [DirectEnd] = []
     let trendsAllowed = chartSupportsTrendlines(spec.type.rawValue, spec.stacking.rawValue)
 
     let drawOrder = visible.sorted { seriesDrawOrder(types[$0.id]!) < seriesDrawOrder(types[$1.id]!) }
@@ -1069,6 +1073,9 @@ internal func layoutCartesian(_ ctx: LayoutCtx, _ area: ChartRect, _ visible: [C
                 return pts
             }
             let drawn = runs.map(thin)
+            if let last = runs.last?.last, type == .line || type == .area {
+                ends.append(DirectEnd(s: s, color: color, y: last.v))
+            }
 
             if type == .area {
                 let parts = drawn.map { r -> String in
@@ -1223,6 +1230,7 @@ internal func layoutCartesian(_ ctx: LayoutCtx, _ area: ChartRect, _ visible: [C
     ctx.marks.append(contentsOf: errorMarks)
     ctx.marks.append(contentsOf: labelMarks)
     drawTrendLabels(ctx, plot, trendLabels)
+    if let direct = ctx.directLabels, direct > 0 { drawDirectLabels(ctx, plot, ends) }
     if hiddenLabels > 0 {
         ctx.warn(.dataLabelsHidden, "\(hiddenLabels) data label\(hiddenLabels == 1 ? "" : "s") did not fit and \(hiddenLabels == 1 ? "is" : "are") hidden.")
     }
@@ -1633,4 +1641,46 @@ internal func trendlineLegendItems(_ spec: ChartSpec, _ color: (Int) -> String) 
         }
     }
     return out
+}
+
+internal struct DirectEnd {
+    var s: ChartSeries
+    var color: String
+    var y: Double
+}
+
+/// Each series' name right of the plot, level with where its line ends, pushed apart where ends are close.
+internal func drawDirectLabels(_ ctx: LayoutCtx, _ plot: ChartRect, _ ends: [DirectEnd]) {
+    let fs = ctx.fs
+    let order = { (e: DirectEnd) in ctx.spec.series.firstIndex(where: { $0.id == e.s.id }) ?? 0 }
+    let sorted = ends.sorted { a, b in a.y != b.y ? a.y < b.y : order(a) < order(b) }
+    let ys = dodge(sorted.map { $0.y }, fs * 1.15, plot.y - fs / 2.0, plot.y + plot.height + fs / 2.0)
+    let x = plot.x + plot.width + 6.0
+    var moved = 0
+    for (k, e) in sorted.enumerated() {
+        if abs(ys[k] - e.y) > 0.5 { moved += 1 }
+        let target: ChartSelection = .series(seriesId: e.s.id)
+        let selected = ctx.seriesSelected(e.s.id)
+        ctx.marks.append(.text(
+            key: "label-direct-\(e.s.id)",
+            role: .legendLabel,
+            x: x,
+            y: ys[k],
+            text: e.s.name,
+            anchor: .start,
+            baseline: .middle,
+            size: fs,
+            weight: 600,
+            fill: e.color,
+            target: target,
+            selected: selected
+        ))
+        if selected {
+            let w = ctx.measure(e.s.name, fs, 600)
+            ctx.outline("label-direct-\(e.s.id)-selection", ChartRect(x: x - 3.0, y: ys[k] - fs * 0.7, width: w + 6.0, height: fs * 1.4))
+        }
+    }
+    if moved > 0 {
+        ctx.warn(.labelsTruncated, "\(moved) series label\(moved == 1 ? " was" : "s were") moved off \(moved == 1 ? "its line end" : "their line ends") so the labels do not overlap.")
+    }
 }

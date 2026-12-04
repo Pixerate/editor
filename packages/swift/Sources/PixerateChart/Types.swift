@@ -62,6 +62,8 @@ public enum ChartLegendPosition: String, CaseIterable, Sendable, Equatable {
     case bottom
     case left
     case right
+    /// Each line or area series named at the end of its line, in its colour, instead of a legend.
+    case direct
 }
 
 public enum ChartMarker: String, CaseIterable, Sendable, Equatable {
@@ -922,6 +924,7 @@ public enum ChartWarningCode: String, CaseIterable, Sendable, Equatable {
     case typeFallback = "type-fallback"
     case annotationsSkipped = "annotations-skipped"
     case highlightUnmatched = "highlight-unmatched"
+    case legendMoved = "legend-moved"
 }
 
 public struct ChartWarning: Sendable, Equatable {

@@ -260,6 +260,8 @@ internal final class LayoutCtx {
     var marks: [ChartMark]
     var warnings: [ChartWarning]
     var selection: ChartSelection?
+    /// Width kept free right of the plot for direct series labels (legend position `direct`), px.
+    var directLabels: Double? = nil
 
     init(
         spec: ChartSpec,

@@ -244,7 +244,12 @@ export interface ChartAxis {
 	reverse?: boolean;
 }
 
-export type ChartLegendPosition = 'top' | 'bottom' | 'left' | 'right';
+/**
+ * Where the legend goes. `direct` names each line or area series at the end of its line, in its
+ * colour, instead of a legend box (vertical line and area charts; others, and charts too narrow for
+ * the names, draw the legend at the top).
+ */
+export type ChartLegendPosition = 'top' | 'bottom' | 'left' | 'right' | 'direct';
 
 export interface ChartLegend {
 	show: boolean;
@@ -569,7 +574,7 @@ export interface ChartCategoryScale {
 
 /** Something the layout had to leave out or shorten, as a sentence (for agents and screen readers). */
 export interface ChartWarning {
-	code: 'labels-hidden' | 'labels-truncated' | 'legend-truncated' | 'points-decimated' | 'values-skipped' | 'data-labels-hidden' | 'type-fallback' | 'annotations-skipped' | 'highlight-unmatched';
+	code: 'labels-hidden' | 'labels-truncated' | 'legend-truncated' | 'points-decimated' | 'values-skipped' | 'data-labels-hidden' | 'type-fallback' | 'annotations-skipped' | 'highlight-unmatched' | 'legend-moved';
 	message: string;
 }
 

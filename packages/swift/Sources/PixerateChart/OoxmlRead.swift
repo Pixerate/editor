@@ -615,6 +615,8 @@ public func chartFromOoxml(_ xml: String) -> ChartOoxmlReadResult {
     var stacking: ChartStacking = .none
     var orientation: ChartOrientation = .vertical
     var dataLabels = false
+    // A series name labelled on one point (Office's way of labelling lines directly).
+    var directLabel = false
     var points = false
     var view3d = false
 
@@ -703,7 +705,10 @@ public func chartFromOoxml(_ xml: String) -> ChartOoxmlReadResult {
             }
             if bool(val(s, "smooth")) { out["curve"] = .string("smooth") }
             let sl = kid(s, "dLbls")
-            if sl != nil && val(sl, "showVal") != nil {
+            let nameLabel = kids(sl, "dLbl").contains { bool(val($0, "showSerName")) }
+            if nameLabel { directLabel = true }
+            // A name label alone (no value labels, no format) says nothing about value labels.
+            if sl != nil && val(sl, "showVal") != nil && !(nameLabel && !bool(val(sl, "showVal")) && kid(sl, "numFmt") == nil) {
                 out["dataLabels"] = .bool(bool(val(sl, "showVal")))
             }
             let labelCode = [kid(sl, "numFmt"), kid(kid(g, "dLbls"), "numFmt")]
@@ -850,6 +855,9 @@ public func chartFromOoxml(_ xml: String) -> ChartOoxmlReadResult {
         if let rotX, rotX < 0 { unsupported.append("a 3-D view from below the floor (drawn from floor level)") }
     }
     input["dataLabels"] = .bool(dataLabels)
+    if legend == nil && directLabel {
+        input["legend"] = .object(JSONObject([("show", .bool(true)), ("position", .string("direct"))]))
+    }
     input["points"] = .bool(points || first != .line)
     if bool(val(groups[0], "varyColors")) && !combo && isCartesianChart(first) && series.count == 1 {
         input["varyColors"] = .bool(true)

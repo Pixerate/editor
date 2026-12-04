@@ -1,0 +1,42 @@
+{
+	"prompt": "This four-series line chart makes people hunt in the legend. Label each line directly instead.",
+	"fixture": {
+		"editor": "chart",
+		"setup": [
+			{
+				"tool": "set_chart_data",
+				"args": {
+					"categories": ["2021", "2022", "2023", "2024"],
+					"series": [
+						{ "name": "North", "values": [12, 15, 19, 24] },
+						{ "name": "South", "values": [20, 18, 17, 15] },
+						{ "name": "East", "values": [8, 11, 10, 13] },
+						{ "name": "West", "values": [5, 7, 12, 18] }
+					]
+				}
+			},
+			{
+				"tool": "update_chart",
+				"args": { "type": "line", "title": "Sales by region", "legend": { "position": "bottom" } }
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "the series are named at the line ends instead of in a legend",
+			"tool": "get_chart",
+			"expect": { "spec": { "legend": { "show": true, "position": "direct" } } }
+		},
+		{
+			"why": "it is still a line chart with the same data",
+			"tool": "get_chart",
+			"expect": { "spec": { "type": "line", "series": [{ "values": [12, 15, 19, 24] }, { "values": [20, 18, 17, 15] }, { "values": [8, 11, 10, 13] }, { "values": [5, 7, 12, 18] }] } }
+		}
+	],
+	"solution": [
+		{
+			"tool": "update_chart",
+			"args": { "legend": { "position": "direct" } }
+		}
+	]
+}
