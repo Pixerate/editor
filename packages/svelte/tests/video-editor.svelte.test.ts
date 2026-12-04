@@ -175,6 +175,36 @@ describe("VideoTimeline (Svelte)", () => {
     controller.destroy();
   });
 
+  it("draws an event lane with click and key ticks on clips whose asset has input events", () => {
+    const controller = make();
+    render(VideoTimeline, { controller, pxPerSecond: 100 });
+    expect(q("[data-video-event-lane]")).toBeNull();
+    // c1 plays source 0–2000; the key at 3000 is cut out of it.
+    act(
+      () =>
+        void controller.apply(
+          {
+            op: "update_asset",
+            asset: "clip",
+            set: {
+              events: {
+                down: [{ t: 500, x: 10, y: 20, button: 2 }],
+                up: [{ t: 600, x: 10, y: 20, button: 2 }],
+                keys: [{ t: 1500, key: " ", mods: ["shift"] }, { t: 3000, key: "Enter" }],
+              },
+            },
+          },
+          "Events",
+        ),
+    );
+    expect(qa("[data-video-event-lane]").map((el) => el.dataset.videoEventLane)).toEqual(["c1"]);
+    expect(qa('[data-video-event-lane="c1"] [data-video-event]').map((el) => [el.dataset.videoEvent, el.style.left, el.getAttribute("title")])).toEqual([
+      ["click", "50px", "Right-click at 10, 20"],
+      ["key", "150px", "Shift+Space"],
+    ]);
+    controller.destroy();
+  });
+
 
   it("draws a block per clip at its place, markers and the playhead", () => {
     const controller = make();
