@@ -15,6 +15,7 @@
   import type { EffectProvider } from '@pixerate/editor/effects';
   import { useEffects } from '../effects/effects.svelte.js';
   import VideoEffectsPanel from './VideoEffectsPanel.svelte';
+  import VideoFrameStylePanel from './VideoFrameStylePanel.svelte';
 
   interface Props {
     /** The editor to show (default: one made from `options`, destroyed with the component). */
@@ -102,6 +103,10 @@
     <div class="flex min-w-0 flex-col gap-3">
       <ClipInspector controller={ctl} class="min-w-0" />
       {#if effectsShown}<VideoEffectsPanel controller={ctl} class="min-w-0" />{/if}
+      <details class="rounded-md border border-border p-2" data-frame-style-section="">
+        <summary class="cursor-pointer text-xs font-medium">Frame style</summary>
+        <VideoFrameStylePanel controller={ctl} class="mt-2" />
+      </details>
     </div>
     <div class="flex min-w-0 flex-col gap-2 lg:col-span-3">
       <VideoTimeline controller={ctl} bind:pxPerSecond {playback} {onplaybackreveal} />

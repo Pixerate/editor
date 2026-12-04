@@ -224,6 +224,13 @@ the pitfalls, and uses the tools below.
 - **Check before export.** Always run `check_video_project` and fix errors first: the ffmpeg
   command renders exactly what is on the timeline.
 
+- **Frame screen recordings and talking heads.** Full bleed looks raw. With
+  `set_video_frame_style`, give `padding` 0.06-0.1, `cornerRadius` 16-32, a soft `shadow`
+  (`{ "intensity": 0.4, "blur": 40 }`) and a calm gradient or a blurred wallpaper behind. Change
+  the destination with `aspect` (9:16 for Reels and Shorts, 1:1 or 4:5 for feeds), which
+  re-places the picture instead of cropping it; check `content` in the result, and keep titles
+  inside it. Use `set_video_settings` width / height only to change the composition itself.
+
 ## Tool reference
 
 ### Read
@@ -232,6 +239,7 @@ the pitfalls, and uses the tools below.
 | --- | --- |
 | `check_video_style` | Check the edit against the house style: frame aspect ratio and rate, length, title sizes, transition types and lengths, and the brand's colours and fonts on titles. Returns findings with a `target` (`{ clip, set? }`, `{ clip, transition }` or `{ project: true, set? }`), `fixable`, and the checks that `ran` and were `skipped`. |
 | `fix_video_style` | Apply every certain house-style fix (frame rate, title sizes, transitions) as one undo step. Returns `fixed` and the findings `left`. Hidden on a read-only project. |
+| `list_video_aspect_presets` | List the output aspects `set_video_frame_style` takes (16:9, 1:1, 4:3, 9:16, 3:4, 4:5, auto) with what each is for and the output size it gives this project. Returns `{ presets: [{ aspect, label, width, height }], current }`. |
 | `get_video_project` | Start here. Returns frame size, fps, length (ms), assets (id, kind, src, duration), tracks top to bottom with each clip in time order (id, type, start, duration, end, source in/out, fades, transition), a summary of each nested sequence (`sequences`: id, length, clip count, `nests`, `usedBy`), markers, playhead, selection, issues and whether it can be edited. |
 | `list_video_sequences` | Read the nested sequences compound clips play (or one `sequence`): length, the sequences each nests, `usedBy` (the compound clips that play it, with timeline start / end and the stretch of the sequence as `source`), any `cycle`, and its tracks and clips in the `get_video_project` shape. Call it before trimming, slipping or grading a compound clip, to know what it holds. |
 | `get_video_frame` | Inspect a `time` (ms) as data: pictures back to front (clip, track, asset, source time, opacity, placement rect, rotation, wipe) and sounds (clip, source time, gain after volumes, fades and transitions). A compound clip is one picture whose `layers` are its sequence's, with `sourceTime` in sequence time; its sounds carry clip paths like `comp/inner`. Use to verify a cut, layer order or J/L cut without images. |
@@ -261,6 +269,7 @@ the pitfalls, and uses the tools below.
 | `set_video_transcript` | Attach what is said in a video or audio `asset`: `text` (a Whisper JSON, .srt or .vtt file's contents) or `words` (`[{ word, start, end }]` ms of the source). Captions give approximate word timings. Returns the word count and first and last words. Clear it with `update_video_asset` `remove: ["transcript"]`. |
 | `remove_video_ranges` | Cut `ranges` (`[{ from, to }]` timeline ms, as the find tools return them) out and close them up on every sync-locked track, as one undo step: merged where they touch, extracted last first. Returns how many stretches and how much time went, and the new length. |
 | `set_video_settings` | Set `name`, `width` / `height` (pixels, 16-8192), `fps` (e.g. 24, 25, 30, 60) or `background` colour. One undo step. |
+| `set_video_frame_style` | Frame the picture: `aspect` (output size from a preset; the composition is re-placed, never cropped) or `width` / `height`, `padding` (fraction of the shorter side, 0-0.45), `cornerRadius` px, `shadow` `{ intensity, distance, angle, blur, color }`, `inset` `{ width, color }`, `background` (colour, `{ type: "gradient", from, to, angle }` or `{ type: "image", src, blur }`). Merges into the current style; `null` removes a field, `clear: true` the style. One undo step. Returns `{ frame, output, content }`. |
 | `add_video_asset` | Register a file: `kind` (video, audio, image), `src` (URL, path or data URL), `duration` ms (required in practice for video and audio), optional `id`, `name`, `width`, `height`, `hasAudio` (default true for video), `poster`. Returns the asset id. |
 | `update_video_asset` | Relink or correct an asset via `set` (src, name, duration, size, hasAudio, poster) and `remove`. Refused if clips would then run past its end. |
 | `remove_video_asset` | Remove an asset no clip uses; refused while clips use it, naming them. Use to clear `unused-asset` notes. |

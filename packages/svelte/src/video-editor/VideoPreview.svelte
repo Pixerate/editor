@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { formatVideoTimecode, VideoPathGesture, VideoPreviewEngine, type VideoEditorController } from '@pixerate/editor/video-editor';
+  import { formatVideoTimecode, videoContentFraction, videoFrameOutputSize, VideoPathGesture, VideoPreviewEngine, type VideoEditorController } from '@pixerate/editor/video-editor';
   import { videoEditorStateOf } from './createVideoEditor.svelte.js';
 
   interface Props {
@@ -14,6 +14,9 @@
   let { controller, resolution, class: className = '', style = '' }: Props = $props();
   const view = videoEditorStateOf(() => controller);
   const project = $derived(view.current.project);
+  // The output size and the picture's rect inside it, which a frame style (#555) insets.
+  const output = $derived(videoFrameOutputSize(project));
+  const area = $derived(videoContentFraction(project));
   let canvas: HTMLCanvasElement | undefined = $state();
   // One engine per canvas, controller and resolution: it follows the controller by itself.
   $effect(() => {
@@ -42,14 +45,14 @@
   <canvas
     bind:this={canvas}
     class="block w-full bg-black {className}"
-    style="aspect-ratio:{project.width} / {project.height};{style}"
+    style="aspect-ratio:{output.width} / {output.height};{style}"
     data-video-preview=""
     aria-label="{project.name ?? 'Video'} at {formatVideoTimecode(view.current.time, project.fps)}"
   ></canvas>
   {#if pathDrawing}
     <svg
       viewBox="0 0 {project.width} {project.height}"
-      style="position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none"
+      style="position: absolute; left: {area.left * 100}%; top: {area.top * 100}%; width: {area.width * 100}%; height: {area.height * 100}%; cursor: crosshair; touch-action: none"
       role="application"
       aria-label="Draw the effect's path"
       data-video-path-drawing=""
