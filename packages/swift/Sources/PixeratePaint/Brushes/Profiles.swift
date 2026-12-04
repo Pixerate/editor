@@ -49,6 +49,8 @@ public struct BrushHostProfile: Sendable {
     public var infection: String? = nil
     /// Elastic paint, strokes that stay springy on a stroke layer (`elastic`); nil: `none`.
     public var elastic: String? = nil
+    /// Weathering paint, strokes that go where the surface lets them (`weathering`); nil: `none`.
+    public var weathering: String? = nil
 
     /// Public so hosts outside the module can build one (#747).
     public init(
@@ -79,7 +81,8 @@ public struct BrushHostProfile: Sendable {
         shy: String? = nil,
         time: String? = nil,
         infection: String? = nil,
-        elastic: String? = nil
+        elastic: String? = nil,
+        weathering: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -109,6 +112,7 @@ public struct BrushHostProfile: Sendable {
         self.time = time
         self.infection = infection
         self.elastic = elastic
+        self.weathering = weathering
     }
 }
 
@@ -117,7 +121,7 @@ private let ELLIPSES = ["round", "flat", "chisel"]
 public let BRUSH_TIP_SHAPES = ["round", "flat", "chisel", "bristle", "stamp"]
 public let BRUSH_MARKS_KINDS = ["continuous", "scatter", "particles", "objects", "antimatter", "scraper", "vortex", "portal"]
 
-public let PAINT_PROFILE = BrushHostProfile(id: "paint", name: "Paint editor", kinds: ["mark", "tool"], tools: BRUSH_TOOLS, tipShapes: BRUSH_TIP_SHAPES, marks: BRUSH_MARKS_KINDS, surfaces: ["dry", "wet", "thick"], exchange: "full", reservoir: "full", grain: "full", light: "full", motion: "full", colours: ALL_COLOURS, velocity: "full", tilt: "full", tipGrain: "full", dabCount: "full", livePatterns: "full", iridescence: "full", ferro: "full", culture: "full", echo: "full", gravity: "full", undead: "full", shy: "full", time: "full", infection: "full", elastic: "full")
+public let PAINT_PROFILE = BrushHostProfile(id: "paint", name: "Paint editor", kinds: ["mark", "tool"], tools: BRUSH_TOOLS, tipShapes: BRUSH_TIP_SHAPES, marks: BRUSH_MARKS_KINDS, surfaces: ["dry", "wet", "thick"], exchange: "full", reservoir: "full", grain: "full", light: "full", motion: "full", colours: ALL_COLOURS, velocity: "full", tilt: "full", tipGrain: "full", dabCount: "full", livePatterns: "full", iridescence: "full", ferro: "full", culture: "full", echo: "full", gravity: "full", undead: "full", shy: "full", time: "full", infection: "full", elastic: "full", weathering: "full")
 public let IMAGE_PROFILE = BrushHostProfile(id: "image", name: "Image editor", kinds: ["mark", "tool"], tools: ["eraser"], tipShapes: ELLIPSES, marks: ["continuous"], surfaces: ["dry"], exchange: "ignored", reservoir: "full", grain: "ignored", light: "none", motion: "none", colours: ["solid", "dual", "gradient"], velocity: "ignored", tilt: "ignored", tipGrain: "ignored", dabCount: "ignored", iridescence: "none")
 public let CANVAS_PROFILE = BrushHostProfile(id: "canvas", name: "Canvas", kinds: ["mark"], tools: [], tipShapes: ELLIPSES, marks: ["continuous"], surfaces: ["dry"], exchange: "ignored", reservoir: "none", grain: "full", light: "none", motion: "none", colours: ["solid", "dual", "gradient"], velocity: "ignored", tilt: "full", tipGrain: "ignored", dabCount: "ignored", iridescence: "none")
 /// Vector brushstrokes: as canvas, plus wet paint, the Mixer Brush, smudge and blender (#519); light paints as plain colour.
@@ -200,6 +204,7 @@ public func checkBrush(_ brush: Brush, _ profile: BrushHostProfile) -> BrushChec
     feature(profile.gravity ?? "none", brush["gravity"] != nil, "gravity", "gravity paint (wells that pull wet paint)", "Remove gravity.")
     feature(profile.undead ?? "none", brush["undead"] != nil, "undead", "undead paint (strokes that come back)", "Remove undead.")
     feature(profile.shy ?? "none", brush["shy"] != nil, "shy", "shy paint (strokes that move away)", "Remove shy.")
+    feature(profile.weathering ?? "none", brush["weathering"] != nil, "weathering", "weathering paint (paint that goes where the surface lets it)", "Remove weathering.")
     feature(profile.elastic ?? "none", brush["elastic"] != nil, "elastic", "elastic paint (strokes that stay springy)", "Remove elastic.")
     feature(profile.infection ?? "none", brush["infection"] != nil, "infection", "infection paint (strokes that spread through other paint)", "Remove infection.")
     feature(profile.time ?? "none", brush["time"] != nil, "time", "time paint (an eraser that brings back earlier states)", "Remove time.")
@@ -278,6 +283,7 @@ public func degrade(_ brush: Brush, _ profile: BrushHostProfile, ignored: Bool =
         case "time": b["time"] = nil
         case "infection": b["infection"] = nil
         case "elastic": b["elastic"] = nil
+        case "weathering": b["weathering"] = nil
         case "motion": b["motion"] = nil
         case "dynamics.velocity": edit("dynamics") { o in o["velocitySize"] = nil; o["velocityOpacity"] = nil }
         case "dynamics.tilt": edit("dynamics") { o in o["tiltSize"] = nil; o["tiltRoundness"] = nil; o["tiltOpacity"] = nil }

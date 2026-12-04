@@ -90,6 +90,7 @@ import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
 import { combineCopies, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from './surface-rules';
+import { applyWeathering } from './weathering';
 import { applySurfaceDeposit, depositIsNeutral, depositTakes, normalizeSurfaceDeposit, type SurfaceDeposit } from './surface-deposit';
 import { MAX_PORTALS, makePortal, portalBounds, portalTakes, portalToJSON, portalsFromJSON, translatePortal, PortalWatch, type PaintPortal, type PortalExit } from './portals';
 import { MAX_GROUND_GROWTH_TICKS, groundCulture, groundLifeRgb, normalizeGroundLife, sporeSeed, sporeSite, sporesOwed, type GroundLifeSettings } from './ground-life';
@@ -5601,6 +5602,12 @@ export class PaintEditorController {
         }
         // The ground takes the paint as its deposit rule says (#964).
         if (s.deposit && !wetStroke && !s.thickChannels()) surface = applySurfaceDeposit(s.deposit, l.surface, surface, l.offset, this.doc.canvas.width, this.doc.canvas.height);
+        // Weathering paint goes where the surface under it lets it (#861).
+        if (s.init.brush.weathering && !wetStroke) {
+          const w = applyWeathering(s.init.brush.weathering, l.surface, surface, this.doc.thick?.[l.id]);
+          surface = w.surface;
+          s.result!.weathering = w.report;
+        }
         let ch = s.thickChannels();
         if (wetStroke) {
           const f = this.wet.patterns.get(l.id);
@@ -6062,6 +6069,11 @@ export class PaintEditorController {
         }
         const offset = s.init.wet ? { x: 0, y: 0 } : l.offset;
         if (s.deposit && !s.init.wet && !s.thickChannels()) surface = applySurfaceDeposit(s.deposit, l.surface, surface, l.offset, out.canvas.width, out.canvas.height);
+        if (s.init.brush.weathering && !s.init.wet) {
+          const w = applyWeathering(s.init.brush.weathering, l.surface, surface, out.thick?.[l.id]);
+          surface = w.surface;
+          s.result!.weathering = w.report;
+        }
         let ch = s.thickChannels();
         if (s.init.wet) {
           const f = this.wet.patterns.get(l.id);

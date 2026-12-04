@@ -2381,6 +2381,12 @@ public final class PaintEditorController {
             if let dep = session.deposit, !wetStroke, session.antimatterOutputs == nil, session.thickChannels() == nil, let lb = layerBefore, lb.isPixel {
                 surface = applySurfaceDeposit(dep, lb.pixelSurface, surface, offset: lb.pixelOffset, d.canvas.width, d.canvas.height)
             }
+            // Weathering paint goes where the surface under it lets it (#861).
+            if let weathering = session.initValues.brush.weathering, !wetStroke, session.antimatterOutputs == nil, let lb = layerBefore, lb.isPixel {
+                let w = applyWeathering(weathering, lb.pixelSurface, surface, d.thick?.get(session.layerId))
+                surface = w.surface
+                result.weathering = w.report
+            }
             var nextCultures: OrderedMap<String, LayerCultureState>?
             if let amOutputs = session.antimatterOutputs {
                 // Biopaint threads a blast changed are no longer the culture's own, on every layer it changed.

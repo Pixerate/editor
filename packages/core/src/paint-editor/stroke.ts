@@ -169,6 +169,8 @@ export interface PaintStrokeResult {
   shyMoves?: import('./shy').ShyMove[];
   /** Time paint (#829): the undo steps the stroke asked to go back and reached. */
   time?: import('./time').TimeReach;
+  /** Weathering paint (#861): the share of the stroke's paint the surface took (0..1; 0: nowhere to go). */
+  weathering?: import('./weathering').WeatheringReport;
 }
 
 /** A portal as a stroke result reports it (#1011). */

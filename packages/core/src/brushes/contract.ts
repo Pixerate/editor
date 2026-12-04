@@ -59,6 +59,7 @@ export const BRUSH_PROFILE_JSON_SCHEMA: JsonSchema = {
     gravity: { ...SUPPORT, description: 'Gravity paint, strokes that lay gravity wells (gravity); missing: none.' },
     undead: { ...SUPPORT, description: 'Undead paint, strokes that seep back after they are erased or covered (undead); missing: none.' },
     shy: { ...SUPPORT, description: 'Shy paint, strokes that move away from later strokes (shy); missing: none.' },
+    weathering: { ...SUPPORT, description: 'Weathering paint, strokes that go where the surface under them lets them (weathering); missing: none.' },
     elastic: { ...SUPPORT, description: 'Elastic paint, strokes that stay springy on a stroke layer until cured (elastic); missing: none.' },
     infection: { ...SUPPORT, description: 'Infection paint, strokes that spread through other paint on their layer (infection); missing: none.' },
     time: { ...SUPPORT, description: 'Time paint, an eraser that brings back earlier states of the layer (time); missing: none.' },

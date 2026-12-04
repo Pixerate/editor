@@ -118,6 +118,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('shy', 'shy', ['reach', 'speed', 'recover', 'afraid'], SHY_ENGINES),
   ...each('infection', 'infection', ['rate', 'jump', 'strength', 'reach'], ECHO_ENGINES),
   ...each('elastic', 'elastic', ['tension', 'damping', 'pins'], SHY_ENGINES),
+  ...each('weathering', 'weathering', ['recess', 'ridge', 'metal'], SHY_ENGINES),
   ...each('time', 'time', ['depth', 'pressure'], ['eraser']),
   ...each('ferro', 'ferro', ['amount', 'wavelength', 'threshold']),
   // Paint exchange: the dab, wet and impasto engines' behaviour, or the Mixer Brush's settings.
@@ -314,6 +315,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   if (brush.gravity && brush.kind !== 'tool' && GRAVITY_ENGINES.includes(engine)) input.gravity = { ...((input.gravity as object | undefined) ?? {}) };
   if (brush.undead && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.undead = { ...((input.undead as object | undefined) ?? {}) };
   if (brush.shy && brush.kind !== 'tool' && SHY_ENGINES.includes(engine)) input.shy = { ...((input.shy as object | undefined) ?? {}) };
+  if (brush.weathering && brush.kind !== 'tool' && SHY_ENGINES.includes(engine)) input.weathering = { ...((input.weathering as object | undefined) ?? {}) };
   if (brush.elastic && brush.kind !== 'tool' && SHY_ENGINES.includes(engine)) input.elastic = { ...((input.elastic as object | undefined) ?? {}) };
   if (brush.infection && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.infection = { ...((input.infection as object | undefined) ?? {}) };
   if (brush.time && brush.kind === 'tool' && engine === 'eraser') input.time = { ...((input.time as object | undefined) ?? {}) };

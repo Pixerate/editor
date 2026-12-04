@@ -65,7 +65,8 @@
     "shy": "full",
     "time": "full",
     "infection": "full",
-    "elastic": "full"
+    "elastic": "full",
+    "weathering": "full"
   },
   {
     "id": "image",

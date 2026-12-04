@@ -374,6 +374,12 @@ const INFECTION = object('Infection paint: the stroke starts an outbreak that sp
   reach: num(8, 1000, 'How far from the stroke\'s path it spreads before it stops, px (8..1000, default 300; rounded).'),
 });
 
+const WEATHERING = object('Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer\'s thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.', {
+  recess: unit('How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows).'),
+  ridge: unit('How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing).'),
+  metal: unit('How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust).'),
+});
+
 const ELASTIC = object('Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.', {
   tension: num(0.05, 1, 'How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second).'),
   damping: num(0.01, 1, 'How quickly it settles (0.01..1, default 0.25; low values ring for a long time).'),
@@ -475,6 +481,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     shy: SHY,
     infection: INFECTION,
     elastic: ELASTIC,
+    weathering: WEATHERING,
     time: TIME,
     colour: COLOUR,
   },
@@ -504,6 +511,7 @@ export const BRUSH_FACET_SCHEMAS = {
   shy: SHY,
   infection: INFECTION,
   elastic: ELASTIC,
+  weathering: WEATHERING,
   time: TIME,
   colour: COLOUR,
   paint: PAINT,

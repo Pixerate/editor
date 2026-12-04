@@ -34,7 +34,9 @@ export type BrushPatch = {
                     ? Brush['infection'] | null
                     : K extends 'elastic'
                       ? Brush['elastic'] | null
-                      : Brush[K];
+                      : K extends 'weathering'
+                        ? Brush['weathering'] | null
+                        : Brush[K];
 };
 
 const FACETS = BRUSH_JSON_SCHEMA.properties!;
@@ -106,11 +108,18 @@ export const BRUSH_PATCH_PROPERTIES: Readonly<Record<string, JsonSchema>> = (() 
       { type: 'null', description: 'Remove the elastic facet.' },
     ],
   };
-  return { ...rest, tip: { ...tip, description: `${tip.description} In a patch, shape may be left out to keep it.` }, ferro, culture, echo, gravity, undead, shy, time, infection, elastic };
+  const weathering: JsonSchema = {
+    description: `${BRUSH_FACET_SCHEMAS.weathering.description ?? 'Weathering paint.'} Pass null to remove the weathering facet.`,
+    anyOf: [
+      BRUSH_FACET_SCHEMAS.weathering,
+      { type: 'null', description: 'Remove the weathering facet.' },
+    ],
+  };
+  return { ...rest, tip: { ...tip, description: `${tip.description} In a patch, shape may be left out to keep it.` }, ferro, culture, echo, gravity, undead, shy, time, infection, elastic, weathering };
 })();
 
 /** The facets a patch can remove (`unset`), back to the engine's defaults. */
-export const UNSETTABLE_BRUSH_FACETS = ['description', 'tags', 'medium', 'variety', 'family', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'iridescence', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'gravity', 'undead', 'shy', 'time', 'infection', 'elastic', 'colour'] as const;
+export const UNSETTABLE_BRUSH_FACETS = ['description', 'tags', 'medium', 'variety', 'family', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'iridescence', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'gravity', 'undead', 'shy', 'time', 'infection', 'elastic', 'weathering', 'colour'] as const;
 export type UnsettableBrushFacet = (typeof UNSETTABLE_BRUSH_FACETS)[number];
 
 /** The `unset` argument of tools that take a patch. */
@@ -127,7 +136,7 @@ export function mergeBrushPatch<T extends Record<string, unknown>>(base: T, patc
   const out: Record<string, unknown> = { ...base };
   for (const [k, rawV] of Object.entries(patch)) {
     if (rawV === undefined) continue;
-    if (path === '' && (k === 'culture' || k === 'echo' || k === 'gravity' || k === 'undead' || k === 'shy' || k === 'time' || k === 'infection' || k === 'elastic') && rawV === null) {
+    if (path === '' && (k === 'culture' || k === 'echo' || k === 'gravity' || k === 'undead' || k === 'shy' || k === 'time' || k === 'infection' || k === 'elastic' || k === 'weathering') && rawV === null) {
       delete out[k];
       continue;
     }

@@ -117,6 +117,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("shy", "shy", ["reach", "speed", "recover", "afraid"], SHY_ENGINES)
     out += each("infection", "infection", ["rate", "jump", "strength", "reach"], UNDEAD_ENGINES)
     out += each("elastic", "elastic", ["tension", "damping", "pins"], SHY_ENGINES)
+    out += each("weathering", "weathering", ["recess", "ridge", "metal"], SHY_ENGINES)
     out += each("time", "time", ["depth", "pressure"], ["eraser"])
     out.append(f("behaviour.exchange.pickup", "behavior.pickup", EXCHANGE))
     out.append(f("behaviour.exchange.mix", "behavior.mix", EXCHANGE))
@@ -320,6 +321,9 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     }
     if brush["infection"] != nil && brush["kind"]?.stringValue != "tool" && UNDEAD_ENGINES.contains(engine) {
         input["infection"] = .object(brush["infection"]?.objectValue ?? [:])
+    }
+    if brush["weathering"] != nil && brush["kind"]?.stringValue != "tool" && SHY_ENGINES.contains(engine) {
+        input["weathering"] = .object(brush["weathering"]?.objectValue ?? [:])
     }
     if brush["elastic"] != nil && brush["kind"]?.stringValue != "tool" && SHY_ENGINES.contains(engine) {
         input["elastic"] = .object(brush["elastic"]?.objectValue ?? [:])

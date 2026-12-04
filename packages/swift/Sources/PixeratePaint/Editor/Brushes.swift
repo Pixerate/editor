@@ -620,6 +620,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var infection: InfectionSettings? = nil
     /// Elastic paint (#832): the stroke stays springy on a stroke layer until cured (nil: none).
     public var elastic: ElasticSettings? = nil
+    /// Weathering paint (#861): the paint goes where the surface under it lets it (nil: none).
+    public var weathering: WeatheringSettings? = nil
     public var stamp: String?
     public var spray: SpraySettings?
     /// Dab engines: texture inside the tip (nil: none).
@@ -673,6 +675,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let time { o["time"] = time.json }
         if let infection { o["infection"] = infection.json }
         if let elastic { o["elastic"] = elastic.json }
+        if let weathering { o["weathering"] = weathering.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -917,6 +920,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         time: engine == "eraser" ? readTime(raw["time"], b.time) : nil,
         infection: INFECTION_ENGINES.contains(engine) ? readInfection(raw["infection"], b.infection) : nil,
         elastic: ELASTIC_ENGINES.contains(engine) ? readElastic(raw["elastic"], b.elastic) : nil,
+        weathering: ELASTIC_ENGINES.contains(engine) ? readWeathering(raw["weathering"], b.weathering) : nil,
         stamp: readStamp(raw["stamp"], b.stamp),
         spray: readSpray(raw["spray"], b.spray),
         tipGrain: readTipGrain(raw["tipGrain"], b.tipGrain),
