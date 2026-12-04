@@ -12,6 +12,7 @@ export * from './types.js';
 export * from './keyframes.js';
 export * from './frame-style.js';
 export * from './motion-blur.js';
+export * from './luma.js';
 export * from './parse.js';
 export * from './timeline.js';
 export * from './check.js';

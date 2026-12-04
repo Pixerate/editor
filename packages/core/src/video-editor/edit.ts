@@ -485,6 +485,8 @@ class Editor {
 				const asset = this.asset(e.asset);
 				const users = allVideoTracks(this.p).flatMap(({ track: t }) => t.clips.filter((c) => c.type === 'media' && c.asset === asset.id).map((c) => c.id));
 				if (users.length) refuse(`Asset "${asset.id}" is used by clip${users.length > 1 ? 's' : ''} ${users.map((u) => `"${u}"`).join(', ')}; delete ${users.length > 1 ? 'them' : 'it'} first.`);
+				const maps = allVideoTracks(this.p).flatMap(({ track: t }) => t.clips.filter((c) => c.transition?.luma?.map === 'image' && c.transition.luma.asset === asset.id).map((c) => c.id));
+				if (maps.length) refuse(`Asset "${asset.id}" is the luma map of the transition${maps.length > 1 ? 's' : ''} into ${maps.map((u) => `"${u}"`).join(', ')}; change or remove ${maps.length > 1 ? 'them' : 'it'} (set_video_transition) first.`);
 				this.p.assets = this.p.assets.filter((a) => a !== asset);
 				return this.outcomes.push({ op: e.op, asset: asset.id });
 			}
@@ -760,7 +762,13 @@ class Editor {
 				const { track, clip } = this.clip(e.clip);
 				this.unlocked(track);
 				if (e.transition === null) delete clip.transition;
-				else clip.transition = parseVideoTransition(e.transition, 'transition');
+				else {
+					const transition = parseVideoTransition(e.transition, 'transition')!;
+					// An image luma map (#654) must be a still in the project.
+					const map = transition.luma?.map === 'image' ? transition.luma.asset! : null;
+					if (map !== null && this.asset(map).kind !== 'image') refuse(`Asset "${map}" is a ${this.asset(map).kind}; a luma map's asset must be an image (a grey ramp or matte).`);
+					clip.transition = transition;
+				}
 				return this.outcomes.push({ op: e.op, clip: clip.id, track: track.id });
 			}
 			case 'slip_clip': {

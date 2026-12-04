@@ -11,6 +11,7 @@ import { videoValueAt } from './keyframes.js';
 import { videoCaptionRevealWords, type VideoTextWord } from './captions.js';
 import { sortedVideoClips, videoAssetMap, videoClipAfter, videoClipBefore, videoClipEnd, videoClipSpeed, videoAssetHasSound, videoSequenceMap } from './timeline.js';
 import { videoTransitionAudioCurve } from './types.js';
+import { resolveVideoLuma, type VideoLayerLuma } from './luma.js';
 import type { EffectValue } from '../effects/types.js';
 import { isVideoKeyframes } from './keyframes.js';
 import type { VideoEffectValues } from './types.js';
@@ -59,6 +60,8 @@ export interface VideoLayer {
 	wipe?: { direction: VideoWipeDirection; progress: number };
 	/** For an iris: only a circle on the frame's centre shows, its radius `progress` (0–1) of the way to the frame's corners. */
 	iris?: { progress: number };
+	/** For a luma-map transition (#654): the incoming picture, or the border colour under it, masked through the map in frame pixels. */
+	luma?: VideoLayerLuma;
 	/** For text: what to draw. */
 	text?: {
 		text: string;
@@ -364,6 +367,7 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			let wipe: VideoLayer['wipe'];
 			let dip: { color: string; opacity: number } | null = null;
 			let iris: VideoLayer['iris'];
+			let luma: VideoLayerLuma | undefined;
 			let effectIn: Active['incoming'];
 			// Push and slide move whole pictures by a frame, eased in and out.
 			let shift = 0;
@@ -372,6 +376,11 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				if (incoming.type === 'crossfade') opacity *= incoming.progress;
 				else if (incoming.type === 'wipe') wipe = { direction: incoming.transition.direction ?? 'right', progress: incoming.progress };
 				else if (incoming.type === 'iris') iris = { progress: incoming.progress };
+				else if (incoming.type === 'luma-map') {
+					const map = resolveVideoLuma(incoming.transition.luma);
+					const src = map.map === 'image' ? assets.get(map.asset ?? '')?.src : undefined;
+					luma = { part: 'reveal', progress: incoming.progress, luma: map, ...(src ? { src } : {}) };
+				}
 				else if (incoming.type === 'effect') effectIn = incoming;
 				else if (incoming.type === 'push' || incoming.type === 'slide') {
 					shiftDirection = incoming.transition.direction ?? 'right';
@@ -399,6 +408,7 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			if (laid) layer.layout = { range: laid.range, role: laid.role, ...(laid.transition !== undefined ? { transition: laid.transition } : {}) };
 			if (wipe) layer.wipe = wipe;
 			if (iris) layer.iris = iris;
+			if (luma) layer.luma = luma;
 			if (clip.blend && clip.blend !== 'normal') layer.blend = clip.blend;
 			const grade = normalizeVideoGrade(clip.grade);
 			if (grade) layer.grade = grade;
@@ -433,7 +443,7 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				layer.adjustment = { scope: adjScope, ...(clip.targetTrack ? { track: clip.targetTrack } : {}) };
 				if (clip.mask) layer.mask = videoLayerMask(clip.mask, layer.rect);
 				// The unadjusted pictures stay beneath where the adjusted copy does not cover them fully.
-				const keepBase = layer.opacity < 1 || !!layer.blend || !!layer.mask || !!layer.wipe || !!layer.iris;
+				const keepBase = layer.opacity < 1 || !!layer.blend || !!layer.mask || !!layer.wipe || !!layer.iris || !!layer.luma;
 				if (layer.opacity <= 0) continue;
 				if (adjScope === 'underneath') {
 					if (!layers.length) continue;
@@ -454,6 +464,9 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				const t = effectIn.transition;
 				layer.transitionEffect = { effect: t.effect!.effect, ...(t.effect!.name ? { name: t.effect!.name } : {}), values: videoEffectValuesAt(t.effect!.values, 0), progress: effectIn.progress, time: effectIn.progress * t.duration, from };
 			}
+			// A luma-map border (#654): the colour over the frame, masked to the band ahead of the edge, under the incoming clip.
+			if (luma && luma.luma.borderWidth > 0 && luma.progress > 0 && luma.progress < 1)
+				layers.push({ clip: `transition:${prefix}${clip.id}`, track: track.id, type: 'color', color: luma.luma.borderColor, opacity: 1, rect: { x: 0, y: 0, width: project.width, height: project.height }, rotation: 0, luma: { ...luma, part: 'border' } });
 			if (layer.opacity > 0) layers.push(layer);
 			if (dip && dip.opacity > 0) layers.push({ clip: `transition:${prefix}${incoming ? clip.id : outgoing!.next.id}`, track: track.id, type: 'color', color: dip.color, opacity: clamp01(dip.opacity), rect: { x: 0, y: 0, width: project.width, height: project.height }, rotation: 0 });
 		}

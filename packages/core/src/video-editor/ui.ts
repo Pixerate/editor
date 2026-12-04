@@ -2,7 +2,8 @@ import type { VideoEdit } from './edit.js';
 import { normalizeVideoGrade } from './grade.js';
 import { isVideoKeyframes, removeVideoKey, setVideoKey, VIDEO_KEYFRAME_LIMITS, VIDEO_TRANSFORM_PROPERTIES, videoValueAt, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { findVideoClip, formatVideoTimecode, videoClipEnd, videoClipSpeed, videoAssetMap, videoAssetHasSound } from './timeline.js';
-import type { VideoAdjustmentScope, VideoClipMask, VideoMaskShape, VideoClipAnimationEffect, VideoTransitionType, VideoAsset, VideoAssetKind, VideoBlendMode, VideoClip, VideoFadeCurve, VideoGradeLut, VideoPlacementMode, VideoProject, VideoSequence } from './types.js';
+import { videoLumaPreset, type VideoLumaMap, type VideoLumaMapKind, type VideoLumaPreset } from './luma.js';
+import type { VideoTransition, VideoAdjustmentScope, VideoClipMask, VideoMaskShape, VideoClipAnimationEffect, VideoTransitionType, VideoAsset, VideoAssetKind, VideoBlendMode, VideoClip, VideoFadeCurve, VideoGradeLut, VideoPlacementMode, VideoProject, VideoSequence } from './types.js';
 
 // Framework-free helpers the React and Svelte timelines share, so both draw and drag alike.
 
@@ -62,8 +63,37 @@ export const VIDEO_TRANSITION_LABELS: Readonly<Record<VideoTransitionType, strin
 	push: 'Push',
 	slide: 'Slide',
 	iris: 'Iris',
+	'luma-map': 'Luma map',
 	effect: 'Effect'
 };
+
+/**
+ * The transition into a clip changed to `type` (the transition menu): its length and sound curve
+ * kept (`duration` when there was none), a provider effect or a luma map dropped when the new type
+ * does not take it, and a luma map started from the noise dissolve.
+ */
+export function videoTransitionWithType(t: VideoTransition | undefined, type: Exclude<VideoTransitionType, 'effect'>, duration: number): VideoTransition {
+	const { effect: _e, luma, ...rest } = t ?? { type, duration };
+	return { ...rest, type, duration: t?.duration ?? duration, ...(type === 'luma-map' ? { luma: luma ?? videoLumaPreset('noise-dissolve') } : {}) };
+}
+
+/**
+ * A luma-map transition with its map changed (#654): to a preset's map, to another kind of map
+ * (the edge and border kept, the old kind's own fields dropped; an image map needs its `asset`),
+ * or with some fields set (`patch`; undefined removes one, back to its default).
+ */
+export function videoLumaTransitionWith(t: VideoTransition, change: { preset?: VideoLumaPreset; map?: VideoLumaMapKind; asset?: string; patch?: Partial<VideoLumaMap> }): VideoTransition {
+	let luma: VideoLumaMap = t.luma ?? videoLumaPreset('noise-dissolve');
+	if (change.preset) luma = videoLumaPreset(change.preset);
+	if (change.map && change.map !== luma.map) {
+		const { softness, borderWidth, borderSoftness, borderColor, invert } = luma;
+		luma = { map: change.map, softness, borderWidth, borderSoftness, borderColor, invert };
+	}
+	if (change.asset !== undefined) luma = { ...luma, asset: change.asset };
+	if (change.patch) luma = { ...luma, ...change.patch };
+	const clean = Object.fromEntries(Object.entries(luma).filter(([, v]) => v !== undefined)) as unknown as VideoLumaMap;
+	return { ...t, type: 'luma-map', luma: clean };
+}
 
 /** Whether a transition type takes a `direction`. */
 export const videoTransitionHasDirection = (type: VideoTransitionType): boolean => type === 'wipe' || type === 'push' || type === 'slide';

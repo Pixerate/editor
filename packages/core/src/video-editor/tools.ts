@@ -18,13 +18,14 @@ import { resolveVideoKeystrokeStyle, VIDEO_KEYSTROKE_FILTER_FIELDS, VIDEO_KEYSTR
 import { exportVideoCaptions, resolveVideoCaptionStyle, VIDEO_CAPTION_FORMATS, VIDEO_CAPTION_LAYOUT_FIELDS, VIDEO_CAPTION_LIMITS, videoCaptionClips, videoCaptionEdits, videoCaptionsStale, videoCaptionStyleEdits, videoCaptionTrack, videoEditCaptionEdit } from './captions.js';
 import { VIDEO_REGION_LIMITS, VIDEO_REGION_MAX_KEYS, videoAddRegionMaskEdit, videoRegionTimelineRange, videoRemoveRegionMaskEdit, videoUpdateRegionMaskEdit, type VideoRegionMaskPatch, type VideoRegionMaskSpec } from './regions.js';
 import { mergeVideoCursorStyle, resolveVideoCursorStyle, VIDEO_CURSOR_CLICK_EFFECTS, VIDEO_CURSOR_LIMITS, VIDEO_CURSOR_SMOOTHINGS, VIDEO_CURSOR_SPRITES, videoClipCursorPath, videoCursorTarget } from './cursor.js';
-import { videoLutEdits } from './ui.js';
+import { videoLumaTransitionWith, videoLutEdits } from './ui.js';
 import { VIDEO_LAYOUT_DEFAULTS, VIDEO_LAYOUT_LIMITS, videoLayoutAt, videoLayoutSummaries, videoRemoveLayoutRangeEdit, videoSetLayoutRangeEdit, type VideoLayoutRangeSpec } from './layout.js';
 import { videoFrameAt } from './evaluate.js';
 import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
 import { videoAssetProxy, videoProxyPlan } from './proxy.js';
 import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_SPRING_PRESETS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
+import { resolveVideoLuma, VIDEO_LUMA_DEFAULTS, VIDEO_LUMA_LIMITS, VIDEO_LUMA_MAP_FIELDS, VIDEO_LUMA_MAP_KINDS, VIDEO_LUMA_MAP_LABELS, VIDEO_LUMA_PRESET_NAMES, VIDEO_LUMA_PRESETS, type VideoLumaPreset } from './luma.js';
 import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoSequenceClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
 import { VIDEO_LAYOUT_ANCHORS, VIDEO_LAYOUT_SHAPES, VIDEO_LAYOUT_SPLIT_DIRECTIONS, VIDEO_LAYOUT_TYPES, VIDEO_CAPTION_LINE_GROWTHS, VIDEO_CAPTION_REVEALS, VIDEO_CAPTION_WORD_ENTRANCES, VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_REGION_MASK_KINDS, VIDEO_REGION_MASK_STYLES, VIDEO_TEXT_ANCHORS, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord } from './types.js';
 
@@ -121,9 +122,30 @@ const TRANSFORM = object(
 	[],
 	'Where the picture sits after it is fitted.'
 );
+const UNIT = (what: string) => ({ type: 'number', minimum: 0, maximum: 1, description: what }) as const;
+const LUMA = object(
+	{
+		map: { type: 'string', enum: [...VIDEO_LUMA_MAP_KINDS], description: 'Where the grey values come from: noise (seeded fractal noise: organic dissolves), linear (a ramp along angle: a soft wipe), radial (distance from center: a soft iris), angle (around center: a clock wipe), diamond (|dx| + |dy| from center) or image (an image asset\'s brightness). Dark parts reveal the incoming clip first. Required unless preset gives it.' },
+		asset: { ...ASSET_ID, description: 'For image: the id of an image asset (a grey ramp or matte) from get_video_project, stretched over the frame.' },
+		angle: { type: 'number', minimum: -360, maximum: 360, description: 'Degrees (default 0). For linear: the way the edge travels, clockwise from rightwards (0 = left to right, 90 = top to bottom, 180 = right to left). For angle: where the sweep starts, clockwise from 12 o\'clock.' },
+		center: { type: 'array', items: { type: 'number', minimum: 0, maximum: 1 }, minItems: 2, maxItems: 2, description: 'For radial, angle and diamond: the centre [x, y] as fractions of the frame (default [0.5, 0.5]).' },
+		seed: { type: 'integer', minimum: VIDEO_LUMA_LIMITS.seed.min, maximum: VIDEO_LUMA_LIMITS.seed.max, description: 'For noise: the pattern (default 1); the same seed always gives the same pattern, another seed another.' },
+		scale: { type: 'number', minimum: VIDEO_LUMA_LIMITS.scale.min, maximum: VIDEO_LUMA_LIMITS.scale.max, description: 'For noise: blobs across the frame\'s width at the coarsest level (default 6; 2-4 is coarse, 10+ fine).' },
+		octaves: { type: 'integer', minimum: VIDEO_LUMA_LIMITS.octaves.min, maximum: VIDEO_LUMA_LIMITS.octaves.max, description: 'For noise: levels of detail, each half the size of the last (default 3; more is more ragged).' },
+		invert: { type: 'boolean', description: 'Reveal the light parts first instead of the dark (default false); reverses a linear or radial direction.' },
+		softness: UNIT('Width of the soft edge as a share of the map\'s range, 0 (hard) to 1 (default 0.1; 0.2-0.4 is a feathered wipe).'),
+		borderWidth: UNIT('Width of a coloured band just ahead of the edge, as a share of the map\'s range (default 0: no band; 0.02-0.05 is a thin line).'),
+		borderSoftness: UNIT('Softness of the band\'s outer edge, 0 (crisp) to 1 (default 0.1).'),
+		borderColor: { type: 'string', pattern: '^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$', description: 'The band\'s colour as hex "#rrggbb" or "#rrggbbaa" (alpha); default white.' }
+	},
+	[],
+	'For luma-map: the map and its edge. Fields given replace the preset\'s; fields left out take the preset\'s value, else the default.'
+);
 const TRANSITION = object(
 	{
-		type: { type: 'string', enum: VIDEO_TRANSITION_TYPES.filter((t) => t !== 'effect'), description: 'crossfade (this clip fades up over the one before), dip (down into a colour and up out of it), wipe (an edge travels across revealing this clip), push (this clip slides in and pushes the one before out), slide (this clip slides in over the one before) or iris (a circle opens from the centre). For a transition effect from the effects provider use set_video_effect_transition.' },
+		type: { type: 'string', enum: VIDEO_TRANSITION_TYPES.filter((t) => t !== 'effect'), description: 'crossfade (this clip fades up over the one before), dip (down into a colour and up out of it), wipe (an edge travels across revealing this clip), push (this clip slides in and pushes the one before out), slide (this clip slides in over the one before), iris (a circle opens from the centre) or luma-map (this clip shows through a grey map as a threshold sweeps it: noise dissolves, soft and clock wipes, image mattes, with a soft edge and an optional coloured border; see preset and luma). For a transition effect from the effects provider use set_video_effect_transition.' },
+		preset: { type: 'string', enum: [...VIDEO_LUMA_PRESET_NAMES], description: 'For luma-map: a named look to start from (list_video_transition_presets describes them): noise-dissolve (the default), soft-wipe, ink-bleed or radial-border-wipe. Fields in luma override it.' },
+		luma: LUMA,
 		duration: LENGTH('Length in ms, centred on the cut. Every type but dip needs half of it in media past the cut on both sides (handles); a dip needs none.'),
 		color: COLOR('For dip: the colour passed through (default black)'),
 		direction: { type: 'string', enum: [...VIDEO_WIPE_DIRECTIONS], description: 'For wipe, push and slide: the way the edge or picture travels (default right, coming in from the left).' },
@@ -1389,10 +1411,41 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		name: 'set_video_transition',
 		title: 'Set a transition',
 		description:
-			'Sets (or with null removes) a built-in transition into a clip from the clip that ends where it starts on the same track: crossfade (a cross dissolve), dip to a colour, wipe, push, slide or iris. One undo step. Use set_video_effect_transition only for a transition effect from the effects provider. Every type but dip plays half before and half after the cut, so both clips need that much media past the cut; when they do not, the error says the longest that fits. Returns the clip.',
+			'Sets (or with null removes) a built-in transition into a clip from the clip that ends where it starts on the same track: crossfade (a cross dissolve), dip to a colour, wipe, push, slide, iris, or luma-map (a reveal through a grey map: a preset such as noise-dissolve or radial-border-wipe, or your own map, edge softness and border colour). One undo step. Use set_video_effect_transition only for a transition effect from the effects provider. Every type but dip plays half before and half after the cut, so both clips need that much media past the cut; when they do not, the error says the longest that fits. Returns { clip, luma (for luma-map: the map with every default filled in) }.',
 		inputSchema: object({ clip: { ...CLIP_ID, description: 'The incoming clip (the one after the cut).' }, transition: { anyOf: [TRANSITION, { type: 'null' }], description: 'The transition, or null to remove it.' } }, ['clip', 'transition']),
 		annotations: { title: 'Set a transition', ...WRITE_IDEMPOTENT },
-		handler: ({ clip, transition }) => apply({ op: 'set_transition', clip, transition }, transition ? 'Set transition' : 'Remove transition', (r) => ({ clip: clipOut(r.project, clip) }))
+		handler: ({ clip, transition }) => {
+			let t = transition;
+			if (t) {
+				const { preset, luma, ...rest } = t;
+				if (t.type !== 'luma-map' && (preset !== undefined || luma !== undefined)) throw new Error(`"${preset !== undefined ? 'preset' : 'luma'}" is only for luma-map transitions; leave it out for a ${t.type}, or set type "luma-map".`);
+				if (t.type === 'luma-map') {
+					const base = preset ? VIDEO_LUMA_PRESETS[preset as VideoLumaPreset].luma : luma?.map ? { map: luma.map } : VIDEO_LUMA_PRESETS['noise-dissolve'].luma;
+					// A different map kind than the preset's starts from that kind, keeping the preset's edge.
+					const start = luma?.map && luma.map !== base.map ? videoLumaTransitionWith({ type: 'luma-map', duration: 1, luma: base }, { map: luma.map }).luma! : base;
+					t = { ...rest, luma: { ...start, ...(luma ?? {}) } };
+				} else t = rest;
+			}
+			return apply({ op: 'set_transition', clip, transition: t }, transition ? 'Set transition' : 'Remove transition', (r) => {
+				const out = clipOut(r.project, clip);
+				const stored = findVideoClip(r.project, clip)?.clip.transition;
+				return { clip: out, ...(stored?.type === 'luma-map' ? { luma: resolveVideoLuma(stored.luma) } : {}) };
+			});
+		}
+	};
+
+	const listTransitionPresets: AgentTool = {
+		name: 'list_video_transition_presets',
+		title: 'List luma-map transition presets',
+		description:
+			'Lists the named looks set_video_transition takes as preset for a luma-map transition, with what each looks like and the map it sets, and the map kinds with the fields each takes. Read-only. Returns { presets: [{ preset, label, description, luma }], maps: [{ map, label, fields }], defaults }.',
+		inputSchema: object({}),
+		annotations: { title: 'List luma-map transition presets', ...READ },
+		handler: () => ({
+			presets: VIDEO_LUMA_PRESET_NAMES.map((preset) => ({ preset, label: VIDEO_LUMA_PRESETS[preset].label, description: VIDEO_LUMA_PRESETS[preset].description, luma: VIDEO_LUMA_PRESETS[preset].luma })),
+			maps: VIDEO_LUMA_MAP_KINDS.map((map) => ({ map, label: VIDEO_LUMA_MAP_LABELS[map], fields: [...VIDEO_LUMA_MAP_FIELDS[map], 'invert', 'softness', 'borderWidth', 'borderSoftness', 'borderColor'] })),
+			defaults: VIDEO_LUMA_DEFAULTS
+		})
 	};
 
 	const slipClip: AgentTool = {
@@ -2440,7 +2493,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject,listAspectPresets, listLayouts, getMotionBlur, listPlans, listSequences, getFrame, getTranscript, exportCaptions, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const reads = [getProject,listAspectPresets, listTransitionPresets, listLayouts, getMotionBlur, listPlans, listSequences, getFrame, getTranscript, exportCaptions, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
 	const writes = [setSettings, setFrameStyle, setMotionBlur, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, generateCaptions, setCaptionStyle, editCaption, addRegionMask, updateRegionMask, removeRegionMask, setLayoutRange, removeLayoutRange, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));

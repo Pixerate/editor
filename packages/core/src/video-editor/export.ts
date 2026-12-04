@@ -7,6 +7,7 @@ import { videoCaptionFfmpegSteps } from './captions.js';
 import { videoClipHasLayout, videoLayoutSegments } from './layout.js';
 import { placeVideoRect } from './evaluate.js';
 import { videoIrisRadius } from './render.js';
+import { parseVideoHexColor, resolveVideoLuma, videoLumaFfmpegMapExpr, videoLumaFfmpegMaskExpr, videoLumaGridSize } from './luma.js';
 import { videoTimeRemapBreakpoints, videoTimeRemapSpan } from './remap.js';
 import { normalizeVideoGradeLut, videoGradeFfmpegFilters } from './grade.js';
 import { isVideoKeyframes, VIDEO_TRANSFORM_PROPERTIES, videoKeyframeFfmpegExpr, type VideoAnimatable, type VideoKeyframes } from './keyframes.js';
@@ -565,6 +566,42 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 		graph.push(`[${cur}]format=rgba,${steps.join(',')},format=yuva420p[${next}]`);
 		return next;
 	};
+	/**
+	 * One part of a luma-map transition's mask (#654) as a full-frame gbrap stream labelled `label`:
+	 * the map on its grid (procedural in `geq`, the same values as `videoLumaMapGrid`, or an image
+	 * input made grey), the part's ramps at the progress through `from`–`to` (ms), then stretched
+	 * over the frame, the mask in every plane, alpha too, for `maskedmerge`. Null (with a note) when
+	 * the map's image is missing.
+	 */
+	const lumaMask = (l: ReturnType<typeof resolveVideoLuma>, part: 'reveal' | 'border', label: string, clipId: string, from: number, to: number, length: number): string | null => {
+		const grid = videoLumaGridSize(project.width, project.height);
+		let head: string;
+		let value: string;
+		if (l.map === 'image') {
+			const asset = assets.get(l.asset ?? '');
+			if (!asset) {
+				if (part === 'reveal') notes.push(`The luma-map transition into "${clipId}" reads asset "${l.asset}", which is missing, so it cuts at the start of the transition instead.`);
+				return null;
+			}
+			const src = options.resolve ? options.resolve(asset) : asset.src;
+			if (/^(blob|data):/i.test(src)) notes.push(`ffmpeg cannot open the luma map "${src.slice(0, 60)}" of the transition into "${clipId}"; save it and pass resolve to give its path.`);
+			const index = inputs.length;
+			inputs.push(['-loop', '1', '-framerate', String(fps), '-t', sec(length), '-i', src]);
+			head = `[${index}:v]scale=${grid.width}:${grid.height},format=gray,`;
+			value = 'lum(X,Y)/255';
+			if (part === 'reveal') notes.push(`The luma-map transition into "${clipId}" reads its image's brightness through ffmpeg's grey conversion, which weighs the colours a little differently from the preview.`);
+		} else {
+			head = `color=c=black:s=${grid.width}x${grid.height}:r=${fps}:d=${sec(length)},format=gray,`;
+			value = videoLumaFfmpegMapExpr(l, `((X+0.5)*${project.width / grid.width})`, `((Y+0.5)*${project.height / grid.height})`, project.width, project.height)!;
+		}
+		const alpha = part === 'border' ? (parseVideoHexColor(l.borderColor)?.a ?? 1) : 1;
+		graph.push(
+			`${head}geq=lum='${videoLumaFfmpegMaskExpr(l, part, value, from / 1000, to / 1000, alpha)}',scale=${W}:${H}:flags=bilinear,split[${label}a][${label}b]`,
+			`[${label}a]format=gbrp[${label}c]`,
+			`[${label}c][${label}b]alphamerge[${label}]`
+		);
+		return label;
+	};
 	const compose = (tracks: readonly VideoTrack[], base: string | null, length: number, scope: { within: string[]; picture: boolean; sound: boolean }): { video: string | null; audio: string[] } => {
 		let cur = base;
 		const sounds: string[] = [];
@@ -805,6 +842,22 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					return isVideoKeyframes(v) ? `${axis}='${Math.round(axis === 'x' ? project.width / 2 : project.height / 2)}+(${expr(v, onTimeline, 0, 'position')})-${axis === 'x' ? 'w' : 'h'}/2${extra}'` : `${axis}='${Math.round(c)}-${axis === 'x' ? 'w' : 'h'}/2${extra}'`;
 				};
 				graph.push(`${source.startsWith('[') ? source : `${source},`}${chain.join(',')}[l${next}]`);
+				// A luma-map transition (#654) is mixed on the composite: the border band merged over what is
+				// beneath, the incoming clip laid over a copy of that, and the two merged through the reveal mask.
+				let lumaUnder: string | null = null;
+				if (lead && clip.transition!.type === 'luma-map' && cur) {
+					const l = resolveVideoLuma(clip.transition!.luma);
+					const border = l.borderWidth > 0 ? lumaMask(l, 'border', `${next}lb`, clip.id, clip.start - lead, clip.start + lead, length) : null;
+					if (border) {
+						const c = parseVideoHexColor(l.borderColor)!;
+						const hex = `#${[c.r, c.g, c.b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+						graph.push(`color=c=${color(hex)}:s=${W}x${H}:r=${fps}:d=${sec(length)},format=gbrap[${next}lc]`, `[${cur}]format=gbrap[${next}lp]`, `[${next}lp][${next}lc][${border}]maskedmerge[${next}lq]`);
+						cur = `${next}lq`;
+					}
+					graph.push(`[${cur}]split[${next}lu][${next}lv]`);
+					cur = `${next}lu`;
+					lumaUnder = `${next}lv`;
+				}
 				if (laidOut) {
 					// The clip on a transparent full frame as it is placed (zooms and all), then each steady
 					// stretch of the layout: the slot's part of that frame cropped, scaled into the slot,
@@ -865,6 +918,13 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					blended.add(clip.blend);
 				} else graph.push(`[${cur}][l${next}]overlay=${at('x', cx)}:${at('y', cy)}:eof_action=pass:${enable}[${next}]`);
 				cur = next;
+				if (lumaUnder) {
+					const reveal = lumaMask(resolveVideoLuma(clip.transition!.luma), 'reveal', `${next}lr`, clip.id, clip.start - lead, clip.start + lead, length);
+					if (reveal) {
+						graph.push(`[${lumaUnder}]format=gbrap[${next}lw]`, `[${next}]format=gbrap[${next}lx]`, `[${next}lw][${next}lx][${reveal}]maskedmerge,format=yuva420p[${next}ly]`);
+						cur = `${next}ly`;
+					} else graph.push(`[${lumaUnder}]nullsink`);
+				}
 				const before = clip.transition ? videoClipBefore(track, clip) : null;
 				if (before && clip.transition!.type === 'dip') {
 					const d = clip.transition!.duration;

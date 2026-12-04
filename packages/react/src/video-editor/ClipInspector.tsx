@@ -45,6 +45,19 @@ import {
   type VideoGradePreset,
   type VideoTransitionType,
   type VideoWipeDirection,
+  type VideoTransition,
+  type VideoLumaMap,
+  type VideoLumaMapKind,
+  type VideoLumaPreset,
+  VIDEO_LUMA_DEFAULTS,
+  VIDEO_LUMA_MAP_FIELDS,
+  VIDEO_LUMA_MAP_KINDS,
+  VIDEO_LUMA_MAP_LABELS,
+  VIDEO_LUMA_PRESET_NAMES,
+  VIDEO_LUMA_PRESETS,
+  videoLumaPresetOf,
+  videoLumaTransitionWith,
+  videoTransitionWithType,
 } from '@pixerate/editor/video-editor';
 import { useVideoEditorState } from './useVideoEditor';
 
@@ -80,6 +93,102 @@ function Commit({
       />
     );
   return <input key={value} className={field} {...rest} defaultValue={value} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} onBlur={(e) => commit(e.currentTarget.value)} />;
+}
+
+/**
+ * A luma-map transition's look (#654): a preset, the kind of map and its own fields (an image
+ * asset, a noise seed, an angle), the edge's softness and a coloured border. One undo step each.
+ */
+function LumaControls({ controller, clip, transition, disabled }: { controller: VideoEditorController; clip: VideoClip; transition: VideoTransition; disabled: boolean }) {
+  const luma: VideoLumaMap = transition.luma ?? VIDEO_LUMA_PRESETS['noise-dissolve'].luma;
+  const preset = videoLumaPresetOf(luma);
+  const images = controller.getProject().assets.filter((a) => a.kind === 'image');
+  const fields = VIDEO_LUMA_MAP_FIELDS[luma.map];
+  const change = (c: Parameters<typeof videoLumaTransitionWith>[1], label: string) =>
+    controller.apply({ op: 'set_transition', clip: clip.id, transition: videoLumaTransitionWith(transition, c) }, label);
+  const numberField = (key: 'seed' | 'angle' | 'softness' | 'borderWidth', label: string, attrs: { min: number; max: number; step: number }) => (
+    <Row label={label} name={`luma-${key}`}>
+      <Commit
+        type="number"
+        {...attrs}
+        value={String(luma[key] ?? VIDEO_LUMA_DEFAULTS[key])}
+        aria-label={`Luma ${label.toLowerCase()}`}
+        disabled={disabled}
+        onCommit={(raw) => {
+          const n = Number(raw);
+          if (raw.trim() && Number.isFinite(n)) change({ patch: { [key]: Math.min(attrs.max, Math.max(attrs.min, n)) } }, `Change luma ${label.toLowerCase()}`);
+        }}
+      />
+    </Row>
+  );
+  return (
+    <>
+      <Row label="Look" name="lumaPreset">
+        <select className={field} value={preset ?? ''} disabled={disabled} aria-label="Luma preset" onChange={(e) => e.target.value && change({ preset: e.target.value as VideoLumaPreset }, 'Set luma preset')}>
+          {!preset && <option value="">Custom</option>}
+          {VIDEO_LUMA_PRESET_NAMES.map((p) => (
+            <option key={p} value={p} title={VIDEO_LUMA_PRESETS[p].description}>
+              {VIDEO_LUMA_PRESETS[p].label}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row label="Map" name="lumaMap">
+        <select
+          className={field}
+          value={luma.map}
+          disabled={disabled}
+          aria-label="Luma map"
+          onChange={(e) => {
+            const map = e.target.value as VideoLumaMapKind;
+            if (map === 'image' && !images.length) return;
+            change({ map, ...(map === 'image' ? { asset: images[0].id } : {}) }, 'Change luma map');
+          }}
+        >
+          {VIDEO_LUMA_MAP_KINDS.map((m) => (
+            <option key={m} value={m} disabled={m === 'image' && !images.length}>
+              {VIDEO_LUMA_MAP_LABELS[m]}
+            </option>
+          ))}
+        </select>
+      </Row>
+      {fields.includes('asset') && (
+        <Row label="Map image" name="lumaAsset">
+          <select className={field} value={luma.asset ?? ''} disabled={disabled} aria-label="Luma map image" onChange={(e) => change({ asset: e.target.value }, 'Change luma map image')}>
+            {images.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name ?? a.id}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
+      {fields.includes('seed') && numberField('seed', 'Seed', { min: 0, max: 999999, step: 1 })}
+      {fields.includes('angle') && numberField('angle', 'Angle', { min: -360, max: 360, step: 15 })}
+      {numberField('softness', 'Softness', { min: 0, max: 1, step: 0.05 })}
+      {numberField('borderWidth', 'Border', { min: 0, max: 1, step: 0.01 })}
+      {(luma.borderWidth ?? 0) > 0 && (
+        <Row label="Border colour" name="lumaBorderColor">
+          <Commit
+            value={luma.borderColor ?? VIDEO_LUMA_DEFAULTS.borderColor}
+            aria-label="Luma border colour"
+            disabled={disabled}
+            onCommit={(raw) => raw.trim() && change({ patch: { borderColor: raw.trim() } }, 'Change luma border colour')}
+          />
+        </Row>
+      )}
+      <Row label="Invert" name="lumaInvert">
+        <input
+          type="checkbox"
+          className="justify-self-start"
+          checked={!!luma.invert}
+          disabled={disabled}
+          aria-label="Invert luma map"
+          onChange={(e) => change({ patch: { invert: e.target.checked || undefined } }, 'Invert luma map')}
+        />
+      </Row>
+    </>
+  );
 }
 
 /**
@@ -623,11 +732,10 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
           disabled={disabled}
           aria-label="Transition"
           onChange={(e) => {
-            const type = e.target.value as VideoTransitionType | '';
-            // A provider transition's effect does not carry over to a built-in type.
-            const { effect: _effect, ...rest } = transition ?? { duration: DEFAULT_TRANSITION };
+            const type = e.target.value as Exclude<VideoTransitionType, 'effect'> | '';
+            // A provider transition's effect (or a luma map) does not carry over to a type that does not take it.
             controller.apply(
-              { op: 'set_transition', clip: clip.id, transition: type ? { ...rest, type, duration: transition?.duration ?? DEFAULT_TRANSITION } : null },
+              { op: 'set_transition', clip: clip.id, transition: type ? videoTransitionWithType(transition, type, DEFAULT_TRANSITION) : null },
               type ? 'Set transition' : 'Remove transition',
             );
           }}
@@ -656,6 +764,7 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
           />
         </Row>
       )}
+      {transition?.type === 'luma-map' && <LumaControls controller={controller} clip={clip} transition={transition} disabled={disabled} />}
       {transition && videoTransitionHasDirection(transition.type) && (
         <Row label="Direction" name="transitionDirection">
           <select

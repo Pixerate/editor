@@ -8,6 +8,7 @@
 
 import type { VideoAnimatable, VideoEase, VideoKeyframes } from './keyframes.js';
 import type { CameraMoveSpec, EffectValue } from '../effects/types.js';
+import type { VideoLumaMap } from './luma.js';
 
 export type VideoAssetKind = 'video' | 'audio' | 'image';
 
@@ -151,10 +152,12 @@ export const VIDEO_FITS = ['contain', 'cover', 'fill', 'none'] as const;
  * - `push`: this clip slides in, pushing the one before out.
  * - `slide`: this clip slides in over the one before, which stays put.
  * - `iris`: a circle opens from the centre, revealing this clip.
+ * - `luma-map`: this clip shows through a grey map as a threshold sweeps it (noise, ramps, a clock
+ *   or an image), with a soft edge and an optional coloured border (`VideoTransition.luma`).
  * - `effect`: a transition effect from the editor's effects provider (`VideoTransition.effect`).
  */
-export type VideoTransitionType = 'crossfade' | 'dip' | 'wipe' | 'push' | 'slide' | 'iris' | 'effect';
-export const VIDEO_TRANSITION_TYPES = ['crossfade', 'dip', 'wipe', 'push', 'slide', 'iris', 'effect'] as const;
+export type VideoTransitionType = 'crossfade' | 'dip' | 'wipe' | 'push' | 'slide' | 'iris' | 'luma-map' | 'effect';
+export const VIDEO_TRANSITION_TYPES = ['crossfade', 'dip', 'wipe', 'push', 'slide', 'iris', 'luma-map', 'effect'] as const;
 
 /**
  * Values of a provider effect's controls (see `@pixerate/editor/effects`): plain values, or
@@ -203,6 +206,8 @@ export interface VideoTransition {
 	direction?: VideoWipeDirection;
 	/** For effect: the provider's transition effect and its values (plain values only). */
 	effect?: VideoEffectRef;
+	/** For luma-map (#654): the map and its edge (default: the `noise-dissolve` preset). */
+	luma?: VideoLumaMap;
 	/**
 	 * Shape of the sound's fades through the transition (see `VideoFadeCurve`). Default
 	 * `equal-power` for crossfades and wipes, where two sounds overlap and a linear mix dips in

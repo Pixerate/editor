@@ -1,6 +1,6 @@
 ---
 name: pixerate-video-editor
-description: How to edit video projects in the Pixerate non-linear video editor through its agent tools - adding video, audio and image assets, building a rough cut on video and audio tracks, inserting, overwriting, moving, trimming, splitting and ripple-deleting clips, slip, slide and roll edits, lift and extract of a time range, razor cuts across tracks, sync-locked tracks, keyframed opacity, volume and transform, closing gaps, titles and colour clips, captions with SRT and VTT export, fades, volume and speed, crossfade, dip and wipe transitions, J and L cuts, markers, checking the project, adjustment clips over tracks, clip masks, skin-tone protected LUTs, edit plans for review, provider effects (clip effects, effect clips, effect transitions), screen and camera layouts, rendering frames and contact sheets, and exporting ffmpeg or a CMX 3600 EDL. Use when video tools such as get_video_project, add_video_clip or edit_video are available, or when asked to cut, trim, assemble, sequence or export footage on a timeline.
+description: How to edit video projects in the Pixerate non-linear video editor through its agent tools - adding video, audio and image assets, building a rough cut on video and audio tracks, inserting, overwriting, moving, trimming, splitting and ripple-deleting clips, slip, slide and roll edits, lift and extract of a time range, razor cuts across tracks, sync-locked tracks, keyframed opacity, volume and transform, closing gaps, titles and colour clips, captions with SRT and VTT export, fades, volume and speed, crossfade, dip, wipe and luma-map transitions, J and L cuts, markers, checking the project, adjustment clips over tracks, clip masks, skin-tone protected LUTs, edit plans for review, provider effects (clip effects, effect clips, effect transitions), screen and camera layouts, rendering frames and contact sheets, and exporting ffmpeg or a CMX 3600 EDL. Use when video tools such as get_video_project, add_video_clip or edit_video are available, or when asked to cut, trim, assemble or export footage on a timeline.
 ---
 
 # Pixerate video editor
@@ -126,8 +126,9 @@ the pitfalls, and uses the tools below.
   (`muted: true`), and then `roll_video_edit` the audio cut earlier (J) or later (L) than the picture cut. This smooths dialogue and scene changes.
 - **Transitions sparingly.** A straight cut is the default. Use `crossfade` for passage of time or a soft scene change, `dip` (to black, or a `color`)
   for a section break, `wipe` rarely. Keep them short (300-1000 ms). `push` and `slide` suit graphics, montages and social edits more than drama;
-  `iris` is a stylised period or comic effect. Every type but `dip` needs handles: half the duration of unused media past the cut on both clips; `dip`
-  needs none.
+  `iris` is a stylised period or comic effect. `luma-map` reveals through a grey map: start from a `preset` (`noise-dissolve` organic, `soft-wipe`, `ink-bleed`
+  with a dark edge, `radial-border-wipe` with a ring; `list_video_transition_presets`) and tune `luma` (`softness`, `borderWidth` 0.02-0.05 for a line, `borderColor`);
+  an image map needs an image asset. Every type but `dip` needs handles: half the duration of unused media past the cut on both clips; `dip` needs none.
 - **Insert vs overwrite.** `add_video_clip` and `move_video_clip` take `mode`: `refuse` (default; the error names the next free place), `overwrite` (replace
   what is underneath, like an overwrite edit) or `insert` (push later material along). Use `ripple: true` on trim and delete, and `extract_video_range` rather
   than `lift_video_range`, to keep everything after the edit in sync with no gap. Ripple and insert move every unlocked sync-locked track, so dialogue and its
@@ -347,7 +348,8 @@ the pitfalls, and uses the tools below.
 | `remove_video_speed_ramp` | Put a ramped clip back to normal speed from where its ramp started, keeping its length (or a new `duration`). |
 | `set_video_keyframes` | Animate one `property` of a `clip` (`opacity` 0-1, `volume` 0-4 for media, `x` / `y` px from centre, `scale`, `rotation` degrees) with `keys` `[{ t, v, ease? }]`, replacing its keys. `t` is clip time (ms from the clip's start), so keys travel with the clip. `ease`: linear (default), hold, ease-in, ease-out, ease-in-out, cubic-bezier points, or a spring `{ "spring": "gentle" | "quick" | "bouncy" | "slow" | { stiffness, damping, mass } }` that settles exactly at the next key (bouncy overshoots; refused on speed ramps when it would play backwards). Returns the sorted keys. |
 | `remove_video_keyframes` | Remove all keys of a clip `property`, leaving the value it had at the clip's start. |
-| `set_video_transition` | Set the transition into a `clip` from the clip ending where it starts on the same track: `{ type: crossfade, dip, wipe, push, slide or iris, duration ms centred on the cut, color (dip, default black), direction (wipe, push, slide; default right), audioCurve (the sound's fades: equal-power by default for crossfade and wipe, linear for dip) }`, or `null` to remove. When handles are short the error gives the longest that fits. |
+| `set_video_transition` | Set the transition into a `clip` from the clip ending where it starts on the same track: `{ type: crossfade, dip, wipe, push, slide, iris or luma-map, duration ms centred on the cut, color (dip, default black), direction (wipe, push, slide; default right), audioCurve (the sound's fades: equal-power by default for crossfade and wipe, linear for dip), preset and luma (luma-map: map noise / linear / radial / angle / diamond / image with its seed, scale, octaves, angle, center or asset; invert, softness, borderWidth, borderSoftness, borderColor; fields override the preset) }`, or `null` to remove. Returns the clip and, for luma-map, the map with defaults filled in. Render a frame mid-transition to check it. When handles are short the error gives the longest that fits. |
+| `list_video_transition_presets` | List the luma-map presets (`preset`, label, description, the `luma` each sets), the map kinds with the fields each takes, and the defaults. Read-only; call before choosing a luma-map look. |
 | `close_video_gaps` | Slide clips on a `track` earlier so no gaps remain, from time `from` (default the start). Returns the clips that moved. |
 | `add_video_marker` | Add a marker at `time` with `label`, `color` and optional `id`, for beats, sections or review notes. Returns its id. |
 | `remove_video_marker` | Remove a `marker` by id. |
@@ -469,8 +471,7 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A video
 - **Speed changes length.** Setting `speed` keeps the source stretch, so the clip gets shorter or
   longer and can collide with the next one; ripple or move clips after.
 - **Transitions need a butt cut.** The incoming clip must start exactly where the previous one ends
-  on the same track (`transition-without-cut`); close the gap first. Splitting keeps the
-  transition on the left part.
+  on the same track (`transition-without-cut`); close the gap first. Splitting keeps it on the left part.
 - **Fades are per clip.** `fadeIn + fadeOut` longer than the clip warns `fades-too-long`; fades
   affect picture and sound together. Fade curves shape only the sound (media clips); the picture
   always fades linearly. Splitting keeps the fade-in curve on the left part and the fade-out

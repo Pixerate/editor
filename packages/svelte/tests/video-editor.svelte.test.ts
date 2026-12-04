@@ -470,6 +470,32 @@ describe("ClipInspector (Svelte)", () => {
     controller.destroy();
   });
 
+  it("picks a luma-map look, map and edge, one undo step each", () => {
+    const controller = make();
+    render(ClipInspector, { controller });
+    act(() => controller.select(["c2"]));
+    expect(document.querySelector('[data-field="lumaPreset"]')).toBeNull();
+    change(q<HTMLSelectElement>('[data-field="transition"]'), "luma-map");
+    expect(clipOf(controller, "c2")!.transition).toEqual({ type: "luma-map", duration: 400, luma: { map: "noise", scale: 8, octaves: 3, seed: 1, softness: 0.15 } });
+    expect(q<HTMLSelectElement>('[data-field="lumaPreset"]').value).toBe("noise-dissolve");
+    expect(q('[data-field="luma-seed"]')).not.toBeNull();
+    change(q<HTMLSelectElement>('[data-field="lumaPreset"]'), "radial-border-wipe");
+    expect(clipOf(controller, "c2")!.transition!.luma).toEqual({ map: "radial", softness: 0.02, borderWidth: 0.03, borderSoftness: 0.2, borderColor: "#ffffff" });
+    expect(document.querySelector('[data-field="luma-seed"]')).toBeNull();
+    change(q<HTMLInputElement>('[data-field="lumaBorderColor"]'), "#ff0000");
+    expect(clipOf(controller, "c2")!.transition!.luma!.borderColor).toBe("#ff0000");
+    expect(q<HTMLSelectElement>('[data-field="lumaPreset"]').value).toBe("");
+    change(q<HTMLInputElement>('[data-field="luma-softness"]'), "3");
+    expect(clipOf(controller, "c2")!.transition!.luma!.softness).toBe(1);
+    expect(controller.getState().undoLabel).toBe("Change luma softness");
+    change(q<HTMLSelectElement>('[data-field="lumaMap"]'), "linear");
+    expect(clipOf(controller, "c2")!.transition!.luma).toEqual({ map: "linear", softness: 1, borderWidth: 0.03, borderSoftness: 0.2, borderColor: "#ff0000" });
+    expect([...q<HTMLSelectElement>('[data-field="lumaMap"]').options].find((o) => o.value === "image")!.disabled).toBe(true);
+    change(q<HTMLSelectElement>('[data-field="transition"]'), "crossfade");
+    expect(clipOf(controller, "c2")!.transition).toEqual({ type: "crossfade", duration: 400 });
+    controller.destroy();
+  });
+
   it("shapes a transition's sound, storing only a change from the type's default", () => {
     const controller = make();
     render(ClipInspector, { controller });
