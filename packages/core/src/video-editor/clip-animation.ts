@@ -63,19 +63,24 @@ export function videoClipAnimated(clip: VideoClip, project: Pick<VideoProject, '
 			if (v === undefined) return undefined;
 			return prop === 'scale' ? base * v : base + v * (prop === 'x' ? project.width : project.height);
 		};
+		// The animation's own ease drives its movement; the fade keeps the effect's curve, except on
+		// `fade`, whose only movement is the fade.
+		const easeOf = (animation: VideoClipAnimation, own: VideoEase): VideoEase =>
+			animation.ease !== undefined && (prop !== 'opacity' || animation.effect === 'fade') ? animation.ease : own;
 		const keys: VideoKey[] = [];
 		if (clip.animateIn) {
 			const spec = EFFECTS[clip.animateIn.effect];
 			const from = away(spec);
-			if (from !== undefined) keys.push({ t: 0, v: from, ease: spec.easeIn }, { t: spans.in, v: base });
+			if (from !== undefined) keys.push({ t: 0, v: from, ease: easeOf(clip.animateIn, spec.easeIn) }, { t: spans.in, v: base });
 		}
 		if (clip.animateOut) {
 			const spec = EFFECTS[clip.animateOut.effect];
 			const to = away(spec);
 			if (to !== undefined) {
 				const start = clip.duration - spans.out;
-				if (!keys.length || keys[keys.length - 1].t < start) keys.push({ t: start, v: base, ease: spec.easeOut });
-				else keys[keys.length - 1] = { ...keys[keys.length - 1], ease: spec.easeOut };
+				const ease = easeOf(clip.animateOut, spec.easeOut);
+				if (!keys.length || keys[keys.length - 1].t < start) keys.push({ t: start, v: base, ease });
+				else keys[keys.length - 1] = { ...keys[keys.length - 1], ease };
 				keys.push({ t: clip.duration, v: to });
 			}
 		}
@@ -84,4 +89,18 @@ export function videoClipAnimated(clip: VideoClip, project: Pick<VideoProject, '
 		else (out.transform as VideoTransform)[prop] = { keys };
 	}
 	return out;
+}
+
+/** The curve an entrance (or, with `exit`, an exit) moves by: its own `ease`, else its effect's. */
+export function videoClipAnimationEase(animation: VideoClipAnimation, exit = false): VideoEase {
+	if (animation.ease !== undefined) return animation.ease;
+	const spec = EFFECTS[animation.effect];
+	return exit ? spec.easeOut : spec.easeIn;
+}
+
+/** Which of `VIDEO_EASE_CHOICES` an animation's ease is (its index), or -1 for the effect's own or a custom curve. */
+export function videoEaseChoiceIndex(ease: VideoEase | undefined, choices: readonly { ease: VideoEase }[]): number {
+	if (ease === undefined) return -1;
+	const key = JSON.stringify(ease);
+	return choices.findIndex((c) => JSON.stringify(c.ease) === key);
 }

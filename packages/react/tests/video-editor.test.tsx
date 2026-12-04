@@ -517,6 +517,25 @@ describe("ClipInspector (React)", () => {
     controller.destroy();
   });
 
+  it("eases an entrance with a spring, drawing its curve, and drops a spring when switching to fade", () => {
+    const controller = make();
+    act(() => root.render(<ClipInspector controller={controller} />));
+    act(() => controller.select(["t1"]));
+    expect(container.querySelector('select[aria-label="Entrance ease"]')).toBeNull();
+    choose($<HTMLSelectElement>('select[aria-label="Animate in"]'), "pop");
+    const ease = $<HTMLSelectElement>('select[aria-label="Entrance ease"]');
+    const bouncy = [...ease.options].find((o) => o.text === "Spring (bouncy)")!.value;
+    choose(ease, bouncy);
+    expect(clip(controller, "t1")!.clip.animateIn).toEqual({ effect: "pop", ease: { spring: "bouncy" } });
+    expect($('[data-ease-picker="Entrance ease"] path')!.getAttribute("d")).toMatch(/^M0 /);
+    choose($<HTMLSelectElement>('select[aria-label="Animate in"]'), "fade");
+    expect(clip(controller, "t1")!.clip.animateIn).toEqual({ effect: "fade" });
+    expect([...$<HTMLSelectElement>('select[aria-label="Entrance ease"]').options].some((o) => o.text.startsWith("Spring"))).toBe(false);
+    choose($<HTMLSelectElement>('select[aria-label="Entrance ease"]'), "");
+    expect(clip(controller, "t1")!.clip.animateIn).toEqual({ effect: "fade" });
+    controller.destroy();
+  });
+
   it("freezes a frame at the playhead, ramps into slow motion and takes the ramp off", () => {
     const controller = make();
     act(() => root.render(<ClipInspector controller={controller} />));

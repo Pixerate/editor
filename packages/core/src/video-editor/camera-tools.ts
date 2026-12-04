@@ -11,6 +11,7 @@ import type { AgentTool } from '../tools/registry.js';
 import type { JsonSchema } from '../tools/schema.js';
 import type { VideoCameraMoveResult, VideoEditorController } from './controller.js';
 import type { VideoCameraFraming } from './types.js';
+import { videoEaseSchema, type VideoEase } from './keyframes.js';
 
 const ROLE = {
 	type: 'string',
@@ -74,7 +75,11 @@ export function videoCameraMoveTools(controller: VideoEditorController, ctx: Eff
 					preset: { type: 'string', minLength: 1, description: 'A preset of the move by name, from describe_effect.' },
 					values: ctx.valuesSchema("Control values over the move's defaults (and the preset's), from describe_effect"),
 					from: FRAMING('Where a transition starts.'),
-					framing: FRAMING('Where a transition arrives and a hold plays.')
+					framing: FRAMING('Where a transition arrives and a hold plays.'),
+					ease: {
+						...videoEaseSchema('Transition only: retimes the move along its path (default as the move plays it). A spring { "spring": "gentle" | "quick" | "bouncy" | "slow" | { stiffness, damping, mass } } settles exactly as the move ends; bouncy overshoots the framing and comes back, as a real camera operator would. Also linear, ease-in, ease-out, ease-in-out or CSS cubic-bezier [x1, y1, x2, y2]. Refused for moves that cut (a whip pan).'),
+						anyOf: [...videoEaseSchema('').anyOf, { type: 'null' }]
+					}
 				},
 				required: ['clip', 'role', 'move'],
 				additionalProperties: false
@@ -83,7 +88,7 @@ export function videoCameraMoveTools(controller: VideoEditorController, ctx: Eff
 			handler: async (args) => {
 				ctx.requireProvider();
 				const spec: CameraMoveSpec = { move: args.move as string, ...(args.ms !== undefined ? { ms: args.ms } : {}), ...(args.preset !== undefined ? { preset: args.preset } : {}), ...(args.values !== undefined ? { values: args.values as Record<string, EffectValue> } : {}) };
-				return done(await controller.setClipCameraMove(args.clip, args.role as CameraMoveRole, spec, { from: args.from as VideoCameraFraming | null | undefined, framing: args.framing as VideoCameraFraming | null | undefined }));
+				return done(await controller.setClipCameraMove(args.clip, args.role as CameraMoveRole, spec, { from: args.from as VideoCameraFraming | null | undefined, framing: args.framing as VideoCameraFraming | null | undefined, ease: args.ease as VideoEase | null | undefined }));
 			}
 		},
 		{

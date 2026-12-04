@@ -5,6 +5,8 @@
     formatVideoTimecode,
     VIDEO_CLIP_ANIMATION_EFFECTS,
     VIDEO_CLIP_ANIMATION_LABELS,
+    videoClipAnimationEase,
+    isVideoSpringEase,
     normalizeVideoGrade,
     VIDEO_GRADE_CONTROLS,
     VIDEO_GRADE_PRESET_NAMES,
@@ -47,6 +49,7 @@
   } from '@pixerate/editor/video-editor';
   import { videoEditorStateOf } from './createVideoEditor.svelte.js';
   import ClipCameraMoves from './ClipCameraMoves.svelte';
+  import VideoEasePicker from './VideoEasePicker.svelte';
 
   interface Props {
     controller: VideoEditorController;
@@ -72,6 +75,14 @@
     return controller.apply(edit, label);
   }
   /** One field: a value sets it, `undefined` removes it (back to its default). */
+  /** Picks an entrance or exit effect; a spring can't drive a plain fade's opacity, so switching to fade drops it. */
+  function animation(key: 'animateIn' | 'animateOut', effect: string, label: string) {
+    const current = clip?.[key];
+    if (!effect) return set(key, undefined, label);
+    const keep = current && !(effect === 'fade' && isVideoSpringEase(current.ease)) ? current : { ...current, ease: undefined };
+    set(key, { ...keep, effect }, label);
+  }
+
   function set(key: string, value: unknown, label: string) {
     if (!clip) return;
     apply(value === undefined ? { op: 'update_clip', clip: clip.id, remove: [key] } : { op: 'update_clip', clip: clip.id, set: { [key]: value } }, label);
@@ -335,12 +346,28 @@
       {#if at?.track.kind === 'video'}
         {#each [{ key: 'animateIn', label: 'Animate in', change: 'Change entrance' }, { key: 'animateOut', label: 'Animate out', change: 'Change exit' }] as const as row (row.key)}
           <span class="text-muted-foreground">{row.label}</span>
-          <select class={input} aria-label={row.label} {disabled} value={clip[row.key]?.effect ?? ''} onchange={(e) => set(row.key, e.currentTarget.value ? { ...clip?.[row.key], effect: e.currentTarget.value } : undefined, row.change)} data-field={row.key}>
+          <select class={input} aria-label={row.label} {disabled} value={clip[row.key]?.effect ?? ''} onchange={(e) => animation(row.key, e.currentTarget.value, row.change)} data-field={row.key}>
             <option value="">none</option>
             {#each VIDEO_CLIP_ANIMATION_EFFECTS as effect (effect)}
               <option value={effect}>{VIDEO_CLIP_ANIMATION_LABELS[effect]}</option>
             {/each}
           </select>
+          {@const current = clip[row.key]}
+          {#if current}
+            {@const easeLabel = row.key === 'animateIn' ? 'Entrance ease' : 'Exit ease'}
+            <span class="text-muted-foreground">{easeLabel}</span>
+            <VideoEasePicker
+              label={easeLabel}
+              value={current.ease}
+              fallback={videoClipAnimationEase(current, row.key === 'animateOut')}
+              noSprings={current.effect === 'fade'}
+              {disabled}
+              onchange={(ease) => {
+                const { ease: _old, ...rest } = current;
+                set(row.key, ease ? { ...rest, ease } : rest, row.key === 'animateIn' ? 'Change entrance ease' : 'Change exit ease');
+              }}
+            />
+          {/if}
         {/each}
       {/if}
       <span class="text-muted-foreground">Fade in</span>

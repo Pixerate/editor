@@ -399,6 +399,21 @@ describe("ClipInspector (Svelte)", () => {
     controller.destroy();
   });
 
+  it("eases an exit with a spring, drawing its curve, and drops a spring when switching to fade", () => {
+    const controller = make();
+    render(ClipInspector, { controller });
+    act(() => controller.select(["c2"]));
+    change(q<HTMLSelectElement>('[data-field="animateOut"]'), "zoom");
+    const ease = q<HTMLSelectElement>('select[aria-label="Exit ease"]');
+    change(ease, [...ease.options].find((o) => o.text === "Spring (quick)")!.value);
+    expect(clipOf(controller, "c2")!.animateOut).toEqual({ effect: "zoom", ease: { spring: "quick" } });
+    expect(q('[data-ease-picker="Exit ease"] path')!.getAttribute("d")).toMatch(/^M0 /);
+    change(q<HTMLSelectElement>('[data-field="animateOut"]'), "fade");
+    expect(clipOf(controller, "c2")!.animateOut).toEqual({ effect: "fade" });
+    expect([...q<HTMLSelectElement>('select[aria-label="Exit ease"]').options].some((o) => o.text.startsWith("Spring"))).toBe(false);
+    controller.destroy();
+  });
+
   it("freezes a frame at the playhead and takes the ramp off", () => {
     const controller = make();
     render(ClipInspector, { controller });

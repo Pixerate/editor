@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { findVideoClip, videoClipCameraMove, type VideoCameraMoveResult, type VideoEditorController } from '@pixerate/editor/video-editor';
 import type { CameraMoveRole, EffectSummary } from '@pixerate/editor/effects';
 import { EffectParameters, useEffectDescription } from '../effects';
+import { VideoEasePicker } from './VideoEasePicker';
 import { useVideoEditorState } from './useVideoEditor';
 
 export interface ClipCameraMovesProps {
@@ -129,6 +130,18 @@ export function ClipCameraMoves({ controller, clip, className = '' }: ClipCamera
               </select>
             </label>
             {move && known && !disabled && <MoveControls controller={controller} clip={clip} role={role} />}
+            {role === 'transition' && move && known && !disabled && (
+              <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-2">
+                <span className="text-muted-foreground">Move ease</span>
+                <VideoEasePicker
+                  label="Move ease"
+                  defaultLabel="As the move plays"
+                  value={current.camera?.ease}
+                  fallback="linear"
+                  onChange={(ease) => report(controller.setClipCameraMove(clip, role, move, { ease }))}
+                />
+              </div>
+            )}
           </React.Fragment>
         );
       })}

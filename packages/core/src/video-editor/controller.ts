@@ -9,7 +9,7 @@ import { applyVideoEdits, type VideoEdit, type VideoEditResult } from './edit.js
 import { videoFrameAt, type VideoFrame } from './evaluate.js';
 import { toVideoEdl, toVideoFfmpeg, toVideoLoudnessMeasure, type VideoEdlOptions, type VideoFfmpegExport, type VideoFfmpegOptions } from './export.js';
 import { VideoLutCache, type VideoLutLoader } from './lut.js';
-import { createVideoProject, parseVideoProject } from './parse.js';
+import { createVideoProject, parseVideoEase, parseVideoProject } from './parse.js';
 import { VideoPreviewPixels } from './scopes.js';
 import type { VideoPreviewScale } from './proxy.js';
 import type { VideoFrameCache } from './frame-cache.js';
@@ -24,7 +24,7 @@ import { fillEffectTemplate } from '../effects/templates.js';
 import { videoEditsFromSequence } from './sequence.js';
 import type { CameraMoveRole, CameraMoveSpec, EffectDescription, EffectPathValue, EffectProvider, EffectSummary, EffectValue } from '../effects/types.js';
 import { checkVideoEffectPlace, checkVideoEffectValues, VideoEffectsEngine, type VideoEffectPlace } from './effects.js';
-import { isVideoKeyframes, VIDEO_TRANSFORM_PROPERTIES, videoKeysOf, type VideoAnimatable, type VideoKey } from './keyframes.js';
+import { isVideoKeyframes, VIDEO_TRANSFORM_PROPERTIES, videoKeysOf, type VideoAnimatable, type VideoEase, type VideoKey } from './keyframes.js';
 import { planVideoEdits, type VideoEditPlan, type VideoEditPlanInput } from './plan.js';
 
 export interface VideoEditorOptions {
@@ -691,7 +691,7 @@ export class VideoEditorController {
 	 * cut's two keys. The move is checked first (role, preset, values; a preset's values and a move
 	 * in's length are written out). A clip whose transform is keyed by hand is refused. One undo step.
 	 */
-	async setClipCameraMove(clip: string, role: CameraMoveRole, spec: CameraMoveSpec, options: { from?: VideoCameraFraming | null; framing?: VideoCameraFraming | null; merge?: string } = {}): Promise<VideoCameraMoveResult> {
+	async setClipCameraMove(clip: string, role: CameraMoveRole, spec: CameraMoveSpec, options: { from?: VideoCameraFraming | null; framing?: VideoCameraFraming | null; ease?: VideoEase | null; merge?: string } = {}): Promise<VideoCameraMoveResult> {
 		const reason = this.readOnlyReason();
 		if (reason) return this.refused(reason);
 		try {
@@ -703,6 +703,11 @@ export class VideoEditorController {
 			for (const key of ['from', 'framing'] as const) {
 				if (options[key] === null) delete camera[key];
 				else if (options[key] !== undefined) camera[key] = options[key]!;
+			}
+			if (options.ease === null) delete camera.ease;
+			else if (options.ease !== undefined) {
+				if (role !== 'transition') throw new Error('"ease" retimes the move in (role transition); a hold move plays at its own pace. Leave "ease" out for a hold.');
+				camera.ease = parseVideoEase(options.ease, 'ease')!;
 			}
 			if (camera.from && !camera.in) throw new Error('"from" is where a move in starts; set a transition move too, or leave "from" out.');
 			return await this.cameraEdit(clip, camera, `${role === 'hold' ? 'Hold move' : 'Camera move'} ${description.name}`, options.merge);
@@ -727,7 +732,10 @@ export class VideoEditorController {
 				throw new Error(`Clip "${clip}" has no camera "${field}" move to clear${current.camera?.[other] !== undefined ? `; it has a "${other}" move (role ${role === 'hold' ? 'transition' : 'hold'})` : ''}.`);
 			const camera: VideoClipCamera = { ...current.camera };
 			delete camera[field];
-			if (field === 'in') delete camera.from;
+			if (field === 'in') {
+				delete camera.from;
+				delete camera.ease;
+			}
 			const left = camera.in !== undefined || camera.during !== undefined;
 			return await this.cameraEdit(clip, left ? camera : null, role === 'hold' ? 'Clear hold move' : 'Clear camera move');
 		} catch (error) {
