@@ -77,7 +77,13 @@ export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}
 					// The sequence's frame is the project's size: scale it into the compound's rect.
 					inner = `<g transform="translate(${n(rect.x)} ${n(rect.y)}) scale(${n4(rect.width / frame.width)} ${n4(rect.height / frame.height)})">${draw(layer.layers, `${i}-`)}</g>`;
 				} else if (layer.type === 'color') inner = `<rect ${box} fill="${esc(layer.color ?? '#000000')}"/>`;
-				else if (layer.type === 'text' && layer.text) {
+				else if (layer.type === 'text' && layer.text?.words) {
+					// A caption revealed word by word (#557): each word placed on its own.
+					const t = layer.text;
+					const at = videoTextWordPlacement(rect, t, (l) => l.length * t.fontSize * 0.6);
+					if (at.box) inner += `<rect x="${n(at.box.x)}" y="${n(at.box.y)}" width="${n(at.box.width)}" height="${n(at.box.height)}" fill="${esc(t.background!)}"/>`;
+					inner += at.words.map((w) => `<text x="${n(w.x)}" y="${n(w.y)}"${w.opacity < 1 ? ` opacity="${n(w.opacity)}"` : ''} dominant-baseline="central" font-family="${esc(t.fontFamily)}" font-size="${n(t.fontSize)}" font-weight="${t.fontWeight}" fill="${esc(t.color)}">${esc(w.text)}</text>`).join('');
+				} else if (layer.type === 'text' && layer.text) {
 					const t = layer.text;
 					const at = videoTextPlacement(rect, t, (l) => l.length * t.fontSize * 0.6);
 					if (at.box) inner += `<rect x="${n(at.box.x)}" y="${n(at.box.y)}" width="${n(at.box.width)}" height="${n(at.box.height)}" fill="${esc(t.background!)}"/>`;
@@ -144,6 +150,53 @@ export function videoTextPlacement(
 	const h = height + 2 * padY;
 	const bx = align === 'left' ? x - padX : align === 'right' ? x + padX - w : x - w / 2;
 	return { align, x, lines: out, box: { x: bx, y: cy - h / 2, width: w, height: h } };
+}
+
+/**
+ * Where each word of a caption revealed word by word goes (#557), left edges and centre lines, and
+ * the box behind it. `growth` "whole" keeps every word at its final place (the box is the whole
+ * caption's from the start); "left" keeps the line's final left edge and grows the box with the
+ * words said; "center" lays out only the words said, centred, so the line grows outward. Words
+ * not yet said are left out; a word sliding in sits `dy` below its place.
+ */
+export function videoTextWordPlacement(
+	rect: VideoRect,
+	t: NonNullable<VideoLayer['text']>,
+	widthOf: (text: string) => number
+): { words: { text: string; x: number; y: number; opacity: number }[]; box?: VideoRect } {
+	const all = t.words ?? [];
+	const growth = t.growth ?? 'whole';
+	const lineCount = Math.max(1, ...all.map((w) => w.line + 1));
+	// Line centres and the anchor's x, as a title of this many lines would have them.
+	const base = videoTextPlacement(rect, { ...t, text: Array.from({ length: lineCount }, () => 'x').join('\n'), background: undefined, words: undefined }, () => 0);
+	const space = widthOf(' ');
+	const width = (ws: readonly { text: string }[]) => ws.reduce((sum, w) => sum + widthOf(w.text), 0) + space * Math.max(0, ws.length - 1);
+	const out: { text: string; x: number; y: number; opacity: number }[] = [];
+	let left = Infinity;
+	let right = -Infinity;
+	for (let k = 0; k < lineCount; k++) {
+		const line = all.filter((w) => w.line === k);
+		const laid = growth === 'center' ? line.filter((w) => w.started) : line;
+		const full = width(laid);
+		let x = base.align === 'left' ? base.x : base.align === 'right' ? base.x - full : base.x - full / 2;
+		const y = base.lines[k].y;
+		for (const w of laid) {
+			const ww = widthOf(w.text);
+			if (growth === 'whole' || w.started) {
+				left = Math.min(left, x);
+				right = Math.max(right, x + ww);
+			}
+			if (w.opacity > 0) out.push({ text: w.text, x, y: y + w.dy, opacity: Math.min(1, w.opacity) });
+			x += ww + space;
+		}
+	}
+	if (!t.background || !(right > left)) return { words: out };
+	const padX = t.fontSize / 2;
+	const padY = t.fontSize * 0.2;
+	const lh = t.fontSize * 1.2;
+	const cy = (base.lines[0].y + base.lines[lineCount - 1].y) / 2;
+	const h = lh * lineCount + 2 * padY;
+	return { words: out, box: { x: left - padX, y: cy - h / 2, width: right - left + 2 * padX, height: h } };
 }
 
 /** What a sensitive region shows when it cannot be blurred or pixelated: an opaque fill, so the secret never shows. */
@@ -438,6 +491,24 @@ function paintVideoLayer(ctx: VideoCanvasContext, frame: VideoFrame, layer: Vide
 	if (layer.type === 'color') {
 		ctx.fillStyle = layer.color ?? '#000000';
 		ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+	} else if (layer.type === 'text' && layer.text?.words) {
+		// A caption revealed word by word (#557): each word placed on its own, faded by its entrance.
+		const t = layer.text;
+		ctx.font = `${t.fontWeight} ${t.fontSize}px ${t.fontFamily}`;
+		const at = videoTextWordPlacement(rect, t, (l) => ctx.measureText(l).width);
+		ctx.textAlign = 'left';
+		ctx.textBaseline = 'middle';
+		if (at.box) {
+			ctx.fillStyle = t.background!;
+			ctx.fillRect(at.box.x, at.box.y, at.box.width, at.box.height);
+		}
+		ctx.fillStyle = t.color;
+		const alpha = ctx.globalAlpha;
+		for (const w of at.words) {
+			ctx.globalAlpha = alpha * w.opacity;
+			ctx.fillText(w.text, w.x, w.y);
+		}
+		ctx.globalAlpha = alpha;
 	} else if (layer.type === 'text' && layer.text) {
 		const t = layer.text;
 		ctx.font = `${t.fontWeight} ${t.fontSize}px ${t.fontFamily}`;

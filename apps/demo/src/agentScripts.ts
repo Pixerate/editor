@@ -1157,6 +1157,26 @@ export const VIDEO_SCRIPTS: AgentScript[] = [
       { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
     ],
   },
+  {
+    id: "video-screen-captions",
+    prompt: "Caption the narration of the screen recording word by word, and give me a WebVTT file",
+    steps: [
+      { say: "Showing the screen track, under the titles.", tool: "video__update_video_track", args: { track: "screen", set: { hidden: false } } },
+      { say: "Moving it above the stills.", tool: "video__move_video_track", args: { track: "screen", to: 1 } },
+      {
+        say: "Attaching the narration's WebVTT: each cue's time is shared among its words by length, and the voice tag names the speaker.",
+        tool: "video__set_video_transcript",
+        args: {
+          asset: "screencast",
+          text: "WEBVTT\n\n00:00:02.200 --> 00:00:04.600\n<v Jack>Open the command palette and find the file.\n\n00:00:05.000 --> 00:00:07.400\n<v Jack>Undo twice, then run the build from here.\n\n00:00:08.000 --> 00:00:09.800\n<v Jack>And that is the whole flow.\n",
+        },
+      },
+      { say: "Generating captions from the recording's words, through its trim, revealed word by word from the centre, as one undo step.", tool: "video__generate_video_captions", args: { source: "screen", reveal: "word", wordEntrance: "fade", lineGrowth: "center", maxChars: 32, fontSize: 48 } },
+      { say: "Rendering a caption half revealed.", tool: "video__render_video_frame", args: { time: 1200 } },
+      { say: "Exporting the captions as WebVTT, with the speaker as a voice tag.", tool: "video__export_video_captions", args: { format: "vtt" } },
+      { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
+    ],
+  },
 ];
 
 /** A wavy line across the paint canvas, `n` samples with a pressure swell and times for velocity. */

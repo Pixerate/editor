@@ -8,9 +8,10 @@ import { VideoFrameStylePanel } from './VideoFrameStylePanel';
 import { VideoAutoZoomPanel } from './VideoAutoZoomPanel';
 import { VideoCursorPanel } from './VideoCursorPanel';
 import { VideoKeystrokePanel } from './VideoKeystrokePanel';
+import { VideoCaptionPanel } from './VideoCaptionPanel';
 import { VideoRegionMaskPanel } from './VideoRegionMaskPanel';
 import { VideoSpeedUpPanel } from './VideoSpeedUpPanel';
-import { videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents } from '@pixerate/editor/video-editor';
+import { videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents, videoCaptionSourceTracks, videoCaptionTracks } from '@pixerate/editor/video-editor';
 import { MediaBin } from './MediaBin';
 import { TranscriptPanel } from './TranscriptPanel';
 import { TranscriptEditor } from './TranscriptEditor';
@@ -132,6 +133,12 @@ export function VideoEditor({ controller: given, options, editable = true, pxPer
               <details className="rounded-md border border-border p-2" data-regions-section="">
                 <summary className="cursor-pointer text-xs font-medium">Hide and highlight</summary>
                 <VideoRegionMaskPanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
+            {(videoCaptionSourceTracks(state.project).length > 0 || videoCaptionTracks(state.project).length > 0) && (
+              <details className="rounded-md border border-border p-2" data-captions-section="">
+                <summary className="cursor-pointer text-xs font-medium">Captions</summary>
+                <VideoCaptionPanel controller={controller} className="mt-2" />
               </details>
             )}
             <details className="rounded-md border border-border p-2" data-frame-style-section="">

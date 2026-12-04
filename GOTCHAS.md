@@ -21,6 +21,24 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core/video-editor] Captions Are Regenerated From the Transcript, Not Bound to It
+
+- **Issue / Symptom**: After cutting a passage or fixing a word in the transcript, the burned-in captions still showed the old words at the old times; a hand fix made with `edit_video_caption` vanished after the next `generate_video_captions`.
+- **Root Cause**: Captions are ordinary title clips on a caption track. Rewriting them inside every edit would turn each trim into a hidden caption rewrite, make undo steps bigger than the user's action and overwrite hand edits without asking, so the edit reducer leaves them alone.
+- **Solution / Workaround**: The caption track stores its rules, its `source` track and a `signature` of what it generated. `videoCaptionsStale(project, track)` (and `export_video_captions`'s `stale`) compares that with what the source would generate now; regenerate when it is stale. Make lasting word fixes in the transcript (`set_video_transcript`), and use `edit_video_caption` only for final touches after the cut is locked.
+
+### [core/video-editor] Map Caption Words With `videoClipTimeOfSource`, Not the Clip's Speed
+
+- **Issue / Symptom**: Captions drifted later and later through a speed ramp, while the cut transcript (`videoTimelineTranscript`) looked right on clips at a constant speed.
+- **Root Cause**: `videoTimelineTranscript` maps words with the clip's single speed (`videoClipSpeed`), which is only right without a `timeRemap`.
+- **Solution / Workaround**: `videoCaptionSourceWords` maps each word's start and end with `videoClipTimeOfSource` (it bisects the ramp) and keeps a word only when its middle plays. Use it, or that function, for anything that has to land on a word through a ramp.
+
+### [core/video-editor] drawtext Cannot Reveal a Caption Word by Word in Place
+
+- **Issue / Symptom**: A word-by-word caption with `lineGrowth: "whole"` (or `"left"` on a centred caption) cannot keep its words in their final places in the ffmpeg export.
+- **Root Cause**: drawtext measures only the text it draws (`text_w`), so it cannot place the first words where the full line will put them. Steps with `between(t,a,b)` also overlap on the shared frame, drawing a translucent box twice.
+- **Solution / Workaround**: `videoCaptionFfmpegSteps` exports the reveal as one drawtext per word (the words said so far) only for `lineGrowth: "center"` on a centred caption or `"left"` on a left-anchored one, with half-open `gte(t,a)*lt(t,b)` windows; otherwise it exports the whole line and adds a note. Entrances (fade, slide) go out as `appear`, also with a note.
+
 ### [core/video-editor] Region Masks Are in Source Time and Pixels, So Never Move Them to Follow a Zoom
 
 - **Issue / Symptom**: A blur over an email drifted off it during an auto-zoom, or started too late after a speed-up, when its bounds were written in frame pixels or its times on the timeline.

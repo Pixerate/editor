@@ -33,6 +33,7 @@ export * from './auto-zoom.js';
 export * from './speed-ups.js';
 export * from './cursor.js';
 export * from './keystrokes.js';
+export * from './captions.js';
 export * from './regions.js';
 export * from './remap.js';
 export * from './render.js';

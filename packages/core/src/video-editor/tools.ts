@@ -14,6 +14,7 @@ import { describeVideoEditPlan, type VideoEditPlan } from './plan.js';
 import { planVideoAutoZooms, type VideoAutoZoom } from './auto-zoom.js';
 import { planVideoSpeedUps, VIDEO_SPEED_UP_SOURCES } from './speed-ups.js';
 import { resolveVideoKeystrokeStyle, VIDEO_KEYSTROKE_FILTER_FIELDS, VIDEO_KEYSTROKE_LIMITS, videoKeystrokeOverlayEdits, videoKeystrokeStyleEdits, type VideoKeystrokeOverlay } from './keystrokes.js';
+import { exportVideoCaptions, resolveVideoCaptionStyle, VIDEO_CAPTION_FORMATS, VIDEO_CAPTION_LAYOUT_FIELDS, VIDEO_CAPTION_LIMITS, videoCaptionClips, videoCaptionEdits, videoCaptionsStale, videoCaptionStyleEdits, videoCaptionTrack, videoEditCaptionEdit } from './captions.js';
 import { VIDEO_REGION_LIMITS, VIDEO_REGION_MAX_KEYS, videoAddRegionMaskEdit, videoRegionTimelineRange, videoRemoveRegionMaskEdit, videoUpdateRegionMaskEdit, type VideoRegionMaskPatch, type VideoRegionMaskSpec } from './regions.js';
 import { mergeVideoCursorStyle, resolveVideoCursorStyle, VIDEO_CURSOR_CLICK_EFFECTS, VIDEO_CURSOR_LIMITS, VIDEO_CURSOR_SMOOTHINGS, VIDEO_CURSOR_SPRITES, videoClipCursorPath, videoCursorTarget } from './cursor.js';
 import { videoLutEdits } from './ui.js';
@@ -23,7 +24,7 @@ import { videoAssetProxy, videoProxyPlan } from './proxy.js';
 import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_SPRING_PRESETS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
 import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
-import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_REGION_MASK_KINDS, VIDEO_REGION_MASK_STYLES, VIDEO_TEXT_ANCHORS, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoTrack } from './types.js';
+import { VIDEO_CAPTION_LINE_GROWTHS, VIDEO_CAPTION_REVEALS, VIDEO_CAPTION_WORD_ENTRANCES, VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_REGION_MASK_KINDS, VIDEO_REGION_MASK_STYLES, VIDEO_TEXT_ANCHORS, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord } from './types.js';
 
 /** Times in results, to a tenth of a millisecond. */
 const round = (ms: number) => Math.round(ms * 10) / 10;
@@ -272,6 +273,7 @@ const describeVideoTracks = (tracks: readonly VideoTrack[]) =>
 		...(t.syncLocked === false ? { syncLocked: false } : {}),
 		...(t.volume !== undefined ? { volume: t.volume } : {}),
 		...(t.keystrokes ? { keystrokes: t.keystrokes } : {}),
+		...(t.captions ? { captions: t.captions } : {}),
 		clips: sortedVideoClips(t).map((c) => ({ ...c, end: videoClipEnd(c), ...(c.type === 'media' || c.type === 'sequence' ? { source: videoClipSourceRange(c) } : {}) }))
 	}));
 
@@ -641,7 +643,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		name: 'update_video_asset',
 		title: 'Change media details',
 		description: 'Changes an asset\'s src, name, duration, size, sound or poster (e.g. relinking moved media). Clips that now run past its end are refused. Returns the asset.',
-		inputSchema: object({ asset: ASSET_ID, set: object(ASSET_FIELDS, [], 'Fields to replace.'), remove: { type: 'array', items: { type: 'string', enum: ['name', 'duration', 'width', 'height', 'hasAudio', 'poster', 'transcript', 'events', 'proxies'] }, description: 'Fields to clear (transcript removes its words, events its input events, proxies its proxies).' } }, ['asset']),
+		inputSchema: object({ asset: ASSET_ID, set: object(ASSET_FIELDS, [], 'Fields to replace.'), remove: { type: 'array', items: { type: 'string', enum: ['name', 'duration', 'width', 'height', 'hasAudio', 'poster', 'transcript', 'speakers', 'events', 'proxies'] }, description: 'Fields to clear (transcript removes its words, speakers its speaker names, events its input events, proxies its proxies).' } }, ['asset']),
 		annotations: { title: 'Change media details', ...WRITE_IDEMPOTENT },
 		handler: ({ asset, set, remove }) => apply({ op: 'update_asset', asset, set, remove }, 'Change media', (r) => ({ asset: videoAssetOut(r.project.assets.find((a) => a.id === asset)!) }))
 	};
@@ -970,27 +972,32 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		name: 'set_video_transcript',
 		title: 'Attach a transcript',
 		description:
-			'Attaches what is said in a video or audio asset, word by word, so the edit can be cut by text (one undo step). Pass "text" (Whisper-style JSON with word timings, SubRip or WebVTT, as the file says it) or "words" ([{ word, start, end }] in ms of the source). Captions have no word timings, so their words are spread across each cue (approximate). Replaces any transcript the asset had. Returns the word count, whether timings are approximate, and the first and last words.',
+			'Attaches what is said in a video or audio asset, word by word, so the edit can be cut by text (one undo step). Pass "text" (Whisper-style JSON with word timings, SubRip or WebVTT, as the file says it) or "words" ([{ word, start, end }] in ms of the source). Captions have no word timings, so each cue\'s time is shared among its words by length (approximate); Whisper segments without word times are too. Speakers come from WebVTT <v Name> tags, a "speaker" on JSON words or segments (WhisperX), or "speaker" on each word with a "speakers" table of names. Replaces any transcript and speaker table the asset had. Returns the word count, whether timings are approximate, the speakers, and the first and last words.',
 		inputSchema: object(
 			{
 				asset: { ...ASSET_ID, description: 'A video or audio asset.' },
 				text: { type: 'string', minLength: 1, description: 'The transcript file\'s contents: Whisper-style JSON (times in seconds), .srt or .vtt. Pass this or words.' },
-				words: { type: 'array', minItems: 1, items: object({ word: { type: 'string', minLength: 1, description: 'The word as said.' }, start: { type: 'number', minimum: 0, description: 'Start in ms of the source.' }, end: { type: 'number', minimum: 0, description: 'End in ms of the source.' } }, ['word', 'start', 'end'], 'One word.'), description: 'Words with source times in ms. Pass this or text.' }
+				words: { type: 'array', minItems: 1, items: object({ word: { type: 'string', minLength: 1, description: 'The word as said.' }, start: { type: 'number', minimum: 0, description: 'Start in ms of the source.' }, end: { type: 'number', minimum: 0, description: 'End in ms of the source.' }, speaker: { type: 'string', minLength: 1, description: 'Who says it: a speaker id (name it in "speakers").' } }, ['word', 'start', 'end'], 'One word.'), description: 'Words with source times in ms. Pass this or text.' },
+				speakers: { type: 'array', maxItems: 100, items: object({ id: { type: 'string', minLength: 1, description: 'The id the words use (e.g. "SPEAKER_00" from WhisperX, or "ada" from a <v Ada> tag).' }, name: { type: 'string', minLength: 1, description: 'The name captions show, e.g. "Ada".' } }, ['id', 'name'], 'One speaker.'), description: 'Names for the speakers the words use (default: the names the file gives, else the ids). Replaces the asset\'s speaker table.' }
 			},
 			['asset']
 		),
 		annotations: { title: 'Attach a transcript', ...WRITE_IDEMPOTENT },
-		handler: ({ asset, text, words }) => {
+		handler: ({ asset, text, words, speakers }) => {
 			if ((text === undefined) === (words === undefined)) throw new Error('Pass either "text" (a transcript file\'s contents) or "words", not both.');
 			const a = project().assets.find((x) => x.id === asset);
 			if (!a) throw new Error(`There is no asset "${asset}"; the assets are ${project().assets.map((x) => `"${x.id}"`).join(', ') || 'none'}.`);
 			if (a.kind === 'image') throw new Error(`Asset "${asset}" is an image and has no sound to transcribe.`);
-			const parsed = text !== undefined ? parseVideoTranscript(text) : { words, approximate: false };
-			const list = parsed.words as { word: string; start: number; end: number }[];
-			return apply({ op: 'update_asset', asset, set: { transcript: list } }, 'Attach transcript', () => ({
+			const parsed: { words: VideoTranscriptWord[]; approximate: boolean; speakers?: VideoSpeaker[] } = text !== undefined ? parseVideoTranscript(text) : { words, approximate: false };
+			const list = parsed.words;
+			const table = (speakers as VideoSpeaker[] | undefined) ?? parsed.speakers ?? [...new Set(list.flatMap((w) => (w.speaker !== undefined ? [w.speaker] : [])))].map((id) => ({ id, name: id }));
+			const unknown = speakers ? [...new Set(list.flatMap((w) => (w.speaker !== undefined && !table.some((s) => s.id === w.speaker) ? [w.speaker] : [])))] : [];
+			if (unknown.length) throw new Error(`The words name speaker${unknown.length > 1 ? 's' : ''} ${unknown.map((u) => `"${u}"`).join(', ')}, which "speakers" does not; add ${unknown.length > 1 ? 'them' : 'it'} as { id, name }.`);
+			return apply({ op: 'update_asset', asset, set: { transcript: list, ...(table.length ? { speakers: table } : {}) }, ...(!table.length && a.speakers ? { remove: ['speakers'] } : {}) }, 'Attach transcript', () => ({
 				asset,
 				words: list.length,
 				approximate: parsed.approximate,
+				...(table.length ? { speakers: table } : {}),
 				first: list[0],
 				last: list[list.length - 1],
 				...(a.duration !== undefined && list[list.length - 1].end > a.duration + VIDEO_TIME_EPSILON ? { warning: `The transcript runs to ${list[list.length - 1].end} ms, past the asset's ${a.duration} ms: is it for this asset?` } : {})
@@ -1013,7 +1020,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		handler: ({ track, from, to, limit }) => {
 			const all = timelineWords(track).filter((w) => w.end > (from ?? 0) && w.start < (to ?? Infinity));
 			const words = all.slice(0, limit ?? 1000);
-			return { track: words[0]?.track ?? videoTranscriptTrack(project(), track), text: words.map((w) => w.word).join(' '), words: words.map((w) => ({ word: w.word, start: round(w.start), end: round(w.end), clip: w.clip })), more: all.length > words.length };
+			return { track: words[0]?.track ?? videoTranscriptTrack(project(), track), text: words.map((w) => w.word).join(' '), words: words.map((w) => ({ word: w.word, start: round(w.start), end: round(w.end), clip: w.clip, ...(w.speaker !== undefined ? { speaker: w.speaker } : {}) })), more: all.length > words.length };
 		}
 	};
 
@@ -2026,6 +2033,121 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
+	// -----------------------------------------------------------------------------------------
+	// Captions (#557)
+	// -----------------------------------------------------------------------------------------
+
+	const CL = VIDEO_CAPTION_LIMITS;
+	const CAPTION_STYLE: Record<string, JsonSchema> = {
+		maxChars: nullable({ type: 'integer', minimum: CL.maxChars.min, maximum: CL.maxChars.max }, `Longest line, characters, ${CL.maxChars.min}-${CL.maxChars.max} (default 42; 32-42 for landscape, 20-28 for a vertical frame). Takes effect when captions are generated. null returns to the default.`),
+		maxLines: nullable({ type: 'integer', minimum: CL.maxLines.min, maximum: CL.maxLines.max }, 'Lines per caption, 1 or 2 (default 2; 1 for punchy social captions). Takes effect when captions are generated. null returns to the default.'),
+		maxDuration: nullable({ type: 'number', minimum: CL.maxDuration.min, maximum: CL.maxDuration.max }, `Longest a caption stays up, ms, ${CL.maxDuration.min}-${CL.maxDuration.max} (default 6000). Takes effect when captions are generated. null returns to the default.`),
+		pauseMs: nullable({ type: 'number', minimum: CL.pauseMs.min, maximum: CL.pauseMs.max }, 'A silence between words at least this long starts a new caption, ms (default 600). Takes effect when captions are generated. null returns to the default.'),
+		speakerLabels: nullable({ type: 'boolean' }, 'Start a caption with "Name:" whenever the speaker changes (default false; needs speakers in the transcript). WebVTT export names speakers with <v> tags either way. Takes effect when captions are generated. null returns to false.'),
+		fontSize: nullable({ type: 'number', minimum: CL.fontSize.min, maximum: CL.fontSize.max }, `Text size, px, ${CL.fontSize.min}-${CL.fontSize.max} (default 56; about 5% of the frame height). null returns to the default.`),
+		fontFamily: nullable({ type: 'string', minLength: 1 }, 'CSS font family (default "system-ui, sans-serif"). null returns to the default.'),
+		fontWeight: nullable({ type: 'number', minimum: CL.fontWeight.min, maximum: CL.fontWeight.max }, 'Font weight, 100-1000 (default 700). null returns to the default.'),
+		color: nullable(COLOR('Text colour (default "#ffffff")'), 'Text colour. null returns to white.'),
+		background: nullable({ type: 'string', minLength: 1 }, 'The box behind each caption: a CSS colour (default "rgba(0,0,0,0.65)") or "none" for no box (then keep the text readable with a heavy weight over a calm picture). null returns to the default.'),
+		anchor: nullable({ type: 'string', enum: [...VIDEO_TEXT_ANCHORS] }, 'Where captions sit: bottom (default), top, center, a side or a corner. null returns to bottom.'),
+		margin: nullable({ type: 'number', minimum: CL.margin.min, maximum: CL.margin.max }, 'Space between the caption\'s box and the frame\'s edges, px (default 80; about 350 at the bottom of a 1920-high vertical frame to clear the app\'s buttons). null returns to the default.'),
+		reveal: nullable({ type: 'string', enum: [...VIDEO_CAPTION_REVEALS] }, '"line" (default) shows each caption whole; "word" reveals each word as it is said. Applies at once. null returns to line.'),
+		wordEntrance: nullable({ type: 'string', enum: [...VIDEO_CAPTION_WORD_ENTRANCES] }, 'With reveal "word": how each word comes on: appear (default), fade (150 ms) or slide (fades in rising into place, 220 ms). The ffmpeg export draws them as appear. Applies at once. null returns to appear.'),
+		lineGrowth: nullable({ type: 'string', enum: [...VIDEO_CAPTION_LINE_GROWTHS] }, 'With reveal "word": whole (default; words appear at their final places), left (the line grows from its final left edge) or center (only the words said are laid out, centred, so the line grows outward). The ffmpeg export keeps a word reveal only with center on a centred caption or left on a left-anchored one; otherwise it goes out a line at a time, with a note. Applies at once. null returns to whole.')
+	};
+	const captionOut = (id: string, text: string, start: number, end: number, speaker?: string) => ({ id, text, start: round(start), end: round(end), ...(speaker !== undefined ? { speaker } : {}) });
+
+	const generateCaptions: AgentTool = {
+		name: 'generate_video_captions',
+		title: 'Generate captions',
+		description:
+			'Makes captions from the transcripts of the media on one track (mapped through every trim, speed change, ramp and cut, so they land on the words as they play), as title clips on a caption track: a video track named "Captions" at the top, made the first time, which keeps the style, the source track and a signature of what was generated. Lines break at maxChars, captions at maxLines, maxDuration, pauses of pauseMs and speaker changes, and after a sentence once half full; two-line captions are balanced. Regenerating replaces every caption generated earlier on that track (hand edits included; the result counts them) and leaves other clips alone. Style fields given are merged into the track\'s style first (null removes one). One undo step. With dryRun: true nothing changes and the captions are only returned. Returns { track, newTrack, source, ids (caption clip ids in time order), count (captions), lines (text lines in all), words (words captioned), captions: [{ id, text, start, end, speaker }] (timeline ms; at most 200 listed), removed (earlier caption ids), editedRemoved, style }. Then check one with render_video_frame and fix a line with edit_video_caption.',
+		inputSchema: object(
+			{
+				source: { ...TRACK_ID, description: 'The track whose media is captioned (default: the caption track\'s source, else the first audio track with a transcribed clip, else the first video track with one). Its media needs transcripts (set_video_transcript).' },
+				track: { ...TRACK_ID, description: 'The caption track to (re)generate (default: the caption track already captioning the source, else a new "Captions" track). A new id makes a new caption track, e.g. one per language.' },
+				...CAPTION_STYLE,
+				dryRun: { type: 'boolean', description: 'Only return the captions it would make, without changing anything (default false).' }
+			},
+			[]
+		),
+		annotations: { title: 'Generate captions', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const { source, track, dryRun, ...patch } = args as Record<string, unknown> & { source?: string; track?: string; dryRun?: boolean };
+			const plan = videoCaptionEdits(project(), { source, track, patch });
+			const list = (ids?: string[]) => plan.plan.captions.slice(0, 200).map((c, i) => captionOut(ids?.[i] ?? `(new ${i + 1})`, c.text, c.start, c.end, c.speaker));
+			const base = { track: plan.track, newTrack: plan.newTrack, source: plan.plan.source, count: plan.plan.captions.length, lines: plan.plan.captions.reduce((n, c) => n + c.lines.length, 0), words: plan.plan.words, removed: plan.removed, editedRemoved: plan.editedRemoved, style: resolveVideoCaptionStyle(plan.plan.style) };
+			if (dryRun) return { ...base, dryRun: true, captions: list() };
+			return apply(plan.edits, plan.removed.length ? 'Regenerate captions' : 'Add captions', () => ({ ...base, ids: plan.ids, captions: list(plan.ids) }));
+		}
+	};
+
+	const setCaptionStyle: AgentTool = {
+		name: 'set_video_caption_style',
+		title: 'Style the captions',
+		description:
+			'Changes how a caption track\'s captions look and how they break (one undo step). The fields are merged into the track\'s style (null removes one, back to its default). The look (font, size, weight, colours, box, anchor, margin) is applied at once to every caption on the track, and so is the reveal (reveal, wordEntrance, lineGrowth), which is drawn from the track. The line-breaking rules (maxChars, maxLines, maxDuration, pauseMs, speakerLabels) are saved and take effect when generate_video_captions runs again. Returns { track, style (stored), resolved (every field with its default), restyled (caption ids), regenerate (true when a saved rule needs generate_video_captions) }.',
+		inputSchema: object({ track: { ...TRACK_ID, description: 'The caption track (default: the first caption track, from generate_video_captions).' }, ...CAPTION_STYLE }, []),
+		annotations: { title: 'Style the captions', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const { track, ...patch } = args as Record<string, unknown> & { track?: string };
+			const fields = Object.keys(patch).filter((k) => patch[k] !== undefined);
+			if (!fields.length) throw new Error(`Nothing to change: give at least one style field (${Object.keys(CAPTION_STYLE).join(', ')}).`);
+			const plan = videoCaptionStyleEdits(project(), patch, track);
+			const regenerate = fields.some((f) => (VIDEO_CAPTION_LAYOUT_FIELDS as readonly string[]).includes(f));
+			return apply(plan.edits, 'Style captions', () => ({ track: plan.track, style: plan.style, resolved: resolveVideoCaptionStyle(plan.style), restyled: plan.restyled, regenerate }));
+		}
+	};
+
+	const editCaption: AgentTool = {
+		name: 'edit_video_caption',
+		title: 'Edit a caption',
+		description:
+			'Changes one caption\'s text or timing (timeline ms), as one undo step: fix a misheard word, reword a line ("\\n" breaks it), or nudge when it shows. Its word timings follow (same words keep theirs; new words share the caption\'s time by length), so a word-by-word reveal still works. Refused for a clip that is not a caption, an empty text, an end before the start, or times that would overlap another clip on the track (the message names it). The caption is marked edited; generate_video_captions replaces it all the same, so fix the transcript (set_video_transcript) for changes that must survive a regeneration. Returns { id, track, text, start, end, words: [{ text, start, end }] (timeline ms) }.',
+		inputSchema: object(
+			{
+				clip: { ...CLIP_ID, description: 'The caption\'s clip id, from generate_video_captions (e.g. "cap3").' },
+				text: { type: 'string', minLength: 1, description: 'The new text; "\\n" starts a second line. Leave out to keep it.' },
+				start: MS('New start on the timeline (default: unchanged)'),
+				end: MS('New end on the timeline (default: unchanged)')
+			},
+			['clip']
+		),
+		annotations: { title: 'Edit a caption', ...WRITE_IDEMPOTENT },
+		handler: ({ clip, text, start, end }) => {
+			const { edit, clip: next } = videoEditCaptionEdit(project(), clip, { text, start, end });
+			return apply(edit, 'Edit caption', (r) => ({
+				id: next.id,
+				track: findVideoClip(r.project, next.id)?.track.id,
+				text: next.text,
+				start: round(next.start),
+				end: round(videoClipEnd(next)),
+				words: next.caption!.words.map((w) => ({ text: w.text, start: round(next.start + w.start), end: round(next.start + w.end) }))
+			}));
+		}
+	};
+
+	const exportCaptions: AgentTool = {
+		name: 'export_video_captions',
+		title: 'Export captions',
+		description:
+			'Returns a caption track as SubRip (srt) or WebVTT (vtt) text, in timeline time, for upload next to the video or for another editor. One cue per caption in time order; SubRip times as HH:MM:SS,mmm and numbered from 1, WebVTT as HH:MM:SS.mmm after a WEBVTT header, with speakers as <v Name> voice tags and &, < and > escaped. Changes nothing. Returns { track, format, count (cues), text, stale (true when the transcript or the cut changed since the captions were generated), reason (why it is stale) }. When stale, run generate_video_captions first.',
+		inputSchema: object(
+			{
+				format: { type: 'string', enum: [...VIDEO_CAPTION_FORMATS], description: '"srt" (SubRip, the most widely accepted) or "vtt" (WebVTT, for the web; keeps speakers as voice tags).' },
+				track: { ...TRACK_ID, description: 'The caption track (default: the first caption track).' }
+			},
+			['format']
+		),
+		annotations: { title: 'Export captions', ...READ },
+		handler: ({ format, track }) => {
+			const p = project();
+			const t = videoCaptionTrack(p, track);
+			const stale = videoCaptionsStale(p, t.id);
+			return { track: t.id, format, count: videoCaptionClips(t).length, text: exportVideoCaptions(p, t.id, format), stale: stale.stale, ...(stale.reason ? { reason: stale.reason } : {}) };
+		}
+	};
+
 	const RL = VIDEO_REGION_LIMITS;
 	const BOUNDS_FIELDS: Record<string, JsonSchema> = {
 		x: { type: 'number', description: 'Left edge, source px from the recording\'s left.' },
@@ -2127,8 +2249,8 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject,listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, addRegionMask, updateRegionMask, removeRegionMask, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const reads = [getProject,listAspectPresets, listPlans, listSequences, getFrame, getTranscript, exportCaptions, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, generateCaptions, setCaptionStyle, editCaption, addRegionMask, updateRegionMask, removeRegionMask, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({

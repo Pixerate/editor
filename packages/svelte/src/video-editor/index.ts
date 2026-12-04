@@ -17,6 +17,7 @@ import type VideoAutoZoomPanelComponent from "./VideoAutoZoomPanel.svelte";
 import type VideoSpeedUpPanelComponent from "./VideoSpeedUpPanel.svelte";
 import type VideoCursorPanelComponent from "./VideoCursorPanel.svelte";
 import type VideoKeystrokePanelComponent from "./VideoKeystrokePanel.svelte";
+import type VideoCaptionPanelComponent from "./VideoCaptionPanel.svelte";
 import type VideoRegionMaskPanelComponent from "./VideoRegionMaskPanel.svelte";
 
 export { default as VideoEditor } from "./VideoEditor.svelte";
@@ -37,6 +38,7 @@ export { default as VideoAutoZoomPanel } from "./VideoAutoZoomPanel.svelte";
 export { default as VideoSpeedUpPanel } from "./VideoSpeedUpPanel.svelte";
 export { default as VideoCursorPanel } from "./VideoCursorPanel.svelte";
 export { default as VideoKeystrokePanel } from "./VideoKeystrokePanel.svelte";
+export { default as VideoCaptionPanel } from "./VideoCaptionPanel.svelte";
 export { default as VideoRegionMaskPanel } from "./VideoRegionMaskPanel.svelte";
 export * from "./createVideoEditor.svelte.js";
 
@@ -58,4 +60,5 @@ export type VideoAutoZoomPanelProps = ComponentProps<typeof VideoAutoZoomPanelCo
 export type VideoSpeedUpPanelProps = ComponentProps<typeof VideoSpeedUpPanelComponent>;
 export type VideoCursorPanelProps = ComponentProps<typeof VideoCursorPanelComponent>;
 export type VideoKeystrokePanelProps = ComponentProps<typeof VideoKeystrokePanelComponent>;
+export type VideoCaptionPanelProps = ComponentProps<typeof VideoCaptionPanelComponent>;
 export type VideoRegionMaskPanelProps = ComponentProps<typeof VideoRegionMaskPanelComponent>;

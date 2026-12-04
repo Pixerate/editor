@@ -2,6 +2,7 @@ import { resolveVideoFrameStyle, videoGradientEnds, videoRoundedRectExpr, type V
 import { videoClipAnimated } from './clip-animation.js';
 import { videoAssetHasPointer } from './cursor.js';
 import { resolveVideoRegionMask, videoRegionUnionBounds } from './regions.js';
+import { videoCaptionFfmpegSteps } from './captions.js';
 import { placeVideoRect } from './evaluate.js';
 import { videoIrisRadius } from './render.js';
 import { videoTimeRemapBreakpoints, videoTimeRemapSpan } from './remap.js';
@@ -651,6 +652,7 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 				const onChain = (v: string) => `(${v}*1000${lead ? `-${Math.round(lead)}` : ''})`;
 				const tf = clip.transform;
 				const moving = VIDEO_TRANSFORM_PROPERTIES.some((p) => isVideoKeyframes(tf?.[p]));
+				if (clip.type === 'text' && clip.caption && track.captions?.reveal === 'word' && options.titleImage) notes.push(`Caption "${clip.id}" goes out a line at a time: a title image cannot reveal its words one by one (leave titleImage out to reveal them with drawtext).`);
 				if (clip.type === 'text' && options.titleImage) {
 					// A title image has its transform baked in, unless the transform moves: then the image is drawn unplaced and moved here.
 					inputs.push(['-loop', '1', '-framerate', String(fps), '-t', sec(span), '-i', options.titleImage(moving ? { ...clip, transform: undefined } : clip, { width: project.width, height: project.height })]);
@@ -671,6 +673,11 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 						return isVideoKeyframes(v) ? `${axis}='${base}+(${expr(v, onTimeline, 0, 'position')})'` : `${axis}=${base}+${v ?? 0}`;
 					};
 					const fontSize = clip.fontSize ?? 64;
+					// A caption revealed word by word (#557) goes out as one drawtext per word said, each showing the words so far.
+					const reveal = clip.caption && track.captions ? videoCaptionFfmpegSteps(clip, track.captions) : null;
+					if (reveal && !reveal.steps) notes.push(reveal.reason);
+					else if (reveal?.steps && (track.captions?.wordEntrance ?? 'appear') !== 'appear') notes.push(`Caption "${clip.id}"'s words appear at once in the export, without their "${track.captions!.wordEntrance}" entrance (drawtext draws each step whole).`);
+					const steps = reveal?.steps ?? null;
 					const opts = [
 						`text=${ffmpegFilterValue(clip.text)}`,
 						options.fontFile ? `fontfile=${ffmpegFilterValue(options.fontFile)}` : `font=${ffmpegFilterValue(clip.fontFamily ?? 'sans-serif')}`,
@@ -685,7 +692,11 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					if (tf?.rotation) notes.push(`Title "${clip.id}" is drawn without its rotation (drawtext cannot rotate).`);
 					if (videoGradeFfmpegFilters(clip.grade).length || normalizeVideoGradeLut(clip.grade?.lut)) notes.push(`Title "${clip.id}" is drawn without its grade (drawtext draws straight onto the picture); pass titleImage to grade titles.`);
 					if (clip.blend && clip.blend !== 'normal') notes.push(`Title "${clip.id}" is drawn without its blend mode (drawtext draws straight onto the picture); pass titleImage to blend titles.`);
-					graph.push(`[${cur}]drawtext=${opts.join(':')}[${next}]`);
+					if (steps?.length) {
+						// Each step only while its words are the latest (half-open, so two steps never draw at once).
+						const chain = steps.map((st) => `drawtext=${opts.map((o) => (o.startsWith('text=') ? `text=${ffmpegFilterValue(st.text)}` : o.startsWith('enable=') ? `enable='gte(t,${sec(st.from)})*lt(t,${sec(st.to)})'` : o)).join(':')}`);
+						graph.push(`[${cur}]${chain.join(',')}[${next}]`);
+					} else graph.push(`[${cur}]drawtext=${opts.join(':')}[${next}]`);
 					cur = next;
 					continue;
 				}

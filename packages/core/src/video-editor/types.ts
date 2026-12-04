@@ -16,6 +16,14 @@ export interface VideoTranscriptWord {
 	word: string;
 	start: number;
 	end: number;
+	/** Who says it: an id in the asset's `speakers` table (diarization, #557). Absent: unknown or one speaker. */
+	speaker?: string;
+}
+
+/** A person speaking in an asset (#557): words name them by `id`; captions and exports show `name`. */
+export interface VideoSpeaker {
+	id: string;
+	name: string;
 }
 
 /** A modifier key held with a key press. */
@@ -83,6 +91,8 @@ export interface VideoAsset {
 	poster?: string;
 	/** What is said in it, word by word, timed in the source (see `parseVideoTranscript`). */
 	transcript?: VideoTranscriptWord[];
+	/** Who speaks in the transcript (`VideoTranscriptWord.speaker` ids), with display names (#557). */
+	speakers?: VideoSpeaker[];
 	/** Pointer, button and key events of a screen recording, timed in the source (see `VideoInputEvents`). Video and audio only. */
 	events?: VideoInputEvents;
 	/**
@@ -114,6 +124,8 @@ export interface VideoTrack {
 	volume?: number;
 	/** Marks the track holding keystroke overlays (#561), with their style. */
 	keystrokes?: VideoKeystrokeStyle;
+	/** Marks a caption track (#557), generated from the transcripts of another track, with its style. */
+	captions?: VideoCaptionStyle;
 	clips: VideoClip[];
 }
 
@@ -523,6 +535,70 @@ export interface VideoTextClip extends VideoClipBase {
 	margin?: number;
 	/** Set on a keystroke overlay (#561): the key combo it shows. Regenerating overlays replaces these clips. */
 	keystroke?: string;
+	/** Set on a caption (#557): its words' timings and speaker. Regenerating captions replaces these clips. */
+	caption?: VideoCaptionCue;
+}
+
+/** A caption's words, timed in clip ms, in the order they appear in its text (after any speaker label). */
+export interface VideoCaptionCue {
+	words: { text: string; start: number; end: number }[];
+	/** The speaker's display name, when the transcript says who speaks. */
+	speaker?: string;
+	/** Set when the caption was edited by hand (`edit_video_caption`); regenerating replaces it all the same. */
+	edited?: boolean;
+}
+
+/** How a caption's words come on: the whole line at once, or each word as it is said. */
+export type VideoCaptionReveal = 'line' | 'word';
+export const VIDEO_CAPTION_REVEALS = ['line', 'word'] as const;
+/** How each word enters when words are revealed: at once, fading in, or fading in while sliding up. */
+export type VideoCaptionWordEntrance = 'appear' | 'fade' | 'slide';
+export const VIDEO_CAPTION_WORD_ENTRANCES = ['appear', 'fade', 'slide'] as const;
+/** Where a line being revealed word by word sits: at its final place (`whole`), growing from its left edge, or centred as it grows. */
+export type VideoCaptionLineGrowth = 'whole' | 'left' | 'center';
+export const VIDEO_CAPTION_LINE_GROWTHS = ['whole', 'left', 'center'] as const;
+
+/**
+ * A caption track's style and line-breaking rules (#557), kept on the track so regenerating gives
+ * the same captions. `source` and `signature` are written by generation: the track whose
+ * transcripts it captions, and a fingerprint of what it generated from, so a later change to the
+ * transcript or the cut shows the captions as stale.
+ */
+export interface VideoCaptionStyle {
+	/** Longest line, characters (default 42). */
+	maxChars?: number;
+	/** Lines per caption, 1 or 2 (default 2). */
+	maxLines?: number;
+	/** Longest a caption stays up, ms (default 6000). */
+	maxDuration?: number;
+	/** A gap between words at least this long starts a new caption, ms (default 600). */
+	pauseMs?: number;
+	/** Text size, px (default 56). */
+	fontSize?: number;
+	/** Default `system-ui, sans-serif`. */
+	fontFamily?: string;
+	/** Default 700. */
+	fontWeight?: number;
+	/** Text colour (default white). */
+	color?: string;
+	/** The box behind each caption (default a translucent black); `"none"` for no box. */
+	background?: string;
+	/** Where captions sit (default `bottom`). */
+	anchor?: VideoTextAnchor;
+	/** Space from the frame's edges, px (default 80). */
+	margin?: number;
+	/** `line` (default) shows a caption whole; `word` reveals each word as it is said. */
+	reveal?: VideoCaptionReveal;
+	/** How each word enters with `reveal: "word"` (default `appear`). */
+	wordEntrance?: VideoCaptionWordEntrance;
+	/** Where a line being revealed sits (default `whole`). */
+	lineGrowth?: VideoCaptionLineGrowth;
+	/** Start a caption with "Name:" when its speaker changes (default false). */
+	speakerLabels?: boolean;
+	/** The track whose transcripts the captions come from (written by generation). */
+	source?: string;
+	/** A fingerprint of the words and rules the captions were generated from (written by generation). */
+	signature?: string;
 }
 
 /** Where a title sits in the frame: `center`, a side (`top`, `bottom`, `left`, `right`) or a corner (`top-left`...). */
