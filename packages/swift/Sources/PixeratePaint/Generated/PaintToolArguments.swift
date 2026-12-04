@@ -836,6 +836,7 @@ public struct SetBrushArguments: Sendable {
         case time
         case infection
         case elastic
+        case weathering
         case colour
     }
 
@@ -897,6 +898,8 @@ public struct SetBrushArguments: Sendable {
     public var infection: JSONValue?
     /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var elastic: JSONValue?
+    /// Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share).
+    public var weathering: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -935,6 +938,7 @@ public struct SetBrushArguments: Sendable {
         shy = args.argument("shy")
         infection = args.argument("infection")
         elastic = args.argument("elastic")
+        weathering = args.argument("weathering")
         time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
@@ -4130,6 +4134,8 @@ public struct CreateBrushArguments: Sendable {
     public var infection: JSONValue?
     /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var elastic: JSONValue?
+    /// Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share).
+    public var weathering: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -4167,6 +4173,7 @@ public struct CreateBrushArguments: Sendable {
         shy = args.argument("shy")
         infection = args.argument("infection")
         elastic = args.argument("elastic")
+        weathering = args.argument("weathering")
         time = args.argument("time")
         colour = args.argument("colour")
     }
@@ -4247,6 +4254,7 @@ public struct UpdateBrushArguments: Sendable {
         case time
         case infection
         case elastic
+        case weathering
         case colour
     }
 
@@ -4308,6 +4316,8 @@ public struct UpdateBrushArguments: Sendable {
     public var infection: JSONValue?
     /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var elastic: JSONValue?
+    /// Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share).
+    public var weathering: JSONValue?
     /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
     public var time: JSONValue?
     /// The brush's colours.
@@ -4346,6 +4356,7 @@ public struct UpdateBrushArguments: Sendable {
         shy = args.argument("shy")
         infection = args.argument("infection")
         elastic = args.argument("elastic")
+        weathering = args.argument("weathering")
         time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)

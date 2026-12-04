@@ -338,6 +338,20 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "copper-teal", name: "Copper teal", basedOn: "chameleon-copper-teal", iridescence: { thickness: 710, ior: 1.95, pressureToThickness: 0 } } }],
   },
   {
+    id: "weathering-edge-highlight",
+    type: "wet",
+    host: "paint",
+    brief: "A dry-brush highlighter for the paint editor, like model painters use: a pale paint that catches only the raised edges of the thick paint under it and stays out of the hollows, with a fairly broad, soft-edged tip.",
+    checks: [
+      { why: "reacts to the surface", expect: { brush: { weathering: { $type: "object" } } } },
+      { why: "only the raised edges", expect: { brush: { weathering: { ridge: { $min: 0.8 } } } } },
+      { why: "stays out of the hollows", expect: { brush: { weathering: { recess: { $max: 0.2 } } } } },
+      { why: "broad", expect: { brush: { tip: { size: { $min: 16 } } } } },
+      defaultColour("pale", "r + g + b > 600"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "edge-highlight", name: "Edge highlight", basedOn: "dry-brush-edge", colour: { default: "#f5f5f4" } } }],
+  },
+  {
     id: "living-guitar-string",
     type: "living",
     host: "paint",
@@ -389,6 +403,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
   { type: "volatile", host: "paint", preset: "gravity-well", brief: "It lays no paint: each stroke lays a well that pulls wet paint on the layer toward it." },
   { type: "iridescent", host: "paint", preset: "chameleon-magenta-green", brief: "A chameleon paint over a near-black base: magenta face-on, green at a grazing angle." },
+  { type: "wet", host: "paint", preset: "grime-wash", brief: "A dark wash that runs into the hollows of thick paint and leaves the raised parts clean." },
   { type: "living", host: "paint", preset: "rubber-band", brief: "A springy line that pulls straight between its ends after you draw it, and rings when plucked." },
   { type: "living", host: "paint", preset: "contagion", brief: "As time passes, it spreads from the stroke through any paint it touches and turns it green; bare canvas stops it." },
   { type: "living", host: "paint", preset: "wallflower", brief: "Paint close to a stroke of it and the stroke moves away from the new one." },

@@ -126,13 +126,33 @@ public func depositKeep(_ d: SurfaceDeposit, _ x: Int, _ y: Int, _ load: Double,
  */
 public func applySurfaceDeposit(_ d: SurfaceDeposit, _ before: TiledSurface, _ after: TiledSurface, offset: LayerOffset, _ width: Int, _ height: Int) -> TiledSurface {
     if d.isNeutral || before === after { return after }
+    return scaleStrokeChange(before, after) { lx, ly, load in depositKeep(d, lx + offset.x, ly + offset.y, load, width, height) }.surface
+}
+
+/// The layer-space tiles that differ between two surfaces (`changedTileKeys` in `surface-deposit.ts`).
+public func changedTileKeys(_ before: TiledSurface, _ after: TiledSurface) -> [TileKey] {
     var keys: [TileKey] = []
     var seen = Set<TileKey>()
     for (k, t) in after.tiles where before.tiles.get(k) !== t { if seen.insert(k).inserted { keys.append(k) } }
     for k in before.tiles.keys where !after.tiles.has(k) { if seen.insert(k).inserted { keys.append(k) } }
-    if keys.isEmpty { return after }
+    return keys
+}
+
+/**
+ * `after` with each pixel's change from `before` scaled by `keepAt(x, y, load)` (layer px; `load`
+ * 0..1 is the largest channel change over 255): the result lies `keep` of the way from before to
+ * after, in premultiplied colour. Also returns the sums of `load` and of `load × min(1, keep)` over
+ * the changed pixels (`scaleStrokeChange` in `surface-deposit.ts`). Tiles with high bit depth
+ * samples are left as painted.
+ */
+public func scaleStrokeChange(_ before: TiledSurface, _ after: TiledSurface, _ keepAt: (Int, Int, Double) -> Double) -> (surface: TiledSurface, load: Double, kept: Double) {
+    let keys = changedTileKeys(before, after)
+    var load = 0.0
+    var kept = 0.0
+    if keys.isEmpty { return (after, load, kept) }
     let empty = [UInt8](repeating: 0, count: TILE * TILE * 4)
     var tiles = after.tiles
+    var any = false
     for key in keys {
         let bt = before.tiles.get(key)
         let at = after.tiles.get(key)
@@ -140,8 +160,8 @@ public func applySurfaceDeposit(_ d: SurfaceDeposit, _ before: TiledSurface, _ a
         let b = bt?.data ?? empty
         let a = at?.data ?? empty
         let (tx, ty) = tileCoord(key)
-        let ox = tx * TILE + offset.x
-        let oy = ty * TILE + offset.y
+        let ox = tx * TILE
+        let oy = ty * TILE
         var out = a
         var changed = false
         var i = 0
@@ -152,7 +172,9 @@ public func applySurfaceDeposit(_ d: SurfaceDeposit, _ before: TiledSurface, _ a
             let delta = Swift.max(abs(ar - br), abs(ag - bg), abs(ab - bb), abs(aa - ba))
             if delta == 0 { continue }
             let p = i >> 2
-            let keep = depositKeep(d, ox + p % TILE, oy + p / TILE, delta / 255, width, height)
+            let keep = keepAt(ox + p % TILE, oy + p / TILE, delta / 255)
+            load += delta / 255
+            kept += (delta / 255) * Swift.min(1, keep)
             if keep >= 1 { continue }
             let af = ba + (aa - ba) * keep
             let alpha = JS.round(af)
@@ -167,9 +189,10 @@ public func applySurfaceDeposit(_ d: SurfaceDeposit, _ before: TiledSurface, _ a
             out[i + 3] = UInt8(alpha)
         }
         if !changed { continue }
+        any = true
         if let t = finishTile(out, 4, 0) { tiles.set(key, t) } else { _ = tiles.delete(key) }
     }
-    return TiledSurface(channels: 4, tiles: tiles, defaultValue: 0)
+    return (any ? TiledSurface(channels: 4, tiles: tiles, defaultValue: 0) : after, load, kept)
 }
 
 extension PaintEditorController {

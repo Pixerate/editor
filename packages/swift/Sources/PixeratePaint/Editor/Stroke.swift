@@ -108,6 +108,8 @@ public struct PaintStrokeResult {
     public var shyMoves: [ShyMove]?
     /// What a time eraser reached back to (#829).
     public var time: TimeReach?
+    /// Weathering paint (#861): the share of the stroke's paint the surface took (0..1; 0: nowhere to go).
+    public var weathering: WeatheringReport?
 }
 
 /// One exit a stroke opened, as its result reports it (#1011): where the paint came out.

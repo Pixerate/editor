@@ -774,6 +774,26 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     infection: { rate: 4, jump: 6, strength: 0.5, reach: 160 },
     colour: { default: '#57534e' },
   },
+  // --- Weathering paint (#861): paint that goes where the surface under it lets it ---
+  {
+    id: 'grime-wash', name: 'Grime wash', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    tip: { shape: 'round', size: 36, hardness: 0.3, opacity: 0.7, flow: 0.6 },
+    weathering: {},
+    colour: { default: '#2b2118' },
+  },
+  {
+    id: 'dry-brush-edge', name: 'Dry-brush edge', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    tip: { shape: 'flat', size: 24, hardness: 0.7, angle: 90, roundness: 0.4 },
+    weathering: { recess: 0, ridge: 1 },
+    colour: { default: '#e7e5e4' },
+  },
+  {
+    id: 'rust-bloom', name: 'Rust bloom', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    tip: { shape: 'round', size: 30, hardness: 0.4, flow: 0.7 },
+    dynamics: { scatter: 0.3, sizeJitter: 0.3 },
+    weathering: { recess: 0.5, metal: 1 },
+    colour: { default: '#9a3412' },
+  },
   // --- Elastic paint (#832): strokes that stay springy on a stroke layer until cured ---
   {
     id: 'rubber-band', name: 'Rubber band', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',

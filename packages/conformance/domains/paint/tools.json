@@ -3755,6 +3755,40 @@
                   }
                 ]
               },
+              "weathering": {
+                "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                    "properties": {
+                      "recess": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                      },
+                      "ridge": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                      },
+                      "metal": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the weathering facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -4301,6 +4335,7 @@
                     "time",
                     "infection",
                     "elastic",
+                    "weathering",
                     "colour"
                   ],
                   "description": "A facet to remove."
@@ -6360,6 +6395,40 @@
                       {
                         "type": "null",
                         "description": "Remove the elastic facet."
+                      }
+                    ]
+                  },
+                  "weathering": {
+                    "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                        "properties": {
+                          "recess": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                          },
+                          "ridge": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                          },
+                          "metal": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the weathering facet."
                       }
                     ]
                   },
@@ -8722,6 +8791,40 @@
                       {
                         "type": "null",
                         "description": "Remove the elastic facet."
+                      }
+                    ]
+                  },
+                  "weathering": {
+                    "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                        "properties": {
+                          "recess": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                          },
+                          "ridge": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                          },
+                          "metal": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the weathering facet."
                       }
                     ]
                   },
@@ -11149,6 +11252,40 @@
                       {
                         "type": "null",
                         "description": "Remove the elastic facet."
+                      }
+                    ]
+                  },
+                  "weathering": {
+                    "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                        "properties": {
+                          "recess": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                          },
+                          "ridge": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                          },
+                          "metal": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the weathering facet."
                       }
                     ]
                   },
@@ -18315,6 +18452,40 @@
                             }
                           ]
                         },
+                        "weathering": {
+                          "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                              "properties": {
+                                "recess": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                                },
+                                "ridge": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                                },
+                                "metal": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null",
+                              "description": "Remove the weathering facet."
+                            }
+                          ]
+                        },
                         "time": {
                           "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                           "anyOf": [
@@ -23882,6 +24053,40 @@
                   }
                 ]
               },
+              "weathering": {
+                "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                    "properties": {
+                      "recess": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                      },
+                      "ridge": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                      },
+                      "metal": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the weathering facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -26039,6 +26244,40 @@
                   }
                 ]
               },
+              "weathering": {
+                "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                    "properties": {
+                      "recess": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                      },
+                      "ridge": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                      },
+                      "metal": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null",
+                    "description": "Remove the weathering facet."
+                  }
+                ]
+              },
               "time": {
                 "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
                 "anyOf": [
@@ -26585,6 +26824,7 @@
                     "time",
                     "infection",
                     "elastic",
+                    "weathering",
                     "colour"
                   ],
                   "description": "A facet to remove."

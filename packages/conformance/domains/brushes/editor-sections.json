@@ -683,6 +683,13 @@
           },
           {
             "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "elastic",
             "label": "Stays springy",
             "ariaLabel": "Brush elastic",
@@ -2960,6 +2967,13 @@
             "path": "infection",
             "label": "Infects other paint",
             "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
             "value": false
           },
           {
@@ -7008,6 +7022,13 @@
           },
           {
             "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "elastic",
             "label": "Stays springy",
             "ariaLabel": "Brush elastic",
@@ -8742,6 +8763,13 @@
             "path": "infection",
             "label": "Infects other paint",
             "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
             "value": false
           },
           {
@@ -11733,6 +11761,13 @@
             "path": "infection",
             "label": "Infects other paint",
             "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
             "value": false
           },
           {

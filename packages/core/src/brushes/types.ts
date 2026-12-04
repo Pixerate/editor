@@ -561,6 +561,21 @@ export interface BrushUndead {
  * straight with `tension` and settles with `damping`, held at its `pins`. Dab, Mixer Brush,
  * particle and bristle marks; not wet or thick paint or tools.
  */
+/**
+ * Weathering paint (`weathering`, #861): the paint goes where the surface under it lets it, read
+ * from the layer's thick paint: `recess` keeps it to hollows, `ridge` to raised edges, `metal` to
+ * metallic paint (each 0..1; 1 lays it only there). Dab, Mixer Brush, particle and bristle marks
+ * on pixel layers; not wet or thick paint or tools.
+ */
+export interface BrushWeathering {
+  /** How much it keeps to recesses, 0..1 (default 1). */
+  recess?: number;
+  /** How much it keeps to ridges and raised edges, 0..1 (default 0). */
+  ridge?: number;
+  /** How much it keeps to metallic paint, 0..1 (default 0). */
+  metal?: number;
+}
+
 export interface BrushElastic {
   /** How hard the stroke pulls toward straight, 0.05..1 (default 0.4). */
   tension?: number;
@@ -691,6 +706,7 @@ export interface Brush {
   time?: BrushTime;
   infection?: BrushInfection;
   elastic?: BrushElastic;
+  weathering?: BrushWeathering;
   colour?: BrushColour;
 }
 

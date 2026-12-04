@@ -37,6 +37,7 @@ func strokeResultJSON(_ r: PaintStrokeResult) -> JSONValue {
     if let well = r.gravityWell { o["gravityWell"] = .object(well.info) }
     if let moves = r.shyMoves { o["shyMoves"] = shyMovesJSON(moves) }
     if let t = r.time { o["time"] = t.json }
+    if let w = r.weathering { o["weathering"] = w.json }
     return .object(o)
 }
 

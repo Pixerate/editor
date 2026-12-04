@@ -137,11 +137,30 @@ export function applySurfaceDeposit(
   height: number
 ): TiledSurface {
   if (depositIsNeutral(d) || before === after) return after;
+  return scaleStrokeChange(before, after, (lx, ly, load) => depositKeep(d, lx + offset.x, ly + offset.y, load, width, height)).surface;
+}
+
+/** The layer-space tiles that differ between two surfaces. */
+export function changedTileKeys(before: TiledSurface, after: TiledSurface): TileKey[] {
   const keys = new Set<TileKey>();
   for (const [k, t] of after.tiles) if (before.tiles.get(k) !== t) keys.add(k);
   for (const k of before.tiles.keys()) if (!after.tiles.has(k)) keys.add(k);
-  if (!keys.size) return after;
+  return [...keys];
+}
+
+/**
+ * `after` with each pixel's change from `before` scaled by `keepAt(x, y, load)` (layer px; `load`
+ * 0..1 is the largest channel change over 255): the result lies `keep` of the way from before to
+ * after, in premultiplied colour. Also returns the sums of `load` and of `load × keep` over the
+ * changed pixels. Tiles with high bit depth samples are left as painted.
+ */
+export function scaleStrokeChange(before: TiledSurface, after: TiledSurface, keepAt: (x: number, y: number, load: number) => number): { surface: TiledSurface; load: number; kept: number } {
+  const keys = changedTileKeys(before, after);
+  let load = 0;
+  let kept = 0;
+  if (!keys.length) return { surface: after, load, kept };
   const tiles = new Map<TileKey, Tile>(after.tiles);
+  let any = false;
   for (const key of keys) {
     const bt = before.tiles.get(key);
     const at = after.tiles.get(key);
@@ -149,8 +168,8 @@ export function applySurfaceDeposit(
     const b = bt?.data ?? EMPTY;
     const a = at?.data ?? EMPTY;
     const { tx, ty } = tileCoord(key);
-    const ox = tx * TILE + offset.x;
-    const oy = ty * TILE + offset.y;
+    const ox = tx * TILE;
+    const oy = ty * TILE;
     const out = new Uint8ClampedArray(a);
     let changed = false;
     for (let i = 0; i < out.length; i += 4) {
@@ -159,9 +178,9 @@ export function applySurfaceDeposit(
       const delta = Math.max(Math.abs(ar - br), Math.abs(ag - bg), Math.abs(ab - bb), Math.abs(aa - ba));
       if (delta === 0) continue;
       const p = i >> 2;
-      const x = ox + (p % TILE);
-      const y = oy + Math.floor(p / TILE);
-      const keep = depositKeep(d, x, y, delta / 255, width, height);
+      const keep = keepAt(ox + (p % TILE), oy + Math.floor(p / TILE), delta / 255);
+      load += delta / 255;
+      kept += (delta / 255) * Math.min(1, keep);
       if (keep >= 1) continue;
       const af = ba + (aa - ba) * keep;
       const alpha = Math.round(af);
@@ -177,9 +196,10 @@ export function applySurfaceDeposit(
       out[i + 3] = alpha;
     }
     if (!changed) continue;
+    any = true;
     const t = finishTile(out, 4, 0);
     if (t) tiles.set(key, t);
     else tiles.delete(key);
   }
-  return new TiledSurface(4, tiles, 0);
+  return { surface: any ? new TiledSurface(4, tiles, 0) : after, load, kept };
 }

@@ -1,0 +1,430 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "weathering",
+  "description": "Weathering paint (#861): a grime wash on a flat layer keeps none of its paint; over two bands of thick paint it settles in the hollow between them while dry-brushing catches only the raised edges, and rust blooms only on metallic paint; set_brush takes the weathering facet; a stroke layer refuses weathering brushes.",
+  "setup": {
+    "width": 96,
+    "height": 72
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "grime-wash",
+        "seed": 1,
+        "points": [
+          {
+            "x": 8,
+            "y": 48,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 48,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 60,
+            "width": 139,
+            "x": -22,
+            "y": 18
+          },
+          "dabs": 23,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1",
+          "weathering": {
+            "kept": 0
+          }
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "paint-tube",
+        "color": "#94a3b8",
+        "seed": 2,
+        "points": [
+          {
+            "x": 8,
+            "y": 20,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 20,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 30,
+            "width": 109,
+            "x": -7,
+            "y": 5
+          },
+          "dabs": 73,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#94a3b8"
+          },
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "paint-tube",
+        "color": "#94a3b8",
+        "seed": 3,
+        "points": [
+          {
+            "x": 8,
+            "y": 36,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 36,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 30,
+            "width": 109,
+            "x": -7,
+            "y": 21
+          },
+          "dabs": 73,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#94a3b8"
+          },
+          "portalExits": [],
+          "strokeId": "s3"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "metallic-paint",
+        "color": "#a8a29e",
+        "seed": 4,
+        "points": [
+          {
+            "x": 8,
+            "y": 60,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 60,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 40,
+            "width": 120,
+            "x": -12,
+            "y": 40
+          },
+          "dabs": 45,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#a8a29e"
+          },
+          "portalExits": [],
+          "strokeId": "s4"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "grime-wash",
+        "seed": 5,
+        "points": [
+          {
+            "x": 8,
+            "y": 28,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 28,
+            "pressure": 1
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 60,
+            "width": 139,
+            "x": -22,
+            "y": -2
+          },
+          "dabs": 23,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s5",
+          "weathering": {
+            "kept": 0.154
+          }
+        },
+        "pixels": {
+          "file": "png/weathering.5.png",
+          "width": 96,
+          "height": 72,
+          "sha256": "3bc5a4f90b15ef8190cbfaf114c1eb087c386ef859a60ae7c108e434b8f4aea8",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "dry-brush-edge",
+        "seed": 6,
+        "points": [
+          {
+            "x": 8,
+            "y": 28,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 28,
+            "pressure": 1
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 38,
+            "width": 117,
+            "x": -11,
+            "y": 9
+          },
+          "dabs": 34,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s6",
+          "weathering": {
+            "kept": 0.006
+          }
+        },
+        "pixels": {
+          "file": "png/weathering.6.png",
+          "width": 96,
+          "height": 72,
+          "sha256": "6a6167fa641c9168d596de034b14799c93a7c9821951b6c483a0477ccbb76c4f",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "rust-bloom",
+        "seed": 7,
+        "points": [
+          {
+            "x": 8,
+            "y": 60,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 60,
+            "pressure": 1
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 70,
+            "width": 125,
+            "x": -17,
+            "y": 26
+          },
+          "dabs": 27,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s7",
+          "weathering": {
+            "kept": 0.446
+          }
+        },
+        "pixels": {
+          "file": "png/weathering.7.png",
+          "width": 96,
+          "height": 72,
+          "sha256": "30a6799a5d96069f9fec495575979287c7d9552ccca7d83f184107aedfdc5962",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_brush",
+      "arguments": {
+        "id": "marker",
+        "weathering": {
+          "recess": 0,
+          "metal": 1
+        }
+      },
+      "expect": {
+        "result": {
+          "brush": {
+            "behaviour": {
+              "grain": 0.1
+            },
+            "dynamics": {
+              "pressureSize": false,
+              "smoothing": 0.3
+            },
+            "family": "ink",
+            "id": "marker",
+            "kind": "mark",
+            "medium": "ink",
+            "name": "Chisel marker",
+            "tip": {
+              "angle": 45,
+              "blend": "multiply",
+              "hardness": 0.85,
+              "opacity": 0.6,
+              "roundness": 0.35,
+              "shape": "chisel",
+              "size": 24,
+              "spacing": 0.04
+            },
+            "variety": "marker",
+            "weathering": {
+              "metal": 1,
+              "recess": 0
+            }
+          },
+          "engine": "dab",
+          "problems": []
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "seed": 8,
+        "points": [
+          {
+            "x": 8,
+            "y": 8,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 8,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 38,
+            "width": 118,
+            "x": -11,
+            "y": -11
+          },
+          "dabs": 84,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s8",
+          "weathering": {
+            "kept": 0
+          }
+        }
+      }
+    },
+    {
+      "tool": "add_layer",
+      "arguments": {
+        "type": "strokes"
+      },
+      "expect": {
+        "result": {
+          "active": true,
+          "blend": "normal",
+          "bounds": null,
+          "clipped": false,
+          "depth": 0,
+          "id": "@2",
+          "liveStrokes": 0,
+          "locks": {},
+          "name": "Strokes 2",
+          "opacity": 1,
+          "parentId": null,
+          "type": "pixel",
+          "visible": true
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "grime-wash",
+        "seed": 9,
+        "points": [
+          {
+            "x": 8,
+            "y": 40,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 40,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Layer \"Strokes 2\" is a stroke layer. The Grime wash brush lays weathering paint, which takes the relief of the paint under it, so a stroke layer can't redraw it; paint it on a pixel layer (add_layer), or remove weathering (set_brush)."
+          }
+        },
+        "isError": true
+      }
+    }
+  ]
+}
