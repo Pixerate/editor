@@ -174,7 +174,7 @@ public func normalizeVectorPaintStacks(_ node: VectorNode, prefer: String = "sho
 private func sanitizePaint(_ value: JSONValue?) throws -> JSONValue {
     guard let value, value != .null else { return .null }
     if case .string = value { return value }
-    return (sanitizeVectorShadedPaint(value) ?? sanitizeVectorGradient(value)).map { .object($0) } ?? .null
+    return (sanitizeVectorShadedPaint(value) ?? sanitizeVectorPattern(value) ?? sanitizeVectorGradient(value)).map { .object($0) } ?? .null
 }
 
 private func sanitizeLayerBase(_ raw: JSONObject) throws -> JSONObject {

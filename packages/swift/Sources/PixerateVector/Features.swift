@@ -135,6 +135,7 @@ public func transformVectorGradient(_ g: JSONObject, _ m: VectorMatrix) -> JSONO
 /// A paint after its node's geometry is mapped by `m` (colours unchanged).
 public func transformVectorPaint(_ paint: JSONValue?, _ m: VectorMatrix) -> JSONValue? {
     if isVectorShadedPaint(paint), let o = paint?.objectValue { return .object(transformVectorShadedPaint(o, m)) }
+    if isVectorPattern(paint), let o = paint?.objectValue { return .object(transformVectorPattern(o, m)) }
     if isVectorGradient(paint), let o = paint?.objectValue { return .object(transformVectorGradient(o, m)) }
     return paint
 }

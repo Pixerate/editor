@@ -1354,7 +1354,7 @@ export const PARITY_AREAS: ParityArea[] = [
         "core": "`VectorPattern`, `vectorPatternCells`, `vectorPatternShapes`, `sanitizeVectorPattern`, `vector.listPatterns`, `vector.makePattern`, `vector.setPattern`, `vector.expandPattern`",
         "react": "✅ (the pattern commands in the command palette and agent tools; pattern paints render in `VectorEditor`)",
         "svelte": "✅ (the pattern commands in the command palette and agent tools; pattern paints render in `VectorEditor`)",
-        "swift": "Planned (#1037; the `patterns` scenario is skipped for Swift)"
+        "swift": "✅ (`listPatterns`, `setPattern`, `expandPattern` and `makeSymbol(place: false)` on `VectorEditorController` with the four pattern commands; `vectorPatternCells`, `vectorPatternShapes` and `vectorPatternSvgDef` draw it in the render data, SVG and PDF, and SVG import reads ours and foreign `<pattern>`s; checked against the `patterns` scenario and `vector-pattern-vectors.json`)"
       }
     ]
   },

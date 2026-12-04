@@ -461,6 +461,9 @@ private final class SvgImporter {
     var symbols: [VectorSymbol] = []
     var symbolOfElement: [ObjectIdentifier: String?] = [:]
     var usedSymbolIds = Set<String>()
+    /// Patterns read so far (`patternPaints`), and the symbol elements made for foreign patterns' content (kept alive for their identity).
+    var patternPaints: [ObjectIdentifier: JSONValue] = [:]
+    var patternSymbolElements: [SvgElement] = []
 
     init(root: SvgElement, createId: (() -> String)?) {
         self.root = root
@@ -506,9 +509,13 @@ private final class SvgImporter {
         throw VectorNotPorted("importing filters")
     }
 
-    func paint(_ value: String) -> JSONValue {
+    func paint(_ value: String) throws -> JSONValue {
         let v = value.jsTrimmed
-        if let id = urlId(v) { return resolveGradient(id, gradients).map { .object($0) } ?? .null }
+        if let id = urlId(v) {
+            // Our gradients are exported as tile patterns carrying `data-vector-gradient`: read those as gradients.
+            if let el = gradients[id], el.name == "pattern", el.attrs["data-vector-gradient"] == nil { return try patternPaint(el) }
+            return resolveGradient(id, gradients).map { .object($0) } ?? .null
+        }
         if v == "none" || v.isEmpty { return .null }
         return .string(v)
     }
@@ -634,8 +641,8 @@ private final class SvgImporter {
         var props = JSONObject([("id", .string(idFor(g))), ("type", "path")])
         for (k, v) in meta { props[k] = v }
         props["subpaths"] = .null
-        props["fill"] = paint(fs["fill"] ?? "")
-        props["stroke"] = ss.map { paint($0["stroke"] ?? "") } ?? outlineEl.map { paint(readStyle($0, style, styleRules)["fill"] ?? "") } ?? .null
+        props["fill"] = try paint(fs["fill"] ?? "")
+        props["stroke"] = try ss.map { try paint($0["stroke"] ?? "") } ?? outlineEl.map { try paint(readStyle($0, style, styleRules)["fill"] ?? "") } ?? .null
         if let ss { strokeStyle(ss, into: &props) }
         if fs["fillRule"] == "evenodd" { props["fillRule"] = "evenodd" }
         props["strokeWidth"] = .number(width)
@@ -768,8 +775,8 @@ private final class SvgImporter {
         props["font"] = .object(f)
         if anchor == "middle" { props["paragraph"] = .object(JSONObject([("align", "center")])) } else if anchor == "end" { props["paragraph"] = .object(JSONObject([("align", "right")])) }
         props["frame"] = .object(JSONObject([("kind", "point"), ("x", .number(x)), ("y", .number(y))]))
-        props["fill"] = paint(fillValue ?? "#000")
-        props["stroke"] = paint(style["stroke"] ?? "none")
+        props["fill"] = try paint(fillValue ?? "#000")
+        props["stroke"] = try paint(style["stroke"] ?? "none")
         if let w = style["strokeWidth"], !w.isEmpty { props["strokeWidth"] = .number(length(w, 1)) }
         return try transformVectorNode(VectorNode(props: props), m)
     }
@@ -836,6 +843,65 @@ private final class SvgImporter {
         symbols.append(VectorSymbol(id: id, name: name, nodes: nodes))
         symbolOfElement[key] = .some(id)
         return id
+    }
+
+    /// A `<pattern>` as a pattern paint (`patternPaint`): ours (`data-vector-pattern`) as written;
+    /// any other's content becomes a symbol tiled on a grid of its `width` × `height` from `x`, `y`,
+    /// through its `patternTransform` (rotation and uniform scale kept). Patterns sized by the
+    /// painted box (`patternUnits="objectBoundingBox"`) tile at their art's size.
+    func patternPaint(_ el: SvgElement) throws -> JSONValue {
+        let key = ObjectIdentifier(el)
+        if let hit = patternPaints[key] { return hit }
+        patternPaints[key] = .null
+        var out: JSONValue = .null
+        if let own = sanitizeVectorPattern(json(el.attrs["data-vector-pattern"])) {
+            let symbolId = own["symbolId"]?.stringValue
+            // The first element with an id that is our symbol (`[...byId.values()].find`).
+            let sym = ownSymbolElements().first { e in
+                guard let id = e.attrs["id"], byId[id] === e else { return false }
+                return json(e.attrs["data-vector-symbol"])?["id"]?.stringValue == symbolId
+            }
+            if let sym, let id = try symbolFor(sym) {
+                var p = own
+                p["symbolId"] = .string(id)
+                out = .object(p)
+            }
+        } else {
+            // Content may come through `href` from another pattern.
+            var source: SvgElement? = el
+            var i = 0
+            while let s = source, s.children.isEmpty, i < 8 {
+                let href = s.attrs["href"] ?? s.attrs["xlink:href"]
+                source = href.flatMap { $0.hasPrefix("#") ? byId[String($0.dropFirst())] : nil }
+                i += 1
+            }
+            if let source, !source.children.isEmpty {
+                let copy = SvgElement(name: "symbol", attrs: source.attrs)
+                copy.attrs["transform"] = ""
+                copy.children = source.children
+                copy.content = source.content
+                patternSymbolElements.append(copy)
+                if let symbolId = try symbolFor(copy) {
+                    let user = el.attrs["patternUnits"] == "userSpaceOnUse"
+                    let t = parseSvgTransform(el.attrs["patternTransform"]) ?? IDENTITY_MATRIX
+                    let k = JS.hypot(t.a, t.b)
+                    let angle = (JS.atan2(t.b, t.a) * 180) / Double.pi
+                    let origin = applyMatrix(t, Vec2(user ? length(el.attrs["x"]) : 0, user ? length(el.attrs["y"]) : 0))
+                    var raw = JSONObject([("type", "pattern"), ("symbolId", .string(symbolId))])
+                    if user {
+                        raw["width"] = .number(length(el.attrs["width"]))
+                        raw["height"] = .number(length(el.attrs["height"]))
+                    }
+                    raw["x"] = .number(origin.x)
+                    raw["y"] = .number(origin.y)
+                    raw["scale"] = .number(k)
+                    raw["angle"] = .number(angle)
+                    out = sanitizeVectorPattern(.object(raw)).map { .object($0) } ?? .null
+                }
+            }
+        }
+        patternPaints[key] = out
+        return out
     }
 
     /// An instance node: id, type, `meta`, symbol, then the instance options of `own`.
@@ -1025,8 +1091,8 @@ private final class SvgImporter {
         var props = JSONObject([("id", .string(idFor(child))), ("type", "path")])
         for (k, v) in meta { props[k] = v }
         props["subpaths"] = .null
-        props["fill"] = child.name == "line" ? .null : (sanitizeVectorShadedPaint(child.attrs["data-vector-shading"].flatMap { try? JSONValue.parse($0) }).map { .object($0) } ?? paint(s["fill"] ?? ""))
-        props["stroke"] = paint(s["stroke"] ?? "")
+        props["fill"] = try child.name == "line" ? .null : (sanitizeVectorShadedPaint(child.attrs["data-vector-shading"].flatMap { try? JSONValue.parse($0) }).map { .object($0) } ?? paint(s["fill"] ?? ""))
+        props["stroke"] = try paint(s["stroke"] ?? "")
         strokeStyle(s, into: &props)
         return [try placed(withOpacities(VectorNode(props: props, subpaths: subpaths), s), m)]
     }

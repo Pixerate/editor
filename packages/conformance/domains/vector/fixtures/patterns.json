@@ -6,9 +6,6 @@
     "width": 200,
     "height": 200
   },
-  "skip": {
-    "swift": "pattern paints (#1037)"
-  },
   "steps": [
     {
       "tool": "run_command",
