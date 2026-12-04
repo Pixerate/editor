@@ -1,5 +1,23 @@
 # @pixerate/editor-svelte
 
+## 0.251.0
+
+### Minor Changes
+
+- 12c72e3: Automatic zooms from click events (#553). `planVideoAutoZooms` turns a screen recording clip's clicks into zooms: a window from a lead-in before each click to a hold after, close windows merged into one zoom that pans between clicks, clicks too near the clip's end skipped, a 1-4× zoom centred on the click (or the spring-smoothed pointer path with `follow`) and kept inside the picture, with spring eases in and out. The zooms are written as the clip's scale, x and y keyframes and proposed as an edit plan that applies as one undo step; clips that already key those are refused. New agent tool `plan_video_auto_zooms` (with per-zoom `overrides`), a new workflow skill `pixerate-video-screen-demo` (events, dead time, zooms, frame style, export), and `VideoAutoZoomPanel` in React and Svelte, shown in `VideoEditor` when the selected clip's asset has input events.
+- 043de50: Cursor layer from pointer events (#558). A media clip's `cursor` style draws a cursor over a screen recording from its asset's pointer events: a spring-smoothed path (none, light, medium or smooth, with per-range overrides) pinned to the raw position through every press so clicks land exactly where they happened, shake removal, size, built-in vector sprites, hiding when idle, a glide back to the start before the clip ends, ripple or circle click effects and an optional tilt. The canvas preview and SVG frames draw it over the clip's picture with its transform, so zooms enlarge it; the ffmpeg filter export notes that it is left out. Agents use the new `set_video_cursor_style` and `preview_video_cursor_path` tools; React and Svelte get a `VideoCursorPanel`, shown in `VideoEditor` for a clip whose asset has pointer events.
+- fdc7651: Video assets can carry the input events of a screen recording (#552). `VideoAsset.events` holds pointer moves, button presses and releases, and key presses, timed in source ms with positions in source pixels. `parseVideoInputEvents` and `normalizeVideoInputEvents` check the events and tidy them: they are sorted, exact repeats are dropped, and events past the asset's end are dropped. `videoInputClicks` pairs presses with releases into clicks. `videoClipInputEvents` and `videoTrackInputEvents` map events through a clip's in point, speed and speed ramp onto the timeline, and leave out events the edit cuts. `checkVideoProject` reports `events-out-of-range` for events past an asset's duration or positions outside its size. Two new agent tools work with the events: `set_video_asset_events` attaches them in one undo step and returns the counts per kind, and the read-only `get_video_asset_events` reads them by asset, clip or track, windowed by time and kind. `update_video_asset` can now clear them with `remove: ["events"]`. In React and Svelte, `<VideoTimeline>` draws a thin event lane (`data-video-event-lane`) on clips whose asset has events, with a tick for each click and key press.
+- 69178c5: Speed up dead time instead of cutting it (#554). `planVideoSpeedUps` finds stretches of a clip's source from silence (measured sound), pauses between transcript words, typing bursts (key presses closer than `gapMs`, long and fast enough) or an idle pointer (no clicks, keys or pointer moves), one source or several, keeps a normal-speed margin next to the action, and plays each stretch at `factor`× the clip's speed through a speed ramp with short glides in and out. With `muteAbove` it dips the clip's volume where it plays faster. It reports the time each stretch and the whole clip saves, and proposes the ramp as an edit plan applied as one undo step. Clips whose transform, opacity or volume is keyed are refused (keys are in clip time and would drift: speed up before zooming), and so is an existing speed ramp unless `replaceRamp` rebuilds it. New agent tool `plan_video_speed_ups` (with `include` to keep only some ranges); the `pixerate-video-screen-demo` workflow skill uses it for dead time. `VideoSpeedUpPanel` in React and Svelte (source, factor, min length, Find, Apply per range and Apply all), shown in `VideoEditor` for a video or audio clip, with the found stretches marked on the clip in `VideoTimeline` (new `highlights` prop).
+
+### Patch Changes
+
+- Updated dependencies [cfe444b]
+- Updated dependencies [12c72e3]
+- Updated dependencies [043de50]
+- Updated dependencies [fdc7651]
+- Updated dependencies [69178c5]
+  - @pixerate/editor@0.392.0
+
 ## 0.250.0
 
 ### Minor Changes
