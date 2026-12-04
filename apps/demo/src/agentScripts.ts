@@ -1143,6 +1143,20 @@ export const VIDEO_SCRIPTS: AgentScript[] = [
       { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
     ],
   },
+  {
+    id: "video-screen-keys-secrets",
+    prompt: "Show the shortcuts I press in the screen recording, and blur the API key at the top",
+    steps: [
+      { say: "Showing the screen track, under the titles.", tool: "video__update_video_track", args: { track: "screen", set: { hidden: false } } },
+      { say: "Moving it above the stills.", tool: "video__move_video_track", args: { track: "screen", to: 1 } },
+      { say: "Reading the key presses on the timeline.", tool: "video__get_video_asset_events", args: { clip: "screen-rec", kinds: ["key"] } },
+      { say: "Showing the shortcuts and special keys (not the typing) in the bottom-right corner, as one undo step.", tool: "video__generate_video_keystroke_overlays", args: { clip: "screen-rec", anchor: "bottom-right", fontSize: 36 } },
+      { say: "Blurring the API key at the top of the recording for the whole clip.", tool: "video__add_video_region_mask", args: { clip: "screen-rec", kind: "sensitive", name: "API key", bounds: { x: 120, y: 40, width: 520, height: 70 }, blur: 30 } },
+      { say: "Checking the region is on the recording's layer mid-way.", tool: "video__get_video_frame", args: { time: 3200 } },
+      { say: "Rendering a shortcut and the blur together.", tool: "video__render_video_frame", args: { time: 3300 } },
+      { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
+    ],
+  },
 ];
 
 /** A wavy line across the paint canvas, `n` samples with a pressure swell and times for velocity. */

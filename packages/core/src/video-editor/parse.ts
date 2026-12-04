@@ -4,8 +4,10 @@ import { checkVideoTimeRemap } from './remap.js';
 import { parseVideoInputEvents } from './events.js';
 import { parseVideoFrameStyle } from './frame-style.js';
 import { parseVideoCursorStyle } from './cursor.js';
+import { parseVideoKeystrokeStyle } from './keystrokes.js';
+import { parseVideoRegionMasks } from './regions.js';
 import { isVideoSpringEase, VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
-import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
+import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
 
 const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const fail = (path: string, what: string): never => {
@@ -381,7 +383,8 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 			timeRemap: parseVideoTimeRemap(v.timeRemap, v.speed, `${path}.timeRemap`),
 			fadeInCurve: oneOf(v.fadeInCurve, VIDEO_FADE_CURVES, `${path}.fadeInCurve`),
 			fadeOutCurve: oneOf(v.fadeOutCurve, VIDEO_FADE_CURVES, `${path}.fadeOutCurve`),
-			cursor: parseVideoCursorStyle(v.cursor, `${path}.cursor`)
+			cursor: parseVideoCursorStyle(v.cursor, `${path}.cursor`),
+			regions: parseVideoRegionMasks(v.regions, `${path}.regions`)
 		});
 	if (type === 'sequence') {
 		// The sound and pictures of a sequence are not re-timed yet, so a compound plays at normal speed.
@@ -407,7 +410,10 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 			fontSize: num(v.fontSize, `${path}.fontSize`, { optional: true, positive: true }),
 			fontFamily: str(v.fontFamily, `${path}.fontFamily`, true),
 			fontWeight: num(v.fontWeight, `${path}.fontWeight`, { optional: true, min: 100, max: 1000 }),
-			background: str(v.background, `${path}.background`, true)
+			background: str(v.background, `${path}.background`, true),
+			anchor: oneOf(v.anchor, VIDEO_TEXT_ANCHORS, `${path}.anchor`),
+			margin: num(v.margin, `${path}.margin`, { optional: true, min: 0 }),
+			keystroke: str(v.keystroke, `${path}.keystroke`, true)
 		});
 	if (type === 'adjustment') {
 		const scope = oneOf(v.scope, VIDEO_ADJUSTMENT_SCOPES, `${path}.scope`);
@@ -435,6 +441,7 @@ export function parseVideoTrack(v: unknown, path = 'track'): VideoTrack {
 		locked: bool(v.locked, `${path}.locked`),
 		syncLocked: bool(v.syncLocked, `${path}.syncLocked`),
 		volume: num(v.volume, `${path}.volume`, { optional: true, min: 0, max: 4 }),
+		keystrokes: parseVideoKeystrokeStyle(v.keystrokes, `${path}.keystrokes`),
 		clips: ((v.clips ?? []) as unknown[]).map((c, i) => parseVideoClip(c, `${path}.clips[${i}]`))
 	});
 }

@@ -49,7 +49,8 @@ export function music(seconds: number): string {
 
 /**
  * Synthetic input events for a 12 s screen recording: the pointer glides between targets (sampled
- * every 50 ms), clicks each one, and types a word after the second click and Cmd+S at the end.
+ * every 50 ms), clicks each one, types a word after the second click, presses a few shortcuts
+ * (Cmd+K, Cmd+Z twice, Shift+Cmd+P) and Cmd+S at the end.
  */
 export function screenRecordingEvents(): VideoInputEvents {
   const targets = [
@@ -73,6 +74,9 @@ export function screenRecordingEvents(): VideoInputEvents {
   const up = targets.map((p) => ({ ...p, t: p.t + 180, button: 0 }));
   const keys: NonNullable<VideoInputEvents["keys"]> = [..."hello"].map((key, i) => ({ t: 3800 + i * 160, key }));
   keys.push({ t: 4700, key: "Enter" }, { t: 11000, key: "s", mods: ["meta"] });
+  // Shortcuts for the keystroke overlays (#561): Cmd+K, Cmd+Z twice, Shift+Cmd+P.
+  keys.push({ t: 2600, key: "k", mods: ["meta"] }, { t: 5200, key: "z", mods: ["meta"] }, { t: 5450, key: "z", mods: ["meta"] }, { t: 7600, key: "p", mods: ["shift", "meta"] });
+  keys.sort((a, b) => a.t - b.t);
   return { pointer, down, up, keys };
 }
 

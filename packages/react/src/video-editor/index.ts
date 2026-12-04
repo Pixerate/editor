@@ -10,6 +10,8 @@ export * from './VideoFrameStylePanel';
 export * from './VideoAutoZoomPanel';
 export * from './VideoSpeedUpPanel';
 export * from './VideoCursorPanel';
+export * from './VideoKeystrokePanel';
+export * from './VideoRegionMaskPanel';
 export * from './MediaBin';
 export * from './TranscriptPanel';
 export * from './TranscriptEditor';

@@ -13,6 +13,8 @@ import { VIDEO_GRADE_CONTROLS, VIDEO_GRADE_PRESET_NAMES, videoGradeLook, videoGr
 import { describeVideoEditPlan, type VideoEditPlan } from './plan.js';
 import { planVideoAutoZooms, type VideoAutoZoom } from './auto-zoom.js';
 import { planVideoSpeedUps, VIDEO_SPEED_UP_SOURCES } from './speed-ups.js';
+import { resolveVideoKeystrokeStyle, VIDEO_KEYSTROKE_FILTER_FIELDS, VIDEO_KEYSTROKE_LIMITS, videoKeystrokeOverlayEdits, videoKeystrokeStyleEdits, type VideoKeystrokeOverlay } from './keystrokes.js';
+import { VIDEO_REGION_LIMITS, VIDEO_REGION_MAX_KEYS, videoAddRegionMaskEdit, videoRegionTimelineRange, videoRemoveRegionMaskEdit, videoUpdateRegionMaskEdit, type VideoRegionMaskPatch, type VideoRegionMaskSpec } from './regions.js';
 import { mergeVideoCursorStyle, resolveVideoCursorStyle, VIDEO_CURSOR_CLICK_EFFECTS, VIDEO_CURSOR_LIMITS, VIDEO_CURSOR_SMOOTHINGS, VIDEO_CURSOR_SPRITES, videoClipCursorPath, videoCursorTarget } from './cursor.js';
 import { videoLutEdits } from './ui.js';
 import { videoFrameAt } from './evaluate.js';
@@ -21,7 +23,7 @@ import { videoAssetProxy, videoProxyPlan } from './proxy.js';
 import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_SPRING_PRESETS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
 import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
-import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoTrack } from './types.js';
+import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_REGION_MASK_KINDS, VIDEO_REGION_MASK_STYLES, VIDEO_TEXT_ANCHORS, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoTrack } from './types.js';
 
 /** Times in results, to a tenth of a millisecond. */
 const round = (ms: number) => Math.round(ms * 10) / 10;
@@ -174,7 +176,9 @@ const TEXT_FIELDS: Record<string, JsonSchema> = {
 	fontSize: { type: 'number', exclusiveMinimum: 0, description: 'Pixels (default 64).' },
 	fontFamily: { type: 'string', description: 'CSS font family (default sans-serif).' },
 	fontWeight: { type: 'number', minimum: 100, maximum: 1000, description: 'CSS weight (default 700).' },
-	background: COLOR('A box behind the text (default none)')
+	background: COLOR('A box behind the text (default none)'),
+	anchor: { type: 'string', enum: [...VIDEO_TEXT_ANCHORS], description: 'Where the text sits in the frame: center (default), a side (top, bottom, left, right) or a corner (top-left, top-right, bottom-left, bottom-right). Its transform still moves it from there.' },
+	margin: { type: 'number', minimum: 0, description: 'Space between the text (or its box) and the frame\'s edges on its anchored sides, px (default 0).' }
 };
 const PLACEMENT: Record<string, JsonSchema> = {
 	id: { type: 'string', minLength: 1, description: 'Id for the clip (default: a fresh one such as "c3").' },
@@ -267,6 +271,7 @@ const describeVideoTracks = (tracks: readonly VideoTrack[]) =>
 		...(t.locked ? { locked: true } : {}),
 		...(t.syncLocked === false ? { syncLocked: false } : {}),
 		...(t.volume !== undefined ? { volume: t.volume } : {}),
+		...(t.keystrokes ? { keystrokes: t.keystrokes } : {}),
 		clips: sortedVideoClips(t).map((c) => ({ ...c, end: videoClipEnd(c), ...(c.type === 'media' || c.type === 'sequence' ? { source: videoClipSourceRange(c) } : {}) }))
 	}));
 
@@ -754,7 +759,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 			{
 				clip: CLIP_ID,
 				set: object({ ...CLIP_COMMON, ...MEDIA_FIELDS, asset: { ...ASSET_ID, description: 'For media: play another asset (same in point).' }, ...TEXT_FIELDS, color: COLOR('Text colour, or a colour clip\'s fill'), scope: { type: 'string', enum: [...VIDEO_ADJUSTMENT_SCOPES], description: 'For adjustment clips: which pictures it changes, underneath (default), all or track.' }, targetTrack: { ...TRACK_ID, description: 'For adjustment clips with scope "track": the track whose pictures it changes.' } }, [], 'Fields to replace (only those that fit the clip\'s type).'),
-				remove: { type: 'array', items: { type: 'string', enum: ['name', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'in', 'speed', 'volume', 'muted', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'scope', 'targetTrack'] }, description: 'Fields to reset to their defaults (an adjustment clip going from scope "track" to another scope must also remove targetTrack).' }
+				remove: { type: 'array', items: { type: 'string', enum: ['name', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'in', 'speed', 'volume', 'muted', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'anchor', 'margin', 'scope', 'targetTrack'] }, description: 'Fields to reset to their defaults (an adjustment clip going from scope "track" to another scope must also remove targetTrack).' }
 			},
 			['clip']
 		),
@@ -1962,8 +1967,168 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		handler: (args) => videoClipCursorPath(project(), args.clip, { from: args.from, to: args.to, step: args.step })
 	};
 
+	const K = VIDEO_KEYSTROKE_LIMITS;
+	const KEYSTROKE_STYLE: Record<string, JsonSchema> = {
+		fontSize: nullable({ type: 'number', minimum: K.fontSize.min, maximum: K.fontSize.max }, `Text size, px, ${K.fontSize.min}-${K.fontSize.max} (default 44; 36-56 reads well at 1080p). null returns to the default.`),
+		anchor: nullable({ type: 'string', enum: [...VIDEO_TEXT_ANCHORS] }, 'Where the combos show: center, top, bottom (default), left, right or a corner such as bottom-right. Keep them clear of what the viewer must read. null returns to bottom.'),
+		margin: nullable({ type: 'number', minimum: K.margin.min, maximum: K.margin.max }, 'Space between the overlay\'s box and the frame\'s edges, px (default 64). null returns to the default.'),
+		fadeIn: nullable({ type: 'number', minimum: K.fadeIn.min, maximum: K.fadeIn.max }, 'Fade in, ms (default 120). Applied when overlays are generated; none where one combo hands straight over to the next. null returns to the default.'),
+		fadeOut: nullable({ type: 'number', minimum: K.fadeOut.min, maximum: K.fadeOut.max }, 'Fade out, ms (default 200). Applied when overlays are generated. null returns to the default.'),
+		color: nullable(COLOR('Text colour (default "#ffffff")'), 'Text colour. null returns to white.'),
+		background: nullable(COLOR('Box behind the text (default "rgba(15,23,42,0.85)", a dark slate)'), 'The box behind each combo. null returns to the default.'),
+		fontFamily: nullable({ type: 'string', minLength: 1 }, 'CSS font family (default "system-ui, sans-serif"; the symbols ⌘⇧⌥⌃ need a font that has them). null returns to the default.'),
+		showLetters: nullable({ type: 'boolean' }, 'Also show plain typing: letters, digits, space, backspace, with or without shift (default false: only shortcuts and special keys such as Enter, Esc, Tab and arrows). Takes effect when overlays are generated. null returns to false.'),
+		hidden: nullable({ type: 'array', maxItems: 200, items: { type: 'string', minLength: 1, description: 'A combo: "Meta+V", "cmd+shift+p", "Ctrl-Alt-Del" or "⌘⇧P".' } }, 'Combos never shown, e.g. a password manager\'s shortcut or "Meta+V" while pasting secrets (default none). Replaces the list. Takes effect when overlays are generated. null clears it.'),
+		mergeMs: nullable({ type: 'number', minimum: K.mergeMs.min, maximum: K.mergeMs.max }, 'Presses of the same combo closer than this merge into one overlay with a count ("⌘Z ×3"), ms (default 700). Takes effect when overlays are generated. null returns to the default.'),
+		holdMs: nullable({ type: 'number', minimum: K.holdMs.min, maximum: K.holdMs.max }, 'How long an overlay stays after its last press, ms (default 1200); the next combo replaces it sooner. Takes effect when overlays are generated. null returns to the default.')
+	};
+	const overlayOut = (o: VideoKeystrokeOverlay, id?: string) => ({ ...(id ? { id } : {}), text: o.text, combo: o.combo, count: o.count, start: round(o.start), end: round(o.end) });
+
+	const generateKeystrokes: AgentTool = {
+		name: 'generate_video_keystroke_overlays',
+		title: 'Show the keys pressed',
+		description:
+			'Turns the key presses of a screen recording clip (its asset\'s key events, mapped through the clip\'s trim, speed and ramp) into keystroke overlays: one title clip per combo, such as "⌘⇧P" or "⌘Z ×3", on the keystroke track (a video track at the top named "Keystrokes", made the first time, which keeps the style). Modifiers are grouped into combos, plain typing is left out unless showLetters, hidden combos are dropped and quick repeats merge with a count. Regenerating replaces the overlays made earlier over this clip and leaves every other clip alone; it is refused if another clip is in the way on the keystroke track. Style fields given are merged into the track\'s style first (null removes one). One undo step. With dryRun: true nothing changes and the overlays are only returned. Returns { clip, track, newTrack, overlays: [{ id, text, combo, count, start, end }] (timeline ms), removed (earlier overlay ids), skipped: { typing, hidden, modifiers }, style }. Restyle them later with set_video_keystroke_style.',
+		inputSchema: object(
+			{
+				clip: { ...CLIP_ID, description: 'The media clip playing the screen recording (its asset needs key events: set_video_asset_events).' },
+				...KEYSTROKE_STYLE,
+				dryRun: { type: 'boolean', description: 'Only return the overlays it would make, without changing anything (default false).' }
+			},
+			['clip']
+		),
+		annotations: { title: 'Show the keys pressed', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const { clip, dryRun, ...patch } = args as Record<string, unknown> & { clip: string; dryRun?: boolean };
+			const plan = videoKeystrokeOverlayEdits(project(), clip, patch);
+			const base = { clip, track: plan.track, newTrack: plan.newTrack, skipped: plan.plan.skipped, style: plan.plan.style };
+			if (dryRun) return { ...base, dryRun: true, overlays: plan.plan.overlays.map((o) => overlayOut(o)), removed: plan.removed };
+			if (!plan.plan.overlays.length && !plan.removed.length)
+				throw new Error(`Clip "${clip}" has no presses to show: ${plan.plan.skipped.typing} typing, ${plan.plan.skipped.hidden} hidden and ${plan.plan.skipped.modifiers} lone modifier presses were left out. Pass showLetters: true to show typing, or empty "hidden".`);
+			return apply(plan.edits, plan.removed.length ? 'Regenerate keystroke overlays' : 'Add keystroke overlays', () => ({ ...base, overlays: plan.plan.overlays.map((o, i) => overlayOut(o, plan.ids[i])), removed: plan.removed }));
+		}
+	};
+
+	const setKeystrokeStyle: AgentTool = {
+		name: 'set_video_keystroke_style',
+		title: 'Style the keystroke overlays',
+		description:
+			'Changes how keystroke overlays look and which keys they show (one undo step). The fields are merged into the keystroke track\'s style (null removes one, back to its default), and the look (fontSize, anchor, margin, colours, font) is applied at once to every overlay on the track. fadeIn, fadeOut and the filters (showLetters, hidden, mergeMs, holdMs) are saved and take effect when generate_video_keystroke_overlays runs again. Returns { track, style (stored), resolved (every field with its default), restyled (overlay ids), regenerate (true when a saved field needs generate_video_keystroke_overlays) }.',
+		inputSchema: object({ track: { ...TRACK_ID, description: 'The keystroke track (default: the project\'s keystroke track, from generate_video_keystroke_overlays).' }, ...KEYSTROKE_STYLE }, []),
+		annotations: { title: 'Style the keystroke overlays', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const { track, ...patch } = args as Record<string, unknown> & { track?: string };
+			const fields = Object.keys(patch).filter((k) => patch[k] !== undefined);
+			if (!fields.length) throw new Error('Nothing to change: give at least one style field (fontSize, anchor, margin, fadeIn, fadeOut, color, background, fontFamily, showLetters, hidden, mergeMs or holdMs).');
+			const plan = videoKeystrokeStyleEdits(project(), patch, track);
+			const regenerate = fields.some((f) => ['fadeIn', 'fadeOut', ...VIDEO_KEYSTROKE_FILTER_FIELDS].includes(f));
+			return apply(plan.edits, 'Style keystroke overlays', () => ({ track: plan.track, style: plan.style, resolved: resolveVideoKeystrokeStyle(plan.style), restyled: plan.restyled, regenerate }));
+		}
+	};
+
+	const RL = VIDEO_REGION_LIMITS;
+	const BOUNDS_FIELDS: Record<string, JsonSchema> = {
+		x: { type: 'number', description: 'Left edge, source px from the recording\'s left.' },
+		y: { type: 'number', description: 'Top edge, source px from the recording\'s top.' },
+		width: { type: 'number', exclusiveMinimum: 0, description: 'Width, source px.' },
+		height: { type: 'number', exclusiveMinimum: 0, description: 'Height, source px.' }
+	};
+	const BOUNDS = object(
+		BOUNDS_FIELDS,
+		['x', 'y', 'width', 'height'],
+		'A rectangle of the recording in its own pixels (the same pixels as pointer events), so it stays on what it covers through zooms and crops.'
+	);
+	const REGION_KEYS = {
+		type: 'array',
+		minItems: 2,
+		maxItems: VIDEO_REGION_MAX_KEYS,
+		items: object(
+			{ time: MS('When the region is here, on the timeline within the clip'), ...BOUNDS_FIELDS },
+			['time', 'x', 'y', 'width', 'height'],
+			'Where the region is at one moment.'
+		),
+		description: 'Bounds that move (to follow something that scrolls or moves): at least two, the region moving in straight lines between them and holding before the first and after the last. Stored in source time, so cuts and speed changes keep them on the content. They take the place of "bounds". The ffmpeg export covers the box holding every key (with a note).'
+	} as const;
+	const REGION_FIELDS: Record<string, JsonSchema> = {
+		name: { type: 'string', minLength: 1, description: 'A label, e.g. "API key".' },
+		style: { type: 'string', enum: [...VIDEO_REGION_MASK_STYLES], description: 'For sensitive: blur (default) or pixelate (blocks; reads as deliberately hidden).' },
+		blur: { type: 'number', minimum: RL.blur.min, maximum: RL.blur.max, description: `For sensitive blur: radius, source px, ${RL.blur.min}-${RL.blur.max} (default 24; make it at least the text\'s height so nothing can be read).` },
+		pixelSize: { type: 'number', minimum: RL.pixelSize.min, maximum: RL.pixelSize.max, description: `For sensitive pixelate: block size, source px, ${RL.pixelSize.min}-${RL.pixelSize.max} (default 16; at least the text\'s height).` },
+		dim: { type: 'number', minimum: RL.dim.min, maximum: RL.dim.max, description: 'For highlight: how dark everything outside gets, 0-1 (default 0.6; 0.4-0.7 keeps the context readable).' }
+	};
+	const regionOut = (p: VideoProject, clipId: string, id: string) => {
+		const c = findVideoClip(p, clipId)?.clip;
+		const region = c?.type === 'media' ? c.regions?.find((r) => r.id === id) : undefined;
+		if (!c || c.type !== 'media' || !region) return null;
+		return { clip: clipId, id, region, timeline: videoRegionTimelineRange(c, region) };
+	};
+
+	const addRegionMask: AgentTool = {
+		name: 'add_video_region_mask',
+		title: 'Hide or highlight a region',
+		description:
+			'Adds a region mask to a media clip\'s picture (one undo step): kind "sensitive" blurs or pixelates what is inside the region (an email address, an API key, a name), kind "highlight" dims everything outside it to draw the eye. Bounds are in the recording\'s own pixels and the times are stored in its source time, so the region stays on what it covers through trims, speed-ups and zooms. Drawn in the preview, SVG frames, frame renders and the ffmpeg export. Returns { clip, id, region (as stored: from / to in source ms), timeline: { from, to } (where it shows on the timeline) }. Check it with render_video_frame at a moment inside it.',
+		inputSchema: object(
+			{
+				clip: { ...CLIP_ID, description: 'The media clip whose picture it covers (a video or image).' },
+				kind: { type: 'string', enum: [...VIDEO_REGION_MASK_KINDS], description: 'sensitive (hide what is inside) or highlight (dim what is outside).' },
+				bounds: BOUNDS,
+				keys: REGION_KEYS,
+				from: MS('When it starts, on the timeline within the clip (default the clip\'s start). Start a sensitive region a few frames before the secret appears'),
+				to: MS('When it ends, on the timeline within the clip (default the clip\'s end)'),
+				...REGION_FIELDS
+			},
+			['clip', 'kind']
+		),
+		annotations: { title: 'Hide or highlight a region', ...WRITE },
+		handler: (args) => {
+			const { clip, ...spec } = args as VideoRegionMaskSpec & { clip: string };
+			if (!spec.bounds && !spec.keys) throw new Error('Give "bounds" (where the region is, in the recording\'s pixels) or "keys" (where it is over time).');
+			const { edit, region } = videoAddRegionMaskEdit(project(), clip, spec);
+			return apply(edit, spec.kind === 'sensitive' ? 'Hide region' : 'Highlight region', (r) => regionOut(r.project, clip, region.id)!);
+		}
+	};
+
+	const updateRegionMask: AgentTool = {
+		name: 'update_video_region_mask',
+		title: 'Change a region mask',
+		description:
+			'Changes a region mask on a clip (one undo step): its kind, bounds, keys, times or strength. Fields left out stay; null removes keys (back to fixed bounds), name, style, blur, pixelSize or dim (back to their defaults). Changing kind drops the other kind\'s settings. Returns { clip, id, region, timeline: { from, to } }.',
+		inputSchema: object(
+			{
+				clip: { ...CLIP_ID, description: 'The clip holding the region.' },
+				id: { type: 'string', minLength: 1, description: 'The region\'s id, from add_video_region_mask or the clip\'s "regions" in get_video_project (e.g. "region1").' },
+				kind: { type: 'string', enum: [...VIDEO_REGION_MASK_KINDS], description: 'sensitive (hide what is inside) or highlight (dim what is outside).' },
+				bounds: BOUNDS,
+				keys: nullable(REGION_KEYS, `${REGION_KEYS.description} null removes them.`),
+				from: MS('New start, on the timeline within the clip'),
+				to: MS('New end, on the timeline within the clip'),
+				...Object.fromEntries(Object.entries(REGION_FIELDS).map(([k, v]) => [k, nullable(v, `${(v as { description: string }).description} null removes it.`)]))
+			},
+			['clip', 'id']
+		),
+		annotations: { title: 'Change a region mask', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const { clip, id, ...patch } = args as VideoRegionMaskPatch & { clip: string; id: string };
+			const { edit } = videoUpdateRegionMaskEdit(project(), clip, id, patch);
+			return apply(edit, 'Change region', (r) => regionOut(r.project, clip, id)!);
+		}
+	};
+
+	const removeRegionMask: AgentTool = {
+		name: 'remove_video_region_mask',
+		title: 'Remove a region mask',
+		description: 'Removes a region mask from a clip (one undo step; undo brings it back). Returns { clip, removed (its id), remaining (the clip\'s other region ids) }.',
+		inputSchema: object({ clip: { ...CLIP_ID, description: 'The clip holding the region.' }, id: { type: 'string', minLength: 1, description: 'The region\'s id (e.g. "region1").' } }, ['clip', 'id']),
+		annotations: { title: 'Remove a region mask', ...DESTRUCTIVE },
+		handler: ({ clip, id }) => {
+			const { edit, remaining } = videoRemoveRegionMaskEdit(project(), clip, id);
+			return apply(edit, 'Remove region', () => ({ clip, removed: id, remaining }));
+		}
+	};
+
 	const reads = [getProject,listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, addRegionMask, updateRegionMask, removeRegionMask, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({
