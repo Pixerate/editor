@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [Core/Import] Imported HTML loses `id` attributes: carry ids in `data-*`
+
+- **Issue / Symptom**: DOCX captions imported with `id="cap-…"` came out with new random ids, so the cross-references imported next to them pointed at nothing.
+- **Root Cause**: The importers' HTML sanitiser strips `id` (it can clash with the host page's ids) but keeps `data-*` attributes.
+- **Solution / Workaround**: Emit `data-id` (and other identifying attributes as `data-*`) from importers, and have the node's `parseHTML` read `id` or, failing that, `data-id`.
+
 ### [Core/Vector] Changing a node's colours: the `fill` / `stroke` shorthand mirrors the top paint layer
 
 - **Issue / Symptom**: A colour inventory counted a stacked path's top colour twice, and changing only one side of a stacked paint does not stick.

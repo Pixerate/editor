@@ -53,6 +53,9 @@ This skill is the method. `pixerate-rich-text` has the full tool reference; posi
    not in brackets in the text. Refer to another section with `insert_cross_reference` to its
    heading (ids from `list_cross_reference_targets`), not by typing its title, so the reference
    follows renames; `add_bookmark` first to refer to a passage that is not a heading.
+   Caption every figure, chart and table with `add_caption` (`label` "Figure" or "Table"; it
+   numbers itself), refer to them with `insert_cross_reference` to the caption's `id` instead of
+   typing "Figure 3", and for a long document add `insert_list_of_captions` after the contents.
    **Check:** `list_cross_reference_targets` shows no `broken` references.
 7. **Consistency pass.** Heading case, terms, numbers and dates written one way. With a
    house style, `check_rich_text_style` and `fix_rich_text_style`; otherwise `find_text` to
@@ -72,6 +75,7 @@ This skill is the method. `pixerate-rich-text` has the full tool reference; posi
 | A trend or comparison of numbers | `insert_chart` |
 | A source, aside or definition | `insert_footnote` |
 | "See section X" | `insert_cross_reference` to the heading |
+| A figure, chart or table's title | `add_caption` (refer to it with `insert_cross_reference`) |
 | A long document's contents | `insert_table_of_contents` after the title |
 | A quotation | `blockquote` |
 | Code or commands | `"code_block"` |
@@ -96,6 +100,8 @@ last first.
 - **Tables for prose** or one-column tables; use paragraphs or lists.
 - **Typed section titles** ("see Method above") go stale when the heading is renamed; use a
   cross-reference.
+- **Typed figure numbers** ("Figure 3", "see Table 2") go wrong when figures move; use
+  `add_caption` and cross-references to the caption.
 - **Editing a table of contents by hand**: it is generated from the headings; change the headings,
   or its levels with `update_table_of_contents`.
 - **Rewriting the author's words** while restructuring; change structure, not content, unless
@@ -112,6 +118,8 @@ last first.
 - `insert_table_of_contents`, `update_table_of_contents`, `list_tables_of_contents`: a table of contents
 - `insert_footnote`, `update_footnote`, `remove_footnote`, `list_footnotes`: footnotes
 - `add_bookmark`, `remove_bookmark`, `list_bookmarks`: named passages to refer to
-- `insert_cross_reference`, `list_cross_reference_targets`: live references to headings and bookmarks
+- `insert_cross_reference`, `list_cross_reference_targets`: live references to headings, bookmarks and captions
+- `add_caption`, `update_caption`, `remove_caption`, `list_captions`: numbered figure and table captions
+- `insert_list_of_captions`: a list of figures or tables
 - `undo_rich_text`: take back a step
 - `check_rich_text_style`, `fix_rich_text_style`: the house style's consistency checks and fixes

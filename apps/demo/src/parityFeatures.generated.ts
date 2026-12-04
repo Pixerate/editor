@@ -226,6 +226,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#546)"
       },
       {
+        "feature": "Captions & Lists of Figures (`captions`: numbered per label, optional chapter numbers, cross-references by label, number or text, DOCX SEQ / REF fields)",
+        "core": "✅ (agent: `add_caption`, `insert_list_of_captions`, via `createRichTextToolProvider`)",
+        "react": "✅",
+        "svelte": "✅",
+        "swift": "Planned (#546)"
+      },
+      {
         "feature": "Autocorrect Rules & Exceptions (`autocorrect`)",
         "core": "✅",
         "react": "✅",
