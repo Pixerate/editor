@@ -8,6 +8,7 @@
     videoSequenceMap,
     videoClipLabel,
     videoClipShowsWaveform,
+    videoClipEventTicks,
     videoClipWaveformPath,
     videoClipTint,
     videoDropTracks,
@@ -414,6 +415,7 @@
               {@const asset = clip.type === 'media' ? assets.get(clip.asset) : undefined}
               {@const label = videoClipLabel(clip, asset, clip.type === 'sequence' ? sequences.get(clip.sequence) : undefined)}
               {@const selected = editor.selection.includes(clip.id)}
+              {@const ticks = videoClipEventTicks(clip, asset)}
               <div
                 class="absolute inset-y-1 flex select-none touch-none items-center gap-1 overflow-hidden rounded px-1.5 text-[11px] text-white {selected ? 'outline outline-2 outline-offset-1 outline-rose-500' : ''} {item.dragging ? 'opacity-80 shadow-lg' : ''} {canEdit && !track.locked ? 'cursor-grab' : 'cursor-pointer'}"
                 style="left:{x(item.start)}px;width:{Math.max(2, x(item.duration))}px;background:{videoClipTint(clip, asset)}"
@@ -438,6 +440,14 @@
                   <span class="relative shrink-0 rounded bg-black/40 px-1 text-[9px]" title="{clip.transition.type} {clip.transition.duration} ms" data-transition={clip.transition.type}>⋈</span>
                 {/if}
                 <span class="relative truncate drop-shadow">{label}</span>
+                {#if ticks.length}
+                  <!-- A thin lane of the asset's input events: a tick per click (sky) and key press (amber). -->
+                  <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-black/30" data-video-event-lane={clip.id} aria-hidden="true">
+                    {#each ticks as tick, i (i)}
+                      <span class="absolute top-0 h-full w-px {tick.kind === 'click' ? 'bg-sky-300' : 'bg-amber-300'}" style="left:{x(tick.t)}px" title={tick.label} data-video-event={tick.kind}></span>
+                    {/each}
+                  </div>
+                {/if}
                 {#if canEdit && !track.locked}
                   <div class="absolute inset-y-0 left-0 w-1.5 cursor-ew-resize bg-white/0 hover:bg-white/40" data-edge="start" aria-hidden="true"></div>
                   <div class="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize bg-white/0 hover:bg-white/40" data-edge="end" aria-hidden="true"></div>

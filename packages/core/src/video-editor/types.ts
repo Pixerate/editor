@@ -18,6 +18,43 @@ export interface VideoTranscriptWord {
 	end: number;
 }
 
+/** A modifier key held with a key press. */
+export type VideoKeyModifier = 'shift' | 'ctrl' | 'alt' | 'meta';
+export const VIDEO_KEY_MODIFIERS = ['shift', 'ctrl', 'alt', 'meta'] as const;
+
+/** Where the pointer was at a moment of the source: `t` in ms of the source, `x` / `y` in source pixels from the top left. */
+export interface VideoPointerSample {
+	t: number;
+	x: number;
+	y: number;
+}
+
+/** A pointer button pressed or released: `button` 0 is the main (left) button, 1 the middle, 2 the secondary (right). */
+export interface VideoPointerButtonEvent extends VideoPointerSample {
+	button: number;
+}
+
+/** A key pressed at `t` ms of the source: `key` as the browser names it (`"a"`, `"Enter"`, `"ArrowLeft"`), with the modifiers held. */
+export interface VideoKeyEvent {
+	t: number;
+	key: string;
+	/** Modifiers held, in the order shift, ctrl, alt, meta (absent: none). */
+	mods?: VideoKeyModifier[];
+}
+
+/**
+ * What the person recording a screen did, timed in the source (ms) with positions in source
+ * pixels: pointer moves, button presses (`down`) and releases (`up`), and key presses. Clicks are
+ * derived from down / up pairs (see `videoInputClicks`). Kept on the asset, like a transcript, so it
+ * stays right however the clips that use it are cut (see `normalizeVideoInputEvents`).
+ */
+export interface VideoInputEvents {
+	pointer?: VideoPointerSample[];
+	down?: VideoPointerButtonEvent[];
+	up?: VideoPointerButtonEvent[];
+	keys?: VideoKeyEvent[];
+}
+
 /** A smaller copy of an asset's media for the preview (see `VideoAsset.proxies`). */
 export interface VideoAssetProxy {
 	/** Its size as a fraction of the original (0.5 = half width and height). */
@@ -46,6 +83,8 @@ export interface VideoAsset {
 	poster?: string;
 	/** What is said in it, word by word, timed in the source (see `parseVideoTranscript`). */
 	transcript?: VideoTranscriptWord[];
+	/** Pointer, button and key events of a screen recording, timed in the source (see `VideoInputEvents`). Video and audio only. */
+	events?: VideoInputEvents;
 	/**
 	 * Smaller copies of a video for smooth editing (see `videoProxyFfmpeg`). The preview plays the
 	 * one its preview scale picks; exports and EDLs always use `src`. A proxy must have the same

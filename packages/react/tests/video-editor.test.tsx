@@ -193,6 +193,39 @@ describe("VideoTimeline (React)", () => {
     controller.destroy();
   });
 
+  it("draws an event lane with click and key ticks on clips whose asset has input events", () => {
+    const controller = make();
+    act(() => root.render(<VideoTimeline controller={controller} pxPerSecond={100} />));
+    expect(container.querySelector("[data-video-event-lane]")).toBeNull();
+    // c2 plays source 3000–5000 of intro from timeline 2000; the click at 1000 and the key at 6000 are cut out of it.
+    act(
+      () =>
+        void controller.apply(
+          {
+            op: "update_asset",
+            asset: "intro",
+            set: {
+              events: {
+                down: [{ t: 1000, x: 10, y: 20, button: 0 }, { t: 3500, x: 30, y: 40, button: 0 }],
+                up: [{ t: 1100, x: 10, y: 20, button: 0 }, { t: 3600, x: 30, y: 40, button: 0 }],
+                keys: [{ t: 4000, key: "k", mods: ["meta"] }, { t: 6000, key: "Enter" }],
+              },
+            },
+          },
+          "Events",
+        ),
+    );
+    expect([...container.querySelectorAll("[data-video-event-lane]")].map((el) => (el as HTMLElement).dataset.videoEventLane)).toEqual(["c1", "c2"]);
+    const ticks = (id: string) => [...container.querySelectorAll(`[data-video-event-lane="${id}"] [data-video-event]`)].map((el) => [(el as HTMLElement).dataset.videoEvent, (el as HTMLElement).style.left, el.getAttribute("title")]);
+    expect(ticks("c1")).toEqual([["click", "100px", "Click at 10, 20"]]);
+    expect(ticks("c2")).toEqual([
+      ["click", "50px", "Click at 30, 40"],
+      ["key", "100px", "Meta+K"],
+    ]);
+    // Clips of assets without events (the music) get no lane.
+    expect(container.querySelector('[data-clip="m1"] [data-video-event-lane]')).toBeNull();
+    controller.destroy();
+  });
 
   it("draws a block per clip at its time, with markers, transitions and the playhead", () => {
     const controller = make();

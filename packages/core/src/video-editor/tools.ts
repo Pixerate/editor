@@ -7,6 +7,7 @@ import type { VideoEditorController } from './controller.js';
 import { VIDEO_EDIT_OPS, type VideoEdit, type VideoEditOutcome, type VideoEditResult } from './edit.js';
 import { findVideoAudioSilences, videoAudioLevels } from './audio.js';
 import { findVideoFillers, findVideoTranscriptPauses, findVideoTranscriptText, mergeVideoRanges, parseVideoTranscript, VIDEO_DEFAULT_FILLERS, videoRemoveRangesEdits, videoTimelineTranscript, videoTranscriptTrack, type VideoTranscriptRange } from './transcript.js';
+import { normalizeVideoInputEvents, parseVideoInputEvents, VIDEO_INPUT_EVENT_KINDS, videoClipInputEvents, videoInputEventCounts, videoInputEventList, videoInputEventsOutOfRange, videoTrackInputEvents, type VideoInputEventKind } from './events.js';
 import { videoFreezeFrameEdit, videoSpeedRampEdit, videoSpeedRampKeys } from './remap.js';
 import { VIDEO_GRADE_CONTROLS, VIDEO_GRADE_PRESET_NAMES, videoGradeLook, videoGradePreset } from './grade.js';
 import { describeVideoEditPlan, type VideoEditPlan } from './plan.js';
@@ -245,10 +246,10 @@ const issueSummary = (issues: readonly VideoIssue[]) => ({
 	lines: issues.map((i) => `${i.severity}: ${i.message}`)
 });
 
-/** An asset as agents see it: a transcript is summarised as its word count (get_video_transcript reads it). */
+/** An asset as agents see it: a transcript is summarised as its word count (get_video_transcript reads it), input events as counts per kind (get_video_asset_events reads them). */
 const videoAssetOut = (a: VideoAsset) => {
-	const { transcript, ...rest } = a;
-	return transcript ? { ...rest, transcriptWords: transcript.length } : rest;
+	const { transcript, events, ...rest } = a;
+	return { ...rest, ...(transcript ? { transcriptWords: transcript.length } : {}), ...(events ? { inputEvents: videoInputEventCounts(events) } : {}) };
 };
 
 /** Tracks as agents see them: each with its clips in time order, their ends and (media and compounds) the source they play. */
@@ -632,7 +633,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		name: 'update_video_asset',
 		title: 'Change media details',
 		description: 'Changes an asset\'s src, name, duration, size, sound or poster (e.g. relinking moved media). Clips that now run past its end are refused. Returns the asset.',
-		inputSchema: object({ asset: ASSET_ID, set: object(ASSET_FIELDS, [], 'Fields to replace.'), remove: { type: 'array', items: { type: 'string', enum: ['name', 'duration', 'width', 'height', 'hasAudio', 'poster', 'transcript', 'proxies'] }, description: 'Fields to clear (transcript removes its words, proxies its proxies).' } }, ['asset']),
+		inputSchema: object({ asset: ASSET_ID, set: object(ASSET_FIELDS, [], 'Fields to replace.'), remove: { type: 'array', items: { type: 'string', enum: ['name', 'duration', 'width', 'height', 'hasAudio', 'poster', 'transcript', 'events', 'proxies'] }, description: 'Fields to clear (transcript removes its words, events its input events, proxies its proxies).' } }, ['asset']),
 		annotations: { title: 'Change media details', ...WRITE_IDEMPOTENT },
 		handler: ({ asset, set, remove }) => apply({ op: 'update_asset', asset, set, remove }, 'Change media', (r) => ({ asset: videoAssetOut(r.project.assets.find((a) => a.id === asset)!) }))
 	};
@@ -1005,6 +1006,137 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 			const all = timelineWords(track).filter((w) => w.end > (from ?? 0) && w.start < (to ?? Infinity));
 			const words = all.slice(0, limit ?? 1000);
 			return { track: words[0]?.track ?? videoTranscriptTrack(project(), track), text: words.map((w) => w.word).join(' '), words: words.map((w) => ({ word: w.word, start: round(w.start), end: round(w.end), clip: w.clip })), more: all.length > words.length };
+		}
+	};
+
+	// -----------------------------------------------------------------------------------------
+	// Input events (screen recordings)
+	// -----------------------------------------------------------------------------------------
+
+	const EVENT_T = { type: 'number', minimum: 0, description: 'When it happened, in ms of the source (0 = the recording\'s first frame).' } as const;
+	const EVENT_X = { type: 'number', description: 'Pointer position in source pixels from the left edge of the recording.' } as const;
+	const EVENT_Y = { type: 'number', description: 'Pointer position in source pixels from the top edge of the recording.' } as const;
+	const EVENT_BUTTON = { type: 'integer', minimum: 0, maximum: 31, description: 'The button: 0 main (left), 1 middle, 2 secondary (right).' } as const;
+	const BUTTON_EVENT = (what: string) => object({ t: EVENT_T, x: EVENT_X, y: EVENT_Y, button: EVENT_BUTTON }, ['t', 'x', 'y', 'button'], what);
+	const EVENT_LIST = (items: JsonSchema, what: string): JsonSchema => ({ type: 'array', maxItems: 200000, items, description: what });
+	const EVENT_KINDS = {
+		type: 'array',
+		minItems: 1,
+		uniqueItems: true,
+		items: { type: 'string', enum: [...VIDEO_INPUT_EVENT_KINDS] },
+		description: 'Kinds to return (default all): pointer (moves), down / up (button presses and releases), click (a press paired with its release, with end and moved), key (key presses with mods).'
+	} as const;
+	const findAsset = (id: string) => {
+		const a = project().assets.find((x) => x.id === id);
+		if (!a) throw new Error(`There is no asset "${id}"; the assets are ${project().assets.map((x) => `"${x.id}"`).join(', ') || 'none'}.`);
+		return a;
+	};
+	const TIME_KEYS = new Set(['t', 'time', 'end', 'endTime']);
+	const eventOut = (e: object) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, typeof v === 'number' && TIME_KEYS.has(k) ? round(v) : v]));
+
+	const setAssetEvents: AgentTool = {
+		name: 'set_video_asset_events',
+		title: 'Attach input events',
+		description:
+			'Attaches what the person did while a screen recording was made to its video (or audio) asset, as one undo step: pointer moves, button presses (down) and releases (up), and key presses, each timed in ms of the source with positions in source pixels. Replaces every event the asset had; clear them with update_video_asset remove ["events"]. The events are sorted, exact repeats dropped and events past the asset\'s duration dropped. Clicks are derived from down / up pairs of the same button. Returns the counts per kind (pointer, down, up, click, key), how many were dropped and why, the source span the events cover, and a warning when positions fall outside the asset\'s size.',
+		inputSchema: object(
+			{
+				asset: { ...ASSET_ID, description: 'A video or audio asset (usually a screen recording) from get_video_project.' },
+				pointer: EVENT_LIST(object({ t: EVENT_T, x: EVENT_X, y: EVENT_Y }, ['t', 'x', 'y'], 'One pointer position.'), 'Pointer positions sampled while it moved (any order).'),
+				down: EVENT_LIST(BUTTON_EVENT('One button press.'), 'Button presses (any order).'),
+				up: EVENT_LIST(BUTTON_EVENT('One button release.'), 'Button releases (any order); each pairs with the press of the same button before it to make a click.'),
+				keys: EVENT_LIST(
+					object(
+						{
+							t: EVENT_T,
+							key: { type: 'string', minLength: 1, description: 'The key as the browser names it (KeyboardEvent.key): "a", "Enter", "ArrowLeft", " " for space.' },
+							mods: { type: 'array', uniqueItems: true, items: { type: 'string', enum: ['shift', 'ctrl', 'alt', 'meta'] }, description: 'Modifiers held (default none): shift, ctrl, alt, meta (Cmd on a Mac).' }
+						},
+						['t', 'key'],
+						'One key press.'
+					),
+					'Key presses (any order).'
+				)
+			},
+			['asset']
+		),
+		annotations: { title: 'Attach input events', ...WRITE_IDEMPOTENT },
+		handler: ({ asset, pointer, down, up, keys }) => {
+			const lists = { pointer, down, up, keys } as Record<string, unknown[] | undefined>;
+			const given = Object.fromEntries(Object.entries(lists).filter(([, v]) => v !== undefined));
+			if (!Object.keys(given).length) throw new Error('Pass at least one of pointer, down, up or keys. To clear an asset\'s events use update_video_asset with remove ["events"].');
+			const a = findAsset(asset);
+			if (a.kind === 'image') throw new Error(`Asset "${asset}" is an image; input events need a video (or audio) asset with time for them to happen in.`);
+			let parsed;
+			try {
+				parsed = parseVideoInputEvents(given, 'events');
+			} catch (e) {
+				throw new Error(`${(e as Error).message.replace(/^events\./, '')} Nothing was changed.`);
+			}
+			if (!parsed) throw new Error('Every list given is empty; pass at least one event. To clear an asset\'s events use update_video_asset with remove ["events"].');
+			const total = Object.values(given).reduce((n, l) => n + (l?.length ?? 0), 0);
+			const tidy = normalizeVideoInputEvents(parsed, { duration: a.duration });
+			if (!tidy.events) throw new Error(`Every event is after asset "${asset}"'s ${a.duration} ms end, so nothing was changed; are the times in ms (not seconds) of this asset's source?`);
+			const events = tidy.events;
+			const list = videoInputEventList(events, { kinds: ['pointer', 'down', 'up', 'key'] });
+			const { outside } = videoInputEventsOutOfRange({ ...a, events });
+			return apply({ op: 'update_asset', asset, set: { events } }, 'Attach input events', () => ({
+				asset,
+				counts: videoInputEventCounts(events),
+				dropped: { duplicates: total - tidy.pastEnd - list.length, pastEnd: tidy.pastEnd },
+				span: { from: round(list[0].t), to: round(list[list.length - 1].t) },
+				...(outside ? { warning: `${outside} pointer position${outside > 1 ? 's are' : ' is'} outside the asset's ${a.width ?? '?'} × ${a.height ?? '?'} pixels: are they in this recording's pixels (not the screen's points)?` } : {})
+			}));
+		}
+	};
+
+	const getAssetEvents: AgentTool = {
+		name: 'get_video_asset_events',
+		title: 'Read input events',
+		description:
+			'Reads the input events (pointer moves, button presses and releases, clicks, key presses) of a screen recording, in time order. Give "asset" for its events in source time (ms of the recording), or "clip" or "track" for the events those clips play mapped onto the timeline through each clip\'s in point, speed and speed ramp ("time" in timeline ms, "t" still in source ms, a click\'s "endTime" when its release plays too); events the edit cuts out are left out. Narrow with "kinds" and "from" / "to" (source ms for an asset, timeline ms for a clip or track). Returns the events, the counts per kind in the window, and "more" when "limit" cut the list short. Changes nothing.',
+		inputSchema: object({
+			asset: { ...ASSET_ID, description: 'Read this asset\'s events in source time. Give exactly one of asset, clip or track.' },
+			clip: { ...CLIP_ID, description: 'Read the events this media clip plays, on the timeline. Give exactly one of asset, clip or track.' },
+			track: { ...TRACK_ID, description: 'Read the events every media clip on this track plays, on the timeline. Give exactly one of asset, clip or track.' },
+			kinds: EVENT_KINDS,
+			from: MS('Only events from this time (default the start): source time for an asset, timeline time for a clip or track'),
+			to: MS('Only events up to this time (default the end): source time for an asset, timeline time for a clip or track'),
+			limit: { type: 'integer', minimum: 1, maximum: 10000, description: 'Most events to return (default 1000); "more" says if there are others. Pointer moves are many: leave them out with "kinds" unless you need the path.' }
+		}),
+		annotations: { title: 'Read input events', ...READ },
+		handler: ({ asset, clip, track, kinds, from, to, limit }) => {
+			const named = [asset, clip, track].filter((x) => x !== undefined).length;
+			if (named !== 1) throw new Error(named ? 'Give only one of asset, clip or track.' : 'Give an asset (events in source time), a clip or a track (events on the timeline).');
+			if (from !== undefined && to !== undefined && from > to) throw new Error(`"from" (${from} ms) is after "to" (${to} ms); swap them.`);
+			const filter = { kinds: kinds as VideoInputEventKind[] | undefined, from, to };
+			const p = project();
+			let events: { kind: VideoInputEventKind }[];
+			let where: Record<string, unknown>;
+			if (asset !== undefined) {
+				const a = findAsset(asset);
+				if (!a.events) throw new Error(`Asset "${asset}" has no input events; attach them with set_video_asset_events.`);
+				events = videoInputEventList(a.events, filter);
+				where = { asset, ...(a.duration !== undefined ? { duration: a.duration } : {}), timeline: false };
+			} else if (clip !== undefined) {
+				const found = findVideoClip(p, clip);
+				if (!found) throw new Error(`There is no clip "${clip}" on the project's tracks; get_video_project lists the clips.`);
+				const c = found.clip;
+				if (c.type !== 'media') throw new Error(`Clip "${clip}" is a ${c.type} clip; only media clips play an asset's input events.`);
+				const a = p.assets.find((x) => x.id === c.asset);
+				if (!a?.events) throw new Error(`Clip "${clip}" plays asset "${c.asset}", which has no input events; attach them with set_video_asset_events.`);
+				events = videoClipInputEvents(c, a, filter);
+				where = { clip, track: found.track.id, asset: c.asset, timeline: true };
+			} else {
+				events = videoTrackInputEvents(p, track, filter);
+				const t = p.tracks.find((x) => x.id === track)!;
+				if (!t.clips.some((c) => c.type === 'media' && p.assets.find((x) => x.id === c.asset)?.events)) throw new Error(`No media clip on track "${track}" plays an asset with input events; attach them with set_video_asset_events.`);
+				where = { track, timeline: true };
+			}
+			const counts = Object.fromEntries(VIDEO_INPUT_EVENT_KINDS.map((k) => [k, 0])) as Record<VideoInputEventKind, number>;
+			for (const e of events) counts[e.kind]++;
+			const shown = events.slice(0, limit ?? 1000);
+			return { ...where, counts, events: shown.map(eventOut), more: events.length > shown.length };
 		}
 	};
 
@@ -1639,15 +1771,15 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject, listAspectPresets, listPlans, listSequences, getFrame, getTranscript, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const reads = [getProject, listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({
 		id: options.id ?? 'video',
 		namespace: options.namespace,
 		title: 'Video editor',
-		description: 'Non-linear video editing: assets, tracks and clips, trims, ripples and gaps, transitions and speed, grading and LUTs, keyframes, audio, transcripts, markers, and EDL or ffmpeg export.',
+		description: 'Non-linear video editing: assets, tracks and clips, trims, ripples and gaps, transitions and speed, grading and LUTs, keyframes, audio, transcripts, input events of screen recordings, markers, and EDL or ffmpeg export.',
 		skill: 'pixerate-video-editor',
 		tools: () => (readOnlyReason() ? reads : [...reads, ...writes]),
 		unavailableTool: (name) => (writeNames.has(name) ? readOnlyReason() : null),

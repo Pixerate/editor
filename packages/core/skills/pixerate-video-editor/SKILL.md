@@ -66,6 +66,11 @@ the pitfalls, and uses the tools below.
    `find_video_fillers`, `find_video_pauses` or `find_video_transcript_text` and pass the ranges
    you want gone to `remove_video_ranges` in one call. Re-read the transcript afterwards: every
    time after a cut has moved.
+   For a screen recording with input events (pointer, clicks, keys), attach them with
+   `set_video_asset_events` (or check `inputEvents` in `get_video_project`), then
+   `get_video_asset_events` with `clip` or `track` and `kinds: ["click", "key"]` to see where
+   on the timeline the person clicked and typed: places to zoom in, speed up typing or cut idle
+   stretches.
 7. **Check.** `check_video_project` and fix every error and warning; `find_video_gaps` for
    unintended black or silence. With a house style (`get_style` with `domain: "video-editor"`),
    run `check_video_style`; `fix_video_style` applies the house frame rate, title sizes and
@@ -147,6 +152,13 @@ the pitfalls, and uses the tools below.
   tools and one `remove_video_ranges`; review the fillers list first (a "you know" can be
   meant). Keep 150-300 ms around words (`keep`) so speech breathes. Without a transcript, use the
   sound itself, below.
+- **Screen recordings: read the input, not the pixels.** Clicks and key presses are exact; find
+  them with `get_video_asset_events` (`clip` or `track` for timeline times, `kinds: ["click",
+  "key"]`, since pointer moves are many) instead of guessing from frames. Events are kept in the
+  source, so they stay right through trims, speed changes and ramps: re-read after an edit rather
+  than shifting times yourself. Times are ms of the recording and positions its pixels; a
+  recorder that logs seconds or screen points needs converting before `set_video_asset_events`
+  (its `warning` and `events-out-of-range` say when positions look wrong).
 - **Tighten dialogue by ear, in numbers.** `find_video_silences` on an interview or voiceover clip
   lists the pauses in timeline time; extract the long ones (keep 150-300 ms either side so speech
   does not sound clipped: shrink each range before `extract_video_range`, and extract from the
@@ -243,12 +255,13 @@ the pitfalls, and uses the tools below.
 | `get_video_project` | Start here. Returns frame size, fps, length (ms), assets (id, kind, src, duration), tracks top to bottom with each clip in time order (id, type, start, duration, end, source in/out, fades, transition), a summary of each nested sequence (`sequences`: id, length, clip count, `nests`, `usedBy`), markers, playhead, selection, issues and whether it can be edited. |
 | `list_video_sequences` | Read the nested sequences compound clips play (or one `sequence`): length, the sequences each nests, `usedBy` (the compound clips that play it, with timeline start / end and the stretch of the sequence as `source`), any `cycle`, and its tracks and clips in the `get_video_project` shape. Call it before trimming, slipping or grading a compound clip, to know what it holds. |
 | `get_video_frame` | Inspect a `time` (ms) as data: pictures back to front (clip, track, asset, source time, opacity, placement rect, rotation, wipe) and sounds (clip, source time, gain after volumes, fades and transitions). A compound clip is one picture whose `layers` are its sequence's, with `sourceTime` in sequence time; its sounds carry clip paths like `comp/inner`. Use to verify a cut, layer order or J/L cut without images. |
+| `get_video_asset_events` | Read a screen recording's input events in time order: `asset` for source times (`t`, ms of the recording), or `clip` / `track` for the events those clips play on the timeline (`time` in timeline ms, a click's `endTime`), through in points, speed and ramps; events cut out are left out. `kinds` (pointer, down, up, click, key; default all), `from` / `to` and `limit` (default 1000, with `more`) narrow it. Returns `counts` per kind and the events (click: `x`, `y`, `button`, `end`, `moved`; key: `key`, `mods`). |
 | `get_video_transcript` | Read what the timeline says on one `track` (default: the first audio track with transcribed media): the text, and each word with its timeline `start` / `end` ms and `clip`. `from` / `to` narrow it; `limit` (default 1000) with `more`. Words cut out of the edit are not listed. |
 | `find_video_transcript_text` | Find every place a word or phrase (`query`, case and punctuation ignored) is said, as `{ from, to, text }` timeline ranges for `remove_video_ranges`, `split_video_at` or `seek_video`. |
 | `find_video_fillers` | Find filler words (um, uh, erm, you know, I mean…; or your own `fillers`) as timeline ranges, longest phrase first, with their `total` ms. Review before cutting. |
 | `find_video_pauses` | Find gaps between words longer than `min` (default 700 ms), less `keep` (default 150 ms) next to each word, snapped inward to frames, as timeline ranges with their `total`. |
 | `find_video_gaps` | List empty stretches between clips (and before the first) as `{ track, start, end }` ms, on every track or one `track`. Then `close_video_gaps` or ripple. |
-| `check_video_project` | After every batch and before export. Lists issues errors first with a code (`missing-asset`, `wrong-track`, `overlap`, `source-overrun`, `transition-without-cut`, `transition-too-long`, `transition-handles`, `fades-too-long`, `unknown-duration`, `unused-asset`, `marker-past-end`, `empty`), what it is about and how to fix it. |
+| `check_video_project` | After every batch and before export. Lists issues errors first with a code (`missing-asset`, `wrong-track`, `overlap`, `source-overrun`, `transition-without-cut`, `transition-too-long`, `transition-handles`, `fades-too-long`, `unknown-duration`, `events-out-of-range`, `unused-asset`, `marker-past-end`, `empty`), what it is about and how to fix it. |
 | `render_video_frame` | Look at the picture at `time`, or at 2-16 `times` as one labelled contact sheet (`columns` 1-8). SVG by default; `format: "png"` only when the host can rasterize. Video without a `poster` shows as a labelled box with its source timecode. |
 | `get_video_scopes` | Measure the rendered picture at `time` (default the playhead; another time is shown briefly and the playhead put back) as colour scopes do: luma `stats` (0-1 mean, median, min, max, p1, p99), the share `clipped` to black or white (and per channel), saturation, the `average` colour, a `histogram` of `bins` steps (default 16), the luma spread of `columns` strips left to right (`waveform`, default 8), the main `vectorscope` hue (red ≈ 103°, skin ≈ 123°) and `notes` on what to fix. Call it before and after grading. Fails with a reason when the host shows no preview (then use `render_video_frame`). |
 | `get_video_preview_cache` | Read the preview's frame cache when the host has one: frames and bytes against `maxBytes`, hits and misses, frames still decoding (`pending`), the prefetch window (ms), and `cachedRanges` between `from` and `to` (stretches that play and scrub without waiting). Says `enabled: false` without a cache. Changes nothing. |
@@ -267,6 +280,7 @@ the pitfalls, and uses the tools below.
 | `set_video_proxies` | Set a video `asset`'s `proxies` (`[{ scale, src, width?, height? }]`, one per scale; empty removes them) in one undo step. A proxy must match the original's length and timing; exports always use the original. |
 | `seek_video` | Show the person a moment: `time`, a `clip`'s start or a `marker`, with `play` true or false. Does not change the project. Returns the playhead and clips under it. |
 | `set_video_transcript` | Attach what is said in a video or audio `asset`: `text` (a Whisper JSON, .srt or .vtt file's contents) or `words` (`[{ word, start, end }]` ms of the source). Captions give approximate word timings. Returns the word count and first and last words. Clear it with `update_video_asset` `remove: ["transcript"]`. |
+| `set_video_asset_events` | Attach input events to a video or audio `asset` (usually a screen recording), replacing any it had, in one undo step: `pointer` (`[{ t, x, y }]`), `down` / `up` (`[{ t, x, y, button }]`, button 0 main, 1 middle, 2 secondary) and `keys` (`[{ t, key, mods? }]`, mods shift, ctrl, alt, meta); `t` in ms of the source, `x` / `y` in its pixels. Sorts them, drops repeats and events past the asset's end, and pairs presses with releases into clicks. Returns `counts` per kind, `dropped` and the `span`, with a `warning` for positions outside the picture. Clear them with `update_video_asset` `remove: ["events"]`. |
 | `remove_video_ranges` | Cut `ranges` (`[{ from, to }]` timeline ms, as the find tools return them) out and close them up on every sync-locked track, as one undo step: merged where they touch, extracted last first. Returns how many stretches and how much time went, and the new length. |
 | `set_video_settings` | Set `name`, `width` / `height` (pixels, 16-8192), `fps` (e.g. 24, 25, 30, 60) or `background` colour. One undo step. |
 | `set_video_frame_style` | Frame the picture: `aspect` (output size from a preset; the composition is re-placed, never cropped) or `width` / `height`, `padding` (fraction of the shorter side, 0-0.45), `cornerRadius` px, `shadow` `{ intensity, distance, angle, blur, color }`, `inset` `{ width, color }`, `background` (colour, `{ type: "gradient", from, to, angle }` or `{ type: "image", src, blur }`). Merges into the current style; `null` removes a field, `clear: true` the style. One undo step. Returns `{ frame, output, content }`. |
