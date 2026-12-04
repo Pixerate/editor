@@ -80,4 +80,16 @@ describe("video agent scripts", () => {
     expect(controller.getProject().width).toBe(1080);
     controller.destroy();
   });
+
+  it("the sample screen recording's clicks and keys read on the timeline through its trim", async () => {
+    const { controller, registry } = setup();
+    expect(controller.getState().issues.some((i) => i.code === "events-out-of-range")).toBe(false);
+    const r = await registry.callTool("video__get_video_asset_events", { clip: "screen-rec", kinds: ["click", "key"] });
+    expect(r.isError).toBeFalsy();
+    const read = r.structuredContent as { counts: Record<string, number>; events: { kind: string; t: number; time: number }[] };
+    // The clip plays source 2–10 s from 0: the first click (1.1 s) and Cmd+S (11 s) are cut out.
+    expect(read.counts).toMatchObject({ click: 3, key: 6 });
+    expect(read.events[0]).toMatchObject({ kind: "click", t: 3300, time: 1300 });
+    controller.destroy();
+  });
 });

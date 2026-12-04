@@ -1,4 +1,4 @@
-import { createVideoProject, type VideoProject } from "@pixerate/editor/video-editor";
+import { createVideoProject, type VideoInputEvents, type VideoProject } from "@pixerate/editor/video-editor";
 
 // The Video tab's sample project. Its media is made in the browser (SVG stills, a WAV chord), so
 // the demo ships no media files and the agent scripts can be replayed in tests.
@@ -47,7 +47,36 @@ export function music(seconds: number): string {
   return URL.createObjectURL(new Blob([data], { type: "audio/wav" }));
 }
 
-/** Three stills with a crossfade and a dip, two titles, music and two markers. */
+/**
+ * Synthetic input events for a 12 s screen recording: the pointer glides between targets (sampled
+ * every 50 ms), clicks each one, and types a word after the second click and Cmd+S at the end.
+ */
+export function screenRecordingEvents(): VideoInputEvents {
+  const targets = [
+    { t: 1000, x: 220, y: 140 },
+    { t: 3200, x: 640, y: 360 },
+    { t: 6500, x: 1040, y: 220 },
+    { t: 9800, x: 900, y: 600 },
+  ];
+  const pointer: VideoInputEvents["pointer"] = [];
+  let from = { t: 0, x: 80, y: 80 };
+  for (const to of targets) {
+    for (let t = from.t; t < to.t; t += 50) {
+      const k = (t - from.t) / (to.t - from.t);
+      const ease = k * k * (3 - 2 * k);
+      pointer.push({ t, x: Math.round(from.x + (to.x - from.x) * ease), y: Math.round(from.y + (to.y - from.y) * ease) });
+    }
+    pointer.push({ ...to });
+    from = to;
+  }
+  const down = targets.map((p) => ({ ...p, t: p.t + 100, button: 0 }));
+  const up = targets.map((p) => ({ ...p, t: p.t + 180, button: 0 }));
+  const keys: NonNullable<VideoInputEvents["keys"]> = [..."hello"].map((key, i) => ({ t: 3800 + i * 160, key }));
+  keys.push({ t: 4700, key: "Enter" }, { t: 11000, key: "s", mods: ["meta"] });
+  return { pointer, down, up, keys };
+}
+
+/** Three stills with a crossfade and a dip, two titles, music, two markers, and a hidden screen recording with input events. */
 export function sampleProject(): VideoProject {
   const base = createVideoProject({ name: "Pixerate reel", width: WIDTH, height: HEIGHT, fps: 30 });
   return {
@@ -58,6 +87,19 @@ export function sampleProject(): VideoProject {
       { id: "ocean", kind: "image", name: "ocean.svg", src: still("Ocean", "#0ea5e9", "#1e3a8a"), width: WIDTH, height: HEIGHT },
       { id: "forest", kind: "image", name: "forest.svg", src: still("Forest", "#22c55e", "#14532d"), width: WIDTH, height: HEIGHT },
       { id: "music", kind: "audio", name: "music.wav", src: music(12), duration: 12000 },
+      // A screen recording stand-in: a still (the demo ships no video) with synthetic pointer, click and key events.
+      {
+        id: "screencast",
+        kind: "video",
+        name: "screencast.mp4",
+        src: still("Screen recording", "#334155", "#0f172a"),
+        poster: still("Screen recording", "#334155", "#0f172a"),
+        duration: 12000,
+        width: WIDTH,
+        height: HEIGHT,
+        hasAudio: false,
+        events: screenRecordingEvents(),
+      },
     ],
     tracks: [
       {
@@ -79,6 +121,8 @@ export function sampleProject(): VideoProject {
           { id: "shot-3", type: "media", asset: "forest", start: 8000, duration: 4000, transition: { type: "dip", duration: 600 }, fadeOut: 800 },
         ],
       },
+      // Hidden and out of sync lock, so the stills play and ripples leave it alone; its clip (source 2–10 s) shows the recording's clicks and keys on the event lane.
+      { id: "screen", kind: "video", name: "Screen", hidden: true, syncLocked: false, clips: [{ id: "screen-rec", type: "media", asset: "screencast", start: 0, in: 2000, duration: 8000 }] },
       { id: "a1", kind: "audio", name: "Music", clips: [{ id: "score", type: "media", asset: "music", start: 0, duration: 12000, volume: 0.4, fadeIn: 500, fadeOut: 1500 }] },
     ],
     markers: [

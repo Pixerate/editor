@@ -88,7 +88,10 @@ start: 0 }]`.
 
 ## Pitfalls
 
-- **Letterboxing.** A landscape clip in a vertical frame with `contain` shows black bars.
+- **Letterboxing.** A landscape clip in a vertical frame with `contain` shows black bars. When
+  the whole landscape picture must stay visible (a screen recording, a slide), frame it instead:
+  `set_video_frame_style` with `aspect: "9:16"`, a little padding, rounded corners and a
+  gradient or blurred background, so the empty space is designed rather than black.
 - **Slow openings.** A logo, a fade-in or a wide establishing shot loses the viewer.
 - **Text in the interface zones** is covered by captions, buttons and the username.
 - **Relying on sound.** Most feeds autoplay muted; put the message on screen too.
@@ -99,6 +102,7 @@ start: 0 }]`.
 - `get_video_project`, `get_video_transcript`, `get_video_frame`, `find_video_gaps`, `check_video_project`: read and check
 - `set_video_settings`: the frame size
 - `update_video_clip`, `set_video_keyframes`: fit, reframe and move the picture
+- `set_video_frame_style`, `list_video_aspect_presets`: a vertical or square frame around a landscape picture that must not be cropped
 - `edit_video`, `trim_video_clip`, `move_video_clip`, `extract_video_range`, `remove_video_ranges`: cut to the hook and to length
 - `add_video_track`, `add_video_clip`: titles and captions on a track above
 - `add_video_marker`: mark the hook and beats

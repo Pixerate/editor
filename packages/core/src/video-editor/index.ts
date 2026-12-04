@@ -10,6 +10,7 @@
  */
 export * from './types.js';
 export * from './keyframes.js';
+export * from './frame-style.js';
 export * from './parse.js';
 export * from './timeline.js';
 export * from './check.js';
@@ -27,6 +28,7 @@ export * from './clip-animation.js';
 export * from './camera.js';
 export * from './transcript.js';
 export * from './transcript-controller.js';
+export * from './events.js';
 export * from './remap.js';
 export * from './render.js';
 export * from './effects.js';

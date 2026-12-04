@@ -4,6 +4,7 @@ import type { EffectProvider } from '@pixerate/editor/effects';
 import { useEffects } from '../effects';
 import { VideoEffectsPanel } from './VideoEffectsPanel';
 import { ClipInspector } from './ClipInspector';
+import { VideoFrameStylePanel } from './VideoFrameStylePanel';
 import { MediaBin } from './MediaBin';
 import { TranscriptPanel } from './TranscriptPanel';
 import { TranscriptEditor } from './TranscriptEditor';
@@ -96,6 +97,10 @@ export function VideoEditor({ controller: given, options, editable = true, pxPer
           <div className="flex min-w-0 flex-col gap-3">
             <ClipInspector controller={controller} className="min-w-0" />
             {effectsShown && <VideoEffectsPanel controller={controller} className="min-w-0" />}
+            <details className="rounded-md border border-border p-2" data-frame-style-section="">
+              <summary className="cursor-pointer text-xs font-medium">Frame style</summary>
+              <VideoFrameStylePanel controller={controller} className="mt-2" />
+            </details>
           </div>
         )}
       </div>

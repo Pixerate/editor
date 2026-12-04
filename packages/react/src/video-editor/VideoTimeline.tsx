@@ -6,6 +6,7 @@ import {
   videoSequenceMap,
   videoClipLabel,
   videoClipShowsWaveform,
+  videoClipEventTicks,
   videoClipWaveformPath,
   videoClipTint,
   videoDropTracks,
@@ -83,6 +84,25 @@ function ClipWaveform({ controller, clip, asset, width, height }: { controller: 
     <svg className="pointer-events-none absolute inset-0" width={width} height={height} aria-hidden="true" data-waveform={clip.id}>
       <path d={d} fill="currentColor" fillOpacity={0.45} />
     </svg>
+  );
+}
+
+/** A thin lane along the bottom of a clip whose asset has input events: a tick per click (sky) and key press (amber) at its timeline position. */
+function ClipEventLane({ clip, asset, msToPx }: { clip: VideoClip; asset: VideoAsset | undefined; msToPx: (ms: number) => number }) {
+  const ticks = useMemo(() => videoClipEventTicks(clip, asset), [clip, asset]);
+  if (!ticks.length) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 bg-black/30" data-video-event-lane={clip.id} aria-hidden="true">
+      {ticks.map((tick, i) => (
+        <span
+          key={i}
+          className={`absolute top-0 h-full w-px ${tick.kind === 'click' ? 'bg-sky-300' : 'bg-amber-300'}`}
+          style={{ left: msToPx(tick.t) }}
+          title={tick.label}
+          data-video-event={tick.kind}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -443,6 +463,7 @@ export function VideoTimeline({ controller, pxPerSecond, onPxPerSecondChange, ed
                     >
                       {videoClipShowsWaveform(clip, asset, waveforms) && <ClipWaveform controller={controller} clip={clip as VideoMediaClip} asset={asset} width={Math.max(2, msToPx(clip.duration))} height={ROW - 8} />}
                       <span className="pointer-events-none relative block truncate px-1.5 py-0.5 leading-4">{label}</span>
+                      <ClipEventLane clip={clip} asset={asset} msToPx={msToPx} />
                       {clip.transition && (
                         <span className="pointer-events-none absolute left-1 bottom-0.5 rounded bg-black/40 px-1 text-[9px] leading-3" title={`${clip.transition.type} ${clip.transition.duration} ms`} data-transition={clip.transition.type}>
                           ⧓ {clip.transition.type}

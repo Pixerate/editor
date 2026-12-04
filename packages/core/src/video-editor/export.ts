@@ -1,3 +1,4 @@
+import { resolveVideoFrameStyle, videoGradientEnds, videoRoundedRectExpr, type VideoResolvedFrameStyle } from './frame-style.js';
 import { videoClipAnimated } from './clip-animation.js';
 import { placeVideoRect } from './evaluate.js';
 import { videoIrisRadius } from './render.js';
@@ -96,6 +97,8 @@ export interface VideoFfmpegOptions {
 	resolve?: (asset: VideoAsset) => string;
 	/** The path ffmpeg's `lut3d` should read for a grade's LUT `src` (default the `src`; it must be a local file). */
 	resolveLut?: (src: string) => string;
+	/** The path or URL ffmpeg should open for a frame style's background image (default its `src`). */
+	resolveImage?: (src: string) => string;
 	/** Default `libx264`. */
 	videoCodec?: string;
 	/** Default `aac`. */
@@ -287,6 +290,50 @@ function atempo(speed: number): string[] {
 }
 
 /**
+ * A frame style in filters: the composition scaled into its rect (the inset border drawn, the
+ * corners cut with a `geq` alpha mask), over a shadow (a blurred rounded rect) on the background
+ * (a colour, a `gradients` source or a looped, cover-cropped and blurred image input). Ends in `[vout]`.
+ */
+function framedGraph(style: VideoResolvedFrameStyle, cur: string, o: { OW: number; OH: number; fps: number; D: number; inputs: string[][]; notes: string[]; resolveImage?: (src: string) => string }): string[] {
+	const out: string[] = [];
+	const { content: c, cornerRadius: r } = style;
+	const cw = even(c.width);
+	const ch = even(c.height);
+	const cx = Math.round(c.x);
+	const cy = Math.round(c.y);
+	const dur = `r=${o.fps}:d=${sec(o.D)}`;
+	const mask = (x: number, y: number, scaleAlpha: number) => `geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='${Math.round(scaleAlpha * 255)}*${videoRoundedRectExpr(x, y, cw, ch, r)}'`;
+	const inset = style.inset ? `,drawbox=x=0:y=0:w=${cw}:h=${ch}:color=${color(style.inset.color)}:t=${Math.max(1, Math.round(style.inset.width))}` : '';
+	out.push(`[${cur}]scale=${cw}:${ch},format=yuva420p${inset}${r > 0 ? `,${mask(0, 0, 1)}` : ''}[vf_content]`);
+	const bg = style.background;
+	if (bg.type === 'color') out.push(`color=c=${color(bg.color)}:s=${o.OW}x${o.OH}:${dur},format=yuva420p[vf_bg]`);
+	else if (bg.type === 'gradient') {
+		const e = videoGradientEnds(bg.angle);
+		const px = (f: number, size: number) => Math.round(f * (size - 1));
+		out.push(`gradients=s=${o.OW}x${o.OH}:c0=${color(bg.from)}:c1=${color(bg.to)}:x0=${px(e.x1, o.OW)}:y0=${px(e.y1, o.OH)}:x1=${px(e.x2, o.OW)}:y1=${px(e.y2, o.OH)}:n=2:speed=0:${dur},format=yuva420p[vf_bg]`);
+	} else {
+		const src = o.resolveImage ? o.resolveImage(bg.src) : bg.src;
+		if (/^(blob|data):/i.test(src)) o.notes.push(`ffmpeg cannot open the frame background "${src.slice(0, 60)}"; save it and pass resolveImage to give its path.`);
+		const index = o.inputs.length;
+		o.inputs.push(['-loop', '1', '-t', sec(o.D), '-i', src]);
+		out.push(`[${index}:v]scale=${o.OW}:${o.OH}:force_original_aspect_ratio=increase,crop=${o.OW}:${o.OH}${bg.blur > 0 ? `,gblur=sigma=${Math.round((bg.blur / 2) * 100) / 100}` : ''},fps=${o.fps},format=yuva420p[vf_bg]`);
+	}
+	let under = 'vf_bg';
+	if (style.shadow) {
+		const s = style.shadow;
+		const m = 2 * Math.ceil(s.blur) + 2;
+		const sw = even(cw + 2 * m);
+		const sh = even(ch + 2 * m);
+		out.push(`color=c=${color(s.color)}:s=${sw}x${sh}:${dur},format=yuva420p,${mask(m, m, s.opacity)}${s.blur > 0 ? `,gblur=sigma=${Math.round((s.blur / 2) * 100) / 100}` : ''}[vf_shadow]`);
+		out.push(`[vf_bg][vf_shadow]overlay=x=${Math.round(cx + s.dx - m)}:y=${Math.round(cy + s.dy - m)}[vf_under]`);
+		under = 'vf_under';
+	}
+	out.push(`[${under}][vf_content]overlay=x=${cx}:y=${cy},format=yuv420p[vout]`);
+	if (style.inset && r > 0) o.notes.push('The frame\'s inset border is drawn square and then cut by the rounded corners, so it thins at the corners in the ffmpeg render.');
+	return out;
+}
+
+/**
  * The project as an ffmpeg command: each clip an input trimmed to what it plays (plus transition
  * overlap), scaled and placed as `videoFrameAt` places it, faded, and overlaid on a background in
  * track order between its start and end; titles with `drawtext`; sound delayed into place, faded,
@@ -336,8 +383,12 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 				`ffmpeg's filters cannot draw ${features.slice(0, 5).join('; ')}${features.length > 5 ? '; ...' : ''}. Render the picture frame by frame with renderVideoFrameExact (the preview's drawing) to PNGs or raw RGBA and pass them as frames: { input: "frames/%06d.png" }; ffmpeg still mixes the sound. Or remove the mask, or keep adjustment clips to a full-opacity grade over what is underneath or the whole frame.`
 			);
 	}
+	// With a frame style the output is the style's size; frames rendered by the exact drawing are already that size.
+	const frameStyle = resolveVideoFrameStyle(project);
+	const OW = frameStyle ? even(frameStyle.width) : W;
+	const OH = frameStyle ? even(frameStyle.height) : H;
 	if (frames) {
-		if (frames.format === 'rawvideo') inputs.push(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-framerate', String(fps), '-i', frames.input]);
+		if (frames.format === 'rawvideo') inputs.push(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${OW}x${OH}`, '-framerate', String(fps), '-i', frames.input]);
 		else inputs.push(['-framerate', String(fps), '-i', frames.input]);
 	}
 	const graph: string[] = measure || frames ? [] : [`color=c=${color(project.background ?? '#000000')}:s=${W}x${H}:r=${fps}:d=${sec(D)},format=yuva420p[base]`];
@@ -702,7 +753,8 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 	const top = compose(project.tracks, measure || frames ? null : 'base', D, { within: [], picture: !measure && !frames, sound: true });
 	const audio = top.audio;
 	const cur = top.video;
-	if (frames) graph.push(`[0:v]scale=${W}:${H},format=yuv420p,trim=duration=${sec(D)}[vout]`);
+	if (frames) graph.push(`[0:v]scale=${OW}:${OH},format=yuv420p,trim=duration=${sec(D)}[vout]`);
+	else if (!measure && frameStyle) graph.push(...framedGraph(frameStyle, cur!, { OW, OH, fps, D, inputs, notes, resolveImage: options.resolveImage }));
 	else if (!measure) graph.push(`[${cur}]format=yuv420p[vout]`);
 	if (measure && !audio.length) throw new Error('Nothing on the timeline makes a sound, so there is no loudness to measure.');
 	const loudness = options.loudness || measure ? `,${loudnormFilter(options.loudness, measure)}` : '';

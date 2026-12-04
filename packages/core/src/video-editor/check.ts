@@ -1,6 +1,7 @@
 import { findVideoSequenceCycle, formatVideoSeconds, sortedVideoClips, VIDEO_TIME_EPSILON, videoAssetMap, videoClipBefore, videoClipEnd, videoClipHandles, videoClipSourceRange, videoProjectDuration, videoSequenceDuration, videoSequenceMap } from './timeline.js';
 import { VIDEO_CLIP_ANIMATION_DURATION, videoClipAnimationProperties } from './clip-animation.js';
 import { VIDEO_TRANSFORM_PROPERTIES, videoKeysOf } from './keyframes.js';
+import { videoInputEventsOutOfRange } from './events.js';
 import type { VideoClip, VideoProject, VideoTrack } from './types.js';
 
 /** A clip's keyframed properties (`opacity`, `volume`, `x`…) with their keys. */
@@ -31,6 +32,7 @@ export const VIDEO_ISSUE_CODES = [
 	'keyframes-outside-clip',
 	'camera-stale',
 	'unknown-duration',
+	'events-out-of-range',
 	'unused-asset',
 	'unused-sequence',
 	'marker-past-end',
@@ -72,6 +74,20 @@ export function checkVideoProject(project: VideoProject): VideoIssue[] {
 	for (const asset of project.assets)
 		if ((asset.kind === 'video' || asset.kind === 'audio') && asset.duration === undefined)
 			issues.push({ code: 'unknown-duration', severity: 'warning', asset: asset.id, message: `Asset "${asset.id}" has no duration, so clips of it cannot be checked against its length; set "duration" in ms.` });
+	for (const asset of project.assets) {
+		const { pastEnd, outside } = videoInputEventsOutOfRange(asset);
+		const what = [
+			pastEnd ? `${pastEnd} input event${pastEnd > 1 ? 's' : ''} after its ${formatVideoSeconds(asset.duration!)} end (never played)` : '',
+			outside ? `${outside} pointer position${outside > 1 ? 's' : ''} outside its ${asset.width ?? '?'} × ${asset.height ?? '?'} picture` : ''
+		].filter(Boolean);
+		if (what.length)
+			issues.push({
+				code: 'events-out-of-range',
+				severity: 'warning',
+				asset: asset.id,
+				message: `Asset "${asset.id}" has ${what.join(' and ')}; check the events are in ms and pixels of this source, then set them again with set_video_asset_events (which drops events past the end) or correct the asset's duration or size.`
+			});
+	}
 	const checkTrack = (track: VideoTrack, sequence?: string) => {
 		const clips = sortedVideoClips(track);
 		const where = sequence ? ` in sequence "${sequence}"` : '';

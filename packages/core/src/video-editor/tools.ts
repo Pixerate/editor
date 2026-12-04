@@ -1,3 +1,4 @@
+import { mergeVideoFrameStyle, resolveVideoFrameStyle, videoAspectSize, videoFrameOutputSize, VIDEO_ASPECT_PRESETS, VIDEO_ASPECT_PRESET_LABELS, VIDEO_FRAME_MAX_PADDING } from './frame-style.js';
 import type { AgentTool, AgentToolProvider } from '../tools/registry.js';
 import { withVideoPlayback } from './playback.js';
 import type { JsonSchema } from '../tools/schema.js';
@@ -6,6 +7,7 @@ import type { VideoEditorController } from './controller.js';
 import { VIDEO_EDIT_OPS, type VideoEdit, type VideoEditOutcome, type VideoEditResult } from './edit.js';
 import { findVideoAudioSilences, videoAudioLevels } from './audio.js';
 import { findVideoFillers, findVideoTranscriptPauses, findVideoTranscriptText, mergeVideoRanges, parseVideoTranscript, VIDEO_DEFAULT_FILLERS, videoRemoveRangesEdits, videoTimelineTranscript, videoTranscriptTrack, type VideoTranscriptRange } from './transcript.js';
+import { normalizeVideoInputEvents, parseVideoInputEvents, VIDEO_INPUT_EVENT_KINDS, videoClipInputEvents, videoInputEventCounts, videoInputEventList, videoInputEventsOutOfRange, videoTrackInputEvents, type VideoInputEventKind } from './events.js';
 import { videoFreezeFrameEdit, videoSpeedRampEdit, videoSpeedRampKeys } from './remap.js';
 import { VIDEO_GRADE_CONTROLS, VIDEO_GRADE_PRESET_NAMES, videoGradeLook, videoGradePreset } from './grade.js';
 import { describeVideoEditPlan, type VideoEditPlan } from './plan.js';
@@ -244,10 +246,10 @@ const issueSummary = (issues: readonly VideoIssue[]) => ({
 	lines: issues.map((i) => `${i.severity}: ${i.message}`)
 });
 
-/** An asset as agents see it: a transcript is summarised as its word count (get_video_transcript reads it). */
+/** An asset as agents see it: a transcript is summarised as its word count (get_video_transcript reads it), input events as counts per kind (get_video_asset_events reads them). */
 const videoAssetOut = (a: VideoAsset) => {
-	const { transcript, ...rest } = a;
-	return transcript ? { ...rest, transcriptWords: transcript.length } : rest;
+	const { transcript, events, ...rest } = a;
+	return { ...rest, ...(transcript ? { transcriptWords: transcript.length } : {}), ...(events ? { inputEvents: videoInputEventCounts(events) } : {}) };
 };
 
 /** Tracks as agents see them: each with its clips in time order, their ends and (media and compounds) the source they play. */
@@ -295,6 +297,7 @@ export function describeVideoProject(project: VideoProject) {
 		fps: project.fps,
 		duration: videoProjectDuration(project),
 		...(project.background ? { background: project.background } : {}),
+		...(project.frame ? { frame: project.frame, output: videoFrameOutputSize(project) } : {}),
 		assets: project.assets.map(videoAssetOut),
 		tracks: describeVideoTracks(project.tracks),
 		...(project.sequences?.length ? { sequences: project.sequences.map((q) => describeVideoSequence(project, q, false)) } : {}),
@@ -546,6 +549,77 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
+	const frameStyleOut = (p: VideoProject) => {
+		const resolved = resolveVideoFrameStyle(p);
+		return { frame: p.frame ?? null, output: videoFrameOutputSize(p), content: resolved?.content ?? { x: 0, y: 0, width: p.width, height: p.height } };
+	};
+	const setFrameStyle: AgentTool = {
+		name: 'set_video_frame_style',
+		title: 'Style the frame',
+		description:
+			'Places the picture on a background with padding, rounded corners, a soft shadow and an inset border, at an output aspect (one undo step). The tracks are still composed at the project\'s size; the style only frames the result, and changing the aspect re-places it instead of cropping. Fields given are merged into the current style; null removes one; clear: true removes the whole style. Renders the same in the preview, SVG frames and the ffmpeg export. Returns { frame (the stored style), output ({ width, height } of the result), content (the rect the picture is drawn in, output px) }. list_video_aspect_presets gives the sizes each aspect makes.',
+		inputSchema: object({
+			aspect: { anyOf: [{ type: 'string', enum: [...VIDEO_ASPECT_PRESETS] }, { type: 'null' }], description: 'Output aspect: 16:9, 1:1, 4:3, 9:16, 3:4, 4:5 (keeping the project\'s longer side), or auto (the project\'s size plus the padding). null returns to the project\'s own size.' },
+			width: { anyOf: [{ type: 'integer', minimum: 16, maximum: 16384 }, { type: 'null' }], description: 'A custom output width in px (instead of an aspect; give height too). null removes it.' },
+			height: { anyOf: [{ type: 'integer', minimum: 16, maximum: 16384 }, { type: 'null' }], description: 'A custom output height in px (instead of an aspect; give width too). null removes it.' },
+			padding: { anyOf: [{ type: 'number', minimum: 0, maximum: VIDEO_FRAME_MAX_PADDING }, { type: 'null' }], description: `Space round the picture as a fraction of the output's shorter side, 0–${VIDEO_FRAME_MAX_PADDING} (0.06–0.1 suits screen recordings). Default 0.` },
+			cornerRadius: { anyOf: [{ type: 'number', minimum: 0, maximum: 4096 }, { type: 'null' }], description: 'Corner radius of the picture in output px (12–32 for a soft card look). Default 0.' },
+			shadow: {
+				anyOf: [
+					object(
+						{
+							intensity: { type: 'number', minimum: 0, maximum: 1, description: 'Shadow opacity 0–1 (default 0.5).' },
+							distance: { type: 'number', minimum: 0, maximum: 1000, description: 'How far it falls, px (default 16).' },
+							angle: { type: 'number', minimum: -360, maximum: 360, description: 'Which way it falls, degrees: 90 straight down (default), 0 to the right.' },
+							blur: { type: 'number', minimum: 0, maximum: 1000, description: 'Softness, px (default 32).' },
+							color: COLOR('Shadow colour (default black)')
+						},
+						[],
+						'A soft shadow under the picture.'
+					),
+					{ type: 'null' }
+				],
+				description: 'A soft shadow under the picture; null removes it.'
+			},
+			inset: { anyOf: [object({ width: { type: 'number', minimum: 0, maximum: 200, description: 'Border width, px.' }, color: COLOR('Border colour') }, ['width', 'color'], 'A border just inside the picture\'s edge.'), { type: 'null' }], description: 'A border inside the picture\'s edge; null removes it.' },
+			background: {
+				anyOf: [
+					{ type: 'string', minLength: 1, description: 'A CSS colour.' },
+					object({ type: { type: 'string', enum: ['gradient'], description: 'A linear gradient.' }, from: COLOR('Start colour'), to: COLOR('End colour'), angle: { type: 'number', minimum: -360, maximum: 360, description: 'CSS angle in degrees: 0 up, 90 right, 135 to the bottom right (default 135).' } }, ['type', 'from', 'to'], 'A linear gradient.'),
+					object({ type: { type: 'string', enum: ['image'], description: 'An image.' }, src: { type: 'string', minLength: 1, description: 'The image URL or path (ffmpeg export opens it; pass resolveImage for blob or data URLs).' }, blur: { type: 'number', minimum: 0, maximum: 200, description: 'Blur, px (default 0; 20–60 makes a wallpaper soft).' } }, ['type', 'src'], 'An image covering the frame.'),
+					{ type: 'null' }
+				],
+				description: 'What shows round the picture: a colour, a gradient or an image (default the project background colour); null returns to the default.'
+			},
+			clear: { type: 'boolean', description: 'Remove the whole frame style (the output is the plain composition again). Give nothing else with it.' }
+		}),
+		annotations: { title: 'Style the frame', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const fields = Object.keys(args).filter((k) => args[k] !== undefined);
+			if (!fields.length) throw new Error('Give at least one of aspect, width, height, padding, cornerRadius, shadow, inset, background, or clear: true.');
+			const project = controller.getProject();
+			if (args.clear) {
+				if (fields.length > 1) throw new Error('"clear" removes the whole style; give it alone, or leave it out to change parts of the style.');
+				if (!project.frame) throw new Error('The project has no frame style to clear.');
+				return apply({ op: 'set_settings', frame: null }, 'Clear frame style', (r) => frameStyleOut(r.project));
+			}
+			const frame = mergeVideoFrameStyle(project.frame, args);
+			return apply({ op: 'set_settings', frame }, 'Style frame', (r) => frameStyleOut(r.project));
+		}
+	};
+
+	const listAspectPresets: AgentTool = {
+		name: 'list_video_aspect_presets',
+		title: 'List aspect presets',
+		description: 'Lists the output aspects set_video_frame_style takes, with what each is for and the output size it gives this project (with its current padding). Returns { presets: [{ aspect, label, width, height }], current (the aspect set, or null) }.',
+		inputSchema: object({}),
+		annotations: { title: 'List aspect presets', ...READ },
+		handler: () => {
+			const p = controller.getProject();
+			return { presets: VIDEO_ASPECT_PRESETS.map((aspect) => ({ aspect, label: VIDEO_ASPECT_PRESET_LABELS[aspect], ...videoAspectSize(p, aspect, p.frame?.padding) })), current: p.frame?.aspect ?? null };
+		}
+	};
+
 	const addAsset: AgentTool = {
 		name: 'add_video_asset',
 		title: 'Add media',
@@ -559,7 +633,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		name: 'update_video_asset',
 		title: 'Change media details',
 		description: 'Changes an asset\'s src, name, duration, size, sound or poster (e.g. relinking moved media). Clips that now run past its end are refused. Returns the asset.',
-		inputSchema: object({ asset: ASSET_ID, set: object(ASSET_FIELDS, [], 'Fields to replace.'), remove: { type: 'array', items: { type: 'string', enum: ['name', 'duration', 'width', 'height', 'hasAudio', 'poster', 'transcript', 'proxies'] }, description: 'Fields to clear (transcript removes its words, proxies its proxies).' } }, ['asset']),
+		inputSchema: object({ asset: ASSET_ID, set: object(ASSET_FIELDS, [], 'Fields to replace.'), remove: { type: 'array', items: { type: 'string', enum: ['name', 'duration', 'width', 'height', 'hasAudio', 'poster', 'transcript', 'events', 'proxies'] }, description: 'Fields to clear (transcript removes its words, events its input events, proxies its proxies).' } }, ['asset']),
 		annotations: { title: 'Change media details', ...WRITE_IDEMPOTENT },
 		handler: ({ asset, set, remove }) => apply({ op: 'update_asset', asset, set, remove }, 'Change media', (r) => ({ asset: videoAssetOut(r.project.assets.find((a) => a.id === asset)!) }))
 	};
@@ -935,6 +1009,137 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
+	// -----------------------------------------------------------------------------------------
+	// Input events (screen recordings)
+	// -----------------------------------------------------------------------------------------
+
+	const EVENT_T = { type: 'number', minimum: 0, description: 'When it happened, in ms of the source (0 = the recording\'s first frame).' } as const;
+	const EVENT_X = { type: 'number', description: 'Pointer position in source pixels from the left edge of the recording.' } as const;
+	const EVENT_Y = { type: 'number', description: 'Pointer position in source pixels from the top edge of the recording.' } as const;
+	const EVENT_BUTTON = { type: 'integer', minimum: 0, maximum: 31, description: 'The button: 0 main (left), 1 middle, 2 secondary (right).' } as const;
+	const BUTTON_EVENT = (what: string) => object({ t: EVENT_T, x: EVENT_X, y: EVENT_Y, button: EVENT_BUTTON }, ['t', 'x', 'y', 'button'], what);
+	const EVENT_LIST = (items: JsonSchema, what: string): JsonSchema => ({ type: 'array', maxItems: 200000, items, description: what });
+	const EVENT_KINDS = {
+		type: 'array',
+		minItems: 1,
+		uniqueItems: true,
+		items: { type: 'string', enum: [...VIDEO_INPUT_EVENT_KINDS] },
+		description: 'Kinds to return (default all): pointer (moves), down / up (button presses and releases), click (a press paired with its release, with end and moved), key (key presses with mods).'
+	} as const;
+	const findAsset = (id: string) => {
+		const a = project().assets.find((x) => x.id === id);
+		if (!a) throw new Error(`There is no asset "${id}"; the assets are ${project().assets.map((x) => `"${x.id}"`).join(', ') || 'none'}.`);
+		return a;
+	};
+	const TIME_KEYS = new Set(['t', 'time', 'end', 'endTime']);
+	const eventOut = (e: object) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, typeof v === 'number' && TIME_KEYS.has(k) ? round(v) : v]));
+
+	const setAssetEvents: AgentTool = {
+		name: 'set_video_asset_events',
+		title: 'Attach input events',
+		description:
+			'Attaches what the person did while a screen recording was made to its video (or audio) asset, as one undo step: pointer moves, button presses (down) and releases (up), and key presses, each timed in ms of the source with positions in source pixels. Replaces every event the asset had; clear them with update_video_asset remove ["events"]. The events are sorted, exact repeats dropped and events past the asset\'s duration dropped. Clicks are derived from down / up pairs of the same button. Returns the counts per kind (pointer, down, up, click, key), how many were dropped and why, the source span the events cover, and a warning when positions fall outside the asset\'s size.',
+		inputSchema: object(
+			{
+				asset: { ...ASSET_ID, description: 'A video or audio asset (usually a screen recording) from get_video_project.' },
+				pointer: EVENT_LIST(object({ t: EVENT_T, x: EVENT_X, y: EVENT_Y }, ['t', 'x', 'y'], 'One pointer position.'), 'Pointer positions sampled while it moved (any order).'),
+				down: EVENT_LIST(BUTTON_EVENT('One button press.'), 'Button presses (any order).'),
+				up: EVENT_LIST(BUTTON_EVENT('One button release.'), 'Button releases (any order); each pairs with the press of the same button before it to make a click.'),
+				keys: EVENT_LIST(
+					object(
+						{
+							t: EVENT_T,
+							key: { type: 'string', minLength: 1, description: 'The key as the browser names it (KeyboardEvent.key): "a", "Enter", "ArrowLeft", " " for space.' },
+							mods: { type: 'array', uniqueItems: true, items: { type: 'string', enum: ['shift', 'ctrl', 'alt', 'meta'] }, description: 'Modifiers held (default none): shift, ctrl, alt, meta (Cmd on a Mac).' }
+						},
+						['t', 'key'],
+						'One key press.'
+					),
+					'Key presses (any order).'
+				)
+			},
+			['asset']
+		),
+		annotations: { title: 'Attach input events', ...WRITE_IDEMPOTENT },
+		handler: ({ asset, pointer, down, up, keys }) => {
+			const lists = { pointer, down, up, keys } as Record<string, unknown[] | undefined>;
+			const given = Object.fromEntries(Object.entries(lists).filter(([, v]) => v !== undefined));
+			if (!Object.keys(given).length) throw new Error('Pass at least one of pointer, down, up or keys. To clear an asset\'s events use update_video_asset with remove ["events"].');
+			const a = findAsset(asset);
+			if (a.kind === 'image') throw new Error(`Asset "${asset}" is an image; input events need a video (or audio) asset with time for them to happen in.`);
+			let parsed;
+			try {
+				parsed = parseVideoInputEvents(given, 'events');
+			} catch (e) {
+				throw new Error(`${(e as Error).message.replace(/^events\./, '')} Nothing was changed.`);
+			}
+			if (!parsed) throw new Error('Every list given is empty; pass at least one event. To clear an asset\'s events use update_video_asset with remove ["events"].');
+			const total = Object.values(given).reduce((n, l) => n + (l?.length ?? 0), 0);
+			const tidy = normalizeVideoInputEvents(parsed, { duration: a.duration });
+			if (!tidy.events) throw new Error(`Every event is after asset "${asset}"'s ${a.duration} ms end, so nothing was changed; are the times in ms (not seconds) of this asset's source?`);
+			const events = tidy.events;
+			const list = videoInputEventList(events, { kinds: ['pointer', 'down', 'up', 'key'] });
+			const { outside } = videoInputEventsOutOfRange({ ...a, events });
+			return apply({ op: 'update_asset', asset, set: { events } }, 'Attach input events', () => ({
+				asset,
+				counts: videoInputEventCounts(events),
+				dropped: { duplicates: total - tidy.pastEnd - list.length, pastEnd: tidy.pastEnd },
+				span: { from: round(list[0].t), to: round(list[list.length - 1].t) },
+				...(outside ? { warning: `${outside} pointer position${outside > 1 ? 's are' : ' is'} outside the asset's ${a.width ?? '?'} × ${a.height ?? '?'} pixels: are they in this recording's pixels (not the screen's points)?` } : {})
+			}));
+		}
+	};
+
+	const getAssetEvents: AgentTool = {
+		name: 'get_video_asset_events',
+		title: 'Read input events',
+		description:
+			'Reads the input events (pointer moves, button presses and releases, clicks, key presses) of a screen recording, in time order. Give "asset" for its events in source time (ms of the recording), or "clip" or "track" for the events those clips play mapped onto the timeline through each clip\'s in point, speed and speed ramp ("time" in timeline ms, "t" still in source ms, a click\'s "endTime" when its release plays too); events the edit cuts out are left out. Narrow with "kinds" and "from" / "to" (source ms for an asset, timeline ms for a clip or track). Returns the events, the counts per kind in the window, and "more" when "limit" cut the list short. Changes nothing.',
+		inputSchema: object({
+			asset: { ...ASSET_ID, description: 'Read this asset\'s events in source time. Give exactly one of asset, clip or track.' },
+			clip: { ...CLIP_ID, description: 'Read the events this media clip plays, on the timeline. Give exactly one of asset, clip or track.' },
+			track: { ...TRACK_ID, description: 'Read the events every media clip on this track plays, on the timeline. Give exactly one of asset, clip or track.' },
+			kinds: EVENT_KINDS,
+			from: MS('Only events from this time (default the start): source time for an asset, timeline time for a clip or track'),
+			to: MS('Only events up to this time (default the end): source time for an asset, timeline time for a clip or track'),
+			limit: { type: 'integer', minimum: 1, maximum: 10000, description: 'Most events to return (default 1000); "more" says if there are others. Pointer moves are many: leave them out with "kinds" unless you need the path.' }
+		}),
+		annotations: { title: 'Read input events', ...READ },
+		handler: ({ asset, clip, track, kinds, from, to, limit }) => {
+			const named = [asset, clip, track].filter((x) => x !== undefined).length;
+			if (named !== 1) throw new Error(named ? 'Give only one of asset, clip or track.' : 'Give an asset (events in source time), a clip or a track (events on the timeline).');
+			if (from !== undefined && to !== undefined && from > to) throw new Error(`"from" (${from} ms) is after "to" (${to} ms); swap them.`);
+			const filter = { kinds: kinds as VideoInputEventKind[] | undefined, from, to };
+			const p = project();
+			let events: { kind: VideoInputEventKind }[];
+			let where: Record<string, unknown>;
+			if (asset !== undefined) {
+				const a = findAsset(asset);
+				if (!a.events) throw new Error(`Asset "${asset}" has no input events; attach them with set_video_asset_events.`);
+				events = videoInputEventList(a.events, filter);
+				where = { asset, ...(a.duration !== undefined ? { duration: a.duration } : {}), timeline: false };
+			} else if (clip !== undefined) {
+				const found = findVideoClip(p, clip);
+				if (!found) throw new Error(`There is no clip "${clip}" on the project's tracks; get_video_project lists the clips.`);
+				const c = found.clip;
+				if (c.type !== 'media') throw new Error(`Clip "${clip}" is a ${c.type} clip; only media clips play an asset's input events.`);
+				const a = p.assets.find((x) => x.id === c.asset);
+				if (!a?.events) throw new Error(`Clip "${clip}" plays asset "${c.asset}", which has no input events; attach them with set_video_asset_events.`);
+				events = videoClipInputEvents(c, a, filter);
+				where = { clip, track: found.track.id, asset: c.asset, timeline: true };
+			} else {
+				events = videoTrackInputEvents(p, track, filter);
+				const t = p.tracks.find((x) => x.id === track)!;
+				if (!t.clips.some((c) => c.type === 'media' && p.assets.find((x) => x.id === c.asset)?.events)) throw new Error(`No media clip on track "${track}" plays an asset with input events; attach them with set_video_asset_events.`);
+				where = { track, timeline: true };
+			}
+			const counts = Object.fromEntries(VIDEO_INPUT_EVENT_KINDS.map((k) => [k, 0])) as Record<VideoInputEventKind, number>;
+			for (const e of events) counts[e.kind]++;
+			const shown = events.slice(0, limit ?? 1000);
+			return { ...where, counts, events: shown.map(eventOut), more: events.length > shown.length };
+		}
+	};
+
 	const findText: AgentTool = {
 		name: 'find_video_transcript_text',
 		title: 'Find words in the transcript',
@@ -1220,7 +1425,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 
 	const EDIT_OP: JsonSchema = {
 		type: 'object',
-		description: `One edit: { "op": one of ${VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project').join(', ')}, …its fields }. Fields match the single tools: add_clip { track, clip, mode, ripple }, move_clip { clip, start, track, mode }, trim_clip { clip, edge, to, ripple }, split_clip { clip, at, id }, delete_clips { clips, ripple }, update_clip { clip, set, remove }, set_transition { clip, transition }, set_keyframes { clip, property, keys (null removes) }, set_time_remap { clip, keys (clip ms → source ms after the in point; null removes), duration, ripple }, slip_clip { clip, delta }, roll_edit { left, right, delta }, slide_clip { clip, delta }, lift_range { from, to, tracks }, extract_range { from, to, tracks }, split_at { at, tracks }, close_gaps { track, from }, add_asset { asset }, update_asset { asset, set, remove }, remove_asset { asset }, add_track { track: { kind, id, … }, at }, update_track { track, set, remove }, remove_track { track }, move_track { track, to }, add_marker { marker: { time, label } }, update_marker { marker, set }, remove_marker { marker }, set_settings { name, width, height, fps, background }.`,
+		description: `One edit: { "op": one of ${VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project').join(', ')}, …its fields }. Fields match the single tools: add_clip { track, clip, mode, ripple }, move_clip { clip, start, track, mode }, trim_clip { clip, edge, to, ripple }, split_clip { clip, at, id }, delete_clips { clips, ripple }, update_clip { clip, set, remove }, set_transition { clip, transition }, set_keyframes { clip, property, keys (null removes) }, set_time_remap { clip, keys (clip ms → source ms after the in point; null removes), duration, ripple }, slip_clip { clip, delta }, roll_edit { left, right, delta }, slide_clip { clip, delta }, lift_range { from, to, tracks }, extract_range { from, to, tracks }, split_at { at, tracks }, close_gaps { track, from }, add_asset { asset }, update_asset { asset, set, remove }, remove_asset { asset }, add_track { track: { kind, id, … }, at }, update_track { track, set, remove }, remove_track { track }, move_track { track, to }, add_marker { marker: { time, label } }, update_marker { marker, set }, remove_marker { marker }, set_settings { name, width, height, fps, background, frame (a frame style, null removes it) }.`,
 		properties: { op: { type: 'string', enum: VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project'), description: 'Which edit.' } },
 		required: ['op']
 	};
@@ -1566,15 +1771,15 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject, listPlans, listSequences, getFrame, getTranscript, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const reads = [getProject, listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({
 		id: options.id ?? 'video',
 		namespace: options.namespace,
 		title: 'Video editor',
-		description: 'Non-linear video editing: assets, tracks and clips, trims, ripples and gaps, transitions and speed, grading and LUTs, keyframes, audio, transcripts, markers, and EDL or ffmpeg export.',
+		description: 'Non-linear video editing: assets, tracks and clips, trims, ripples and gaps, transitions and speed, grading and LUTs, keyframes, audio, transcripts, input events of screen recordings, markers, and EDL or ffmpeg export.',
 		skill: 'pixerate-video-editor',
 		tools: () => (readOnlyReason() ? reads : [...reads, ...writes]),
 		unavailableTool: (name) => (writeNames.has(name) ? readOnlyReason() : null),

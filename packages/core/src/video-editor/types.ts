@@ -18,6 +18,43 @@ export interface VideoTranscriptWord {
 	end: number;
 }
 
+/** A modifier key held with a key press. */
+export type VideoKeyModifier = 'shift' | 'ctrl' | 'alt' | 'meta';
+export const VIDEO_KEY_MODIFIERS = ['shift', 'ctrl', 'alt', 'meta'] as const;
+
+/** Where the pointer was at a moment of the source: `t` in ms of the source, `x` / `y` in source pixels from the top left. */
+export interface VideoPointerSample {
+	t: number;
+	x: number;
+	y: number;
+}
+
+/** A pointer button pressed or released: `button` 0 is the main (left) button, 1 the middle, 2 the secondary (right). */
+export interface VideoPointerButtonEvent extends VideoPointerSample {
+	button: number;
+}
+
+/** A key pressed at `t` ms of the source: `key` as the browser names it (`"a"`, `"Enter"`, `"ArrowLeft"`), with the modifiers held. */
+export interface VideoKeyEvent {
+	t: number;
+	key: string;
+	/** Modifiers held, in the order shift, ctrl, alt, meta (absent: none). */
+	mods?: VideoKeyModifier[];
+}
+
+/**
+ * What the person recording a screen did, timed in the source (ms) with positions in source
+ * pixels: pointer moves, button presses (`down`) and releases (`up`), and key presses. Clicks are
+ * derived from down / up pairs (see `videoInputClicks`). Kept on the asset, like a transcript, so it
+ * stays right however the clips that use it are cut (see `normalizeVideoInputEvents`).
+ */
+export interface VideoInputEvents {
+	pointer?: VideoPointerSample[];
+	down?: VideoPointerButtonEvent[];
+	up?: VideoPointerButtonEvent[];
+	keys?: VideoKeyEvent[];
+}
+
 /** A smaller copy of an asset's media for the preview (see `VideoAsset.proxies`). */
 export interface VideoAssetProxy {
 	/** Its size as a fraction of the original (0.5 = half width and height). */
@@ -46,6 +83,8 @@ export interface VideoAsset {
 	poster?: string;
 	/** What is said in it, word by word, timed in the source (see `parseVideoTranscript`). */
 	transcript?: VideoTranscriptWord[];
+	/** Pointer, button and key events of a screen recording, timed in the source (see `VideoInputEvents`). Video and audio only. */
+	events?: VideoInputEvents;
 	/**
 	 * Smaller copies of a video for smooth editing (see `videoProxyFfmpeg`). The preview plays the
 	 * one its preview scale picks; exports and EDLs always use `src`. A proxy must have the same
@@ -386,6 +425,33 @@ export interface VideoTextClip extends VideoClipBase {
 	background?: string;
 }
 
+/** What shows behind a styled frame: a CSS colour, a linear gradient (CSS angle, default 135) or an image (cover, optionally blurred, px). */
+export type VideoFrameBackground = string | { type: 'gradient'; from: string; to: string; angle?: number } | { type: 'image'; src: string; blur?: number };
+
+/**
+ * How the picture sits in the output (#555): the project's tracks are composed at its `width` ×
+ * `height` as always, then drawn scaled to fit inside `padding` on a `background`, with rounded
+ * corners, a shadow and an inset border. The output size is an `aspect` preset (ratios keep the
+ * project's longer side; `auto` is the project's size plus the padding) or `width` × `height`
+ * (default the project's). Changing the aspect re-places the picture; nothing is cropped.
+ */
+export interface VideoFrameStyle {
+	aspect?: '16:9' | '1:1' | '4:3' | '9:16' | '3:4' | '4:5' | 'auto';
+	/** Output size in px, when there is no `aspect`. */
+	width?: number;
+	height?: number;
+	/** Space round the picture, as a fraction of the output's shorter side (0–0.45, default 0). */
+	padding?: number;
+	/** Corner radius of the picture, output px (default 0). */
+	cornerRadius?: number;
+	/** A soft shadow under the picture: `intensity` 0–1 (default 0.5), `distance` px (16), `angle` degrees (90, straight down), `blur` px (32), `color` (black). */
+	shadow?: { intensity?: number; distance?: number; angle?: number; blur?: number; color?: string };
+	/** A border just inside the picture's edge. */
+	inset?: { width: number; color: string };
+	/** Default the project's `background` colour. */
+	background?: VideoFrameBackground;
+}
+
 /** A solid colour filling the frame. */
 export interface VideoColorClip extends VideoClipBase {
 	type: 'color';
@@ -485,6 +551,8 @@ export interface VideoProject {
 	fps: number;
 	/** What shows where no clip covers the frame (default black). */
 	background?: string;
+	/** How the picture sits in the output: padding, corners, shadow, background, aspect (see `VideoFrameStyle`). */
+	frame?: VideoFrameStyle;
 	assets: VideoAsset[];
 	tracks: VideoTrack[];
 	/** Nested sequences that compound clips play (see `VideoSequence`). */
