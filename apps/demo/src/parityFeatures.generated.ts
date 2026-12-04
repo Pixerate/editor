@@ -1327,6 +1327,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "react": "✅ (`vector.addIsoBoxes` in the command palette and agent tools; `render_diagram` projection; Iso preset in `VectorPerspectivePanel`)",
         "svelte": "✅ (`vector.addIsoBoxes` in the command palette and agent tools; `render_diagram` projection; Iso preset in `VectorPerspectivePanel`)",
         "swift": "✅ (`IsoProjector` in PixerateGeometry, `vector.addIsoBoxes`, the isometric perspective grid); the isometric diagram export: Planned (#533)"
+      },
+      {
+        "feature": "Recolor Artwork (#573: list every colour a drawing uses with its nodes and roles; replace colours everywhere they are stored (fills, strokes, gradient stops, mesh and freeform points, brush paint, text, lenses, frames, overrides, effects, filters, the background) as one undo step, exactly or keeping each colour's tint, lightness or hue, with an OKLab tolerance for near shades; locked nodes are skipped and reported; reduce the drawing to a number of colours)",
+        "core": "`vector.listColors`, `vector.recolor`, `vector.reduceColors`, `collectVectorColors`, `planVectorRecolor`, `recolorVectorColor`, `reduceVectorColors`, `mapVectorNodeColors`",
+        "react": "✅ (`vector.listColors`, `vector.recolor`, `vector.reduceColors` in the command palette and agent tools)",
+        "svelte": "✅ (`vector.listColors`, `vector.recolor`, `vector.reduceColors` in the command palette and agent tools)",
+        "swift": "✅ (`listColors`, `recolor`, `reduceColors` on `VectorEditorController` and the three commands, checked against the `recolor` scenario)"
       }
     ]
   },

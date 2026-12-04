@@ -10461,6 +10461,143 @@
     "readOnly": false
   },
   {
+    "id": "vector.listColors",
+    "label": "List Colors",
+    "group": "Vector",
+    "keywords": [
+      "colors",
+      "colours",
+      "palette",
+      "swatches",
+      "inventory",
+      "recolor"
+    ],
+    "description": "Lists every colour the artwork uses: fills, strokes, gradient stops, mesh and freeform points, brush paint, text runs, lens tints, frame fills, instance overrides, effect and filter colours, and the background. Returns { colors: [{ hex, uses, nodeIds, roles }] }, most used first; hex is lowercase #rrggbb (#rrggbbaa when not opaque). Pass a hex to vector.recolor.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Limit to these nodes and everything inside them (default: the whole document and its background; not the selection)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false,
+    "readOnly": true
+  },
+  {
+    "id": "vector.recolor",
+    "label": "Recolor Artwork…",
+    "group": "Vector",
+    "keywords": [
+      "recolor",
+      "recolour",
+      "replace color",
+      "swap colours",
+      "palette",
+      "theme",
+      "variant"
+    ],
+    "description": "Replaces colours everywhere they are used (fills, strokes, gradient stops, mesh and freeform points, text, effects, filters, the background) as one undo step. Each map entry turns `from` into `to`; `preserve` keeps each colour's tint, lightness or hue, and `tolerance` also catches near shades. Locked nodes are left alone. Returns { changed (node ids), replaced: [{ from, to, uses }], locked }. Fails, changing nothing, when no colour matches: call vector.listColors first.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "map": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The colours to replace, each { from, to }.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "A colour in use, as vector.listColors returns it (e.g. \"#e63946\")."
+              },
+              "to": {
+                "type": "string",
+                "description": "Its new colour: hex (\"#1d3557\", or \"#1d355780\" with alpha) or rgb()."
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "preserve": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "tint",
+            "lightness",
+            "hue"
+          ],
+          "description": "\"exact\" (default): matched colours become `to`. \"tint\": shift them by the step from `from` to `to`, so lighter and darker variants stay lighter and darker. \"lightness\": take `to`'s hue and chroma, keep each colour's lightness. \"hue\": take `to`'s hue only."
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "OKLab distance within which a colour counts as `from` (default 0: that colour only; 0.05 catches near-identical shades, 0.15 a whole family)."
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Limit to these nodes and everything inside them (default: the whole document and its background; not the selection)."
+        }
+      },
+      "required": [
+        "map"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.reduceColors",
+    "label": "Reduce Colors…",
+    "group": "Vector",
+    "keywords": [
+      "limit colors",
+      "reduce colours",
+      "simplify palette",
+      "fewer colors",
+      "posterize"
+    ],
+    "description": "Reduces the artwork to at most `count` colours as one undo step: the closest colours (OKLab) merge into the most used of them. Returns { changed, replaced: [{ from, to, uses }], locked, colors } where colors is how many remain. Fails when there are already `count` or fewer.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most colours to keep."
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Limit to these nodes and everything inside them (default: the whole document and its background; not the selection)."
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
     "id": "vector.traceImage",
     "label": "Image Trace…",
     "group": "Vector",

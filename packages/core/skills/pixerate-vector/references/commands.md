@@ -31,6 +31,25 @@ A paint (`fill`, `stroke`) is a CSS colour string, `null` (none), or a gradient 
 length over main axis length), `reverse: true` (flip stops and midpoints), and `focal: null` /
 `width: null` to remove them. Missing fields keep their current value.
 
+
+### Recolouring
+
+`vector.recolor` matches colours by their normalised key (lowercase `#rrggbb`, `#rrggbbaa` when
+not opaque; `rgb()` is converted), so `#F00`, `#ff0000` and `rgb(255 0 0)` are one colour. It
+walks the same fields as `vector.listColors`: shorthand `fill` / `stroke` and their paint stacks
+(changed together), gradient stops, mesh `colors`, freeform `points`, brush paint (not the
+`paint` / `secondary` tokens), text `runs`, `lens.color`, a frame's `fill`, instance `overrides`,
+effect and filter `color` / `fillColor` / `strokeColor`, and the background (whole document
+only). Generated blend steps are skipped; they follow their keys. Symbol definitions are not
+changed: recolour an instance with `vector.setInstanceOptions`.
+
+| preserve | A matched colour becomes |
+| --- | --- |
+| `exact` | `to` (the source's alpha is kept unless `to` has its own) |
+| `tint` | itself shifted by `to − from` in OKLab, so lighter and darker shades stay lighter and darker |
+| `lightness` | `to`'s hue and chroma at its own lightness |
+| `hue` | `to`'s hue at its own lightness and chroma (greys stay grey) |
+
 ## Stroke settings
 
 | Field | Values |
