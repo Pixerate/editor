@@ -1,0 +1,608 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "global-colors",
+  "description": "Global colours: adding one links equal colours, editing it changes every use, renaming, following vector.recolor, removing, and the errors they explain.",
+  "setup": {
+    "width": 300,
+    "height": 200
+  },
+  "steps": [
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addShape",
+        "params": {
+          "kind": "rect",
+          "x": 10,
+          "y": 10,
+          "width": 40,
+          "height": 40,
+          "fill": "#1d4ed8"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addShape",
+          "ok": true,
+          "result": {
+            "id": "n1"
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addShape",
+        "params": {
+          "kind": "ellipse",
+          "x": 60,
+          "y": 10,
+          "width": 40,
+          "height": 40,
+          "fill": "#1d4ed880",
+          "stroke": "#1d4ed8"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addShape",
+          "ok": true,
+          "result": {
+            "id": "n2"
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addShape",
+        "params": {
+          "kind": "rect",
+          "x": 110,
+          "y": 10,
+          "width": 40,
+          "height": 40,
+          "fill": "#f59e0b"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addShape",
+          "ok": true,
+          "result": {
+            "id": "n3"
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addGlobalColor",
+        "params": {
+          "name": "Brand blue",
+          "color": "#1D4ED8"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addGlobalColor",
+          "ok": true,
+          "result": {
+            "color": "#1d4ed8",
+            "id": "gc1",
+            "name": "Brand blue",
+            "uses": 2
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addGlobalColor",
+        "params": {
+          "name": "Accent",
+          "color": "rgb(245, 158, 11)"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addGlobalColor",
+          "ok": true,
+          "result": {
+            "color": "#f59e0b",
+            "id": "gc2",
+            "name": "Accent",
+            "uses": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.listGlobalColors"
+      },
+      "expect": {
+        "result": {
+          "id": "vector.listGlobalColors",
+          "ok": true,
+          "result": {
+            "globalColors": [
+              {
+                "color": "#1d4ed8",
+                "id": "gc1",
+                "name": "Brand blue",
+                "nodeIds": [
+                  "n1",
+                  "n2"
+                ],
+                "uses": 2
+              },
+              {
+                "color": "#f59e0b",
+                "id": "gc2",
+                "name": "Accent",
+                "nodeIds": [
+                  "n3"
+                ],
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.listColors"
+      },
+      "expect": {
+        "result": {
+          "id": "vector.listColors",
+          "ok": true,
+          "result": {
+            "colors": [
+              {
+                "hex": "#18181b",
+                "nodeIds": [
+                  "n1",
+                  "n3"
+                ],
+                "roles": [
+                  "stroke"
+                ],
+                "uses": 2
+              },
+              {
+                "global": "gc1",
+                "hex": "#1d4ed8",
+                "nodeIds": [
+                  "n1",
+                  "n2"
+                ],
+                "roles": [
+                  "fill",
+                  "stroke"
+                ],
+                "uses": 2
+              },
+              {
+                "hex": "#1d4ed880",
+                "nodeIds": [
+                  "n2"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              },
+              {
+                "global": "gc2",
+                "hex": "#f59e0b",
+                "nodeIds": [
+                  "n3"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.setGlobalColor",
+        "params": {
+          "id": "gc1",
+          "color": "#0f766e",
+          "name": "Brand teal"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.setGlobalColor",
+          "ok": true,
+          "result": {
+            "changed": [
+              "n1",
+              "n2"
+            ],
+            "color": "#0f766e",
+            "id": "gc1",
+            "name": "Brand teal",
+            "uses": 2
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.setGlobalColor",
+        "params": {
+          "id": "gc2",
+          "name": "Highlight"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.setGlobalColor",
+          "ok": true,
+          "result": {
+            "changed": [],
+            "color": "#f59e0b",
+            "id": "gc2",
+            "name": "Highlight",
+            "uses": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.recolor",
+        "params": {
+          "map": [
+            {
+              "from": "#f59e0b",
+              "to": "#dc2626"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.recolor",
+          "ok": true,
+          "result": {
+            "changed": [
+              "n3"
+            ],
+            "locked": [],
+            "replaced": [
+              {
+                "from": "#f59e0b",
+                "to": "#dc2626",
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addGlobalColor",
+        "params": {
+          "name": "Highlight",
+          "color": "#000000"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "There is already a global colour named \"Highlight\" (gc2); pick another name or change it with vector.setGlobalColor."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addGlobalColor",
+        "params": {
+          "name": "Teal again",
+          "color": "#0f766e"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "#0f766e is already the global colour \"Brand teal\" (gc1)."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.setGlobalColor",
+        "params": {
+          "id": "gc1",
+          "color": "#dc2626"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "#dc2626 is the global colour \"Highlight\" (gc2); the two would merge. Pick another colour or remove one with vector.removeGlobalColor."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.setGlobalColor",
+        "params": {
+          "id": "gc7",
+          "color": "#000000"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "There is no global colour \"gc7\"; vector.listGlobalColors lists them."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.setGlobalColor",
+        "params": {
+          "id": "gc1"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "Pass color and / or name."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.removeGlobalColor",
+        "params": {
+          "id": "gc2"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.removeGlobalColor",
+          "ok": true,
+          "result": {
+            "id": "gc2"
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.removeGlobalColor",
+        "params": {
+          "id": "gc2"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "There is no global colour \"gc2\"; vector.listGlobalColors lists them."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.listGlobalColors"
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "id": "vector.listGlobalColors",
+          "ok": true,
+          "result": {
+            "globalColors": [
+              {
+                "color": "#0f766e",
+                "id": "gc1",
+                "name": "Brand teal",
+                "nodeIds": [
+                  "n1",
+                  "n2"
+                ],
+                "uses": 2
+              }
+            ]
+          }
+        },
+        "document": {
+          "document": {
+            "globalColors": [
+              {
+                "color": "#0f766e",
+                "id": "gc1",
+                "name": "Brand teal"
+              }
+            ],
+            "height": 200,
+            "nodes": [
+              {
+                "fill": "#0f766e",
+                "id": "n1",
+                "name": "Rectangle",
+                "stroke": "#18181b",
+                "strokeWidth": 2,
+                "subpaths": [
+                  {
+                    "anchors": [
+                      {
+                        "x": 10,
+                        "y": 10
+                      },
+                      {
+                        "x": 50,
+                        "y": 10
+                      },
+                      {
+                        "x": 50,
+                        "y": 50
+                      },
+                      {
+                        "x": 10,
+                        "y": 50
+                      }
+                    ],
+                    "closed": true
+                  }
+                ],
+                "type": "path"
+              },
+              {
+                "fill": "#0f766e80",
+                "id": "n2",
+                "name": "Ellipse",
+                "stroke": "#0f766e",
+                "strokeWidth": 2,
+                "subpaths": [
+                  {
+                    "anchors": [
+                      {
+                        "in": {
+                          "x": 68.95430500338412,
+                          "y": 10
+                        },
+                        "out": {
+                          "x": 91.04569499661588,
+                          "y": 10
+                        },
+                        "type": "symmetric",
+                        "x": 80,
+                        "y": 10
+                      },
+                      {
+                        "in": {
+                          "x": 100,
+                          "y": 18.95430500338413
+                        },
+                        "out": {
+                          "x": 100,
+                          "y": 41.04569499661587
+                        },
+                        "type": "symmetric",
+                        "x": 100,
+                        "y": 30
+                      },
+                      {
+                        "in": {
+                          "x": 91.04569499661588,
+                          "y": 50
+                        },
+                        "out": {
+                          "x": 68.95430500338412,
+                          "y": 50
+                        },
+                        "type": "symmetric",
+                        "x": 80,
+                        "y": 50
+                      },
+                      {
+                        "in": {
+                          "x": 60,
+                          "y": 41.04569499661587
+                        },
+                        "out": {
+                          "x": 60,
+                          "y": 18.95430500338413
+                        },
+                        "type": "symmetric",
+                        "x": 60,
+                        "y": 30
+                      }
+                    ],
+                    "closed": true
+                  }
+                ],
+                "type": "path"
+              },
+              {
+                "fill": "#dc2626",
+                "id": "n3",
+                "name": "Rectangle",
+                "stroke": "#18181b",
+                "strokeWidth": 2,
+                "subpaths": [
+                  {
+                    "anchors": [
+                      {
+                        "x": 110,
+                        "y": 10
+                      },
+                      {
+                        "x": 150,
+                        "y": 10
+                      },
+                      {
+                        "x": 150,
+                        "y": 50
+                      },
+                      {
+                        "x": 110,
+                        "y": 50
+                      }
+                    ],
+                    "closed": true
+                  }
+                ],
+                "type": "path"
+              }
+            ],
+            "width": 300
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "vector"
+        }
+      }
+    }
+  ]
+}

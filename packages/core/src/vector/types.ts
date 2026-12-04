@@ -867,6 +867,15 @@ export interface VectorSymbol {
 }
 
 /** A vector drawing: an artboard and its nodes, bottom to top. */
+/** A named document colour (`vector.addGlobalColor`). */
+export interface VectorGlobalColor {
+	/** Stable id, `gc1`, `gc2`, ... */
+	id: string;
+	name: string;
+	/** Lowercase hex, `#rrggbb` or `#rrggbbaa`. */
+	color: string;
+}
+
 export interface VectorDocument {
 	width: number;
 	height: number;
@@ -881,6 +890,11 @@ export interface VectorDocument {
 	parameters?: VectorParameter[];
 	/** The perspective grid art can be drawn on or attached to (see `VectorPerspective`). */
 	perspective?: VectorPerspective | null;
+	/**
+	 * Global colours (#573): named document colours. Every stored colour equal to one's `color`
+	 * is a use of it; `setGlobalColor` changes them all.
+	 */
+	globalColors?: VectorGlobalColor[];
 }
 
 /**

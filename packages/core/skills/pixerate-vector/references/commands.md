@@ -50,6 +50,16 @@ changed: recolour an instance with `vector.setInstanceOptions`.
 | `lightness` | `to`'s hue and chroma at its own lightness |
 | `hue` | `to`'s hue at its own lightness and chroma (greys stay grey) |
 
+### Global colours
+
+`doc.globalColors` holds `{ id, name, color }` entries (`gc1`, `gc2`, ...). They are linked by
+value: every stored colour equal to a global colour (and its translucent versions, for
+`vector.setGlobalColor`) is a use of it, wherever it is stored, so rendering, SVG and Lottie
+export, blends and symbols see plain colours. `vector.listColors` marks such colours with
+`global`. `vector.setGlobalColor` recolours every use (locked nodes too) and the entry in one
+undo step; a whole-document `vector.recolor` moves the global colours it changes along with
+their uses. Two global colours never share a colour.
+
 ## Stroke settings
 
 | Field | Values |

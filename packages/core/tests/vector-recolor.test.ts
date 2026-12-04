@@ -12,6 +12,7 @@ import {
 	rectSubpath,
 	reduceVectorColors,
 	vectorColorKey,
+	vectorDocumentToSvg,
 	type VectorNode,
 	type VectorPathNode
 } from '../src/vector';
@@ -185,5 +186,84 @@ describe('vector colour commands through the tool registry', () => {
 		expect(already.text).toMatch(/already uses 2 colours/);
 		const bad = await run('vector.reduceColors', { count: 0 });
 		expect(bad.isError).toBe(true);
+	});
+});
+
+describe('global colours', () => {
+	it('adds a global colour that links every equal colour, and lists it with its uses', async () => {
+		const { c, run } = setup(art());
+		const added = await run('vector.addGlobalColor', { name: 'Brand red', color: '#F00' });
+		expect(added.isError).toBe(false);
+		expect(added.result).toEqual({ id: 'gc1', name: 'Brand red', color: '#ff0000', uses: 3 });
+		const listed = await run('vector.listGlobalColors');
+		expect(listed.result.globalColors).toEqual([{ id: 'gc1', name: 'Brand red', color: '#ff0000', uses: 3, nodeIds: ['a', 'b', 'd'] }]);
+		const colors = await run('vector.listColors');
+		expect(colors.result.colors[0]).toMatchObject({ hex: '#ff0000', global: 'gc1' });
+		c.undo();
+		expect(c.getDocument().globalColors).toBeUndefined();
+	});
+
+	it('changes every use, locked nodes too, as one undo step', async () => {
+		const { c, run } = setup([rect('a', '#ff0000'), rect('b', '#ff000080', { locked: true }), rect('c', '#00ff00')]);
+		await run('vector.addGlobalColor', { name: 'Accent', color: '#ff0000' });
+		const r = await run('vector.setGlobalColor', { id: 'gc1', color: '#1f4e79', name: 'Navy' });
+		expect(r.isError).toBe(false);
+		expect(r.result).toEqual({ id: 'gc1', name: 'Navy', color: '#1f4e79', changed: ['a', 'b'], uses: 1 });
+		expect(fillOf(c, 'a')).toBe('#1f4e79');
+		expect(fillOf(c, 'b')).toBe('#1f4e7980');
+		expect(fillOf(c, 'c')).toBe('#00ff00');
+		expect(c.getDocument().globalColors).toEqual([{ id: 'gc1', name: 'Navy', color: '#1f4e79' }]);
+		c.undo();
+		expect(fillOf(c, 'a')).toBe('#ff0000');
+		expect(c.getDocument().globalColors).toEqual([{ id: 'gc1', name: 'Accent', color: '#ff0000' }]);
+	});
+
+	it('renames without uses, follows vector.recolor and is removed without changing colours', async () => {
+		const { c, run } = setup([rect('a', '#ff0000')]);
+		await run('vector.addGlobalColor', { name: 'Unused', color: '#123456' });
+		const renamed = await run('vector.setGlobalColor', { id: 'gc1', name: 'Spare', color: '#654321' });
+		expect(renamed.result).toMatchObject({ name: 'Spare', color: '#654321', changed: [], uses: 0 });
+		await run('vector.addGlobalColor', { name: 'Red', color: '#ff0000' });
+		await run('vector.recolor', { map: [{ from: '#ff0000', to: '#00aa00' }] });
+		expect(c.getDocument().globalColors![1]).toEqual({ id: 'gc2', name: 'Red', color: '#00aa00' });
+		const removed = await run('vector.removeGlobalColor', { id: 'gc2' });
+		expect(removed.result).toEqual({ id: 'gc2' });
+		expect(fillOf(c, 'a')).toBe('#00aa00');
+		expect(c.getDocument().globalColors!.map((g) => g.id)).toEqual(['gc1']);
+	});
+
+	it('survives save and load, and SVG export writes the resolved colour', async () => {
+		const { c, run } = setup([rect('a', '#ff0000')]);
+		await run('vector.addGlobalColor', { name: 'Red', color: '#ff0000' });
+		await run('vector.setGlobalColor', { id: 'gc1', color: '#336699' });
+		const saved = JSON.parse(JSON.stringify(c.toJSON()));
+		expect(saved.globalColors).toEqual([{ id: 'gc1', name: 'Red', color: '#336699' }]);
+		const other = new VectorEditorController({ document: saved });
+		expect(other.listGlobalColors()).toEqual([{ id: 'gc1', name: 'Red', color: '#336699', uses: 1, nodeIds: ['a'] }]);
+		expect(vectorDocumentToSvg(other.getDocument())).toContain('#336699');
+	});
+
+	it('explains bad input and changes nothing', async () => {
+		const { c, run } = setup([rect('a', '#ff0000')]);
+		await run('vector.addGlobalColor', { name: 'Red', color: '#ff0000' });
+		await run('vector.addGlobalColor', { name: 'Blue', color: '#0000ff' });
+		const cases: Array<[string, Record<string, unknown>, RegExp]> = [
+			['vector.addGlobalColor', { name: 'Red', color: '#00ff00' }, /already a global colour named "Red"/],
+			['vector.addGlobalColor', { name: 'Also red', color: '#f00' }, /already the global colour "Red"/],
+			['vector.addGlobalColor', { name: '  ', color: '#00ff00' }, /name must not be empty/],
+			['vector.addGlobalColor', { name: 'Bad', color: 'nope' }, /not a colour/],
+			['vector.setGlobalColor', { id: 'gc9', color: '#000000' }, /no global colour "gc9"/],
+			['vector.setGlobalColor', { id: 'gc1' }, /color and \/ or name/],
+			['vector.setGlobalColor', { id: 'gc1', color: '#0000ff' }, /would merge/],
+			['vector.setGlobalColor', { id: 'gc1', name: 'Blue' }, /already a global colour named "Blue"/],
+			['vector.removeGlobalColor', { id: 'gc9' }, /vector\.listGlobalColors/]
+		];
+		const before = c.getDocument();
+		for (const [id, params, message] of cases) {
+			const r = await run(id, params);
+			expect(r.isError, `${id} ${JSON.stringify(params)}`).toBe(true);
+			expect(r.text).toMatch(message);
+		}
+		expect(c.getDocument()).toBe(before);
 	});
 });

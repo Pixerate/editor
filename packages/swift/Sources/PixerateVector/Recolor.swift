@@ -19,12 +19,16 @@ public struct VectorColorUse: Equatable, Sendable {
     public var nodeIds: [String]
     /// Where it is used (`fill`, `stroke-gradient`, `text`, `background`, ...), in first-seen order.
     public var roles: [String]
+    /// The id of the global colour it is, when it is one (`vector.listColors`).
+    public var global: String?
 
     public func toJSON() -> JSONValue {
-        .object(JSONObject([
+        var o = JSONObject([
             ("hex", .string(hex)), ("uses", .number(Double(uses))),
             ("nodeIds", .array(nodeIds.map { .string($0) })), ("roles", .array(roles.map { .string($0) })),
-        ]))
+        ])
+        if let global { o["global"] = .string(global) }
+        return .object(o)
     }
 }
 
@@ -441,12 +445,18 @@ public extension VectorEditorController {
     /// Every colour the artwork uses (the background too when `ids` is nil), most used first (`listColors`).
     func listColors(ids: [String]? = nil) throws -> [VectorColorUse] {
         let nodes = try colorScope(ids)
-        return collectVectorColors(nodes, background: ids == nil ? doc.background : nil)
+        var colors = collectVectorColors(nodes, background: ids == nil ? doc.background : nil)
+        let globals = globalColors
+        if !globals.isEmpty {
+            for i in colors.indices { if let g = globals.first(where: { $0.color == colors[i].hex }) { colors[i].global = g.id } }
+        }
+        return colors
     }
 
     /// Replaces colours as one undo step (`recolor`); throws, changing nothing, when no colour matches.
     @discardableResult
-    func recolor(_ map: [VectorRecolorEntry], preserve: String? = nil, tolerance: Double? = nil, ids: [String]? = nil, label: String? = nil) throws -> VectorRecolorReport {
+    func recolor(_ map: [VectorRecolorEntry], preserve: String? = nil, tolerance: Double? = nil, ids: [String]? = nil, label: String? = nil, includeLocked: Bool = false,
+                 globalColors setGlobals: [VectorGlobalColor]? = nil) throws -> VectorRecolorReport {
         let plan = try planVectorRecolor(map, preserve: preserve, tolerance: tolerance)
         let roots = Set(try colorScope(ids).map(\.id))
         var replaced: [VectorRecolorReport.Replacement] = []
@@ -475,7 +485,7 @@ public extension VectorEditorController {
             list.map { node in
                 if truthy(node["blendStep"]) { return node }
                 let scoped = inScope || roots.contains(node.id)
-                let isLocked = inLocked || node.isLocked
+                let isLocked = !includeLocked && (inLocked || node.isLocked)
                 var next = node
                 if scoped && isLocked {
                     var hits = 0
@@ -508,9 +518,22 @@ public extension VectorEditorController {
             let within = plan.tolerance != 0 ? " within \(JSONValue.jsString(plan.tolerance))" : ""
             throw VectorEditorError("No colour in \(ids != nil ? "those nodes" : "the artwork") matches \(plan.froms.joined(separator: ", "))\(within); vector.listColors lists the colours in use.")
         }
+        // A whole-document recolour carries the global colours it changes along, so they stay linked.
+        let current = globalColors
+        var globals = setGlobals ?? current
+        if setGlobals == nil && ids == nil && !globals.isEmpty {
+            let before = globals
+            globals = before.map { g in
+                guard let to = recolorVectorColor(g.color, plan), to != g.color, !before.contains(where: { $0.id != g.id && $0.color == to }) else { return g }
+                var next = g
+                next.color = to
+                return next
+            }
+        }
         change(label ?? "Recolor") {
             setDoc(nodes)
             if background != doc.background { doc.background = background }
+            if globals != current { doc["globalColors"] = .array(globals.map { $0.toJSON() }) }
         }
         return VectorRecolorReport(changed: changed, replaced: replaced, locked: locked, colors: nil)
     }
@@ -530,5 +553,116 @@ public extension VectorEditorController {
         var report = try recolor(mapping, ids: ids, label: label ?? "Reduce Colors")
         report.colors = try listColors(ids: ids).count
         return report
+    }
+}
+
+// MARK: - Global colours
+
+/// A named document colour (`VectorGlobalColor`).
+public struct VectorGlobalColor: Equatable, Sendable {
+    public var id: String
+    public var name: String
+    public var color: String
+
+    public init(id: String, name: String, color: String) {
+        self.id = id
+        self.name = name
+        self.color = color
+    }
+
+    public func toJSON() -> JSONValue { .object(JSONObject([("id", .string(id)), ("name", .string(name)), ("color", .string(color))])) }
+}
+
+/// A global colour with its uses (`vector.listGlobalColors`).
+public struct VectorGlobalColorUse: Equatable, Sendable {
+    public var color: VectorGlobalColor
+    public var uses: Int
+    public var nodeIds: [String]
+
+    public func toJSON() -> JSONValue {
+        var o = color.toJSON().objectValue!
+        o["uses"] = .number(Double(uses))
+        o["nodeIds"] = .array(nodeIds.map { .string($0) })
+        return .object(o)
+    }
+}
+
+public extension VectorEditorController {
+    /// The document's global colours (`doc.globalColors`).
+    var globalColors: [VectorGlobalColor] {
+        (doc["globalColors"]?.arrayValue ?? []).compactMap { v in
+            guard let o = v.objectValue, let id = o["id"]?.stringValue, let name = o["name"]?.stringValue, let color = o["color"]?.stringValue else { return nil }
+            return VectorGlobalColor(id: id, name: name, color: color)
+        }
+    }
+
+    /// The global colours with their uses (`listGlobalColors`).
+    func listGlobalColors() -> [VectorGlobalColorUse] {
+        let colors = (try? listColors()) ?? []
+        return globalColors.map { g in
+            let use = colors.first { $0.hex == g.color }
+            return VectorGlobalColorUse(color: g, uses: use?.uses ?? 0, nodeIds: use?.nodeIds ?? [])
+        }
+    }
+
+    /// Adds a global colour (`addGlobalColor`): one undo step; returns it with its uses.
+    @discardableResult
+    func addGlobalColor(name: String, color: String) throws -> (color: VectorGlobalColor, uses: Int) {
+        let label = name.jsTrimmed
+        if label.isEmpty { throw VectorEditorError("name must not be empty.") }
+        guard let hex = normalizeTokenColor(color) else { throw VectorEditorError("\"\(color)\" is not a colour; use hex such as \"#1f4e79\" or rgb().") }
+        let globals = globalColors
+        if let taken = globals.first(where: { $0.name == label }) {
+            throw VectorEditorError("There is already a global colour named \"\(label)\" (\(taken.id)); pick another name or change it with vector.setGlobalColor.")
+        }
+        if let same = globals.first(where: { $0.color == hex }) { throw VectorEditorError("\(hex) is already the global colour \"\(same.name)\" (\(same.id)).") }
+        var n = 1
+        while globals.contains(where: { $0.id == "gc\(n)" }) { n += 1 }
+        let entry = VectorGlobalColor(id: "gc\(n)", name: label, color: hex)
+        change("Add Global Color") { doc["globalColors"] = .array((globals + [entry]).map { $0.toJSON() }) }
+        return (entry, listGlobalColors().first { $0.color.id == entry.id }?.uses ?? 0)
+    }
+
+    /// Changes a global colour's colour and / or name as one undo step (`setGlobalColor`).
+    @discardableResult
+    func setGlobalColor(_ id: String, color newColor: String? = nil, name newName: String? = nil) throws -> (color: VectorGlobalColor, changed: [String], uses: Int) {
+        let globals = globalColors
+        guard let g = globals.first(where: { $0.id == id }) else { throw VectorEditorError("There is no global colour \"\(id)\"; vector.listGlobalColors lists them.") }
+        if newColor == nil && newName == nil { throw VectorEditorError("Pass color and / or name.") }
+        var name = g.name
+        if let newName {
+            name = newName.jsTrimmed
+            if name.isEmpty { throw VectorEditorError("name must not be empty.") }
+            if let taken = globals.first(where: { $0.id != g.id && $0.name == name }) { throw VectorEditorError("There is already a global colour named \"\(name)\" (\(taken.id)).") }
+        }
+        var color = g.color
+        if let newColor {
+            guard let hex = normalizeTokenColor(newColor) else { throw VectorEditorError("\"\(newColor)\" is not a colour; use hex such as \"#1f4e79\" or rgb().") }
+            if let other = globals.first(where: { $0.id != g.id && $0.color == hex }) {
+                throw VectorEditorError("\(hex) is the global colour \"\(other.name)\" (\(other.id)); the two would merge. Pick another colour or remove one with vector.removeGlobalColor.")
+            }
+            color = hex
+        }
+        let updated = VectorGlobalColor(id: id, name: name, color: color)
+        let next = globals.map { $0.id == id ? updated : $0 }
+        var changed: [String] = []
+        var done = false
+        if color != g.color, let report = try? recolor([VectorRecolorEntry(from: g.color, to: color)], label: "Edit Global Color", includeLocked: true, globalColors: next) {
+            changed = report.changed
+            done = true
+        }
+        if !done {
+            // Only the name changed, or nothing uses the colour yet.
+            change("Edit Global Color") { doc["globalColors"] = .array(next.map { $0.toJSON() }) }
+        }
+        return (updated, changed, listGlobalColors().first { $0.color.id == id }?.uses ?? 0)
+    }
+
+    /// Removes a global colour (`removeGlobalColor`); its uses keep their colour.
+    func removeGlobalColor(_ id: String) throws {
+        let globals = globalColors
+        guard globals.contains(where: { $0.id == id }) else { throw VectorEditorError("There is no global colour \"\(id)\"; vector.listGlobalColors lists them.") }
+        let rest = globals.filter { $0.id != id }
+        change("Remove Global Color") { doc["globalColors"] = rest.isEmpty ? nil : .array(rest.map { $0.toJSON() }) }
     }
 }
