@@ -5,13 +5,14 @@ import type { JsonSchema } from '../tools/schema.js';
 import type { VideoIssue } from './check.js';
 import type { VideoEditorController } from './controller.js';
 import { VIDEO_EDIT_OPS, type VideoEdit, type VideoEditOutcome, type VideoEditResult } from './edit.js';
-import { findVideoAudioSilences, videoAudioLevels } from './audio.js';
+import { findVideoAudioSilences, videoAudioLevels, type VideoAudioPeaks } from './audio.js';
 import { findVideoFillers, findVideoTranscriptPauses, findVideoTranscriptText, mergeVideoRanges, parseVideoTranscript, VIDEO_DEFAULT_FILLERS, videoRemoveRangesEdits, videoTimelineTranscript, videoTranscriptTrack, type VideoTranscriptRange } from './transcript.js';
 import { normalizeVideoInputEvents, parseVideoInputEvents, VIDEO_INPUT_EVENT_KINDS, videoClipInputEvents, videoInputEventCounts, videoInputEventList, videoInputEventsOutOfRange, videoTrackInputEvents, type VideoInputEventKind } from './events.js';
 import { videoFreezeFrameEdit, videoSpeedRampEdit, videoSpeedRampKeys } from './remap.js';
 import { VIDEO_GRADE_CONTROLS, VIDEO_GRADE_PRESET_NAMES, videoGradeLook, videoGradePreset } from './grade.js';
 import { describeVideoEditPlan, type VideoEditPlan } from './plan.js';
 import { planVideoAutoZooms, type VideoAutoZoom } from './auto-zoom.js';
+import { planVideoSpeedUps, VIDEO_SPEED_UP_SOURCES } from './speed-ups.js';
 import { videoLutEdits } from './ui.js';
 import { videoFrameAt } from './evaluate.js';
 import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
@@ -1825,8 +1826,63 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
+	const planSpeedUps: AgentTool = {
+		name: 'plan_video_speed_ups',
+		title: 'Propose speed-ups for dead time',
+		description:
+			'Proposes speeding up the dead time of a video or audio clip instead of cutting it, as one plan for review: nothing changes until apply_video_edit_plan, which applies it as one undo step. "source" picks what counts as dead time: "silence" (the sound stays below thresholdDb), "pauses" (gaps between transcript words), "typing" (bursts of key presses closer than gapMs, at least minKeysPerSecond) or "idle-pointer" (no clicks, keys or pointer moves). Ranges are found in the clip\'s source, shrunk by keepMs at each end so the action stays at normal speed, and played at "factor"× the clip\'s speed through a speed ramp that glides in and out over rampMs; with muteAbove the sound dips out wherever it plays faster than that. Refused when the clip keys its transform, opacity or volume (keys are in clip time and would drift: speed up before zooming), or has a speed ramp unless replaceRamp is true. Returns the plan (id, title, summary with the project\'s durationDelta), the ranges ({ id, from, to (timeline ms now), sourceFrom, sourceTo (source ms), speed, saved (ms), reason, applied }), the clip\'s durationBefore, durationAfter and saved, what is muted, and notes. To review: call again with "include" (range ids) to keep only some, then discard the old plan.',
+		inputSchema: object(
+			{
+				clip: { ...CLIP_ID, description: 'The video or audio clip to speed up (get_video_project lists clips).' },
+				source: {
+					anyOf: [
+						{ type: 'string', enum: [...VIDEO_SPEED_UP_SOURCES] },
+						{ type: 'array', items: { type: 'string', enum: [...VIDEO_SPEED_UP_SOURCES] }, minItems: 1, uniqueItems: true }
+					],
+					description: 'What counts as dead time: "silence" (measured sound), "pauses" (between transcript words; needs a transcript), "typing" (key bursts; needs input events with keys) or "idle-pointer" (no input; needs input events). A list (e.g. ["typing", "idle-pointer"]) puts all their ranges in one ramp, each at its own default factor; a source without its data is then skipped with a note.'
+				},
+				factor: { type: 'number', exclusiveMinimum: 1, maximum: 20, description: 'How many times faster than the clip\'s speed the stretches play, above 1 (default 4 for silence and pauses, 3 for typing, 6 for idle-pointer). 2-3 keeps typing readable; 6-8 for waiting.' },
+				minMs: { type: 'number', minimum: 0, maximum: 600000, description: 'Shortest stretch to speed up, source ms (default 1000 for silence and pauses, 1500 for typing, 2000 for idle-pointer).' },
+				gapMs: { type: 'number', minimum: 0, maximum: 60000, description: 'Typing only: key presses closer than this are one burst, ms (default 1000).' },
+				keepMs: { type: 'number', minimum: 0, maximum: 10000, description: 'Normal-speed margin kept at each end of a stretch (not at the clip\'s own ends), source ms (default 200 silence, 150 pauses, 0 typing, 300 idle-pointer).' },
+				rampMs: { type: 'number', minimum: 0, maximum: 5000, description: 'How long each glide into and out of a fast stretch takes, timeline ms (default 300; 0 jumps).' },
+				thresholdDb: { type: 'number', minimum: -100, maximum: 0, description: 'Silence only: quieter than this peak level counts as silence, dBFS (default -40).' },
+				minKeysPerSecond: { type: 'number', minimum: 0, maximum: 50, description: 'Typing only: least key presses per second a burst needs (default 2).' },
+				stillPx: { type: 'number', minimum: 0, maximum: 1000, description: 'Idle-pointer only: pointer moves shorter than this, source pixels, do not count as activity (default 4).' },
+				muteAbove: { type: 'number', exclusiveMinimum: 0, maximum: 20, description: 'Mute the clip\'s sound wherever it plays faster than this speed, × normal (default: never mute). 2 is a good value for screen recordings with room noise.' },
+				include: { type: 'array', items: { type: 'string', minLength: 1 }, minItems: 1, maxItems: 500, uniqueItems: true, description: 'Only speed up these ranges, by id from an earlier call (e.g. ["speed1", "speed3"]; default all found). Ids are stable while clip, source and options are unchanged.' },
+				replaceRamp: { type: 'boolean', description: 'Rebuild the clip\'s existing speed ramp instead of refusing (default false): it then plays the source its ramp covers at normal speed with only the included stretches fast. Ranges already fast in it are marked applied, so include them again to keep them.' },
+				ripple: { type: 'boolean', description: 'Move later material on sync-locked tracks up by the time saved (default true); false leaves a gap after the clip.' },
+				title: { type: 'string', minLength: 1, maxLength: 120, description: 'The plan\'s title and undo label (default "Speed up N idle stretches" and so on).' }
+			},
+			['clip', 'source']
+		),
+		annotations: { title: 'Propose speed-ups for dead time', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+		handler: async (args) => {
+			let peaks: VideoAudioPeaks | undefined;
+			if (args.source === 'silence') {
+				const c = findVideoClip(project(), args.clip)?.clip;
+				const asset = c?.type === 'media' ? project().assets.find((a) => a.id === c.asset) : undefined;
+				if (asset && asset.kind !== 'image' && asset.hasAudio !== false) peaks = await controller.audioPeaks.load(asset);
+			}
+			const r = planVideoSpeedUps(project(), args.clip, { source: args.source, factor: args.factor, minMs: args.minMs, gapMs: args.gapMs, keepMs: args.keepMs, rampMs: args.rampMs, thresholdDb: args.thresholdDb, minKeysPerSecond: args.minKeysPerSecond, stillPx: args.stillPx, muteAbove: args.muteAbove, include: args.include, replaceRamp: args.replaceRamp, ripple: args.ripple, peaks });
+			if (!r.ok) throw new Error(r.error);
+			const proposed = controller.proposePlan({ ...r.input, ...(args.title ? { title: args.title } : {}) });
+			if (!proposed.ok) throw new Error(proposed.error);
+			const used = new Set(r.applied.map((x) => x.id));
+			return {
+				plan: planOut(proposed.plan),
+				ranges: r.ranges.map((x) => ({ ...x, from: round(x.from), to: round(x.to), sourceFrom: round(x.sourceFrom), sourceTo: round(x.sourceTo), saved: round(x.saved), ...(used.has(x.id) ? {} : { included: false }) })),
+				clip: { id: args.clip, durationBefore: round(r.clipDurationBefore), durationAfter: round(r.clipDurationAfter), saved: round(r.saved) },
+				...(r.muted ? { muted: { above: r.muted.above, keys: r.muted.keys.length } } : {}),
+				...(r.notes.length ? { notes: r.notes } : {}),
+				hint: `Nothing changed yet. Show the user the ranges, then call apply_video_edit_plan with plan "${proposed.plan.id}" (or discard_video_edit_plan and plan again with include).`
+			};
+		}
+	};
+
 	const reads = [getProject,listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({

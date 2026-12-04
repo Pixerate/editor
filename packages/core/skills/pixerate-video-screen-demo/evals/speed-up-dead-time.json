@@ -139,23 +139,19 @@
 			}
 		},
 		{
-			"tool": "set_video_speed_ramp",
+			"tool": "plan_video_speed_ups",
 			"args": {
 				"clip": "rec",
-				"segments": [
-					{
-						"duration": 3000,
-						"speed": 1
-					},
-					{
-						"duration": 2875,
-						"speed": 4
-					},
-					{
-						"duration": 5500,
-						"speed": 1
-					}
+				"source": [
+					"typing",
+					"idle-pointer"
 				]
+			}
+		},
+		{
+			"tool": "apply_video_edit_plan",
+			"args": {
+				"plan": "plan1"
 			}
 		}
 	]

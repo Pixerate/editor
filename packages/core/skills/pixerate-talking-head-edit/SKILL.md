@@ -52,6 +52,11 @@ See `pixerate-agent-tools` for errors and undo.
   words around a cut when word timings are loose.
 - **Brisk or relaxed.** For social clips and explainers, `min_pause` 500-600 ms; for
   interviews and documentary, 900-1200 ms so thinking pauses stay.
+- **Cut or speed up.** On a talking head the picture barely changes, so cut pauses: a sped-up
+  pause shows a face twitching. When the picture keeps moving under the voice (a screen demo
+  with narration, a process or B-roll shot), speed the pauses up instead with
+  `plan_video_speed_ups` (`source: "pauses"`, from `pixerate-video-editor`) so the viewer still
+  sees what happened. Never speed up the words themselves: the ranges are only the gaps.
 - **One plan, one undo.** Propose the whole cleanup as one plan rather than many small cuts:
   the user reviews it once and can undo it in one step.
 - **Words cut with their picture.** The cut runs across every unlocked sync-locked track. A

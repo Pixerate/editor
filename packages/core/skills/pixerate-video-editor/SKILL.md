@@ -71,7 +71,8 @@ the pitfalls, and uses the tools below.
    `set_video_asset_events` (or check `inputEvents` in `get_video_project`), then
    `get_video_asset_events` with `clip` or `track` and `kinds: ["click", "key"]` to see where
    on the timeline the person clicked and typed: places to zoom in, speed up typing or cut idle
-   stretches. `plan_video_auto_zooms` turns the clicks into zooms for review.
+   stretches. `plan_video_speed_ups` turns typing and idle stretches (or silences and pauses)
+   into a speed ramp for review; then `plan_video_auto_zooms` turns the clicks into zooms.
 7. **Check.** `check_video_project` and fix every error and warning; `find_video_gaps` for
    unintended black or silence. With a house style (`get_style` with `domain: "video-editor"`),
    run `check_video_style`; `fix_video_style` applies the house frame rate, title sizes and
@@ -170,6 +171,23 @@ the pitfalls, and uses the tools below.
   `remove_video_ranges` do keep them on their frames). A clip whose scale, x or y is already
   keyed is refused: remove those keys first, or `remove_video_keyframes` and plan again after a
   re-time.
+- **Speed up or cut.** Dead time can go two ways. Cut it (`remove_video_ranges`, or a cleanup
+  plan) when nothing in it matters: a false start, a long "um", a wait between takes, a load
+  screen the viewer has seen before. Speed it up (`plan_video_speed_ups`) when it shows how
+  you got somewhere: typing a command (2-3×, still readable), a page loading or a progress bar
+  (6-8×), the pointer travelling to the next control, a pause in a screen demo where the picture
+  keeps changing. A speed-up keeps continuity (no jump in the picture) and every click; a cut is
+  shorter. Pick `source` from what you have: `typing` and `idle-pointer` need input events,
+  `pauses` a transcript, `silence` only the sound; pass `["typing", "idle-pointer"]` to do a
+  screen recording's dead time in one ramp. Review the `ranges` with the user (drop some
+  with `include`), add `muteAbove: 2` when the sound would chatter (ramped sound is stepped),
+  and apply. Re-time before you key: the planner refuses clips whose transform, opacity or
+  volume is keyed, because keys are in clip time and would drift off their moments; speed up
+  first, then `plan_video_auto_zooms`. A clip that already has a ramp is refused unless
+  `replaceRamp: true` (which rebuilds it from the source at normal speed; ranges marked
+  `applied` are fast in the old ramp, so include them again to keep them). For a talking head,
+  where the picture barely changes, cut the pauses (`pixerate-talking-head-edit`); speed them up
+  when the picture keeps moving under the narration (a screen demo, a process shot).
 - **Tighten dialogue by ear, in numbers.** `find_video_silences` on an interview or voiceover clip
   lists the pauses in timeline time; extract the long ones (keep 150-300 ms either side so speech
   does not sound clipped: shrink each range before `extract_video_range`, and extract from the
@@ -333,6 +351,7 @@ the pitfalls, and uses the tools below.
 | `remove_video_marker` | Remove a `marker` by id. |
 | `plan_video_edits` | Propose `ops` (as for `edit_video`) with a `title` (also the undo label), an optional `description` and the `ranges` it cuts, without applying them. Fails, keeping nothing, if they do not apply. Returns the plan: id, summary (`durationBefore`, `durationAfter`, `durationDelta`, `clipsAdded`, `clipsRemoved`, `clipsChanged`, `newIssues`), ranges and a one-line `text`. The editor shows it for review. Follow with `apply_video_edit_plan` or `discard_video_edit_plan`. |
 | `plan_video_auto_zooms` | Propose zooms on a screen recording `clip`'s clicks as a plan for review (nothing changes until `apply_video_edit_plan`, one undo step). Each click's window runs `leadInMs` (default 600) before it to `holdMs` (default 1500) after; windows closer than `mergeGapMs` (default 1000) merge and pan between clicks; clicks too near the clip's end are skipped. `zoom` 1-4 (default 2), `follow` tracks the smoothed pointer, `spring` the zoom-in curve, `buttons` filters clicks. Written as the clip's scale, x and y keys, kept inside the picture; refused when they are already keyed. Returns the plan, `zooms` (`{ id, start, zoomedAt, holdUntil, end, zoom, target, clicks }`), `skipped` and `notes`. Re-plan with `overrides` (`[{ id, enabled, zoom, target }]`) after review. |
+| `plan_video_speed_ups` | Propose speeding up a video or audio `clip`'s dead time instead of cutting it, as a plan for review (nothing changes until `apply_video_edit_plan`, one undo step). `source`: `silence` (sound below `thresholdDb`, default -40), `pauses` (gaps between transcript words), `typing` (key bursts closer than `gapMs`, default 1000, at least `minKeysPerSecond`, default 2; Ctrl / Meta shortcuts do not count) or `idle-pointer` (no clicks, keys or pointer moves over `stillPx`), or a list of them for one ramp (a source without its data is then skipped with a note). Stretches of at least `minMs` (default 1000-2000 by source) less `keepMs` at each end play at `factor`× the clip's speed (default 4, typing 3, idle 6) with `rampMs` glides (default 300); `muteAbove` dips the sound where it plays faster. Refused when the clip keys its transform, opacity or volume, or has a ramp without `replaceRamp`. Returns the plan (its `summary.durationDelta` is the project's change), `ranges` (`{ id, from, to, sourceFrom, sourceTo, speed, saved, reason, applied }`), the clip's `durationBefore`, `durationAfter` and `saved`, `muted` and `notes`. Re-plan with `include` (range ids) after review. Call before `plan_video_auto_zooms`. |
 | `list_video_edit_plans` | The plans waiting for review, oldest first, each with its summary, ranges and `stale` (the project changed since it was made; it is re-checked when applied). |
 | `apply_video_edit_plan` | Apply an open `plan` as one undo step labelled with its title and close it. A stale plan is checked again and refused, changing nothing, if its edits no longer apply. Returns the outcomes, length, issues and `stale`. |
 | `discard_video_edit_plan` | Close an open `plan` without applying it. Returns the plans still open. |

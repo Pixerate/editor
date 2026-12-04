@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AgentPlayback } from '@pixerate/editor/tools';
   import { onDestroy } from 'svelte';
-  import { VideoEditorController, videoClipHasInputEvents, type VideoEditorOptions } from '@pixerate/editor/video-editor';
+  import { VideoEditorController, videoClipCanSpeedUp, videoClipHasInputEvents, type VideoClipHighlight, type VideoEditorOptions } from '@pixerate/editor/video-editor';
   import ClipInspector from './ClipInspector.svelte';
   import MediaBin from './MediaBin.svelte';
   import TranscriptPanel from './TranscriptPanel.svelte';
@@ -17,6 +17,7 @@
   import VideoEffectsPanel from './VideoEffectsPanel.svelte';
   import VideoFrameStylePanel from './VideoFrameStylePanel.svelte';
   import VideoAutoZoomPanel from './VideoAutoZoomPanel.svelte';
+  import VideoSpeedUpPanel from './VideoSpeedUpPanel.svelte';
 
   interface Props {
     /** The editor to show (default: one made from `options`, destroyed with the component). */
@@ -65,6 +66,7 @@
   const view = videoEditorStateOf(() => ctl);
   const editor = $derived(view.current);
   useEffects(() => ctl, () => effects);
+  let highlights = $state.raw<VideoClipHighlight[]>([]);
   const effectsShown = $derived(showEffects ?? !!(editor.effectsProvider || editor.project.tracks.some((t) => t.clips.some((c) => c.type === 'effect' || c.type === 'adjustment' || c.effects?.length || c.transition?.type === 'effect'))));
 </script>
 
@@ -104,6 +106,12 @@
     <div class="flex min-w-0 flex-col gap-3">
       <ClipInspector controller={ctl} class="min-w-0" />
       {#if effectsShown}<VideoEffectsPanel controller={ctl} class="min-w-0" />{/if}
+      {#if editor.selection.length === 1 && videoClipCanSpeedUp(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-speed-up-section="">
+          <summary class="cursor-pointer text-xs font-medium">Speed up dead time</summary>
+          <VideoSpeedUpPanel controller={ctl} clip={editor.selection[0]} onhighlightschange={(h) => (highlights = h)} class="mt-2" />
+        </details>
+      {/if}
       {#if editor.selection.length === 1 && videoClipHasInputEvents(editor.project, editor.selection[0])}
         <details class="rounded-md border border-border p-2" data-auto-zoom-section="" open>
           <summary class="cursor-pointer text-xs font-medium">Zoom on clicks</summary>
@@ -116,7 +124,7 @@
       </details>
     </div>
     <div class="flex min-w-0 flex-col gap-2 lg:col-span-3">
-      <VideoTimeline controller={ctl} bind:pxPerSecond {playback} {onplaybackreveal} />
+      <VideoTimeline controller={ctl} bind:pxPerSecond {playback} {onplaybackreveal} {highlights} />
       <EditPlanPreview controller={ctl} />
       {#if showTranscript}{#if transcriptMode === 'editor'}<TranscriptEditor controller={ctl} />{:else}<TranscriptPanel controller={ctl} />{/if}{/if}
       {@render issueList()}
