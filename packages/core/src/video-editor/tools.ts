@@ -1,3 +1,4 @@
+import { mergeVideoFrameStyle, resolveVideoFrameStyle, videoAspectSize, videoFrameOutputSize, VIDEO_ASPECT_PRESETS, VIDEO_ASPECT_PRESET_LABELS, VIDEO_FRAME_MAX_PADDING } from './frame-style.js';
 import type { AgentTool, AgentToolProvider } from '../tools/registry.js';
 import { withVideoPlayback } from './playback.js';
 import type { JsonSchema } from '../tools/schema.js';
@@ -296,6 +297,7 @@ export function describeVideoProject(project: VideoProject) {
 		fps: project.fps,
 		duration: videoProjectDuration(project),
 		...(project.background ? { background: project.background } : {}),
+		...(project.frame ? { frame: project.frame, output: videoFrameOutputSize(project) } : {}),
 		assets: project.assets.map(videoAssetOut),
 		tracks: describeVideoTracks(project.tracks),
 		...(project.sequences?.length ? { sequences: project.sequences.map((q) => describeVideoSequence(project, q, false)) } : {}),
@@ -544,6 +546,77 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		handler: (args) => {
 			if (!Object.keys(args).length) throw new Error('Give at least one setting to change (name, width, height, fps, background).');
 			return apply({ op: 'set_settings', ...args }, 'Change settings');
+		}
+	};
+
+	const frameStyleOut = (p: VideoProject) => {
+		const resolved = resolveVideoFrameStyle(p);
+		return { frame: p.frame ?? null, output: videoFrameOutputSize(p), content: resolved?.content ?? { x: 0, y: 0, width: p.width, height: p.height } };
+	};
+	const setFrameStyle: AgentTool = {
+		name: 'set_video_frame_style',
+		title: 'Style the frame',
+		description:
+			'Places the picture on a background with padding, rounded corners, a soft shadow and an inset border, at an output aspect (one undo step). The tracks are still composed at the project\'s size; the style only frames the result, and changing the aspect re-places it instead of cropping. Fields given are merged into the current style; null removes one; clear: true removes the whole style. Renders the same in the preview, SVG frames and the ffmpeg export. Returns { frame (the stored style), output ({ width, height } of the result), content (the rect the picture is drawn in, output px) }. list_video_aspect_presets gives the sizes each aspect makes.',
+		inputSchema: object({
+			aspect: { anyOf: [{ type: 'string', enum: [...VIDEO_ASPECT_PRESETS] }, { type: 'null' }], description: 'Output aspect: 16:9, 1:1, 4:3, 9:16, 3:4, 4:5 (keeping the project\'s longer side), or auto (the project\'s size plus the padding). null returns to the project\'s own size.' },
+			width: { anyOf: [{ type: 'integer', minimum: 16, maximum: 16384 }, { type: 'null' }], description: 'A custom output width in px (instead of an aspect; give height too). null removes it.' },
+			height: { anyOf: [{ type: 'integer', minimum: 16, maximum: 16384 }, { type: 'null' }], description: 'A custom output height in px (instead of an aspect; give width too). null removes it.' },
+			padding: { anyOf: [{ type: 'number', minimum: 0, maximum: VIDEO_FRAME_MAX_PADDING }, { type: 'null' }], description: `Space round the picture as a fraction of the output's shorter side, 0–${VIDEO_FRAME_MAX_PADDING} (0.06–0.1 suits screen recordings). Default 0.` },
+			cornerRadius: { anyOf: [{ type: 'number', minimum: 0, maximum: 4096 }, { type: 'null' }], description: 'Corner radius of the picture in output px (12–32 for a soft card look). Default 0.' },
+			shadow: {
+				anyOf: [
+					object(
+						{
+							intensity: { type: 'number', minimum: 0, maximum: 1, description: 'Shadow opacity 0–1 (default 0.5).' },
+							distance: { type: 'number', minimum: 0, maximum: 1000, description: 'How far it falls, px (default 16).' },
+							angle: { type: 'number', minimum: -360, maximum: 360, description: 'Which way it falls, degrees: 90 straight down (default), 0 to the right.' },
+							blur: { type: 'number', minimum: 0, maximum: 1000, description: 'Softness, px (default 32).' },
+							color: COLOR('Shadow colour (default black)')
+						},
+						[],
+						'A soft shadow under the picture.'
+					),
+					{ type: 'null' }
+				],
+				description: 'A soft shadow under the picture; null removes it.'
+			},
+			inset: { anyOf: [object({ width: { type: 'number', minimum: 0, maximum: 200, description: 'Border width, px.' }, color: COLOR('Border colour') }, ['width', 'color'], 'A border just inside the picture\'s edge.'), { type: 'null' }], description: 'A border inside the picture\'s edge; null removes it.' },
+			background: {
+				anyOf: [
+					{ type: 'string', minLength: 1, description: 'A CSS colour.' },
+					object({ type: { type: 'string', enum: ['gradient'], description: 'A linear gradient.' }, from: COLOR('Start colour'), to: COLOR('End colour'), angle: { type: 'number', minimum: -360, maximum: 360, description: 'CSS angle in degrees: 0 up, 90 right, 135 to the bottom right (default 135).' } }, ['type', 'from', 'to'], 'A linear gradient.'),
+					object({ type: { type: 'string', enum: ['image'], description: 'An image.' }, src: { type: 'string', minLength: 1, description: 'The image URL or path (ffmpeg export opens it; pass resolveImage for blob or data URLs).' }, blur: { type: 'number', minimum: 0, maximum: 200, description: 'Blur, px (default 0; 20–60 makes a wallpaper soft).' } }, ['type', 'src'], 'An image covering the frame.'),
+					{ type: 'null' }
+				],
+				description: 'What shows round the picture: a colour, a gradient or an image (default the project background colour); null returns to the default.'
+			},
+			clear: { type: 'boolean', description: 'Remove the whole frame style (the output is the plain composition again). Give nothing else with it.' }
+		}),
+		annotations: { title: 'Style the frame', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const fields = Object.keys(args).filter((k) => args[k] !== undefined);
+			if (!fields.length) throw new Error('Give at least one of aspect, width, height, padding, cornerRadius, shadow, inset, background, or clear: true.');
+			const project = controller.getProject();
+			if (args.clear) {
+				if (fields.length > 1) throw new Error('"clear" removes the whole style; give it alone, or leave it out to change parts of the style.');
+				if (!project.frame) throw new Error('The project has no frame style to clear.');
+				return apply({ op: 'set_settings', frame: null }, 'Clear frame style', (r) => frameStyleOut(r.project));
+			}
+			const frame = mergeVideoFrameStyle(project.frame, args);
+			return apply({ op: 'set_settings', frame }, 'Style frame', (r) => frameStyleOut(r.project));
+		}
+	};
+
+	const listAspectPresets: AgentTool = {
+		name: 'list_video_aspect_presets',
+		title: 'List aspect presets',
+		description: 'Lists the output aspects set_video_frame_style takes, with what each is for and the output size it gives this project (with its current padding). Returns { presets: [{ aspect, label, width, height }], current (the aspect set, or null) }.',
+		inputSchema: object({}),
+		annotations: { title: 'List aspect presets', ...READ },
+		handler: () => {
+			const p = controller.getProject();
+			return { presets: VIDEO_ASPECT_PRESETS.map((aspect) => ({ aspect, label: VIDEO_ASPECT_PRESET_LABELS[aspect], ...videoAspectSize(p, aspect, p.frame?.padding) })), current: p.frame?.aspect ?? null };
 		}
 	};
 
@@ -1352,7 +1425,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 
 	const EDIT_OP: JsonSchema = {
 		type: 'object',
-		description: `One edit: { "op": one of ${VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project').join(', ')}, …its fields }. Fields match the single tools: add_clip { track, clip, mode, ripple }, move_clip { clip, start, track, mode }, trim_clip { clip, edge, to, ripple }, split_clip { clip, at, id }, delete_clips { clips, ripple }, update_clip { clip, set, remove }, set_transition { clip, transition }, set_keyframes { clip, property, keys (null removes) }, set_time_remap { clip, keys (clip ms → source ms after the in point; null removes), duration, ripple }, slip_clip { clip, delta }, roll_edit { left, right, delta }, slide_clip { clip, delta }, lift_range { from, to, tracks }, extract_range { from, to, tracks }, split_at { at, tracks }, close_gaps { track, from }, add_asset { asset }, update_asset { asset, set, remove }, remove_asset { asset }, add_track { track: { kind, id, … }, at }, update_track { track, set, remove }, remove_track { track }, move_track { track, to }, add_marker { marker: { time, label } }, update_marker { marker, set }, remove_marker { marker }, set_settings { name, width, height, fps, background }.`,
+		description: `One edit: { "op": one of ${VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project').join(', ')}, …its fields }. Fields match the single tools: add_clip { track, clip, mode, ripple }, move_clip { clip, start, track, mode }, trim_clip { clip, edge, to, ripple }, split_clip { clip, at, id }, delete_clips { clips, ripple }, update_clip { clip, set, remove }, set_transition { clip, transition }, set_keyframes { clip, property, keys (null removes) }, set_time_remap { clip, keys (clip ms → source ms after the in point; null removes), duration, ripple }, slip_clip { clip, delta }, roll_edit { left, right, delta }, slide_clip { clip, delta }, lift_range { from, to, tracks }, extract_range { from, to, tracks }, split_at { at, tracks }, close_gaps { track, from }, add_asset { asset }, update_asset { asset, set, remove }, remove_asset { asset }, add_track { track: { kind, id, … }, at }, update_track { track, set, remove }, remove_track { track }, move_track { track, to }, add_marker { marker: { time, label } }, update_marker { marker, set }, remove_marker { marker }, set_settings { name, width, height, fps, background, frame (a frame style, null removes it) }.`,
 		properties: { op: { type: 'string', enum: VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project'), description: 'Which edit.' } },
 		required: ['op']
 	};
@@ -1698,8 +1771,8 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const reads = [getProject, listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({

@@ -1,3 +1,4 @@
+import { parseVideoFrameStyle } from './frame-style.js';
 import { checkVideoProject, videoIssueKey, type VideoIssue } from './check.js';
 import { isVideoKeyframes, retimeVideoAnimatable, sortVideoKeys, splitVideoAnimatable, VIDEO_KEYFRAME_LIMITS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, videoValueAt, type VideoAnimatable, type VideoKey, type VideoKeyframeProperty } from './keyframes.js';
 import { parseVideoAnimatable, parseVideoAsset, parseVideoClip, parseVideoMarker, parseVideoProject, parseVideoTimeRemap, parseVideoTransition } from './parse.js';
@@ -24,10 +25,10 @@ import {
 	videoSequenceMap,
 	videoTrackSyncLocked
 } from './timeline.js';
-import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition } from './types.js';
+import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition } from './types.js';
 import { namedWithSuggestion } from '../animation-editor/issues.js';
 
-type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string };
+type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string; frame?: VideoFrameStyle | null };
 type TrackFields = { name?: string; muted?: boolean; hidden?: boolean; locked?: boolean; syncLocked?: boolean; volume?: number };
 const TRACK_FIELD_KEYS = ['name', 'muted', 'hidden', 'locked', 'syncLocked', 'volume'];
 /** A clip to add: `id` and `start` are optional (default: a fresh id, the end of the track). */
@@ -436,7 +437,13 @@ class Editor {
 			case 'set_settings': {
 				const { op: _op, ...settings } = e;
 				for (const [k, v] of Object.entries(settings)) {
-					if (!['name', 'width', 'height', 'fps', 'background'].includes(k)) refuse(`"${k}" is not a setting; use name, width, height, fps or background.`);
+					if (!['name', 'width', 'height', 'fps', 'background', 'frame'].includes(k)) refuse(`"${k}" is not a setting; use name, width, height, fps, background or frame.`);
+					if (k === 'frame') {
+						// null takes the frame style off.
+						if (v === null) delete this.p.frame;
+						else if (v !== undefined) this.p.frame = parseVideoFrameStyle(v, 'frame');
+						continue;
+					}
 					if (v !== undefined) (this.p as any)[k] = v;
 				}
 				return this.outcomes.push({ op: e.op });

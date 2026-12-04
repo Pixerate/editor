@@ -425,6 +425,33 @@ export interface VideoTextClip extends VideoClipBase {
 	background?: string;
 }
 
+/** What shows behind a styled frame: a CSS colour, a linear gradient (CSS angle, default 135) or an image (cover, optionally blurred, px). */
+export type VideoFrameBackground = string | { type: 'gradient'; from: string; to: string; angle?: number } | { type: 'image'; src: string; blur?: number };
+
+/**
+ * How the picture sits in the output (#555): the project's tracks are composed at its `width` ×
+ * `height` as always, then drawn scaled to fit inside `padding` on a `background`, with rounded
+ * corners, a shadow and an inset border. The output size is an `aspect` preset (ratios keep the
+ * project's longer side; `auto` is the project's size plus the padding) or `width` × `height`
+ * (default the project's). Changing the aspect re-places the picture; nothing is cropped.
+ */
+export interface VideoFrameStyle {
+	aspect?: '16:9' | '1:1' | '4:3' | '9:16' | '3:4' | '4:5' | 'auto';
+	/** Output size in px, when there is no `aspect`. */
+	width?: number;
+	height?: number;
+	/** Space round the picture, as a fraction of the output's shorter side (0–0.45, default 0). */
+	padding?: number;
+	/** Corner radius of the picture, output px (default 0). */
+	cornerRadius?: number;
+	/** A soft shadow under the picture: `intensity` 0–1 (default 0.5), `distance` px (16), `angle` degrees (90, straight down), `blur` px (32), `color` (black). */
+	shadow?: { intensity?: number; distance?: number; angle?: number; blur?: number; color?: string };
+	/** A border just inside the picture's edge. */
+	inset?: { width: number; color: string };
+	/** Default the project's `background` colour. */
+	background?: VideoFrameBackground;
+}
+
 /** A solid colour filling the frame. */
 export interface VideoColorClip extends VideoClipBase {
 	type: 'color';
@@ -524,6 +551,8 @@ export interface VideoProject {
 	fps: number;
 	/** What shows where no clip covers the frame (default black). */
 	background?: string;
+	/** How the picture sits in the output: padding, corners, shadow, background, aspect (see `VideoFrameStyle`). */
+	frame?: VideoFrameStyle;
 	assets: VideoAsset[];
 	tracks: VideoTrack[];
 	/** Nested sequences that compound clips play (see `VideoSequence`). */

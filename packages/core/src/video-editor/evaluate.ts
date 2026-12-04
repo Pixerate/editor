@@ -1,3 +1,4 @@
+import { resolveVideoFrameStyle, type VideoResolvedFrameStyle } from './frame-style.js';
 import { videoClipAnimated } from './clip-animation.js';
 import { videoClipSourceTime, videoClipSpeedAt } from './remap.js';
 import { normalizeVideoGrade } from './grade.js';
@@ -116,9 +117,12 @@ export interface VideoAudioSource {
 
 export interface VideoFrame {
 	time: number;
+	/** The composition's size (the project's): layers are placed in it. With `style`, the output is `style.width` × `style.height`. */
 	width: number;
 	height: number;
 	background: string;
+	/** The project's frame style, worked out: the output size and where the composition is drawn (absent when it has none). */
+	style?: VideoResolvedFrameStyle;
 	layers: VideoLayer[];
 	audio: VideoAudioSource[];
 }
@@ -240,7 +244,8 @@ const sourceTimeAt = (clip: VideoClip, time: number) => (clip.type === 'media' ?
  */
 export function videoFrameAt(project: VideoProject, time: number): VideoFrame {
 	const { layers, audio } = tracksAt(project, project.tracks, time, { assets: videoAssetMap(project), sequences: videoSequenceMap(project), within: [], prefix: '' });
-	return { time, width: project.width, height: project.height, background: project.background ?? '#000000', layers, audio };
+	const style = resolveVideoFrameStyle(project);
+	return { time, width: project.width, height: project.height, background: project.background ?? '#000000', ...(style ? { style } : {}), layers, audio };
 }
 
 interface Scope {

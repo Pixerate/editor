@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { VideoPathGesture, VideoPreviewEngine, type VideoEditorController, type VideoPreviewOptions } from '@pixerate/editor/video-editor';
+import { videoContentFraction, videoFrameOutputSize, VideoPathGesture, VideoPreviewEngine, type VideoEditorController, type VideoPreviewOptions } from '@pixerate/editor/video-editor';
 import { useVideoEditorState } from './useVideoEditor';
 
 export interface VideoPreviewProps {
@@ -22,6 +22,8 @@ export function VideoPreview({ controller, resolution, onFrame, className = '', 
   // Drawing a path for an effect (the effects panel's Draw path): the preview takes the pointer.
   const gesture = useMemo(() => new VideoPathGesture(project), [project.width, project.height]);
   const [drawn, setDrawn] = useState<number[]>([]);
+  const output = videoFrameOutputSize(project);
+  const area = videoContentFraction(project);
   useEffect(() => {
     if (!pathDrawing) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && controller.cancelPathDrawing();
@@ -42,7 +44,7 @@ export function VideoPreview({ controller, resolution, onFrame, className = '', 
     <canvas
       ref={canvas}
       className={className}
-      style={{ display: 'block', width: '100%', aspectRatio: `${project.width} / ${project.height}`, background: project.background ?? '#000', ...style }}
+      style={{ display: 'block', width: '100%', aspectRatio: `${output.width} / ${output.height}`, background: project.background ?? '#000', ...style }}
       role="img"
       aria-label={`Preview of ${project.name ?? 'the video'}`}
       data-video-preview=""
@@ -54,7 +56,8 @@ export function VideoPreview({ controller, resolution, onFrame, className = '', 
       {preview}
       <svg
         viewBox={`0 0 ${project.width} ${project.height}`}
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', cursor: 'crosshair', touchAction: 'none' }}
+        // Over the picture's rect, which a frame style insets into the output.
+        style={{ position: 'absolute', left: `${area.left * 100}%`, top: `${area.top * 100}%`, width: `${area.width * 100}%`, height: `${area.height * 100}%`, cursor: 'crosshair', touchAction: 'none' }}
         role="application"
         aria-label="Draw the effect's path"
         data-video-path-drawing=""

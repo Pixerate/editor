@@ -1,3 +1,4 @@
+import { videoFrameOutputSize, videoFrameStyleSvg, videoGradientEnds, type VideoResolvedFrameStyle } from './frame-style.js';
 import { videoFrameAt, videoLayersWithoutTransitionEffects, type VideoFrame, type VideoLayer, type VideoRect } from './evaluate.js';
 import { videoGradeCssFilter, videoGradeSvgDefs, videoGradeSvgFilter } from './grade.js';
 import { applyVideoLutToPixels, type VideoLut } from './lut.js';
@@ -115,7 +116,8 @@ export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}
 			})
 			.join('');
 	const body = draw(frame.layers, '');
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(frame.width)} ${n(frame.height)}" width="${n(frame.width)}" height="${n(frame.height)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}<rect width="100%" height="100%" fill="${esc(frame.background)}"/>${body}</svg>`;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(frame.width)} ${n(frame.height)}" width="${n(frame.width)}" height="${n(frame.height)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}<rect width="100%" height="100%" fill="${esc(frame.background)}"/>${body}</svg>`;
+	return frame.style ? videoFrameStyleSvg(frame.style, frame, svg) : svg;
 }
 
 /** The project at `time` as SVG. */
@@ -127,7 +129,8 @@ export function videoProjectSvg(project: VideoProject, time: number, options: Vi
 export function videoContactSheetSvg(project: VideoProject, times: readonly number[], options: VideoSvgOptions & { columns?: number; width?: number } = {}): string {
 	const columns = options.columns ?? Math.ceil(Math.sqrt(times.length));
 	const w = options.width ?? 320;
-	const h = (w * project.height) / project.width;
+	const out = videoFrameOutputSize(project);
+	const h = (w * out.height) / out.width;
 	const label = 18;
 	const gap = 8;
 	const rows = Math.ceil(times.length / columns);
@@ -187,6 +190,8 @@ export interface VideoDrawOptions {
 	 * and a compound's layers are drawn straight onto the frame, without its opacity, blend and grade.
 	 */
 	scratch?: (width: number, height: number, slot: number) => VideoScratchCanvas | null;
+	/** A frame style's background image (`frame.background` `{ type: "image", src }`) once loaded; until then the background is black. */
+	imageFor?: (src: string) => CanvasImageSource | null | undefined;
 	/**
 	 * Provider effects (clip effects, effect clips, effect transitions) come from this engine's
 	 * cache. A picture not rendered yet is requested and the layer drawn without its effects
@@ -284,6 +289,7 @@ function paintVideoLayer(ctx: VideoCanvasContext, frame: VideoFrame, layer: Vide
  * drawn on a scratch canvas of their own (transparent), which is then drawn like a picture.
  */
 export function drawVideoFrame(ctx: VideoCanvasContext, frame: VideoFrame, sourceFor: (layer: VideoLayer) => CanvasImageSource | null, scale = 1, options: VideoDrawOptions = {}): void {
+	if (frame.style) return drawStyledVideoFrame(ctx, frame, frame.style, sourceFor, scale, options);
 	ctx.save();
 	ctx.setTransform(scale, 0, 0, scale, 0, 0);
 	ctx.globalAlpha = 1;
@@ -309,6 +315,98 @@ const readPixels = (s: VideoScratchCanvas, width: number, height: number): Effec
 	const img = s.ctx.getImageData(0, 0, width, height);
 	return { width, height, data: img.data };
 };
+
+type PathContext = Partial<Pick<CanvasRenderingContext2D, 'moveTo' | 'lineTo' | 'arcTo' | 'closePath' | 'fill' | 'stroke' | 'createLinearGradient'>>;
+
+/** A rounded rect as the current path (a plain rect where the context cannot draw arcs). */
+function roundedRectPath(ctx: VideoCanvasContext, x: number, y: number, w: number, h: number, r: number) {
+	const p = ctx as VideoCanvasContext & PathContext;
+	ctx.beginPath();
+	if (r <= 0 || !p.moveTo || !p.arcTo || !p.closePath) return ctx.rect(x, y, w, h);
+	p.moveTo(x + r, y);
+	p.arcTo(x + w, y, x + w, y + h, r);
+	p.arcTo(x + w, y + h, x, y + h, r);
+	p.arcTo(x, y + h, x, y, r);
+	p.arcTo(x, y, x + w, y, r);
+	p.closePath();
+}
+
+/**
+ * A frame with a frame style: the background, the shadow, then the composition drawn on a scratch
+ * canvas (`options.scratch`, slot 9000) at the content rect's resolution and laid in its rounded
+ * rect, then the inset border. Without a scratch canvas the content rect is filled with the
+ * project's background instead of the picture.
+ */
+function drawStyledVideoFrame(ctx: VideoCanvasContext, frame: VideoFrame, style: VideoResolvedFrameStyle, sourceFor: (layer: VideoLayer) => CanvasImageSource | null, scale: number, options: VideoDrawOptions) {
+	const p = ctx as VideoCanvasContext & PathContext;
+	const { content: c, cornerRadius: r } = style;
+	ctx.save();
+	ctx.setTransform(scale, 0, 0, scale, 0, 0);
+	ctx.globalAlpha = 1;
+	ctx.globalCompositeOperation = 'source-over';
+	// Background.
+	const bg = style.background;
+	if (bg.type === 'gradient' && p.createLinearGradient) {
+		const e = videoGradientEnds(bg.angle);
+		const g = p.createLinearGradient(e.x1 * style.width, e.y1 * style.height, e.x2 * style.width, e.y2 * style.height);
+		g.addColorStop(0, bg.from);
+		g.addColorStop(1, bg.to);
+		ctx.fillStyle = g;
+	} else ctx.fillStyle = bg.type === 'color' ? bg.color : bg.type === 'gradient' ? bg.from : '#000000';
+	ctx.fillRect(0, 0, style.width, style.height);
+	if (bg.type === 'image') {
+		const img = options.imageFor?.(bg.src);
+		if (img) {
+			const iw = (img as { width?: number }).width || style.width;
+			const ih = (img as { height?: number }).height || style.height;
+			const k = Math.max(style.width / iw, style.height / ih);
+			if (bg.blur > 0 && 'filter' in ctx) ctx.filter = `blur(${(bg.blur / 2) * scale}px)`;
+			ctx.drawImage(img, (style.width - iw * k) / 2, (style.height - ih * k) / 2, iw * k, ih * k);
+			if ('filter' in ctx) ctx.filter = 'none';
+		}
+	}
+	// Shadow: the rounded rect, offset and blurred.
+	if (style.shadow && p.fill) {
+		const s = style.shadow;
+		ctx.save();
+		ctx.globalAlpha = s.opacity;
+		ctx.fillStyle = s.color;
+		if (s.blur > 0 && 'filter' in ctx) ctx.filter = `blur(${(s.blur / 2) * scale}px)`;
+		roundedRectPath(ctx, c.x + s.dx, c.y + s.dy, c.width, c.height, r);
+		p.fill();
+		ctx.restore();
+	}
+	// The picture.
+	const k = c.width / frame.width;
+	const cw = Math.max(1, Math.round(c.width * scale));
+	const ch = Math.max(1, Math.round(c.height * scale));
+	const scratch = options.scratch?.(cw, ch, 9000);
+	ctx.save();
+	roundedRectPath(ctx, c.x, c.y, c.width, c.height, r);
+	ctx.clip();
+	if (scratch) {
+		const { style: _s, ...plain } = frame;
+		scratch.ctx.save();
+		scratch.ctx.setTransform(1, 0, 0, 1, 0, 0);
+		scratch.ctx.clearRect(0, 0, cw, ch);
+		scratch.ctx.restore();
+		drawVideoFrame(scratch.ctx, plain, sourceFor, scale * k, options);
+		ctx.drawImage(scratch.canvas, 0, 0, cw, ch, c.x, c.y, c.width, c.height);
+	} else {
+		ctx.fillStyle = frame.background;
+		ctx.fillRect(c.x, c.y, c.width, c.height);
+	}
+	ctx.restore();
+	// Inset border.
+	if (style.inset && p.stroke) {
+		const w = style.inset.width;
+		ctx.strokeStyle = style.inset.color;
+		ctx.lineWidth = w;
+		roundedRectPath(ctx, c.x + w / 2, c.y + w / 2, c.width - w, c.height - w, Math.max(0, r - w / 2));
+		p.stroke();
+	}
+	ctx.restore();
+}
 
 /** Clears a scratch canvas and readies it for drawing in frame pixels at `scale`, shifted by (dx, dy) canvas pixels. */
 function begin(s: VideoScratchCanvas, width: number, height: number, scale: number, dx = 0, dy = 0) {
