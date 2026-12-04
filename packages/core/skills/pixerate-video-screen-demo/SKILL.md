@@ -19,7 +19,8 @@ This skill is the method. `pixerate-video-editor` has the full tool reference.
 ## Goal and quality bar
 
 - Every important click is seen zoomed (about 2×) as it happens, arriving just before it and
-  easing back out after; no zoom ever shows past the picture's edge.
+  easing back out after; no zoom ever shows past the picture's edge. The glides in and out are
+  motion-blurred so they do not strobe; titles and overlays stay sharp.
 - Dead time (no clicks or keys for more than about 2 s) is cut or played at 3-8× with a short
   glide in and out, so the demo keeps moving; the actions themselves play at 1×.
 - The cursor is easy to follow: drawn from the pointer events, smoothed, about 1.5-2× the
@@ -81,6 +82,9 @@ Ask when you cannot tell from the project; say what you assumed when you can.
    `overrides` by zoom id. Then `apply_video_edit_plan`.
    **Check:** `get_video_frame` at a click's time shows the clip scaled (its rect larger than
    the frame) and the click near the frame's centre, or held at an edge.
+   Then `set_video_motion_blur` `amount` 0.6-0.8, with `clip` / `clipAmount: 0` on titles.
+   **Check:** `get_video_motion_blur` mid-glide lists the clip `radial` (or `directional` on a
+   pan); at a held zoom it lists nothing.
 6. **Draw the cursor.** `preview_video_cursor_path` on the clip (before any style: it previews
    the defaults) to see how far the raw pointer jumps; then `set_video_cursor_style` with
    `size` 1.5-2, `smoothing` `medium` (`smooth` for a slow tour), a `click` `{ effect: "ripple",
@@ -117,8 +121,8 @@ Ask when you cannot tell from the project; say what you assumed when you can.
    `list_video_aspect_presets` names the aspects.
    **Check:** the result's `content` rect sits inside `output`; `render_video_frame` at a zoom.
 11. **Check and export.** `check_video_project`, then `export_video_ffmpeg`. Its plain filter
-    render leaves the drawn cursor out (it says so in `notes`), hides a moving region's whole
-    path, and cuts layout transitions with the bubble kept full size; to keep them exact, render frames with the preview's drawing (`renderVideoFrameExact`)
+    render leaves the drawn cursor and motion blur out (it says so in `notes`), hides a moving
+    region's whole path, and cuts layout transitions with the bubble kept full size; to keep them exact, render frames with the preview's drawing (`renderVideoFrameExact`)
     and pass them as `frames`.
 
 ## Decision table
@@ -151,12 +155,15 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 | An intro or outro to camera | `camera-full` ranges either side, with a `transition` into the next |
 | Two people, or the face matters as much as the screen | `split` (`ratio` 0.6-0.7 when the screen has small text) |
 | The bubble would cover a click | another `anchor` for that range, or `screen-only` over the click |
+| Zooms or pans strobe, look choppy | `set_video_motion_blur` `amount` 0.6-0.8 (more `samples` for long glides) |
+| A title or overlay blurs as it animates in | `clip` with `clipAmount: 0` on it |
 | The clip already keys its scale, x or y (zooms already in) | `remove_video_keyframes` on them, speed up if needed, then plan the zooms |
 
 ## Recipes
 
 **Zooms only.** `get_video_asset_events` (`clip`, `kinds: ["click"]`) →
-`plan_video_auto_zooms` `{ clip }` → show the `zooms` → `apply_video_edit_plan` `{ plan }`.
+`plan_video_auto_zooms` `{ clip }` → show the `zooms` → `apply_video_edit_plan` `{ plan }` →
+`set_video_motion_blur` `{ amount: 0.7 }` → `get_video_motion_blur` `{ time }` mid-glide.
 
 **Speed up the dead time, then zoom.** `plan_video_speed_ups` `{ clip, source: ["typing",
 "idle-pointer"] }` → show the `ranges` → `apply_video_edit_plan` `{ plan }` →
@@ -202,7 +209,8 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
   time.
 - **Smoothing a precise action.** A smooth spring rounds off a drawing or a drag: give that
   stretch `smoothingRanges` with `none`. Clicks themselves are always exact.
-- **Exporting with the filter render.** It leaves the drawn cursor out; render frames for it.
+- **Exporting with the filter render.** It leaves the drawn cursor and motion blur out; render
+  frames for them.
 - **A region that starts on the secret.** A frame or two of it shows before the blur: start
   `from` a few frames earlier and end `to` later. A region is in the recording's pixels, not the
   frame's: it follows zooms by itself, so never move it to follow one.
@@ -227,4 +235,5 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
 - `add_video_region_mask`, `update_video_region_mask`, `remove_video_region_mask`: blur or pixelate secrets, highlight one area
 - `set_video_layout_range`, `list_video_layouts`, `remove_video_layout_range`, `move_video_track`: lay out the presenter's camera over time
 - `set_video_frame_style`, `list_video_aspect_presets`: frame the recording for its destination
+- `set_video_motion_blur`, `get_video_motion_blur`: blur the zooms' glides so they do not strobe, and check the streaks
 - `export_video_ffmpeg`: deliver

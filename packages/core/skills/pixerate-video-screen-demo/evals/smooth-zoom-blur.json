@@ -1,0 +1,132 @@
+{
+	"prompt": "The zooms in my screen recording strobe when they glide in and out. Make them look smooth, but keep the title sharp.",
+	"fixture": {
+		"editor": "video",
+		"setup": [
+			{
+				"tool": "add_video_asset",
+				"args": {
+					"id": "screen",
+					"kind": "video",
+					"name": "screen.mp4",
+					"src": "screen.mp4",
+					"duration": 8000,
+					"width": 1920,
+					"height": 1080
+				}
+			},
+			{
+				"tool": "add_video_clip",
+				"args": {
+					"track": "v1",
+					"clip": {
+						"type": "media",
+						"asset": "screen",
+						"id": "rec",
+						"start": 0,
+						"duration": 8000
+					}
+				}
+			},
+			{
+				"tool": "set_video_keyframes",
+				"args": {
+					"clip": "rec",
+					"property": "scale",
+					"keys": [
+						{ "t": 1000, "v": 1 },
+						{ "t": 1600, "v": 2, "ease": "ease-in-out" },
+						{ "t": 4000, "v": 2 },
+						{ "t": 4600, "v": 1, "ease": "ease-in-out" }
+					]
+				}
+			},
+			{
+				"tool": "add_video_track",
+				"args": {
+					"kind": "video",
+					"id": "titles",
+					"at": 0
+				}
+			},
+			{
+				"tool": "add_video_clip",
+				"args": {
+					"track": "titles",
+					"clip": {
+						"type": "text",
+						"id": "title",
+						"text": "Signing in",
+						"start": 0,
+						"duration": 2000,
+						"animateIn": { "effect": "rise", "duration": 600 }
+					}
+				}
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "mid-way through the zoom in, the recording blurs out from the centre",
+			"tool": "get_video_motion_blur",
+			"args": {
+				"time": 1300
+			},
+			"expect": {
+				"layers": {
+					"$some": {
+						"clip": "rec",
+						"kind": "radial",
+						"length": {
+							"$min": 5
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "the title rising in at the same time stays sharp",
+			"tool": "get_video_motion_blur",
+			"args": {
+				"time": 300
+			},
+			"expect": {
+				"layers": {
+					"$every": {
+						"clip": {
+							"$not": "title"
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "the held zoom is still, so nothing blurs there",
+			"tool": "get_video_motion_blur",
+			"args": {
+				"time": 3000
+			},
+			"expect": {
+				"layers": {
+					"$length": 0
+				}
+			}
+		}
+	],
+	"solution": [
+		{
+			"tool": "set_video_motion_blur",
+			"args": {
+				"amount": 0.8,
+				"clip": "title",
+				"clipAmount": 0
+			}
+		},
+		{
+			"tool": "get_video_motion_blur",
+			"args": {
+				"time": 1300
+			}
+		}
+	]
+}

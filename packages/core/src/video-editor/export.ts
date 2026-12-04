@@ -1,6 +1,7 @@
 import { resolveVideoFrameStyle, videoGradientEnds, videoRoundedRectExpr, type VideoResolvedFrameStyle } from './frame-style.js';
 import { videoClipAnimated } from './clip-animation.js';
 import { videoAssetHasPointer } from './cursor.js';
+import { videoMotionBlurActive } from './motion-blur.js';
 import { resolveVideoRegionMask, videoRegionUnionBounds } from './regions.js';
 import { videoCaptionFfmpegSteps } from './captions.js';
 import { videoClipHasLayout, videoLayoutSegments } from './layout.js';
@@ -892,6 +893,11 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 		if (cursored.length)
 			notes.push(
 				`The cursor layer on ${cursored.map((c) => `"${c.id}"`).slice(0, 5).join(', ')}${cursored.length > 5 ? ', ...' : ''} is not exported by ffmpeg's filters (the recorded cursor still shows); render the picture frame by frame with renderVideoFrameExact to PNGs or raw RGBA and pass them as frames: { input: "frames/%06d.png" } to include it.`
+			);
+		// Motion blur (#560) is drawn by the preview's drawing only: ffmpeg's filters draw each picture once, sharp.
+		if (videoMotionBlurActive(project))
+			notes.push(
+				'Motion blur is not in ffmpeg\'s filter render, which draws every picture sharp; render the picture frame by frame with renderVideoFrameExact (which blurs moving pictures) to PNGs or raw RGBA and pass them as frames: { input: "frames/%06d.png" } to include it.'
 			);
 	}
 	if (options.loudness && !audio.length) notes.push('Nothing makes a sound, so there was no loudness to normalise.');

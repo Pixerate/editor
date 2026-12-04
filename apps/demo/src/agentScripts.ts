@@ -1132,6 +1132,20 @@ export const VIDEO_SCRIPTS: AgentScript[] = [
     ],
   },
   {
+    id: "video-screen-zoom-blur",
+    prompt: "Zoom in where I click, and blur the zooms so they don't strobe",
+    steps: [
+      { say: "Showing the screen track, under the titles.", tool: "video__update_video_track", args: { track: "screen", set: { hidden: false } } },
+      { say: "Moving it above the stills.", tool: "video__move_video_track", args: { track: "screen", to: 1 } },
+      { say: "Proposing a 2× zoom on each click.", tool: "video__plan_video_auto_zooms", args: { clip: "screen-rec", zoom: 2 } },
+      { say: "Applying the zooms as one undo step.", tool: "video__apply_video_edit_plan", args: { plan: "plan1" } },
+      { say: "Turning on motion blur, so the zooms smear as they glide; the titles stay sharp.", tool: "video__set_video_motion_blur", args: { amount: 0.8, clip: "title", clipAmount: 0 } },
+      { say: "Checking the streak mid-way into the first zoom.", tool: "video__get_video_motion_blur", args: { time: 800 } },
+      { say: "Rendering the glide in and the zoom held.", tool: "video__render_video_frame", args: { times: [800, 1300], columns: 2 } },
+      { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
+    ],
+  },
+  {
     id: "video-screen-cursor",
     prompt: "Make the cursor in the screen recording bigger and smoother, and show the clicks",
     steps: [

@@ -5,6 +5,7 @@ import { useEffects } from '../effects';
 import { VideoEffectsPanel } from './VideoEffectsPanel';
 import { ClipInspector } from './ClipInspector';
 import { VideoFrameStylePanel } from './VideoFrameStylePanel';
+import { VideoMotionBlurPanel } from './VideoMotionBlurPanel';
 import { VideoAutoZoomPanel } from './VideoAutoZoomPanel';
 import { VideoCursorPanel } from './VideoCursorPanel';
 import { VideoKeystrokePanel } from './VideoKeystrokePanel';
@@ -151,6 +152,10 @@ export function VideoEditor({ controller: given, options, editable = true, pxPer
             <details className="rounded-md border border-border p-2" data-frame-style-section="">
               <summary className="cursor-pointer text-xs font-medium">Frame style</summary>
               <VideoFrameStylePanel controller={controller} className="mt-2" />
+            </details>
+            <details className="rounded-md border border-border p-2" data-motion-blur-section="">
+              <summary className="cursor-pointer text-xs font-medium">Motion blur</summary>
+              <VideoMotionBlurPanel controller={controller} className="mt-2" />
             </details>
           </div>
         )}

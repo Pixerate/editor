@@ -21,6 +21,18 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core/video-editor] Motion Blur Copies Must Be Drawn One by One, Then Added
+
+- **Issue / Symptom**: A first version drew a blurred layer's copies straight onto the frame at 1/n opacity (or 1/(i+1), the "running average" trick). Edges of the streak leaned towards the first copy, a layer at opacity 0.5 came out at the wrong strength, and a title's text added onto its own background box instead of covering it.
+- **Root Cause**: Source-over at fractional alpha only averages where every copy covers the pixel; where some copies miss, the backdrop takes their share. Drawing each copy with `lighter` fixes the weights but also adds a layer's own primitives (box, then text; picture, then region dims) to each other.
+- **Solution / Workaround**: `drawMotionBlurred` draws each copy on its own scratch canvas (slot 5000 + 2 × depth + 1) with source-over, adds that into a second scratch (5000 + 2 × depth) at 1/n with `lighter`, then lays the sum on the frame once with the layer's opacity and blend. The SVG does the same with a group per copy at 1/n and `mix-blend-mode: plus-lighter` inside an isolated group. Without scratch canvases the layer is drawn once, sharp.
+
+### [core/video-editor] Motion Blur Samples Frames Through `videoFrameAt`, Which Must Not Blur Them
+
+- **Issue / Symptom**: Evaluating a frame with motion blur on recursed until the stack overflowed, and a cut in a clip's keys (two keys at one time, as camera moves bake) smeared the picture across the frame.
+- **Root Cause**: The blur reads each picture's pose half a shutter either side of the frame by calling `videoFrameAt` again, which would blur those frames too. At a jump the pose half a shutter later is the other side of the cut, so the "velocity" is the whole jump.
+- **Solution / Workaround**: The sample frames are evaluated with `videoFrameAt(project, t, { motionBlur: false })`. `videoMotionBlurSpread` treats a side that moves more than four times as far as the other (plus 5% of the diagonal) as a jump and mirrors the calmer side instead, and every streak is capped at `VIDEO_MOTION_BLUR_MAX_STREAK` of the diagonal. A whip pan's real blur comes from the camera move's own `camera.blur`, kept as a floor.
+
 ### [core/video-editor] Layout Ranges Do Not Move With Ripples or Extracts
 
 - **Issue / Symptom**: After a ripple delete, an extract or a speed-up of a screen recording, the camera bubble switched layout in the middle of a sentence or a click, and a camera-full intro covered part of the demo.

@@ -272,6 +272,12 @@
       <span class="tabular-nums" data-field="start">{formatVideoTimecode(clip.start, fps)}</span>
       <span class="text-muted-foreground">Duration</span>
       <span class="tabular-nums" data-field="duration">{formatVideoTimecode(clip.duration, fps)} ({(clip.duration / 1000).toFixed(2)} s)</span>
+      {#if at?.track.kind === 'video' && clip.type !== 'adjustment'}
+        <span class="text-muted-foreground">Motion blur</span>
+        {#key `${clip.id}${clip.motionBlur}`}
+          <input class={input} type="number" min="0" max="1" step="0.1" placeholder={`Project (${editor.project.motionBlur?.amount ?? 0})`} title="This clip's motion blur amount 0-1 (0 keeps it sharp); empty follows the project" aria-label="Clip motion blur" {disabled} value={clip.motionBlur ?? ''} onchange={(e) => number('motionBlur', e.currentTarget.value, 'Change clip motion blur', { min: 0, max: 1, what: 'Motion blur is an amount from 0 to 1 (0 keeps the clip sharp).' })} data-field="motionBlur" />
+        {/key}
+      {/if}
       {#if at?.track.kind === 'video'}
         <span class="text-muted-foreground">Blend</span>
         <select class={input} aria-label="Blend mode" {disabled} value={clip.blend ?? 'normal'} onchange={(e) => set('blend', e.currentTarget.value === 'normal' ? undefined : e.currentTarget.value, 'Change blend mode')} data-field="blend">

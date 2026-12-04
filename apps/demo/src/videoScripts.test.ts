@@ -103,6 +103,25 @@ describe("video agent scripts", () => {
     controller.destroy();
   });
 
+  it("motion-blurs the zooms' glides out from the centre, keeping the title and the held zoom sharp", async () => {
+    const { controller, registry } = setup();
+    const { ok } = await runAgentScript(registry, VIDEO_SCRIPTS.find((s) => s.id === "video-screen-zoom-blur")!, { control: { speed: Infinity, stopped: false } });
+    expect(ok).toBe(true);
+    expect(controller.getProject().motionBlur).toEqual({ amount: 0.8 });
+    const blurOf = (time: number, id: string) => controller.frame(time).layers.find((l) => l.clip === id)?.motionBlur;
+    // Mid-way into the first zoom the recording streaks out from the centre (a zoom), held it is sharp.
+    expect(blurOf(800, "screen-rec")).toMatchObject({ kind: "radial" });
+    expect(blurOf(800, "screen-rec")!.length).toBeGreaterThan(20);
+    expect(blurOf(1300, "screen-rec")).toBeUndefined();
+    expect(blurOf(800, "title")).toBeUndefined();
+    // The plain ffmpeg export says it leaves the blur out.
+    const exported = await registry.callTool("video__export_video_ffmpeg", {});
+    expect(JSON.stringify(exported.structuredContent)).toMatch(/Motion blur is not in ffmpeg/);
+    controller.undo();
+    expect(controller.getProject().motionBlur).toBeUndefined();
+    controller.destroy();
+  });
+
   it("draws the sample screen recording's cursor on its clicks, as one undo step", async () => {
     const { controller, registry } = setup();
     const { ok } = await runAgentScript(registry, VIDEO_SCRIPTS.find((s) => s.id === "video-screen-cursor")!, { control: { speed: Infinity, stopped: false } });
