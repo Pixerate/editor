@@ -73,6 +73,7 @@ with `run_command`, or several as one undo step with `run_commands` and `atomic:
 | Merge or remove particular regions | `vector.shapeBuilder` |
 | A ring or donut for export | `vector.boolean` `subtract` without `live`: one path with two subpaths |
 | Same logo in several colours | A symbol, with `vector.setInstanceOptions` per variant |
+| Brand colours that will change later | `vector.addGlobalColor` per colour; `vector.setGlobalColor` re-themes every use |
 | One-colour or reversed version of a finished file | `vector.recolor` mapping every colour to one; `vector.reduceColors` `count: 1` |
 | Text that must not depend on fonts | `vector.createOutlines` (keep a text copy while designing) |
 
@@ -108,5 +109,6 @@ with `vector.transform`; leave `dy` at 0 to keep the vertical gap.
 - `vector.makeSymbol`, `vector.placeSymbol`, `vector.setInstanceOptions`: colour variants
 - `vector.setStyle`: brand colours
 - `vector.listColors`, `vector.recolor`, `vector.reduceColors`: audit the palette and make colour variants
+- `vector.addGlobalColor`, `vector.setGlobalColor`, `vector.listGlobalColors`: name the brand colours and re-theme them
 - `vector.createOutlines`, `vector.expandAppearance`, `vector.removeRedundantPoints`: prepare for delivery
 - `vector.exportSvg`: the delivered file

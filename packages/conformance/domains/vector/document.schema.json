@@ -125,6 +125,32 @@
             "null"
           ],
           "description": "The perspective grid, or null."
+        },
+        "globalColors": {
+          "type": "array",
+          "description": "Named document colours; every stored colour equal to one is a use of it.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Global colour id (gc1, gc2, ...)."
+              },
+              "name": {
+                "type": "string",
+                "description": "Display name."
+              },
+              "color": {
+                "type": "string",
+                "description": "Lowercase hex colour."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "color"
+            ]
+          }
         }
       },
       "required": [

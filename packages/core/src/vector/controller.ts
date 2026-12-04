@@ -14,6 +14,7 @@ import { pathfinder as runPathfinder } from '../canvas/pathops/pathfinder.js';
 import type { PlanarMap } from '../canvas/pathops/planar.js';
 import { bezierPathBounds, bezierPathToSvg, transformBezierPath, type BezierPath } from '../canvas/pathops/bezier.js';
 import type { Point } from '../canvas/types.js';
+import { normalizeTokenColor } from '../tokens/color.js';
 import {
 	bezierToSubpaths,
 	boundsFromPoints,
@@ -149,7 +150,7 @@ import {
 	vectorConnectorTargetAt,
 	type VectorConnectionSite
 } from './connectors.js';
-import { VECTOR_CONNECTOR_ROUTES, VECTOR_CONNECTOR_SIDES, VECTOR_LENS_TYPES, type VectorLens, type VectorPerspective, type VectorPerspectivePlane, type VectorArrowhead, type VectorConnector, type VectorConnectorEnd, type VectorConnectorRoute, type VectorConnectorSide } from './types.js';
+import { VECTOR_CONNECTOR_ROUTES, VECTOR_CONNECTOR_SIDES, VECTOR_LENS_TYPES, type VectorGlobalColor, type VectorLens, type VectorPerspective, type VectorPerspectivePlane, type VectorArrowhead, type VectorConnector, type VectorConnectorEnd, type VectorConnectorRoute, type VectorConnectorSide } from './types.js';
 import {
 	autoVectorFreeformGradient,
 	createVectorMeshGradient,
@@ -2513,7 +2514,13 @@ export class VectorEditorController {
 	listColors(ids?: readonly string[]): { ok: true; colors: VectorColorUse[] } | { ok: false; message: string } {
 		const scope = this.colorScope(ids);
 		if (scope.missing) return { ok: false, message: `There is no node "${scope.missing}".` };
-		return { ok: true, colors: collectVectorColors(scope.nodes, ids ? {} : { background: this.doc.background }) };
+		const colors = collectVectorColors(scope.nodes, ids ? {} : { background: this.doc.background });
+		const globals = this.doc.globalColors ?? [];
+		if (globals.length) for (const c of colors) {
+			const g = globals.find((x) => x.color === c.hex);
+			if (g) c.global = g.id;
+		}
+		return { ok: true, colors };
 	}
 
 	/**
@@ -2523,7 +2530,7 @@ export class VectorEditorController {
 	 * the whole document and its background. Locked nodes are left alone and
 	 * listed. Fails, changing nothing, when no colour matches.
 	 */
-	recolor(map: readonly VectorRecolorEntry[], options: VectorRecolorOptions & { ids?: readonly string[]; label?: string } = {}): VectorRecolorResult {
+	recolor(map: readonly VectorRecolorEntry[], options: VectorRecolorOptions & { ids?: readonly string[]; label?: string; includeLocked?: boolean; globalColors?: VectorGlobalColor[] } = {}): VectorRecolorResult {
 		const plan = planVectorRecolor(map, options);
 		if (typeof plan === 'string') return { ok: false, message: plan };
 		const scope = this.colorScope(options.ids);
@@ -2552,7 +2559,7 @@ export class VectorEditorController {
 			const out = list.map((node) => {
 				if ((node as { blendStep?: boolean }).blendStep) return node;
 				const scoped = inScope || roots.has(node.id);
-				const isLocked = inLocked || !!node.locked;
+				const isLocked = !options.includeLocked && (inLocked || !!node.locked);
 				let next = node;
 				if (scoped && isLocked) {
 					let hits = 0;
@@ -2586,8 +2593,22 @@ export class VectorEditorController {
 			if (locked.length) return { ok: false, message: `The matching colours are all on locked nodes (${locked.join(', ')}); unlock them first.` };
 			return { ok: false, message: `No colour in ${options.ids ? 'those nodes' : 'the artwork'} matches ${plan.entries.map((e) => e.from).join(', ')}${plan.tolerance ? ` within ${plan.tolerance}` : ''}; vector.listColors lists the colours in use.` };
 		}
+		// A whole-document recolour carries the global colours it changes along, so they stay linked.
+		let globalColors = options.globalColors ?? this.doc.globalColors;
+		if (!options.globalColors && !options.ids && globalColors?.length) {
+			const next = globalColors.map((g) => {
+				const to = recolorVectorColor(g.color, plan);
+				return to !== null && to !== g.color && !globalColors!.some((o) => o !== g && o.color === to) ? { ...g, color: to } : g;
+			});
+			if (next.some((g, i) => g !== globalColors![i])) globalColors = next;
+		}
 		this.change(options.label ?? 'Recolor', () => {
-			this.doc = { ...this.doc, nodes, ...(background !== this.doc.background ? { background } : {}) };
+			this.doc = {
+				...this.doc,
+				nodes,
+				...(background !== this.doc.background ? { background } : {}),
+				...(globalColors !== this.doc.globalColors ? { globalColors } : {})
+			};
 		});
 		return { ok: true, changed, replaced: Array.from(replaced.values()), locked };
 	}
@@ -2611,6 +2632,94 @@ export class VectorEditorController {
 		if (!result.ok) return result;
 		const after = this.listColors(options.ids);
 		return { ...result, colors: after.ok ? after.colors.length : 0 };
+	}
+
+	/** The global colours with how many colour fields use each and the nodes using them (`vector.listGlobalColors`). */
+	listGlobalColors(): Array<VectorGlobalColor & { uses: number; nodeIds: string[] }> {
+		const listed = this.listColors();
+		const colors = listed.ok ? listed.colors : [];
+		return (this.doc.globalColors ?? []).map((g) => {
+			const use = colors.find((c) => c.hex === g.color);
+			return { ...g, uses: use?.uses ?? 0, nodeIds: use?.nodeIds ?? [] };
+		});
+	}
+
+	/**
+	 * Adds a global colour (one undo step). Colours already equal to it become its uses. Fails
+	 * for an empty or taken name, a colour that is not hex or rgb(), or one another global
+	 * colour already has.
+	 */
+	addGlobalColor(name: string, color: string): { ok: true; color: VectorGlobalColor & { uses: number } } | { ok: false; message: string } {
+		const label = typeof name === 'string' ? name.trim() : '';
+		if (!label) return { ok: false, message: 'name must not be empty.' };
+		const hex = normalizeTokenColor(color);
+		if (!hex) return { ok: false, message: `"${String(color)}" is not a colour; use hex such as "#1f4e79" or rgb().` };
+		const globals = this.doc.globalColors ?? [];
+		const taken = globals.find((g) => g.name === label);
+		if (taken) return { ok: false, message: `There is already a global colour named "${label}" (${taken.id}); pick another name or change it with vector.setGlobalColor.` };
+		const same = globals.find((g) => g.color === hex);
+		if (same) return { ok: false, message: `${hex} is already the global colour "${same.name}" (${same.id}).` };
+		let n = 1;
+		while (globals.some((g) => g.id === `gc${n}`)) n++;
+		const entry: VectorGlobalColor = { id: `gc${n}`, name: label, color: hex };
+		this.change(`Add Global Color`, () => {
+			this.doc = { ...this.doc, globalColors: [...globals, entry] };
+		});
+		const uses = this.listGlobalColors().find((g) => g.id === entry.id)?.uses ?? 0;
+		return { ok: true, color: { ...entry, uses } };
+	}
+
+	/**
+	 * Changes a global colour's colour and / or name as one undo step: every use (locked nodes
+	 * too, and translucent versions keeping their alpha) takes the new colour.
+	 */
+	setGlobalColor(
+		id: string,
+		patch: { color?: string; name?: string }
+	): { ok: true; color: VectorGlobalColor; changed: string[]; uses: number } | { ok: false; message: string } {
+		const globals = this.doc.globalColors ?? [];
+		const g = globals.find((x) => x.id === id);
+		if (!g) return { ok: false, message: `There is no global colour "${id}"; vector.listGlobalColors lists them.` };
+		if (patch.color === undefined && patch.name === undefined) return { ok: false, message: 'Pass color and / or name.' };
+		let name = g.name;
+		if (patch.name !== undefined) {
+			name = String(patch.name).trim();
+			if (!name) return { ok: false, message: 'name must not be empty.' };
+			const taken = globals.find((x) => x !== g && x.name === name);
+			if (taken) return { ok: false, message: `There is already a global colour named "${name}" (${taken.id}).` };
+		}
+		let color = g.color;
+		if (patch.color !== undefined) {
+			const hex = normalizeTokenColor(patch.color);
+			if (!hex) return { ok: false, message: `"${String(patch.color)}" is not a colour; use hex such as "#1f4e79" or rgb().` };
+			const other = globals.find((x) => x !== g && x.color === hex);
+			if (other) return { ok: false, message: `${hex} is the global colour "${other.name}" (${other.id}); the two would merge. Pick another colour or remove one with vector.removeGlobalColor.` };
+			color = hex;
+		}
+		const next = globals.map((x) => (x === g ? { ...g, name, color } : x));
+		let changed: string[] = [];
+		const result = color !== g.color ? this.recolor([{ from: g.color, to: color }], { includeLocked: true, label: 'Edit Global Color', globalColors: next }) : null;
+		if (result?.ok) changed = result.changed;
+		else {
+			// Only the name changed, or nothing uses the colour yet.
+			this.change('Edit Global Color', () => {
+				this.doc = { ...this.doc, globalColors: next };
+			});
+		}
+		const uses = this.listGlobalColors().find((x) => x.id === id)?.uses ?? 0;
+		return { ok: true, color: { id, name, color }, changed, uses };
+	}
+
+	/** Removes a global colour (one undo step); its uses keep their colour, unlinked. */
+	removeGlobalColor(id: string): VectorActionResult {
+		const globals = this.doc.globalColors ?? [];
+		if (!globals.some((g) => g.id === id)) return { ok: false, message: `There is no global colour "${id}"; vector.listGlobalColors lists them.` };
+		this.change('Remove Global Color', () => {
+			const rest = globals.filter((g) => g.id !== id);
+			const { globalColors: _drop, ...doc } = this.doc;
+			this.doc = rest.length ? { ...doc, globalColors: rest } : doc;
+		});
+		return { ok: true };
 	}
 
 	/**

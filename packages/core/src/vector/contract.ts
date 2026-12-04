@@ -104,7 +104,20 @@ export const VECTOR_DOCUMENT_JSON_SCHEMA: JsonSchema = {
 				symbols: { type: 'array', items: { type: 'object', properties: { id: { type: 'string', description: 'Symbol id.' } }, required: ['id'] }, description: "Symbols the document's instances draw." },
 				constraints: { type: 'array', items: { type: 'object' }, description: 'Constraints between anchors, segments and circles, solved after every edit.' },
 				parameters: { type: 'array', items: { type: 'object' }, description: "Named values the constraints' expressions use." },
-				perspective: { type: ['object', 'null'], description: 'The perspective grid, or null.' }
+				perspective: { type: ['object', 'null'], description: 'The perspective grid, or null.' },
+				globalColors: {
+					type: 'array',
+					description: 'Named document colours; every stored colour equal to one is a use of it.',
+					items: {
+						type: 'object',
+						properties: {
+							id: { type: 'string', description: 'Global colour id (gc1, gc2, ...).' },
+							name: { type: 'string', description: 'Display name.' },
+							color: { type: 'string', description: 'Lowercase hex colour.' }
+						},
+						required: ['id', 'name', 'color']
+					}
+				}
 			},
 			required: ['width', 'height', 'nodes']
 		}

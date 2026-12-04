@@ -1045,6 +1045,28 @@ private func vectorShadingRuns(_ r: inout [String: VectorCommandRun]) {
         return try c.reduceColors(p.num("count") ?? .nan, ids: p.strings("ids")).toJSON()
     }
 
+    r["vector.listGlobalColors"] = { c, _ in ["globalColors": .array(c.listGlobalColors().map { $0.toJSON() })] }
+    r["vector.addGlobalColor"] = { c, params in
+        let p = VectorParams(params)
+        let (g, uses) = try c.addGlobalColor(name: p.str("name") ?? "", color: p.str("color") ?? "")
+        var o = g.toJSON().objectValue!
+        o["uses"] = .number(Double(uses))
+        return .object(o)
+    }
+    r["vector.setGlobalColor"] = { c, params in
+        let p = VectorParams(params)
+        let (g, changed, uses) = try c.setGlobalColor(p.str("id") ?? "", color: p.str("color"), name: p.str("name"))
+        var o = g.toJSON().objectValue!
+        o["changed"] = idList(changed)
+        o["uses"] = .number(Double(uses))
+        return .object(o)
+    }
+    r["vector.removeGlobalColor"] = { c, params in
+        let id = VectorParams(params).str("id") ?? ""
+        try c.removeGlobalColor(id)
+        return ["id": .string(id)]
+    }
+
     r["vector.getShading"] = { c, params in try shadingResult(c, VectorParams(params).str("id") ?? "") }
     r["vector.setMeshGradient"] = { c, params in
         let p = VectorParams(params)

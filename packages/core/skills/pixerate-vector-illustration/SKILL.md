@@ -78,6 +78,7 @@ with `run_command`, or several as one undo step with `run_commands` and `atomic:
 | Even steps between two shapes | `vector.blend` |
 | Card or object lifted off the page | `vector.addFilter` `dropShadow`, subtle |
 | The same scene at night or in another season | `vector.recolor` with `preserve: "tint"`, one entry per palette colour |
+| A palette you will tune later | `vector.addGlobalColor` per palette colour, then `vector.setGlobalColor` |
 | A limited palette (print, poster) | `vector.reduceColors` with the ink count |
 
 ## Recipes
@@ -117,3 +118,4 @@ opacity: 0.2, offsetX: 0, offsetY: 4, blur: 8 } }` on the object.
 - `vector.addFilter`, `vector.updateFilter`: shadows, glows and blur
 - `vector.expandAppearance`, `vector.expandBlend`, `vector.exportSvg`, `vector.exportFrameSvg`: finish and export
 - `vector.listColors`, `vector.recolor`, `vector.reduceColors`: palette checks and colour variants
+- `vector.addGlobalColor`, `vector.setGlobalColor`: a named palette to tune in one step

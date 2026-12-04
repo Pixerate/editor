@@ -46,6 +46,8 @@ export interface VectorColorUse {
 	nodeIds: string[];
 	/** Where it is used, in first-seen order. */
 	roles: VectorColorRole[];
+	/** The id of the global colour it is, when it is one (`vector.listColors`). */
+	global?: string;
 }
 
 /** How `recolorVectorNodes` turns a matched colour into its new one. */

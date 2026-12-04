@@ -2091,6 +2091,85 @@ export function createVectorCommands(controller: VectorEditorController, options
 			}
 		}
 	];
+	const globalColorCommands = (): CommandSpec[] => [
+		{
+			...base,
+			id: `${prefix}listGlobalColors`,
+			label: 'List Global Colors',
+			readOnly: true,
+			keywords: ['global colors', 'swatches', 'brand colours', 'named colors', 'palette'],
+			description:
+				'Lists the document\'s global colours: named colours whose uses are every stored colour equal to them. Returns { globalColors: [{ id, name, color, uses, nodeIds }] }. Pass an id to vector.setGlobalColor to change every use at once.',
+			params: { type: 'object', properties: {}, additionalProperties: false },
+			run: () => ({ globalColors: controller.listGlobalColors() })
+		},
+		{
+			...base,
+			id: `${prefix}addGlobalColor`,
+			label: 'Add Global Color…',
+			keywords: ['global color', 'swatch', 'brand colour', 'named color', 'link colour'],
+			description:
+				'Adds a named global colour. Every fill, stroke, gradient stop and other stored colour equal to it (now or later) is one of its uses, so vector.setGlobalColor changes them all. Returns { id, name, color, uses }. Fails for a taken name or a colour another global colour has.',
+			params: {
+				type: 'object',
+				properties: {
+					name: { type: 'string', minLength: 1, description: 'Display name, e.g. "Brand blue". Must be unique in the document.' },
+					color: { type: 'string', description: 'The colour: hex ("#1d3557", "#1d355780" with alpha) or rgb(). Usually one vector.listColors returns.' }
+				},
+				required: ['name', 'color'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { name: string; color: string }) => {
+				const result = controller.addGlobalColor(params.name, params.color);
+				if (!result.ok) return fail(result.message);
+				return result.color;
+			}
+		},
+		{
+			...base,
+			id: `${prefix}setGlobalColor`,
+			label: 'Edit Global Color…',
+			keywords: ['global color', 'swatch', 'brand colour', 'change colour everywhere', 'rename swatch'],
+			description:
+				'Changes a global colour\'s colour and / or name as one undo step. A new colour goes to every use, on locked nodes too (translucent uses keep their alpha). Returns { id, name, color, changed (node ids), uses }. Fails for an unknown id or a colour another global colour has.',
+			params: {
+				type: 'object',
+				properties: {
+					id: { type: 'string', description: 'The global colour, as vector.listGlobalColors returns it (e.g. "gc1").' },
+					color: { type: 'string', description: 'Its new colour: hex or rgb(). Omit to keep it.' },
+					name: { type: 'string', minLength: 1, description: 'Its new name. Omit to keep it.' }
+				},
+				required: ['id'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { id: string; color?: string; name?: string }) => {
+				const result = controller.setGlobalColor(params.id, { color: params.color, name: params.name });
+				if (!result.ok) return fail(result.message);
+				return { ...result.color, changed: result.changed, uses: result.uses };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}removeGlobalColor`,
+			label: 'Remove Global Color',
+			keywords: ['global color', 'swatch', 'unlink colour', 'delete swatch'],
+			description: 'Removes a global colour. Its uses keep their colour but are no longer linked. Returns { id }.',
+			params: {
+				type: 'object',
+				properties: { id: { type: 'string', description: 'The global colour, as vector.listGlobalColors returns it.' } },
+				required: ['id'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { id: string }) => {
+				const result = controller.removeGlobalColor(params.id);
+				if (!result.ok) return fail(result.message);
+				return { id: params.id };
+			}
+		}
+	];
 	const shadingCommands = (): CommandSpec[] => [
 		{
 			...base,
@@ -2916,6 +2995,7 @@ export function createVectorCommands(controller: VectorEditorController, options
 		...trackingCommands(),
 		...shadingCommands(),
 		...colorCommands(),
+		...globalColorCommands(),
 		...traceCommands(),
 		...lottieCommands(),
 		...pdfCommands(),
