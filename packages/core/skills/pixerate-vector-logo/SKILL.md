@@ -54,7 +54,10 @@ with `run_command`, or several as one undo step with `run_commands` and `atomic:
    **Check:** `vector.list` bounds: centres equal (or edges aligned), the gap what you intended.
 6. **Variants.** Make the lockup a symbol (`vector.makeSymbol`) and place it once per variant
    (`vector.placeSymbol`), recolouring with `vector.setInstanceOptions` `fill`, so a geometry
-   change updates every variant. Check each against its background colour (contrast).
+   change updates every variant. For a variant that changes several colours at once (a reversed
+   or one-colour version of a flat file), `vector.listColors` then `vector.recolor` with one
+   `{ from, to }` per brand colour. Check each against its background colour (contrast).
+   **Check:** `vector.listColors` on each variant lists only the brand's colours.
 7. **Deliver.** For each variant: `vector.createOutlines` on the text, `vector.expandAppearance`
    on live booleans and effects (or `vector.boolean` without `live` for one path),
    `vector.removeRedundantPoints`, then `vector.exportSvg` with `precision` 2.
@@ -70,6 +73,7 @@ with `run_command`, or several as one undo step with `run_commands` and `atomic:
 | Merge or remove particular regions | `vector.shapeBuilder` |
 | A ring or donut for export | `vector.boolean` `subtract` without `live`: one path with two subpaths |
 | Same logo in several colours | A symbol, with `vector.setInstanceOptions` per variant |
+| One-colour or reversed version of a finished file | `vector.recolor` mapping every colour to one; `vector.reduceColors` `count: 1` |
 | Text that must not depend on fonts | `vector.createOutlines` (keep a text copy while designing) |
 
 ## Recipes
@@ -103,5 +107,6 @@ with `vector.transform`; leave `dy` at 0 to keep the vertical gap.
 - `vector.transform`, `vector.align`, `vector.group`: lock up and space
 - `vector.makeSymbol`, `vector.placeSymbol`, `vector.setInstanceOptions`: colour variants
 - `vector.setStyle`: brand colours
+- `vector.listColors`, `vector.recolor`, `vector.reduceColors`: audit the palette and make colour variants
 - `vector.createOutlines`, `vector.expandAppearance`, `vector.removeRedundantPoints`: prepare for delivery
 - `vector.exportSvg`: the delivered file

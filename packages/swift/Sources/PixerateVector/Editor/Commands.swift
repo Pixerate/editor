@@ -1030,6 +1030,21 @@ private func shadingResult(_ c: VectorEditorController, _ id: String) throws -> 
 }
 
 private func vectorShadingRuns(_ r: inout [String: VectorCommandRun]) {
+    // Colours (#573)
+
+    r["vector.listColors"] = { c, params in
+        ["colors": .array(try c.listColors(ids: VectorParams(params).strings("ids")).map { $0.toJSON() })]
+    }
+    r["vector.recolor"] = { c, params in
+        let p = VectorParams(params)
+        let map = (params["map"]?.arrayValue ?? []).map { VectorRecolorEntry(from: $0["from"]?.stringValue ?? "", to: $0["to"]?.stringValue ?? "") }
+        return try c.recolor(map, preserve: p.str("preserve"), tolerance: p.num("tolerance"), ids: p.strings("ids")).toJSON()
+    }
+    r["vector.reduceColors"] = { c, params in
+        let p = VectorParams(params)
+        return try c.reduceColors(p.num("count") ?? .nan, ids: p.strings("ids")).toJSON()
+    }
+
     r["vector.getShading"] = { c, params in try shadingResult(c, VectorParams(params).str("id") ?? "") }
     r["vector.setMeshGradient"] = { c, params in
         let p = VectorParams(params)

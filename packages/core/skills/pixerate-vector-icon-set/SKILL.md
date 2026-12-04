@@ -56,6 +56,8 @@ with `run_command`, or several as one undo step with `run_commands` and `atomic:
    **Check:** every path's `strokeWidth` is the set's; caps and joins in `vector.getAppearance`.
    With a house style for vector, `check_vector_style` then `fix_vector_style` puts every
    stroke width and corner radius on the house values in one step.
+   **Check:** `vector.listColors` shows the set's one or two colours; map strays with
+   `vector.recolor` (`tolerance` 0.05 catches near misses).
 5. **Balance.** Compare the icons' bounds: a circle about 10 % larger than a square of the same
    weight looks the same size; centre shapes optically (a play triangle shifts right).
    **Check:** each icon's bounds centre is within half a unit of the artboard centre (or its
@@ -112,3 +114,4 @@ instance), `vector.delete` the other copies, `vector.placeSymbol` at their centr
 - `vector.transform`, `vector.align`: position and centre
 - `vector.makeSymbol`, `vector.placeSymbol`, `vector.delete`: repeats as symbols
 - `vector.addFrame`, `vector.exportFrameSvg`, `vector.exportSvg`: one artboard per icon, export
+- `vector.listColors`, `vector.recolor`: keep the set's colours consistent, make a colour variant of the set

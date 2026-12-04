@@ -166,6 +166,17 @@ import {
 	VECTOR_MESH_MAX
 } from './shading.js';
 import { parseVectorColor } from './gradient.js';
+import {
+	collectVectorColors,
+	mapVectorNodeColors,
+	planVectorRecolor,
+	recolorVectorColor,
+	reduceVectorColors,
+	vectorColorKey,
+	type VectorColorUse,
+	type VectorRecolorEntry,
+	type VectorRecolorOptions
+} from './recolor.js';
 import { isVectorSymmetryGroup, sanitizeVectorSymmetry, vectorSymmetryDrawn, type VectorSymmetryGroup } from './symmetry.js';
 import { VECTOR_SYMMETRY_MODES, type VectorSymmetry, type VectorSymmetryMode } from './types.js';
 import { vectorDocumentToPdf, type VectorPdfExport, type VectorPdfOptions } from './pdf.js';
@@ -692,6 +703,19 @@ export interface VectorEditorState {
 }
 
 export type VectorActionResult = { ok: true } | { ok: false; message: string };
+
+/** What `recolor` and `reduceColors` return: the nodes changed and each colour replacement. */
+export type VectorRecolorResult =
+	| {
+			ok: true;
+			/** Ids of the nodes whose colours changed, in document order. */
+			changed: string[];
+			/** Each colour replaced, with how many colour fields changed (`background` counts as one). */
+			replaced: Array<{ from: string; to: string; uses: number }>;
+			/** Locked nodes holding matching colours, left as they are. */
+			locked: string[];
+	  }
+	| { ok: false; message: string };
 
 /** What Make Clipping Mask / Make Opacity Mask return: the new group's id, or why not. */
 export type VectorMaskResult = { ok: true; id: string } | { ok: false; message: string };
@@ -2459,6 +2483,134 @@ export class VectorEditorController {
 			this.setDoc(mapTree(this.doc.nodes, (n) => (targets.has(n.id) ? withStyle(n as VectorPathNode, style) : n)));
 		});
 		return { ok: true };
+	}
+
+	/**
+	 * The nodes `ids` name (default: every top-level node), in document order,
+	 * leaving out any inside another one listed. Null with the unknown id.
+	 */
+	private colorScope(ids: readonly string[] | undefined): { nodes: VectorNode[]; missing?: string } {
+		if (!ids) return { nodes: this.doc.nodes };
+		for (const id of ids) if (!this.getNode(id)) return { nodes: [], missing: id };
+		const wanted = new Set(ids);
+		const nodes: VectorNode[] = [];
+		const go = (list: readonly VectorNode[]) => {
+			for (const n of list) {
+				if (wanted.has(n.id)) nodes.push(n);
+				else if (n.type === 'group') go(n.children);
+			}
+		};
+		go(this.doc.nodes);
+		return { nodes };
+	}
+
+	/**
+	 * Every colour the artwork uses (fills, strokes, gradient stops, mesh and
+	 * freeform points, text runs, effects, filters, lenses, frames, instance
+	 * overrides; the background when `ids` is not given), most used first.
+	 * Limit it to `ids` and their descendants.
+	 */
+	listColors(ids?: readonly string[]): { ok: true; colors: VectorColorUse[] } | { ok: false; message: string } {
+		const scope = this.colorScope(ids);
+		if (scope.missing) return { ok: false, message: `There is no node "${scope.missing}".` };
+		return { ok: true, colors: collectVectorColors(scope.nodes, ids ? {} : { background: this.doc.background }) };
+	}
+
+	/**
+	 * Replaces colours as one undo step: each `from` (and, with `tolerance`,
+	 * colours near it) becomes `to`, exactly or keeping each colour's tint,
+	 * lightness or hue (`preserve`). Works on `ids` and their descendants, or
+	 * the whole document and its background. Locked nodes are left alone and
+	 * listed. Fails, changing nothing, when no colour matches.
+	 */
+	recolor(map: readonly VectorRecolorEntry[], options: VectorRecolorOptions & { ids?: readonly string[]; label?: string } = {}): VectorRecolorResult {
+		const plan = planVectorRecolor(map, options);
+		if (typeof plan === 'string') return { ok: false, message: plan };
+		const scope = this.colorScope(options.ids);
+		if (scope.missing) return { ok: false, message: `There is no node "${scope.missing}".` };
+		const roots = new Set(scope.nodes.map((n) => n.id));
+		const replaced = new Map<string, { from: string; to: string; uses: number }>();
+		let unchanged = 0;
+		const swap = (color: string): string => {
+			const next = recolorVectorColor(color, plan);
+			if (next === null) return color;
+			const from = vectorColorKey(color) ?? color;
+			if (next === from) {
+				unchanged++;
+				return color;
+			}
+			const key = `${from}\u0000${next}`;
+			const entry = replaced.get(key) ?? { from, to: next, uses: 0 };
+			entry.uses++;
+			replaced.set(key, entry);
+			return next;
+		};
+		const changed: string[] = [];
+		const locked: string[] = [];
+		const walk = (list: readonly VectorNode[], inScope: boolean, inLocked: boolean): VectorNode[] => {
+			let any = false;
+			const out = list.map((node) => {
+				if ((node as { blendStep?: boolean }).blendStep) return node;
+				const scoped = inScope || roots.has(node.id);
+				const isLocked = inLocked || !!node.locked;
+				let next = node;
+				if (scoped && isLocked) {
+					let hits = 0;
+					mapVectorNodeColors(node, (c) => {
+						const to = recolorVectorColor(c, plan);
+						if (to !== null && to !== vectorColorKey(c)) hits++;
+						return c;
+					});
+					if (hits) locked.push(node.id);
+				} else if (scoped) {
+					next = mapVectorNodeColors(node, swap);
+					if (next !== node) changed.push(node.id);
+				}
+				if (next.type === 'group') {
+					const children = walk(next.children, scoped, isLocked);
+					if (children !== next.children) next = { ...next, children };
+				}
+				if (next !== node) any = true;
+				return next;
+			});
+			return any ? out : (list as VectorNode[]);
+		};
+		const nodes = walk(this.doc.nodes, !options.ids, false);
+		let background = this.doc.background;
+		if (!options.ids && background !== undefined) {
+			const next = swap(background);
+			if (next !== background) background = next;
+		}
+		if (!replaced.size) {
+			if (unchanged && !locked.length) return { ok: false, message: 'Every matching colour is already its target colour; nothing changed.' };
+			if (locked.length) return { ok: false, message: `The matching colours are all on locked nodes (${locked.join(', ')}); unlock them first.` };
+			return { ok: false, message: `No colour in ${options.ids ? 'those nodes' : 'the artwork'} matches ${plan.entries.map((e) => e.from).join(', ')}${plan.tolerance ? ` within ${plan.tolerance}` : ''}; vector.listColors lists the colours in use.` };
+		}
+		this.change(options.label ?? 'Recolor', () => {
+			this.doc = { ...this.doc, nodes, ...(background !== this.doc.background ? { background } : {}) };
+		});
+		return { ok: true, changed, replaced: Array.from(replaced.values()), locked };
+	}
+
+	/**
+	 * Reduces the artwork (or `ids`) to at most `count` colours as one undo
+	 * step: the closest colours (OKLab) merge into the most used of them.
+	 * Colours that are not hex or rgb() are kept. Fails when there are already
+	 * `count` or fewer.
+	 */
+	reduceColors(count: number, options: { ids?: readonly string[]; label?: string } = {}): (VectorRecolorResult & { ok: true; colors: number }) | { ok: false; message: string } {
+		if (!Number.isInteger(count) || count < 1) return { ok: false, message: `count must be a whole number of colours, at least 1; got ${String(count)}.` };
+		const listed = this.listColors(options.ids);
+		if (!listed.ok) return listed;
+		const mapping = reduceVectorColors(listed.colors, count);
+		if (!mapping.length) {
+			const n = listed.colors.length;
+			return { ok: false, message: `The artwork already uses ${n} colour${n === 1 ? '' : 's'}, no more than ${count}.` };
+		}
+		const result = this.recolor(mapping, { ids: options.ids, label: options.label ?? 'Reduce Colors' });
+		if (!result.ok) return result;
+		const after = this.listColors(options.ids);
+		return { ...result, colors: after.ok ? after.colors.length : 0 };
 	}
 
 	/**

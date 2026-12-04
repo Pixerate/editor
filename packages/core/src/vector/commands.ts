@@ -6,7 +6,8 @@ import { GRAIN_PATTERNS } from '../paint/grain.js';
 import { type VectorStylizeOptions, type VectorStylizeStyle } from './stylize.js';
 import { VECTOR_LENS_SPECS } from './lens.js';
 import type { CommandSpec } from '../commands/registry.js';
-import type { VectorActionResult, VectorConstraintInput, VectorEditorController, VectorShapeInput } from './controller.js';
+import type { VectorActionResult, VectorConstraintInput, VectorEditorController, VectorRecolorResult, VectorShapeInput } from './controller.js';
+import { VECTOR_RECOLOR_PRESERVE_MODES, type VectorRecolorEntry, type VectorRecolorPreserve } from './recolor.js';
 import { vectorNodeBounds, vectorNodeRotation, vectorParentMatrix, vectorPathData, IDENTITY_MATRIX } from './geometry.js';
 import type { VectorConstraintKind, VectorMatrix, VectorTextNode } from './types.js';
 import { VECTOR_CONSTRAINT_KINDS } from './types.js';
@@ -2006,6 +2007,90 @@ export function createVectorCommands(controller: VectorEditorController, options
 		additionalProperties: false
 	} as const;
 	const LINES = { type: 'array', items: { type: 'array', items: { type: 'integer', minimum: 0 }, minItems: 2 }, description: 'Lines, each the point indices (two or more) a smooth curve runs through; the colours flow along it.' } as const;
+	const SCOPE_IDS = { type: 'array', items: { type: 'string' }, description: 'Limit to these nodes and everything inside them (default: the whole document and its background; not the selection).' } as const;
+	const recolorResult = (result: VectorRecolorResult) => {
+		if (!result.ok) return fail(result.message);
+		return { changed: result.changed, replaced: result.replaced, locked: result.locked };
+	};
+	const colorCommands = (): CommandSpec[] => [
+		{
+			...base,
+			id: `${prefix}listColors`,
+			label: 'List Colors',
+			readOnly: true,
+			keywords: ['colors', 'colours', 'palette', 'swatches', 'inventory', 'recolor'],
+			description:
+				'Lists every colour the artwork uses: fills, strokes, gradient stops, mesh and freeform points, brush paint, text runs, lens tints, frame fills, instance overrides, effect and filter colours, and the background. Returns { colors: [{ hex, uses, nodeIds, roles }] }, most used first; hex is lowercase #rrggbb (#rrggbbaa when not opaque). Pass a hex to vector.recolor.',
+			params: { type: 'object', properties: { ids: SCOPE_IDS }, additionalProperties: false },
+			run: (_ctx: unknown, params: { ids?: string[] } | undefined) => {
+				const result = controller.listColors(params?.ids);
+				if (!result.ok) return fail(result.message);
+				return { colors: result.colors };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}recolor`,
+			label: 'Recolor Artwork…',
+			keywords: ['recolor', 'recolour', 'replace color', 'swap colours', 'palette', 'theme', 'variant'],
+			description:
+				'Replaces colours everywhere they are used (fills, strokes, gradient stops, mesh and freeform points, text, effects, filters, the background) as one undo step. Each map entry turns `from` into `to`; `preserve` keeps each colour\'s tint, lightness or hue, and `tolerance` also catches near shades. Locked nodes are left alone. Returns { changed (node ids), replaced: [{ from, to, uses }], locked }. Fails, changing nothing, when no colour matches: call vector.listColors first.',
+			params: {
+				type: 'object',
+				properties: {
+					map: {
+						type: 'array',
+						minItems: 1,
+						description: 'The colours to replace, each { from, to }.',
+						items: {
+							type: 'object',
+							properties: {
+								from: { type: 'string', description: 'A colour in use, as vector.listColors returns it (e.g. "#e63946").' },
+								to: { type: 'string', description: 'Its new colour: hex ("#1d3557", or "#1d355780" with alpha) or rgb().' }
+							},
+							required: ['from', 'to'],
+							additionalProperties: false
+						}
+					},
+					preserve: {
+						type: 'string',
+						enum: [...VECTOR_RECOLOR_PRESERVE_MODES],
+						description: '"exact" (default): matched colours become `to`. "tint": shift them by the step from `from` to `to`, so lighter and darker variants stay lighter and darker. "lightness": take `to`\'s hue and chroma, keep each colour\'s lightness. "hue": take `to`\'s hue only.'
+					},
+					tolerance: { type: 'number', minimum: 0, maximum: 1, description: 'OKLab distance within which a colour counts as `from` (default 0: that colour only; 0.05 catches near-identical shades, 0.15 a whole family).' },
+					ids: SCOPE_IDS
+				},
+				required: ['map'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { map: VectorRecolorEntry[]; preserve?: VectorRecolorPreserve; tolerance?: number; ids?: string[] }) =>
+				recolorResult(controller.recolor(params.map, { preserve: params.preserve, tolerance: params.tolerance, ids: params.ids }))
+		},
+		{
+			...base,
+			id: `${prefix}reduceColors`,
+			label: 'Reduce Colors…',
+			keywords: ['limit colors', 'reduce colours', 'simplify palette', 'fewer colors', 'posterize'],
+			description:
+				'Reduces the artwork to at most `count` colours as one undo step: the closest colours (OKLab) merge into the most used of them. Returns { changed, replaced: [{ from, to, uses }], locked, colors } where colors is how many remain. Fails when there are already `count` or fewer.',
+			params: {
+				type: 'object',
+				properties: {
+					count: { type: 'integer', minimum: 1, description: 'The most colours to keep.' },
+					ids: SCOPE_IDS
+				},
+				required: ['count'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { count: number; ids?: string[] }) => {
+				const result = controller.reduceColors(params.count, { ids: params.ids });
+				if (!result.ok) return fail(result.message);
+				return { changed: result.changed, replaced: result.replaced, locked: result.locked, colors: result.colors };
+			}
+		}
+	];
 	const shadingCommands = (): CommandSpec[] => [
 		{
 			...base,
@@ -2830,6 +2915,7 @@ export function createVectorCommands(controller: VectorEditorController, options
 		...connectorCommands(),
 		...trackingCommands(),
 		...shadingCommands(),
+		...colorCommands(),
 		...traceCommands(),
 		...lottieCommands(),
 		...pdfCommands(),
