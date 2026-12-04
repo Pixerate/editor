@@ -30,6 +30,7 @@ export * from './transcript.js';
 export * from './transcript-controller.js';
 export * from './events.js';
 export * from './auto-zoom.js';
+export * from './speed-ups.js';
 export * from './remap.js';
 export * from './render.js';
 export * from './effects.js';

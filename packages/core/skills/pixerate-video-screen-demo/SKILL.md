@@ -1,6 +1,6 @@
 ---
 name: pixerate-video-screen-demo
-description: The screen demo workflow in the Pixerate video editor - turning a raw screen recording into a product demo or tutorial by reading its input events (clicks, keys, pointer), speeding up or cutting the dead time between actions, zooming in on each click with springy automatic zooms reviewed as a plan, framing it with padding, rounded corners, a shadow and a background, and exporting. Use when asked to polish a screen recording, make a product demo, walkthrough, tutorial or screencast, zoom in where the user clicks, add auto zooms, speed up idle or typing stretches, or frame a recording nicely, or when get_video_asset_events and plan_video_auto_zooms are available. Load with pixerate-video-editor, which lists every tool.
+description: The screen demo workflow in the Pixerate video editor - turning a raw screen recording into a product demo or tutorial by reading its input events (clicks, keys, pointer), speeding up or cutting the dead time between actions, zooming in on each click with springy automatic zooms reviewed as a plan, framing it with padding, rounded corners, a shadow and a background, and exporting. Use when asked to polish a screen recording, make a product demo, walkthrough, tutorial or screencast, zoom in where the user clicks, add auto zooms, speed up idle or typing stretches, or frame a recording nicely, or when get_video_asset_events, plan_video_speed_ups and plan_video_auto_zooms are available. Load with pixerate-video-editor, which lists every tool.
 metadata:
   kind: workflow
   reference: pixerate-video-editor
@@ -42,15 +42,20 @@ Ask when you cannot tell from the project; say what you assumed when you can.
    `inputEvents`); without them, attach the recorder's log with `set_video_asset_events`. Then
    `get_video_asset_events` with `clip` and `kinds: ["click", "key"]` for timeline times.
    **Check:** the click count matches what the user expects; no `events-out-of-range` issue.
-2. **Find the dead time.** Gaps of more than about 2 s between consecutive click and key
-   times, keeping 300-500 ms after an action and before the next so cause and effect stay
-   visible.
-   **Check:** each stretch you will change starts after one action and ends before the next.
-3. **Speed up or cut it.** Cut with one `remove_video_ranges` call (it closes up every
-   sync-locked track). Or speed it up with `set_video_speed_ramp` on the clip: 1× round the
-   actions and 4-6× across each dead stretch, with 300 ms `toSpeed` glides between.
+2. **Find the dead time.** `plan_video_speed_ups` on the clip with `source: ["typing",
+   "idle-pointer"]` finds typing bursts (played at 3×) and stretches with no input for 2 s or
+   more (6×), keeping 300 ms at normal speed after each action and before the next so cause and
+   effect stay visible, with 300 ms glides in and out. Nothing changes yet. Show the user the
+   `ranges` (what each is, its speed, the time it saves) and the clip's `saved`.
+   **Check:** each range starts after one action and ends before the next; the plan's
+   `newIssues` is empty.
+3. **Speed up or cut it.** To drop a range, `discard_video_edit_plan` and plan again with
+   `include` (the ids to keep); then `apply_video_edit_plan`. Add `muteAbove: 2` when the
+   recording has sound that would chatter while fast. To cut a stretch instead (a wait nobody
+   needs to see), `remove_video_ranges` with its `from` / `to`, which closes up every
+   sync-locked track.
    **Check:** `get_video_asset_events` with `track` still lists every click you are keeping,
-   at new times, and the project is shorter.
+   at new times, and the project is shorter by the plan's `summary.durationDelta`.
 4. **Plan the zooms.** `plan_video_auto_zooms` on each recording clip (after a cut there may be
    several): `zoom`, `leadInMs` 500-700, `holdMs` 1200-2000, `mergeGapMs` 1000-2500 (higher to
    stay zoomed through a busy stretch), `follow: true` when the action is a drag or the pointer
@@ -77,18 +82,25 @@ Ask when you cannot tell from the project; say what you assumed when you can.
 | A click opens something elsewhere | `overrides` with a `target` on what opens |
 | A full-screen app at 1080p | `zoom` 1.5-2 |
 | Small controls, a 4K recording | `zoom` 2.5-3 |
-| Long typing | A speed ramp at 2-3× (still readable), not a cut |
-| Waiting for a load, an idle pointer | Cut it, or 6-8× |
-| The clip already keys its scale, x or y | `remove_video_keyframes` on them, then plan |
+| Long typing | `plan_video_speed_ups` with `source: "typing"`, `factor` 2-3 (still readable), not a cut |
+| Waiting for a load, an idle pointer | `plan_video_speed_ups` with `source: "idle-pointer"`, `factor` 6-8; or cut it |
+| Narration with long pauses over a moving picture | `plan_video_speed_ups` with `source: "pauses"` (or `"silence"` without a transcript) |
+| The sound chatters while fast | `muteAbove: 2` |
+| The clip already has a speed ramp | `replaceRamp: true`, including the ranges marked `applied` to keep them |
+| The clip already keys its scale, x or y (zooms already in) | `remove_video_keyframes` on them, speed up if needed, then plan the zooms |
 
 ## Recipes
 
 **Zooms only.** `get_video_asset_events` (`clip`, `kinds: ["click"]`) →
 `plan_video_auto_zooms` `{ clip }` → show the `zooms` → `apply_video_edit_plan` `{ plan }`.
 
-**Speed up an idle stretch from 4 s to 14 s of a 20 s clip.** `set_video_speed_ramp` `{ clip,
+**Speed up the dead time, then zoom.** `plan_video_speed_ups` `{ clip, source: ["typing",
+"idle-pointer"] }` → show the `ranges` → `apply_video_edit_plan` `{ plan }` →
+`plan_video_auto_zooms` `{ clip }` → `apply_video_edit_plan`.
+
+**One stretch by hand.** When the user names the times, `set_video_speed_ramp` `{ clip,
 segments: [{ duration: 4000, speed: 1 }, { duration: 2500, speed: 4 }, { duration: 6000,
-speed: 1 }] }` (10 s of source at 4× plays in 2.5 s), then plan the zooms.
+speed: 1 }] }` (10 s of source at 4× plays in 2.5 s).
 
 **Social version.** After the zooms, `set_video_frame_style` `{ aspect: "9:16", padding: 0.06,
 cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", from, to } }`.
@@ -96,15 +108,19 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
 ## Pitfalls
 
 - **Zooming before re-timing.** A speed ramp added after the zooms does not move their keys, so
-  they land on the wrong moments. Ramp first; if the zooms are already in, run
-  `remove_video_keyframes` on scale, x and y and plan again. Cuts with `remove_video_ranges`
+  they land on the wrong moments, and `plan_video_speed_ups` refuses a clip whose scale, x or
+  y is keyed. Speed up first; if the zooms are already in, run `remove_video_keyframes` on
+  scale, x and y, speed up, and plan the zooms again. Cuts with `remove_video_ranges`
   keep keys on their frames.
 - **Zooming every click.** Menus, focus clicks and double clicks add motion without meaning.
   Review the list and turn those off with `overrides`.
 - **Too short a lead-in.** Under about 300 ms the zoom lands after the click and the viewer
   misses it.
 - **Bouncy springs everywhere.** The overshoot reads as playful; keep `gentle` for a product.
-- **Cutting the reaction.** Keep a beat after each action so its result on screen is seen.
+- **Cutting the reaction.** Keep a beat after each action so its result on screen is seen
+  (`keepMs`, default 300 for idle stretches).
+- **Two speed-up plans on one clip.** Applying a second plan rebuilds the clip's ramp: plan
+  every source in one call (a `source` list) rather than one after another.
 - **Times in the wrong clock.** `get_video_asset_events` with `asset` gives source ms; use
   `clip` or `track` for timeline times when choosing ranges.
 
@@ -112,8 +128,9 @@ cornerRadius: 24, shadow: { intensity: 0.4 }, background: { type: "gradient", fr
 
 - `get_video_project`, `get_video_asset_events`, `get_video_frame`, `render_video_frame`, `check_video_project`: read the recording, its clicks and keys, and check the result
 - `set_video_asset_events`: attach the recorder's events when the asset has none
-- `remove_video_ranges`, `set_video_speed_ramp`: cut or speed up dead time
-- `plan_video_auto_zooms`, `apply_video_edit_plan`, `discard_video_edit_plan`: propose, review and apply the zooms
+- `plan_video_speed_ups`: find typing and idle stretches and propose speeding them up
+- `remove_video_ranges`, `set_video_speed_ramp`: cut dead time, or ramp a stretch by hand
+- `plan_video_auto_zooms`, `apply_video_edit_plan`, `discard_video_edit_plan`: propose, review and apply the speed-ups and the zooms
 - `remove_video_keyframes`: clear old zoom keys before planning again
 - `set_video_frame_style`, `list_video_aspect_presets`: frame the recording for its destination
 - `export_video_ffmpeg`: deliver
