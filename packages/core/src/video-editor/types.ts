@@ -661,6 +661,80 @@ export interface VideoFrameStyle {
 	background?: VideoFrameBackground;
 }
 
+/** What a layout range shows (#556): the screen alone, the screen with the camera in a bubble, both side by side, or the camera alone. */
+export type VideoLayoutType = 'screen-only' | 'camera-overlay' | 'split' | 'camera-full';
+export const VIDEO_LAYOUT_TYPES = ['screen-only', 'camera-overlay', 'split', 'camera-full'] as const;
+
+/** Where a camera bubble sits: a corner or the middle of a side. */
+export type VideoLayoutAnchor = 'top-left' | 'top' | 'top-right' | 'left' | 'right' | 'bottom-left' | 'bottom' | 'bottom-right';
+export const VIDEO_LAYOUT_ANCHORS = ['top-left', 'top', 'top-right', 'left', 'right', 'bottom-left', 'bottom', 'bottom-right'] as const;
+
+export type VideoLayoutShape = 'circle' | 'rounded';
+export const VIDEO_LAYOUT_SHAPES = ['circle', 'rounded'] as const;
+
+/** Which way a split divides the frame: `horizontal` side by side, `vertical` one above the other, `auto` by the frame (side by side when it is at least as wide as tall). */
+export type VideoLayoutSplitDirection = 'auto' | 'horizontal' | 'vertical';
+export const VIDEO_LAYOUT_SPLIT_DIRECTIONS = ['auto', 'horizontal', 'vertical'] as const;
+
+/** The camera bubble of a `camera-overlay` range. Defaults in `VIDEO_LAYOUT_DEFAULTS`. */
+export interface VideoLayoutOverlay {
+	/** Corner or side it sits against (default bottom-right). */
+	anchor?: VideoLayoutAnchor;
+	/** Space between the bubble and the frame's edges, px (default 40). */
+	margin?: number;
+	/** Height of the bubble as a fraction of the frame's shorter side (default 0.28). */
+	size?: number;
+	/** `circle` (default) or `rounded` (a rectangle with rounded corners). */
+	shape?: VideoLayoutShape;
+	/** For `rounded`: corner radius as a fraction of half the bubble's shorter side, 0–1 (default 0.2). */
+	radius?: number;
+	/** For `rounded`: width / height (default the camera picture's own, else 16:9). A circle is always square. */
+	aspect?: number;
+	/** Scale the bubble down towards its anchor while the screen is zoomed in (its scale keys, e.g. from auto-zooms). Default false. */
+	shrinkWhenZoomed?: boolean;
+	/** With `shrinkWhenZoomed`: the bubble's size, as a fraction of its own, once the screen is zoomed 2× or more (default 0.6). */
+	shrinkTo?: number;
+}
+
+/** How a `split` range divides the frame. */
+export interface VideoLayoutSplit {
+	/** Default auto. */
+	direction?: VideoLayoutSplitDirection;
+	/** The screen's share of the frame, 0.2–0.8 (default 0.5). */
+	ratio?: number;
+	/** Put the camera first (left or top) instead of the screen (default false). */
+	flip?: boolean;
+}
+
+/** An eased move into a range from what shows before it, centred on the range's start like a clip transition. */
+export interface VideoLayoutTransition {
+	/** Length in ms (half before the start, half after; clamped to the room either side). */
+	duration: number;
+	/** Default `{ spring: "gentle" }`. */
+	ease?: VideoEase;
+}
+
+/**
+ * A stretch of the timeline with one layout of a screen and a camera (#556). `screen` and
+ * `camera` each name a top-level video track (every clip on it follows) or one clip on such a
+ * track. Outside every range, and for clips not bound, the tracks play as placed.
+ */
+export interface VideoLayoutRange {
+	id: string;
+	/** Timeline ms; the range covers `start` up to `end`. */
+	start: number;
+	end: number;
+	type: VideoLayoutType;
+	/** A track or clip id: the screen recording. */
+	screen: string;
+	/** A track or clip id: the camera (talking head). */
+	camera: string;
+	overlay?: VideoLayoutOverlay;
+	split?: VideoLayoutSplit;
+	/** How it moves in from what shows before (absent: a cut). */
+	transition?: VideoLayoutTransition;
+}
+
 /** A solid colour filling the frame. */
 export interface VideoColorClip extends VideoClipBase {
 	type: 'color';
@@ -762,6 +836,8 @@ export interface VideoProject {
 	background?: string;
 	/** How the picture sits in the output: padding, corners, shadow, background, aspect (see `VideoFrameStyle`). */
 	frame?: VideoFrameStyle;
+	/** Screen and camera layouts over time, sorted and not overlapping (see `VideoLayoutRange`). */
+	layouts?: VideoLayoutRange[];
 	assets: VideoAsset[];
 	tracks: VideoTrack[];
 	/** Nested sequences that compound clips play (see `VideoSequence`). */

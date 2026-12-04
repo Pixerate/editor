@@ -1,6 +1,6 @@
 ---
 name: pixerate-video-editor
-description: How to edit video projects in the Pixerate non-linear video editor through its agent tools - adding video, audio and image assets, building a rough cut on video and audio tracks, inserting, overwriting, moving, trimming, splitting and ripple-deleting clips, slip, slide and roll edits, lift and extract of a time range, razor cuts across tracks, sync-locked tracks, keyframed opacity, volume and transform, closing gaps, titles and colour clips, captions with SRT and VTT export, fades, volume and speed, crossfade, dip and wipe transitions with handles, J and L cuts, markers, checking the project, adjustment clips over tracks, clip masks, skin-tone protected LUTs, edit plans for review, provider effects (clip effects, effect clips, effect transitions), rendering frames and contact sheets, and exporting an ffmpeg command or a CMX 3600 EDL. Use when video tools such as get_video_project, add_video_clip or edit_video are available, or when asked to cut, trim, assemble, sequence or export footage on a timeline.
+description: How to edit video projects in the Pixerate non-linear video editor through its agent tools - adding video, audio and image assets, building a rough cut on video and audio tracks, inserting, overwriting, moving, trimming, splitting and ripple-deleting clips, slip, slide and roll edits, lift and extract of a time range, razor cuts across tracks, sync-locked tracks, keyframed opacity, volume and transform, closing gaps, titles and colour clips, captions with SRT and VTT export, fades, volume and speed, crossfade, dip and wipe transitions, J and L cuts, markers, checking the project, adjustment clips over tracks, clip masks, skin-tone protected LUTs, edit plans for review, provider effects (clip effects, effect clips, effect transitions), screen and camera layouts, rendering frames and contact sheets, and exporting ffmpeg or a CMX 3600 EDL. Use when video tools such as get_video_project, add_video_clip or edit_video are available, or when asked to cut, trim, assemble, sequence or export footage on a timeline.
 ---
 
 # Pixerate video editor
@@ -188,20 +188,17 @@ the pitfalls, and uses the tools below.
   moments; speed up first, then `plan_video_auto_zooms`. A clip that already has a ramp is refused unless `replaceRamp: true` (which rebuilds it from the source
   at normal speed; ranges marked `applied` are fast in the old ramp, so include them again to keep them). For a talking head, where the picture barely changes,
   cut the pauses (`pixerate-talking-head-edit`); speed them up when the picture keeps moving under the narration (a screen demo, a process shot).
-- **Tighten dialogue by ear, in numbers.** `find_video_silences` on an interview or voiceover clip
-  lists the pauses in timeline time; extract the long ones (keep 150-300 ms either side so speech
-  does not sound clipped: shrink each range before `extract_video_range`, and extract from the
-  last pause back to the first, or re-read, because each extract moves what follows). Use
-  `get_video_audio_levels` to find where a line starts before trimming or splitting at it.
+- **Tighten dialogue by ear, in numbers.** `find_video_silences` on an interview or voiceover clip lists the pauses in timeline time; extract the long ones
+  (keep 150-300 ms either side so speech does not sound clipped: shrink each range before `extract_video_range`, and extract from the last pause back to the
+  first, or re-read, because each extract moves what follows). Use `get_video_audio_levels` to find where a line starts before trimming or splitting at it.
 - **Speed ramps for emphasis.** Ramp into slow motion just before the moment that matters (a
   jump, a reveal) and back out after it: `set_video_speed_ramp` with a 300-600 ms glide (`toSpeed`)
   rather than a hard change, and slow motion around 0.25-0.5. A freeze frame (1-2 s) suits a
   title or a "that's me" moment; add it with `add_video_freeze_frame`. Ramped sound is stepped
   and silent in freezes, so lay music or effects under ramped shots instead of their own sound.
-- **Close gaps.** Unintended gaps play as background colour and silence. `find_video_gaps`, then
-  `close_video_gaps` or ripple deletes. Leave gaps only where you want black.
-- **Cut on frames.** Put starts, trims and splits on frame boundaries (multiples of 1000 / fps
-  ms; 41.667 at 24 fps, 33.333 at 30). Edits do not round for you.
+- **Close gaps.** Unintended gaps play as background colour and silence. `find_video_gaps`, then `close_video_gaps` or ripple deletes. Leave gaps only where you
+  want black.
+- **Cut on frames.** Put starts, trims and splits on frame boundaries (multiples of 1000 / fps ms; 41.667 at 24 fps, 33.333 at 30). Edits do not round for you.
 - **Audio levels.** Dialogue is the reference; keep music under it (volume around 0.2-0.4 under
   speech, more between lines) and avoid gains above 1 that clip. Per-clip `volume` and track
   `volume` multiply. Give every audio clip that starts or ends mid-sound a short `fadeIn` /
@@ -264,13 +261,17 @@ the pitfalls, and uses the tools below.
   them; switching the preview scale or relinking an asset starts afresh.
 - **Check before export.** Always run `check_video_project` and fix errors first: the ffmpeg
   command renders exactly what is on the timeline.
-
-- **Frame screen recordings and talking heads.** Full bleed looks raw. With
-  `set_video_frame_style`, give `padding` 0.06-0.1, `cornerRadius` 16-32, a soft `shadow`
-  (`{ "intensity": 0.4, "blur": 40 }`) and a calm gradient or a blurred wallpaper behind. Change
-  the destination with `aspect` (9:16 for Reels and Shorts, 1:1 or 4:5 for feeds), which
-  re-places the picture instead of cropping it; check `content` in the result, and keep titles
-  inside it. Use `set_video_settings` width / height only to change the composition itself.
+- **Lay out screen and camera with layouts, not masks.** For a talking head over a screen recording, one `set_video_layout_range` per stretch:
+  `camera-full` for the intro and outro, `camera-overlay` (circle, `size` 0.22-0.3, in the corner the screen leaves empty) while the screen matters,
+  `split` for a conversation or a side-by-side, `screen-only` for dense detail. Bind tracks, not clips (splits make new clip ids), keep the camera
+  track above the screen, cover the whole timeline (outside every range both tracks show as placed) and give each later range a `transition` of
+  400-600 ms (gentle spring by default). Auto-zooms zoom the screen inside its slot; add `shrinkWhenZoomed` so the bubble gets out of the way. Ranges
+  stay put through ripples and cuts: lay out after the edit is final, and check with `list_video_layouts` and `render_video_frame`. ffmpeg's filter
+  render cuts the transitions and keeps the bubble full size (its notes say so); render frames to keep them.
+- **Frame screen recordings and talking heads.** Full bleed looks raw. With `set_video_frame_style`, give `padding` 0.06-0.1, `cornerRadius` 16-32, a soft
+  `shadow` (`{ "intensity": 0.4, "blur": 40 }`) and a calm gradient or a blurred wallpaper behind. Change the destination with `aspect` (9:16 for Reels and
+  Shorts, 1:1 or 4:5 for feeds), which re-places the picture instead of cropping it; check `content` in the result, and keep titles inside it. Use
+  `set_video_settings` width / height only to change the composition itself.
 
 ## Tool reference
 
@@ -298,6 +299,7 @@ the pitfalls, and uses the tools below.
 | `export_video_ffmpeg` | Get the ffmpeg command that renders the project: `args` (for spawn), `command` (one shell line), `filterComplex`, duration and notes on approximations. `output` default output.mp4, `crf` x264 quality 0-51 (default 18, lower is better). `loudness` normalises the mix (`integrated` LUFS default -14, `truePeak` dBTP default -1, `range`); with `loudness.measured` from `export_video_loudness_measure` it applies one fixed gain. Fails when there are no clips. |
 | `export_video_loudness_measure` | First pass of loudness normalisation: the ffmpeg command that mixes only the sound and prints its loudness as JSON at the end of stderr. Takes the same target (`integrated` LUFS, `truePeak`, `range`) as the export. Map `input_i`, `input_tp`, `input_lra`, `input_thresh`, `target_offset` to `loudness.measured` for `export_video_ffmpeg`. |
 | `export_video_captions` | A caption track (default the first) as `format` `srt` or `vtt` text in timeline time (VTT names speakers with `<v>` tags). Read-only. Returns `{ text, count, stale, reason }`: when `stale`, run `generate_video_captions` first. |
+| `list_video_layouts` | Read the screen and camera layout ranges in time order with `resolved` options, settled `slots` (`{ screen, camera }` rects with corner radius, null when hidden) and `transitionWindow`; with `time`, also `at`: the range, a transition's `from` / `progress` and each bound clip's `placements` (rect, window, opacity). Read-only. |
 | `export_video_edl` | Get one `track` (default the bottom video track) as a CMX 3600 EDL with source and record timecode, dissolves, speed changes and clip names, for conforming in another editor. `title` defaults to the project name. At 29.97 and 59.94 fps it writes drop-frame timecode (`HH:MM:SS;FF`, `FCM: DROP FRAME`), as other editors expect; `dropFrame: false` forces non-drop. |
 
 ### Write
@@ -363,6 +365,8 @@ the pitfalls, and uses the tools below.
 | `add_video_region_mask` | Cover part of a media `clip`'s picture: `kind` `sensitive` (blur, or `style: "pixelate"`, inside) or `highlight` (`dim` 0-1, default 0.6, outside); `bounds` `{ x, y, width, height }` in the recording's pixels or moving `keys` `[{ time, x, y, width, height }]`; `from` / `to` timeline ms (default the clip); `blur` (default 24) / `pixelSize` (16) source px. Stored in source time and pixels. One undo step; returns `{ clip, id, region, timeline }`. |
 | `update_video_region_mask` | Change region `id` on `clip`: any field of `add_video_region_mask`; `null` removes `keys`, `name` or a strength; a new `kind` drops the other kind's settings. Returns `{ clip, id, region, timeline }`. |
 | `remove_video_region_mask` | Remove region `id` from `clip` (one undo step). Returns `{ removed, remaining }`. |
+| `set_video_layout_range` | Add (no `id`; needs `start`, `end`, `type`) or change a layout range: `type` screen-only, camera-overlay, split or camera-full; `screen` / `camera` track (or clip) ids, default the last range's; `overlay` (`anchor`, `margin`, `size`, `shape` circle / rounded, `radius`, `aspect`, `shrinkWhenZoomed`, `shrinkTo`), `split` (`direction`, `ratio` the screen's share, `flip`), `transition` (`duration`, `ease`; null cuts), merged, null removes. Refused on overlap or a bad binding. Returns `{ id, created, range, resolved, slots, transitionWindow, ranges }`. |
+| `remove_video_layout_range` | Remove layout range `id` (one undo step); the tracks show as placed there again. Returns `{ removed, remaining }`. |
 | `list_video_edit_plans` | The plans waiting for review, oldest first, each with its summary, ranges and `stale` (the project changed since it was made; it is re-checked when applied). |
 | `apply_video_edit_plan` | Apply an open `plan` as one undo step labelled with its title and close it. A stale plan is checked again and refused, changing nothing, if its edits no longer apply. Returns the outcomes, length, issues and `stale`. |
 | `discard_video_edit_plan` | Close an open `plan` without applying it. Returns the plans still open. |
@@ -413,13 +417,11 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A video
 - **Path points are frame pixels**, as on the preview: `set_video_effect_path` maps them into the
   picture the effect renders. Do not pass a clip effect points in its source's pixels yourself, and
   give it the path again after moving or scaling the clip a lot (it maps the clip's first frame).
-
 - **Camera moves are baked keys.** After trimming or splitting a clip, `check_video_project`
   reports `camera-stale`: set the move again to re-bake it. Editing the clip's x, y, scale or
   rotation keys by hand leaves the moves no longer describing them; clear the moves first.
 - **A cut is two keys at one time** (the value just before, then the value after). Keys may
   share a time only in pairs; a speed ramp never takes one.
-
 - **An adjustment clip changes only tracks below it** (scope `underneath`). Put it on a new top
   track (`add_video_track` with `at: 0`), or use scope `all`. Adjustment clips have no sound and
   are left out of EDLs; ffmpeg exports draw a plain grade or full-strength LUT at full opacity
@@ -428,7 +430,6 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A video
 - **Plans go stale.** A plan is worked out against the project as it was. Applying it after
   other edits re-checks it; if it no longer applies, discard it and plan again rather than
   forcing the old ops through `edit_video`.
-
 - With agent playback on, the cursor drags a moved or trimmed clip to its new time, clicks a track where a clip goes in, and clicks the ruler where a split, seek or marker lands. Give real `start` / `at` times in ms; results are unchanged.
 - **Effects need rendered frames to export.** ffmpeg cannot draw provider effects, so
   `export_video_ffmpeg` refuses a project with enabled effects unless the host renders the
@@ -442,7 +443,6 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A video
 - **Effects survive without a provider.** A project opened where no provider (or a different
   one) is registered keeps every effect id and value, shows effect clips as labelled boxes and
   effect transitions as crossfades, and saves them back unchanged.
-
 - **Edits never add errors.** Any edit that would create an overlap, a source overrun or an
   impossible transition is refused whole (unless you asked for `mode: "overwrite"` or
   `"insert"`); read the message (it names the next free place or the longest trim /

@@ -3,6 +3,7 @@ import { videoClipAnimated } from './clip-animation.js';
 import { videoAssetHasPointer } from './cursor.js';
 import { resolveVideoRegionMask, videoRegionUnionBounds } from './regions.js';
 import { videoCaptionFfmpegSteps } from './captions.js';
+import { videoClipHasLayout, videoLayoutSegments } from './layout.js';
 import { placeVideoRect } from './evaluate.js';
 import { videoIrisRadius } from './render.js';
 import { videoTimeRemapBreakpoints, videoTimeRemapSpan } from './remap.js';
@@ -538,6 +539,7 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 	};
 	let ak = 0;
 	let q = 0;
+	let layoutUsed = false;
 	/**
 	 * Lays `tracks` back to front on the stream `base` (`length` ms long, in the tracks' own time; none
 	 * when no picture is needed) and makes each clip's sound, delayed into place in that time. A
@@ -706,7 +708,11 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 				const placed = clip.type === 'text' && !moving ? undefined : tf;
 				// Keyframed fields are left out of the fitted rect and animated by the filters below.
 				const still = Object.fromEntries(Object.entries(placed ?? {}).filter(([, v]) => !isVideoKeyframes(v)));
-				const rect = placeVideoRect(project, size, clip.type === 'text' ? 'fill' : (clip.fit ?? (clip.type === 'media' || clip.type === 'sequence' ? 'contain' : 'fill')), still);
+				const fitMode = clip.type === 'text' ? 'fill' : (clip.fit ?? (clip.type === 'media' || clip.type === 'sequence' ? 'contain' : 'fill'));
+				const rect = placeVideoRect(project, size, fitMode, still);
+				// Layout ranges (#556) on the project's own tracks: the clip's steady placement in each stretch.
+				const segments = !scope.within.length && videoClipHasLayout(project, track.id, clip.id) ? videoLayoutSegments(project, track.id, clip.id, placeVideoRect(project, size, fitMode), t0, t0 + span) : null;
+				const laidOut = !!segments?.some((g) => g.placement !== null);
 				const chain: string[] = [];
 				let source: string;
 				if (clip.type === 'color') source = `color=c=${color(clip.color)}:s=${even(rect.width)}x${even(rect.height)}:r=${fps}:d=${sec(span)}`;
@@ -798,7 +804,42 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					return isVideoKeyframes(v) ? `${axis}='${Math.round(axis === 'x' ? project.width / 2 : project.height / 2)}+(${expr(v, onTimeline, 0, 'position')})-${axis === 'x' ? 'w' : 'h'}/2${extra}'` : `${axis}='${Math.round(c)}-${axis === 'x' ? 'w' : 'h'}/2${extra}'`;
 				};
 				graph.push(`${source.startsWith('[') ? source : `${source},`}${chain.join(',')}[l${next}]`);
-				if (clip.blend && clip.blend !== 'normal') {
+				if (laidOut) {
+					// The clip on a transparent full frame as it is placed (zooms and all), then each steady
+					// stretch of the layout: the slot's part of that frame cropped, scaled into the slot,
+					// its corners cut with a geq alpha, and laid over while the stretch plays.
+					layoutUsed = true;
+					if (clip.blend && clip.blend !== 'normal') notes.push(`Clip "${clip.id}" is placed by a layout, and the export draws it without its "${clip.blend}" blend mode.`);
+					const shown = segments!.filter((g) => g.placement !== 'hidden');
+					if (shown.length) {
+						graph.push(`color=c=black@0:s=${W}x${H}:r=${fps}:d=${sec(length)},format=yuva420p[lt${next}]`);
+						graph.push(`[lt${next}][l${next}]overlay=${at('x', cx)}:${at('y', cy)}:eof_action=pass:${enable}${shown.length > 1 ? `,split=${shown.length}${shown.map((_, j) => `[ls${next}_${j}]`).join('')}` : `[ls${next}_0]`}`);
+						let under = cur;
+						shown.forEach((g, j) => {
+							const out = j === shown.length - 1 ? next : `lo${next}_${j}`;
+							const during = `enable='gte(t,${sec(g.from)})*lt(t,${sec(g.to)})'`;
+							const p = g.placement;
+							if (!p || p === 'hidden') graph.push(`[${under}][ls${next}_${j}]overlay=0:0:eof_action=pass:${during}[${out}]`);
+							else {
+								// The slot in the clip's full frame, kept inside that frame.
+								const win = p.window;
+								const x0 = Math.max(0, Math.floor((win.x - p.dx) / p.scale + 1e-6));
+								const y0 = Math.max(0, Math.floor((win.y - p.dy) / p.scale + 1e-6));
+								const x1 = Math.min(W, Math.ceil((win.x + win.width - p.dx) / p.scale - 1e-6));
+								const y1 = Math.min(H, Math.ceil((win.y + win.height - p.dy) / p.scale - 1e-6));
+								const px = Math.round(x0 * p.scale + p.dx);
+								const py = Math.round(y0 * p.scale + p.dy);
+								const pw = even((x1 - x0) * p.scale);
+								const ph = even((y1 - y0) * p.scale);
+								const corners = p.radius > 0.5 ? `,format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='alpha(X,Y)*${videoRoundedRectExpr(win.x - px, win.y - py, win.width, win.height, p.radius)}'` : '';
+								graph.push(`[ls${next}_${j}]crop=${Math.max(2, x1 - x0)}:${Math.max(2, y1 - y0)}:${x0}:${y0},scale=${pw}:${ph}${corners}[lp${next}_${j}]`);
+								graph.push(`[${under}][lp${next}_${j}]overlay=x=${px}:y=${py}:eof_action=pass:${during}[${out}]`);
+							}
+							under = out;
+						});
+						// Hidden throughout: the picture is still read (its label must be used), but never shown.
+					} else graph.push(`[${cur}][l${next}]overlay=0:0:eof_action=pass:enable='0'[${next}]`);
+				} else if (clip.blend && clip.blend !== 'normal') {
 					// Place the layer on a transparent full frame, blend that with the composite in RGB, then
 					// lay the blend over the composite through the layer's own alpha (its opacity and fades).
 					graph.push(`color=c=black@0:s=${W}x${H}:r=${fps}:d=${sec(length)},format=yuva420p[t${next}]`);
@@ -860,6 +901,10 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 		notes.push('Video assets are assumed to have sound; set "hasAudio": false on any that do not, or ffmpeg will stop at a missing audio stream.');
 	if (animated.size)
 		notes.push(`Keyframed ${[...animated].sort().join(', ')} ${animated.size > 1 ? 'are' : 'is'} rendered as straight lines between keys, with eased segments sampled every two frames${animated.has('scale') ? '; animated scale needs ffmpeg 5 or later (scale with eval=frame)' : ''}.`);
+	if (layoutUsed && (project.layouts ?? []).some((r) => r.transition))
+		notes.push('Layout transitions are cut at the start of each range in ffmpeg\'s filter render (the preview eases them); render frames with renderVideoFrameExact and pass them as frames to keep them.');
+	if (layoutUsed && (project.layouts ?? []).some((r) => r.type === 'camera-overlay' && r.overlay?.shrinkWhenZoomed))
+		notes.push('The camera bubble keeps its full size through zooms in ffmpeg\'s filter render (shrinkWhenZoomed is drawn by the preview); render frames with renderVideoFrameExact to keep it.');
 	if (blended.has('soft-light')) notes.push("ffmpeg's soft-light blend uses a slightly different formula from the browser's, so the render can differ a little from the preview.");
 	if (ramped.has('sound')) notes.push('Sound through a speed ramp plays each stretch at its own speed, so a gliding change is heard in small steps (about every 80 ms), and freezes are silent.');
 	if (usesDrawtext) notes.push('Titles use drawtext, which needs an ffmpeg built with libfreetype (Homebrew\'s is not: check `ffmpeg -filters | grep drawtext`); pass titleImage to render them as images instead.');

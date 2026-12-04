@@ -21,6 +21,24 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core/video-editor] Layout Ranges Do Not Move With Ripples or Extracts
+
+- **Issue / Symptom**: After a ripple delete, an extract or a speed-up of a screen recording, the camera bubble switched layout in the middle of a sentence or a click, and a camera-full intro covered part of the demo.
+- **Root Cause**: `project.layouts` is a project-level list in timeline time, like markers on no track. The edit reducer shifts clips on sync-locked tracks but leaves the layout ranges where they are, so a cut moves the content under a range, not the range.
+- **Solution / Workaround**: Lay out last, once the cut is final, or re-time the ranges with `set_video_layout_range` after a later cut. `list_video_layouts` shows each range's times, and `render_video_frame` inside each range confirms what it covers. The skills say the same.
+
+### [core/video-editor] The ffmpeg Layout Export Crops the Slot From a Transparent Full Frame
+
+- **Issue / Symptom**: The camera bubble's crop came out one pixel off (`crop=1081:...:419:...` instead of `1080:...:420:...` for a 1080 px square from a 1920 px frame), and cropping the clip's own picture could not follow its cover fit and zoom keys.
+- **Root Cause**: The slot is mapped back into the frame in floating point, so a bound that should be exactly 420 comes out as 419.9999999 and `floor` / `ceil` widen the crop. The clip's own picture is in source pixels, before its fit and transform.
+- **Solution / Workaround**: Each laid-out clip is first placed as usual on a transparent full frame (`[lt]`), then split per steady segment (`videoLayoutSegments`). Each segment crops the slot's region with a 1e-6 tolerance before rounding, scales it, cuts the corners with a `geq` alpha (`videoRoundedRectExpr`) and overlays with `enable='gte(t,a)*lt(t,b)'`. Transitions are cut and `shrinkWhenZoomed` is left out, each with a note; render through the canvas preview when they matter.
+
+### [core/video-editor] A Natural Layout Placement Is Still a Placement
+
+- **Issue / Symptom**: In a `camera-full` range, `list_video_layouts` with a `time` reported no placement for the camera, so an agent (and an eval) could not tell the camera was laid out full frame.
+- **Root Cause**: The resolver returned null for an identity placement (scale 1, no offset, full-frame window) as an optimisation, which also dropped the layer's `layout` info.
+- **Solution / Workaround**: The steady `place` always returns a placement for a bound clip; only `videoLayoutSegments` (ffmpeg) maps a natural placement to null so it overlays at 0,0. A layout's mask replaces the clip's own mask while it is laid out, and none is set when the window is the full frame with no corners.
+
 ### [core/video-editor] Captions Are Regenerated From the Transcript, Not Bound to It
 
 - **Issue / Symptom**: After cutting a passage or fixing a word in the transcript, the burned-in captions still showed the old words at the old times; a hand fix made with `edit_video_caption` vanished after the next `generate_video_captions`.

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AgentPlayback } from '@pixerate/editor/tools';
   import { onDestroy } from 'svelte';
-  import { VideoEditorController, videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents, videoCaptionSourceTracks, videoCaptionTracks, type VideoClipHighlight, type VideoEditorOptions } from '@pixerate/editor/video-editor';
+  import { VideoEditorController, videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents, videoCaptionSourceTracks, videoCaptionTracks, videoProjectCanHaveLayouts, type VideoClipHighlight, type VideoEditorOptions } from '@pixerate/editor/video-editor';
   import ClipInspector from './ClipInspector.svelte';
   import MediaBin from './MediaBin.svelte';
   import TranscriptPanel from './TranscriptPanel.svelte';
@@ -19,6 +19,7 @@
   import VideoAutoZoomPanel from './VideoAutoZoomPanel.svelte';
   import VideoCursorPanel from './VideoCursorPanel.svelte';
   import VideoKeystrokePanel from './VideoKeystrokePanel.svelte';
+  import VideoLayoutPanel from './VideoLayoutPanel.svelte';
   import VideoCaptionPanel from './VideoCaptionPanel.svelte';
   import VideoRegionMaskPanel from './VideoRegionMaskPanel.svelte';
   import VideoSpeedUpPanel from './VideoSpeedUpPanel.svelte';
@@ -144,6 +145,12 @@
         <details class="rounded-md border border-border p-2" data-captions-section="">
           <summary class="cursor-pointer text-xs font-medium">Captions</summary>
           <VideoCaptionPanel controller={ctl} class="mt-2" />
+        </details>
+      {/if}
+      {#if videoProjectCanHaveLayouts(editor.project)}
+        <details class="rounded-md border border-border p-2" data-layout-section="">
+          <summary class="cursor-pointer text-xs font-medium">Screen and camera layout</summary>
+          <VideoLayoutPanel controller={ctl} class="mt-2" />
         </details>
       {/if}
       <details class="rounded-md border border-border p-2" data-frame-style-section="">

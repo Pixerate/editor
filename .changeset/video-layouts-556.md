@@ -1,0 +1,7 @@
+---
+"@pixerate/editor": minor
+"@pixerate/editor-react": minor
+"@pixerate/editor-svelte": minor
+---
+
+A layout track for screen and camera (#556). `project.layouts` lists ranges over time, each `screen-only`, `camera-overlay`, `split` or `camera-full`. A range binds a screen and a camera: a top-level video track, or a picture clip on one. A camera bubble has an anchor, margin, size, a circle or rounded shape and an aspect, and can shrink while the screen is zoomed by its auto-zoom keys. A split goes side by side or stacked, with a ratio and a flip. Ranges cannot overlap. Each one can switch in with a spring-eased `transition`, centred on its start, from the previous range, or from the tracks as placed after a gap. `videoFrameAt` applies the layout through a pure resolver (`videoLayoutAt`), so the canvas preview and SVG frames place, mask and hide the pictures alike. The ffmpeg export places each steady stretch with crop, scale, a rounded alpha and timed overlays; it cuts transitions and leaves out the shrink, and says so in `notes`. `check_video_project` warns about an unknown binding and a camera under its screen. Agents use the new `set_video_layout_range`, `list_video_layouts` and `remove_video_layout_range` tools, and `edit_video` gains the `set_layout_range` and `remove_layout_range` ops. Layout ranges stay at their timeline times through ripples and extracts. React and Svelte get `VideoLayoutPanel`, with quick presets for the range at the playhead, shown in `VideoEditor` with two video tracks or layout ranges.

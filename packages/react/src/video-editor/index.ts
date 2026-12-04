@@ -11,6 +11,7 @@ export * from './VideoAutoZoomPanel';
 export * from './VideoSpeedUpPanel';
 export * from './VideoCursorPanel';
 export * from './VideoKeystrokePanel';
+export * from './VideoLayoutPanel';
 export * from './VideoCaptionPanel';
 export * from './VideoRegionMaskPanel';
 export * from './MediaBin';

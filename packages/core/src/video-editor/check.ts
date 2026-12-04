@@ -2,6 +2,7 @@ import { findVideoSequenceCycle, formatVideoSeconds, sortedVideoClips, VIDEO_TIM
 import { VIDEO_CLIP_ANIMATION_DURATION, videoClipAnimationProperties } from './clip-animation.js';
 import { VIDEO_TRANSFORM_PROPERTIES, videoKeysOf } from './keyframes.js';
 import { videoInputEventsOutOfRange } from './events.js';
+import { videoLayoutBindingProblem, videoLayoutBindingTrack } from './layout.js';
 import type { VideoClip, VideoProject, VideoTrack } from './types.js';
 
 /** A clip's keyframed properties (`opacity`, `volume`, `x`…) with their keys. */
@@ -37,6 +38,8 @@ export const VIDEO_ISSUE_CODES = [
 	'unused-sequence',
 	'marker-past-end',
 	'missing-target-track',
+	'layout-unknown-binding',
+	'layout-camera-under-screen',
 	'empty'
 ] as const;
 export type VideoIssueCode = (typeof VIDEO_ISSUE_CODES)[number];
@@ -52,10 +55,12 @@ export interface VideoIssue {
 	clip?: string;
 	asset?: string;
 	marker?: string;
+	/** The layout range it is about (#556). */
+	layout?: string;
 }
 
 /** A stable key for an issue (code and what it is about), to tell new problems from old ones. */
-export const videoIssueKey = (i: VideoIssue): string => [i.code, i.sequence ?? '', i.track ?? '', i.clip ?? '', i.asset ?? '', i.marker ?? ''].join('|');
+export const videoIssueKey = (i: VideoIssue): string => [i.code, i.sequence ?? '', i.track ?? '', i.clip ?? '', i.asset ?? '', i.marker ?? '', i.layout ?? ''].join('|');
 
 /**
  * Everything wrong with a project, errors first: clips pointing at missing media or sitting on the
@@ -194,6 +199,17 @@ export function checkVideoProject(project: VideoProject): VideoIssue[] {
 	const end = videoProjectDuration(project);
 	for (const marker of project.markers ?? [])
 		if (marker.time > end + VIDEO_TIME_EPSILON) issues.push({ code: 'marker-past-end', severity: 'note', marker: marker.id, message: `Marker "${marker.id}" at ${formatVideoSeconds(marker.time)} is past the end (${formatVideoSeconds(end)}).` });
+	for (const range of project.layouts ?? []) {
+		for (const role of ['screen', 'camera'] as const) {
+			const problem = videoLayoutBindingProblem(project, range[role], role);
+			if (problem) issues.push({ code: 'layout-unknown-binding', severity: 'warning', layout: range.id, message: `Layout range "${range.id}" cannot place its ${role}, so it leaves that picture as it is: ${problem}` });
+		}
+		if (range.type !== 'camera-overlay') continue;
+		const screen = videoLayoutBindingTrack(project, range.screen);
+		const camera = videoLayoutBindingTrack(project, range.camera);
+		if (screen && camera && screen !== camera && project.tracks.indexOf(camera) > project.tracks.indexOf(screen))
+			issues.push({ code: 'layout-camera-under-screen', severity: 'warning', layout: range.id, track: camera.id, message: `Layout range "${range.id}" puts the camera in a bubble over the screen, but camera track "${camera.id}" is below screen track "${screen.id}", so the screen covers it; move "${camera.id}" above "${screen.id}" (move_video_track).` });
+	}
 	if (!project.tracks.some((t) => t.clips.length)) issues.push({ code: 'empty', severity: 'note', message: 'The project has no clips yet; add assets and then clips.' });
 	const rank = { error: 0, warning: 1, note: 2 } as const;
 	return issues.sort((a, b) => rank[a.severity] - rank[b.severity]);

@@ -7,8 +7,9 @@ import { parseVideoCursorStyle } from './cursor.js';
 import { parseVideoKeystrokeStyle } from './keystrokes.js';
 import { parseVideoCaptionCue, parseVideoCaptionStyle } from './captions.js';
 import { parseVideoRegionMasks } from './regions.js';
+import { VIDEO_LAYOUT_LIMITS } from './layout.js';
 import { isVideoSpringEase, VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
-import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
+import { VIDEO_LAYOUT_ANCHORS, VIDEO_LAYOUT_SHAPES, VIDEO_LAYOUT_SPLIT_DIRECTIONS, VIDEO_LAYOUT_TYPES, type VideoLayoutOverlay, type VideoLayoutRange, type VideoLayoutSplit, type VideoLayoutTransition, VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
 
 const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const fail = (path: string, what: string): never => {
@@ -491,6 +492,83 @@ export function parseVideoMarker(v: unknown, path = 'marker'): VideoMarker {
 	return compact({ id: str(v.id, `${path}.id`)!, time: num(v.time, `${path}.time`, { min: 0 })!, label: str(v.label, `${path}.label`, true), color: str(v.color, `${path}.color`, true) });
 }
 
+/** Rejects fields a layout object does not have, naming the first. */
+const onlyKeys = (v: Record<string, unknown>, keys: readonly string[], path: string) => {
+	const unknown = Object.keys(v).find((k) => !keys.includes(k));
+	if (unknown) fail(`${path}.${unknown}`, `is not a field here; use ${keys.join(', ')}`);
+};
+
+/**
+ * One layout range (#556): `{ id, start, end, type, screen, camera, overlay, split, transition }`,
+ * every option checked against `VIDEO_LAYOUT_LIMITS`. Whether `screen` and `camera` name real
+ * tracks or clips is left to `checkVideoProject` (and checked by the edit that sets a range).
+ */
+export function parseVideoLayoutRange(v: unknown, path = 'layout'): VideoLayoutRange {
+	if (!isObject(v)) return fail(path, 'must be an object { id, start, end, type, screen, camera }');
+	onlyKeys(v, ['id', 'start', 'end', 'type', 'screen', 'camera', 'overlay', 'split', 'transition'], path);
+	const L = VIDEO_LAYOUT_LIMITS;
+	const start = num(v.start, `${path}.start`, { min: 0 })!;
+	const end = num(v.end, `${path}.end`)!;
+	if (!(end > start)) fail(`${path}.end`, `must be after the start (${start} ms)`);
+	const screen = str(v.screen, `${path}.screen`)!;
+	const camera = str(v.camera, `${path}.camera`)!;
+	if (screen === camera) fail(`${path}.camera`, `names "${camera}", the same as the screen; bind the camera to another track or clip`);
+	let overlay: VideoLayoutOverlay | undefined;
+	if (v.overlay !== undefined) {
+		const o = v.overlay;
+		const at = `${path}.overlay`;
+		if (!isObject(o)) return fail(at, 'must be an object');
+		onlyKeys(o, ['anchor', 'margin', 'size', 'shape', 'radius', 'aspect', 'shrinkWhenZoomed', 'shrinkTo'], at);
+		overlay = compact({
+			anchor: oneOf(o.anchor, VIDEO_LAYOUT_ANCHORS, `${at}.anchor`),
+			margin: num(o.margin, `${at}.margin`, { optional: true, ...L.margin }),
+			size: num(o.size, `${at}.size`, { optional: true, ...L.size }),
+			shape: oneOf(o.shape, VIDEO_LAYOUT_SHAPES, `${at}.shape`),
+			radius: num(o.radius, `${at}.radius`, { optional: true, ...L.radius }),
+			aspect: num(o.aspect, `${at}.aspect`, { optional: true, ...L.aspect }),
+			shrinkWhenZoomed: bool(o.shrinkWhenZoomed, `${at}.shrinkWhenZoomed`),
+			shrinkTo: num(o.shrinkTo, `${at}.shrinkTo`, { optional: true, ...L.shrinkTo })
+		});
+	}
+	let split: VideoLayoutSplit | undefined;
+	if (v.split !== undefined) {
+		const o = v.split;
+		const at = `${path}.split`;
+		if (!isObject(o)) return fail(at, 'must be an object');
+		onlyKeys(o, ['direction', 'ratio', 'flip'], at);
+		split = compact({ direction: oneOf(o.direction, VIDEO_LAYOUT_SPLIT_DIRECTIONS, `${at}.direction`), ratio: num(o.ratio, `${at}.ratio`, { optional: true, ...L.ratio }), flip: bool(o.flip, `${at}.flip`) });
+	}
+	let transition: VideoLayoutTransition | undefined;
+	if (v.transition !== undefined) {
+		const o = v.transition;
+		const at = `${path}.transition`;
+		if (!isObject(o)) return fail(at, 'must be an object { duration, ease }');
+		onlyKeys(o, ['duration', 'ease'], at);
+		transition = compact({ duration: num(o.duration, `${at}.duration`, { positive: true, max: L.transition.max })!, ease: parseVideoEase(o.ease, `${at}.ease`) });
+	}
+	return compact({ id: str(v.id, `${path}.id`)!, start, end, type: oneOf(v.type, VIDEO_LAYOUT_TYPES, `${path}.type`, false)!, screen, camera, overlay, split, transition });
+}
+
+/** A project's layout ranges: each checked, sorted by start, with unique ids and no two overlapping. */
+export function parseVideoLayouts(v: unknown, path = 'layouts'): VideoLayoutRange[] | undefined {
+	if (v === undefined) return undefined;
+	if (!Array.isArray(v)) return fail(path, 'must be a list of layout ranges');
+	if (!v.length) return undefined;
+	const ranges = v.map((r, i) => parseVideoLayoutRange(r, `${path}[${i}]`));
+	const seen = new Set<string>();
+	ranges.forEach((r, i) => {
+		if (seen.has(r.id)) fail(`${path}[${i}].id`, `repeats "${r.id}"; each layout range needs its own id`);
+		seen.add(r.id);
+	});
+	const sorted = [...ranges].sort((a, b) => a.start - b.start);
+	for (let i = 1; i < sorted.length; i++) {
+		const a = sorted[i - 1];
+		const b = sorted[i];
+		if (b.start < a.end - 1e-6) fail(`${path}[${ranges.indexOf(b)}]`, `("${b.id}", ${b.start}-${b.end} ms) overlaps "${a.id}" (${a.start}-${a.end} ms); layout ranges cannot overlap, so start it at ${a.end} or end "${a.id}" at ${b.start}`);
+	}
+	return sorted;
+}
+
 /**
  * Reads a project from JSON text or an object, checking every field. Throws an error naming the
  * first bad field (`tracks[0].clips[2].duration must be greater than 0.`). Ids must be unique
@@ -518,6 +596,7 @@ export function parseVideoProject(input: unknown): VideoProject {
 		fps: num(v.fps ?? 30, 'fps', { positive: true, max: 240 })!,
 		background: str(v.background, 'background', true),
 		frame: parseVideoFrameStyle(v.frame, 'frame'),
+		layouts: parseVideoLayouts(v.layouts, 'layouts'),
 		assets: ((v.assets ?? []) as unknown[]).map((a, i) => parseVideoAsset(a, `assets[${i}]`)),
 		tracks: ((v.tracks ?? []) as unknown[]).map((t, i) => parseVideoTrack(t, `tracks[${i}]`)),
 		sequences: v.sequences === undefined ? undefined : (v.sequences as unknown[]).map((q, i) => parseVideoSequence(q, `sequences[${i}]`)),
