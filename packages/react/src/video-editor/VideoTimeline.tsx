@@ -13,6 +13,7 @@ import {
   videoRulerTicks,
   formatVideoSeconds,
   type VideoClip,
+  type VideoClipHighlight,
   type VideoClipDragMode,
   type VideoAsset,
   type VideoClipDragPlan,
@@ -49,6 +50,8 @@ export interface VideoTimelineProps {
   playbackId?: string;
   /** Bring the timeline on screen (switch to its tab) before the agent acts. */
   onPlaybackReveal?: () => void | Promise<void>;
+  /** Stretches to mark on clips (timeline ms), e.g. speed-up suggestions from `<VideoSpeedUpPanel>`. */
+  highlights?: readonly VideoClipHighlight[];
 }
 
 const HEADER = 150;
@@ -145,7 +148,7 @@ function useCachedRanges(controller: VideoEditorController, project: VideoProjec
   return ranges;
 }
 
-export function VideoTimeline({ controller, pxPerSecond, onPxPerSecondChange, editable = true, waveforms = 'audio', className = '', playback, playbackId = 'video', onPlaybackReveal }: VideoTimelineProps) {
+export function VideoTimeline({ controller, pxPerSecond, onPxPerSecondChange, editable = true, waveforms = 'audio', className = '', playback, playbackId = 'video', onPlaybackReveal, highlights }: VideoTimelineProps) {
   const state = useVideoEditorState(controller);
   const { project, duration, time, selection, readOnly, error } = state;
   const [ownZoom, setOwnZoom] = useState(pxPerSecond ?? 100);
@@ -464,6 +467,17 @@ export function VideoTimeline({ controller, pxPerSecond, onPxPerSecondChange, ed
                       {videoClipShowsWaveform(clip, asset, waveforms) && <ClipWaveform controller={controller} clip={clip as VideoMediaClip} asset={asset} width={Math.max(2, msToPx(clip.duration))} height={ROW - 8} />}
                       <span className="pointer-events-none relative block truncate px-1.5 py-0.5 leading-4">{label}</span>
                       <ClipEventLane clip={clip} asset={asset} msToPx={msToPx} />
+                      {highlights?.filter((h) => h.clip === clip.id).map((h, i) => (
+                        <span
+                          key={i}
+                          className={`pointer-events-none absolute inset-y-0 border-x ${h.applied ? 'border-emerald-300/70 bg-emerald-300/20' : 'border-violet-300/80 bg-violet-300/30'}`}
+                          style={{ left: msToPx(h.from - start), width: Math.max(1, msToPx(h.to - h.from)) }}
+                          title={h.label}
+                          data-video-highlight={clip.id}
+                          data-applied={h.applied ? '' : undefined}
+                          aria-hidden="true"
+                        />
+                      ))}
                       {clip.transition && (
                         <span className="pointer-events-none absolute left-1 bottom-0.5 rounded bg-black/40 px-1 text-[9px] leading-3" title={`${clip.transition.type} ${clip.transition.duration} ms`} data-transition={clip.transition.type}>
                           ⧓ {clip.transition.type}

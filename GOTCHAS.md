@@ -33,6 +33,18 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: The TS caches per element object in a `Map`/`WeakMap`, which keeps or forgets the key safely. The Swift `SvgImporter` keys `symbolOfElement` and `patternPaints` by `ObjectIdentifier`, which is only an address and says nothing about lifetime.
 - **Solution / Workaround**: Keep any `SvgElement` built during import alive for the importer's lifetime (`patternSymbolElements`) before caching anything under its `ObjectIdentifier`.
 
+### [core/video-editor] A Rippled Speed-Up Is Refused When Another Track Holds a Clip Across the Clip's End
+
+- **Issue / Symptom**: `plan_video_speed_ups` (or `VideoSpeedUpPanel`'s Apply) on a screen recording failed with "Rippling out 10.40 s–20.00 s would pull track "v2" out of sync", although only one clip was being sped up.
+- **Root Cause**: A speed-up shortens the clip through `set_time_remap` with `ripple: true`, which closes the time it saves on every sync-locked track. A background or music clip on another sync-locked track that runs across that stretch cannot be closed up, so the whole edit is refused (all or nothing).
+- **Solution / Workaround**: Plan with `ripple: false` (the clip ends earlier and leaves a gap), turn the other track's sync lock off (`update_video_track` with `syncLocked: false`), or trim that clip first. The planner appends the `ripple: false` hint to the error. Tests and demo projects with a full-length background clip need `syncLocked: false` on its track.
+
+### [core/video-editor] Speed-Ups Rebuild the Clip's Whole Ramp, So Plan Every Source at Once
+
+- **Issue / Symptom**: Speeding up typing, then idle stretches in a second plan, either refused ("already has a speed ramp") or, with `replaceRamp`, dropped the typing speed-ups; a mute from the first plan blocked the second ("keys its volume").
+- **Root Cause**: A ramp is one set of `timeRemap` keys for the whole clip, and a new ramp cannot be composed onto an eased one exactly, so `planVideoSpeedUps` builds the ramp from the source at normal speed. Range ids are per call (`speed1`… in source order). Volume keys are in clip time, so they cannot survive a re-time either.
+- **Solution / Workaround**: Pass every source in one call (`source: ["typing", "idle-pointer"]`). To add ranges later, find again with `replaceRamp: true`: ranges already fast in the current ramp come back marked `applied`, and `videoSpeedUpInclude(ranges, id)` lists them plus the new one. A volume track made only of 0 and one level is recognised as an earlier speed-up's mute and rewritten (or removed) with the ramp; any other keyed volume, opacity or transform is refused.
+
 ### [core/video-editor] A Speed Ramp Does Not Move Transform Keys, So Zooms Planned Before It Land on the Wrong Moments
 
 - **Issue / Symptom**: Automatic zooms (#553) applied to a screen recording, then a speed ramp to hurry the dead time: the zooms now arrive before or after their clicks.

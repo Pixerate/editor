@@ -15,6 +15,7 @@
     videoRulerTicks,
     type VideoAsset,
     type VideoClip,
+    type VideoClipHighlight,
     type VideoClipDragMode,
     type VideoClipDragPlan,
     type VideoEditorController,
@@ -49,9 +50,11 @@
     playbackId?: string;
     /** Bring the timeline on screen (switch to its tab) before the agent acts. */
     onplaybackreveal?: () => void | Promise<void>;
+    /** Stretches to mark on clips (timeline ms), e.g. speed-up suggestions from `<VideoSpeedUpPanel>`. */
+    highlights?: readonly VideoClipHighlight[];
   }
 
-  let { controller, pxPerSecond = $bindable(100), onpxpersecondchange, editable = true, waveforms = 'audio', class: className = '', playback, playbackId = 'video', onplaybackreveal }: Props = $props();
+  let { controller, pxPerSecond = $bindable(100), onpxpersecondchange, editable = true, waveforms = 'audio', class: className = '', playback, playbackId = 'video', onplaybackreveal, highlights }: Props = $props();
   /** Bumped when more sound peaks have loaded, so waveforms redraw. */
   let peaksVersion = $state(0);
   $effect(() => controller.audioPeaks.subscribe(() => peaksVersion++));
@@ -448,6 +451,9 @@
                     {/each}
                   </div>
                 {/if}
+                {#each highlights?.filter((h) => h.clip === clip.id) ?? [] as h, i (i)}
+                  <span class="pointer-events-none absolute inset-y-0 border-x {h.applied ? 'border-emerald-300/70 bg-emerald-300/20' : 'border-violet-300/80 bg-violet-300/30'}" style="left:{x(h.from - item.start)}px;width:{Math.max(1, x(h.to - h.from))}px" title={h.label} data-video-highlight={clip.id} data-applied={h.applied ? '' : undefined} aria-hidden="true"></span>
+                {/each}
                 {#if canEdit && !track.locked}
                   <div class="absolute inset-y-0 left-0 w-1.5 cursor-ew-resize bg-white/0 hover:bg-white/40" data-edge="start" aria-hidden="true"></div>
                   <div class="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize bg-white/0 hover:bg-white/40" data-edge="end" aria-hidden="true"></div>
