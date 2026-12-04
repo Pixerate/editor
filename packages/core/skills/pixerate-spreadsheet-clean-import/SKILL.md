@@ -1,6 +1,6 @@
 ---
 name: pixerate-spreadsheet-clean-import
-description: The clean-up workflow for imported data in a Pixerate spreadsheet - a CSV export, a pasted table or a report dump turned into tidy data. Covers finding the data region, profiling each column, removing title, blank, total and repeated header rows, normalising headers, fixing types (numbers stored as text, currency and European decimals, day-first dates read month-first, lost leading zeros, missing-value markers), trimming and unifying text, removing duplicates by a key, and validating the result without damaging the source. Use when asked to clean, tidy, fix, normalise, deduplicate or prepare imported or pasted data for analysis, or when a column will not sum or sort. Load with pixerate-spreadsheet, which lists every tool.
+description: The clean-up workflow for imported data in a Pixerate spreadsheet - a CSV export, an Excel .xlsx workbook, a pasted table or a report dump turned into tidy data. Covers finding the data region, profiling each column, removing title, blank, total and repeated header rows, normalising headers, fixing types (numbers stored as text, currency and European decimals, day-first dates read month-first, lost leading zeros, missing-value markers), trimming and unifying text, removing duplicates by a key, and validating the result without damaging the source. Use when asked to clean, tidy, fix, normalise, deduplicate or prepare imported or pasted data for analysis, or when a column will not sum or sort. Load with pixerate-spreadsheet, which lists every tool.
 metadata:
   kind: workflow
   reference: pixerate-spreadsheet
@@ -42,6 +42,12 @@ Ask when you cannot tell from the data; say what you assumed when you can.
 
 ## Working method
 
+0. **Open the file, if it is an Excel workbook.** `list_open_files`, then `import_xlsx_file`
+   (ask first if the sheet holds unsaved work). Note each sheet's `usedRange`, and read
+   `dropped` and `formulaErrors`: report them, and fix or flag the failing formulas before
+   cleaning around them. Work on the sheet that holds the data (the import makes the file's
+   active sheet active).
+   **Check:** you know which sheet and range hold the data, and what the import left out.
 1. **Find the data and keep a way back.** `get_range` a generous area (`A1:Z60`) and find the
    header row, the first and last data row and any title, notes or total rows. If rows are
    hidden or filtered, run `spreadsheet.unhideAll` or `spreadsheet.clearFilters` first so the
@@ -151,4 +157,6 @@ the key (trim, lower case) only for comparing; write the kept row's own key back
 - `unmerge_cells`: split merged cells before restructuring
 - `get_spreadsheet_document`, `load_spreadsheet_document`: keep a copy before a large rewrite, and restore it
 - `undo_spreadsheet`: take back a step
+- `list_open_files`, `import_xlsx_file`: open an Excel workbook and read what it dropped
+- `export_xlsx_file`: hand the cleaned workbook back as `.xlsx` when the user asks for a file
 - `spreadsheet.unhideAll`, `spreadsheet.clearFilters`: see every row before cleaning

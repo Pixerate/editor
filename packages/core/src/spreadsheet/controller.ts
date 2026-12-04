@@ -1532,6 +1532,23 @@ export class SpreadsheetController {
     return Array.from(this.spills.values(), (record) => this.toSpill(record));
   }
 
+  /**
+   * Every dynamic array spilled on a sheet (id or name; default the active
+   * sheet) with its values row by row, e.g. for writing a file. Empty when the
+   * sheet is unknown.
+   */
+  public getSheetSpills(idOrName?: string): Array<SpreadsheetSpill & { values: unknown[][] }> {
+    const rt = idOrName === undefined ? this.ctx : this.findRuntime(idOrName);
+    if (!rt) return [];
+    return this.withSheet(rt, () =>
+      Array.from(this.spills.values(), (record) => ({
+        ...this.toSpill(record),
+        // Records keep values column-major; hand them out row by row.
+        values: Array.from({ length: record.rows }, (_, r) => Array.from({ length: record.cols }, (_, c) => record.values[c * record.rows + r]))
+      }))
+    );
+  }
+
   /** Whether `range` overlaps a spilled array (its anchor or spilled cells). */
   private intersectsSpill(range: CellRange): boolean {
     for (const record of this.spills.values()) {

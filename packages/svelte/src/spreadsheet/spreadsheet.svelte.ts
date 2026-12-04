@@ -13,7 +13,10 @@ import {
   type SpreadsheetNameScope,
   type SpreadsheetCommitResult,
   type SpreadsheetValidationAction,
-  type SpreadsheetValidationPrompt
+  type SpreadsheetValidationPrompt,
+  importXlsxIntoSpreadsheet,
+  exportSpreadsheetToXlsx,
+  type XlsxImportOptions
 } from '@pixerate/editor/spreadsheet';
 
 export function createReactiveSpreadsheet(options: SpreadsheetControllerOptions = {}) {
@@ -251,6 +254,20 @@ export function createReactiveSpreadsheet(options: SpreadsheetControllerOptions 
     importFromTsv(data: string) {
       controller.importFromTsv(data);
       doc = { ...controller.document };
+    },
+    /**
+     * Replaces the workbook with an `.xlsx` file as one undo step (#571).
+     * Resolves to each sheet's used range, what was dropped and the formulas
+     * that fail here (see `importXlsxIntoSpreadsheet`).
+     */
+    async importXlsx(data: ArrayBuffer | ArrayBufferView, options?: XlsxImportOptions) {
+      const result = await importXlsxIntoSpreadsheet(controller, data, options);
+      afterSheetSwitch();
+      return result;
+    },
+    /** The workbook as `.xlsx` bytes and what the file cannot hold (see `exportSpreadsheetToXlsx`). */
+    exportXlsx() {
+      return exportSpreadsheetToXlsx(controller);
     },
     // Undo can switch to the sheet the step belongs to.
     undo() {

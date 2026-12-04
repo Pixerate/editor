@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [Core/Spreadsheet] `offsetFormulaReferences` and `mapFormulaReferences` ignore formulas without a leading `=`
+
+- **Issue / Symptom**: Shared formulas read from `.xlsx` all repeated the first cell's references (`C3` read `=B2*2` instead of `=B3*2`).
+- **Root Cause**: `mapFormulaReferences` returns its input unchanged unless it starts with `=`, and OOXML stores formulas without one.
+- **Solution / Workaround**: Add the `=` before shifting and strip it after: `offsetFormulaReferences(`=${f}`, dr, dc).slice(1)`.
+
 ### [Core/Tools] `minProperties` in a tool's `inputSchema` is not enforced
 
 - **Issue / Symptom**: `set_range_style` declared `style: { minProperties: 1 }`, yet `{ style: {} }` passed validation and the tool reported success without styling anything.

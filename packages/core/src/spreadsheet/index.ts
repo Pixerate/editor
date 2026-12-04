@@ -21,3 +21,5 @@ export * from './viewport';
 export * from './playback';
 export * from './editorDocument';
 export * from './style';
+export * from './xlsx';
+export * from './xlsx-tools';

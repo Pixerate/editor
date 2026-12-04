@@ -1,6 +1,6 @@
 ---
 name: pixerate-spreadsheet
-description: How to read and edit a Pixerate spreadsheet through agent tools - reading cells and formula results in A1 notation (get_range), writing values and formulas in bulk (set_range, set_cell), inserting and deleting rows and columns with reference shifting, merging, unmerging and transposing ranges, styling cells (bold, colours, fills, alignment, wrap, borders), and the spreadsheet.* commands for filters and hidden rows. Covers tidy-data layout, formulas versus values, supported functions (SUM, XLOOKUP, FILTER, LAMBDA and more) and formula errors such as #REF!, #DIV/0! and #SPILL!. Use when asked to fill, clean, restructure, calculate, total or summarise data in a spreadsheet, sheet, grid, table of cells or workbook.
+description: How to read and edit a Pixerate spreadsheet through agent tools - reading cells and formula results in A1 notation (get_range), writing values and formulas in bulk (set_range, set_cell), inserting and deleting rows and columns with reference shifting, merging, unmerging and transposing ranges, styling cells (bold, colours, fills, alignment, wrap, borders), opening and saving Excel .xlsx workbooks, and the spreadsheet.* commands for filters and hidden rows. Covers tidy-data layout, formulas versus values, supported functions (SUM, XLOOKUP, FILTER, LAMBDA and more) and formula errors such as #REF!, #DIV/0! and #SPILL!. Use when asked to fill, clean, restructure, calculate, total or summarise data in a spreadsheet, sheet, grid, table of cells or workbook.
 ---
 
 # Editing spreadsheets
@@ -146,6 +146,9 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A sprea
 | `save_spreadsheet_document` | Save the workbook under a `name` in the host's storage (the same name replaces that copy). Returns the `key`. Only listed when the host has storage. Save when the user asks, not after every edit. |
 | `list_saved_spreadsheet_documents` | List saved workbooks (`key`, `name`, `savedAt`), newest first. |
 | `open_saved_spreadsheet_document` | Replace the workbook with a saved one by `key`. One undo step. Ask before opening over changes the user has not saved. |
+| `list_open_files` | List the files the user opened (name, size in bytes). Only registered when the host shares open files; otherwise `import_xlsx_file` takes the whole file as base64 `data`. |
+| `import_xlsx_file` | Replace the whole workbook with an Excel `.xlsx` (`file` from `list_open_files`, or base64 `data`), as one undo step: values, formulas (shared and array formulas, newer functions), number formats and dates, cell styles, merges, widths, heights, hidden rows and columns, frozen panes and defined names. Returns each sheet's `usedRange`, the `activeSheet`, `dropped` (what the file had that was left out: conditional formatting, data validation, charts, comments, tables, ...) and `formulaErrors` (cells that fail here but had a value in Excel). Ask before opening over unsaved work; afterwards `get_range` each `usedRange` and tell the user what was dropped. |
+| `export_xlsx_file` | Save the workbook as `.xlsx` (`fileName`, default `Workbook.xlsx`) with calculated values, so Excel and Google Sheets show results; Excel also recalculates on open. Returns the stored `fileId` (or base64 `data` when the host stores nothing), `bytes` and `dropped` (what `.xlsx` cannot hold from this workbook yet: conditional formats, validation, filters, groups). Does not change the sheet. Tell the user about anything dropped. |
 
 ## Commands
 
@@ -185,6 +188,11 @@ nothing to do they fail with the reason.
   `raw` and cannot be edited on their own; edit the anchor formula.
 - **Deleting rows or columns** turns references to the deleted cells into `#REF!`, and ranges
   that cross the deletion shrink. Check `get_range` on dependent totals afterwards.
+- **Excel files are not a perfect match.** After `import_xlsx_file`, read `dropped` and
+  `formulaErrors` before anything else: a function this engine lacks or a structured table
+  reference shows `#NAME?` or `#REF!` here even though Excel had a value, and the old value is
+  gone. Rewrite those formulas (or tell the user) before building on them. Dates arrive as ISO
+  dates with the file's date format.
 - **Hidden and filtered rows** are still in the sheet and in `get_range` results and are still
   counted by `SUM`; only the view hides them.
 - **Styles stay with cells.** Sorting a range, transposing, filling and inserting or deleting

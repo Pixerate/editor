@@ -38,6 +38,7 @@ import { createStyleResolver, createStyleToolProvider, memoryStyleStore } from '
 import { chartStyleDomain, createChartStyleToolProvider } from '../src/chart';
 import { createTokensStyleToolProvider, tokensStyleDomain } from '../src/tokens';
 import { createSpreadsheetStyleToolProvider, spreadsheetStyleDomain } from '../src/spreadsheet/style';
+import { createSpreadsheetFileToolProvider } from '../src/spreadsheet/xlsx-tools';
 import { createDiagramStyleToolProvider, diagramStyleDomain } from '../src/diagram/style';
 import { canvasStyleDomain, createCanvasStyleToolProvider } from '../src/canvas/style';
 import { createTypographyStyleToolProvider, typographyStyleDomain } from '../src/typography/style';
@@ -280,6 +281,8 @@ describe('built-in tool providers have complete MCP annotations', () => {
 		registry.register(createVideoMusicToolProvider(new VideoEditorController(), { id: 'video-music', namespace: 'videomusic' }));
 		registry.register(createOfficeChartToolProvider({ id: 'office', namespace: 'office', files: () => [], controller: new ChartController() }));
 		registry.register(createOfficeChartToolProvider({ id: 'office-data', namespace: 'officedata' }));
+		registry.register(createSpreadsheetFileToolProvider(new SpreadsheetController(), { id: 'sheet-files', namespace: 'sheetfiles', files: () => [], save: () => 'id' }));
+		registry.register(createSpreadsheetFileToolProvider(new SpreadsheetController(), { id: 'sheet-files-data', namespace: 'sheetfilesdata' }));
 		const chartDoc = new Editor({ extensions: createRichTextPreset({ chart: true }), content: '<p>x</p>' });
 		registry.register(createRichTextToolProvider(chartDoc, { id: 'chart-doc', namespace: 'chartdoc' }));
 		const structureDoc = new Editor({ extensions: createRichTextPreset({ footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true, inlineStickers: true }), content: '<p>x</p>' });
