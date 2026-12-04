@@ -1,5 +1,16 @@
 # @pixerate/editor-svelte
 
+## 0.253.0
+
+### Minor Changes
+
+- 4c37a3e: Styled caption tracks with SubRip and WebVTT export (#557). `generate_video_captions` turns the transcripts of a track's media into captions on a caption track, following every trim, speed change, speed ramp and cut. Lines break at a maximum length, number of lines, duration, pauses and speaker changes, and two-line captions are balanced. The track keeps the style, the source track and a signature of what it was generated from, so `videoCaptionsStale` and `export_video_captions` report when a later transcript or cut change needs a regeneration. Regenerating replaces the track's captions as one undo step. The style covers font, size, colours, a background box, anchor and margin, a word-by-word `reveal` with `wordEntrance` (appear, fade, slide) and `lineGrowth` (whole, left, centre), and optional speaker labels. The canvas preview, SVG frames and ffmpeg export burn the captions in; ffmpeg keeps a word reveal where drawtext can place it and otherwise exports a line at a time with a note. `exportVideoCaptions` writes SubRip or WebVTT in timeline time, naming speakers with VTT voice tags. Transcript words gain an optional `speaker`, and assets gain a `speakers` table. WebVTT voice tags and WhisperX speakers are read on import. Missing word times are now interpolated by character length between known anchors in a cue or segment, replacing the even spread, so imported SRT and VTT word timings change slightly. Agents use the new `generate_video_captions`, `set_video_caption_style`, `edit_video_caption` and `export_video_captions` tools, and `set_video_transcript` takes speakers. React and Svelte get `VideoCaptionPanel`, shown in `VideoEditor` when the media has a transcript.
+
+### Patch Changes
+
+- Updated dependencies [4c37a3e]
+  - @pixerate/editor@0.394.0
+
 ## 0.252.0
 
 ### Minor Changes
