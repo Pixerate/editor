@@ -1,5 +1,6 @@
 import { mergeVideoFrameStyle, resolveVideoFrameStyle, videoAspectSize, videoFrameOutputSize, VIDEO_ASPECT_PRESETS, VIDEO_ASPECT_PRESET_LABELS, VIDEO_FRAME_MAX_PADDING } from './frame-style.js';
 import type { AgentTool, AgentToolProvider } from '../tools/registry.js';
+import { describeVideoLayerMotionBlur, mergeVideoMotionBlur, videoClipMotionBlurAmount, videoMotionBlurExposure, videoMotionBlurSettings, VIDEO_MOTION_BLUR_DEFAULTS, VIDEO_MOTION_BLUR_LIMITS } from './motion-blur.js';
 import { withVideoPlayback } from './playback.js';
 import type { JsonSchema } from '../tools/schema.js';
 import type { VideoIssue } from './check.js';
@@ -24,7 +25,7 @@ import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
 import { videoAssetProxy, videoProxyPlan } from './proxy.js';
 import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_SPRING_PRESETS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
-import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
+import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoSequenceClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
 import { VIDEO_LAYOUT_ANCHORS, VIDEO_LAYOUT_SHAPES, VIDEO_LAYOUT_SPLIT_DIRECTIONS, VIDEO_LAYOUT_TYPES, VIDEO_CAPTION_LINE_GROWTHS, VIDEO_CAPTION_REVEALS, VIDEO_CAPTION_WORD_ENTRANCES, VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_REGION_MASK_KINDS, VIDEO_REGION_MASK_STYLES, VIDEO_TEXT_ANCHORS, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord } from './types.js';
 
 /** Times in results, to a tenth of a millisecond. */
@@ -162,7 +163,8 @@ const CLIP_COMMON: Record<string, JsonSchema> = {
 	animateOut: ANIMATION('How the picture leaves, ending at the clip\'s end.'),
 	blend: { type: 'string', enum: [...VIDEO_BLEND_MODES], description: 'How the picture mixes with what is beneath it, as CSS mix-blend-mode (default normal): multiply darkens (shadows, textures), screen and add lighten (light leaks, flares, glows), overlay and soft-light add contrast, difference and exclusion invert.' },
 	fadeIn: MS('Fade up from nothing (picture and sound) over this long'),
-	fadeOut: MS('Fade down to nothing over this long')
+	fadeOut: MS('Fade down to nothing over this long'),
+	motionBlur: { type: 'number', minimum: 0, maximum: 1, description: 'This clip\'s motion blur amount 0–1 over the project\'s (0 turns it off for the clip). set_video_motion_blur sets it too, and returns the resolved setting.' }
 };
 const MEDIA_FIELDS: Record<string, JsonSchema> = {
 	in: MS('Where in the source it starts (default 0)'),
@@ -310,6 +312,7 @@ export function describeVideoProject(project: VideoProject) {
 		...(project.background ? { background: project.background } : {}),
 		...(project.frame ? { frame: project.frame, output: videoFrameOutputSize(project) } : {}),
 		...(project.layouts?.length ? { layouts: project.layouts } : {}),
+		...(project.motionBlur ? { motionBlur: project.motionBlur } : {}),
 		assets: project.assets.map(videoAssetOut),
 		tracks: describeVideoTracks(project.tracks),
 		...(project.sequences?.length ? { sequences: project.sequences.map((q) => describeVideoSequence(project, q, false)) } : {}),
@@ -632,6 +635,81 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
+	const motionBlurOut = (p: VideoProject, clipId?: string) => {
+		const settings = videoMotionBlurSettings(p);
+		const overrides = p.tracks.flatMap((t) => t.clips.filter((c) => c.motionBlur !== undefined).map((c) => ({ clip: c.id, amount: c.motionBlur! })));
+		const at = clipId ? p.tracks.flatMap((t) => t.clips).find((c) => c.id === clipId) : undefined;
+		return {
+			motionBlur: p.motionBlur ?? null,
+			resolved: { ...settings, exposureMs: Math.round(videoMotionBlurExposure(p, settings.amount) * 100) / 100 },
+			overrides,
+			...(at ? { clip: { clip: at.id, amount: videoClipMotionBlurAmount(p, at), override: at.motionBlur ?? null } } : {})
+		};
+	};
+	const setMotionBlur: AgentTool = {
+		name: 'set_video_motion_blur',
+		title: 'Set motion blur',
+		description:
+			'Blurs moving pictures along the path their transform takes while the shutter is open (keyframes, entrances, camera moves, auto-zooms, layout transitions, pushes), so fast zooms and pans stop strobing; still pictures stay sharp (one undo step). Project fields given replace the current ones and null removes one: amount (0–1; null removes the whole setting), samples, shutterAngle. clip with clipAmount sets one clip\'s own amount over the project\'s (0 keeps that clip sharp; null removes the override). Drawn in the preview, SVG frames and renderVideoFrameExact; the plain ffmpeg export leaves it out (it notes this), so render frames for a blurred export. Returns { motionBlur (stored, or null), resolved ({ amount, samples, shutterAngle, exposureMs }), overrides ([{ clip, amount }]), clip ({ clip, amount (what it blurs with), override }) when one was given }. get_video_motion_blur shows the streaks at a moment.',
+		inputSchema: object({
+			amount: { anyOf: [{ type: 'number', minimum: 0, maximum: 1 }, { type: 'null' }], description: 'Strength 0–1: 1 is the whole shutter, 0.5 half of it, 0 off (0.5–1 suits zooms and slides). null removes the project setting (clip amounts stay).' },
+			samples: {
+				anyOf: [{ type: 'integer', minimum: VIDEO_MOTION_BLUR_LIMITS.samples.min, maximum: VIDEO_MOTION_BLUR_LIMITS.samples.max }, { type: 'null' }],
+				description: `Copies drawn along each streak, ${VIDEO_MOTION_BLUR_LIMITS.samples.min}–${VIDEO_MOTION_BLUR_LIMITS.samples.max} (default ${VIDEO_MOTION_BLUR_DEFAULTS.samples}): more is smoother and slower; 12–16 for long streaks. null returns to the default.`
+			},
+			shutterAngle: {
+				anyOf: [{ type: 'number', minimum: VIDEO_MOTION_BLUR_LIMITS.shutterAngle.min, maximum: VIDEO_MOTION_BLUR_LIMITS.shutterAngle.max }, { type: 'null' }],
+				description: `How long the shutter is open, degrees of a frame (default ${VIDEO_MOTION_BLUR_DEFAULTS.shutterAngle}: half a frame, the film look; 90 crisper, 360 smeared). null returns to the default.`
+			},
+			clip: { ...CLIP_ID, description: 'A clip on the project\'s own video tracks to give its own amount (with clipAmount).' },
+			clipAmount: { anyOf: [{ type: 'number', minimum: 0, maximum: 1 }, { type: 'null' }], description: 'That clip\'s amount 0–1 over the project\'s (0 keeps it sharp, e.g. a title or a talking head); null removes its override.' }
+		}),
+		annotations: { title: 'Set motion blur', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const { amount, samples, shutterAngle, clip, clipAmount } = args as { amount?: number | null; samples?: number | null; shutterAngle?: number | null; clip?: string; clipAmount?: number | null };
+			const projectFields = { amount, samples, shutterAngle };
+			const touchesProject = Object.values(projectFields).some((v) => v !== undefined);
+			if (!touchesProject && clip === undefined && clipAmount === undefined) throw new Error('Give at least one of amount, samples, shutterAngle, or clip with clipAmount.');
+			if ((clip === undefined) !== (clipAmount === undefined)) throw new Error(clip === undefined ? '"clipAmount" needs "clip": the id of the clip it is for.' : '"clip" needs "clipAmount": its amount 0–1 (0 keeps it sharp), or null to remove its override.');
+			const p = project();
+			const edits: VideoEdit[] = [];
+			if (clip !== undefined) {
+				const track = p.tracks.find((t) => t.clips.some((c) => c.id === clip));
+				const at = track?.clips.find((c) => c.id === clip);
+				if (!track || !at) {
+					const nested = findVideoSequenceClip(p, clip);
+					throw new Error(nested ? `Clip "${clip}" is inside a sequence; motion blur applies to the compound clip that plays it, so give that clip instead.` : `There is no clip "${clip}"; get_video_project lists the clips.`);
+				}
+				if (track.kind !== 'video') throw new Error(`Clip "${clip}" is on audio track "${track.id}" and has no picture to blur.`);
+				if (at.type === 'adjustment') throw new Error(`Clip "${clip}" is an adjustment clip, which changes the pictures under it but does not move; give the clips it changes instead.`);
+				if (clipAmount === null && at.motionBlur === undefined) throw new Error(`Clip "${clip}" has no motion blur override to remove.`);
+				edits.push(clipAmount === null ? { op: 'update_clip', clip, remove: ['motionBlur'] } : { op: 'update_clip', clip, set: { motionBlur: clipAmount } });
+			}
+			if (touchesProject) {
+				if (amount === null && !p.motionBlur) throw new Error('The project has no motion blur to remove.');
+				// Removing the amount removes the whole setting.
+				const next = amount === null ? null : mergeVideoMotionBlur(p.motionBlur, projectFields);
+				edits.push({ op: 'set_settings', motionBlur: next });
+			}
+			return apply(edits, 'Motion blur', (r) => motionBlurOut(r.project, clip));
+		}
+	};
+
+	const getMotionBlur: AgentTool = {
+		name: 'get_video_motion_blur',
+		title: 'Read the motion blur at a moment',
+		description:
+			'Shows how moving pictures blur at a time without changing anything: the setting (stored, resolved with the shutter in ms, and clip overrides) and each blurred picture\'s streak in "layers": { clip, track, kind (directional for a pan or slide, radial for a zoom, rotational for a turn), length (frame px), angle (degrees on screen, 0 right, 90 down, for directional), samples, camera (true when the camera move\'s own blur gave it) }. Still pictures, and those whose amount is 0, are not listed. Use it after set_video_motion_blur to check a zoom or slide blurs, and by how much.',
+		inputSchema: object({ time: MS('Time from the start (default: the playhead)') }),
+		annotations: { title: 'Read the motion blur at a moment', ...READ },
+		handler: ({ time }) => {
+			const p = project();
+			const at = time ?? controller.getState().time;
+			const frame = videoFrameAt(p, at);
+			return { time: at, timecode: formatVideoTimecode(at, p.fps), ...motionBlurOut(p), layers: frame.layers.flatMap((l) => describeVideoLayerMotionBlur(l) ?? []) };
+		}
+	};
+
 	const addAsset: AgentTool = {
 		name: 'add_video_asset',
 		title: 'Add media',
@@ -758,12 +836,12 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		name: 'update_video_clip',
 		title: 'Change a clip',
 		description:
-			'Changes a clip\'s properties (one undo step): opacity, transform, fit, blend mode, colour grade, entrance and exit animations, fades, name; for media volume, mute, the sound\'s fade curves, speed (keeps the stretch of source, so the length changes) or asset; for compound clips in point, volume, mute and fade curves (no speed); for titles text and style; for colours the colour; for adjustment clips the scope and target track (masks: set_video_clip_mask). Fields in "remove" go back to their defaults. Use move / trim for timing. Returns the clip.',
+			'Changes a clip\'s properties (one undo step): opacity, transform, fit, blend mode, colour grade, entrance and exit animations, fades, motion blur amount, name; for media volume, mute, the sound\'s fade curves, speed (keeps the stretch of source, so the length changes) or asset; for compound clips in point, volume, mute and fade curves (no speed); for titles text and style; for colours the colour; for adjustment clips the scope and target track (masks: set_video_clip_mask). Fields in "remove" go back to their defaults. Use move / trim for timing. Returns the clip.',
 		inputSchema: object(
 			{
 				clip: CLIP_ID,
 				set: object({ ...CLIP_COMMON, ...MEDIA_FIELDS, asset: { ...ASSET_ID, description: 'For media: play another asset (same in point).' }, ...TEXT_FIELDS, color: COLOR('Text colour, or a colour clip\'s fill'), scope: { type: 'string', enum: [...VIDEO_ADJUSTMENT_SCOPES], description: 'For adjustment clips: which pictures it changes, underneath (default), all or track.' }, targetTrack: { ...TRACK_ID, description: 'For adjustment clips with scope "track": the track whose pictures it changes.' } }, [], 'Fields to replace (only those that fit the clip\'s type).'),
-				remove: { type: 'array', items: { type: 'string', enum: ['name', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'in', 'speed', 'volume', 'muted', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'anchor', 'margin', 'scope', 'targetTrack'] }, description: 'Fields to reset to their defaults (an adjustment clip going from scope "track" to another scope must also remove targetTrack).' }
+				remove: { type: 'array', items: { type: 'string', enum: ['name', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'motionBlur', 'fadeInCurve', 'fadeOutCurve', 'in', 'speed', 'volume', 'muted', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'anchor', 'margin', 'scope', 'targetTrack'] }, description: 'Fields to reset to their defaults (an adjustment clip going from scope "track" to another scope must also remove targetTrack).' }
 			},
 			['clip']
 		),
@@ -771,7 +849,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		handler: ({ clip, set, remove }) => {
 			const current = clipOut(project(), clip);
 			if (current && set) {
-				const allowed = new Set(['name', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', ...(current.type === 'media' ? ['in', 'speed', 'volume', 'muted', 'asset', 'fadeInCurve', 'fadeOutCurve'] : current.type === 'sequence' ? ['in', 'volume', 'muted', 'fadeInCurve', 'fadeOutCurve'] : current.type === 'text' ? Object.keys(TEXT_FIELDS) : ['color'])]);
+				const allowed = new Set(['name', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'motionBlur', ...(current.type === 'media' ? ['in', 'speed', 'volume', 'muted', 'asset', 'fadeInCurve', 'fadeOutCurve'] : current.type === 'sequence' ? ['in', 'volume', 'muted', 'fadeInCurve', 'fadeOutCurve'] : current.type === 'text' ? Object.keys(TEXT_FIELDS) : ['color'])]);
 				const wrong = Object.keys(set).filter((k) => !allowed.has(k));
 				if (wrong.length) throw new Error(`${wrong.map((k) => `"${k}"`).join(', ')} cannot be set on a ${current.type} clip; it takes ${[...allowed].join(', ')}.`);
 			}
@@ -1442,7 +1520,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 
 	const EDIT_OP: JsonSchema = {
 		type: 'object',
-		description: `One edit: { "op": one of ${VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project').join(', ')}, …its fields }. Fields match the single tools: add_clip { track, clip, mode, ripple }, move_clip { clip, start, track, mode }, trim_clip { clip, edge, to, ripple }, split_clip { clip, at, id }, delete_clips { clips, ripple }, update_clip { clip, set, remove }, set_transition { clip, transition }, set_keyframes { clip, property, keys (null removes) }, set_time_remap { clip, keys (clip ms → source ms after the in point; null removes), duration, ripple }, slip_clip { clip, delta }, roll_edit { left, right, delta }, slide_clip { clip, delta }, lift_range { from, to, tracks }, extract_range { from, to, tracks }, split_at { at, tracks }, close_gaps { track, from }, add_asset { asset }, update_asset { asset, set, remove }, remove_asset { asset }, add_track { track: { kind, id, … }, at }, update_track { track, set, remove }, remove_track { track }, move_track { track, to }, add_marker { marker: { time, label } }, update_marker { marker, set }, remove_marker { marker }, set_layout_range { range: a whole layout range { id, start, end, type, screen, camera, overlay, split, transition }; set_video_layout_range merges a patch instead }, remove_layout_range { range (its id) }, set_settings { name, width, height, fps, background, frame (a frame style, null removes it) }.`,
+		description: `One edit: { "op": one of ${VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project').join(', ')}, …its fields }. Fields match the single tools: add_clip { track, clip, mode, ripple }, move_clip { clip, start, track, mode }, trim_clip { clip, edge, to, ripple }, split_clip { clip, at, id }, delete_clips { clips, ripple }, update_clip { clip, set, remove }, set_transition { clip, transition }, set_keyframes { clip, property, keys (null removes) }, set_time_remap { clip, keys (clip ms → source ms after the in point; null removes), duration, ripple }, slip_clip { clip, delta }, roll_edit { left, right, delta }, slide_clip { clip, delta }, lift_range { from, to, tracks }, extract_range { from, to, tracks }, split_at { at, tracks }, close_gaps { track, from }, add_asset { asset }, update_asset { asset, set, remove }, remove_asset { asset }, add_track { track: { kind, id, … }, at }, update_track { track, set, remove }, remove_track { track }, move_track { track, to }, add_marker { marker: { time, label } }, update_marker { marker, set }, remove_marker { marker }, set_layout_range { range: a whole layout range { id, start, end, type, screen, camera, overlay, split, transition }; set_video_layout_range merges a patch instead }, remove_layout_range { range (its id) }, set_settings { name, width, height, fps, background, frame (a frame style, null removes it), motionBlur ({ amount, samples, shutterAngle }, null removes it) }; update_clip also takes motionBlur (a clip's amount 0–1, 0 off).`,
 		properties: { op: { type: 'string', enum: VIDEO_EDIT_OPS.filter((o) => o !== 'replace_project'), description: 'Which edit.' } },
 		required: ['op']
 	};
@@ -2362,8 +2440,8 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject,listAspectPresets, listLayouts, listPlans, listSequences, getFrame, getTranscript, exportCaptions, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, generateCaptions, setCaptionStyle, editCaption, addRegionMask, updateRegionMask, removeRegionMask, setLayoutRange, removeLayoutRange, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const reads = [getProject,listAspectPresets, listLayouts, getMotionBlur, listPlans, listSequences, getFrame, getTranscript, exportCaptions, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const writes = [setSettings, setFrameStyle, setMotionBlur, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, generateCaptions, setCaptionStyle, editCaption, addRegionMask, updateRegionMask, removeRegionMask, setLayoutRange, removeLayoutRange, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({

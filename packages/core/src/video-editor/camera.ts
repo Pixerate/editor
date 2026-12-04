@@ -9,7 +9,7 @@
 
 import { cameraMoveParts, resolveCameraMoveSpec, sampleEffectCameraMove } from '../effects/helpers.js';
 import type { CameraKeyframe, CameraMoveRole, CameraMoveSpec, CameraStage, CameraView, EffectProvider } from '../effects/types.js';
-import { isLinearVideoEase, isVideoKeyframes, videoEaseProgress, VIDEO_TRANSFORM_PROPERTIES, type VideoEase, type VideoKey } from './keyframes.js';
+import { isLinearVideoEase, isVideoKeyframes, videoEaseProgress, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoEase, type VideoKey } from './keyframes.js';
 import type { VideoCameraFraming, VideoClip, VideoClipCamera, VideoProject, VideoTransform } from './types.js';
 
 type TransformProperty = (typeof VIDEO_TRANSFORM_PROPERTIES)[number];
@@ -23,7 +23,8 @@ export function videoCameraView(framing: VideoCameraFraming | undefined, stage: 
 /**
  * The clip transform that shows `view` of a picture placed by `base`: the picture's centre goes
  * where the camera puts it (turned by the view's roll round the frame's centre), its scale times
- * the zoom, its rotation plus the roll. Tilt, turn and blur have no place in a clip transform.
+ * the zoom, its rotation plus the roll. Tilt and turn have no place in a clip transform; the blur
+ * is kept beside it (`VideoCameraBake.blur`).
  */
 export function videoTransformOfView(view: CameraView, base: VideoClipCamera['base'], stage: CameraStage): Required<VideoClipCamera['base']> {
 	const cx = stage.width / 2;
@@ -90,6 +91,9 @@ export interface VideoCameraBake {
 	/** When each move plays (clip ms). */
 	windows: { in?: { start: number; end: number }; during?: { start: number; end: number } };
 	notes: string[];
+	/** The moves' own motion blur (stage px in clip ms) and its direction, when they have any (see `VideoClipCamera.blur`). */
+	blur?: VideoAnimatable;
+	blurAngle?: VideoAnimatable;
 }
 
 /** The clip's transform as plain numbers, for a camera's `base` (refusing keyed fields, which a camera would replace). */
@@ -105,10 +109,11 @@ export function videoCameraBase(clip: VideoClip): VideoClipCamera['base'] {
 /**
  * Bakes a clip's camera moves (its `camera`) into transform keys at the project's frame rate:
  * `in` from the clip's start over its `ms` (default the move's `durationMs`), then `during`
- * across the rest of the clip. Keys are linear, one per frame, with both keys of a cut kept.
+ * across the rest of the clip. Keys are linear, one per frame, with both keys of a cut kept. The
+ * moves' motion blur comes back as `blur` / `blurAngle` keys for `VideoClipCamera` (#560).
  * Async: the provider samples the moves (`sampleEffectCameraMove`).
  */
-export async function bakeVideoClipCamera(clip: VideoClip, camera: VideoClipCamera, project: Pick<VideoProject, 'width' | 'height' | 'fps'>, provider: EffectProvider): Promise<VideoCameraBake> {
+export async function bakeVideoClipCamera(clip: VideoClip, camera: VideoClipCamera, project: Pick<VideoProject, 'width' | 'height' | 'fps'> & Partial<Pick<VideoProject, 'motionBlur'>>, provider: EffectProvider): Promise<VideoCameraBake> {
 	const stage = { width: project.width, height: project.height };
 	const fps = project.fps > 0 ? project.fps : 30;
 	const to = videoCameraView(camera.framing, stage);
@@ -144,24 +149,36 @@ export async function bakeVideoClipCamera(clip: VideoClip, camera: VideoClipCame
 		windows.during = { start: inMs, end: clip.duration };
 	} else if (moveDuring) notes.push(`The move into the clip fills it, so the hold move "${moveDuring.move}" has no time to play; shorten the move in or lengthen the clip.`);
 	if (!keys.length) keys = [{ t: 0, view: to }];
-	const flat = keys.some((k) => k.view.tilt || k.view.turn || (k.view.blur && k.view.blur > 0));
-	if (flat) notes.push('A clip transform has no tilt, turn or motion blur, so those parts of the move are left out; the zoom, pan and roll are kept.');
+	const flat = keys.some((k) => k.view.tilt || k.view.turn);
+	if (flat) notes.push('A clip transform has no tilt or turn, so those parts of the move are left out; the zoom, pan, roll and motion blur are kept.');
+	// The move's own motion blur (#560) is kept beside the transform, drawn while motion blur is on.
+	let blur: VideoAnimatable | undefined;
+	let blurAngle: VideoAnimatable | undefined;
+	if (keys.some((k) => (k.view.blur ?? 0) > 0)) {
+		blur = compressKeys(keys.map((k) => ({ t: Math.round(k.t * 1000) / 1000, v: Math.round(Math.max(0, k.view.blur ?? 0) * 1000) / 1000 })));
+		const angled = keys.filter((k) => (k.view.blur ?? 0) > 0 && k.view.blurAngle !== undefined);
+		if (angled.length) blurAngle = compressKeys(angled.map((k) => ({ t: Math.round(k.t * 1000) / 1000, v: Math.round(k.view.blurAngle! * 1000) / 1000 })));
+		if (!(((clip.motionBlur ?? project.motionBlur?.amount) ?? 0) > 0)) notes.push('The move\'s motion blur is kept on the clip (camera.blur) and drawn once motion blur is on for it: set_video_motion_blur.');
+	}
 
 	const base = videoCameraBase(clip);
 	const transforms = keys.map((k) => ({ t: Math.round(k.t * 1000) / 1000, value: videoTransformOfView(k.view, base, stage) }));
 	const transform: VideoTransform = {};
-	for (const p of VIDEO_TRANSFORM_PROPERTIES) {
-		const out: VideoKey[] = [];
-		for (const { t, value } of transforms) {
-			const last = out[out.length - 1];
-			// Drop repeats on runs of the same value (a hold that does not touch this property), keeping a run's ends.
-			const prev = out[out.length - 2];
-			if (last && prev && last.v === value[p] && prev.v === value[p] && prev.t !== last.t) out[out.length - 1] = { t, v: value[p] };
-			else out.push({ t, v: value[p] });
-		}
-		transform[p as TransformProperty] = out.length > 1 && out.some((k) => k.v !== out[0].v) ? { keys: out } : out[0].v;
+	for (const p of VIDEO_TRANSFORM_PROPERTIES) transform[p as TransformProperty] = compressKeys(transforms.map(({ t, value }) => ({ t, v: value[p] })));
+	return { transform, cuts, windows, notes, ...(blur !== undefined ? { blur } : {}), ...(blurAngle !== undefined ? { blurAngle } : {}) };
+}
+
+/** Per-frame keys as an animatable: runs of one value shortened to their ends, a single value when nothing changes. */
+function compressKeys(keys: readonly VideoKey[]): VideoAnimatable {
+	const out: VideoKey[] = [];
+	for (const { t, v } of keys) {
+		const last = out[out.length - 1];
+		// Drop repeats on runs of the same value (a hold that does not touch this property), keeping a run's ends.
+		const prev = out[out.length - 2];
+		if (last && prev && last.v === v && prev.v === v && prev.t !== last.t) out[out.length - 1] = { t, v };
+		else out.push({ t, v });
 	}
-	return { transform, cuts, windows, notes };
+	return out.length > 1 && out.some((k) => k.v !== out[0].v) ? { keys: out } : out[0].v;
 }
 
 const sameView = (a: CameraView, b: CameraView) => (['zoom', 'scrollX', 'scrollY', 'tilt', 'turn', 'roll', 'blur'] as const).every((k) => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 1e-9);

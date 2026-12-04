@@ -1,4 +1,5 @@
 import { parseVideoFrameStyle } from './frame-style.js';
+import { parseVideoMotionBlur } from './motion-blur.js';
 import { parseVideoKeystrokeStyle } from './keystrokes.js';
 import { parseVideoCaptionStyle } from './captions.js';
 import { checkVideoProject, videoIssueKey, type VideoIssue } from './check.js';
@@ -27,11 +28,11 @@ import {
 	videoSequenceMap,
 	videoTrackSyncLocked
 } from './timeline.js';
-import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoCaptionStyle, type VideoKeystrokeStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition, type VideoLayoutRange } from './types.js';
+import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoMotionBlur, type VideoCaptionStyle, type VideoKeystrokeStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition, type VideoLayoutRange } from './types.js';
 import { namedWithSuggestion } from '../animation-editor/issues.js';
 import { videoLayoutRangeProblem } from './layout.js';
 
-type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string; frame?: VideoFrameStyle | null };
+type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string; frame?: VideoFrameStyle | null; motionBlur?: VideoMotionBlur | null };
 type TrackFields = { name?: string; muted?: boolean; hidden?: boolean; locked?: boolean; syncLocked?: boolean; volume?: number; keystrokes?: VideoKeystrokeStyle; captions?: VideoCaptionStyle };
 const TRACK_FIELD_KEYS = ['name', 'muted', 'hidden', 'locked', 'syncLocked', 'volume', 'keystrokes', 'captions'];
 /** A clip to add: `id` and `start` are optional (default: a fresh id, the end of the track). */
@@ -195,7 +196,7 @@ function retimeClipKeys(clip: VideoClip, fn: (v: VideoAnimatable) => VideoAnimat
 	}
 }
 
-const OPTIONAL_CLIP_FIELDS = ['name', 'effects', 'mask', 'camera', 'scope', 'targetTrack', 'values', 'provider', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'transition', 'in', 'speed', 'timeRemap', 'volume', 'muted', 'color', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'cursor', 'anchor', 'margin', 'keystroke', 'caption', 'regions'];
+const OPTIONAL_CLIP_FIELDS = ['name', 'effects', 'mask', 'camera', 'scope', 'targetTrack', 'values', 'provider', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'transition', 'in', 'speed', 'timeRemap', 'volume', 'muted', 'color', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'cursor', 'anchor', 'margin', 'keystroke', 'caption', 'regions', 'motionBlur'];
 
 /** Times the new range and nudge ops require, checked before anything changes. */
 const TIME_FIELDS: Partial<Record<VideoEditOp, string[]>> = { slip_clip: ['delta'], roll_edit: ['delta'], slide_clip: ['delta'], lift_range: ['from', 'to'], extract_range: ['from', 'to'], split_at: ['at'] };
@@ -447,11 +448,17 @@ class Editor {
 			case 'set_settings': {
 				const { op: _op, ...settings } = e;
 				for (const [k, v] of Object.entries(settings)) {
-					if (!['name', 'width', 'height', 'fps', 'background', 'frame'].includes(k)) refuse(`"${k}" is not a setting; use name, width, height, fps, background or frame.`);
+					if (!['name', 'width', 'height', 'fps', 'background', 'frame', 'motionBlur'].includes(k)) refuse(`"${k}" is not a setting; use name, width, height, fps, background, frame or motionBlur.`);
 					if (k === 'frame') {
 						// null takes the frame style off.
 						if (v === null) delete this.p.frame;
 						else if (v !== undefined) this.p.frame = parseVideoFrameStyle(v, 'frame');
+						continue;
+					}
+					if (k === 'motionBlur') {
+						// null takes motion blur off (clips' own amounts stay).
+						if (v === null) delete this.p.motionBlur;
+						else if (v !== undefined) this.p.motionBlur = parseVideoMotionBlur(v, 'motionBlur');
 						continue;
 					}
 					if (v !== undefined) (this.p as any)[k] = v;

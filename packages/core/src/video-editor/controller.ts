@@ -677,11 +677,14 @@ export class VideoEditorController {
 			if (!r.ok) return r;
 			return { ok: true, clip: clipId, camera: null, keys: { x: 0, y: 0, scale: 0, rotation: 0 }, cuts: [], windows: {}, notes: [] };
 		}
-		const bake = await bakeVideoClipCamera(clip, camera, this.project, this.effects.require());
-		const r = this.apply({ op: 'update_clip', clip: clipId, set: { camera, transform: bake.transform } }, label, { merge });
+		const { blur: _b, blurAngle: _a, ...moves } = camera;
+		const bake = await bakeVideoClipCamera(clip, moves, this.project, this.effects.require());
+		// The moves' own motion blur (#560) is baked beside the transform, replacing any from before.
+		const baked: VideoClipCamera = { ...moves, ...(bake.blur !== undefined ? { blur: bake.blur } : {}), ...(bake.blurAngle !== undefined ? { blurAngle: bake.blurAngle } : {}) };
+		const r = this.apply({ op: 'update_clip', clip: clipId, set: { camera: baked, transform: bake.transform } }, label, { merge });
 		if (!r.ok) return r;
 		const keys = Object.fromEntries(VIDEO_TRANSFORM_PROPERTIES.map((p) => [p, videoKeysOf(bake.transform[p]).length])) as Record<'x' | 'y' | 'scale' | 'rotation', number>;
-		return { ok: true, clip: clipId, camera, keys, cuts: bake.cuts, windows: bake.windows, notes: bake.notes };
+		return { ok: true, clip: clipId, camera: baked, keys, cuts: bake.cuts, windows: bake.windows, notes: bake.notes };
 	}
 
 	/**

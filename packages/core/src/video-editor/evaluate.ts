@@ -4,6 +4,7 @@ import { videoLayerCursor, type VideoLayerCursor } from './cursor.js';
 import { videoClipSourceTime, videoClipSpeedAt } from './remap.js';
 import { normalizeVideoGrade } from './grade.js';
 import { videoLayerMask, type VideoLayerMask } from './mask.js';
+import { applyVideoMotionBlur, type VideoLayerMotionBlur } from './motion-blur.js';
 import { videoLayoutAt, videoLayoutMapRect, videoLayoutMask, type VideoLayoutMoment, type VideoLayoutRole } from './layout.js';
 import { videoLayerRegions, videoRegionSourceSize, type VideoLayerRegion } from './regions.js';
 import { videoValueAt } from './keyframes.js';
@@ -111,6 +112,12 @@ export interface VideoLayer {
 	 * the layout is moving in, how far through (0–1). `rect` and `mask` are already the layout's.
 	 */
 	layout?: { range: string; role: VideoLayoutRole; transition?: number };
+	/**
+	 * Motion blur (#560) on a moving picture when it has an amount (`VideoProject.motionBlur`, a
+	 * clip's `motionBlur`): the renderers draw `samples` copies evenly from `from` to `to` and
+	 * average them (see `videoMotionBlurCopies`). Absent when it is still or blur is off.
+	 */
+	motionBlur?: VideoLayerMotionBlur;
 }
 
 /** One provider effect on a layer at a moment. */
@@ -282,13 +289,16 @@ const sourceTimeAt = (clip: VideoClip, time: number) => (clip.type === 'media' ?
  * and the moment of source each shows, and the sounds with their gain. A pure function of the
  * project and the time, so previews, exporters and agents all agree on every frame. A compound
  * clip is one layer holding its sequence's frame (`layers`), and its sounds are mixed in with the
- * compound's volume, fades and transitions.
+ * compound's volume, fades and transitions. Moving pictures get their motion blur
+ * (`VideoLayer.motionBlur`) unless `options.motionBlur` is false.
  */
-export function videoFrameAt(project: VideoProject, time: number): VideoFrame {
+export function videoFrameAt(project: VideoProject, time: number, options: { motionBlur?: boolean } = {}): VideoFrame {
 	const layout = videoLayoutAt(project, time);
 	const { layers, audio } = tracksAt(project, project.tracks, time, { assets: videoAssetMap(project), sequences: videoSequenceMap(project), within: [], prefix: '', layout });
 	const style = resolveVideoFrameStyle(project);
-	return { time, width: project.width, height: project.height, background: project.background ?? '#000000', ...(style ? { style } : {}), layers, audio };
+	const frame: VideoFrame = { time, width: project.width, height: project.height, background: project.background ?? '#000000', ...(style ? { style } : {}), layers, audio };
+	// Motion blur (#560) samples the frame half a shutter either side; those samples are not blurred themselves.
+	return options.motionBlur === false ? frame : applyVideoMotionBlur(project, frame, (t) => videoFrameAt(project, t, { motionBlur: false }));
 }
 
 interface Scope {

@@ -118,21 +118,16 @@ the pitfalls, and uses the tools below.
 
 ## Best practices
 
-- **Cut on action.** Place a cut during a movement (a turn, a door opening) so continuity of
-  motion hides it; `split_video_clip` at the action, then trim the outgoing and incoming
-  sides.
-- **Avoid jump cuts.** Two consecutive shots of the same subject from nearly the same framing
-  read as a glitch. Change angle or size, cover the cut with B-roll on a higher video track,
-  or make it deliberate.
-- **J and L cuts.** Let sound lead or trail the picture: put the media's sound on an audio
-  track (a clip of the same video asset), mute the video clip (`muted: true`), and then
-  `roll_video_edit` the audio cut earlier (J) or later (L) than the picture cut. This smooths
-  dialogue and scene changes.
-- **Transitions sparingly.** A straight cut is the default. Use `crossfade` for passage of time
-  or a soft scene change, `dip` (to black, or a `color`) for a section break, `wipe` rarely.
-  Keep them short (300-1000 ms). `push` and `slide` suit graphics, montages and social edits
-  more than drama; `iris` is a stylised period or comic effect. Every type but `dip` needs
-  handles: half the duration of unused media past the cut on both clips; `dip` needs none.
+- **Cut on action.** Place a cut during a movement (a turn, a door opening) so continuity of motion hides it; `split_video_clip` at the action, then
+  trim the outgoing and incoming sides.
+- **Avoid jump cuts.** Two consecutive shots of the same subject from nearly the same framing read as a glitch. Change angle or size, cover the cut
+  with B-roll on a higher video track, or make it deliberate.
+- **J and L cuts.** Let sound lead or trail the picture: put the media's sound on an audio track (a clip of the same video asset), mute the video clip
+  (`muted: true`), and then `roll_video_edit` the audio cut earlier (J) or later (L) than the picture cut. This smooths dialogue and scene changes.
+- **Transitions sparingly.** A straight cut is the default. Use `crossfade` for passage of time or a soft scene change, `dip` (to black, or a `color`)
+  for a section break, `wipe` rarely. Keep them short (300-1000 ms). `push` and `slide` suit graphics, montages and social edits more than drama;
+  `iris` is a stylised period or comic effect. Every type but `dip` needs handles: half the duration of unused media past the cut on both clips; `dip`
+  needs none.
 - **Insert vs overwrite.** `add_video_clip` and `move_video_clip` take `mode`: `refuse` (default; the error names the next free place), `overwrite` (replace
   what is underneath, like an overwrite edit) or `insert` (push later material along). Use `ripple: true` on trim and delete, and `extract_video_range` rather
   than `lift_video_range`, to keep everything after the edit in sync with no gap. Ripple and insert move every unlocked sync-locked track, so dialogue and its
@@ -268,6 +263,8 @@ the pitfalls, and uses the tools below.
   400-600 ms (gentle spring by default). Auto-zooms zoom the screen inside its slot; add `shrinkWhenZoomed` so the bubble gets out of the way. Ranges
   stay put through ripples and cuts: lay out after the edit is final, and check with `list_video_layouts` and `render_video_frame`. ffmpeg's filter
   render cuts the transitions and keeps the bubble full size (its notes say so); render frames to keep them.
+- **Blur what moves fast.** Zooms, slides, pushes and camera moves strobe without it: `set_video_motion_blur` `amount` 0.5-1 (180° shutter) smears
+  only what moves; `clipAmount` 0 keeps a title sharp. Check with `get_video_motion_blur`. ffmpeg's filter render leaves it out: render frames.
 - **Frame screen recordings and talking heads.** Full bleed looks raw. With `set_video_frame_style`, give `padding` 0.06-0.1, `cornerRadius` 16-32, a soft
   `shadow` (`{ "intensity": 0.4, "blur": 40 }`) and a calm gradient or a blurred wallpaper behind. Change the destination with `aspect` (9:16 for Reels and
   Shorts, 1:1 or 4:5 for feeds), which re-places the picture instead of cropping it; check `content` in the result, and keep titles inside it. Use
@@ -299,6 +296,7 @@ the pitfalls, and uses the tools below.
 | `export_video_ffmpeg` | Get the ffmpeg command that renders the project: `args` (for spawn), `command` (one shell line), `filterComplex`, duration and notes on approximations. `output` default output.mp4, `crf` x264 quality 0-51 (default 18, lower is better). `loudness` normalises the mix (`integrated` LUFS default -14, `truePeak` dBTP default -1, `range`); with `loudness.measured` from `export_video_loudness_measure` it applies one fixed gain. Fails when there are no clips. |
 | `export_video_loudness_measure` | First pass of loudness normalisation: the ffmpeg command that mixes only the sound and prints its loudness as JSON at the end of stderr. Takes the same target (`integrated` LUFS, `truePeak`, `range`) as the export. Map `input_i`, `input_tp`, `input_lra`, `input_thresh`, `target_offset` to `loudness.measured` for `export_video_ffmpeg`. |
 | `export_video_captions` | A caption track (default the first) as `format` `srt` or `vtt` text in timeline time (VTT names speakers with `<v>` tags). Read-only. Returns `{ text, count, stale, reason }`: when `stale`, run `generate_video_captions` first. |
+| `get_video_motion_blur` | Read the blur at `time`: the setting (`resolved` with `exposureMs`, clip `overrides`) and each blurred picture's streak in `layers` (`kind` directional / radial / rotational, `length` px, `angle`, `samples`, `camera`). Still pictures are not listed. Read-only. |
 | `list_video_layouts` | Read the screen and camera layout ranges in time order with `resolved` options, settled `slots` (`{ screen, camera }` rects with corner radius, null when hidden) and `transitionWindow`; with `time`, also `at`: the range, a transition's `from` / `progress` and each bound clip's `placements` (rect, window, opacity). Read-only. |
 | `export_video_edl` | Get one `track` (default the bottom video track) as a CMX 3600 EDL with source and record timecode, dissolves, speed changes and clip names, for conforming in another editor. `title` defaults to the project name. At 29.97 and 59.94 fps it writes drop-frame timecode (`HH:MM:SS;FF`, `FCM: DROP FRAME`), as other editors expect; `dropFrame: false` forces non-drop. |
 
@@ -316,6 +314,7 @@ the pitfalls, and uses the tools below.
 | `remove_video_ranges` | Cut `ranges` (`[{ from, to }]` timeline ms, as the find tools return them) out and close them up on every sync-locked track, as one undo step: merged where they touch, extracted last first. Returns how many stretches and how much time went, and the new length. |
 | `set_video_settings` | Set `name`, `width` / `height` (pixels, 16-8192), `fps` (e.g. 24, 25, 30, 60) or `background` colour. One undo step. |
 | `set_video_frame_style` | Frame the picture: `aspect` (output size from a preset; the composition is re-placed, never cropped) or `width` / `height`, `padding` (fraction of the shorter side, 0-0.45), `cornerRadius` px, `shadow` `{ intensity, distance, angle, blur, color }`, `inset` `{ width, color }`, `background` (colour, `{ type: "gradient", from, to, angle }` or `{ type: "image", src, blur }`). Merges into the current style; `null` removes a field, `clear: true` the style. One undo step. Returns `{ frame, output, content }`. |
+| `set_video_motion_blur` | Blur moving pictures along the path their transform takes while the shutter is open: `amount` 0-1, `samples` 2-32 (8), `shutterAngle` 1-360 (180); `null` removes a field (`amount: null` the setting). `clip` + `clipAmount` (0 keeps it sharp, null removes) sets one clip's own. One undo step. Returns `{ motionBlur, resolved, overrides, clip }`. Not in the plain ffmpeg export (`renderVideoFrameExact` frames are). |
 | `add_video_asset` | Register a file: `kind` (video, audio, image), `src` (URL, path or data URL), `duration` ms (required in practice for video and audio), optional `id`, `name`, `width`, `height`, `hasAudio` (default true for video), `poster`. Returns the asset id. |
 | `update_video_asset` | Relink or correct an asset via `set` (src, name, duration, size, hasAudio, poster) and `remove`. Refused if clips would then run past its end. |
 | `remove_video_asset` | Remove an asset no clip uses; refused while clips use it, naming them. Use to clear `unused-asset` notes. |
@@ -394,7 +393,7 @@ and every write tool is refused with the reason.
 | `set_video_effect_path` | Give an effect that draws along a path (`describe_effect` `pathControls`) its path, on an effect clip (`instance` "generator") or a clip effect: frame `points` `[x0, y0, …]` (mapped into the picture the effect renders, so a clip effect follows its moved or scaled clip), path data `d` (`""` clears), a clip's `mask` outline, or `text` the provider writes. One undo step. Returns the control and the value it took. |
 | `set_video_effect_keyframes` | Animate one number `control` of a clip effect (or an effect clip's `generator`) with `keys` in clip ms, or `null` to stop animating it. |
 | `list_video_camera_moves` | List the provider's camera moves for a `role` (`transition` into a clip, `hold` across it) with `durationMs` and `cut`. Returns `available: false` without camera moves. Call before `set_clip_camera_move`. |
-| `set_clip_camera_move` | Play a camera move on a clip's picture (`clip`, `role`, `move`, `ms` for a transition, `preset`, `values`, `from` and `framing` as `{ zoom, x, y }`, `ease` for a transition: retimes the move along its path, e.g. `{ "spring": "gentle" }` to settle like a camera operator, `"bouncy"` to overshoot the framing and come back; `null` clears it; refused for moves that cut): baked into its transform keys, one per frame, two at a cut. Returns the camera, key counts, `cuts`, `windows` and `notes` (tilt, turn and blur cannot be baked). Refuses a clip keyed by hand. |
+| `set_clip_camera_move` | Play a camera move on a clip's picture (`clip`, `role`, `move`, `ms` for a transition, `preset`, `values`, `from` and `framing` as `{ zoom, x, y }`, `ease` for a transition: retimes the move along its path, e.g. `{ "spring": "gentle" }` to settle like a camera operator, `"bouncy"` to overshoot the framing and come back; `null` clears it; refused for moves that cut): baked into its transform keys, one per frame, two at a cut. Returns the camera (with the move's `blur` keys, drawn while `set_video_motion_blur` is on), key counts, `cuts`, `windows` and `notes` (tilt and turn cannot be baked). Refuses a clip keyed by hand. |
 | `clear_clip_camera_move` | Remove a clip's move for a `role` and re-bake the other; with none left the transform goes back to what it was. |
 | `list_templates` | List the provider's sequence templates (`query`, `tags`): ids, names, shot counts, lengths. Returns `available: false` without templates. Call before `describe_template`. |
 | `describe_template` | Read a template's slots (type, label, default, limits), its `valuesSchema` and `exampleValues`. Call before `fill_template`. |

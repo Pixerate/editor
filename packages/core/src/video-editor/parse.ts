@@ -3,6 +3,7 @@ import { VIDEO_GRADE_CONTROLS } from './grade.js';
 import { checkVideoTimeRemap } from './remap.js';
 import { parseVideoInputEvents } from './events.js';
 import { parseVideoFrameStyle } from './frame-style.js';
+import { parseVideoClipMotionBlur, parseVideoMotionBlur } from './motion-blur.js';
 import { parseVideoCursorStyle } from './cursor.js';
 import { parseVideoKeystrokeStyle } from './keystrokes.js';
 import { parseVideoCaptionCue, parseVideoCaptionStyle } from './captions.js';
@@ -328,7 +329,7 @@ export function parseVideoAssetProxies(v: unknown, path: string): VideoAssetProx
 	return out.length ? out : undefined;
 }
 
-const CAMERA_KEYS = ['in', 'during', 'from', 'framing', 'ease', 'base'];
+const CAMERA_KEYS = ['in', 'during', 'from', 'framing', 'ease', 'base', 'blur', 'blurAngle'];
 
 function parseCameraFraming(v: unknown, path: string): VideoCameraFraming | undefined {
 	if (v === undefined) return undefined;
@@ -367,7 +368,9 @@ export function parseVideoClipCamera(v: unknown, path: string): VideoClipCamera 
 		from: parseCameraFraming(v.from, `${path}.from`),
 		framing: parseCameraFraming(v.framing, `${path}.framing`),
 		ease: parseVideoEase(v.ease, `${path}.ease`),
-		base: compact({ x: num(base.x, `${path}.base.x`, { optional: true }), y: num(base.y, `${path}.base.y`, { optional: true }), scale: num(base.scale, `${path}.base.scale`, { optional: true, min: 0 }), rotation: num(base.rotation, `${path}.base.rotation`, { optional: true }) })
+		base: compact({ x: num(base.x, `${path}.base.x`, { optional: true }), y: num(base.y, `${path}.base.y`, { optional: true }), scale: num(base.scale, `${path}.base.scale`, { optional: true, min: 0 }), rotation: num(base.rotation, `${path}.base.rotation`, { optional: true }) }),
+		blur: parseVideoAnimatable(v.blur, `${path}.blur`, { optional: true, min: 0 }),
+		blurAngle: parseVideoAnimatable(v.blurAngle, `${path}.blurAngle`, { optional: true, min: -360, max: 360 })
 	}) as VideoClipCamera;
 }
 
@@ -391,7 +394,8 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 		transition: parseVideoTransition(v.transition, `${path}.transition`),
 		effects: parseVideoClipEffects(v.effects, `${path}.effects`),
 		mask: parseVideoClipMask(v.mask, `${path}.mask`),
-		camera: parseVideoClipCamera(v.camera, `${path}.camera`)
+		camera: parseVideoClipCamera(v.camera, `${path}.camera`),
+		motionBlur: parseVideoClipMotionBlur(v.motionBlur, `${path}.motionBlur`)
 	};
 	if (type === 'media')
 		return compact({
@@ -597,6 +601,7 @@ export function parseVideoProject(input: unknown): VideoProject {
 		background: str(v.background, 'background', true),
 		frame: parseVideoFrameStyle(v.frame, 'frame'),
 		layouts: parseVideoLayouts(v.layouts, 'layouts'),
+		motionBlur: parseVideoMotionBlur(v.motionBlur, 'motionBlur'),
 		assets: ((v.assets ?? []) as unknown[]).map((a, i) => parseVideoAsset(a, `assets[${i}]`)),
 		tracks: ((v.tracks ?? []) as unknown[]).map((t, i) => parseVideoTrack(t, `tracks[${i}]`)),
 		sequences: v.sequences === undefined ? undefined : (v.sequences as unknown[]).map((q, i) => parseVideoSequence(q, `sequences[${i}]`)),

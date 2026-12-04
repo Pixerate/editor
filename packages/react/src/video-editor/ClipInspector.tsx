@@ -285,6 +285,24 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
           </span>
         </Row>
       ))}
+      {at.track.kind === 'video' && clip.type !== 'adjustment' && (
+        <Row label="Motion blur" name="motionBlur">
+          <input
+            className={field}
+            type="number"
+            min={0}
+            max={1}
+            step={0.1}
+            placeholder={`Project (${project.motionBlur?.amount ?? 0})`}
+            aria-label="Clip motion blur"
+            title="This clip's motion blur amount 0-1 (0 keeps it sharp); empty follows the project"
+            disabled={disabled}
+            defaultValue={clip.motionBlur ?? ''}
+            key={`mb${clip.id}${clip.motionBlur}`}
+            onBlur={(e) => num('motionBlur', e.currentTarget.value, 'Change clip motion blur')}
+          />
+        </Row>
+      )}
       {at.track.kind === 'video' && (
         <Row label="Blend" name="blend">
           <select className={field} value={clip.blend ?? 'normal'} disabled={disabled} aria-label="Blend mode" onChange={(e) => set('blend', e.target.value === 'normal' ? undefined : e.target.value, 'Change blend mode')}>
