@@ -628,7 +628,7 @@
                   "tool": "set_view_tilt"
                 }
               ],
-              "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it.",
+              "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it. To get a colourshift between two colours (green to purple), solve the film for them (solve_colourshift) and paint it over a dark base.",
               "kind": "iridescence",
               "ready": true,
               "status": "Tilt the view or move the light to shift interference colours",
@@ -673,7 +673,7 @@
                   "tool": "set_view_tilt"
                 }
               ],
-              "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it.",
+              "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it. To get a colourshift between two colours (green to purple), solve the film for them (solve_colourshift) and paint it over a dark base.",
               "kind": "iridescence",
               "ready": true,
               "status": "View is tilted — interference colours shift as the angle changes",

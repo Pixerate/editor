@@ -326,6 +326,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "slow-rot", name: "Slow rot", basedOn: "blight", infection: { rate: 3, jump: 4, strength: 0.5, reach: 200 } } }],
   },
   {
+    id: "iridescent-copper-teal",
+    type: "iridescent",
+    host: "paint",
+    brief: "A chameleon car paint for the paint editor over a near-black base: warm copper when you look straight at it, turning teal at a grazing angle, with the film the same thickness everywhere however hard I press.",
+    checks: [
+      { why: "a thin-film colourshift", expect: { brush: { iridescence: { $type: "object" } } } },
+      { why: "copper face-on, teal grazing (solve_colourshift)", expect: { brush: { iridescence: { thickness: { $min: 690, $max: 730 }, ior: { $min: 1.85, $max: 2 } } } } },
+      { why: "same thickness however hard I press", expect: { brush: { iridescence: { pressureToThickness: { $max: 0 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "copper-teal", name: "Copper teal", basedOn: "chameleon-copper-teal", iridescence: { thickness: 710, ior: 1.95, pressureToThickness: 0 } } }],
+  },
+  {
     id: "tool-undo-brush",
     type: "tool",
     host: "paint",
@@ -363,6 +375,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "reactive", host: "paint", preset: "ferro-ink", brief: "It behaves like a magnetic liquid." },
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
   { type: "volatile", host: "paint", preset: "gravity-well", brief: "It lays no paint: each stroke lays a well that pulls wet paint on the layer toward it." },
+  { type: "iridescent", host: "paint", preset: "chameleon-magenta-green", brief: "A chameleon paint over a near-black base: magenta face-on, green at a grazing angle." },
   { type: "living", host: "paint", preset: "contagion", brief: "As time passes, it spreads from the stroke through any paint it touches and turns it green; bare canvas stops it." },
   { type: "living", host: "paint", preset: "wallflower", brief: "Paint close to a stroke of it and the stroke moves away from the new one." },
   { type: "ethereal", host: "paint", preset: "grave-ink", brief: "Erase it or paint over it and it seeps back a few seconds later, fainter each time." },

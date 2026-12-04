@@ -2352,6 +2352,13 @@
           "swift": "✅ `ShySettings`, `ShyState`, `ShyEntry`, `ShyMove`, `normalizeShy`, `shyRetreat`, `moveShyFootprint`; `PaintEditorController` `listShy`, `calmShy`; `PaintShyPanel` (in `PaintSpecialtyPanel`)"
         },
         {
+          "feature": "Colourshift (#862: thin-film iridescence chosen by colour; `solve_colourshift` finds the film `thickness` and `ior` whose face-on and grazing (60°) colours over a base come closest to a pair, on a fixed grid with deterministic trigonometry, and returns the colours it really shows, their distance and whether they are close; presets `chameleon-magenta-green`, `chameleon-copper-teal`, `chameleon-blue-gold` over a near-black base; the iridescence guide names the colour-first method)",
+          "core": "`solveColourshift`, `colourshiftColour`, `parseHexColour`, `createColourshiftTools` (`/paint-editor`)",
+          "react": "`<ColourshiftPanel>` (in `<SpecialtyPanel>`: face, grazing and base colours, the colours the solved film shows, Paint this colourshift) (`/paint-editor`)",
+          "svelte": "`<ColourshiftPanel>` (in `<SpecialtyPanel>`: face, grazing and base colours, the colours the solved film shows, Paint this colourshift) (`/paint-editor`)",
+          "swift": "✅ `solveColourshift`, `colourshiftColour`, `parseHexColour` and the `solve_colourshift` tool; presets in the brush list; `PaintColourshiftPanel` (in `PaintSpecialtyPanel`)"
+        },
+        {
           "feature": "Infection Paint (#831: the `infection` brush facet, `rate` 1..60 px a simulated second, `jump` 0..12 px over bare canvas, `strength` 0..1, `reach` 8..1000 px, on dab, mixer, impasto, particle and bristle mark brushes, presets `contagion` and `blight`; a stroke starts an outbreak at its path, saved as `doc.infection`; as the infection clock runs, its front moves only through paint on its layer (and gaps up to twice `jump`) by integer chamfer distance and shifts each paint pixel it reaches toward the stroke's colour once; ticks are not undo steps; locked and wet layers wait; agent tools `list_infections`, `advance_infection`, `cure_infection`)",
           "core": "`normalizeInfection`, `infectionSeeds`, `infectionReach`, `spreadInfection`, `infectionStateFromJSON`, `createInfectionTools`, `PaintEditorController.listInfections`, `PaintEditorController.advanceInfection`, `PaintEditorController.cureInfection`, `PaintEditorController.playInfection` (`/paint-editor`)",
           "react": "`<InfectionPanel>` (in `<SpecialtyPanel>`, runs the infection clock) (`/paint-editor`)",

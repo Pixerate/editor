@@ -757,6 +757,20 @@ public final class PaintEditorModel {
         attempt { _ = try controller.cureInfection(ids: ids) }
     }
 
+    // MARK: - Colourshift (#862)
+
+    /// Paints with the film `solve_colourshift` found for these colours: picks a chameleon brush first when the
+    /// active brush has no iridescence, sets its film (uniform thickness) and the base colour. One brush change.
+    public func applyColourshift(face: String, grazing: String, base: String = "#111111") {
+        attempt {
+            let s = try solveColourshift(face, grazing, base)
+            let film = s["iridescence"]?.objectValue ?? [:]
+            if controller.brush.iridescence == nil { _ = try controller.setBrushFacets([:], id: "chameleon-magenta-green") }
+            _ = try controller.setBrushFacets(["iridescence": .object(["thickness": film["thickness"] ?? .null, "ior": film["ior"] ?? .null, "pressureToThickness": 0])])
+            _ = try controller.setColor(base)
+        }
+    }
+
     // MARK: - Gravity wells (#840)
 
     /// The gravity wells strokes with a gravity brush laid (`list_gravity_wells`).

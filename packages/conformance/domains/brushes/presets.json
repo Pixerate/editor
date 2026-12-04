@@ -2453,6 +2453,81 @@
     }
   },
   {
+    "id": "chameleon-magenta-green",
+    "name": "Chameleon magenta–green",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "iridescent",
+    "family": "iridescent",
+    "tip": {
+      "shape": "round",
+      "size": 26,
+      "hardness": 0.6,
+      "spacing": 0.06
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.4
+    },
+    "iridescence": {
+      "thickness": 605,
+      "ior": 1.8
+    },
+    "colour": {
+      "default": "#111111"
+    }
+  },
+  {
+    "id": "chameleon-copper-teal",
+    "name": "Chameleon copper–teal",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "iridescent",
+    "family": "iridescent",
+    "tip": {
+      "shape": "round",
+      "size": 26,
+      "hardness": 0.6,
+      "spacing": 0.06
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.4
+    },
+    "iridescence": {
+      "thickness": 710,
+      "ior": 1.95
+    },
+    "colour": {
+      "default": "#111111"
+    }
+  },
+  {
+    "id": "chameleon-blue-gold",
+    "name": "Chameleon blue–gold",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "iridescent",
+    "family": "iridescent",
+    "tip": {
+      "shape": "round",
+      "size": 26,
+      "hardness": 0.6,
+      "spacing": 0.06
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.4
+    },
+    "iridescence": {
+      "thickness": 640,
+      "ior": 2
+    },
+    "colour": {
+      "default": "#111111"
+    }
+  },
+  {
     "id": "ghost-wash",
     "name": "Ghost wash",
     "kind": "mark",

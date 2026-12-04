@@ -875,6 +875,59 @@ private func infectionPreviewModel(spread: Bool) -> PaintEditorModel {
     PaintInfectionPanel(model: infectionPreviewModel(spread: true)).padding().frame(width: 280)
 }
 
+/// Colourshift (#862): pick the colour a thin-film paint shows face-on and at a grazing angle, see what the
+/// solved film really shows, and paint with it over a dark base (`solve_colourshift`).
+public struct PaintColourshiftPanel: View {
+    let model: PaintEditorModel
+    @State var face: String
+    @State var grazing: String
+    public init(model: PaintEditorModel, face: String = "#db2777", grazing: String = "#16a34a") {
+        self.model = model
+        _face = State(initialValue: face)
+        _grazing = State(initialValue: grazing)
+    }
+
+    public var body: some View {
+        let f = face, g = grazing
+        let s = (try? solveColourshift(f, g)) ?? [:]
+        let film = s["iridescence"]?.objectValue ?? [:]
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Colourshift")
+            Text("Choose the colour face-on and at a grazing angle; the film that comes closest is solved for you. Tilt the view to see it shift.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack {
+                HexColorPicker(label: "Face", hex: face) { face = $0 }
+                HexColorPicker(label: "Grazing", hex: grazing) { grazing = $0 }
+            }
+            .font(.caption)
+            HStack(spacing: 4) {
+                Text("Shows").font(.caption)
+                Circle().fill(Color(hex: s["face"]?.objectValue?["shows"]?.stringValue ?? "#000000")).frame(width: 10, height: 10).accessibilityLabel("Face-on colour shown")
+                Image(systemName: "arrow.right").font(.caption2)
+                Circle().fill(Color(hex: s["grazing"]?.objectValue?["shows"]?.stringValue ?? "#000000")).frame(width: 10, height: 10).accessibilityLabel("Grazing colour shown")
+                Text("\(Int(film["thickness"]?.numberValue ?? 0)) nm, ior \(film["ior"]?.numberValue ?? 0, specifier: "%.2f")\(s["close"]?.boolValue == false ? " · closest shown" : "")").font(.caption)
+            }
+            Button("Paint this colourshift") { model.applyColourshift(face: f, grazing: g) }.controlSize(.small)
+        }
+    }
+}
+
+@MainActor
+private func colourshiftPreviewModel() -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    return model
+}
+
+#Preview("Magenta to green") {
+    PaintColourshiftPanel(model: colourshiftPreviewModel()).padding().frame(width: 280)
+}
+
+#Preview("Unreachable pair") {
+    PaintColourshiftPanel(model: colourshiftPreviewModel(), face: "#ffffff", grazing: "#000000").padding().frame(width: 280)
+}
+
 /// The virtual UV blacklight and thermochromic heat controls (`SpecialtyPanel`'s UV & heat section).
 public struct PaintUvHeatPanel: View {
     let model: PaintEditorModel
@@ -1022,6 +1075,7 @@ public struct PaintSpecialtyPanel: View {
             PaintUndeadPanel(model: model)
             PaintShyPanel(model: model)
             PaintInfectionPanel(model: model)
+            PaintColourshiftPanel(model: model)
             PaintViewTiltPanel(model: model)
         }
     }
