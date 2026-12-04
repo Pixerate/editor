@@ -30,13 +30,13 @@ const TOC_LEVEL = (what: string, fallback: number) =>
 
 type Range = { from: number; to: number };
 
-function checkPosition(editor: Editor, at: number) {
+export function checkPosition(editor: Editor, at: number) {
 	const size = editor.state.doc.content.size;
 	if (at > size) throw new Error(`Position ${at} is outside the document (size ${size}).`);
 }
 
 /** Throws unless `at` is inside a block that holds text (where an inline node can go). */
-function checkInline(editor: Editor, at: number, what: string) {
+export function checkInline(editor: Editor, at: number, what: string) {
 	checkPosition(editor, at);
 	if (!editor.state.doc.resolve(at).parent.inlineContent) {
 		throw new Error(
@@ -50,7 +50,7 @@ function checkInline(editor: Editor, at: number, what: string) {
  * person's selection back where it was (mapped through the change). Returns false when the
  * command refused.
  */
-function runAt(editor: Editor, range: Range | null, command: (chain: ChainedCommands) => ChainedCommands): boolean {
+export function runAt(editor: Editor, range: Range | null, command: (chain: ChainedCommands) => ChainedCommands): boolean {
 	const { from, to } = editor.state.selection;
 	let chain = editor.chain().command(({ tr }) => {
 		closeHistory(tr);
@@ -70,7 +70,7 @@ function listFootnotes(doc: ProsemirrorNode) {
 	return getFootnotes(doc).map((f) => ({ id: f.id, number: f.number, text: f.text, referencePos: f.referencePos }));
 }
 
-function knownIds(ids: string[], what: string) {
+export function knownIds(ids: string[], what: string) {
 	return ids.length ? `Known ${what} ids: ${ids.slice(0, 20).join(', ')}${ids.length > 20 ? ', ...' : ''}.` : `The document has no ${what}s.`;
 }
 

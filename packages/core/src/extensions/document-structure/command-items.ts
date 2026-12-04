@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { CrossReferenceTargetType } from "./cross-reference";
+import type { CiteItem } from "./citation-styles";
 
 export interface DocumentStructureCommandArgs {
   /** Range to delete first, e.g. the `/toc` text matched by `SlashCommands`. */
@@ -11,23 +12,26 @@ export interface DocumentStructureCommandArgs {
   /** Cross-reference target (cross-reference item). */
   targetType?: CrossReferenceTargetType;
   targetId?: string;
+  /** Sources to cite (citation item; see `getCitationSources`). */
+  items?: CiteItem[];
 }
 
 /**
  * A framework-agnostic menu entry for slash menus and toolbars.
  */
 export interface DocumentStructureCommandItem {
-  id: "table-of-contents" | "footnote" | "bookmark" | "cross-reference";
+  id: "table-of-contents" | "footnote" | "bookmark" | "cross-reference" | "citation" | "bibliography";
   title: string;
   description: string;
   keywords: string[];
   /** Name of the extension that must be installed for the item to work. */
   extension: string;
   /**
-   * Input the host UI must collect before calling `run`: a bookmark name, or
-   * a cross-reference target (see `getCrossReferenceTargets`).
+   * Input the host UI must collect before calling `run`: a bookmark name, a
+   * cross-reference target (see `getCrossReferenceTargets`), or the sources to
+   * cite (see `getCitationSources`).
    */
-  requires?: "name" | "target";
+  requires?: "name" | "target" | "sources";
   run: (editor: Editor, args?: DocumentStructureCommandArgs) => boolean;
 }
 
@@ -52,7 +56,7 @@ export const documentStructureCommandItems: DocumentStructureCommandItem[] = [
     id: "footnote",
     title: "Footnote",
     description: "Insert a numbered footnote",
-    keywords: ["footnote", "note", "fn", "citation"],
+    keywords: ["footnote", "note", "fn"],
     extension: "footnoteReference",
     run: (editor, args) =>
       start(editor, args).insertFootnote({ content: args?.content }).run(),
@@ -80,6 +84,23 @@ export const documentStructureCommandItems: DocumentStructureCommandItem[] = [
       start(editor, args)
         .insertCrossReference({ targetType: args.targetType, targetId: args.targetId })
         .run(),
+  },
+  {
+    id: "citation",
+    title: "Citation",
+    description: "Cite a source in the document's citation style",
+    keywords: ["cite", "citation", "source", "reference"],
+    extension: "citation",
+    requires: "sources",
+    run: (editor, args) => !!args?.items?.length && start(editor, args).insertCitation({ items: args.items }).run(),
+  },
+  {
+    id: "bibliography",
+    title: "Bibliography",
+    description: "Insert the list of cited sources",
+    keywords: ["bibliography", "references", "works cited", "sources"],
+    extension: "bibliography",
+    run: (editor, args) => start(editor, args).insertBibliography().run(),
   },
 ];
 

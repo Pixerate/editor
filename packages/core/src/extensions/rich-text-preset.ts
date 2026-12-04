@@ -54,6 +54,8 @@ import {
   Caption,
   ListOfCaptions,
   type CaptionOptions,
+  Citation,
+  Bibliography,
   type OutlineOptions,
   type TableOfContentsOptions,
   type FootnotesOptions,
@@ -132,6 +134,12 @@ export interface RichTextPresetOptions {
    * of figures block (#570). Cross-references can point at captions. Off by default.
    */
   captions?: Partial<CaptionOptions> | boolean;
+  /**
+   * Citations, a source list and a bibliography in APA, MLA, Chicago or IEEE
+   * style (#575). With `footnotes` on, Chicago notes put citations in
+   * footnotes. Off by default.
+   */
+  citations?: boolean;
   /** Word-style Find and Replace (Mod+F / Mod+H, match highlights). Off by default. */
   findReplace?: Partial<FindReplaceOptions> | boolean;
   /**
@@ -391,6 +399,9 @@ export function createRichTextPreset(
 
   if (options.captions) {
     extensions.push(Caption.configure(optionObject(options.captions)), ListOfCaptions);
+  }
+  if (options.citations) {
+    extensions.push(Citation, Bibliography);
   }
 
   if (options.findReplace) {

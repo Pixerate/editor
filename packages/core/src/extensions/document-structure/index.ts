@@ -4,5 +4,8 @@ export * from "./footnotes";
 export * from "./bookmarks";
 export * from "./cross-reference";
 export * from "./captions";
+export * from "./citation-styles";
+export * from "./citation-import";
+export * from "./citations";
 export * from "./command-items";
 export { tableOfContentsMarkdownIt, footnotesMarkdownIt } from "./markdown-it";

@@ -587,7 +587,7 @@ describe("Document-structure command items and preset", () => {
     editors.push(editor);
     expect(getDocumentStructureCommandItems(editor).map((i) => i.id)).toEqual(["footnote"]);
     expect(getDocumentStructureCommandItems(editor, "toc")).toEqual([]);
-    expect(documentStructureCommandItems).toHaveLength(4);
+    expect(documentStructureCommandItems).toHaveLength(6);
   });
 
   it("runs items, deleting the slash-command range first", () => {
