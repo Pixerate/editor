@@ -223,10 +223,10 @@
           "swift": "Planned (#546)"
         },
         {
-          "feature": "Citations & Bibliography (`citations`: CSL-JSON sources on the document; APA, MLA, Chicago author-date and notes (as footnotes), IEEE; style switching; CSL-JSON, BibTeX and RIS import; Pandoc `[@key]` Markdown; DOCX as text)",
-          "core": "✅ (agent: `add_source`, `insert_citation`, `set_citation_style`, `insert_bibliography`, via `createRichTextToolProvider`)",
-          "react": "✅",
-          "svelte": "✅",
+          "feature": "Citations & Bibliography (`citations`: CSL-JSON sources on the document; APA, MLA, Chicago author-date and notes (as footnotes), IEEE; style switching; CSL-JSON, BibTeX and RIS import; Pandoc `[@key]` Markdown written and read back for known sources; DOCX as text or Word citation fields, note citations in Word footnotes; a source manager and a citation picker)",
+          "core": "✅ (agent: `add_source`, `insert_citation`, `convert_pandoc_citations`, `set_citation_style`, `insert_bibliography`, via `createRichTextToolProvider`; UI logic: `createCitationSourcesStore`)",
+          "react": "`<CitationSourcesPanel />`, `<CitationPicker />` & `useCitationSources`",
+          "svelte": "`<CitationSourcesPanel />`, `<CitationPicker />` & `createCitationSources`",
           "swift": "Planned (#546)"
         },
         {
@@ -380,7 +380,7 @@
           "swift": "Planned (#533)"
         },
         {
-          "feature": "DOCX Import (headings, lists, tables, links, images, footnotes, charts — as `chart` nodes when the schema has them, else a caption and a data table; dependency-free)",
+          "feature": "DOCX Import (headings, lists, tables, links, images, footnotes and endnotes as footnote nodes (`notes: \"list\"` for a plain list), charts — as `chart` nodes when the schema has them, else a caption and a data table; dependency-free)",
           "core": "`docxImportAdapter`",
           "react": "Via core",
           "svelte": "Via core",
@@ -394,7 +394,7 @@
           "swift": "Planned (#533)"
         },
         {
-          "feature": "Word (.docx) Export (styles, lists, tables, images, `chart` nodes as native Word charts, sparklines as text, comments with replies, tracked changes with authors and dates, `privacy: \"strip-authors\"`)",
+          "feature": "Word (.docx) Export (styles, lists, tables, images, `chart` nodes as native Word charts, sparklines as text, comments with replies, tracked changes with authors and dates, `privacy: \"strip-authors\"`, footnotes as Word footnotes, citations as text or Word `CITATION` / `BIBLIOGRAPHY` fields with the sources in Word's source list (`citationFields`))",
           "core": "`exportDocx`, `exportDocxBlob`, `DocxExportController` (`@pixerate/editor/export`)",
           "react": "`useDocxExport`, `ExportDocxButton`",
           "svelte": "`createDocxExport`, `ExportDocxButton`",

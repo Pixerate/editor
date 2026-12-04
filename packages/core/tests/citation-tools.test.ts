@@ -21,7 +21,7 @@ function setup(options: Record<string, unknown> = { citations: true, footnotes: 
 	return { editor, call, names, end };
 }
 
-const TOOLS = ['list_sources', 'list_citations', 'add_source', 'update_source', 'remove_source', 'import_sources', 'insert_citation', 'set_citation_style', 'insert_bibliography'];
+const TOOLS = ['list_sources', 'list_citations', 'add_source', 'update_source', 'remove_source', 'import_sources', 'insert_citation', 'convert_pandoc_citations', 'set_citation_style', 'insert_bibliography'];
 
 const BOOK = { type: 'book', title: 'The Book of Things', author: [{ family: 'Lee', given: 'Mary' }], issued: '2019', publisher: 'Penguin' };
 

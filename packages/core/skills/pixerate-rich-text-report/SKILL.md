@@ -111,6 +111,8 @@ last first.
   cross-reference.
 - **Typed citations or reference lists** ("(Smith, 2020)", a hand-made "References" list) do
   not follow a style change and are not checked; use `insert_citation` and `insert_bibliography`.
+  Pandoc citations left as text (`[@smith2020]` from pasted Markdown) are typed citations too:
+  `convert_pandoc_citations` once the sources are in.
 - **Invented sources or details**: cite only works the author gave you or that you can name
   exactly; leave a field out rather than guess it.
 - **Typed figure numbers** ("Figure 3", "see Table 2") go wrong when figures move; use
@@ -136,5 +138,6 @@ last first.
 - `insert_list_of_captions`: a list of figures or tables
 - `add_source`, `update_source`, `remove_source`, `import_sources`, `list_sources`: the works the document cites
 - `insert_citation`, `list_citations`, `set_citation_style`, `insert_bibliography`: citations and the reference list
+- `convert_pandoc_citations`: Pandoc `[@key]` citations left as text into live citations
 - `undo_rich_text`: take back a step
 - `check_rich_text_style`, `fix_rich_text_style`: the house style's consistency checks and fixes

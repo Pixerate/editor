@@ -152,7 +152,7 @@ describe("citations", () => {
     expect(xml).toContain("(Smith, 2020, p. 4)");
     expect(xml).toContain("References");
     expect(xml).toMatch(/<w:i\/>.*A Book/);
-    expect(JSON.stringify(report)).not.toMatch(/citation|bibliography/);
+    expect(JSON.stringify(report.dropped)).not.toMatch(/citation|bibliography/);
   });
 
   it("offers citation and bibliography menu items", () => {

@@ -24,6 +24,9 @@ export * from "./components/MergePreview";
 export * from "./hooks/useMergePreview";
 export * from "./hooks/useOutline";
 export * from "./components/OutlinePanel";
+export * from "./hooks/useCitationSources";
+export * from "./components/CitationSourcesPanel";
+export * from "./components/CitationPicker";
 export * from "./hooks/useParagraphStyles";
 export * from "./components/StylesGallery";
 

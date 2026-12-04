@@ -14,6 +14,8 @@ export interface DocumentStructureCommandArgs {
   targetId?: string;
   /** Sources to cite (citation item; see `getCitationSources`). */
   items?: CiteItem[];
+  /** Leave the author out (citation item), when the sentence names them. */
+  suppressAuthor?: boolean;
 }
 
 /**
@@ -92,7 +94,7 @@ export const documentStructureCommandItems: DocumentStructureCommandItem[] = [
     keywords: ["cite", "citation", "source", "reference"],
     extension: "citation",
     requires: "sources",
-    run: (editor, args) => !!args?.items?.length && start(editor, args).insertCitation({ items: args.items }).run(),
+    run: (editor, args) => !!args?.items?.length && start(editor, args).insertCitation({ items: args.items, suppressAuthor: !!args.suppressAuthor }).run(),
   },
   {
     id: "bibliography",

@@ -192,8 +192,24 @@ Write tools are hidden while the document is read-only; each write is one undo s
 | `import_sources` | Add sources from a reference manager's export: `format` `csl-json`, `bibtex` or `ris`, `data` the text. Keys already present are skipped. Returns `added`, `skipped`, `warnings`. |
 | `list_citations` | List citations in reading order (`pos`, cited `sources`, rendered `text`, `inNote`, `footnoteId`, `missing` ids) and the bibliographies with their entries. Use it to check every citation resolves. |
 | `insert_citation` | Cite one or more `sources` (`id`, optional `locator` with `label`, `prefix`, `suffix`) at `at`, right after the claim and before its full stop (a `find_text` match's `to`). `suppressAuthor` when the sentence names the author. Returns `pos` and rendered `text`; in a note style it lands in a new footnote. |
+| `convert_pandoc_citations` | Turn Pandoc citations sitting in the text as typed characters (`[@key, p. 4]`, `[see @a; @b]`, `[-@key]`, a narrative `@key`, e.g. after inserting or pasting Markdown) into live citations, in the whole document or `from`..`to`. Only known sources convert; groups naming an unknown key stay as text and come back in `unconverted` and `unknownKeys`: `add_source` or `import_sources` them, then call again. Returns each `converted` citation with its new `pos` and rendered `text`. |
 | `set_citation_style` | Switch every citation and bibliography to `style`. Moving to or from `chicago-note` moves citations into or out of footnotes. Returns the re-rendered citations. |
 | `insert_bibliography` | Insert the self-updating reference list at `at` (usually the end), with an optional `title` (default the style's: "References", "Works Cited", "Bibliography"; empty under your own heading) and `includeUncited`. Returns its `pos` and `entries`. |
+
+Markdown and Word:
+
+- **Markdown** writes Pandoc citations (`[see @smith2020, p. 4]`). Loading Markdown into an editor
+  that already has the sources reads them back as citations; a narrative `@key` becomes the
+  authors' names and a citation without the author ("Smith (2020)", written back as
+  `Smith [-@smith2020]`). Keys that are not sources stay as text and are reported. Add or import
+  the sources first, then the Markdown; for text already in the document, use
+  `convert_pandoc_citations`.
+- **Word (.docx)** export writes footnotes as Word footnotes, so `chicago-note` citations land in
+  them. Citations and the bibliography are their rendered text by default; with the export option
+  `citationFields` they are Word `CITATION` / `BIBLIOGRAPHY` fields with the sources in Word's
+  source list, showing the rendered text until Word updates the fields in its own style.
+- **Styles** are the five built-in ones. Arbitrary `.csl` style files are not supported: pick the
+  closest built-in style, or export Markdown and let Pandoc with citeproc apply a `.csl` file.
 
 ### Inline stickers
 
