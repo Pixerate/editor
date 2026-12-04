@@ -1,5 +1,6 @@
 import { videoFrameOutputSize, videoFrameStyleSvg, videoGradientEnds, type VideoResolvedFrameStyle } from './frame-style.js';
 import { videoFrameAt, videoLayersWithoutTransitionEffects, type VideoFrame, type VideoLayer, type VideoRect } from './evaluate.js';
+import { videoCursorDrawing, type VideoCursorDrawing } from './cursor.js';
 import { videoGradeCssFilter, videoGradeSvgDefs, videoGradeSvgFilter } from './grade.js';
 import { applyVideoLutToPixels, type VideoLut } from './lut.js';
 import { formatVideoTimecode } from './timeline.js';
@@ -112,12 +113,71 @@ export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}
 					defs.push(`<clipPath id="i${i}"><circle cx="${n(frame.width / 2)}" cy="${n(frame.height / 2)}" r="${n(videoIrisRadius(frame, layer.iris.progress))}"/></clipPath>`);
 					item = `<g clip-path="url(#i${i})">${item}</g>`;
 				}
+				// The cursor (#558) over the picture: placed and turned with it, not graded, masked or clipped.
+				const cursor = videoCursorDrawing(layer);
+				if (cursor) item += videoCursorSvg(cursor, layer.clip);
 				return item;
 			})
 			.join('');
 	const body = draw(frame.layers, '');
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(frame.width)} ${n(frame.height)}" width="${n(frame.width)}" height="${n(frame.height)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}<rect width="100%" height="100%" fill="${esc(frame.background)}"/>${body}</svg>`;
 	return frame.style ? videoFrameStyleSvg(frame.style, frame, svg) : svg;
+}
+
+/** A cursor drawing as SVG: click effects, then the sprite, in a group turned like its layer. */
+export function videoCursorSvg(d: VideoCursorDrawing, clip = ''): string {
+	const body = d.shapes
+		.map((s) => {
+			const op = s.opacity < 1 ? ` opacity="${n4(s.opacity)}"` : '';
+			if (s.kind === 'path') return `<path d="M${s.points.map(([x, y]) => `${n(x)} ${n(y)}`).join(' L')} Z" fill="${esc(s.fill)}" stroke="${esc(s.stroke)}" stroke-width="${n(s.width)}" stroke-linejoin="round"${op}/>`;
+			return `<circle cx="${n(s.x)}" cy="${n(s.y)}" r="${n(s.r)}" fill="${s.fill ? esc(s.fill) : 'none'}"${s.stroke ? ` stroke="${esc(s.stroke)}" stroke-width="${n(s.width)}"` : ''}${op}/>`;
+		})
+		.join('');
+	const turn = d.rotation ? ` transform="rotate(${n(d.rotation)} ${n(d.cx)} ${n(d.cy)})"` : '';
+	return `<g data-cursor="${esc(clip)}"${turn}>${body}</g>`;
+}
+
+/**
+ * Draws a cursor drawing on a canvas in frame pixels at `scale`: the same shapes, in the same
+ * order, as `videoCursorSvg`. Needs the context's path methods (left out where it has none).
+ */
+export function drawVideoCursor(ctx: VideoCanvasContext, d: VideoCursorDrawing, scale = 1): void {
+	const p = ctx as VideoCanvasContext & PathContext;
+	if (!p.moveTo || !p.lineTo || !p.closePath || !p.fill || !p.stroke) return;
+	ctx.save();
+	ctx.setTransform(scale, 0, 0, scale, 0, 0);
+	ctx.globalCompositeOperation = 'source-over';
+	if ('filter' in ctx) ctx.filter = 'none';
+	if (d.rotation) {
+		ctx.translate(d.cx, d.cy);
+		ctx.rotate((d.rotation * Math.PI) / 180);
+		ctx.translate(-d.cx, -d.cy);
+	}
+	for (const s of d.shapes) {
+		ctx.globalAlpha = s.opacity;
+		ctx.beginPath();
+		if (s.kind === 'path') {
+			s.points.forEach(([x, y], i) => (i ? p.lineTo!(x, y) : p.moveTo!(x, y)));
+			p.closePath!();
+			ctx.fillStyle = s.fill;
+			p.fill!();
+			ctx.strokeStyle = s.stroke;
+			ctx.lineWidth = s.width;
+			p.stroke!();
+		} else {
+			ctx.arc(s.x, s.y, s.r, 0, 2 * Math.PI);
+			if (s.fill) {
+				ctx.fillStyle = s.fill;
+				p.fill!();
+			}
+			if (s.stroke) {
+				ctx.strokeStyle = s.stroke;
+				ctx.lineWidth = s.width;
+				p.stroke!();
+			}
+		}
+	}
+	ctx.restore();
 }
 
 /** The project at `time` as SVG. */
@@ -581,6 +641,9 @@ function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: rea
 			paintVideoLayer(ctx, frame, layer, source, options);
 		}
 		ctx.restore();
+		// The cursor (#558) over the picture: placed and turned with it, not graded, masked or clipped.
+		const cursor = videoCursorDrawing(layer);
+		if (cursor) drawVideoCursor(ctx, cursor, scale);
 	}
 }
 

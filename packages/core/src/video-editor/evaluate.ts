@@ -1,5 +1,6 @@
 import { resolveVideoFrameStyle, type VideoResolvedFrameStyle } from './frame-style.js';
 import { videoClipAnimated } from './clip-animation.js';
+import { videoLayerCursor, type VideoLayerCursor } from './cursor.js';
 import { videoClipSourceTime, videoClipSpeedAt } from './remap.js';
 import { normalizeVideoGrade } from './grade.js';
 import { videoLayerMask, type VideoLayerMask } from './mask.js';
@@ -78,6 +79,11 @@ export interface VideoLayer {
 	 * clip's layer (`from`, drawn in its place) to this one, `progress` (0–1) and `time` ms through it.
 	 */
 	transitionEffect?: { effect: string; name?: string; values: Record<string, EffectValue>; progress: number; time: number; from: VideoLayer | null };
+	/**
+	 * For a media clip with a cursor style (#558): the cursor drawn over its picture, in source
+	 * pixels, placed through `rect` and turned with `rotation` (see `videoCursorDrawing`).
+	 */
+	cursor?: VideoLayerCursor;
 }
 
 /** One provider effect on a layer at a moment. */
@@ -342,6 +348,10 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			const grade = normalizeVideoGrade(clip.grade);
 			if (grade) layer.grade = grade;
 			if (clip.type === 'media') Object.assign(layer, { asset: asset!.id, assetKind: asset!.kind, src: asset!.src, sourceTime });
+			if (clip.type === 'media' && clip.cursor) {
+				const cursor = videoLayerCursor(clip, asset, time, project);
+				if (cursor) layer.cursor = cursor;
+			}
 			if (clip.type === 'sequence') Object.assign(layer, { sequence: clip.sequence, sourceTime, layers: nested!.layers });
 			if (clip.type === 'text') layer.text = videoTextStyle(clip);
 			if (clip.type === 'color') layer.color = clip.color;

@@ -15,6 +15,7 @@ import type VideoEffectsPanelComponent from "./VideoEffectsPanel.svelte";
 import type VideoFrameStylePanelComponent from "./VideoFrameStylePanel.svelte";
 import type VideoAutoZoomPanelComponent from "./VideoAutoZoomPanel.svelte";
 import type VideoSpeedUpPanelComponent from "./VideoSpeedUpPanel.svelte";
+import type VideoCursorPanelComponent from "./VideoCursorPanel.svelte";
 
 export { default as VideoEditor } from "./VideoEditor.svelte";
 export { default as VideoPreview } from "./VideoPreview.svelte";
@@ -32,6 +33,7 @@ export { default as VideoEffectsPanel } from "./VideoEffectsPanel.svelte";
 export { default as VideoFrameStylePanel } from "./VideoFrameStylePanel.svelte";
 export { default as VideoAutoZoomPanel } from "./VideoAutoZoomPanel.svelte";
 export { default as VideoSpeedUpPanel } from "./VideoSpeedUpPanel.svelte";
+export { default as VideoCursorPanel } from "./VideoCursorPanel.svelte";
 export * from "./createVideoEditor.svelte.js";
 
 export type VideoEditorProps = ComponentProps<typeof VideoEditorComponent>;
@@ -50,3 +52,4 @@ export type VideoEffectsPanelProps = ComponentProps<typeof VideoEffectsPanelComp
 export type VideoFrameStylePanelProps = ComponentProps<typeof VideoFrameStylePanelComponent>;
 export type VideoAutoZoomPanelProps = ComponentProps<typeof VideoAutoZoomPanelComponent>;
 export type VideoSpeedUpPanelProps = ComponentProps<typeof VideoSpeedUpPanelComponent>;
+export type VideoCursorPanelProps = ComponentProps<typeof VideoCursorPanelComponent>;

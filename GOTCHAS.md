@@ -21,6 +21,18 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core/video-editor] The Drawn Cursor Is Cached by Object Identity, So Mutating a Project in Place Shows a Stale Path
+
+- **Issue / Symptom**: After changing an asset's `events` or a clip's `cursor` by assigning to the project object directly (in a test or a host), frames still drew the cursor along the old path or with the old click times.
+- **Root Cause**: The smoothed path is a spring simulation over the whole recording, too slow to rerun every frame, so `cursor.ts` caches it in a `WeakMap` keyed by the asset's `events` object (and the smoothing settings), and a clip's timeline clicks keyed by the clip object. Edits through the editor copy the project (`structuredClone`), so they always get new objects; in-place mutation keeps the old ones.
+- **Solution / Workaround**: Change projects through edits (`controller.apply`, `update_clip`, `set_video_asset_events`), or build a new project (`parseVideoProject`) instead of mutating one that has been drawn. Never mutate `VideoInputEvents` in place.
+
+### [core/video-editor] The Drawn Cursor Sits Over the Recorded One, and the ffmpeg Filter Export Leaves It Out
+
+- **Issue / Symptom**: With a cursor style the recording shows two cursors, and the exported MP4 shows only the recorded one.
+- **Root Cause**: The recorded cursor is pixels in the video and cannot be removed. The cursor layer is drawn by the preview's drawing (`drawVideoFrame`, `videoFrameToSvg`); ffmpeg's filter graph has no way to draw spring-smoothed vector paths per frame, so `toVideoFfmpeg` adds a note instead.
+- **Solution / Workaround**: Make the drawn cursor clearly larger (`size` 1.5-2) so it reads as the cursor, and record with the system cursor hidden when possible. To export it, render frames with `renderVideoFrameExact` and pass them as `frames`.
+
 ### [Core/Vector] Paints that reference a symbol carry resolved `art`: strip it before saving
 
 - **Issue / Symptom**: A pattern fill drew nothing after an edit to its symbol, or saved documents grew with a copy of the motif on every patterned path.

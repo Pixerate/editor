@@ -9,6 +9,7 @@ export * from './VideoEasePicker';
 export * from './VideoFrameStylePanel';
 export * from './VideoAutoZoomPanel';
 export * from './VideoSpeedUpPanel';
+export * from './VideoCursorPanel';
 export * from './MediaBin';
 export * from './TranscriptPanel';
 export * from './TranscriptEditor';

@@ -13,6 +13,7 @@ import { VIDEO_GRADE_CONTROLS, VIDEO_GRADE_PRESET_NAMES, videoGradeLook, videoGr
 import { describeVideoEditPlan, type VideoEditPlan } from './plan.js';
 import { planVideoAutoZooms, type VideoAutoZoom } from './auto-zoom.js';
 import { planVideoSpeedUps, VIDEO_SPEED_UP_SOURCES } from './speed-ups.js';
+import { mergeVideoCursorStyle, resolveVideoCursorStyle, VIDEO_CURSOR_CLICK_EFFECTS, VIDEO_CURSOR_LIMITS, VIDEO_CURSOR_SMOOTHINGS, VIDEO_CURSOR_SPRITES, videoClipCursorPath, videoCursorTarget } from './cursor.js';
 import { videoLutEdits } from './ui.js';
 import { videoFrameAt } from './evaluate.js';
 import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
@@ -20,7 +21,7 @@ import { videoAssetProxy, videoProxyPlan } from './proxy.js';
 import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_SPRING_PRESETS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
 import { videoContactSheetSvg, videoProjectSvg } from './render.js';
 import { parseVideoTime, VIDEO_TIME_PATTERN, videoClipTypeLabel, allVideoTracks, findVideoClip, findVideoGaps, findVideoSequenceCycle, formatVideoSeconds, formatVideoTimecode, sortedVideoClips, VIDEO_TIME_EPSILON, videoClipEnd, videoClipSourceRange, videoProjectDuration, videoSequenceChildren, videoSequenceDuration } from './timeline.js';
-import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoProject, type VideoSequence, type VideoTrack } from './types.js';
+import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_PLACEMENT_MODES, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoCursorStyle, type VideoProject, type VideoSequence, type VideoTrack } from './types.js';
 
 /** Times in results, to a tenth of a millisecond. */
 const round = (ms: number) => Math.round(ms * 10) / 10;
@@ -369,7 +370,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 	const getFrame: AgentTool = {
 		name: 'get_video_frame',
 		title: 'What plays at a moment',
-		description: 'Returns what plays at a time without changing anything: the pictures back to front (clip, track, asset, source time in ms, opacity, placement rect, rotation, any wipe or iris) and the sounds (clip, source time, gain after volumes, fades and transitions). A compound clip is one picture with its sequence, the moment of the sequence it shows (sourceTime) and the sequence\'s own pictures as "layers"; its sounds are listed with clip paths such as "compound/inner".',
+		description: 'Returns what plays at a time without changing anything: the pictures back to front (clip, track, asset, source time in ms, opacity, placement rect, rotation, any wipe or iris, and a drawn "cursor" in source px with its click effects) and the sounds (clip, source time, gain after volumes, fades and transitions). A compound clip is one picture with its sequence, the moment of the sequence it shows (sourceTime) and the sequence\'s own pictures as "layers"; its sounds are listed with clip paths such as "compound/inner".',
 		inputSchema: object({ time: MS('Time from the start (default: the playhead)') }),
 		annotations: { title: 'What plays at a moment', ...READ },
 		handler: ({ time }) => {
@@ -1881,8 +1882,88 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
-	const reads = [getProject,listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const nullable = (schema: JsonSchema, description: string): JsonSchema => ({ anyOf: [schema, { type: 'null' }], description });
+	const CURSOR_SMOOTHING = { type: 'string', enum: [...VIDEO_CURSOR_SMOOTHINGS] } as const;
+	const L = VIDEO_CURSOR_LIMITS;
+	const setCursorStyle: AgentTool = {
+		name: 'set_video_cursor_style',
+		title: 'Style the drawn cursor',
+		description:
+			'Draws a cursor over a screen recording clip from its asset\'s pointer events, or changes how it looks (one undo step). The drawn cursor is smoothed, sized and shows clicks; it is pinned to the raw pointer through every press, so clicks land exactly where they happened. The recorded cursor baked into the video cannot be removed: it still shows underneath. Fields given are merged into the clip\'s current cursor style (a clip without one gets every default first); null removes a field (back to its default); clear: true removes the cursor layer. Drawn in the preview, SVG frames and frame-by-frame renders; the plain ffmpeg export leaves it out with a note. Returns { clip, cursor (the stored style, or null), resolved (every field with its default) }. Check the motion with preview_video_cursor_path.',
+		inputSchema: object(
+			{
+				clip: { ...CLIP_ID, description: 'The media clip playing the screen recording (its asset needs pointer events: set_video_asset_events).' },
+				smoothing: nullable(CURSOR_SMOOTHING, 'How much the path is smoothed by a spring: none (raw), light, medium (default) or smooth (glides most). null returns to medium.'),
+				smoothingRanges: nullable(
+					{
+						type: 'array',
+						maxItems: 200,
+						items: object(
+							{
+								from: { type: 'number', minimum: 0, description: 'Start, source ms (preview_video_cursor_path gives the source time "t" of each sample).' },
+								to: { type: 'number', minimum: 0, description: 'End, source ms (after from).' },
+								smoothing: { ...CURSOR_SMOOTHING, description: 'Smoothing over this stretch.' }
+							},
+							['from', 'to', 'smoothing'],
+							'Other smoothing over a stretch of the source.'
+						)
+					},
+					'Per-range overrides, replacing any already set (a later range wins where they overlap): e.g. none while drawing or dragging precisely, smooth through long moves. null removes them.'
+				),
+				shake: nullable({ type: 'number', minimum: L.shake.min, maximum: L.shake.max }, `Ignore moves shorter than this from where the cursor rests, source px, ${L.shake.min}-${L.shake.max} (default 0: off; 3-6 removes hand tremor). null turns it off.`),
+				size: nullable({ type: 'number', minimum: L.size.min, maximum: L.size.max }, `Size, × the sprite's natural size (about 26 source px tall), ${L.size.min}-${L.size.max} (default 1; 1.5-2 reads well on a 1080p recording). It grows with zooms. null returns to 1.`),
+				sprite: nullable({ type: 'string', enum: [...VIDEO_CURSOR_SPRITES] }, 'The cursor picture, drawn as vector paths (sharp at any size): arrow (black with a white edge, default), arrow-light (white with a black edge) or touch (a translucent dot, for mobile-style demos). null returns to arrow.'),
+				idleHideMs: nullable({ type: 'number', minimum: L.idleHideMs.min, maximum: L.idleHideMs.max }, 'Fade the cursor out once the pointer has been still this long, source ms (default 0: never; 1500-3000 is usual); it fades back in when the pointer moves. null turns it off.'),
+				loopMs: nullable({ type: 'number', minimum: L.loopMs.min, maximum: L.loopMs.max }, 'Glide back to where the cursor was at the clip\'s start over this many ms before the clip ends, so a looping clip is seamless (default 0: off; 500-800 is usual). null turns it off.'),
+				click: nullable(
+					object({ effect: { type: 'string', enum: [...VIDEO_CURSOR_CLICK_EFFECTS], description: 'none, ripple (a ring spreading out, default) or circle (a filled circle that fades).' }, color: COLOR('Effect colour (default "#3b82f6")') }, [], 'What a click shows.'),
+					'What a click shows for 450 ms: { effect, color }, merged into the current one. null returns to a blue ripple.'
+				),
+				tilt: nullable({ type: 'number', minimum: L.tilt.min, maximum: L.tilt.max }, `Lean the cursor with its horizontal speed, up to this many degrees, ${L.tilt.min}-${L.tilt.max} (default 0: upright; 10-15 feels lively). null turns it off.`),
+				clear: { type: 'boolean', description: 'Remove the cursor layer from the clip (give nothing else with it).' }
+			},
+			['clip']
+		),
+		annotations: { title: 'Style the drawn cursor', ...WRITE_IDEMPOTENT },
+		handler: (args) => {
+			const { clip: id, clear, ...patch } = args as Record<string, unknown> & { clip: string; clear?: boolean };
+			const { clip } = videoCursorTarget(project(), id);
+			const fields = Object.keys(patch).filter((k) => patch[k] !== undefined);
+			const out = (p: VideoProject) => {
+				const c = clipOut(p, id) as { cursor?: VideoCursorStyle } | null;
+				return { clip: id, cursor: c?.cursor ?? null, resolved: c?.cursor ? resolveVideoCursorStyle(c.cursor) : null };
+			};
+			if (clear) {
+				if (fields.length) throw new Error('"clear" removes the whole cursor layer; give it alone, or leave it out to change parts of the style.');
+				if (!clip.cursor) throw new Error(`Clip "${id}" has no cursor layer to clear.`);
+				return apply({ op: 'update_clip', clip: id, remove: ['cursor'] }, 'Remove cursor', (r) => out(r.project));
+			}
+			if (!fields.length && clip.cursor) throw new Error(`Clip "${id}" already has a cursor layer; give the fields to change (smoothing, size, sprite, click...), or clear: true to remove it.`);
+			const cursor = mergeVideoCursorStyle(clip.cursor, patch);
+			return apply({ op: 'update_clip', clip: id, set: { cursor } }, clip.cursor ? 'Style cursor' : 'Add cursor', (r) => out(r.project));
+		}
+	};
+
+	const previewCursorPath: AgentTool = {
+		name: 'preview_video_cursor_path',
+		title: 'Preview the drawn cursor\'s path',
+		description:
+			'Samples a clip\'s drawn cursor between two timeline times, through its trim, speed and ramp, without changing anything. Uses the clip\'s cursor style, or the defaults when it has none yet (to preview before set_video_cursor_style). Returns { clip, asset, style (resolved), samples: [{ time (timeline ms), t (source ms), x, y (drawn, source px), rawX, rawY (the recorded pointer), opacity, visible, rotation (tilt degrees), clicks (effects playing: { time, x, y, effect, color, progress 0-1 }) }], clicks: [{ time, x, y, drawnX, drawnY }] (each press in the range and where the drawn cursor is then: they match) }. Compare x, y with rawX, rawY to judge the smoothing; samples\' "t" gives source times for smoothingRanges.',
+		inputSchema: object(
+			{
+				clip: { ...CLIP_ID, description: 'The media clip playing the screen recording (its asset needs pointer events).' },
+				from: MS('Start of the range on the timeline (default the clip\'s start)'),
+				to: MS('End of the range on the timeline (default the clip\'s end)'),
+				step: { type: 'number', minimum: 1, maximum: 60000, description: 'Time between samples, ms (default 100). At most 2000 samples.' }
+			},
+			['clip']
+		),
+		annotations: { title: 'Preview the drawn cursor\'s path', ...READ },
+		handler: (args) => videoClipCursorPath(project(), args.clip, { from: args.from, to: args.to, step: args.step })
+	};
+
+	const reads = [getProject,listAspectPresets, listPlans, listSequences, getFrame, getTranscript, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
+	const writes = [setSettings, setFrameStyle, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({

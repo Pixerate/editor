@@ -72,7 +72,8 @@ the pitfalls, and uses the tools below.
    `get_video_asset_events` with `clip` or `track` and `kinds: ["click", "key"]` to see where
    on the timeline the person clicked and typed: places to zoom in, speed up typing or cut idle
    stretches. `plan_video_speed_ups` turns typing and idle stretches (or silences and pauses)
-   into a speed ramp for review; then `plan_video_auto_zooms` turns the clicks into zooms.
+   into a speed ramp for review; then `plan_video_auto_zooms` turns the clicks into zooms, and
+   `set_video_cursor_style` draws a smooth, larger cursor with click effects from the pointer.
 7. **Check.** `check_video_project` and fix every error and warning; `find_video_gaps` for
    unintended black or silence. With a house style (`get_style` with `domain: "video-editor"`),
    run `check_video_style`; `fix_video_style` applies the house frame rate, title sizes and
@@ -171,6 +172,12 @@ the pitfalls, and uses the tools below.
   `remove_video_ranges` do keep them on their frames). A clip whose scale, x or y is already
   keyed is refused: remove those keys first, or `remove_video_keyframes` and plan again after a
   re-time.
+- **Draw the cursor from the pointer.** `set_video_cursor_style` draws a smoothed cursor with
+  click effects from the asset's pointer events: `size` 1.5-2 at 1080p, `smoothing` medium
+  (`none` in `smoothingRanges` for precise drags), `idleHideMs` 1500-3000, `loopMs` for loops,
+  `shake` 3-6 for a shaky hand. Clicks stay exactly on the raw position; check with
+  `preview_video_cursor_path`. The recorded cursor cannot be removed (both show), and the plain
+  ffmpeg export leaves the drawn one out with a note: render frames to keep it.
 - **Speed up or cut.** Dead time can go two ways. Cut it (`remove_video_ranges`, or a cleanup
   plan) when nothing in it matters: a false start, a long "um", a wait between takes, a load
   screen the viewer has seen before. Speed it up (`plan_video_speed_ups`) when it shows how
@@ -352,6 +359,8 @@ the pitfalls, and uses the tools below.
 | `plan_video_edits` | Propose `ops` (as for `edit_video`) with a `title` (also the undo label), an optional `description` and the `ranges` it cuts, without applying them. Fails, keeping nothing, if they do not apply. Returns the plan: id, summary (`durationBefore`, `durationAfter`, `durationDelta`, `clipsAdded`, `clipsRemoved`, `clipsChanged`, `newIssues`), ranges and a one-line `text`. The editor shows it for review. Follow with `apply_video_edit_plan` or `discard_video_edit_plan`. |
 | `plan_video_auto_zooms` | Propose zooms on a screen recording `clip`'s clicks as a plan for review (nothing changes until `apply_video_edit_plan`, one undo step). Each click's window runs `leadInMs` (default 600) before it to `holdMs` (default 1500) after; windows closer than `mergeGapMs` (default 1000) merge and pan between clicks; clicks too near the clip's end are skipped. `zoom` 1-4 (default 2), `follow` tracks the smoothed pointer, `spring` the zoom-in curve, `buttons` filters clicks. Written as the clip's scale, x and y keys, kept inside the picture; refused when they are already keyed. Returns the plan, `zooms` (`{ id, start, zoomedAt, holdUntil, end, zoom, target, clicks }`), `skipped` and `notes`. Re-plan with `overrides` (`[{ id, enabled, zoom, target }]`) after review. |
 | `plan_video_speed_ups` | Propose speeding up a video or audio `clip`'s dead time instead of cutting it, as a plan for review (nothing changes until `apply_video_edit_plan`, one undo step). `source`: `silence` (sound below `thresholdDb`, default -40), `pauses` (gaps between transcript words), `typing` (key bursts closer than `gapMs`, default 1000, at least `minKeysPerSecond`, default 2; Ctrl / Meta shortcuts do not count) or `idle-pointer` (no clicks, keys or pointer moves over `stillPx`), or a list of them for one ramp (a source without its data is then skipped with a note). Stretches of at least `minMs` (default 1000-2000 by source) less `keepMs` at each end play at `factor`× the clip's speed (default 4, typing 3, idle 6) with `rampMs` glides (default 300); `muteAbove` dips the sound where it plays faster. Refused when the clip keys its transform, opacity or volume, or has a ramp without `replaceRamp`. Returns the plan (its `summary.durationDelta` is the project's change), `ranges` (`{ id, from, to, sourceFrom, sourceTo, speed, saved, reason, applied }`), the clip's `durationBefore`, `durationAfter` and `saved`, `muted` and `notes`. Re-plan with `include` (range ids) after review. Call before `plan_video_auto_zooms`. |
+| `set_video_cursor_style` | Draw a cursor over a screen recording `clip` from its asset's pointer events, or change it (one undo step): `smoothing` none / light / medium (default) / smooth, `smoothingRanges` `[{ from, to, smoothing }]` in source ms, `shake` px ignored, `size` 0.25-8 (default 1), `sprite` arrow / arrow-light / touch (vector, sharp at any size), `idleHideMs` (fade out when still), `loopMs` (glide back to the start before the end), `click` `{ effect: none / ripple / circle, color }`, `tilt` degrees. Merges into the current style; `null` removes a field, `clear: true` the cursor. Clicks stay exactly on the raw position. Needs pointer events (`set_video_asset_events`). Returns `{ clip, cursor, resolved }`. Check with `preview_video_cursor_path`. |
+| `preview_video_cursor_path` | Read-only: sample a `clip`'s drawn cursor every `step` ms (default 100) from `from` to `to` (timeline; default the clip), through its trim, speed and ramp, with its style or the defaults. Returns `style` and `samples` (`{ time, t (source ms), x, y, rawX, rawY, opacity, visible, rotation, clicks }`) and `clicks` (`{ time, x, y, drawnX, drawnY }`). Use before and after `set_video_cursor_style`; sample `t` gives source times for `smoothingRanges`. |
 | `list_video_edit_plans` | The plans waiting for review, oldest first, each with its summary, ranges and `stale` (the project changed since it was made; it is re-checked when applied). |
 | `apply_video_edit_plan` | Apply an open `plan` as one undo step labelled with its title and close it. A stale plan is checked again and refused, changing nothing, if its edits no longer apply. Returns the outcomes, length, issues and `stale`. |
 | `discard_video_edit_plan` | Close an open `plan` without applying it. Returns the plans still open. |

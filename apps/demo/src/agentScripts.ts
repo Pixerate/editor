@@ -1131,6 +1131,18 @@ export const VIDEO_SCRIPTS: AgentScript[] = [
       { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
     ],
   },
+  {
+    id: "video-screen-cursor",
+    prompt: "Make the cursor in the screen recording bigger and smoother, and show the clicks",
+    steps: [
+      { say: "Showing the screen track, under the titles.", tool: "video__update_video_track", args: { track: "screen", set: { hidden: false } } },
+      { say: "Moving it above the stills.", tool: "video__move_video_track", args: { track: "screen", to: 1 } },
+      { say: "Drawing a cursor from the recording's pointer: twice the size, smoothed, an amber ripple on each click, hidden when it rests.", tool: "video__set_video_cursor_style", args: { clip: "screen-rec", size: 2, smoothing: "smooth", click: { effect: "ripple", color: "#f59e0b" }, idleHideMs: 1500, tilt: 10 } },
+      { say: "Checking the path: the drawn cursor lands exactly on each click.", tool: "video__preview_video_cursor_path", args: { clip: "screen-rec", from: 1000, to: 1600, step: 100 } },
+      { say: "Rendering just after the first click, with its ripple.", tool: "video__render_video_frame", args: { time: 1450 } },
+      { say: "Playing it from the start.", tool: "video__seek_video", args: { time: 0, play: true } },
+    ],
+  },
 ];
 
 /** A wavy line across the paint canvas, `n` samples with a pressure swell and times for velocity. */

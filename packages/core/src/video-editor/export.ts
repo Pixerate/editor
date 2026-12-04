@@ -1,5 +1,6 @@
 import { resolveVideoFrameStyle, videoGradientEnds, videoRoundedRectExpr, type VideoResolvedFrameStyle } from './frame-style.js';
 import { videoClipAnimated } from './clip-animation.js';
+import { videoAssetHasPointer } from './cursor.js';
 import { placeVideoRect } from './evaluate.js';
 import { videoIrisRadius } from './render.js';
 import { videoTimeRemapBreakpoints, videoTimeRemapSpan } from './remap.js';
@@ -759,6 +760,14 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 	if (measure && !audio.length) throw new Error('Nothing on the timeline makes a sound, so there is no loudness to measure.');
 	const loudness = options.loudness || measure ? `,${loudnormFilter(options.loudness, measure)}` : '';
 	if (audio.length) graph.push(`${audio.join('')}amix=inputs=${audio.length}:normalize=0:duration=longest,apad,atrim=0:${sec(D)}${loudness}[aout]`);
+	if (!measure && !frames) {
+		// The cursor layer (#558) is drawn by the preview's drawing only; ffmpeg's filters leave it out.
+		const cursored = [...project.tracks, ...(project.sequences ?? []).flatMap((q) => q.tracks)].flatMap((t) => (t.kind === 'video' && !t.hidden ? t.clips : [])).filter((c) => c.type === 'media' && c.cursor && videoAssetHasPointer(assets.get(c.asset)));
+		if (cursored.length)
+			notes.push(
+				`The cursor layer on ${cursored.map((c) => `"${c.id}"`).slice(0, 5).join(', ')}${cursored.length > 5 ? ', ...' : ''} is not exported by ffmpeg's filters (the recorded cursor still shows); render the picture frame by frame with renderVideoFrameExact to PNGs or raw RGBA and pass them as frames: { input: "frames/%06d.png" } to include it.`
+			);
+	}
 	if (options.loudness && !audio.length) notes.push('Nothing makes a sound, so there was no loudness to normalise.');
 	else if (options.loudness && !options.loudness.measured)
 		notes.push('Loudness is normalised in one pass, which adjusts the level as it goes; for a fixed gain that keeps the dynamics, run toVideoLoudnessMeasure first and pass its result as loudness.measured.');

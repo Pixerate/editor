@@ -407,6 +407,45 @@ export interface VideoMediaClip extends VideoClipBase {
 	fadeInCurve?: VideoFadeCurve;
 	/** Shape of the sound's fade out (default linear). */
 	fadeOutCurve?: VideoFadeCurve;
+	/**
+	 * A cursor drawn from its asset's pointer events (#558) over the picture: smoothed, sized and
+	 * with click effects (see `VideoCursorStyle`). Only drawn when the asset has pointer events.
+	 */
+	cursor?: VideoCursorStyle;
+}
+
+/** How much a drawn cursor's path is smoothed: `none` follows the raw pointer, `smooth` glides most. */
+export type VideoCursorSmoothing = 'none' | 'light' | 'medium' | 'smooth';
+/** The built-in cursor pictures, drawn as vector paths so they stay sharp at any size. */
+export type VideoCursorSprite = 'arrow' | 'arrow-light' | 'touch';
+/** What a click shows: nothing, a ring spreading out, or a filled circle that fades. */
+export type VideoCursorClickEffect = 'none' | 'ripple' | 'circle';
+
+/**
+ * A cursor layer drawn from a screen recording's pointer events (#558), in place of a jittery,
+ * small or idle recorded cursor (which stays in the picture: it cannot be removed). Positions are
+ * the asset's, in source pixels, so the cursor follows zooms and crops of the clip. At every click
+ * the drawn cursor sits exactly on the raw position. Ranges and idle times are in source ms.
+ */
+export interface VideoCursorStyle {
+	/** How much the path is smoothed (a critically damped spring filter; default `medium`). */
+	smoothing?: VideoCursorSmoothing;
+	/** Other smoothing over stretches of the source (`from` / `to` source ms); a later range wins where they overlap. */
+	smoothingRanges?: { from: number; to: number; smoothing: VideoCursorSmoothing }[];
+	/** Moves shorter than this (source px) from where the cursor rests are ignored, so small jitters vanish (default 0: off). */
+	shake?: number;
+	/** Size, × the sprite's natural size in source pixels (default 1). */
+	size?: number;
+	/** Which cursor picture to draw (default `arrow`). */
+	sprite?: VideoCursorSprite;
+	/** Fade the cursor out after the pointer has been still this long (source ms; absent or 0: never). */
+	idleHideMs?: number;
+	/** Glide back to where it was at the clip's start over this many ms before the clip ends, so a loop is seamless (absent or 0: off). */
+	loopMs?: number;
+	/** What a click shows (default a ripple in `#3b82f6`). */
+	click?: { effect: VideoCursorClickEffect; color?: string };
+	/** Tilt with horizontal speed, up to this many degrees (absent or 0: upright). */
+	tilt?: number;
 }
 
 /** A title. */
