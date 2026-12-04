@@ -465,6 +465,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
+        "feature": "Excel Workbooks (.xlsx open and save: values, formulas incl. shared and array, number formats, dates, cell styles, merges, names, widths, heights, hidden rows and columns, frozen panes; dropped-features report)",
+        "core": "✅",
+        "react": "`useSpreadsheetEditor` `importXlsx` / `exportXlsx`",
+        "svelte": "`createReactiveSpreadsheet` `importXlsx` / `exportXlsx`",
+        "swift": "Planned (#533)"
+      },
+      {
         "feature": "Spreadsheet Merged Cells",
         "core": "✅",
         "react": "✅",

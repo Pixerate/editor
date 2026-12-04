@@ -31,6 +31,7 @@ import { createMarkdownStyleToolProvider } from '../src/tools/markdown-style';
 import { createTextProposalToolProvider } from '../src/tools/text-proposal-tools';
 import { createTextProposals } from '../src/tools/text-proposals';
 import { createSpreadsheetStyleToolProvider, spreadsheetStyleDomain } from '../src/spreadsheet/style';
+import { createSpreadsheetFileToolProvider } from '../src/spreadsheet/xlsx-tools';
 import { createDiagramStyleToolProvider, diagramStyleDomain } from '../src/diagram/style';
 import { canvasStyleDomain, createCanvasStyleToolProvider } from '../src/canvas/style';
 import { createTypographyStyleToolProvider, typographyStyleDomain } from '../src/typography/style';
@@ -158,7 +159,8 @@ function expectedBySkill(): Record<string, string[]> {
 			...toolNames(createSpreadsheetToolProvider(sheet, { id: 'sheet' })),
 			...commandIds(createSpreadsheetCommands(stub)),
 			...toolNames(createDocumentToolProvider(createSpreadsheetEditorDocument(sheet), { store: documentStore() })),
-			...toolNames(createSpreadsheetStyleToolProvider(sheet, styles))
+			...toolNames(createSpreadsheetStyleToolProvider(sheet, styles)),
+			...toolNames(createSpreadsheetFileToolProvider(sheet, { files: () => [] }))
 		],
 		'pixerate-canvas': [
 			...toolNames(editorMcp, (n) => n.startsWith('canvas_') || shared.includes(n)),
@@ -304,6 +306,7 @@ const FACTORIES: Record<string, string> = {
 	createFormatCommands: 'pixerate-rich-text',
 	createSpreadsheetToolProvider: 'pixerate-spreadsheet',
 	createSpreadsheetStyleToolProvider: 'pixerate-spreadsheet',
+	createSpreadsheetFileToolProvider: 'pixerate-spreadsheet',
 	createSpreadsheetCommands: 'pixerate-spreadsheet',
 	createCanvasComponentToolProvider: 'pixerate-canvas',
 	createCanvasStyleToolProvider: 'pixerate-canvas',
