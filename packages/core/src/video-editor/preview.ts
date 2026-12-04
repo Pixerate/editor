@@ -293,9 +293,12 @@ export class VideoPreviewEngine {
 
 	private draw(frame: VideoFrame) {
 		if (!this.ctx) return;
-		const resolution = this.resolutionFor(frame.width);
-		const w = Math.max(1, Math.round(frame.width * resolution));
-		const h = Math.max(1, Math.round(frame.height * resolution));
+		// With a frame style the canvas is the output; the composition is drawn inside it.
+		const outW = frame.style?.width ?? frame.width;
+		const outH = frame.style?.height ?? frame.height;
+		const resolution = this.resolutionFor(outW);
+		const w = Math.max(1, Math.round(outW * resolution));
+		const h = Math.max(1, Math.round(outH * resolution));
 		if (this.canvas.width !== w) this.canvas.width = w;
 		if (this.canvas.height !== h) this.canvas.height = h;
 		this.complete = true;
@@ -309,6 +312,7 @@ export class VideoPreviewEngine {
 		drawVideoFrame(this.ctx, frame, sourceFor, resolution, {
 			defineSvgFilter: this.defineSvgFilter,
 			lutFor: this.lutFor,
+			imageFor: this.imageFor,
 			scratch: this.scratch,
 			effects: this.effects,
 			onEffectWaiting: () => {
@@ -321,6 +325,28 @@ export class VideoPreviewEngine {
 	}
 
 	/** A grade's LUT once loaded; while it loads (or if it fails) the frame is drawn without it and counts as incomplete. */
+	/** Frame style background images, loaded once each; the frame is drawn again when one arrives. */
+	private readonly backgroundImages = new Map<string, HTMLImageElement | null>();
+	private readonly imageFor = (src: string): CanvasImageSource | null => {
+		if (!this.backgroundImages.has(src)) {
+			if (typeof Image === 'undefined') {
+				this.backgroundImages.set(src, null);
+				return null;
+			}
+			const img = new Image();
+			img.crossOrigin = 'anonymous';
+			img.onload = () => !this.destroyed && this.redraw();
+			img.src = src;
+			this.backgroundImages.set(src, img);
+		}
+		const img = this.backgroundImages.get(src);
+		if (!img || !img.complete || !img.naturalWidth) {
+			this.complete = false;
+			return null;
+		}
+		return img;
+	};
+
 	private readonly lutFor = (src: string): VideoLut | undefined => {
 		const lut = this.lutCache?.get(src);
 		if (!lut) this.complete = false;
