@@ -53,6 +53,11 @@ This skill is the method. `pixerate-spreadsheet` has the full tool reference and
    **Check:** the base scenario equals the main model's output.
 7. **Audit.** Read `raw` across every calculation row: each should match its neighbours' pattern;
    a formula with a typed number or a different reference is the bug.
+8. **Present.** Once the audit is clean: `set_range_style` the input cells with one light
+   `fill` (e.g. `#fff2cc`) so readers know what they may change, `bold` the period header and
+   the output rows, and `set_range_borders` `bottom` under the header and `top` (`double`)
+   above totals. One call per block.
+   **Check:** `get_range` lists the `styles` you meant, and no value changed.
 
 ## Decision table
 
@@ -95,4 +100,5 @@ neighbours; replace the odd one with the pattern (`set_cell`).
 - `set_range`: write the inputs, timeline, rows and scenario tables, one undo step each
 - `set_cell`: fix one formula
 - `insert_rows`, `insert_columns`: add periods or lines
+- `set_range_style`, `set_range_borders`: mark inputs, headers and totals once the model is right
 - `undo_spreadsheet`: take back a step

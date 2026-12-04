@@ -1,6 +1,6 @@
 ---
 name: pixerate-spreadsheet
-description: How to read and edit a Pixerate spreadsheet through agent tools - reading cells and formula results in A1 notation (get_range), writing values and formulas in bulk (set_range, set_cell), inserting and deleting rows and columns with reference shifting, merging, unmerging and transposing ranges, and the spreadsheet.* commands for filters and hidden rows. Covers tidy-data layout, formulas versus values, supported functions (SUM, XLOOKUP, FILTER, LAMBDA and more) and formula errors such as #REF!, #DIV/0! and #SPILL!. Use when asked to fill, clean, restructure, calculate, total or summarise data in a spreadsheet, sheet, grid, table of cells or workbook.
+description: How to read and edit a Pixerate spreadsheet through agent tools - reading cells and formula results in A1 notation (get_range), writing values and formulas in bulk (set_range, set_cell), inserting and deleting rows and columns with reference shifting, merging, unmerging and transposing ranges, styling cells (bold, colours, fills, alignment, wrap, borders), and the spreadsheet.* commands for filters and hidden rows. Covers tidy-data layout, formulas versus values, supported functions (SUM, XLOOKUP, FILTER, LAMBDA and more) and formula errors such as #REF!, #DIV/0! and #SPILL!. Use when asked to fill, clean, restructure, calculate, total or summarise data in a spreadsheet, sheet, grid, table of cells or workbook.
 ---
 
 # Editing spreadsheets
@@ -44,6 +44,10 @@ the pitfalls, and uses the tools below.
    `check_spreadsheet_style` after writing. `fix_spreadsheet_style` applies the certain fixes
    (header case, the house number format for each kind of value, a frozen header) as one
    undo step; conditional format colours it reports you change yourself.
+7. **Present.** Once the numbers are right, style for reading: `set_range_style` the header row
+   (`bold`, a light `fill`), `set_range_borders` with `bottom` under the header and `top`
+   (`double`) above a totals row, and right-align numbers that are text-aligned. Style whole
+   blocks in one call each; `get_range` returns the `styles` so you can check.
 
 ## Best practices
 
@@ -69,6 +73,10 @@ the pitfalls, and uses the tools below.
   and only where an error is expected, so real problems still show.
 - **Keep data regions unmerged.** Merged cells break sorting, filtering, transposing and
   formulas; use them only for titles outside the data.
+- **Style sparingly and by role.** Bold headers and totals, one light fill for inputs (so
+  people know what they may change), borders to separate header, body and totals. Formatting
+  never carries data: a red fill is not a flag, so put the flag in a column or use
+  conditional formatting, which follows the values.
 - **Consistent types.** Dates as dates (ISO text `2026-03-04` is safe), numbers without
   units in the cell (put the unit in the header: `Revenue (USD)`), percentages either as
   `10%` or `0.1` throughout a column.
@@ -104,7 +112,7 @@ cell was deleted), `#NAME?`, `#N/A` (lookup miss), `#NUM!`, `#CYCLE!` (circular 
 
 | Tool | Use it to |
 | --- | --- |
-| `get_range` | Read a cell or range (`range`: `"B2"` or `"A1:C5"`). Returns `range` (clamped to the sheet, null if outside it), `values` (computed, row by row), `raw` (the input or formula text), `errors` (`[{cell, error}]`), `merges` (merged ranges touching it, e.g. `["A1:C1"]`; a merged range keeps its value in its top-left cell) and `sheet` size. Read before every write and after it to check computed results. |
+| `get_range` | Read a cell or range (`range`: `"B2"` or `"A1:C5"`). Returns `range` (clamped to the sheet, null if outside it), `values` (computed, row by row), `raw` (the input or formula text), `errors` (`[{cell, error}]`), `merges` (merged ranges touching it, e.g. `["A1:C1"]`; a merged range keeps its value in its top-left cell), `styles` (`[{cell, style}]` for styled cells only) and `sheet` size. Read before every write and after it to check computed results. |
 
 ### Write
 
@@ -121,6 +129,9 @@ cell was deleted), `#NAME?`, `#N/A` (lookup miss), `#NUM!`, `#CYCLE!` (circular 
 | `merge_cells` | Merge a `range` of at least two cells into one showing the top-left value, as one undo step. Every other value in the range is cleared, and the result lists the `cleared` cells: move content into the top-left cell first. Refused when the range partly overlaps an existing merge (the error names it), touches read-only cells or a spill range, or leaves the sheet. Use for titles above a table, never inside data. |
 | `unmerge_cells` | Split every merge touching a `range` (a single cell is enough) back into cells; the value stays top-left. Returns the ranges unmerged; fails when there are none (`get_range` lists them). Unmerge before sorting, filtering or transposing a region. |
 | `transpose_range` | Swap rows and columns of a `range` in place, anchored at its top-left (`A1:C2` becomes `A1:B3`), moving values, formulas and formats; formulas that pointed into the range follow their cells. Cells the new shape covers outside the old range are overwritten, so check that area is empty first. Refused across merges (unmerge first), read-only cells or spills. Returns the new range. |
+| `set_range_style` | Style every cell of a `range`, blank cells included: `style` takes `bold`, `italic`, `underline`, `strike`, `wrap` (booleans), `color` and `fill` (hex `#rrggbb`), `align` (`left`/`center`/`right`) and `valign` (`top`/`middle`/`bottom`); `null` or `false` removes a setting and the rest are kept. One undo step. Returns the `range` and the top-left cell's resulting `style`. Invalid styles are refused whole, with what to change. Values and formulas are untouched. |
+| `set_range_borders` | Draw borders on a `range`: `borders` is `all`, `outline`, `inside`, `top`, `bottom`, `left`, `right` or `none` (removes them); `style` is `thin` (default), `medium`, `thick`, `dashed`, `dotted` or `double`; `color` is hex, default black. A line between two cells is stored once, so `all` then `none` on part of a grid leaves its neighbours' edges. Returns the `range` and the borders of its top-left and bottom-right cells. |
+| `clear_range_style` | Remove all styling (including borders) from a `range`; values stay. Returns the `range` and how many cells were `cleared`. |
 
 ### Save and open
 
@@ -138,7 +149,7 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A sprea
 
 ## Commands
 
-Run with `run_command` when the host registers them. Merge, unmerge and transpose act on the
+Run with `run_command` when the host registers them. Merge, unmerge, transpose and the formatting commands act on the
 **user's current selection** and are disabled with "Select a range first." without one; use
 the `merge_cells`, `unmerge_cells` and `transpose_range` tools instead, which take a range.
 Use these commands only when the user asks you to act on what they selected. When there is
@@ -152,6 +163,11 @@ nothing to do they fail with the reason.
 | `spreadsheet.mergeCells` | Merge the user's selected range (as `merge_cells`). Destroys every value except the top-left one. |
 | `spreadsheet.unmergeCells` | Remove every merge intersecting the user's selection (as `unmerge_cells`). |
 | `spreadsheet.transposeRange` | Transpose the user's selected range in place (as `transpose_range`). |
+| `spreadsheet.toggleBold` | Bold the user's selection, or unbold it when every cell is already bold. Use `set_range_style` for a range of your own. |
+| `spreadsheet.toggleItalic` | As `toggleBold`, for italic. |
+| `spreadsheet.toggleUnderline` | As `toggleBold`, for underline. |
+| `spreadsheet.toggleWrap` | As `toggleBold`, for wrapping text within the cell (row heights do not grow, so long text is clipped). |
+| `spreadsheet.clearFormatting` | Remove all styling from the user's selection (as `clear_range_style`). |
 
 ## Pitfalls
 
@@ -171,6 +187,9 @@ nothing to do they fail with the reason.
   that cross the deletion shrink. Check `get_range` on dependent totals afterwards.
 - **Hidden and filtered rows** are still in the sheet and in `get_range` results and are still
   counted by `SUM`; only the view hides them.
+- **Styles stay with cells.** Sorting a range, transposing, filling and inserting or deleting
+  rows and columns carry each cell's style with it; `set_range` and `set_cell` keep the style
+  of the cells they write. Wrapped text does not grow the row.
 - **Dates** are stored as ISO text (`2026-03-04`); compute with date functions, not string
   operations.
 - **Large ranges.** Read only what you need; a full read of a big sheet costs many tokens.

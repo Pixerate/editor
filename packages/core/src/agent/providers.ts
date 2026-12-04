@@ -16,12 +16,14 @@ import type { FindOptions } from '../extensions/find-replace/pattern.js';
 import type { SpreadsheetController } from '../spreadsheet/controller.js';
 import { colNameToIndex, indexToColName, isFormulaError } from '../spreadsheet/formula/evaluator.js';
 import { isSingleCellRange, normalizeRange, rangeContainsRange, rangesIntersect } from '../spreadsheet/table.js';
-import type { CellRange } from '../spreadsheet/types.js';
+import type { CellRange, CellStyle } from '../spreadsheet/types.js';
+import { CELL_BORDER_PRESETS, CELL_BORDER_STYLES, cloneCellStyle, normalizeCellBorder, normalizeCellStylePatch } from '../spreadsheet/cell-style.js';
 import { planAgentCommand, toolCallToAgentCommand, validateAgentCommand, type planToolCall } from './planner.js';
 import { planCanvasToolPlayback } from './canvasPlayback.js';
 import { planSpreadsheetToolPlayback } from '../spreadsheet/playback.js';
 import type { NodeRectOptions } from '../canvas/arrange.js';
 import type { AgentTool, AgentToolProvider } from '../tools/registry.js';
+import type { JsonSchemaType } from '../tools/schema.js';
 import {
 	EDIT_OPERATION_REQUIRED_ARGUMENTS,
 	EDITOR_CANVAS_TOOLS,
@@ -700,7 +702,7 @@ export function createSpreadsheetToolProvider(
 		name: 'get_range',
 		title: 'Read cells',
 		description:
-			'Reads a cell range in A1 notation (e.g. "A1:C5" or "B2") and returns computed values, raw input, errors and the merged ranges that touch it (a merged range shows its value in its top-left cell).',
+			'Reads a cell range in A1 notation (e.g. "A1:C5" or "B2") and returns computed values, raw input, errors, the styled cells with their styles (bold, fill, borders, ...; unstyled cells are left out) and the merged ranges that touch it (a merged range shows its value in its top-left cell).',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -729,6 +731,7 @@ export function createSpreadsheetToolProvider(
 			const values: unknown[][] = [];
 			const raw: string[][] = [];
 			const errors: Array<{ cell: string; error: string }> = [];
+			const styles: Array<{ cell: string; style: CellStyle }> = [];
 			for (let r = r0; r <= r1; r++) {
 				const valueRow: unknown[] = [];
 				const rawRow: string[] = [];
@@ -737,6 +740,8 @@ export function createSpreadsheetToolProvider(
 					const cell = controller.getCell(found.rowDef.id, found.colDef.id);
 					valueRow.push(cell.error ?? cell.value);
 					rawRow.push(cell.raw);
+					const style = controller.getCellStyle(found.rowDef.id, found.colDef.id);
+					if (style) styles.push({ cell: `${indexToColName(c)}${r + 1}`, style: cloneCellStyle(style) });
 					const error = cell.error ?? (isFormulaError(cell.value) ? cell.value : undefined);
 					if (error) errors.push({ cell: `${indexToColName(c)}${r + 1}`, error });
 				}
@@ -749,6 +754,7 @@ export function createSpreadsheetToolProvider(
 				values,
 				raw,
 				errors,
+				styles,
 				merges: controller.getMerges().filter((m) => rangesIntersect(m, read)).map(formatRange),
 				sheet: { rows: rowCount, columns: colCount }
 			};
@@ -1022,15 +1028,110 @@ export function createSpreadsheetToolProvider(
 		}
 	);
 
+	const COLOR = (what: string) => ({ type: ['string', 'null'] as JsonSchemaType[], description: `${what} as a hex colour, e.g. "#1f4e79"; null removes it.` });
+	const FLAG = (what: string) => ({ type: ['boolean', 'null'] as JsonSchemaType[], description: `${what}: true turns it on, false or null off.` });
+	const STYLE_RANGE = { type: 'string', description: 'A1-notation cell or range, e.g. "A1:D1" or "B5".' } as const;
+	const styledRange = (range: string) => {
+		const r = parseRange(range);
+		inSheet(r, range);
+		return r;
+	};
+	const firstStyle = (r: CellRange) => {
+		const style = controller.getCellStyleAt(r.startRow, r.startCol);
+		return style ? cloneCellStyle(style) : {};
+	};
+	const setRangeStyle: AgentTool = {
+		name: 'set_range_style',
+		title: 'Style cells',
+		description:
+			'Styles every cell in a range, blank cells included, as one undo step: bold, italic, underline, strike, text color, fill, horizontal align, vertical valign and wrap. Only the fields given change; null (or false) removes one. ' +
+			'Styles stay with their cells through sorting, transposing, inserting and deleting; conditional formats draw over them. Use set_range_borders for borders and clear_range_style to remove everything. Returns the range and the resulting style of its top-left cell.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				range: STYLE_RANGE,
+				style: {
+					type: 'object',
+					properties: {
+						bold: FLAG('Bold text'),
+						italic: FLAG('Italic text'),
+						underline: FLAG('Underlined text'),
+						strike: FLAG('Struck-through text'),
+						wrap: FLAG('Wrap long text onto more lines within the row height (make the row taller to show them)'),
+						color: COLOR('Text colour'),
+						fill: COLOR('Background fill'),
+						align: { type: ['string', 'null'], enum: ['left', 'center', 'right', null], description: 'Horizontal alignment; null goes back to the default (numbers right, text left).' },
+						valign: { type: ['string', 'null'], enum: ['top', 'middle', 'bottom', null], description: 'Vertical alignment; null goes back to the default (middle).' }
+					},
+					additionalProperties: false,
+										description: 'The fields to change, e.g. { "bold": true, "fill": "#d9e1f2" }.'
+				}
+			},
+			required: ['range', 'style'],
+			additionalProperties: false
+		},
+		annotations: { title: 'Style cells', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		handler: ({ range, style }) => {
+			const r = styledRange(range);
+			const { patch, issues } = normalizeCellStylePatch(style);
+			if (issues.length) throw new Error(`${issues.join(' ')} Nothing was styled.`);
+			if (Object.keys(patch).length === 0) {
+				throw new Error('The style is empty: give at least one of bold, italic, underline, strike, wrap, color, fill, align or valign. Nothing was styled.');
+			}
+			controller.setRangeStyle(r, patch);
+			return { range: formatRange(r), style: firstStyle(r) };
+		}
+	};
+	const setRangeBorders: AgentTool = {
+		name: 'set_range_borders',
+		title: 'Draw cell borders',
+		description:
+			'Draws borders on a range as one undo step: "all" (every line), "outline" (a box around the range), "inside" (lines between its cells), "top" / "bottom" / "left" / "right" (one edge, e.g. "bottom" under a header or "top" above a total), or "none" (removes every border in the range). ' +
+			'Returns the range and the borders of its top-left and bottom-right cells.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				range: STYLE_RANGE,
+				borders: { type: 'string', enum: [...CELL_BORDER_PRESETS], description: 'Which lines to draw.' },
+				style: { type: 'string', enum: [...CELL_BORDER_STYLES], description: 'Line style (default thin): thin 1 px, medium 2 px, thick 3 px, dashed, dotted, or double (a total).' },
+				color: { type: 'string', description: 'Line colour as a hex colour (default "#000000").' }
+			},
+			required: ['range', 'borders'],
+			additionalProperties: false
+		},
+		annotations: { title: 'Draw cell borders', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		handler: ({ range, borders, style, color }) => {
+			const r = styledRange(range);
+			const border = normalizeCellBorder({ style: style ?? 'thin', ...(color !== undefined ? { color } : {}) });
+			if (typeof border === 'string') throw new Error(`${border} Nothing was drawn.`);
+			controller.setRangeBorders(borders, border, r);
+			const at = (row: number, col: number) => controller.getCellStyleAt(row, col)?.borders ?? {};
+			return { range: formatRange(r), topLeft: at(r.startRow, r.startCol), bottomRight: at(r.endRow, r.endCol) };
+		}
+	};
+	const clearRangeStyle: AgentTool = {
+		name: 'clear_range_style',
+		title: 'Clear cell styles',
+		description: 'Removes every style and border from the cells in a range (values, number formats and conditional formats stay), as one undo step. Returns the range and how many cells had a style.',
+		inputSchema: { type: 'object', properties: { range: STYLE_RANGE }, required: ['range'], additionalProperties: false },
+		annotations: { title: 'Clear cell styles', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+		handler: ({ range }) => {
+			const r = styledRange(range);
+			const cleared = controller.getRangeStyles(r).flat().filter(Boolean).length;
+			controller.clearRangeStyle(r);
+			return { range: formatRange(r), cleared };
+		}
+	};
+
 	return {
 		id: options.id,
 		namespace: options.namespace,
 		title: 'Spreadsheet',
-		description: 'A spreadsheet: read and set cells and ranges, insert and delete rows and columns, merge and transpose.',
+		description: 'A spreadsheet: read and set cells and ranges, style them, insert and delete rows and columns, merge and transpose.',
 		skill: 'pixerate-spreadsheet',
 		// Agent playback: `<SpreadsheetEditor playback>` attaches as `spreadsheet` and finds the cells.
 		playbackSurface: options.playbackSurface ?? 'spreadsheet',
-		tools: [getRange, setCell, setRange, insertRows, deleteRows, insertColumns, deleteColumns, mergeCells, unmergeCells, transposeRange].map(
+		tools: [getRange, setCell, setRange, insertRows, deleteRows, insertColumns, deleteColumns, mergeCells, unmergeCells, transposeRange, setRangeStyle, setRangeBorders, clearRangeStyle].map(
 			(tool): AgentTool => ({ ...tool, plan: (args) => planSpreadsheetToolPlayback(tool.name, args) })
 		)
 	};

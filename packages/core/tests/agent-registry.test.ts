@@ -482,7 +482,10 @@ describe('Built-in tool providers', () => {
 			'sheet__delete_columns',
 			'sheet__merge_cells',
 			'sheet__unmerge_cells',
-			'sheet__transpose_range'
+			'sheet__transpose_range',
+			'sheet__set_range_style',
+			'sheet__set_range_borders',
+			'sheet__clear_range_style'
 		]);
 
 		await registry.callTool('sheet__set_cell', { cell: 'A1', value: 2 });
