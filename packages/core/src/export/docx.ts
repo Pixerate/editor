@@ -24,6 +24,7 @@ import {
   WORD_HIGHLIGHTS,
 } from "./units";
 import { XmlWriter, type XmlAttrs } from "./xml";
+import { captionBookmarkName, seqIdentifier } from "../extensions/document-structure/caption-fields";
 import { writeZip, type ZipWriteEntry } from "./zip-writer";
 
 /**
@@ -237,11 +238,13 @@ interface Revision {
   moveId?: string;
 }
 
-type PieceKind = "text" | "tab" | "br" | "image";
+type PieceKind = "text" | "tab" | "br" | "image" | "field";
 
 interface Piece {
   kind: PieceKind;
   text?: string;
+  /** Field instruction (`field` pieces: a `w:fldSimple` with `text` as its cached result). */
+  instr?: string;
   node: DocxJSONNode;
   /** Last piece produced by `node` (comment range ends go after it). */
   last: boolean;
@@ -521,6 +524,7 @@ class DocxBuilder {
   private charts: string[] = [];
   private nums: { numId: number; abstractId: number; start?: number; level: number }[] = [];
   private revisionId = 0;
+  private bookmarkId = 0;
   private docPrId = 0;
   private paraIdCounter = 0x10000000;
   private comments = new Map<string, CommentEntry>();
@@ -694,6 +698,9 @@ class DocxBuilder {
       case "chart":
         this.chartParagraph(w, node, ctx);
         return;
+      case "caption":
+        this.captionParagraph(w, node, ctx);
+        return;
       default:
         break;
     }
@@ -729,12 +736,42 @@ class DocxBuilder {
 
   // -- Paragraphs -----------------------------------------------------------------
 
-  private styleFor(node: DocxJSONNode, ctx: BlockContext, opts: { heading?: number; code?: boolean }): string | undefined {
+  /**
+   * A caption as Word's Insert Caption writes it: a `Caption` paragraph whose
+   * label and number are in a `_Ref` bookmark (what REF fields point to), the
+   * number being a `SEQ` field (after `STYLEREF 1` for chapter numbers).
+   */
+  private captionParagraph(w: XmlWriter, node: DocxJSONNode, ctx: BlockContext): void {
+    const label = String(node.attrs?.label || "Figure");
+    const number = String(node.attrs?.number ?? "");
+    const id = typeof node.attrs?.id === "string" ? node.attrs.id : "";
+    const x = new XmlWriter(false);
+    const bookmark = ++this.bookmarkId;
+    if (id) x.empty("w:bookmarkStart", { "w:id": bookmark, "w:name": captionBookmarkName(id) });
+    const text = (value: string) => x.open("w:r").leaf("w:t", { "xml:space": "preserve" }, value).close("w:r");
+    const field = (instr: string, value: string) =>
+      x.open("w:fldSimple", { "w:instr": instr }).open("w:r").leaf("w:t", {}, value).close("w:r").close("w:fldSimple");
+    text(`${label} `);
+    const chapter = /^(\d+)(\D+)(\d+)$/.exec(number);
+    if (chapter) {
+      field(" STYLEREF 1 \\s ", chapter[1]);
+      text(chapter[2]);
+      field(` SEQ ${seqIdentifier(label)} \\* ARABIC \\s 1 `, chapter[3]);
+    } else {
+      field(` SEQ ${seqIdentifier(label)} \\* ARABIC `, number || "1");
+    }
+    if (id) x.empty("w:bookmarkEnd", { "w:id": bookmark });
+    if (node.content?.length) text(": ");
+    this.paragraph(w, node, ctx, { style: "Caption", prefix: x.toString() });
+  }
+
+  private styleFor(node: DocxJSONNode, ctx: BlockContext, opts: { heading?: number; code?: boolean; style?: string }): string | undefined {
     const own = node.attrs?.styleId;
     if (own) {
       if (isValidStyleId(own) && this.styleIds.has(own)) return own;
       this.drop("style", String(own), "style is not in the registry");
     }
+    if (opts.style) return this.needStyle(opts.style);
     if (opts.heading) return this.needStyle(`Heading${opts.heading}`);
     if (opts.code) return this.needStyle("Code");
     if (ctx.quoteLevel > 0) return this.needStyle("BlockText");
@@ -761,7 +798,7 @@ class DocxBuilder {
     w: XmlWriter,
     node: DocxJSONNode,
     ctx: BlockContext,
-    opts: { heading?: number; code?: boolean } = {},
+    opts: { heading?: number; code?: boolean; style?: string; prefix?: string } = {},
   ): void {
     this.report.written.paragraphs++;
     const style = this.styleFor(node, ctx, opts);
@@ -801,6 +838,7 @@ class DocxBuilder {
     }
     const synthetic: Revision | undefined =
       change && operation ? { kind: operation === "insert" ? "ins" : "del", attrs: change } : undefined;
+    if (opts.prefix) w.raw(opts.prefix);
     this.inline(w, this.pieces(node.content ?? [], opts.code === true), synthetic);
     w.close("w:p");
   }
@@ -836,6 +874,18 @@ class DocxBuilder {
           const text = sparklineText(node.attrs);
           this.drop("node", "sparkline", "written as text (its label, or ▁▃▇ bars)");
           out.push({ kind: "text", text, node, last: true, marks });
+          break;
+        }
+        case "crossReference": {
+          const attrs = node.attrs ?? {};
+          const text = String(attrs.label ?? "");
+          // A reference that reads "Figure 3" is Word's REF to the caption's bookmark; others stay text.
+          if (attrs.targetType === "caption" && attrs.targetId && !attrs.broken && (!attrs.format || attrs.format === "labelNumber")) {
+            out.push({ kind: "field", instr: ` REF ${captionBookmarkName(String(attrs.targetId))} \\h `, text, node, last: true, marks });
+          } else {
+            this.drop("node", "crossReference", "written as text");
+            out.push({ kind: "text", text, node, last: true, marks });
+          }
           break;
         }
         case "mention": {
@@ -962,6 +1012,12 @@ class DocxBuilder {
   }
 
   private run(w: XmlWriter, piece: Piece, revs: Revision[]): void {
+    if (piece.kind === "field") {
+      w.open("w:fldSimple", { "w:instr": piece.instr ?? "" });
+      this.run(w, { ...piece, kind: "text" }, revs);
+      w.close("w:fldSimple");
+      return;
+    }
     for (const mark of piece.marks) {
       if (!FORMAT_MARKS.has(mark.type) && !STRUCTURAL_MARKS.has(mark.type)) this.drop("mark", mark.type, "formatting not supported");
       if (mark.type === "characterStyle" && mark.attrs?.styleId && !this.styleIds.has(mark.attrs.styleId)) {

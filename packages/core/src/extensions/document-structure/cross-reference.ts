@@ -9,6 +9,13 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { getBookmarks } from "./bookmarks";
+import {
+  captionNumberingOf,
+  formatCaptionReference,
+  getCaptions,
+  type CaptionNumberingOptions,
+  type CaptionReferenceFormat,
+} from "./captions";
 import { computeOutline } from "./outline";
 import {
   presenceStateSpec,
@@ -17,7 +24,7 @@ import {
   syncInitialContent,
 } from "./utils";
 
-export type CrossReferenceTargetType = "heading" | "bookmark";
+export type CrossReferenceTargetType = "heading" | "bookmark" | "caption";
 
 /**
  * Something a cross-reference can point to.
@@ -31,6 +38,8 @@ export interface CrossReferenceTarget {
   name: string;
   /** Heading level (headings only). */
   level?: number;
+  /** Captions only: the label ("Figure"), number ("3") and the caption's own text. */
+  caption?: { label: string; number: string; text: string };
 }
 
 export interface CrossReferenceOptions {
@@ -44,10 +53,15 @@ export interface CrossReferenceOptions {
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     crossReference: {
-      /** Inserts a cross-reference to a heading or bookmark at the selection. */
+      /**
+       * Inserts a cross-reference to a heading, bookmark or caption at the
+       * selection. `format` (captions only) picks "Figure 3" (`labelNumber`,
+       * default), "3" (`number`) or the caption's text (`text`).
+       */
       insertCrossReference: (target: {
         targetType: CrossReferenceTargetType;
         targetId: string;
+        format?: CaptionReferenceFormat;
       }) => ReturnType;
       /**
        * Moves the caret to the target of the cross-reference at `pos` (or the
@@ -69,6 +83,7 @@ const NAME = "crossReference";
 export function getCrossReferenceTargets(
   doc: ProsemirrorNode,
   headingTypes: readonly string[] = ["heading"],
+  captionNumbering?: Partial<CaptionNumberingOptions>,
 ): CrossReferenceTarget[] {
   const headings: CrossReferenceTarget[] = computeOutline(doc, headingTypes)
     .filter((h) => !h.id.startsWith("outline-"))
@@ -79,7 +94,18 @@ export function getCrossReferenceTargets(
     text: b.text,
     name: b.name,
   }));
-  return [...headings, ...bookmarks];
+  const captions: CrossReferenceTarget[] = getCaptions(doc, captionNumbering)
+    .filter((c) => c.id && !c.deleted)
+    .map((c) => {
+      const name = formatCaptionReference(c, "labelNumber");
+      return { type: "caption", id: c.id, text: name, name, caption: { label: c.label, number: c.number, text: c.text } };
+    });
+  return [...headings, ...bookmarks, ...captions];
+}
+
+/** The text a cross-reference to `target` shows in `format`. */
+export function crossReferenceText(target: CrossReferenceTarget, format?: string | null): string {
+  return target.caption ? formatCaptionReference(target.caption, format as CaptionReferenceFormat) : target.text;
 }
 
 interface TargetLookup {
@@ -96,12 +122,13 @@ interface TargetLookup {
 function syncCrossReferences(
   state: EditorState,
   headingTypes: readonly string[],
+  captionNumbering?: CaptionNumberingOptions,
 ): Transaction | null {
   let lookup: TargetLookup | null = null;
   const resolve = (): TargetLookup => {
     if (!lookup) {
       const next: TargetLookup = { targets: new Map(), headingsByText: new Map() };
-      for (const t of getCrossReferenceTargets(state.doc, headingTypes)) {
+      for (const t of getCrossReferenceTargets(state.doc, headingTypes, captionNumbering)) {
         next.targets.set(`${t.type}:${t.id}`, t);
         if (t.type === "heading" && !next.headingsByText.has(t.text)) {
           next.headingsByText.set(t.text, t);
@@ -123,7 +150,7 @@ function syncCrossReferences(
       target = headingsByText.get(node.attrs.label);
       if (target) targetId = target.id;
     }
-    const label = target ? target.text : node.attrs.label;
+    const label = target ? crossReferenceText(target, node.attrs.format) : node.attrs.label;
     const broken = !target;
     if (
       label !== node.attrs.label ||
@@ -185,6 +212,12 @@ export const CrossReference = Node.create<CrossReferenceOptions>({
           "data-label": attributes.label,
         }),
       },
+      format: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.getAttribute("data-format"),
+        renderHTML: (attributes: Record<string, any>) =>
+          attributes.format ? { "data-format": attributes.format } : {},
+      },
       broken: {
         default: false,
         parseHTML: (element: HTMLElement) => element.hasAttribute("data-broken"),
@@ -201,7 +234,7 @@ export const CrossReference = Node.create<CrossReferenceOptions>({
   renderHTML({ node, HTMLAttributes }) {
     const { targetType, targetId, broken, label } = node.attrs;
     const href =
-      !broken && targetType === "heading" && targetId ? { href: `#${targetId}` } : {};
+      !broken && (targetType === "heading" || targetType === "caption") && targetId ? { href: `#${targetId}` } : {};
     return [
       "a",
       safeMergeAttributes(this.options.HTMLAttributes, HTMLAttributes, href, {
@@ -219,17 +252,20 @@ export const CrossReference = Node.create<CrossReferenceOptions>({
   addCommands() {
     return {
       insertCrossReference:
-        ({ targetType, targetId }) =>
+        ({ targetType, targetId, format }) =>
         ({ state, tr, dispatch }) => {
           const type = state.schema.nodes[NAME];
           if (!type || !state.selection.$from.parent.inlineContent) return false;
-          const target = getCrossReferenceTargets(state.doc, this.options.headingTypes).find(
-            (t) => t.type === targetType && t.id === targetId,
-          );
+          const target = getCrossReferenceTargets(
+            state.doc,
+            this.options.headingTypes,
+            captionNumberingOf(this.editor.extensionManager.extensions),
+          ).find((t) => t.type === targetType && t.id === targetId);
           if (!target) return false;
+          const shown = target.type === "caption" ? (format ?? null) : null;
           if (dispatch) {
             tr.replaceSelectionWith(
-              type.create({ targetType, targetId, label: target.text, broken: false }),
+              type.create({ targetType, targetId, format: shown, label: crossReferenceText(target, shown), broken: false }),
               false,
             );
           }
@@ -254,6 +290,9 @@ export const CrossReference = Node.create<CrossReferenceOptions>({
                 blockPos: $from.before($from.depth),
               };
             }
+          } else if (targetType === "caption") {
+            const caption = getCaptions(state.doc).find((c) => c.id === targetId);
+            if (caption) range = { from: caption.pos + 1, to: caption.pos + 1, blockPos: caption.pos };
           } else {
             const heading = computeOutline(state.doc, this.options.headingTypes).find(
               (h) => h.id === targetId,
@@ -276,6 +315,7 @@ export const CrossReference = Node.create<CrossReferenceOptions>({
   addProseMirrorPlugins() {
     const { headingTypes } = this.options;
     const editor = this.editor;
+    const numbering = () => captionNumberingOf(editor.extensionManager.extensions);
     return [
       new Plugin<boolean>({
         key: crossReferencePluginKey,
@@ -283,7 +323,7 @@ export const CrossReference = Node.create<CrossReferenceOptions>({
         appendTransaction: (transactions, _oldState, newState) => {
           if (!transactions.some((tr) => tr.docChanged)) return null;
           if (!crossReferencePluginKey.getState(newState)) return null;
-          return syncCrossReferences(newState, headingTypes);
+          return syncCrossReferences(newState, headingTypes, numbering());
         },
         props: {
           handleClickOn: (_view, _pos, node, nodePos, event) => {
@@ -300,6 +340,9 @@ export const CrossReference = Node.create<CrossReferenceOptions>({
 
   onBeforeCreate() {
     const { headingTypes } = this.options;
-    syncInitialContent(this.editor, (state) => syncCrossReferences(state, headingTypes));
+    const editor = this.editor;
+    syncInitialContent(editor, (state) =>
+      syncCrossReferences(state, headingTypes, captionNumberingOf(editor.extensionManager?.extensions ?? [])),
+    );
   },
 });

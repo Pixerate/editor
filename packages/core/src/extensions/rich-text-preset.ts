@@ -51,6 +51,9 @@ import {
   Footnote,
   Bookmark,
   CrossReference,
+  Caption,
+  ListOfCaptions,
+  type CaptionOptions,
   type OutlineOptions,
   type TableOfContentsOptions,
   type FootnotesOptions,
@@ -124,6 +127,11 @@ export interface RichTextPresetOptions {
   bookmarks?: Partial<BookmarkOptions> | boolean;
   /** Cross-references to headings and bookmarks (also enables `outline`). Off by default. */
   crossReferences?: Partial<CrossReferenceOptions> | boolean;
+  /**
+   * Numbered captions for figures, tables and charts ("Figure 3"), and the list
+   * of figures block (#570). Cross-references can point at captions. Off by default.
+   */
+  captions?: Partial<CaptionOptions> | boolean;
   /** Word-style Find and Replace (Mod+F / Mod+H, match highlights). Off by default. */
   findReplace?: Partial<FindReplaceOptions> | boolean;
   /**
@@ -379,6 +387,10 @@ export function createRichTextPreset(
 
   if (options.crossReferences) {
     extensions.push(CrossReference.configure(optionObject(options.crossReferences)));
+  }
+
+  if (options.captions) {
+    extensions.push(Caption.configure(optionObject(options.captions)), ListOfCaptions);
   }
 
   if (options.findReplace) {

@@ -141,7 +141,7 @@ function expectedBySkill(): Record<string, string[]> {
 			...toolNames(createRichTextToolProvider(doc, { id: 'doc' })),
 			...toolNames(
 				createRichTextToolProvider(
-					new Editor({ extensions: createRichTextPreset({ footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true, inlineStickers: true }), content: '<p>x</p>' }),
+					new Editor({ extensions: createRichTextPreset({ footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true, captions: true, inlineStickers: true }), content: '<p>x</p>' }),
 					{ id: 'structure' }
 				)
 			),

@@ -205,7 +205,7 @@ Every feature is available from core and from both framework packages, except wh
 </details>
 
 <details>
-<summary><strong>Rich text</strong> (17)</summary>
+<summary><strong>Rich text</strong> (18)</summary>
 
 | Feature | Core | React | Svelte | Swift |
 | :--- | :---: | :---: | :---: | :---: |
@@ -218,6 +218,7 @@ Every feature is available from core and from both framework packages, except wh
 | Table of Contents Block (`tableOfContents`, `[[toc]]`) | ✅ (agent: `insert_table_of_contents`, via `createRichTextToolProvider`) | ✅ | ✅ | Planned (#546) |
 | Footnotes (`footnotes`, markdown `[^n]`) | ✅ (agent: `insert_footnote`, via `createRichTextToolProvider`) | ✅ | ✅ | Planned (#546) |
 | Bookmarks & Cross-References (`bookmarks`, `crossReferences`) | ✅ (agent: `insert_cross_reference`, via `createRichTextToolProvider`) | ✅ | ✅ | Planned (#546) |
+| Captions & Lists of Figures (`captions`: numbered per label, optional chapter numbers, cross-references by label, number or text, DOCX SEQ / REF fields) | ✅ (agent: `add_caption`, `insert_list_of_captions`, via `createRichTextToolProvider`) | ✅ | ✅ | Planned (#546) |
 | Autocorrect Rules & Exceptions (`autocorrect`) | ✅ | ✅ | ✅ | Planned (#546) |
 | Document-Structure Slash/Toolbar Items (`getDocumentStructureCommandItems`) | ✅ | Via core | Via core | Planned (#546) |
 | Paragraph styles (Normal, Title, Subtitle, Heading 1–6, Quote, Code, List Paragraph; `basedOn`, next style on Enter, linked character styles, user styles, `data-style` HTML) | `ParagraphStyles` (`paragraphStyles` preset option), `createStyleRegistry`, `createParagraphStylesStore` | `StylesGallery`, `useParagraphStyles` | `StylesGallery`, `createParagraphStyles` | Planned (#546) |
