@@ -16,6 +16,7 @@
   import { useEffects } from '../effects/effects.svelte.js';
   import VideoEffectsPanel from './VideoEffectsPanel.svelte';
   import VideoFrameStylePanel from './VideoFrameStylePanel.svelte';
+  import VideoMotionBlurPanel from './VideoMotionBlurPanel.svelte';
   import VideoAutoZoomPanel from './VideoAutoZoomPanel.svelte';
   import VideoCursorPanel from './VideoCursorPanel.svelte';
   import VideoKeystrokePanel from './VideoKeystrokePanel.svelte';
@@ -156,6 +157,10 @@
       <details class="rounded-md border border-border p-2" data-frame-style-section="">
         <summary class="cursor-pointer text-xs font-medium">Frame style</summary>
         <VideoFrameStylePanel controller={ctl} class="mt-2" />
+      </details>
+      <details class="rounded-md border border-border p-2" data-motion-blur-section="">
+        <summary class="cursor-pointer text-xs font-medium">Motion blur</summary>
+        <VideoMotionBlurPanel controller={ctl} class="mt-2" />
       </details>
     </div>
     <div class="flex min-w-0 flex-col gap-2 lg:col-span-3">

@@ -7,6 +7,7 @@ export * from './ClipInspector';
 export * from './ClipCameraMoves';
 export * from './VideoEasePicker';
 export * from './VideoFrameStylePanel';
+export * from './VideoMotionBlurPanel';
 export * from './VideoAutoZoomPanel';
 export * from './VideoSpeedUpPanel';
 export * from './VideoCursorPanel';

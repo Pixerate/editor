@@ -88,7 +88,11 @@ describe('baking camera moves', () => {
 		const bake = await bakeVideoClipCamera(clipOf(p, 'a'), { in: { move: 'fake.whip', ms: 400 }, framing: { zoom: 2, x: 40, y: -20 }, base: {} }, p, camera);
 		expect(bake.cuts).toEqual([200]);
 		expect(bake.windows).toEqual({ in: { start: 0, end: 400 } });
-		expect(bake.notes.join(' ')).toMatch(/no tilt, turn or motion blur/);
+		// The whip's motion blur (#560) is kept beside the transform, streaking the way the camera whips.
+		expect(bake.notes.join(' ')).toMatch(/motion blur is kept on the clip \(camera\.blur\).*set_video_motion_blur/);
+		expect(videoValueAt(bake.blur, 200, 0)).toBeGreaterThan(30);
+		expect(videoValueAt(bake.blur, 0, 0)).toBe(0);
+		expect(bake.blurAngle).toBeDefined();
 		const x = bake.transform.x as VideoKeyframes;
 		const times = x.keys.map((k) => k.t);
 		expect(times.filter((t) => t === 200)).toHaveLength(2);

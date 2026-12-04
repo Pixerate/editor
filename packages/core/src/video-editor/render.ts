@@ -5,6 +5,7 @@ import { videoGradeCssFilter, videoGradeSvgDefs, videoGradeSvgFilter } from './g
 import { applyVideoLutToPixels, type VideoLut } from './lut.js';
 import { formatVideoTimecode } from './timeline.js';
 import { videoMaskSvgPath, type VideoLayerMask } from './mask.js';
+import { videoMotionBlurCopies } from './motion-blur.js';
 import type { VideoLayerRegion } from './regions.js';
 import type { VideoProject } from './types.js';
 import { videoEffectFrameTime, videoEffectLayerKey, type VideoEffectJob, type VideoEffectsEngine } from './effects.js';
@@ -46,6 +47,8 @@ export interface VideoSvgOptions {
  * labelled box and effect transitions as crossfades.
  * A compound clip is a `<g>` (isolated, so blends inside it mix only with its own layers) holding
  * its sequence's layers scaled into its rect, with its opacity, blend, grade filter and clips on it.
+ * A layer with motion blur is an isolated `<g data-motion-blur>` of its copies, each at 1/n opacity
+ * and added (`mix-blend-mode: plus-lighter`), so they average as the canvas's do.
  */
 export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}, assets: VideoProject['assets'] = []): string {
 	const defs: string[] = [];
@@ -54,73 +57,86 @@ export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}
 		videoLayersWithoutTransitionEffects(layers)
 			.map((layer, index) => {
 				const i = `${prefix}${index}`;
-				const { rect } = layer;
-				const attrs: string[] = [];
-				const style: string[] = [];
-				if (layer.opacity < 1) attrs.push(`opacity="${n(layer.opacity)}"`);
-				if (layer.blend) style.push(`mix-blend-mode:${layer.blend === 'add' ? 'plus-lighter' : layer.blend}`);
-				if (layer.layers) style.push('isolation:isolate');
-				if (style.length) attrs.push(`style="${style.join(';')}"`);
-				if (layer.grade) {
-					defs.push(videoGradeSvgFilter(`g${i}`, layer.grade, layer.grade.lut ? options.lutFor?.(layer.grade.lut.src) : null));
-					attrs.push(`filter="url(#g${i})"`);
-				}
-				if (layer.rotation) attrs.push(`transform="rotate(${n(layer.rotation)} ${n(rect.x + rect.width / 2)} ${n(rect.y + rect.height / 2)})"`);
-				if (layer.wipe) {
-					const r = videoWipeRect(rect, layer.wipe);
-					defs.push(`<clipPath id="w${i}"><rect x="${n(r.x)}" y="${n(r.y)}" width="${n(r.width)}" height="${n(r.height)}"/></clipPath>`);
-					attrs.push(`clip-path="url(#w${i})"`);
-				}
-				const box = `x="${n(rect.x)}" y="${n(rect.y)}" width="${n(rect.width)}" height="${n(rect.height)}"`;
-				let inner = '';
-				if (layer.layers) {
-					// The sequence's frame is the project's size: scale it into the compound's rect.
-					inner = `<g transform="translate(${n(rect.x)} ${n(rect.y)}) scale(${n4(rect.width / frame.width)} ${n4(rect.height / frame.height)})">${draw(layer.layers, `${i}-`)}</g>`;
-				} else if (layer.type === 'color') inner = `<rect ${box} fill="${esc(layer.color ?? '#000000')}"/>`;
-				else if (layer.type === 'text' && layer.text?.words) {
-					// A caption revealed word by word (#557): each word placed on its own.
-					const t = layer.text;
-					const at = videoTextWordPlacement(rect, t, (l) => l.length * t.fontSize * 0.6);
-					if (at.box) inner += `<rect x="${n(at.box.x)}" y="${n(at.box.y)}" width="${n(at.box.width)}" height="${n(at.box.height)}" fill="${esc(t.background!)}"/>`;
-					inner += at.words.map((w) => `<text x="${n(w.x)}" y="${n(w.y)}"${w.opacity < 1 ? ` opacity="${n(w.opacity)}"` : ''} dominant-baseline="central" font-family="${esc(t.fontFamily)}" font-size="${n(t.fontSize)}" font-weight="${t.fontWeight}" fill="${esc(t.color)}">${esc(w.text)}</text>`).join('');
-				} else if (layer.type === 'text' && layer.text) {
-					const t = layer.text;
-					const at = videoTextPlacement(rect, t, (l) => l.length * t.fontSize * 0.6);
-					if (at.box) inner += `<rect x="${n(at.box.x)}" y="${n(at.box.y)}" width="${n(at.box.width)}" height="${n(at.box.height)}" fill="${esc(t.background!)}"/>`;
-					const anchor = at.align === 'left' ? 'start' : at.align === 'right' ? 'end' : 'middle';
-					inner += `<text x="${n(at.x)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${esc(t.fontFamily)}" font-size="${n(t.fontSize)}" font-weight="${t.fontWeight}" fill="${esc(t.color)}">${at.lines.map((l) => `<tspan x="${n(at.x)}" y="${n(l.y)}">${esc(l.text)}</tspan>`).join('')}</text>`;
-				} else {
-					const href = options.imageFor ? options.imageFor(layer, frame) : layer.assetKind === 'image' ? (layer.src ?? null) : (posters.get(layer.asset ?? '') ?? null);
-					if (href) inner = `<image href="${esc(href)}" ${box} preserveAspectRatio="none"/>`;
-					else {
-						const label = layer.generator ? `Effect: ${layer.generator.name ?? layer.generator.effect}` : `${layer.asset ?? layer.clip} · ${formatVideoTimecode(layer.sourceTime ?? 0, options.fps ?? 30)}`;
-						const size = Math.max(10, Math.min(rect.height / 8, rect.width / Math.max(8, label.length * 0.6)));
-						inner = `<rect ${box} fill="#334155" stroke="#94a3b8" stroke-width="2"/><text x="${n(rect.x + rect.width / 2)}" y="${n(rect.y + rect.height / 2)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="${n(size)}" fill="#e2e8f0">${esc(label)}</text>`;
-					}
-					// Region masks (#561) inside the picture, so they turn, grade, mask and fade with it.
-					if (layer.regions?.length) inner += videoRegionsSvg(layer, href, i, defs);
-				}
-				if (layer.mask) {
-					// Inside the layer's rotation, so the mask turns with the picture; feathered with a blur.
-					const m = layer.mask;
-					const blur = m.feather > 0 ? `<filter id="mf${i}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${n(m.feather / 2)}"/></filter>` : '';
-					if (blur) defs.push(blur);
-					const shape = `<path d="${videoMaskSvgPath(m)}" fill="${m.inverted ? 'black' : 'white'}"${blur ? ` filter="url(#mf${i})"` : ''}/>`;
-					defs.push(`<mask id="m${i}" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000">${m.inverted ? '<rect x="-100000" y="-100000" width="200000" height="200000" fill="white"/>' : ''}${shape}</mask>`);
-					inner = `<g mask="url(#m${i})">${inner}</g>`;
-				}
-				let item = attrs.length ? `<g ${attrs.join(' ')}>${inner}</g>` : inner;
-				if (layer.iris) {
-					// Outside the layer's own transform, so the circle stays on the frame's centre.
-					defs.push(`<clipPath id="i${i}"><circle cx="${n(frame.width / 2)}" cy="${n(frame.height / 2)}" r="${n(videoIrisRadius(frame, layer.iris.progress))}"/></clipPath>`);
-					item = `<g clip-path="url(#i${i})">${item}</g>`;
-				}
-				// The cursor (#558) over the picture: placed and turned with it, not graded, masked or clipped.
+				let item: string;
+				if (layer.motionBlur) {
+					// Motion blur (#560): the copies averaged (each at 1/n, added), then laid down with the layer's opacity and blend.
+					const copies = videoMotionBlurCopies(layer);
+					const share = n4(1 / copies.length);
+					const style = ['isolation:isolate', ...(layer.blend ? [`mix-blend-mode:${layer.blend === 'add' ? 'plus-lighter' : layer.blend}`] : [])];
+					const body = copies.map((c, k) => `<g opacity="${share}" style="mix-blend-mode:plus-lighter">${drawOne(c, `${i}b${k}`)}</g>`).join('');
+					item = `<g data-motion-blur="${esc(layer.clip)}"${layer.opacity < 1 ? ` opacity="${n(layer.opacity)}"` : ''} style="${style.join(';')}">${body}</g>`;
+				} else item = drawOne(layer, i);
+				// The cursor (#558) over the picture: placed and turned with it, not graded, masked, clipped or blurred.
 				const cursor = videoCursorDrawing(layer);
 				if (cursor) item += videoCursorSvg(cursor, layer.clip);
 				return item;
 			})
 			.join('');
+	/** One layer's markup, without its cursor; `i` makes its defs' ids unique. */
+	const drawOne = (layer: VideoLayer, i: string): string => {
+		const { rect } = layer;
+		const attrs: string[] = [];
+		const style: string[] = [];
+		if (layer.opacity < 1) attrs.push(`opacity="${n(layer.opacity)}"`);
+		if (layer.blend) style.push(`mix-blend-mode:${layer.blend === 'add' ? 'plus-lighter' : layer.blend}`);
+		if (layer.layers) style.push('isolation:isolate');
+		if (style.length) attrs.push(`style="${style.join(';')}"`);
+		if (layer.grade) {
+			defs.push(videoGradeSvgFilter(`g${i}`, layer.grade, layer.grade.lut ? options.lutFor?.(layer.grade.lut.src) : null));
+			attrs.push(`filter="url(#g${i})"`);
+		}
+		if (layer.rotation) attrs.push(`transform="rotate(${n(layer.rotation)} ${n(rect.x + rect.width / 2)} ${n(rect.y + rect.height / 2)})"`);
+		if (layer.wipe) {
+			const r = videoWipeRect(rect, layer.wipe);
+			defs.push(`<clipPath id="w${i}"><rect x="${n(r.x)}" y="${n(r.y)}" width="${n(r.width)}" height="${n(r.height)}"/></clipPath>`);
+			attrs.push(`clip-path="url(#w${i})"`);
+		}
+		const box = `x="${n(rect.x)}" y="${n(rect.y)}" width="${n(rect.width)}" height="${n(rect.height)}"`;
+		let inner = '';
+		if (layer.layers) {
+			// The sequence's frame is the project's size: scale it into the compound's rect.
+			inner = `<g transform="translate(${n(rect.x)} ${n(rect.y)}) scale(${n4(rect.width / frame.width)} ${n4(rect.height / frame.height)})">${draw(layer.layers, `${i}-`)}</g>`;
+		} else if (layer.type === 'color') inner = `<rect ${box} fill="${esc(layer.color ?? '#000000')}"/>`;
+		else if (layer.type === 'text' && layer.text?.words) {
+			// A caption revealed word by word (#557): each word placed on its own.
+			const t = layer.text;
+			const at = videoTextWordPlacement(rect, t, (l) => l.length * t.fontSize * 0.6);
+			if (at.box) inner += `<rect x="${n(at.box.x)}" y="${n(at.box.y)}" width="${n(at.box.width)}" height="${n(at.box.height)}" fill="${esc(t.background!)}"/>`;
+			inner += at.words.map((w) => `<text x="${n(w.x)}" y="${n(w.y)}"${w.opacity < 1 ? ` opacity="${n(w.opacity)}"` : ''} dominant-baseline="central" font-family="${esc(t.fontFamily)}" font-size="${n(t.fontSize)}" font-weight="${t.fontWeight}" fill="${esc(t.color)}">${esc(w.text)}</text>`).join('');
+		} else if (layer.type === 'text' && layer.text) {
+			const t = layer.text;
+			const at = videoTextPlacement(rect, t, (l) => l.length * t.fontSize * 0.6);
+			if (at.box) inner += `<rect x="${n(at.box.x)}" y="${n(at.box.y)}" width="${n(at.box.width)}" height="${n(at.box.height)}" fill="${esc(t.background!)}"/>`;
+			const anchor = at.align === 'left' ? 'start' : at.align === 'right' ? 'end' : 'middle';
+			inner += `<text x="${n(at.x)}" text-anchor="${anchor}" dominant-baseline="central" font-family="${esc(t.fontFamily)}" font-size="${n(t.fontSize)}" font-weight="${t.fontWeight}" fill="${esc(t.color)}">${at.lines.map((l) => `<tspan x="${n(at.x)}" y="${n(l.y)}">${esc(l.text)}</tspan>`).join('')}</text>`;
+		} else {
+			const href = options.imageFor ? options.imageFor(layer, frame) : layer.assetKind === 'image' ? (layer.src ?? null) : (posters.get(layer.asset ?? '') ?? null);
+			if (href) inner = `<image href="${esc(href)}" ${box} preserveAspectRatio="none"/>`;
+			else {
+				const label = layer.generator ? `Effect: ${layer.generator.name ?? layer.generator.effect}` : `${layer.asset ?? layer.clip} · ${formatVideoTimecode(layer.sourceTime ?? 0, options.fps ?? 30)}`;
+				const size = Math.max(10, Math.min(rect.height / 8, rect.width / Math.max(8, label.length * 0.6)));
+				inner = `<rect ${box} fill="#334155" stroke="#94a3b8" stroke-width="2"/><text x="${n(rect.x + rect.width / 2)}" y="${n(rect.y + rect.height / 2)}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="${n(size)}" fill="#e2e8f0">${esc(label)}</text>`;
+			}
+			// Region masks (#561) inside the picture, so they turn, grade, mask and fade with it.
+			if (layer.regions?.length) inner += videoRegionsSvg(layer, href, i, defs);
+		}
+		if (layer.mask) {
+			// Inside the layer's rotation, so the mask turns with the picture; feathered with a blur.
+			const m = layer.mask;
+			const blur = m.feather > 0 ? `<filter id="mf${i}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${n(m.feather / 2)}"/></filter>` : '';
+			if (blur) defs.push(blur);
+			const shape = `<path d="${videoMaskSvgPath(m)}" fill="${m.inverted ? 'black' : 'white'}"${blur ? ` filter="url(#mf${i})"` : ''}/>`;
+			defs.push(`<mask id="m${i}" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000">${m.inverted ? '<rect x="-100000" y="-100000" width="200000" height="200000" fill="white"/>' : ''}${shape}</mask>`);
+			inner = `<g mask="url(#m${i})">${inner}</g>`;
+		}
+		let item = attrs.length ? `<g ${attrs.join(' ')}>${inner}</g>` : inner;
+		if (layer.iris) {
+			// Outside the layer's own transform, so the circle stays on the frame's centre.
+			defs.push(`<clipPath id="i${i}"><circle cx="${n(frame.width / 2)}" cy="${n(frame.height / 2)}" r="${n(videoIrisRadius(frame, layer.iris.progress))}"/></clipPath>`);
+			item = `<g clip-path="url(#i${i})">${item}</g>`;
+		}
+		return item;
+	};
 	const body = draw(frame.layers, '');
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(frame.width)} ${n(frame.height)}" width="${n(frame.width)}" height="${n(frame.height)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}<rect width="100%" height="100%" fill="${esc(frame.background)}"/>${body}</svg>`;
 	return frame.style ? videoFrameStyleSvg(frame.style, frame, svg) : svg;
@@ -765,6 +781,40 @@ function drawEffectTransition(ctx: VideoCanvasContext, frame: VideoFrame, layer:
 	return false;
 }
 
+/**
+ * Draws a layer with motion blur (#560): each copy (`videoMotionBlurCopies`) drawn on its own on a
+ * scratch canvas (slot 5000 + 2 × depth + 1), added into another (slot 5000 + 2 × depth) at 1/n
+ * (`lighter`), so the copies average with exact weights, edges included; the average is then laid
+ * on the frame with the layer's opacity and blend. False without the scratch canvases.
+ */
+function drawMotionBlurred(ctx: VideoCanvasContext, frame: VideoFrame, layer: VideoLayer, sourceFor: (layer: VideoLayer) => CanvasImageSource | null, scale: number, options: VideoDrawOptions, depth: number, state: DrawState): boolean {
+	const cw = Math.max(1, Math.round(frame.width * scale));
+	const ch = Math.max(1, Math.round(frame.height * scale));
+	const sum = options.scratch?.(cw, ch, 5000 + 2 * depth);
+	const one = options.scratch?.(cw, ch, 5000 + 2 * depth + 1);
+	if (!sum || !one) return false;
+	const copies = videoMotionBlurCopies(layer);
+	// The copies show their layer's picture: the moment of source does not change across the shutter.
+	const source = (l: VideoLayer) => sourceFor(copies.includes(l) ? layer : l);
+	const g = begin(sum, cw, ch, 1);
+	for (const copy of copies) {
+		const o = begin(one, cw, ch, scale);
+		drawVideoLayers(o, frame, [copy], source, scale, options, depth, state);
+		o.restore();
+		g.globalAlpha = 1 / copies.length;
+		g.globalCompositeOperation = 'lighter';
+		g.drawImage(one.canvas, 0, 0, cw, ch);
+	}
+	g.restore();
+	ctx.save();
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.globalAlpha = layer.opacity;
+	ctx.globalCompositeOperation = layer.blend && layer.blend !== 'normal' ? (layer.blend === 'add' ? 'lighter' : layer.blend) : 'source-over';
+	ctx.drawImage(sum.canvas, 0, 0, cw, ch);
+	ctx.restore();
+	return true;
+}
+
 /** Draws layers back to front; `depth` is how many compounds they are inside (it picks the scratch slots). */
 function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: readonly VideoLayer[], sourceFor: (layer: VideoLayer) => CanvasImageSource | null, scale: number, options: VideoDrawOptions, depth: number, state: DrawState): void {
 	const cw = Math.max(1, Math.round(frame.width * scale));
@@ -775,6 +825,16 @@ function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: rea
 			// Drawn by the provider, or as a crossfade until (or unless) it can be.
 			if (!drawEffectTransition(ctx, frame, layer, sourceFor, scale, options, depth, state)) drawVideoLayers(ctx, frame, videoLayersWithoutTransitionEffects([layer]), sourceFor, scale, options, depth, state);
 			continue;
+		}
+		if (layer.motionBlur) {
+			if (drawMotionBlurred(ctx, frame, layer, sourceFor, scale, options, depth, state)) {
+				const cursor = videoCursorDrawing(layer);
+				if (cursor) drawVideoCursor(ctx, cursor, scale);
+				continue;
+			}
+			// Without scratch canvases to average on, the picture is drawn once, sharp.
+			const { motionBlur: _m, ...still } = layer;
+			layer = still;
 		}
 		let source = sourceFor;
 		if (layer.layers) {

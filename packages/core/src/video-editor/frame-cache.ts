@@ -36,7 +36,8 @@ export interface VideoFrameRequest {
 export function videoFrameRequestsAt(project: VideoProject, time: number, srcFor: (layer: VideoLayer) => string | undefined = (l) => l.src): VideoFrameRequest[] {
 	const out: VideoFrameRequest[] = [];
 	// Media inside compound clips is decoded like any other.
-	for (const layer of videoFrameLeafLayers(videoFrameAt(project, time).layers)) {
+	// Motion blur only moves copies of the same source frame, so it is not worked out here.
+	for (const layer of videoFrameLeafLayers(videoFrameAt(project, time, { motionBlur: false }).layers)) {
 		if (layer.type !== 'media' || layer.assetKind !== 'video') continue;
 		const src = srcFor(layer);
 		if (!src) continue;

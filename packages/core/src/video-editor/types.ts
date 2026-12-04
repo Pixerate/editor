@@ -314,6 +314,12 @@ interface VideoClipBase {
 	mask?: VideoClipMask;
 	/** Provider camera moves baked into the transform's keyframes (see `VideoClipCamera`). */
 	camera?: VideoClipCamera;
+	/**
+	 * This clip's motion blur amount (#560), 0–1, over the project's `motionBlur.amount`: 0 turns it
+	 * off for the clip, and a clip can blur when the project does not (with the project's or the
+	 * default samples and shutter).
+	 */
+	motionBlur?: number;
 }
 
 /**
@@ -352,6 +358,14 @@ export interface VideoClipCamera {
 	ease?: VideoEase;
 	/** The clip's transform before the moves were baked. */
 	base: { x?: number; y?: number; scale?: number; rotation?: number };
+	/**
+	 * The moves' own motion blur (#560), baked with the transform: stage (frame) pixels in clip ms,
+	 * absent when the moves have none. Drawn while motion blur is on for the clip, as a floor under
+	 * the blur its velocity gives.
+	 */
+	blur?: VideoAnimatable;
+	/** Which way that blur streaks, degrees on screen (0 across, 90 down); absent: every way from the centre (a zoom or turn). */
+	blurAngle?: VideoAnimatable;
 }
 
 /**
@@ -824,6 +838,21 @@ export interface VideoSequence {
 	tracks: VideoTrack[];
 }
 
+/**
+ * Motion blur from movement (#560): each picture is smeared along the path its transform (keys,
+ * entrances, camera moves, auto-zooms, layout transitions, pushes) takes while the shutter is
+ * open, by drawing `samples` copies across that path and averaging them. A still picture is drawn
+ * once, as without blur.
+ */
+export interface VideoMotionBlur {
+	/** Strength 0–1: 1 is the whole shutter, 0.5 half of it, 0 off (clips can override it). */
+	amount: number;
+	/** Copies drawn across the path, 2–32 (default 8): more is smoother and slower. */
+	samples?: number;
+	/** How long the shutter is open, degrees of a frame, 1–360 (default 180: half a frame, the film look). */
+	shutterAngle?: number;
+}
+
 export interface VideoProject {
 	version: 1;
 	name?: string;
@@ -838,6 +867,8 @@ export interface VideoProject {
 	frame?: VideoFrameStyle;
 	/** Screen and camera layouts over time, sorted and not overlapping (see `VideoLayoutRange`). */
 	layouts?: VideoLayoutRange[];
+	/** Motion blur from each picture's movement (see `VideoMotionBlur`); absent: none, unless a clip sets its own. */
+	motionBlur?: VideoMotionBlur;
 	assets: VideoAsset[];
 	tracks: VideoTrack[];
 	/** Nested sequences that compound clips play (see `VideoSequence`). */
