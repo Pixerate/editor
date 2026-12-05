@@ -55,6 +55,7 @@ import {
   writePsd,
 } from './file';
 import { BLEND_TO_PSD } from './import';
+import { IMAGE_BLEND_MODES, standardBlendMode } from '../blend';
 import { deepMaskPlane, deepToPlanes, matteWhite, matteWhiteDeep, planeAtDepth, rgbaToPlanes } from './pixels';
 import { readDeepRegion, surfaceDepth } from '../../raster/deep';
 import { parseLfx2, writeLfx2 } from './effects';
@@ -335,6 +336,25 @@ export function exportPsd(input: PsdExportInput): PsdExportResult {
     return { key, data };
   };
 
+  /**
+   * A layer's PSD blend key. The image-only modes (hypotenuse, geometric) are written as their
+   * nearest standard mode (screen, darken) and listed in the warnings, as is an additive mix below
+   * 1, which PSD cannot hold (the layer is written with an ordinary composite). Pigment and the
+   * painterly modes stay `norm` (the controller's `toPsd` warns about pigment). The merged image
+   * keeps the true look either way.
+   */
+  const psdBlend = (layer: ImageLayer): string => {
+    const blend = layer.blend;
+    if ((layer.additiveMix ?? 1) < 1) note('Photoshop has no additive mix; these layers were written with an ordinary composite and look darker where they added light', layer.name);
+    const key = BLEND_TO_PSD[blend];
+    if (key) return key;
+    const info = IMAGE_BLEND_MODES.find((b) => b.id === blend);
+    if (!info?.imageOnly) return 'norm';
+    const std = standardBlendMode(info.id);
+    note(`Photoshop has no ${info.label} blend mode; it was written as ${IMAGE_BLEND_MODES.find((b) => b.id === std)?.label ?? std}`, layer.name);
+    return BLEND_TO_PSD[std] ?? 'norm';
+  };
+
   const common = (layer: ImageLayer, extra: PsdTaggedBlock[] = []): Pick<PsdLayerRecord, 'opacity' | 'clipping' | 'flags' | 'legacyName' | 'blocks'> => {
     const name = layer.name || (layer.type === 'adjustment' ? adjustmentKindLabel(layer.kind) : '');
     const blocks: PsdTaggedBlock[] = [{ key: 'luni', data: unicodeBlock(name) }, { key: 'lyid', data: u32Bytes(++nextId) }, ...extra];
@@ -378,7 +398,7 @@ export function exportPsd(input: PsdExportInput): PsdExportResult {
           ],
         });
         for (const child of layer.children) write(child);
-        const blendKey = BLEND_TO_PSD[layer.blend] ?? 'norm';
+        const blendKey = psdBlend(layer);
         const base = common(layer, [{ key: 'lsct', data: sectionBlock(layer.collapsed ? SECTION_CLOSED : SECTION_OPEN, blendKey) }]);
         const rec: PsdLayerRecord = {
           ...base,
@@ -401,7 +421,7 @@ export function exportPsd(input: PsdExportInput): PsdExportResult {
           ...common(layer, [{ key: block.key, data: block.data }]),
           rect: EMPTY_RECT,
           channels: [CHANNEL_ALPHA, ...colorIds].map(emptyChannel),
-          blendKey: BLEND_TO_PSD[layer.blend] ?? 'norm',
+          blendKey: psdBlend(layer),
         };
         if (layer.mask) {
           const m = maskChannel(layer.mask, 0, 0, psb, depth);
@@ -418,7 +438,7 @@ export function exportPsd(input: PsdExportInput): PsdExportResult {
         if (layer.fillOpacity !== undefined && layer.fillOpacity < 1) {
           extra.push({ key: 'iOpa', data: Uint8Array.from([Math.round(Math.max(0, layer.fillOpacity) * 255), 0, 0, 0]) });
         }
-        const rec: PsdLayerRecord = { ...common(layer, extra), rect: EMPTY_RECT, channels: [], blendKey: BLEND_TO_PSD[layer.blend] ?? 'norm' };
+        const rec: PsdLayerRecord = { ...common(layer, extra), rect: EMPTY_RECT, channels: [], blendKey: psdBlend(layer) };
         const bounds = contentBounds(layer.surface);
         if (bounds) {
           rec.rect = toRect({ ...bounds, x: bounds.x + layer.offset.x, y: bounds.y + layer.offset.y });
@@ -462,7 +482,7 @@ export function exportPsd(input: PsdExportInput): PsdExportResult {
         }
         const fm = layer.smartFilters?.mask;
         if (fm && !fm.source) filterItems.push(filterMaskItem(placedId, fm, { x: 0, y: 0, width, height }));
-        const rec: PsdLayerRecord = { ...common(layer, extra), rect: EMPTY_RECT, channels: [], blendKey: BLEND_TO_PSD[layer.blend] ?? 'norm' };
+        const rec: PsdLayerRecord = { ...common(layer, extra), rect: EMPTY_RECT, channels: [], blendKey: psdBlend(layer) };
         const bounds = contentBounds(layer.surface);
         if (bounds) {
           rec.rect = toRect(bounds);
@@ -493,7 +513,7 @@ export function exportPsd(input: PsdExportInput): PsdExportResult {
         } else {
           extra.push({ key: 'TySh', data: padEven(tyShForLayer(layer)) });
         }
-        const rec: PsdLayerRecord = { ...common(layer, extra), rect: EMPTY_RECT, channels: [], blendKey: BLEND_TO_PSD[layer.blend] ?? 'norm' };
+        const rec: PsdLayerRecord = { ...common(layer, extra), rect: EMPTY_RECT, channels: [], blendKey: psdBlend(layer) };
         const bounds = contentBounds(layer.surface);
         if (bounds) {
           rec.rect = toRect(bounds);

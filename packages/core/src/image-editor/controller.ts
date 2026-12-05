@@ -39,11 +39,11 @@ import { VECTOR_MASK_EDGE_DEFAULTS, validVectorMaskEdges, vectorMaskSegments, ty
 import { applyEdgeUnmix, hasEdgeUnmix, hasSoftBand, maskCoverageOverCanvas } from './layers/edge-color';
 import type { LayerEdgeColor } from '../raster/layers';
 import { ImageEditorRenderer, RenderOptions } from './renderer';
-import { clampCropToImage, hitTestAnnotation, isQuarterTurnSwapped } from './geometry';
+import { clampCropToImage, hitTestAnnotation, isQuarterTurnSwapped, solveAspectCrop } from './geometry';
 import { LATEST_PROCESS_VERSION, LEGACY_PROCESS_VERSION, normalizeProcessVersion } from './color';
 import { typeLayerAt } from './layers/shape-type-ui';
 import { createAdjustmentLayer, normalizeAdjustmentLayer, normalizeAdjustmentLayers } from './adjustment-layers';
-import { isBlendMode, type BlendMode } from './blend';
+import { isImageBlendMode, type BlendMode } from './blend';
 import type { ImageHistogram } from './histogram';
 import { applyAdjustments } from './filters';
 import {
@@ -2504,27 +2504,9 @@ export class ImageEditorController {
     if (ratio && isQuarterTurnSwapped(this.state.transform)) {
       ratio = 1 / ratio;
     }
-    if (!ratio) {
-      // Freeform: full image
-      this.state.crop = { x: 0, y: 0, width, height };
-    } else {
-      let targetW = width;
-      let targetH = targetW / ratio;
-
-      if (targetH > height) {
-        targetH = height;
-        targetW = targetH * ratio;
-      }
-
-      const x = Math.max(0, Math.round((width - targetW) / 2));
-      const y = Math.max(0, Math.round((height - targetH) / 2));
-      this.state.crop = {
-        x,
-        y,
-        width: Math.round(targetW),
-        height: Math.round(targetH),
-      };
-    }
+    // Freeform: the full image. A ratio: the largest centred box, from the same solver as the
+    // crop_to_aspect tool (no edges given).
+    this.state.crop = ratio ? solveAspectCrop(width, height, ratio).crop : { x: 0, y: 0, width, height };
     this.notify();
   }
 
@@ -7520,7 +7502,7 @@ export class ImageEditorController {
   private layerForAnnotation(layer: AnnotationLayer | ShapeLayer | TypeLayer, annotation: Annotation, name: string): ImageLayer {
     const fresh = annotationLayerFor(annotation, this.annotationEnv());
     const keep: Partial<ImageLayer> = { id: layer.id, visible: layer.visible, opacity: layer.opacity };
-    for (const k of ['clipped', 'mask', 'locks', 'effects'] as const) if (layer[k] !== undefined) (keep as Record<string, unknown>)[k] = layer[k];
+    for (const k of ['clipped', 'mask', 'locks', 'effects', 'additiveMix'] as const) if (layer[k] !== undefined) (keep as Record<string, unknown>)[k] = layer[k];
     if (fresh.type !== 'annotation' && layer.type !== 'annotation' && layer.fillOpacity !== undefined) (keep as { fillOpacity?: number }).fillOpacity = layer.fillOpacity;
     // An annotation layer's own blend (set on the layer) wins over the annotation's.
     const blend = fresh.type === 'annotation' ? (layer.type === 'annotation' ? layer.blend : 'normal') : layer.type === 'annotation' && layer.blend !== 'normal' ? layer.blend : fresh.blend;
@@ -7971,7 +7953,7 @@ export class ImageEditorController {
   public addTextLayer(init: TextLayerInit): string {
     const layer = this.layoutTypeLayer(init);
     if (init.opacity !== undefined && !(Number.isFinite(init.opacity) && init.opacity >= 0 && init.opacity <= 1)) throw new LayerOperationError('opacity must be between 0 and 1.');
-    if (init.blend !== undefined && !isBlendMode(init.blend)) throw new LayerOperationError(`Unknown blend mode "${String(init.blend)}".`);
+    if (init.blend !== undefined && !isImageBlendMode(init.blend)) throw new LayerOperationError(`Unknown blend mode "${String(init.blend)}".`);
     if (init.opacity !== undefined) layer.opacity = init.opacity;
     if (init.blend !== undefined) layer.blend = init.blend;
     const next = placeLayer(this.state.layers, layer, this.newLayerPlacement(init));
@@ -8191,7 +8173,7 @@ export class ImageEditorController {
     const fill: ShapePaint = first.opacity !== undefined && first.opacity !== 1 ? { type: 'color', color: first.color, opacity: first.opacity } : { type: 'color', color: first.color };
     const shape = createShapeLayer({ components: [{ op: 'combine', subpaths }], fill, stroke: null, name: layer.name }, this.shapeEnv(), layer.id);
     const keep: Partial<ShapeLayer> = { visible: layer.visible, opacity: layer.opacity, blend: layer.blend };
-    for (const k of ['clipped', 'mask', 'locks', 'effects', 'fillOpacity'] as const) if (layer[k] !== undefined) (keep as Record<string, unknown>)[k] = layer[k];
+    for (const k of ['clipped', 'mask', 'locks', 'effects', 'fillOpacity', 'additiveMix'] as const) if (layer[k] !== undefined) (keep as Record<string, unknown>)[k] = layer[k];
     this.commitLayers(mapLayer(this.state.layers, id, () => ({ ...shape, ...keep }) as ShapeLayer));
     return { layerId: id, warnings };
   }
@@ -8281,7 +8263,7 @@ export class ImageEditorController {
     if (!fill && !stroke) throw new LayerOperationError('A shape with neither fill nor stroke draws nothing; give fill or stroke.');
     if (init.fillRule !== undefined && init.fillRule !== 'nonzero' && init.fillRule !== 'evenodd') throw new LayerOperationError('fillRule must be nonzero or evenodd.');
     if (init.opacity !== undefined && !(Number.isFinite(init.opacity) && init.opacity >= 0 && init.opacity <= 1)) throw new LayerOperationError('opacity must be between 0 and 1.');
-    if (init.blend !== undefined && !isBlendMode(init.blend)) throw new LayerOperationError(`Unknown blend mode "${String(init.blend)}".`);
+    if (init.blend !== undefined && !isImageBlendMode(init.blend)) throw new LayerOperationError(`Unknown blend mode "${String(init.blend)}".`);
     const layer = createShapeLayer({ components, fill, stroke, fillRule: init.fillRule, name: init.name, opacity: init.opacity, blend: init.blend }, this.shapeEnv());
     const next = placeLayer(this.state.layers, layer, this.newLayerPlacement(init));
     this.commitLayers(next, () => {

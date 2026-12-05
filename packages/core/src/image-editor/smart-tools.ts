@@ -3,7 +3,7 @@ import type { ImageEditorController } from './controller';
 import { bytesToBase64 } from '../raster/png';
 import { INTERPOLATIONS, type Interpolation } from '../raster/transform';
 import { WARP_STYLES, type AffineMatrix, type Quad, type WarpMesh, type WarpStyle } from './transform';
-import { BLEND_MODES } from './blend';
+import { IMAGE_BLEND_MODES } from './blend';
 import { findLayer } from './layers/model';
 import { LayerOperationError, requireLayer } from './layers/ops';
 import { requireSmartObject } from './layers/smart';
@@ -25,7 +25,7 @@ const POINT = {
   required: ['x', 'y'],
   additionalProperties: false,
 } as const;
-const FILTER_BLENDS = BLEND_MODES.map((m) => m.id).filter((m) => m !== 'pigment');
+const FILTER_BLENDS = IMAGE_BLEND_MODES.map((m) => m.id).filter((m) => m !== 'pigment');
 
 const FILTER_SETTINGS = {
   enabled: { type: 'boolean', description: 'false keeps the filter but skips it (the eye in the Layers panel; default true).' },

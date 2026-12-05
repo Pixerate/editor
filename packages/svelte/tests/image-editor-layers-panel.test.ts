@@ -40,6 +40,33 @@ function controller() {
 }
 
 describe('Svelte LayersPanel', () => {
+  it('offers hypotenuse and geometric, and sets the over / add mix where it applies (#652)', async () => {
+    const c = controller();
+    component = mount(LayersPanel, { target, props: { controller: c } });
+    flushSync();
+    click(button('New Layer'));
+    await settle();
+    const id = c.getLayers()[1].id;
+    const blendMenu = target.querySelector('select[aria-label="Layer blend mode"]') as HTMLSelectElement;
+    expect(Array.from(blendMenu.options).find((o) => o.value === 'hypotenuse')?.textContent?.trim()).toBe('Hypotenuse');
+    setValue(blendMenu, 'geometric');
+    expect(c.getLayers()[1].blend).toBe('geometric');
+    const mix = () => target.querySelector('input[aria-label="Layer additive mix"]') as HTMLInputElement;
+    expect(mix().value).toBe('100');
+    expect(mix().disabled).toBe(false);
+    setValue(mix(), '25');
+    expect(c.getLayers().find((l) => l.id === id)!.additiveMix).toBe(0.25);
+    await settle();
+    expect(target.textContent).toContain('Over / Add 25%');
+    c.undo();
+    flushSync();
+    expect(c.getLayers().find((l) => l.id === id)!.additiveMix).toBeUndefined();
+    c.setActiveLayer(c.addAdjustmentLayer({ kind: 'curves' }));
+    await settle();
+    expect(mix().disabled).toBe(true);
+    expect(mix().closest('label')!.getAttribute('title')).toMatch(/adjustment layers/);
+  });
+
   it('sets the bits per channel as an undo step', () => {
     const c = controller();
     component = mount(LayersPanel, { target, props: { controller: c } });

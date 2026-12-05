@@ -451,13 +451,26 @@ private func blendAtop(_ dst: inout [UInt8], _ src: [UInt8], _ mode: BlendMode, 
     }
 }
 
-/// `dst = lerp(before, dst, alpha · coverage)` per channel (pass-through groups with opacity).
+/// `dst = lerp(before, dst, alpha · coverage)` (pass-through groups with opacity), in premultiplied
+/// alpha where the group changed a pixel's alpha (mixing straight colours there pulls the colour
+/// toward the more transparent state's); equal alphas mix straight, as before (#652).
 private func lerpTile(_ dst: inout [UInt8], _ before: [UInt8], _ alpha: Double, _ coverage: [Float]?) {
     var i = 0, p = 0
     while i < dst.count {
         let k = coverage.map { alpha * Double($0[p]) } ?? alpha
         if k < 1 {
-            for c in 0..<4 { dst[i + c] = JS.u8c(JS.round(Double(before[i + c]) + (Double(dst[i + c]) - Double(before[i + c])) * k)) }
+            let ab = Double(before[i + 3])
+            let aa = Double(dst[i + 3])
+            if ab == aa {
+                for c in 0..<4 { dst[i + c] = JS.u8c(JS.round(Double(before[i + c]) + (Double(dst[i + c]) - Double(before[i + c])) * k)) }
+            } else {
+                let a = ab + (aa - ab) * k
+                for c in 0..<3 {
+                    let b = Double(before[i + c])
+                    dst[i + c] = a > 0 ? JS.u8c(JS.round((b * ab + (Double(dst[i + c]) * aa - b * ab) * k) / a)) : 0
+                }
+                dst[i + 3] = JS.u8c(JS.round(a))
+            }
         }
         i += 4
         p += 1

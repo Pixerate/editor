@@ -5,7 +5,7 @@ import { contentBounds } from '../raster/surface';
 import { findLayer, type ImageLayer, type LayerFilter, type RasterMask } from './layers/model';
 import { LayerOperationError, requireLayer, type LayerPlacement } from './layers/ops';
 import { adjustmentKindLabel } from './adjustment-layers';
-import { BLEND_MODES } from './blend';
+import { IMAGE_BLEND_MODES } from './blend';
 import type { BlendMode } from './blend';
 import type { CropBox } from './types';
 
@@ -35,8 +35,8 @@ export function maskSummary(mask: RasterMask | undefined): Record<string, unknow
 
 /**
  * A plain description of a layer (and its children) for agents: ids, types, names, document
- * bounds, visibility, opacity, fill, blend, clipping, locks, mask, vector mask and effects summaries and
- * whether it is active. `boundsOf` gives a pixel layer's document bounds.
+ * bounds, visibility, opacity, fill, blend, additive mix (while below 1), clipping, locks, mask,
+ * vector mask and effects summaries and whether it is active. `boundsOf` gives a pixel layer's document bounds.
  */
 export function describeLayer(
   layer: ImageLayer,
@@ -69,6 +69,7 @@ export function describeLayer(
       : null,
     active: layer.id === activeId,
   };
+  if (typeof layer.additiveMix === 'number' && layer.additiveMix < 1) out.additiveMix = round(layer.additiveMix);
   switch (layer.type) {
     case 'pixel':
       out.bounds = boundsOf(layer);
@@ -129,7 +130,7 @@ const PLACEMENT = {
   parentId: { type: 'string', description: 'Put the layer inside this group (at index, default its top).' },
   index: { type: 'integer', minimum: 0, description: 'Position among the siblings, 0 = bottom (with parentId, or at the top level).' },
 } as const;
-const BLEND = { type: 'string', enum: BLEND_MODES.map((m) => m.id), description: 'Blend mode (default normal).' } as const;
+const BLEND = { type: 'string', enum: IMAGE_BLEND_MODES.map((m) => m.id), description: 'Blend mode (default normal).' } as const;
 
 function placementFrom(args: Record<string, unknown>): LayerPlacement {
   const p: LayerPlacement = {};
@@ -169,7 +170,7 @@ export function createImageLayerTools(controller: ImageEditorController): AgentT
     name: 'list_layers',
     title: 'List image layers',
     description:
-      'Returns the layer stack bottom to top as a tree: id, type (pixel, adjustment, group, shape, type, smart, annotation; smart objects also give their contents, smart filters and filter mask), name, document bounds (pixel, shape, type and smart layers), visible, opacity, fillOpacity, blend, clipped, locks, a mask summary, a vector mask summary (enabled, linked, inverted, density, feather in px, component count and path bounds; the path from get_vector_mask), an effects summary (master switch, scale, effect ids and kinds; details from list_layer_effects), filters (pixel layers), kind and params (adjustment layers), a shape summary (component operations and kinds, fill and stroke paint types; details from get_shape_layer), a text summary (the text, point or box frame, run count, live or stored pixels, missing fonts; details from get_text_layer), children (groups) and which layer is active. Also returns the active layer id and target (pixels, mask or filter-mask) and the canvas size.',
+      'Returns the layer stack bottom to top as a tree: id, type (pixel, adjustment, group, shape, type, smart, annotation; smart objects also give their contents, smart filters and filter mask), name, document bounds (pixel, shape, type and smart layers), visible, opacity, fillOpacity, blend, additiveMix (only while below 1), clipped, locks, a mask summary, a vector mask summary (enabled, linked, inverted, density, feather in px, component count and path bounds; the path from get_vector_mask), an effects summary (master switch, scale, effect ids and kinds; details from list_layer_effects), filters (pixel layers), kind and params (adjustment layers), a shape summary (component operations and kinds, fill and stroke paint types; details from get_shape_layer), a text summary (the text, point or box frame, run count, live or stored pixels, missing fonts; details from get_text_layer), children (groups) and which layer is active. Also returns the active layer id and target (pixels, mask or filter-mask) and the canvas size.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { title: 'List image layers', ...READ },
     handler: () => {
@@ -303,7 +304,7 @@ export function createImageLayerTools(controller: ImageEditorController): AgentT
     name: 'set_layer_properties',
     title: 'Set layer properties',
     description:
-      'Changes a layer\'s name, visible, opacity (0..1), fillOpacity (0..1, pixel layers: fades the pixels but not masks), blend (pass-through is for groups), clipped (clip to the layer below), locks ({pixels, transparency, position, all}) or collapsed (groups). Only the given fields change. Refused (except visible, locks and collapsed) on a layer locked with all. One undo step. Returns the layer after the change.',
+      'Changes a layer\'s name, visible, opacity (0..1), fillOpacity (0..1, pixel layers: fades the pixels but not masks), blend (pass-through is for groups), additiveMix (1 normal over .. 0 additive), clipped (clip to the layer below), locks ({pixels, transparency, position, all}) or collapsed (groups). Only the given fields change. Refused (except visible, locks and collapsed) on a layer locked with all. One undo step. Returns the layer after the change (additiveMix is listed while below 1).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -312,7 +313,13 @@ export function createImageLayerTools(controller: ImageEditorController): AgentT
         visible: { type: 'boolean', description: 'Show (true) or hide (false).' },
         opacity: { type: 'number', minimum: 0, maximum: 1, description: 'Layer opacity 0..1.' },
         fillOpacity: { type: 'number', minimum: 0, maximum: 1, description: 'Fill 0..1 (pixel layers).' },
-        blend: { type: 'string', enum: [...BLEND_MODES.map((m) => m.id), 'pass-through'], description: 'Blend mode; pass-through for groups only.' },
+        blend: { type: 'string', enum: [...IMAGE_BLEND_MODES.map((m) => m.id), 'pass-through'], description: 'Blend mode; pass-through for groups only. hypotenuse is sqrt(below² + layer²); geometric is the harmonic mean 2·below·layer / (below + layer).' },
+        additiveMix: {
+          type: 'number',
+          minimum: 0,
+          maximum: 1,
+          description: 'Over-to-additive mix 0..1 (default 1): 1 is the normal composite, 0 adds the layer\'s light to what is below without darkening it, values between blend the two in one pass. Not for adjustment layers, pass-through groups, the pigment mode or layers with layer effects.',
+        },
         clipped: { type: 'boolean', description: 'Clip to the nearest unclipped layer below.' },
         locks: {
           type: 'object',
@@ -334,7 +341,7 @@ export function createImageLayerTools(controller: ImageEditorController): AgentT
     handler: (args) => {
       const id = exists(args.layerId);
       const props: Record<string, unknown> = {};
-      for (const k of ['name', 'visible', 'opacity', 'fillOpacity', 'blend', 'clipped', 'locks', 'collapsed']) if (args[k] !== undefined) props[k] = args[k];
+      for (const k of ['name', 'visible', 'opacity', 'fillOpacity', 'blend', 'additiveMix', 'clipped', 'locks', 'collapsed']) if (args[k] !== undefined) props[k] = args[k];
       if (!Object.keys(props).length) throw new LayerOperationError('Give at least one property to change.');
       controller.setLayerProperties(id, props);
       return { layer: describe(id) };
@@ -371,7 +378,7 @@ export function createImageLayerTools(controller: ImageEditorController): AgentT
       type: 'object',
       properties: {
         name: { type: 'string', description: 'Group name (default "Group").' },
-        blend: { type: 'string', enum: [...BLEND_MODES.map((m) => m.id), 'pass-through'], description: 'Blend mode (default pass-through).' },
+        blend: { type: 'string', enum: [...IMAGE_BLEND_MODES.map((m) => m.id), 'pass-through'], description: 'Blend mode (default pass-through).' },
         ...PLACEMENT,
       },
       additionalProperties: false,

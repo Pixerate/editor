@@ -39,6 +39,32 @@ function controller() {
 }
 
 describe('React LayersPanel', () => {
+  it('offers hypotenuse and geometric, and sets the over / add mix where it applies (#652)', async () => {
+    const c = controller();
+    await act(async () => root.render(<LayersPanel controller={c} />));
+    await act(async () => button('New Layer').click());
+    const id = c.getLayers()[1].id;
+    const blendMenu = container.querySelector('select[aria-label="Layer blend mode"]') as HTMLSelectElement;
+    expect(Array.from(blendMenu.options).find((o) => o.value === 'hypotenuse')?.textContent).toBe('Hypotenuse');
+    await act(async () => setValue(blendMenu, 'geometric'));
+    expect(c.getLayers()[1].blend).toBe('geometric');
+    const mix = () => container.querySelector('input[aria-label="Layer additive mix"]') as HTMLInputElement;
+    expect(mix().value).toBe('100');
+    expect(mix().disabled).toBe(false);
+    await act(async () => setValue(mix(), '25'));
+    expect(c.getLayers().find((l) => l.id === id)!.additiveMix).toBe(0.25);
+    expect(container.textContent).toContain('Over / Add 25%');
+    c.undo();
+    expect(c.getLayers().find((l) => l.id === id)!.additiveMix).toBeUndefined();
+    // An adjustment layer filters what is below: the slider is off, with the reason as its title.
+    await act(async () => {
+      c.setActiveLayer(c.addAdjustmentLayer({ kind: 'curves' }));
+    });
+    expect(mix().disabled).toBe(true);
+    expect(mix().closest('label')!.getAttribute('title')).toMatch(/adjustment layers/);
+    await act(async () => root.unmount());
+  });
+
   it('lists layers top first and runs layer actions as undo steps', async () => {
     const c = controller();
     await act(async () => root.render(<LayersPanel controller={c} />));

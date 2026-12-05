@@ -16,7 +16,7 @@
 import { DEFAULT_ADJUSTMENTS_VALUES, DEFAULT_DEPTH_MASK_VALUES } from './defaults';
 import { normalizeAdjustmentLayers } from '../adjustment-layers';
 import { normalizeProcessVersion } from '../color';
-import { isBlendMode } from '../blend';
+import { isImageBlendMode } from '../blend';
 import { decodeLayerMask, normalizeLayerMask } from '../selection/layer-mask';
 import { encodeSelectionRle, resizeSelection } from '../selection/mask';
 import type {
@@ -170,7 +170,7 @@ export function annotationLayerName(annotation: Annotation): string {
  */
 export function annotationLayerFor(annotation: Annotation, canvas?: { width: number; height: number } & Partial<TextEnv>): AnnotationLayer | ShapeLayer | TypeLayer {
   // A blend mode the editor does not have draws normally (as a layer's own `blend`).
-  const blend = isBlendMode(annotation.blend) ? annotation.blend : 'normal';
+  const blend = isImageBlendMode(annotation.blend) ? annotation.blend : 'normal';
   const type = canvas ? typeFromAnnotation(annotation) : null;
   if (type) {
     const layer = createTypeLayer({ ...type, name: annotationLayerName(annotation) }, { shaper: null, ...canvas! }, annotation.id, true);

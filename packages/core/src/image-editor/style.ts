@@ -13,6 +13,7 @@ import type { StyleSurface, StyleSurfaceColor } from '../tools/style-surface.js'
 import { brandFonts, brandPalette } from '../tools/brand.js';
 import type { CropBox, ImageAdjustments, ImageEditorState } from './types.js';
 import type { ImageEditorController } from './controller.js';
+import { solveAspectCrop } from './geometry.js';
 
 type Finding = Omit<StyleFinding, 'check' | 'layer'>;
 
@@ -46,13 +47,9 @@ const parseRatio = (r: string) => {
 
 /** The largest centred crop of `box` with aspect `ratio`, in whole pixels. */
 function centredCrop(box: CropBox, ratio: number): CropBox {
-	let width = box.width;
-	let height = Math.round(width / ratio);
-	if (height > box.height) {
-		height = box.height;
-		width = Math.round(height * ratio);
-	}
-	return { x: Math.round(box.x + (box.width - width) / 2), y: Math.round(box.y + (box.height - height) / 2), width, height };
+	// The crop UI's presets and crop_to_aspect use the same solver (no edges: largest, centred).
+	const { crop } = solveAspectCrop(box.width, box.height, ratio);
+	return { ...crop, x: Math.round(box.x) + crop.x, y: Math.round(box.y) + crop.y };
 }
 
 const aspectRatio: StyleCheck<ImageEditorState> = {

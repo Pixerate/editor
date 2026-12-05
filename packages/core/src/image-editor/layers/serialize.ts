@@ -11,7 +11,7 @@ import type { LayerEdgeColor } from '../../raster/layers';
 import { validVectorMaskEdges } from './hybrid-mask';
 import type { SerializedDocumentPath } from '../paths';
 import { normalizeAdjustmentLayer } from '../adjustment-layers';
-import { isBlendMode, normalizeBlendMode } from '../blend';
+import { isImageBlendMode, normalizeImageBlendMode } from '../blend';
 import { normalizeProcessVersion } from '../color';
 import type { Annotation, CropBox, DepthMaskOptions, ImageTransform } from '../types';
 import type { EffectValue } from '../../effects/types';
@@ -86,6 +86,8 @@ interface SerializedLayerBase {
   visible: boolean;
   opacity: number;
   blend: string;
+  /** Over-to-additive mix 0..1; absent means 1 (the ordinary composite). */
+  additiveMix?: number;
   clipped?: boolean;
   mask?: SerializedRasterMask;
   vectorMask?: SerializedVectorMask;
@@ -387,6 +389,7 @@ function baseFields(layer: ImageLayer, ctx: SerializeContext): SerializedLayerBa
     opacity: layer.opacity,
     blend: layer.blend,
   };
+  if (typeof layer.additiveMix === 'number' && layer.additiveMix < 1) out.additiveMix = layer.additiveMix;
   if (layer.clipped) out.clipped = true;
   if (layer.mask) out.mask = serializeMask(layer.mask, `${layer.id}-mask`, ctx);
   if (layer.vectorMask) out.vectorMask = serializeVectorMask(layer.vectorMask);
@@ -984,8 +987,9 @@ export function deserializeLayer(raw: unknown, ctx: DeserializeContext): ImageLa
     name: typeof r.name === 'string' ? r.name : '',
     visible: r.visible !== false,
     opacity: num(r.opacity, 0, 1, 1),
-    blend: normalizeBlendMode(r.blend),
+    blend: normalizeImageBlendMode(r.blend),
   };
+  if (typeof r.additiveMix === 'number' && Number.isFinite(r.additiveMix) && r.additiveMix < 1) base.additiveMix = Math.max(0, r.additiveMix);
   if (r.clipped === true) base.clipped = true;
   const edge = readEdgeColor(r.edge);
   if (edge) base.edge = edge;
@@ -1039,7 +1043,7 @@ export function deserializeLayer(raw: unknown, ctx: DeserializeContext): ImageLa
     }
     case 'group': {
       const children = Array.isArray(r.children) ? r.children.map((c: unknown) => deserializeLayer(c, ctx)).filter(Boolean) : [];
-      const blend = r.blend === 'pass-through' ? 'pass-through' : isBlendMode(r.blend) ? r.blend : 'pass-through';
+      const blend = r.blend === 'pass-through' ? 'pass-through' : isImageBlendMode(r.blend) ? r.blend : 'pass-through';
       const group: GroupLayer = { ...base, type: 'group', blend, children: children as ImageLayer[] };
       if (r.collapsed === true) group.collapsed = true;
       return group;
@@ -1144,7 +1148,7 @@ function readSmartFilters(raw: unknown, ctx: DeserializeContext, what: string): 
   let k = 0;
   for (const f of list) {
     if (!f || typeof f !== 'object') continue;
-    const blend = isBlendMode(f.blend) && f.blend !== 'pigment' ? f.blend : 'normal';
+    const blend = isImageBlendMode(f.blend) && f.blend !== 'pigment' ? f.blend : 'normal';
     const opacity = num(f.opacity, 0, 1, 1);
     if (f.kind === 'psd') {
       try {

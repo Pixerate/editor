@@ -1,7 +1,7 @@
 import type { AgentTool } from '../tools/registry.js';
 import type { ImageEditorController } from './controller';
 import type { BlendMode } from './blend';
-import { BLEND_MODES, isBlendMode } from './blend';
+import { IMAGE_BLEND_MODES, isImageBlendMode } from './blend';
 import { CROP_EDGES, getRotatedSize, normalizeAngle, solveAspectCrop, type CropEdge } from './geometry';
 import { computeHistogram, type ImageHistogram } from './histogram';
 
@@ -181,7 +181,7 @@ export function createImageEditTools(controller: ImageEditorController): AgentTo
       properties: {
         layer: LAYER_ID,
         enabled: { type: 'boolean', description: 'false hides the layer without deleting it.' },
-        blend: { type: 'string', enum: BLEND_MODES.map((m) => m.id), description: 'Blend mode (see list_controls).' },
+        blend: { type: 'string', enum: IMAGE_BLEND_MODES.map((m) => m.id), description: 'Blend mode (see list_controls).' },
         opacity: { type: 'number', minimum: 0, maximum: 1, description: 'Layer opacity 0-1.' },
         name: { type: 'string', description: 'Layer name shown in the layers panel.' }
       },
@@ -194,7 +194,7 @@ export function createImageEditTools(controller: ImageEditorController): AgentTo
       if (enabled === undefined && blend === undefined && opacity === undefined && name === undefined) {
         throw new Error('Nothing to change. Pass enabled, blend, opacity or name.');
       }
-      if (blend !== undefined && !isBlendMode(blend)) throw new Error(`Unknown blend mode "${blend}".`);
+      if (blend !== undefined && !isImageBlendMode(blend)) throw new Error(`Unknown blend mode "${blend}".`);
       controller.updateAdjustmentLayer(layer, { enabled, blend: blend as BlendMode | undefined, opacity, name });
       return { layer: layerJson(layer) };
     }
