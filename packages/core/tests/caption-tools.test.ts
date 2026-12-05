@@ -1,16 +1,20 @@
 // @vitest-environment jsdom
 // Caption agent tools (#570): add, list, change and remove captions, lists of figures and
 // cross-references to captions, through the tool registry.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { ToolRegistry, createRichTextToolProvider } from '../src/agent';
 import { baseToolName } from '../src/tools';
 import { createRichTextPreset } from '../src';
 
+const editors: Editor[] = [];
+const track = (editor: Editor) => (editors.push(editor), editor);
+afterEach(() => editors.splice(0).forEach((e) => e.destroy()));
+
 const CONTENT = '<h1>Report</h1><p>Intro text here.</p><table><tbody><tr><td><p>Price</p></td></tr></tbody></table><p>Body with a figure.</p><p>See it.</p>';
 
 function setup(options: Record<string, unknown> = { captions: true, crossReferences: true }) {
-	const editor = new Editor({ extensions: createRichTextPreset(options), content: CONTENT });
+	const editor = track(new Editor({ extensions: createRichTextPreset(options), content: CONTENT }));
 	const registry = new ToolRegistry();
 	registry.register(createRichTextToolProvider(editor, { id: 'doc', presence: false }));
 	const call = async (name: string, args: Record<string, unknown> = {}) => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { ToolRegistry, createRichTextToolProvider, createStyleResolver, createStyleToolProvider, memoryStyleStore } from '../src/agent';
 import {
@@ -12,7 +12,11 @@ import {
 	richTextStyleSurface
 } from '../src';
 
-const makeEditor = (content: string) => new Editor({ extensions: [...createRichTextPreset()], content });
+const editors: Editor[] = [];
+const track = (editor: Editor) => (editors.push(editor), editor);
+afterEach(() => editors.splice(0).forEach((e) => e.destroy()));
+
+const makeEditor = (content: string) => track(new Editor({ extensions: [...createRichTextPreset()], content }));
 const skill = '---\nname: house\ndescription: House writing style.\ndomains: [rich-text]\n---\n\nWrite plainly.\n';
 
 const setup = (content: string, profile: Record<string, unknown>, brand?: Record<string, unknown>) => {
