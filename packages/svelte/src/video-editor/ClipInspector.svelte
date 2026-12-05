@@ -45,10 +45,12 @@
     type VideoGradePreset,
     type VideoKeyframeRow,
     type VideoTransitionType,
-    type VideoWipeDirection
+    type VideoWipeDirection,
+    videoTransitionWithType
   } from '@pixerate/editor/video-editor';
   import { videoEditorStateOf } from './createVideoEditor.svelte.js';
   import ClipCameraMoves from './ClipCameraMoves.svelte';
+  import LumaTransitionControls from './LumaTransitionControls.svelte';
   import VideoEasePicker from './VideoEasePicker.svelte';
 
   interface Props {
@@ -132,9 +134,8 @@
     if (!clip) return;
     if (!type) apply({ op: 'set_transition', clip: clip.id, transition: null }, 'Remove transition');
     else {
-      // A provider transition's effect does not carry over to a built-in type.
-      const { effect: _effect, ...rest } = clip.transition ?? { duration: 500 };
-      apply({ op: 'set_transition', clip: clip.id, transition: { ...rest, type: type as VideoTransitionType, duration: clip.transition?.duration ?? 500 } }, 'Set transition');
+      // A provider transition's effect (or a luma map) does not carry over to a type that does not take it.
+      apply({ op: 'set_transition', clip: clip.id, transition: videoTransitionWithType(clip.transition, type as Exclude<VideoTransitionType, 'effect'>, 500) }, 'Set transition');
     }
   }
   function gradeValue(c: VideoGradeControl, raw: string) {
@@ -461,6 +462,9 @@
           <span class="text-[10px] text-muted-foreground">ms</span>
         {/if}
       </div>
+      {#if clip.transition?.type === 'luma-map'}
+        <LumaTransitionControls {controller} clip={clip.id} transition={clip.transition} assets={editor.project.assets} {disabled} {input} />
+      {/if}
       {#if clip.transition && videoTransitionHasDirection(clip.transition.type)}
         <span class="text-muted-foreground">Direction</span>
         <select class={input} aria-label="Transition direction" {disabled} value={clip.transition.direction ?? 'right'} onchange={(e) => clip?.transition && apply({ op: 'set_transition', clip: clip.id, transition: { ...clip.transition, direction: e.currentTarget.value as VideoWipeDirection } }, 'Change transition direction')} data-field="transitionDirection">

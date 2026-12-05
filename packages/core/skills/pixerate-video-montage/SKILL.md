@@ -47,7 +47,9 @@ music track and cutting to them, see `pixerate-bgm-alignment`.
    shifting anything else; `slip_video_clip` to change what a shot shows without moving it.
    Vary lengths: build up with shorter shots before the peak.
 5. **Transitions, sparingly.** `set_video_transition` `crossfade` 300-600 ms (or `dip` for a
-   section change); every type but dip needs half its length in media past the cut on both sides.
+   section change); for a styled reel, a `luma-map` `preset` (`noise-dissolve`, `ink-bleed`; see
+   `list_video_transition_presets`) on one or two big moments, not every cut. Every type but dip
+   needs half its length in media past the cut on both sides.
    **Check:** `check_video_project` has no errors.
 6. **Music and ending.** The music clip on an audio track from 0 for the whole duration, with a
    `fadeOut` of 1-3 s (or cut on its last beat); the last picture clip `fadeOut` 300-1000 ms to
@@ -95,7 +97,7 @@ start: 0, duration: <sequence>, fadeOut: 2000 }`; `update_video_clip` on the las
 - `add_video_marker`: beats and sections
 - `edit_video`, `add_video_clip`: assemble in one batch
 - `roll_video_edit`, `slip_video_clip`, `trim_video_clip`, `close_video_gaps`: refine the rhythm
-- `set_video_transition`: crossfades and dips
+- `set_video_transition`, `list_video_transition_presets`: crossfades, dips and luma-map looks
 - `update_video_clip`, `set_video_keyframes`: fades, volume and push-ins
 - `list_video_camera_moves`, `set_clip_camera_move`: provider camera moves (a drift across a photo)
 - `list_templates`, `describe_template`, `fill_template`: a provider's sequence template as clips on new tracks

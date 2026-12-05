@@ -163,6 +163,12 @@ export function checkVideoProject(project: VideoProject): VideoIssue[] {
 						message: `Clip "${clip.id}" has ${property} key${outside.length > 1 ? 's' : ''} at ${outside.map((k) => `${Math.round(k.t)} ms`).join(', ')}, outside the clip (0–${Math.round(clip.duration)} ms in clip time), so ${outside.length > 1 ? 'they never play' : 'it never plays'} directly; move ${outside.length > 1 ? 'them' : 'it'} inside or remove ${outside.length > 1 ? 'them' : 'it'} (set_video_keyframes).`
 					});
 			}
+			if (clip.transition?.luma?.map === 'image' && clip.transition.luma.asset) {
+				// The image a luma-map transition (#654) reveals through.
+				const id = clip.transition.luma.asset;
+				used.add(id);
+				if (!assets.has(id)) issues.push({ code: 'missing-asset', severity: 'error', ...at, asset: id, message: `The luma-map transition into "${clip.id}" reads asset "${id}", which is not in the project; add the image or pick a procedural map (set_video_transition).` });
+			}
 			if (clip.transition) {
 				const d = clip.transition.duration;
 				const before = videoClipBefore(track, clip);

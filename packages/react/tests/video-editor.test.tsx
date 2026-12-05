@@ -601,6 +601,32 @@ describe("ClipInspector (React)", () => {
     controller.destroy();
   });
 
+  it("picks a luma-map look, map and edge, one undo step each", () => {
+    const controller = make();
+    act(() => root.render(<ClipInspector controller={controller} />));
+    act(() => controller.select(["c2"]));
+    expect(container.querySelector('select[aria-label="Luma preset"]')).toBeNull();
+    choose($<HTMLSelectElement>('select[aria-label="Transition"]'), "luma-map");
+    expect(clip(controller, "c2")!.clip.transition).toEqual({ type: "luma-map", duration: 400, luma: { map: "noise", scale: 8, octaves: 3, seed: 1, softness: 0.15 } });
+    expect($<HTMLSelectElement>('select[aria-label="Luma preset"]').value).toBe("noise-dissolve");
+    expect($<HTMLInputElement>('input[aria-label="Luma seed"]')).not.toBeNull();
+    choose($<HTMLSelectElement>('select[aria-label="Luma preset"]'), "radial-border-wipe");
+    expect(clip(controller, "c2")!.clip.transition!.luma).toEqual({ map: "radial", softness: 0.02, borderWidth: 0.03, borderSoftness: 0.2, borderColor: "#ffffff" });
+    expect(container.querySelector('input[aria-label="Luma seed"]')).toBeNull();
+    commit($<HTMLInputElement>('input[aria-label="Luma border colour"]'), "#ff0000");
+    expect(clip(controller, "c2")!.clip.transition!.luma!.borderColor).toBe("#ff0000");
+    expect($<HTMLSelectElement>('select[aria-label="Luma preset"]').value).toBe("");
+    commit($<HTMLInputElement>('input[aria-label="Luma softness"]'), "3");
+    expect(clip(controller, "c2")!.clip.transition!.luma!.softness).toBe(1);
+    expect(controller.getState().undoLabel).toBe("Change luma softness");
+    choose($<HTMLSelectElement>('select[aria-label="Luma map"]'), "linear");
+    expect(clip(controller, "c2")!.clip.transition!.luma).toEqual({ map: "linear", softness: 1, borderWidth: 0.03, borderSoftness: 0.2, borderColor: "#ff0000" });
+    expect([...$<HTMLSelectElement>('select[aria-label="Luma map"]').options].find((o) => o.value === "image")!.disabled).toBe(true);
+    choose($<HTMLSelectElement>('select[aria-label="Transition"]'), "crossfade");
+    expect(clip(controller, "c2")!.clip.transition).toEqual({ type: "crossfade", duration: 400 });
+    controller.destroy();
+  });
+
   it("shapes a transition's sound, storing only a change from the type's default", () => {
     const controller = make();
     act(() => root.render(<ClipInspector controller={controller} />));

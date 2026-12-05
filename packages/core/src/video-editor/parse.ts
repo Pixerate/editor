@@ -9,6 +9,7 @@ import { parseVideoKeystrokeStyle } from './keystrokes.js';
 import { parseVideoCaptionCue, parseVideoCaptionStyle } from './captions.js';
 import { parseVideoRegionMasks } from './regions.js';
 import { VIDEO_LAYOUT_LIMITS } from './layout.js';
+import { parseVideoLumaMap } from './luma.js';
 import { isVideoSpringEase, VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
 import { VIDEO_LAYOUT_ANCHORS, VIDEO_LAYOUT_SHAPES, VIDEO_LAYOUT_SPLIT_DIRECTIONS, VIDEO_LAYOUT_TYPES, type VideoLayoutOverlay, type VideoLayoutRange, type VideoLayoutSplit, type VideoLayoutTransition, VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
 
@@ -195,13 +196,15 @@ export function parseVideoTransition(v: unknown, path: string): VideoTransition 
 	const type = oneOf(v.type, VIDEO_TRANSITION_TYPES, `${path}.type`, false)!;
 	if (type === 'effect' && v.effect === undefined) fail(`${path}.effect`, 'is required for an effect transition: { effect: "<effect id>", values }');
 	if (type !== 'effect' && v.effect !== undefined) fail(`${path}.effect`, 'is only for transitions of type "effect"');
+	if (type !== 'luma-map' && v.luma !== undefined) fail(`${path}.luma`, 'is only for transitions of type "luma-map"');
 	return compact({
 		type,
 		duration: num(v.duration, `${path}.duration`, { positive: true })!,
 		color: str(v.color, `${path}.color`, true),
 		direction: oneOf(v.direction, VIDEO_WIPE_DIRECTIONS, `${path}.direction`),
 		audioCurve: oneOf(v.audioCurve, VIDEO_FADE_CURVES, `${path}.audioCurve`),
-		effect: v.effect === undefined ? undefined : parseVideoEffectRef(v.effect, `${path}.effect`, false)
+		effect: v.effect === undefined ? undefined : parseVideoEffectRef(v.effect, `${path}.effect`, false),
+		luma: v.luma === undefined ? undefined : parseVideoLumaMap(v.luma, `${path}.luma`)
 	});
 }
 

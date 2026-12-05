@@ -6,6 +6,7 @@ import { applyVideoLutToPixels, type VideoLut } from './lut.js';
 import { formatVideoTimecode } from './timeline.js';
 import { videoMaskSvgPath, type VideoLayerMask } from './mask.js';
 import { videoMotionBlurCopies } from './motion-blur.js';
+import { videoLumaFallbackOpacity, videoLumaGridSize, videoLumaImageValues, videoLumaMapDataUrl, videoLumaMapGrid, videoLumaMask, videoLumaRamps, type VideoLayerLuma, type VideoLumaRamp } from './luma.js';
 import type { VideoLayerRegion } from './regions.js';
 import type { VideoProject } from './types.js';
 import { videoEffectFrameTime, videoEffectLayerKey, type VideoEffectJob, type VideoEffectsEngine } from './effects.js';
@@ -53,6 +54,8 @@ export interface VideoSvgOptions {
 export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}, assets: VideoProject['assets'] = []): string {
 	const defs: string[] = [];
 	const posters = new Map(assets.map((a) => [a.id, a.poster]));
+	/** Luma map images already in the defs, by href: each is embedded once and used by every mask that reads it. */
+	const lumaImages = new Map<string, string>();
 	const draw = (layers: readonly VideoLayer[], prefix: string): string =>
 		videoLayersWithoutTransitionEffects(layers)
 			.map((layer, index) => {
@@ -135,11 +138,48 @@ export function videoFrameToSvg(frame: VideoFrame, options: VideoSvgOptions = {}
 			defs.push(`<clipPath id="i${i}"><circle cx="${n(frame.width / 2)}" cy="${n(frame.height / 2)}" r="${n(videoIrisRadius(frame, layer.iris.progress))}"/></clipPath>`);
 			item = `<g clip-path="url(#i${i})">${item}</g>`;
 		}
+		// A luma-map transition (#654): also outside the transform, masked through the map in frame pixels.
+		if (layer.luma) item = videoLumaSvg(item, layer.luma, i, frame, defs, lumaImages);
 		return item;
 	};
 	const body = draw(frame.layers, '');
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(frame.width)} ${n(frame.height)}" width="${n(frame.width)}" height="${n(frame.height)}">${defs.length ? `<defs>${defs.join('')}</defs>` : ''}<rect width="100%" height="100%" fill="${esc(frame.background)}"/>${body}</svg>`;
 	return frame.style ? videoFrameStyleSvg(frame.style, frame, svg) : svg;
+}
+
+const lumaFuncs = (r: VideoLumaRamp) => ['R', 'G', 'B'].map((c) => `<feFunc${c} type="linear" slope="${r.slope}" intercept="${r.intercept}"/>`).join('');
+
+/**
+ * A layer's luma-map mask as SVG (#654): the map (the procedural map's grid as a grey PNG, or the
+ * image asset) stretched over the frame and run through `feComponentTransfer` with the same
+ * straight-line ramps the canvas uses (`videoLumaRamps`), in sRGB so the values are not converted;
+ * the border band multiplies its outer ramp by the hole with `feComposite` arithmetic. The map is
+ * a raster of our own noise rather than `feTurbulence`, whose noise no other renderer can match.
+ */
+function videoLumaSvg(item: string, l: VideoLayerLuma, i: string, frame: VideoFrame, defs: string[], images: Map<string, string>): string {
+	const href = l.luma.map === 'image' ? (l.src ?? null) : videoLumaMapDataUrl(l.luma, frame.width, frame.height);
+	const r = videoLumaRamps(l.progress, l.luma);
+	if (!href || (l.part === 'border' && !r.outer)) {
+		const o = videoLumaFallbackOpacity(l);
+		return o > 0 ? `<g opacity="${n4(o)}">${item}</g>` : '';
+	}
+	const W = n(frame.width);
+	const H = n(frame.height);
+	let image = images.get(href);
+	if (!image) {
+		image = `lmi${i}`;
+		images.set(href, image);
+		defs.push(`<image id="${image}" href="${esc(href)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`);
+	}
+	const grey = l.luma.map === 'image' ? '<feColorMatrix type="saturate" values="0" result="v"/>' : '';
+	const from = grey ? 'v' : 'SourceGraphic';
+	const body =
+		l.part === 'reveal'
+			? `<feComponentTransfer in="${from}">${lumaFuncs(r.reveal)}</feComponentTransfer>`
+			: `<feComponentTransfer in="${from}" result="o">${lumaFuncs(r.outer!)}</feComponentTransfer><feComponentTransfer in="${from}" result="h">${lumaFuncs(r.hole)}</feComponentTransfer><feComposite in="o" in2="h" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/>`;
+	defs.push(`<filter id="lf${i}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" color-interpolation-filters="sRGB">${grey}${body}</filter>`);
+	defs.push(`<mask id="lm${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><use href="#${image}" filter="url(#lf${i})"/></mask>`);
+	return `<g mask="url(#lm${i})" data-luma="${l.part}">${item}</g>`;
 }
 
 /** Where a title's lines and box go in its rect: centred, or against a side or corner (`anchor`) inside `margin`. */
@@ -589,7 +629,7 @@ export function drawVideoFrame(ctx: VideoCanvasContext, frame: VideoFrame, sourc
 
 /** A layer without what is applied after its picture: placed at its rect with nothing else. */
 const unplaced = (layer: VideoLayer): VideoLayer => {
-	const { rotation: _r, wipe: _w, iris: _i, grade: _g, blend: _b, effects: _e, transitionEffect: _t, ...rest } = layer;
+	const { rotation: _r, wipe: _w, iris: _i, luma: _lu, grade: _g, blend: _b, effects: _e, transitionEffect: _t, ...rest } = layer;
 	return { ...rest, opacity: 1, rotation: 0 };
 };
 
@@ -815,6 +855,61 @@ function drawMotionBlurred(ctx: VideoCanvasContext, frame: VideoFrame, layer: Vi
 	return true;
 }
 
+const lumaImageCache = new Map<string, Uint8Array>();
+
+/** An image luma map's grey bytes on the map's grid, drawn through a scratch canvas once it has loaded (null until then). */
+function lumaImageGrid(src: string, width: number, height: number, options: VideoDrawOptions, slot: number): Uint8Array | null {
+	const key = `${width}x${height}|${src}`;
+	const hit = lumaImageCache.get(key);
+	if (hit) return hit;
+	const image = options.imageFor?.(src);
+	const t = image ? options.scratch?.(width, height, slot) : null;
+	if (!image || !t) return null;
+	try {
+		const g = begin(t, width, height, 1);
+		g.drawImage(image, 0, 0, width, height);
+		g.restore();
+		const values = videoLumaImageValues(t.ctx.getImageData(0, 0, width, height).data, width * height);
+		if (lumaImageCache.size >= 16) lumaImageCache.delete(lumaImageCache.keys().next().value!);
+		lumaImageCache.set(key, values);
+		return values;
+	} catch {
+		// A picture from another origin cannot be read: the transition is drawn as a crossfade.
+		return null;
+	}
+}
+
+/**
+ * Cuts a scratch canvas's picture to a luma-map mask (#654): the mask is worked out on the map's
+ * grid (`videoLumaMask`) on a small scratch canvas (slot 7000 + depth) and stretched over the
+ * frame with `destination-in`, smoothing as the SVG's stretched map does. False when there is no
+ * map yet (an image still loading) or no canvas to work it out on.
+ */
+function applyVideoLuma(s: VideoScratchCanvas['ctx'], frame: VideoFrame, l: VideoLayerLuma, cw: number, ch: number, options: VideoDrawOptions, depth: number): boolean {
+	const grid = videoLumaGridSize(frame.width, frame.height);
+	const slot = 7000 + depth;
+	const values = l.luma.map === 'image' ? (l.src ? lumaImageGrid(l.src, grid.width, grid.height, options, slot) : null) : videoLumaMapGrid(l.luma, frame.width, frame.height);
+	const m = values ? options.scratch?.(grid.width, grid.height, slot) : null;
+	if (!values || !m) return false;
+	const mask = videoLumaMask(values, l.progress, l.luma, l.part);
+	const img = m.ctx.getImageData(0, 0, grid.width, grid.height);
+	for (let k = 0; k < mask.length; k++) {
+		img.data[4 * k] = 0;
+		img.data[4 * k + 1] = 0;
+		img.data[4 * k + 2] = 0;
+		img.data[4 * k + 3] = mask[k];
+	}
+	m.ctx.putImageData(img, 0, 0);
+	s.save();
+	s.setTransform(1, 0, 0, 1, 0, 0);
+	s.globalAlpha = 1;
+	s.filter = 'none';
+	s.globalCompositeOperation = 'destination-in';
+	s.drawImage(m.canvas, 0, 0, grid.width, grid.height, 0, 0, cw, ch);
+	s.restore();
+	return true;
+}
+
 /** Draws layers back to front; `depth` is how many compounds they are inside (it picks the scratch slots). */
 function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: readonly VideoLayer[], sourceFor: (layer: VideoLayer) => CanvasImageSource | null, scale: number, options: VideoDrawOptions, depth: number, state: DrawState): void {
 	const cw = Math.max(1, Math.round(frame.width * scale));
@@ -867,7 +962,10 @@ function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: rea
 		}
 		const setting = layer.grade?.lut;
 		const lut = setting ? options.lutFor?.(setting.src) : null;
-		const scratch = lut || layer.mask ? options.scratch?.(cw, ch, 2 * depth + 1) : null;
+		const scratch = lut || layer.mask || layer.luma ? options.scratch?.(cw, ch, 2 * depth + 1) : null;
+		// A luma-map layer with nothing to mask on crossfades (the border is left out).
+		let fade = layer.luma && !scratch ? videoLumaFallbackOpacity(layer.luma) : 1;
+		if (fade <= 0) continue;
 		ctx.save();
 		ctx.setTransform(scale, 0, 0, scale, 0, 0);
 		if (scratch) {
@@ -897,12 +995,13 @@ function drawVideoLayers(ctx: VideoCanvasContext, frame: VideoFrame, layers: rea
 				applyVideoMask(s, layer.mask, scale);
 				s.restore();
 			}
+			if (layer.luma && !applyVideoLuma(s, frame, layer.luma, cw, ch, options, depth)) fade = videoLumaFallbackOpacity(layer.luma);
 			ctx.setTransform(1, 0, 0, 1, 0, 0);
-			ctx.globalAlpha = layer.opacity;
+			ctx.globalAlpha = layer.opacity * fade;
 			if (layer.blend && layer.blend !== 'normal') ctx.globalCompositeOperation = layer.blend === 'add' ? 'lighter' : layer.blend;
 			ctx.drawImage(scratch.canvas, 0, 0, cw, ch);
 		} else {
-			ctx.globalAlpha = layer.opacity;
+			ctx.globalAlpha = layer.opacity * fade;
 			if (layer.blend && layer.blend !== 'normal') ctx.globalCompositeOperation = layer.blend === 'add' ? 'lighter' : layer.blend;
 			paintVideoLayer(ctx, frame, layer, source, options, scale);
 		}

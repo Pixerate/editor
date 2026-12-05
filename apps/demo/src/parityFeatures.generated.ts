@@ -1493,6 +1493,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
+        "feature": "Video Luma-Map Transitions (`transition: { type: 'luma-map', luma }`: the incoming clip shows through a grey map as a threshold sweeps it, from seeded fractal noise, a linear ramp, a radial or diamond distance, a clock angle or an image asset's brightness, with `invert`, a soft edge and an optional coloured border band just ahead of it; presets `noise-dissolve`, `soft-wipe`, `ink-bleed` and `radial-border-wipe`; one map and one set of ramps for the canvas preview, SVG frames and the ffmpeg export (grid masks stretched over the frame); an image map's asset is checked and cannot be removed while used; inspector look, map, seed, angle, softness, border and invert; agent tools `set_video_transition` (`preset`, `luma`) and `list_video_transition_presets`)",
+        "core": "`resolveVideoLuma`, `videoLumaPreset`, `videoLumaMapValue`, `videoLumaMask`, `videoLumaTransitionWith`, `videoTransitionWithType`",
+        "react": "luma controls in `<ClipInspector>`",
+        "svelte": "luma controls in `<ClipInspector>`",
+        "swift": "Planned (#533)"
+      },
+      {
         "feature": "Video Frame Style (`project.frame`: an output aspect preset (16:9, 1:1, 4:3, 9:16, 3:4, 4:5 or auto) or exact size, the composition scaled to fit inside padding, rounded corners, a soft drop shadow, an inset border and a colour, gradient or blurred image background behind it; drawn the same in the canvas preview, SVG frames and the ffmpeg export; agent tools `set_video_frame_style` and `list_video_aspect_presets`)",
         "core": "`resolveVideoFrameStyle`, `mergeVideoFrameStyle`, `videoFrameOutputSize`",
         "react": "`<VideoFrameStylePanel>` in `<VideoEditor>`",
