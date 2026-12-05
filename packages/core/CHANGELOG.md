@@ -1,5 +1,20 @@
 # @pixerate/editor
 
+## 0.396.0
+
+### Minor Changes
+
+- b4fe5a7: Word footnotes, Word citation fields, Markdown citation import and a citation picker (#1036).
+
+  - **DOCX export** writes footnotes as Word footnotes (`w:footnoteReference` plus `word/footnotes.xml` with its separators), so Chicago-note citations land in them instead of a flattened list. `report.written` counts `footnotes` and `citationFields`.
+  - **`citationFields: true`** writes citations as Word `CITATION` fields in citation content controls and bibliographies as a `BIBLIOGRAPHY` field, with the sources in Word's source list (`customXml`). The rendered text stays as each field's result.
+  - **DOCX import** reads footnotes and endnotes back as footnote nodes by default (`notes: "list"` keeps the old list after a rule). `Footnotes` also parses `ol[data-type="footnotes"]`.
+  - **Markdown import** reads Pandoc citations (`[@key]`, `[@key, p. 12]`, `[see @a; @b]`, `[-@key]`, narrative `@key`) of known sources back into citations, in the editor's Markdown parser and in `markdownToTipTapHtml` (`citationSources`, `onCitations`). Unknown keys stay as text and are reported (`editor.storage.citation.markdownImport`). New `findPandocCitations`, `findDocumentPandocCitations`, `applyPandocCitations`, the `convertPandocCitations` command and the `convert_pandoc_citations` agent tool.
+  - **UI**: `CitationSourcesPanel` (list, add, edit, import and remove sources; switch the style) and `CitationPicker` (search, locator, prefix, suffix, leave out the author, preview, insert) in React and Svelte, with `useCitationSources` / `createCitationSources` over the core `createCitationSourcesStore` and form helpers. The `citation` slash item passes `suppressAuthor`.
+
+- 21fd3c3: Luma-map wipe transitions (#654). A new `luma-map` transition type reveals the incoming clip through a grey map as a threshold sweeps it: seeded fractal noise, a linear ramp, a radial or diamond distance, a clock angle, or an image asset's brightness (`transition.luma`), with `invert`, a soft edge (`softness`) and an optional coloured border band ahead of the edge (`borderWidth`, `borderSoftness`, `borderColor`). Presets `noise-dissolve`, `soft-wipe`, `ink-bleed` and `radial-border-wipe` (`VIDEO_LUMA_PRESETS`, `videoLumaPreset`). The canvas preview, SVG frames and the ffmpeg export draw the same map and ramps; an image map's asset is checked and cannot be removed while a transition uses it. Agents set it with `set_video_transition` (`preset`, `luma`; the result includes the resolved map) and read the looks with the new `list_video_transition_presets` tool. React and Svelte `ClipInspector` get luma controls (look, map, map image, seed, angle, softness, border and colour, invert); `videoTransitionWithType` and `videoLumaTransitionWith` are the shared helpers.
+- 1fea730: Motion blur from transform velocity (#560). `project.motionBlur` (`{ amount, samples, shutterAngle }`) and a clip's own `motionBlur` amount smear moving pictures along the path their transform takes while the shutter is open: keyframes, entrances, camera moves, auto-zooms, layout transitions and pushes all count, still pictures stay sharp, and a cut does not smear. `videoFrameAt` puts the streak on each moving layer (`VideoLayer.motionBlur`); the canvas preview and SVG frames draw the same averaged copies, and `renderVideoFrameExact` includes it. Camera moves now keep their own blur (`camera.blur` / `blurAngle`) instead of dropping it. The plain ffmpeg export leaves motion blur out and says so in its notes. Agents use the new `set_video_motion_blur` and `get_video_motion_blur` tools (and `motionBlur` in `set_settings` and `update_clip`); React and Svelte get a `VideoMotionBlurPanel` in `VideoEditor` and a clip amount in `ClipInspector`.
+
 ## 0.395.0
 
 ### Minor Changes
