@@ -168,6 +168,43 @@ describe('Svelte paint tools', () => {
     expect(c.getState().paint.retouch.strength).toBe(0.9);
   });
 
+  it('BrushOptionsBar shows the Wire / Scratch tool: options, the path and Apply as one undo step', () => {
+    const c = controller();
+    // A grey layer with a dark line along y = 75.
+    const data = new Uint8ClampedArray(300 * 150 * 4);
+    for (let i = 0; i < 300 * 150; i++) data.set(Math.floor(i / 300) === 75 ? [20, 20, 20, 255] : [150, 160, 170, 255], i * 4);
+    const id = c.addPixelLayer({ name: 'Photo', pixels: { width: 300, height: 150, data } });
+    component = mount(BrushOptionsBar, { target, props: { controller: c } });
+    flushSync();
+    click(button('Wire / Scratch'));
+    expect(c.getState().activeTool).toBe('wire');
+    expect(target.querySelector('[data-testid="wire-options"]')).not.toBeNull();
+    // The brush sliders do not apply to it.
+    expect(target.querySelector('input[aria-label="Hardness"]')).toBeNull();
+    expect(target.querySelector('[data-testid="wire-path"]')!.textContent).toMatch(/Click along the wire/);
+    click(button('Edge blend'));
+    setValue(target.querySelector('input[aria-label="Width"]')!, '2');
+    setValue(target.querySelector('input[aria-label="Grain"]')!, '0');
+    expect(c.getWireRemovalOptions()).toMatchObject({ blendMode: 'edge-blend', width: 2, noise: 0 });
+    expect(button('Apply').disabled).toBe(true);
+    c.addWirePoint({ x: 10, y: 75.5 });
+    c.addWirePoint({ x: 290, y: 75.5 });
+    flushSync();
+    expect(target.querySelector('[data-testid="wire-path"]')!.textContent).toMatch(/2 points/);
+    const before = c.getLayer(id);
+    click(button('Apply'));
+    expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(c.getWirePath()).toEqual([]);
+    expect(c.getLayer(id)).not.toBe(before);
+    expect(c.sampleColor({ x: 150, y: 75 })).toBe('#96a0aa');
+    c.undo();
+    expect(c.getLayer(id)).toEqual(before);
+    c.addWirePoint({ x: 5, y: 5 });
+    flushSync();
+    click(button('Clear path'));
+    expect(c.getWirePath()).toEqual([]);
+  });
+
   it('paints on the canvas in the Paint tab and handles shortcuts', () => {
     const editor = createReactiveImageEditor();
     const c = editor.controller;

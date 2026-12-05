@@ -1,6 +1,6 @@
 ---
 name: pixerate-image-portrait-retouch
-description: The portrait retouching workflow in the Pixerate image editor - removing blemishes, spots and stray hairs, healing larger flaws, evening skin while keeping its texture, dodging and burning, brightening eyes and teeth, and keeping the result natural and reversible on separate layers. Use when asked to retouch, clean up, airbrush or touch up a portrait, headshot or face, remove spots, pimples, acne, wrinkles, stray hairs or dust, smooth or even skin, brighten eyes or whiten teeth, or when spot_heal, heal_brush, clone_stamp, dodge or burn are available. Load with pixerate-image-editor, which lists every tool.
+description: The portrait retouching workflow in the Pixerate image editor - removing blemishes, spots and stray hairs (one call per hair along its length), healing larger flaws, evening skin while keeping its texture, dodging and burning, brightening eyes and teeth, and keeping the result natural and reversible on separate layers. Use when asked to retouch, clean up, airbrush or touch up a portrait, headshot or face, remove spots, pimples, acne, wrinkles, stray hairs or dust, smooth or even skin, brighten eyes or whiten teeth, or when spot_heal, heal_brush, clone_stamp, remove_wire_or_scratch, dodge or burn are available. Load with pixerate-image-editor, which lists every tool.
 metadata:
   kind: workflow
   reference: pixerate-image-editor
@@ -50,7 +50,9 @@ This skill is the method. `pixerate-image-editor` has the tool reference, and it
    **Check:** `list_layers` shows it active above the photo.
 4. **Heal small to large.** `spot_heal` for spots (one dab, `hardness` 0.2-0.5, `brush.size`
    2.5-3× the spot's width: a soft brush heals fully only in its middle, so one just over the
-   spot leaves a dark ring); a short stroke of dabs along a stray hair. `heal_brush` from a clean
+   spot leaves a dark ring); `remove_wire_or_scratch` along a stray hair (or a fine scratch), its
+   `points` down the hair with the ends just past it and `width` about half the hair's thickness
+   plus 1 px. `heal_brush` from a clean
    source of the same texture for larger flaws; `clone_stamp` near edges (lips, eyes, hairline)
    where healing would pull colour across.
    **Check:** `measure_region` around each flaw: its `p1` is near the clean skin's; `capture_view`
@@ -71,7 +73,7 @@ This skill is the method. `pixerate-image-editor` has the tool reference, and it
 | Flaw | Tool |
 | --- | --- |
 | Spot, pimple, dust (smaller than about 15 px) | `spot_heal`, `proximity-match` or `content-aware` |
-| Stray hair across skin | `spot_heal` along it, short strokes; `clone_stamp` where it crosses an edge |
+| Stray hair across skin | `remove_wire_or_scratch` along it (`width` 2-3, `sample: "current-below"`); `clone_stamp` where it crosses an edge |
 | Larger blemish, scar the user wants gone | `heal_brush` from clean skin of the same texture and light |
 | Flaw next to an edge (lip line, eyelid, hairline) | `clone_stamp`, with a source along the same edge |
 | Shine on forehead or nose | `heal_brush` at reduced brush opacity from matte skin nearby |
@@ -87,8 +89,12 @@ This skill is the method. `pixerate-image-editor` has the tool reference, and it
 a box about 3× the spot around each. The spot is gone when the box's `stats.luminance.p1` is
 within about 10 levels of the skin's around it; if not, the edge is left: dab again one size up.
 
-**Stray hair.** `spot_heal` with `points` every 8-10 px along the hair and a brush 1.5-2× its
-width; check the whole length with one `measure_region` box over it.
+**Stray hair.** `remove_wire_or_scratch` on the "Retouch" layer with `points` down the hair (a
+corner every 10-20 px where it curves, the ends 2-3 px past it), `width` half its thickness plus
+1 px and `sample: "current-below"`; it keeps the skin's gradient and grain. Check the whole length
+with one `measure_region` box over it. Where the hair crosses the lip line, an eyebrow or the
+hairline, stop the path short and `clone_stamp` the crossing. (A row of `spot_heal` dabs every
+8-10 px also works, but is slower and softer.)
 
 **Brighter eyes.** `select_ellipse` each eye (`mode: "add"` for the second) → `modify_selection`
 `feather` 1 → `add_adjustment_layer` `levels` with `params: { master: { gamma: 1.4 } }` →
@@ -111,7 +117,8 @@ width; check the whole length with one `measure_region` box over it.
 
 - `list_layers`, `capture_view`, `render_preview`, `measure_region`: find flaws, check each fix, review
 - `add_pixel_layer`, `duplicate_layer`, `set_layer_properties`: retouch and dodge-and-burn layers; fade them
-- `spot_heal`, `heal_brush`, `clone_stamp`, `set_clone_source`: remove spots, hairs and flaws
+- `spot_heal`, `heal_brush`, `clone_stamp`, `set_clone_source`: remove spots and flaws
+- `remove_wire_or_scratch`: remove a stray hair or fine scratch along its length
 - `dodge`, `burn`, `sponge`: even tone and colour on a duplicate
 - `sharpen_stroke`, `blur_stroke`: crisp eyes, soften a harsh edge, locally
 - `select_ellipse`, `select_polygon`, `modify_selection`: select eyes and teeth

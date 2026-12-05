@@ -62,8 +62,11 @@ This skill is the method. `pixerate-image-editor` has the full tool reference an
    **Check:** neutrals still neutral; skin has red above green above blue and no orange or magenta.
 6. **Local fixes** through masks: a sky darkened, a face lifted. Select (see
    `pixerate-image-selection-masking`), then `add_adjustment_layer` while the selection is
-   active, or `apply_selection_as_mask` with a `kind`.
-   **Check:** `measure_region` inside and just outside the mask: the change stops where it should.
+   active, or `apply_selection_as_mask` with a `kind`. Distractions that are thin lines (a power
+   line across the sky, a cable, a scratch or crease in a scan) go with `remove_wire_or_scratch`
+   on an empty layer (`add_pixel_layer`, `sample: "current-below"`), `points` down the line.
+   **Check:** `measure_region` inside and just outside the mask: the change stops where it should;
+   over a removed line, its box measures like the area beside it.
 7. **Look last**, if asked: `photoFilter`, `blackWhite`, a split tone with `colorBalance`, at
    reduced `opacity`. Correct before you stylise.
 8. **Verify the whole.** `measure_region` on the frame and the reference again; `render_preview`
@@ -85,6 +88,7 @@ This skill is the method. `pixerate-image-editor` has the full tool reference an
 | One colour wrong (green grass too yellow, sky too cyan) | `hueSaturation` on that range |
 | Contrast change shifts colours | Put the curves or levels layer in `luminosity` blend (`set_layer_properties`) |
 | Tilted horizon | `set_rotation`, then `set_crop` inside the corners |
+| Power line, wire or cable across the sky; scratch or crease in a scan | `remove_wire_or_scratch` along it on an empty layer (`sample: "current-below"`); `edge-blend` where it runs along a roof or horizon |
 
 ## Recipes
 
@@ -127,4 +131,5 @@ last; then check the subject's bounds against `get_image_info` `crop`.
 - `add_adjustment_layer`, `update_adjustment_layer`, `remove_adjustment_layer`: levels, curves, vibrance, hue and colour balance as layers
 - `set_layer_properties`: blend mode (luminosity), opacity and name of a correction layer
 - `apply_selection_as_mask`: a masked adjustment layer for a local fix
+- `add_pixel_layer`, `remove_wire_or_scratch`: remove power lines, wires and scratches on their own layer
 - `undo_image`: take back a step

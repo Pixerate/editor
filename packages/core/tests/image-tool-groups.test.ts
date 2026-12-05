@@ -21,7 +21,7 @@ import {
 const ALL_TOOLS: ImageEditorTool[] = [
   'select', 'crop', 'pen', 'rect', 'circle', 'arrow', 'line', 'text', 'watermark', 'move', 'brush',
   'eraser', 'mixer', 'clone', 'heal', 'spot-heal', 'smudge', 'dodge', 'burn', 'sponge', 'blur',
-  'sharpen', 'history', 'shape', 'type', 'path-select', 'direct-select', 'path-pen', 'eyedropper',
+  'sharpen', 'history', 'wire', 'shape', 'type', 'path-select', 'direct-select', 'path-pen', 'eyedropper',
 ];
 /** Drawn through the API, not the toolbar: the Shape tool's live shapes cover these annotations. */
 const API_ONLY: ImageEditorTool[] = ['text', 'watermark', 'rect', 'circle', 'arrow', 'line'];

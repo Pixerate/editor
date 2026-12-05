@@ -96,6 +96,8 @@ export interface RenderOptions {
   brushCursor?: { x: number; y: number; diameter: number } | null;
   /** Clone Stamp / Healing Brush: where the stroke samples from (a crosshair, document pixels). */
   cloneSourceMarker?: { x: number; y: number } | null;
+  /** Wire / Scratch tool: the path drawn so far and its corridor half-width (document pixels). */
+  wirePath?: { points: ImagePoint[]; width: number } | null;
   /**
    * On-canvas text editing (`TextEditSession.overlay()`): the caret as a segment, the selected
    * ranges as quads and the text's frame, in natural pixels.
@@ -492,6 +494,33 @@ export class ImageEditorRenderer {
         ctx.lineWidth = px;
         ctx.strokeStyle = '#ffffff';
         ctx.stroke();
+      } catch {
+        // Best effort (headless / mocked contexts).
+      }
+      ctx.restore();
+    }
+
+    // Wire / Scratch path: the corridor that will be rebuilt (tinted) over a centre line with its corners.
+    if (options.wirePath?.points.length) {
+      const { points, width } = options.wirePath;
+      ctx.save();
+      try {
+        applyImageProjectionToContext(ctx, projection);
+        const px = u / (projection.scale || 1);
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        if (points.length > 1) {
+          ctx.lineWidth = Math.max(px, width * 2);
+          ctx.strokeStyle = 'rgba(255,64,64,0.3)';
+          ctx.stroke();
+        }
+        ctx.lineWidth = px;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        for (const p of points) ctx.fillRect(p.x - 2 * px, p.y - 2 * px, 4 * px, 4 * px);
       } catch {
         // Best effort (headless / mocked contexts).
       }
