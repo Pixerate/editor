@@ -1500,6 +1500,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
+        "feature": "Elastic Retiming & Exit-Pinned Titles (a scene's `stretch` `{ start, end, duration? }` and a title, effect, colour or adjustment clip's `stretch` `{ start, end, length }` protect an intro and outro that keep their pace while only the middle stretches or shrinks when the scene is fitted or the clip trimmed; below `intro + outro` the middle is skipped and both squeeze in proportion (a `stretch-compressed` warning); a scene is warped at compile time so every export agrees, a clip's keys are warped with keys added at the boundaries; a clip's exit is pinned to its out point unless `animateOut.at` sets it by hand, and the hand-set time survives head trims and splits; a title's `reference` frame size scales its type size and margin by `min(vw / w, vh / h)`; inspector Protected intro / outro, Clear stretch, Exit at and Laid out for, one undo step each; agent tools `set_animation_stretch`, `clear_animation_stretch`, `fit_animation` (`mode`), `set_video_clip_stretch`, `clear_video_clip_stretch`, `set_video_clip_exit_time`, `clear_video_clip_exit_time`)",
+        "core": "`elasticTiming`, `referenceLayoutScale` (`/animation`), `MotionStretch`, `motionStretchTiming`, `motionLayoutScale`, `videoClipStretched`, `videoClipExitTiming`, `videoClipAsPlayed`, `describeVideoClipRetiming`",
+        "react": "elastic controls in `<SceneSettings>` and `<ClipInspector>`",
+        "svelte": "elastic controls in `<SceneSettings>` and `<ClipInspector>`",
+        "swift": "Planned (#533)"
+      },
+      {
         "feature": "Video Frame Style (`project.frame`: an output aspect preset (16:9, 1:1, 4:3, 9:16, 3:4, 4:5 or auto) or exact size, the composition scaled to fit inside padding, rounded corners, a soft drop shadow, an inset border and a colour, gradient or blurred image background behind it; drawn the same in the canvas preview, SVG frames and the ffmpeg export; agent tools `set_video_frame_style` and `list_video_aspect_presets`)",
         "core": "`resolveVideoFrameStyle`, `mergeVideoFrameStyle`, `videoFrameOutputSize`",
         "react": "`<VideoFrameStylePanel>` in `<VideoEditor>`",

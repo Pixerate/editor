@@ -1,5 +1,5 @@
 import { resolveVideoFrameStyle, type VideoResolvedFrameStyle } from './frame-style.js';
-import { videoClipAnimated } from './clip-animation.js';
+import { videoClipAsPlayed, videoClipStretchTime } from './elastic.js';
 import { videoLayerCursor, type VideoLayerCursor } from './cursor.js';
 import { videoClipSourceTime, videoClipSpeedAt } from './remap.js';
 import { normalizeVideoGrade } from './grade.js';
@@ -361,8 +361,11 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			// An adjustment clip with nothing to apply changes nothing.
 			if (clip.type === 'adjustment' && !normalizeVideoGrade(clip.grade) && !clip.mask && !(clip.effects ?? []).some((e) => e.enabled !== false)) continue;
 			if (nested && !nested.layers.length) continue;
-			// Entrance and exit animations are keyframes on the picture's opacity and transform.
-			const shown = videoClipAnimated(clip, project);
+			// Entrance and exit animations are keyframes on the picture's opacity and transform; an
+			// elastic stretch and a reference frame size are applied first (#650).
+			const shown = videoClipAsPlayed(clip, project);
+			// A stretched provider effect runs on its authored time.
+			const effectTime = videoClipStretchTime(clip, clipTime);
 			let opacity = videoValueAt(shown.opacity, clipTime, 1) * fade;
 			let wipe: VideoLayer['wipe'];
 			let dip: { color: string; opacity: number } | null = null;
@@ -423,16 +426,16 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			}
 			if (clip.type === 'sequence') Object.assign(layer, { sequence: clip.sequence, sourceTime, layers: nested!.layers });
 			if (clip.type === 'text') {
-				layer.text = videoTextStyle(clip);
+				layer.text = videoTextStyle(shown as VideoTextClip);
 				// A caption on a caption track revealed word by word (#557).
 				const words = clip.caption && track.captions ? videoCaptionRevealWords(clip, track.captions, clipTime) : null;
 				if (words) Object.assign(layer.text, { words, growth: track.captions?.lineGrowth ?? 'whole' });
 			}
 			if (clip.type === 'color') layer.color = clip.color;
-			if (clip.type === 'effect') layer.generator = { effect: clip.effect, ...(clip.name ? { name: clip.name } : {}), values: videoEffectValuesAt(clip.values, clipTime), time: Math.max(0, clipTime) };
-			const effects = (clip.effects ?? [])
+			if (shown.type === 'effect') layer.generator = { effect: shown.effect, ...(shown.name ? { name: shown.name } : {}), values: videoEffectValuesAt(shown.values, clipTime), time: Math.max(0, effectTime) };
+			const effects = (shown.effects ?? [])
 				.filter((e) => e.enabled !== false)
-				.map((e): VideoLayerEffect => ({ id: e.id, effect: e.effect, ...(e.name ? { name: e.name } : {}), opacity: clamp01(videoValueAt(e.opacity, clipTime, 1)), values: videoEffectValuesAt(e.values, clipTime), time: clipTime }))
+				.map((e): VideoLayerEffect => ({ id: e.id, effect: e.effect, ...(e.name ? { name: e.name } : {}), opacity: clamp01(videoValueAt(e.opacity, clipTime, 1)), values: videoEffectValuesAt(e.values, clipTime), time: effectTime }))
 				.filter((e) => e.opacity > 0);
 			if (effects.length) layer.effects = effects;
 			if (clip.type === 'adjustment') {

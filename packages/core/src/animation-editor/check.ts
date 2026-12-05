@@ -4,9 +4,10 @@ import { motionTextLayout } from './text.js';
 import { normalizeTokenColor } from '../tokens/color.js';
 import { collectPathNodes } from '../vector/geometry.js';
 import type { VectorNode } from '../vector/types.js';
-import { compileMotionScene, indexMotionNodes, motionRevealPadding, motionTrackKey, trackValue, type MotionTimeline } from './compile.js';
+import { compileMotionScene, compileMotionSceneAuthored, indexMotionNodes, motionRevealPadding, motionTrackKey, trackValue, type MotionTimeline } from './compile.js';
 import { motionFrameAt } from './evaluate.js';
 import { motionIssue, namedWithSuggestion, type MotionIssue } from './issues.js';
+import { elasticRegionProblem, elasticTiming } from '../animation/elastic.js';
 import { MOTION_CLIP_TARGET, motionCameraFramed, type MotionCommand, type MotionScene } from './types.js';
 
 /** Changes shorter than this (ms) are too quick to follow. */
@@ -293,6 +294,23 @@ export function checkMotionScene(scene: MotionScene): MotionIssue[] {
 		for (const control of scene.controls) {
 			if (!usesColor(scene, control.default))
 				issues.push(motionIssue('unknown-control-color', `Control "${control.name}" stands for ${control.default}, which the scene never uses; set its default to a colour in the artwork.`));
+		}
+	}
+
+	if (scene.stretch && scene.shots.length) {
+		const authored = compileMotionSceneAuthored(scene);
+		const st = scene.stretch;
+		const problem = elasticRegionProblem(st, authored.duration);
+		if (problem) issues.push(motionIssue('stretch-out-of-range', `${problem} The scene lasts ${Math.round(authored.duration)} ms as authored, so the stretch is ignored; set it again (set_animation_stretch) or clear it.`, { measured: Math.round(Math.max(st.end, st.start)), needed: Math.round(authored.duration), unit: 'ms' }));
+		else {
+			const timing = elasticTiming(st, authored.duration, st.duration ?? authored.duration);
+			if (timing.compressed)
+				issues.push(motionIssue('stretch-compressed', `The scene is fitted to ${Math.round(timing.target)} ms, under its ${Math.round(timing.intro)} ms intro and ${Math.round(timing.outro)} ms outro together, so they play ${Math.round(timing.protectedSpeed * 100) / 100}× as fast; fit it to at least ${Math.ceil(timing.intro + timing.outro)} ms, or protect less.`, { measured: Math.round(timing.target), needed: Math.ceil(timing.intro + timing.outro), unit: 'ms' }));
+			for (const c of authored.commands) {
+				const across = [st.start, st.end].find((b) => c.start < b - 0.5 && c.end > b + 0.5);
+				if (across !== undefined)
+					issues.push(motionIssue('stretch-splits-command', `This ${c.type} runs ${Math.round(c.start)}–${Math.round(c.end)} ms as authored, across the stretch's ${across === st.start ? 'intro end' : 'outro start'} at ${Math.round(across)} ms, so it is retimed by its ends; move the boundary to a hold (between commands) to keep it at its pace.`, { shot: c.shot, command: c.command }));
+			}
 		}
 	}
 

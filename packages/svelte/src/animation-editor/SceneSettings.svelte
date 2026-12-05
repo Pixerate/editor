@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fitMotionSceneEdits, formatMotionDrivers, formatMotionNarration, parseMotionDrivers, parseMotionNarration, type AnimationEditorController, type MotionEdit, type MotionTrigger } from '@pixerate/editor/animation-editor';
+  import { describeMotionStretch, fitMotionSceneEdits, formatMotionDrivers, motionStretchEdit, motionStretchParts, formatMotionNarration, parseMotionDrivers, parseMotionNarration, type AnimationEditorController, type MotionEdit, type MotionTrigger } from '@pixerate/editor/animation-editor';
   import { animationEditorStateOf } from './createAnimationEditor.svelte.js';
 
   interface Props {
@@ -68,6 +68,23 @@
       setLocal((e as Error).message);
     }
   }
+  // Elastic retiming (#650): the protected intro and outro, in ms of the scene as authored.
+  const parts = $derived(motionStretchParts(scene));
+  const stretchInfo = $derived(describeMotionStretch(scene));
+  function setStretch(which: 'intro' | 'outro', raw: string) {
+    const trimmed = raw.trim();
+    if (!trimmed && !parts) return;
+    const n = trimmed ? Number(trimmed) : 0;
+    if (!Number.isFinite(n) || n < 0) {
+      setLocal('The intro and outro are lengths in ms, 0 or more.');
+      return;
+    }
+    try {
+      apply(motionStretchEdit(scene, which === 'intro' ? n : (parts?.intro ?? 0), which === 'outro' ? n : (parts?.outro ?? 0)), 'Set stretch');
+    } catch (e) {
+      setLocal((e as Error).message);
+    }
+  }
   function setDrivers(text: string) {
     if (text === drivers) return;
     const parsed = parseMotionDrivers(text);
@@ -90,7 +107,8 @@
 
 <!--
   Scene settings: loop, frame rate, stepped time, the wanted length with a Fit button
-  (fitMotionScene, as fit_animation does), a beat grid and narration words to cue shots to.
+  (fitMotionScene, as fit_animation does: shot speeds, or with a protected intro and outro set
+  under Elastic, only the middle), a beat grid and narration words to cue shots to.
 -->
 <div class="flex flex-col gap-1.5 text-xs {className}" data-scene-settings="">
   <div class="grid grid-cols-[6.5rem_1fr] items-center gap-x-2 gap-y-1">
@@ -137,8 +155,21 @@
     <div class="flex items-center gap-1">
       <input class={input} type="number" min="0.1" step="0.5" aria-label="Fit to" value={fitSeconds} oninput={(e) => (fitTo = e.currentTarget.value)} />
       <span class="shrink-0 text-[10px] text-muted-foreground">s</span>
-      <button type="button" class={btn} disabled={editor.readOnly || !scene.shots.length} onclick={fit} data-fit="" title="Change the shots' speeds so the scene lasts this long">Fit</button>
+      <button type="button" class={btn} disabled={editor.readOnly || !scene.shots.length} onclick={fit} data-fit="" title={parts ? 'Stretch or squeeze the middle, keeping the protected intro and outro, so the scene lasts this long' : "Change the shots' speeds so the scene lasts this long"}>Fit</button>
     </div>
+    <span class="text-muted-foreground" title="Protect the start and end from Fit: they keep their pace and only the middle changes">Elastic</span>
+    <div class="flex items-center gap-1" data-stretch="">
+      {#each ['intro', 'outro'] as const as which (which)}
+        <input class={input} type="number" min="0" step="100" aria-label={which === 'intro' ? 'Protected intro' : 'Protected outro'} placeholder={which} disabled={editor.readOnly || !scene.shots.length} value={parts ? Math.round(parts[which]) : ''} onchange={(e) => setStretch(which, e.currentTarget.value)} />
+      {/each}
+      <span class="shrink-0 text-[10px] text-muted-foreground">ms</span>
+      <button type="button" class={btn} disabled={editor.readOnly || !parts} aria-label="Clear stretch" onclick={() => apply({ op: 'set_stretch', stretch: null }, 'Clear stretch')}>✕</button>
+    </div>
+    {#if stretchInfo && 'playedDuration' in stretchInfo}
+      <p class="col-span-2 text-[10px] text-muted-foreground" data-stretch-info="">
+        Plays {Math.round(stretchInfo.playedIntro!)} / {Math.round(stretchInfo.playedMiddle!)} / {Math.round(stretchInfo.playedOutro!)} ms{stretchInfo.compressed ? ' (squeezed below the protected length)' : ''}
+      </p>
+    {/if}
     <span class="text-muted-foreground">Beat grid</span>
     <div class="flex items-center gap-1" data-beat-grid="">
       <input class={input} type="number" min="1" aria-label="BPM" placeholder="bpm" disabled={editor.readOnly} value={beat ? beat.bpm : ''}

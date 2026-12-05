@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { fitMotionSceneEdits, formatMotionDrivers, formatMotionNarration, parseMotionDrivers, parseMotionNarration, type AnimationEditorController, type MotionEdit, type MotionTrigger } from '@pixerate/editor/animation-editor';
+import { describeMotionStretch, fitMotionSceneEdits, formatMotionDrivers, motionStretchEdit, motionStretchParts, formatMotionNarration, parseMotionDrivers, parseMotionNarration, type AnimationEditorController, type MotionEdit, type MotionTrigger } from '@pixerate/editor/animation-editor';
 import { CommitInput } from './CommitInput';
 import { useAnimationEditorState } from './useAnimationEditor';
 
@@ -14,7 +14,8 @@ const unit = (u: string) => <span className="shrink-0 text-[10px] text-muted-for
 
 /**
  * Scene settings: loop, frame rate, stepped time, the wanted length with a Fit button (sets the
- * shots' speeds with `fitMotionScene`, as `fit_animation` does), a beat grid and narration words
+ * shots' speeds with `fitMotionScene`, as `fit_animation` does, or with a protected intro and
+ * outro set under Elastic, stretches only the middle), a beat grid and narration words
  * to cue shots to. Every change is one undo step; refusals show their reason.
  */
 export function SceneSettings({ controller, className = '' }: SceneSettingsProps) {
@@ -43,6 +44,20 @@ export function SceneSettings({ controller, className = '' }: SceneSettingsProps
       const edits = fitMotionSceneEdits(scene, s * 1000);
       if (edits.length) apply(edits, `Fit to ${s} s`);
       else setLocal(null);
+    } catch (e) {
+      setLocal((e as Error).message);
+    }
+  };
+  // Elastic retiming (#650): the protected intro and outro, in ms of the scene as authored.
+  const parts = motionStretchParts(scene);
+  const stretchInfo = describeMotionStretch(scene);
+  const setStretch = (which: 'intro' | 'outro', raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed && !parts) return;
+    const n = trimmed ? Number(trimmed) : 0;
+    if (!Number.isFinite(n) || n < 0) return setLocal('The intro and outro are lengths in ms, 0 or more.');
+    try {
+      apply(motionStretchEdit(scene, which === 'intro' ? n : (parts?.intro ?? 0), which === 'outro' ? n : (parts?.outro ?? 0)), 'Set stretch');
     } catch (e) {
       setLocal((e as Error).message);
     }
@@ -109,10 +124,28 @@ export function SceneSettings({ controller, className = '' }: SceneSettingsProps
         <div className="flex items-center gap-1">
           <input className={input} type="number" min={0.1} step={0.5} aria-label="Fit to" value={fitSeconds} onChange={(e) => setFitTo(e.target.value)} />
           {unit('s')}
-          <button type="button" className={btn} disabled={readOnly || !scene.shots.length} onClick={fit} data-fit="" title="Change the shots' speeds so the scene lasts this long">
+          <button type="button" className={btn} disabled={readOnly || !scene.shots.length} onClick={fit} data-fit="" title={parts ? 'Stretch or squeeze the middle, keeping the protected intro and outro, so the scene lasts this long' : "Change the shots' speeds so the scene lasts this long"}>
             Fit
           </button>
         </div>
+        <label className="text-muted-foreground" title="Protect the start and end from Fit: they keep their pace and only the middle changes">
+          Elastic
+        </label>
+        <div className="flex items-center gap-1" data-stretch="">
+          {(['intro', 'outro'] as const).map((which) => (
+            <CommitInput key={which} className={input} type="number" min={0} step={100} aria-label={which === 'intro' ? 'Protected intro' : 'Protected outro'} placeholder={which} disabled={readOnly || !scene.shots.length} value={parts ? String(Math.round(parts[which])) : ''}
+              onCommit={(raw) => setStretch(which, raw)} />
+          ))}
+          {unit('ms')}
+          <button type="button" className={btn} disabled={readOnly || !parts} aria-label="Clear stretch" onClick={() => apply({ op: 'set_stretch', stretch: null }, 'Clear stretch')}>
+            ✕
+          </button>
+        </div>
+        {stretchInfo && 'playedDuration' in stretchInfo && (
+          <p className="col-span-2 text-[10px] text-muted-foreground" data-stretch-info="">
+            Plays {Math.round(stretchInfo.playedIntro!)} / {Math.round(stretchInfo.playedMiddle!)} / {Math.round(stretchInfo.playedOutro!)} ms{stretchInfo.compressed ? ' (squeezed below the protected length)' : ''}
+          </p>
+        )}
         <label className="text-muted-foreground">Beat grid</label>
         <div className="flex items-center gap-1" data-beat-grid="">
           <CommitInput className={input} type="number" min={1} aria-label="BPM" placeholder="bpm" disabled={readOnly} value={beat ? String(beat.bpm) : ''}

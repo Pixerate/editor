@@ -2,7 +2,9 @@ import type { VectorDocument } from '../vector/types.js';
 import { checkMotionScene } from './check.js';
 import { motionIssueKey, motionIssueLine, namedWithSuggestion, type MotionIssue } from './issues.js';
 import { clipsShapeProblems, driversShapeProblems, commandShapeProblems, motionSceneShapeProblems, shotShapeProblems } from './parse.js';
-import type { MotionClip, MotionDriver, MotionCommand, MotionControl, MotionPreset, MotionScene, MotionShot } from './types.js';
+import type { MotionClip, MotionDriver, MotionCommand, MotionControl, MotionPreset, MotionScene, MotionShot, MotionStretch } from './types.js';
+import { compileMotionSceneAuthored } from './compile.js';
+import { elasticRegionProblem } from '../animation/elastic.js';
 
 /**
  * Edits as data: each is a pure function of the scene, all or nothing. An edit that leaves the
@@ -24,6 +26,7 @@ export type MotionEdit =
 	| { op: 'set_controls'; controls: MotionControl[]; presets?: MotionPreset[] }
 	| { op: 'set_clip'; name: string; clip: MotionClip | null }
 	| { op: 'set_drivers'; drivers: MotionDriver[] }
+	| { op: 'set_stretch'; stretch: MotionStretch | null }
 	| { op: 'replace_scene'; scene: MotionScene };
 
 export type MotionEditOp = MotionEdit['op'];
@@ -42,6 +45,7 @@ export const MOTION_EDIT_OPS: readonly MotionEditOp[] = [
 	'set_controls',
 	'set_clip',
 	'set_drivers',
+	'set_stretch',
 	'replace_scene'
 ];
 
@@ -114,6 +118,19 @@ function applyOne(scene: MotionScene, edit: MotionEdit): MotionScene {
 			if (edit.target === null) delete next.target;
 			else if (edit.target !== undefined) next.target = edit.target;
 			return next;
+		}
+		case 'set_stretch': {
+			if (edit.stretch === null) {
+				const { stretch: _gone, ...rest } = scene;
+				return rest;
+			}
+			const st = edit.stretch;
+			const problems = motionSceneShapeProblems({ ...scene, stretch: st }).filter((p) => p.includes('"stretch"'));
+			if (problems.length) fail(problems.join(' '));
+			const authored = compileMotionSceneAuthored(scene).duration;
+			const problem = elasticRegionProblem(st, authored);
+			if (problem) fail(`${problem} The scene lasts ${Math.round(authored)} ms as authored.`);
+			return { ...scene, stretch: { start: st.start, end: st.end, ...(st.duration !== undefined ? { duration: st.duration } : {}) } };
 		}
 		case 'set_drivers': {
 			const problems = driversShapeProblems(edit.drivers);

@@ -237,6 +237,9 @@ describe('checkMotionScene', () => {
 		collect(scene([{ id: 'p', run: [{ type: 'play', targets: ['box'], clip: 'nope' }] }]));
 		collect(scene([], { drivers: [{ target: 'box', property: 'x', source: { node: 'dot', property: 'x' } }, { target: 'dot', property: 'x', source: { node: 'box', property: 'x' } }] }));
 		collect(scene([{ id: 's', run: [{ type: 'enter', targets: ['box'], split: 'letter' }] }]));
+		// Elastic stretches (#650): one past the end, one squeezed below its intro and outro across a command.
+		collect(scene([{ id: 'e', run: [{ type: 'enter', targets: ['box'] }] }], { stretch: { start: 0, end: 99999 } }));
+		collect(scene([{ id: 'e', run: [{ type: 'enter', targets: ['box'] }] }], { stretch: { start: 300, end: 900, duration: 200 } }));
 		// Camera moves: the first shot's "in", and (checked against a provider) the rest.
 		const moves = scene([
 			{ id: 'c', camera: { x: 0, y: 0, width: 400, height: 200, in: 'fake.glide' }, run: [] },

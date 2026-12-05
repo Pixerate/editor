@@ -46,6 +46,12 @@ export interface MotionScene {
 	/** Wanted length in seconds `[min, max]`; `check` warns outside it. */
 	target?: [number, number];
 	/**
+	 * Elastic retiming (#650): a protected intro and outro that keep their pace when the scene is
+	 * played at another length (`fit_animation` on a stretched scene sets `duration`), while only
+	 * the middle stretches or squeezes. See `MotionStretch`.
+	 */
+	stretch?: MotionStretch;
+	/**
 	 * Reusable motion: named command lists written against the target `"$"`, played on any
 	 * node with a `play` command (a "pop and settle" or "attention" you use many times).
 	 */
@@ -64,6 +70,23 @@ export interface MotionScene {
 	controls?: MotionControl[];
 	/** Named sets of control values. */
 	presets?: MotionPreset[];
+}
+
+/**
+ * A scene's elastic region (#650). `start` and `end` are ms of the scene as authored (its shots
+ * compiled at their own speeds): `[0, start]` is the intro and `[end, authored length]` the
+ * outro, which play at 1×; `[start, end]` is the middle, which stretches or squeezes so the scene
+ * lasts `duration`. `start === end` is a hold point: lengthening freezes the frame there. Below
+ * `intro + outro` the middle is skipped and the intro and outro are squeezed by the same factor
+ * (`elasticTiming` in `@pixerate/editor/animation`). Without `duration` the scene plays as authored.
+ */
+export interface MotionStretch {
+	/** End of the protected intro, ms of the authored scene. */
+	start: number;
+	/** Start of the protected outro, ms of the authored scene (at or after `start`). */
+	end: number;
+	/** The length the scene plays at, ms (absent: as authored). */
+	duration?: number;
 }
 
 /** What the viewer does to play a triggered scene (see `MotionScene.trigger`). */

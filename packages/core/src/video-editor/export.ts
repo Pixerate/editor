@@ -1,5 +1,5 @@
 import { resolveVideoFrameStyle, videoGradientEnds, videoRoundedRectExpr, type VideoResolvedFrameStyle } from './frame-style.js';
-import { videoClipAnimated } from './clip-animation.js';
+import { videoClipAsPlayed } from './elastic.js';
 import { videoAssetHasPointer } from './cursor.js';
 import { videoMotionBlurActive } from './motion-blur.js';
 import { resolveVideoRegionMask, videoRegionUnionBounds } from './regions.js';
@@ -616,8 +616,9 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					else if (cur) cur = adjust(cur, raw);
 					continue;
 				}
-				// Entrance and exit animations go out as keyframes on opacity and the transform.
-				const clip = videoClipAnimated(raw, project);
+				// Entrance and exit animations go out as keyframes on opacity and the transform, after
+				// any elastic stretch and reference frame size (#650).
+				const clip = videoClipAsPlayed(raw, project);
 				const { lead, tail } = videoClipOverhang(track, clip);
 				const t0 = clip.start - lead;
 				const span = clip.duration + lead + tail;

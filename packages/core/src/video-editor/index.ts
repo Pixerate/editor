@@ -57,3 +57,4 @@ export * from './playback.js';
 export * from './editorDocument.js';
 export * from './sequence.js';
 export * from './style.js';
+export * from './elastic.js';

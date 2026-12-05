@@ -44,24 +44,19 @@ the pitfalls, and uses the tools below.
 
 ## Working method
 
-1. **Read.** `get_video_project` for settings, assets, tracks, clips (with end and source
-   range), a summary of each nested sequence, markers and issues. When there are compound
-   clips, `list_video_sequences` shows what they contain. Set frame size and `fps` first with `set_video_settings` if
+1. **Read.** `get_video_project` for settings, assets, tracks, clips (with end and source range), a summary of each nested sequence, markers and
+   issues. When there are compound clips, `list_video_sequences` shows what they contain. Set frame size and `fps` first with `set_video_settings` if
    the project is new; changing them later shifts frame-based limits.
-2. **Bring in media.** `add_video_asset` for each file with `kind`, `src` and the source
-   `duration` (without it trims cannot be checked and `check_video_project` warns
-   `unknown-duration`). Give `poster` for video so rendered frames show a picture.
-3. **Mark structure.** `add_video_marker` at beats, sections or review notes; clip edges snap to
-   markers in the UI and markers make `seek_video` targets.
-4. **Assemble in one batch.** Use `edit_video` for a rough cut: `add_asset`, `add_track`, then
-   `add_clip` ops in order, with explicit clip ids so later ops (trim, transition) can name
-   them. Run it with `dry_run: true` first; the error names the failing op.
-5. **Refine** with the single tools: `trim_video_clip`, `split_video_clip`, `move_video_clip`,
-   `update_video_clip`, `set_video_transition`, `delete_video_clips` / `close_video_gaps`; for
-   timing between shots use the trim modes an editor would: `roll_video_edit` (move a cut),
-   `slip_video_clip` (change what a shot shows), `slide_video_clip` (move a shot between its
-   neighbours); for a whole stretch, `split_video_at`, `lift_video_range` or
-   `extract_video_range`. Animate opacity, volume or position with `set_video_keyframes`.
+2. **Bring in media.** `add_video_asset` for each file with `kind`, `src` and the source `duration` (without it trims cannot be checked and
+   `check_video_project` warns `unknown-duration`). Give `poster` for video so rendered frames show a picture.
+3. **Mark structure.** `add_video_marker` at beats, sections or review notes; clip edges snap to markers in the UI and markers make `seek_video`
+   targets.
+4. **Assemble in one batch.** Use `edit_video` for a rough cut: `add_asset`, `add_track`, then `add_clip` ops in order, with explicit clip ids so
+   later ops (trim, transition) can name them. Run it with `dry_run: true` first; the error names the failing op.
+5. **Refine** with the single tools: `trim_video_clip`, `split_video_clip`, `move_video_clip`, `update_video_clip`, `set_video_transition`,
+   `delete_video_clips` / `close_video_gaps`; for timing between shots use the trim modes an editor would: `roll_video_edit` (move a cut),
+   `slip_video_clip` (change what a shot shows), `slide_video_clip` (move a shot between its neighbours); for a whole stretch, `split_video_at`,
+   `lift_video_range` or `extract_video_range`. Animate opacity, volume or position with `set_video_keyframes`.
 6. **Cut by text** when the media has speech: `set_video_transcript` for each spoken asset (or
    check `transcriptWords` in `get_video_project`), `get_video_transcript` to read the edit, then
    `find_video_fillers`, `find_video_pauses` or `find_video_transcript_text` and pass the ranges
@@ -129,6 +124,7 @@ the pitfalls, and uses the tools below.
   `iris` is a stylised period or comic effect. `luma-map` reveals through a grey map: start from a `preset` (`noise-dissolve` organic, `soft-wipe`, `ink-bleed`
   with a dark edge, `radial-border-wipe` with a ring; `list_video_transition_presets`) and tune `luma` (`softness`, `borderWidth` 0.02-0.05 for a line, `borderColor`);
   an image map needs an image asset. Every type but `dip` needs handles: half the duration of unused media past the cut on both clips; `dip` needs none.
+- **Elastic titles and templates.** A title, provider effect, colour or adjustment clip that will be trimmed or extended keeps its keyed entrance and exit with `set_video_clip_stretch` (the `intro` and `outro` ms to protect at its current length): trims then stretch only the middle of its keys and effect time, and a start trim refits the template; below `intro + outro` both ends squeeze alike (`stretch-compressed`). `animateIn` / `animateOut` are fixed-length and the exit is pinned to the out point unless `set_video_clip_exit_time` holds it (`clear_video_clip_exit_time` pins it again). A title made for one frame shape and used in others takes `reference: { width, height }` (`update_video_clip`): `fontSize` and `margin` scale by min(width ratio, height ratio). `get_video_project` reports `elastic`, `exit` and `layoutScale`.
 - **Insert vs overwrite.** `add_video_clip` and `move_video_clip` take `mode`: `refuse` (default; the error names the next free place), `overwrite` (replace
   what is underneath, like an overwrite edit) or `insert` (push later material along). Use `ripple: true` on trim and delete, and `extract_video_range` rather
   than `lift_video_range`, to keep everything after the edit in sync with no gap. Ripple and insert move every unlocked sync-locked track, so dialogue and its
@@ -334,12 +330,16 @@ the pitfalls, and uses the tools below.
 | `lift_video_range` | Empty `from`..`to` ms on all unlocked tracks or the given `tracks`, leaving a gap: clips inside are deleted, clips across an edge trimmed, a clip across both cut in two. Returns what was removed, trimmed and created. |
 | `extract_video_range` | Remove `from`..`to` ms and close it up: as lift, then later material moves earlier on those and every sync-locked track. Refused (naming the clip) when a sync-locked track outside `tracks` has material there. Use to cut a section out of a finished sequence. |
 | `delete_video_clips` | Remove `clips`; `ripple: true` pulls later clips up to close the gaps (a ripple delete). |
-| `update_video_clip` | Change properties via `set`: opacity, transform (`x`, `y` px from centre, `scale`, `rotation`), `fit` (contain default for media, cover, fill, none), `animateIn` / `animateOut` (`{ effect: fade, rise, drop, slide-left, slide-right, zoom or pop, duration ms default 500, ease }`; `ease` replaces the movement's curve: a name, cubic-bezier points or a spring `{ "spring": "gentle" | "quick" | "bouncy" | "slow" }` that settles as the entrance ends; the fade keeps its own curve, and `fade` refuses springs), `grade` (`exposure` stops -3-3, `contrast`, `saturation`, `temperature`, `tint` -1-1, `hue` degrees; replaces the whole grade), `blend` (normal, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, hard-light, soft-light, difference, exclusion, add), `fadeIn` / `fadeOut`, name; media `volume` (0-4), `muted`, `fadeInCurve` / `fadeOutCurve` (the sound's fade shape: linear, equal-power, s-curve, exponential, logarithmic), `speed` (0.05-20, keeps the source range so the length changes), `asset`; title text and style; colour. `remove` resets to defaults. Not for timing. |
+| `update_video_clip` | Change properties via `set`: opacity, transform (`x`, `y` px from centre, `scale`, `rotation`), `fit` (contain default for media, cover, fill, none), `animateIn` / `animateOut` (`{ effect: fade, rise, drop, slide-left, slide-right, zoom or pop, duration ms default 500, ease }`; `ease` replaces the movement's curve: a name, cubic-bezier points or a spring `{ "spring": "gentle" | "quick" | "bouncy" | "slow" }` that settles as the entrance ends; the fade keeps its own curve, and `fade` refuses springs), `grade` (`exposure` stops -3-3, `contrast`, `saturation`, `temperature`, `tint` -1-1, `hue` degrees; replaces the whole grade), `blend` (normal, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, hard-light, soft-light, difference, exclusion, add), `fadeIn` / `fadeOut`, name; media `volume` (0-4), `muted`, `fadeInCurve` / `fadeOutCurve` (the sound's fade shape: linear, equal-power, s-curve, exponential, logarithmic), `speed` (0.05-20, keeps the source range so the length changes), `asset`; title text and style, and a title's `reference` `{ width, height }` (the frame it was laid out for: `fontSize` and `margin` scale to the project's frame); colour. `remove` resets to defaults. Not for timing (`set_video_clip_exit_time` times an exit). |
 | `set_video_lut` | Give `clips` (on video tracks) a 3D LUT: `src` a `.cube` file the host can load and ffmpeg can read, `strength` 0-1 (default 1). Reads the file first and fails without changing anything if it cannot be loaded or is not a 3D `.cube`. Keeps the clips' other grade settings; the LUT runs after them. One undo step; returns the LUT's `title` and `size` and each clip's grade. Copies with `copy_video_grade`. |
 | `set_video_skin_protection` | Hold the LUT back on skin tones for `clips` that already have one: `amount` 0-1 (0 turns protection off). Fails for clips without a LUT (add one with `set_video_lut`). One undo step; returns each clip's LUT setting. The preview and frame renders apply it; ffmpeg's `lut3d` cannot, so the export notes it. |
 | `add_video_adjustment_clip` | Add an adjustment clip on a video `track` (`start`, `duration` default 3000 ms): no picture of its own, but its `grade` (or a `preset` at `amount`), effects (`apply_effect` on it) and mask change the pictures in its `scope` while it plays: `underneath` (tracks below it, default), `all` (the whole frame) or `track` with `target_track`. Returns the clip; a hint says when it has nothing to apply yet. Edit it like any clip (`update_video_clip` `grade`, `scope`, `targetTrack`; trims; fades). |
 | `set_video_clip_mask` | Cut a clip's picture to a `shape` (`rectangle`, `ellipse`, `linear`, `polygon` with `points`): `x`, `y` centre and `width`, `height` as fractions of the clip's placed picture (default 0.5 each), `rotation` degrees, `feather` px, `corner_radius` 0-1 (rectangles), `inverted` to keep the outside. Replaces any mask; one undo step; returns the clip. On an adjustment clip it limits the adjustment. ffmpeg exports then need rendered frames. |
 | `remove_video_clip_mask` | Take a clip's mask off (one undo step). Fails if it has none. |
+| `set_video_clip_stretch` | Make a title, provider effect, colour or adjustment `clip` elastic: its first `intro` ms and last `outro` ms (at its current length) keep their pace on every trim or extension, and only the middle of its keys and effect time stretches. Media and compound clips are refused. Returns the clip with `elastic` (authored and played intro, middle, outro). Set it before trimming a template to many lengths. |
+| `clear_video_clip_stretch` | Remove a clip's stretch, writing its keys as they play now (nothing moves). Fails when there is none. |
+| `set_video_clip_exit_time` | Start a clip's `animateOut` `at` ms from its start instead of pinning it to the out point; trims of the end leave it there. Needs an exit; `at` before the clip's end. Returns the clip with `exit` `{ start, end, pinned: false }`. |
+| `clear_video_clip_exit_time` | Pin the exit to the out point again (the default), so it ends at the clip's end on every trim. Fails when already pinned. Returns `exit` `{ pinned: true }`. |
 | `remove_video_lut` | Take the LUT off `clips`' grades, keeping their other settings (one undo step). Fails if none has one. |
 | `apply_video_grade_preset` | Give `clips` (on video tracks) a named look at an `amount` 0-1 (default 1), replacing their grade settings (a LUT stays): warm, cool, punchy, faded, black-and-white, bleach-bypass, day-for-night. One undo step; returns each clip's grade to fine-tune with `update_video_clip`. |
 | `copy_video_grade` | Match shots: give the `to` clips the grade of the `from` clip (one undo step; a source with no grade clears theirs). Returns the grade copied. |
@@ -415,6 +415,7 @@ The host may add the shared document tools (see `pixerate-agent-tools`). A video
 
 ## Pitfalls
 
+- **A stretched clip's keys are in its authored length.** Key it before `set_video_clip_stretch` (keys set later are read against the authored length too); splitting it writes the stretch into its keys first, so both halves play what showed and neither is elastic.
 - **Path points are frame pixels**, as on the preview: `set_video_effect_path` maps them into the
   picture the effect renders. Do not pass a clip effect points in its source's pixels yourself, and
   give it the path again after moving or scaling the clip a lot (it maps the clip's first frame).

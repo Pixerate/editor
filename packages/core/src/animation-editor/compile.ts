@@ -41,6 +41,7 @@ import {
 } from './types.js';
 import { cameraMoveParts } from '../effects/helpers.js';
 import { EFFECT_TRANSITION_MS } from '../effects/types.js';
+import { elasticForward, elasticRegionProblem, elasticTiming, type ElasticTiming } from '../animation/elastic.js';
 
 /**
  * Compiling a scene: shots and commands become timed segments, one per (node, property)
@@ -623,14 +624,66 @@ export const MOTION_EASE_IN_OUT: AnimationEasing = { type: 'cubic-bezier', x1: 0
 const DIRECTION: Record<MotionDirection, { x: number; y: number }> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 
 const timelineCache = new WeakMap<MotionScene, MotionTimeline>();
+const authoredCache = new WeakMap<MotionScene, MotionTimeline>();
 
 /**
  * Times every shot and command and turns them into segments. Pure and cached per scene object
  * (treat scenes as immutable). Commands naming unknown nodes are timed but change nothing;
- * `checkMotionScene` reports them.
+ * `checkMotionScene` reports them. A scene with an elastic `stretch` and a `duration` is timed
+ * as authored, then retimed (`retimeMotionTimeline`) so it lasts `duration`.
  */
 export function compileMotionScene(scene: MotionScene): MotionTimeline {
 	const hit = timelineCache.get(scene);
+	if (hit) return hit;
+	const authored = compileMotionSceneAuthored(scene);
+	const timing = motionStretchTiming(scene, authored);
+	const timeline = timing && Math.abs(timing.target - timing.source) > 1e-9 ? retimeMotionTimeline(authored, timing) : authored;
+	timelineCache.set(scene, timeline);
+	return timeline;
+}
+
+/**
+ * How a scene's elastic region plays (#650): its intro, middle and outro, authored and played,
+ * or null when it has no stretch, no `duration`, or a stretch that does not fit its authored
+ * length (`checkMotionScene` reports that as `stretch-out-of-range`).
+ */
+export function motionStretchTiming(scene: MotionScene, authored: MotionTimeline = compileMotionSceneAuthored(scene)): ElasticTiming | null {
+	const stretch = scene.stretch;
+	if (!stretch || elasticRegionProblem(stretch, authored.duration)) return null;
+	return elasticTiming(stretch, authored.duration, stretch.duration ?? authored.duration);
+}
+
+/**
+ * A timeline played at another length through an elastic region: every time (shots, commands,
+ * segments) moves by `elasticForward`, so the intro and outro keep their pace and the middle
+ * scales. A command across a boundary is retimed by its ends (see GOTCHAS).
+ */
+export function retimeMotionTimeline(timeline: MotionTimeline, timing: ElasticTiming): MotionTimeline {
+	const f = (t: number) => elasticForward(timing, t);
+	const map = new Map<MotionSegment, MotionSegment>();
+	const segments = timeline.segments.map((s) => {
+		const next = { ...s, start: f(s.start), end: f(s.end) };
+		map.set(s, next);
+		return next;
+	});
+	const tracks = new Map<string, readonly MotionSegment[]>();
+	for (const [key, track] of timeline.tracks) tracks.set(key, track.map((s) => map.get(s) ?? { ...s, start: f(s.start), end: f(s.end) }));
+	const shots = timeline.shots.map((s) => ({
+		...s,
+		start: f(s.start),
+		commandsStart: f(s.commandsStart),
+		commandsEnd: f(s.commandsEnd),
+		end: f(s.end),
+		...(s.cue !== undefined ? { cue: f(s.cue) } : {}),
+		...(s.transitionEnd !== undefined ? { transitionEnd: f(s.transitionEnd) } : {})
+	}));
+	const commands = timeline.commands.map((c) => ({ ...c, start: f(c.start), end: f(c.end) }));
+	return { ...timeline, duration: timing.target, shots, commands, segments, tracks };
+}
+
+/** A scene timed as authored: its shots at their own speeds, ignoring any elastic `stretch` duration. */
+export function compileMotionSceneAuthored(scene: MotionScene): MotionTimeline {
+	const hit = authoredCache.get(scene);
 	if (hit) return hit;
 	const nodes = indexMotionNodes(scene.artwork.nodes);
 	const artwork = scene.artwork;
@@ -1047,7 +1100,7 @@ export function compileMotionScene(scene: MotionScene): MotionTimeline {
 	segments.sort((a, b) => a.start - b.start);
 	const duration = shots.length ? shots[shots.length - 1].end : 0;
 	const timeline: MotionTimeline = { duration, shots, commands, segments, tracks, ...(scene.drivers?.length ? { drivers: scene.drivers, restOpacity: new Map([...nodes].map(([id, e]) => [id, e.node.opacity ?? 1])) } : {}) };
-	timelineCache.set(scene, timeline);
+	authoredCache.set(scene, timeline);
 	return timeline;
 }
 

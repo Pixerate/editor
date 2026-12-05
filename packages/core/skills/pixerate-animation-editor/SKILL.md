@@ -47,7 +47,10 @@ the pitfalls, and uses the tools below.
    For motion that should feel performed rather than keyed (a hand-drawn swoop, a jittery
    drag, a colour picked mid-move), `record_animation_take` with timed samples records it as
    one shot, the way a person records live on the stage.
-4. **Fit and cue.** `fit_animation` to hit a length (keep shots whose pace matters). For music
+4. **Fit and cue.** `fit_animation` to hit a length (keep shots whose pace matters). When the
+   scene will be placed at several lengths (a title or lower third trimmed on a timeline),
+   make it elastic instead: `set_animation_stretch` with the `intro` and `outro` ms to protect,
+   then `fit_animation` (mode `elastic`) keeps them at their pace and changes only the middle. For music
    or voiceover, `set_animation_settings` with `beat` or `narration`, read cues with
    `get_timing_grid`, and give shots `"at": { "beat": n }` or `{ "word": i }`.
 5. **Check.** `check_animation`; fix every error and warning (codes such as `too-fast`,
@@ -98,6 +101,15 @@ the pitfalls, and uses the tools below.
   and spinning for essential UI motion; ship a reduced-motion alternative (the host should
   swap in a fade or the end state under `prefers-reduced-motion`; this editor does not
   generate one). Loops that run longer than 5 s need a way to pause (WCAG 2.2.2).
+- **Elastic intros and outros.** For anything that gets retimed (a title, a lower third, a
+  logo sting), protect the entrance and exit with `set_animation_stretch` and fit with
+  `fit_animation` (elastic mode, the default once a stretch exists), never by speeding up the
+  whole scene: entrances and exits keep the timing that makes them read. Put the boundaries in
+  a hold (between commands), so no command crosses one (`stretch-splits-command`); a stretch
+  with `intro + outro` equal to the whole length makes the point between them a freeze frame.
+  Fitting below `intro + outro` squeezes both ends by the same factor (`stretch-compressed`):
+  aim at least that long. The scene's artwork size is its reference resolution: a host drawing
+  it at another size scales it by `motionLayoutScale` (min of the width and height ratios).
 - **Interactive pieces.** For a button or toggle set `trigger` (`click`, `hover`, `press`,
   `scroll`); for a click toggle, make the last shot restore the starting state.
 
@@ -133,7 +145,9 @@ the pitfalls, and uses the tools below.
 | `set_animation_clip` | Define, replace or (with `clip: null`) delete a named reusable clip whose `run` targets `"$"`; play it with a `play` command on any nodes. Prefer a clip over repeated identical commands. |
 | `copy_animation` | Give the nodes in `to` every command that animates `from` (all shots or `shots`), each copy starting with its original, optionally `stagger`ed (ms). Quick for one-off duplication; use a clip for motion you will reuse. |
 | `record_animation_take` | Record performed motion as a new shot (one undo step): `samples` of `{ node, t (ms into the take), x, y (centre), scaleX, scaleY, rotation, opacity, fill, stroke, strokeWidth }` become a `move` through waypoints at the recorded `times` and a few eased `scale` / `rotate` / `fade` / `style` commands, each starting when it happened. Optional `length`, `id`, `label`, `at`, `tolerance`; `dry_run: true` returns the run first. Returns the shot id, its start and each command's index, type, start and end; `check_animation` and `render_animation_frame` after. |
-| `fit_animation` | Make the scene last `seconds` by setting shot `speed`, keeping proportions; shots in `keep` play as written. `dry_run: true` reports the new length and speeds first. |
+| `fit_animation` | Make the scene last `seconds`. `mode: "speed"` sets shot `speed`, keeping proportions (shots in `keep` play as written; refused while a stretch is set). `mode: "elastic"` (the default once `set_animation_stretch` is set) keeps the protected intro and outro at their pace and stretches only the middle; returns `stretch` with authored and played intro, middle, outro. `dry_run: true` reports first. |
+| `set_animation_stretch` | Protect the first `intro` ms and last `outro` ms of the scene as authored from retiming (one undo step), before fitting elastically. Set it once the shots are final (its times are authored ms). Returns `stretch` (authored length, intro, middle, outro, as played, speeds). |
+| `clear_animation_stretch` | Remove the stretch, so the scene plays at its authored length and `fit_animation` changes speeds again. Fails when there is none. |
 | `import_flair_effect` | Replace the whole scene with a Flair vector `effect` or SvgMotion `motion` (give exactly one; optional `name`). Placeholders become colour controls; each Flair step becomes a shot. Use `dry_run: true` first. |
 | `insert_shots` | Add one or more complete shots (`id`, `run`, optional `label`, `camera`, `hold`, `speed`, `at`) at position `at` (default the end). Returns every shot's timing and issues. |
 | `update_shot` | Change one shot's `label`, `camera`, `run`, `hold`, `speed`, `at` or `id` via `set`, and clear `label`, `camera`, `hold`, `speed` or `at` via `remove`. |
@@ -247,6 +261,12 @@ Layers are pixels: the Flair `SvgMotion` export leaves them out. Use them for ba
 and titles, and keep what should animate node by node in the artwork.
 
 ## Pitfalls
+
+- **A stretch is in authored time.** Its intro end and outro start are ms of the scene at its
+  own speeds, so adding, removing or retiming commands afterwards can move content across them
+  or past the end (`stretch-out-of-range`, which turns it off). Write the shots first, then
+  set the stretch; set it again after big timing changes. `get_animation` shows `stretch`
+  with the authored and played parts.
 
 - **A transition belongs to the shot it leads into.** Setting one on the first shot is refused;
   moving a shot with a transition to the front makes it a `transition-first-shot` note.
