@@ -5,11 +5,15 @@ import { ToolRegistry, createRichTextToolProvider } from '../src/agent';
 import { baseToolName } from '../src/tools';
 import { agentCaretPluginKey, createRichTextPreset } from '../src';
 
+const editors: Editor[] = [];
+const track = (editor: Editor) => (editors.push(editor), editor);
+afterEach(() => editors.splice(0).forEach((e) => e.destroy()));
+
 const STRUCTURE = ['footnotes', 'bookmarks', 'crossReferences', 'tableOfContents'] as const;
 const CONTENT = '<h1>Report</h1><p>Intro text here.</p><h2>Method</h2><p>We measured it.</p><h2>Results</h2><p>It worked well.</p>';
 
 function setup(options: Partial<Record<(typeof STRUCTURE)[number], boolean>> = { footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true }, content = CONTENT) {
-	const editor = new Editor({ extensions: createRichTextPreset(options), content });
+	const editor = track(new Editor({ extensions: createRichTextPreset(options), content }));
 	const registry = new ToolRegistry();
 	registry.register(createRichTextToolProvider(editor, { id: 'doc', presence: false }));
 	const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -193,7 +197,7 @@ describe('replace_text checking sweep', () => {
 
 	it('sweeps the checking treatment over what it found before replacing, when typing is on', async () => {
 		vi.useFakeTimers();
-		const editor = new Editor({ extensions: createRichTextPreset(), content: '<p>cat and cat</p>' });
+		const editor = track(new Editor({ extensions: createRichTextPreset(), content: '<p>cat and cat</p>' }));
 		const registry = new ToolRegistry();
 		registry.register(createRichTextToolProvider(editor, { id: 'doc', presence: { typing: { checkMs: 100 } } }));
 		const call = registry.callTool('replace_text', { find: 'cat', replace: 'dog', occurrence: 2 });
@@ -210,7 +214,7 @@ describe('replace_text checking sweep', () => {
 
 	it('searches again when the text changed during the sweep', async () => {
 		vi.useFakeTimers();
-		const editor = new Editor({ extensions: createRichTextPreset(), content: '<p>cat and cat</p>' });
+		const editor = track(new Editor({ extensions: createRichTextPreset(), content: '<p>cat and cat</p>' }));
 		const registry = new ToolRegistry();
 		registry.register(createRichTextToolProvider(editor, { id: 'doc', presence: { typing: { checkMs: 100 } } }));
 		const call = registry.callTool('replace_text', { find: 'cat', replace: 'dog' });
@@ -222,7 +226,7 @@ describe('replace_text checking sweep', () => {
 	});
 
 	it('replaces at once without typing', async () => {
-		const editor = new Editor({ extensions: createRichTextPreset(), content: '<p>cat</p>' });
+		const editor = track(new Editor({ extensions: createRichTextPreset(), content: '<p>cat</p>' }));
 		const registry = new ToolRegistry();
 		registry.register(createRichTextToolProvider(editor, { id: 'doc' }));
 		await registry.callTool('replace_text', { find: 'cat', replace: 'dog' });

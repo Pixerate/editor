@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 // Citation agent tools (#575): sources, citations, style and bibliography through the tool registry.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
 import { ToolRegistry, createRichTextToolProvider } from '../src/agent';
 import { baseToolName } from '../src/tools';
 import { createRichTextPreset, getFootnotes } from '../src';
 
+const editors: Editor[] = [];
+afterEach(() => editors.splice(0).forEach((e) => e.destroy()));
+
 const CONTENT = '<h1>Essay</h1><p>Reading matters. Writing too.</p>';
 
 function setup(options: Record<string, unknown> = { citations: true, footnotes: true }) {
 	const editor = new Editor({ extensions: createRichTextPreset(options), content: CONTENT });
+	editors.push(editor);
 	const registry = new ToolRegistry();
 	registry.register(createRichTextToolProvider(editor, { id: 'doc', presence: false }));
 	const call = async (name: string, args: Record<string, unknown> = {}) => {
