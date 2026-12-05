@@ -2000,6 +2000,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
+        "feature": "Image Additive Mix & Energy Blend Modes (per-layer `additiveMix` 0..1 from normal over to additive in one composite pass, for glows and light wraps; image-only `hypotenuse` (√(Cb² + Cs²)) and `geometric` (the harmonic mean 2·Cb·Cs / (Cb + Cs)) blend modes in the 8-, 16- and 32-bit compositors, adjustment layers and smart filters; written to PSD as Screen, Darken and an ordinary composite with warnings; pass-through group opacity mixed in premultiplied alpha so edges keep their colour; `set_layer_properties` `additiveMix` / `blend` and `list_layers` agent tools)",
+        "core": "`IMAGE_BLEND_MODES`, `IMAGE_ONLY_BLEND_MODES`, `additiveMixPixel` & `additiveMixRefusal`",
+        "react": "`<LayersPanel>` (Over / Add slider, blend menu)",
+        "svelte": "`<LayersPanel>` (Over / Add slider, blend menu)",
+        "swift": "Planned (#533)"
+      },
+      {
         "feature": "Image Histogram",
         "core": "`computeHistogram`",
         "react": "`<Histogram>` & `useImageHistogram`",

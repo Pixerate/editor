@@ -75,6 +75,11 @@ This skill is the method. `pixerate-image-editor` has the full tool reference, a
    `measure_region` just under the product's base is darker than the ground beside it. The
    shadow reads as contact, not as a cutout.
 7. **Frame it.** `set_crop` at the ratio, centred on the product's bounds, with the margin asked.
+   For a marketplace or grid ratio that is not square, let `crop_to_aspect` close the box: give
+   `left`, `top` and `right` from the product's bounds and margin and it sets `bottom` to the
+   exact ratio (or `top` and `bottom` and it sets `right`), so rounding never drifts the ratio
+   across a set. With no product to centre (the whole shot at a ratio), `crop_to_aspect` with no
+   edges gives the largest centred box, the same as the crop panel's ratio presets.
    **Check:** `get_image_info` `crop`: ratio right, centre within a pixel or two of the
    product's centre, product share of the side as intended.
 8. **Final check.** `measure_region` on the background corners and the product; `render_preview`
@@ -105,6 +110,11 @@ of the photo, `from: "selection"`) → `add_pixel_layer` (`color: "#ffffff"`, `b
 
 **Centred square crop.** Product bounds `x, y, w, h`; side `S = max(w, h) / share` (share 0.7-0.85,
 no larger than the image allows); `set_crop` with `x + w/2 - S/2`, `y + h/2 - S/2`, `S`, `S`.
+
+**Grid ratio crop (e.g. 4:5).** Product bounds `x, y, w, h`, share `s` of the width: box width
+`B = w / s`, height `B / 0.8`; `crop_to_aspect` with `aspectRatio: 0.8`, `left: x + w/2 - B/2`,
+`right: x + w/2 + B/2`, `top: y + h/2 - B/0.8/2`. It solves `bottom`; it refuses (saying which
+edge) when the box would leave the image, so lower the share and retry.
 
 **Drop shadow.** `layer_via_copy` the selected product (or use the masked layer), then
 `add_layer_effect` `kind: "drop-shadow"` with `settings: { angle: 90, distance: 6, size: 10,
@@ -149,6 +159,6 @@ it, change the layer's opacity or the filter's radius.
 - `select_ellipse`, `fill_pixels`, `deselect`, `add_layer_filter`: a soft shadow layer
 - `layer_via_copy`: the product on its own layer
 - `add_layer_effect`, `update_layer_effect`: the drop shadow
-- `set_crop`, `reset_crop`: the frame
+- `set_crop`, `crop_to_aspect`, `reset_crop`: the frame (`crop_to_aspect` closes a box at an exact ratio)
 - `render_preview`: look at the result
 - `undo_image`: take back a step

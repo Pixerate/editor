@@ -16,7 +16,7 @@ import type {
   PhotoFilterParams,
   VibranceParams,
 } from './types';
-import { type BlendMode, blendRgb, mixPigmentRgb, normalizeBlendMode, setLum } from './blend';
+import { type BlendMode, blendRgb, mixPigmentRgb, normalizeImageBlendMode, setLum } from './blend';
 import { linearToSrgb, srgbToLinear } from './color';
 import { layerMaskKey, normalizeLayerMask } from './selection/layer-mask';
 import { curveLut } from '../raster/curve';
@@ -313,7 +313,7 @@ export function normalizeAdjustmentLayer(raw: unknown): AdjustmentLayer | null {
     kind: r.kind,
     enabled: r.enabled !== false,
     opacity: clampTo(r.opacity, 0, 1, 1),
-    blend: normalizeBlendMode(r.blend),
+    blend: normalizeImageBlendMode(r.blend),
     params: normParams(r.kind, r.params),
   };
   if (typeof r.name === 'string' && r.name) layer.name = r.name;

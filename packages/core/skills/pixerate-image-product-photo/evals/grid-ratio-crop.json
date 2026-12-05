@@ -1,0 +1,19 @@
+{
+	"prompt": "Our catalogue grid uses 4:5 portrait tiles. Crop this shot to exactly 4:5 with the product centred and filling about two thirds of the tile's width.",
+	"fixture": {
+		"editor": "image",
+		"width": 120,
+		"height": 90,
+		"background": [200, 198, 195],
+		"shapes": [{ "shape": "rect", "x": 40, "y": 25, "width": 40, "height": 40, "color": [30, 90, 160] }]
+	},
+	"checks": [
+		{ "why": "an exact 4:5 crop (within 1 %)", "tool": "get_image_info", "expect": { "crop": { "$expr": "v && Math.abs(v.width / v.height - 0.8) <= 0.008" } } },
+		{ "why": "the product is centred (within 2 px)", "tool": "get_image_info", "expect": { "crop": { "$expr": "v && Math.abs(v.x + v.width / 2 - 60) <= 2 && Math.abs(v.y + v.height / 2 - 45) <= 2" } } },
+		{ "why": "the product fills 55-80 % of the width", "tool": "get_image_info", "expect": { "crop": { "$expr": "v && 40 / v.width >= 0.55 && 40 / v.width <= 0.8" } } }
+	],
+	"solution": [
+		{ "tool": "get_image_info" },
+		{ "tool": "crop_to_aspect", "args": { "aspectRatio": 0.8, "left": 28, "top": 5, "right": 92 } }
+	]
+}

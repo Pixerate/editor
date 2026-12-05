@@ -6,9 +6,10 @@
 
 import { followLayerMove } from './vector-mask';
 import type { BlendMode } from '../blend';
-import { isBlendMode } from '../blend';
+import { isImageBlendMode } from '../blend';
 import type { CropBox } from '../types';
 import { translateSurface } from '../../raster/surface';
+import { hasActiveEffects } from '../../raster/effects/model';
 import {
   defaultLayerEffect,
   isLayerEffectKind,
@@ -188,10 +189,30 @@ export interface LayerProperties {
   /** 0..1, pixel layers only. */
   fillOpacity?: number;
   blend?: LayerBlendMode;
+  /**
+   * Over-to-additive mix 0..1: 1 is the ordinary composite (stored as absent), 0 adds the layer to
+   * what is below (glows, light wraps). Not for adjustment layers, pass-through groups or layers
+   * with active layer effects.
+   */
+  additiveMix?: number;
   clipped?: boolean;
   locks?: LayerLocks;
   /** Groups only (UI state). */
   collapsed?: boolean;
+}
+
+/**
+ * Why `additiveMix` cannot apply to `layer`, or `null` when it can: adjustment layers filter
+ * rather than add, a pass-through group has no composite of its own, pigment mixes by amount, and a layer with active
+ * layer effects composites its content and effects together (the mix is not applied there). The
+ * layers panels disable their slider with this reason.
+ */
+export function additiveMixRefusal(layer: ImageLayer): string | null {
+  if (layer.type === 'adjustment') return `additiveMix does not apply to adjustment layers ("${layer.id}" filters what is below; it adds nothing). Use it on a pixel, shape, type, smart object or group layer.`;
+  if (layer.type === 'group' && layer.blend === 'pass-through') return `additiveMix needs an isolated group: "${layer.id}" is pass-through, so it has no composite of its own. Set blend to normal (or another mode) in the same call.`;
+  if (layer.blend === 'pigment') return `additiveMix does not apply in the pigment blend mode ("${layer.id}" mixes its colour in like paint, by amount; nothing is added). Pick another blend mode in the same call.`;
+  if (layer.effects && hasActiveEffects(layer.effects)) return `additiveMix is not applied to a layer with layer effects ("${layer.id}" has some). Put the glow on its own layer without effects, or remove the effects first.`;
+  return null;
 }
 
 /** Validates and applies property changes to one layer. */
@@ -220,8 +241,17 @@ export function setLayerProperties(layers: readonly ImageLayer[], id: string, pr
   if (props.blend !== undefined) {
     if (props.blend === 'pass-through') {
       if (layer.type !== 'group') fail('pass-through is only for groups.');
-    } else if (!isBlendMode(props.blend)) fail(`Unknown blend mode "${props.blend}".`);
+    } else if (!isImageBlendMode(props.blend)) fail(`Unknown blend mode "${props.blend}".`);
     (next as { blend: LayerBlendMode }).blend = props.blend;
+  }
+  if (props.additiveMix !== undefined) {
+    if (!(typeof props.additiveMix === 'number' && props.additiveMix >= 0 && props.additiveMix <= 1)) fail('additiveMix must be a number from 0 (additive) to 1 (normal over).');
+    if (props.additiveMix === 1) delete next.additiveMix;
+    else next.additiveMix = props.additiveMix;
+  }
+  if ((props.additiveMix !== undefined || props.blend !== undefined) && (next.additiveMix ?? 1) < 1) {
+    const why = additiveMixRefusal(next);
+    if (why) fail(why);
   }
   if (props.clipped !== undefined) {
     if (props.clipped && loc.index === 0) fail('The bottom layer of a group or the stack has nothing below to clip to.');
@@ -494,7 +524,7 @@ export function setLayerEffectsEnabled(layers: readonly ImageLayer[], id: string
 export function parseBlend(value: unknown, allowPassThrough = false): BlendMode | 'pass-through' | undefined {
   if (value === undefined) return undefined;
   if (value === 'pass-through' && allowPassThrough) return value;
-  if (!isBlendMode(value)) fail(`Unknown blend mode "${String(value)}".`);
+  if (!isImageBlendMode(value)) fail(`Unknown blend mode "${String(value)}".`);
   return value as BlendMode;
 }
 

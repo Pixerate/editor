@@ -8,7 +8,7 @@ import {
   assertAdjustmentParams,
   isAdjustmentKind,
 } from './adjustment-layers';
-import { BLEND_MODES, isBlendMode } from './blend';
+import { IMAGE_BLEND_MODES, isImageBlendMode } from './blend';
 import {
   ADJUSTMENT_LAYER_CONTROLS,
   ADJUSTMENT_LAYER_OPACITY_CONTROL,
@@ -144,7 +144,7 @@ export function createImageEditorToolProvider(
           id, label: l, min, max, step, default: def,
         })),
       })),
-      blendModes: BLEND_MODES.map((m) => m.id),
+      blendModes: IMAGE_BLEND_MODES.map((m) => m.id),
       layerPathFormat: 'layers.<layerId>.<controlId>',
     }),
   };
@@ -241,7 +241,7 @@ export function createImageEditorToolProvider(
         kind: { type: 'string', enum: ADJUSTMENT_KINDS.map((k) => k.kind), description: 'Adjustment kind.' },
         params: { type: 'object', description: 'Initial parameters, merged with neutral defaults. Nested, not dotted control ids: levels gamma is {"master":{"gamma":1.2}}, not {"master.gamma":1.2}. See list_controls for the ranges.' },
         opacity: { type: 'number', minimum: 0, maximum: 1, description: 'Layer opacity 0-1 (default 1).' },
-        blend: { type: 'string', enum: BLEND_MODES.map((m) => m.id), description: 'Blend mode (default normal).' },
+        blend: { type: 'string', enum: IMAGE_BLEND_MODES.map((m) => m.id), description: 'Blend mode (default normal).' },
         name: { type: 'string', description: 'Layer name shown in the layers panel.' },
         aboveId: { type: 'string', description: 'Put the layer directly above this layer (from list_layers). Default: above the other adjustment layers, below annotations.' },
         parentId: { type: 'string', description: 'Put the layer at the top of this group (from list_layers).' },
@@ -260,7 +260,7 @@ export function createImageEditorToolProvider(
     },
     handler: ({ kind, params, opacity, blend, name, aboveId, parentId, useSelection, clipped }) => {
       if (!isAdjustmentKind(kind)) throw new Error(`Unknown adjustment kind "${kind}".`);
-      if (blend !== undefined && !isBlendMode(blend)) throw new Error(`Unknown blend mode "${blend}".`);
+      if (blend !== undefined && !isImageBlendMode(blend)) throw new Error(`Unknown blend mode "${blend}".`);
       if (aboveId !== undefined && parentId !== undefined) throw new Error('Give aboveId or parentId, not both.');
       for (const ref of [aboveId, parentId]) {
         if (ref !== undefined && !controller.getLayer(ref as string)) throw new Error(`Unknown layer "${ref}". Call list_layers for ids.`);

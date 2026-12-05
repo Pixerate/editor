@@ -75,6 +75,12 @@ export interface CompositorLayer extends RasterNode {
   surface?: PixelSurface;
   offset?: { x: number; y: number };
   fillOpacity?: number;
+  /**
+   * Over-to-additive mix, 0..1 (missing = 1, the ordinary composite; 0 adds the layer to what is
+   * below). The image editor sets it; paint layers leave it unset. Not applied to layers with
+   * active layer effects (their content and effects composite together).
+   */
+  additiveMix?: number;
   /** Layer effects. */
   effects?: LayerEffects;
   /** Edge colour; the engine applies `ambient` (the profile's pixel filters handle the rest). */
@@ -224,15 +230,24 @@ function dirtyInTile(rects: RasterRect[], tx: number, ty: number): RasterRect | 
  * Blends straight-alpha `src` over `dst` (both RGBA) in place with `mode`, scaling the source
  * alpha by `alpha` and, per pixel, by `coverage`. Same maths as `blendPixel` (including the
  * `pigment` paint mix, which caches each 8-bit colour's spectrum).
+ *
+ * `additiveMix` (0..1, default 1) is the image editor's over-to-additive mix: 1 is the ordinary
+ * composite, 0 keeps all of the backdrop under the source (additive), between them the backdrop
+ * keeps `1 − αs·mix` (see {@link additiveMixPixel}).
  */
 export function blendTile(
   dst: Uint8ClampedArray,
   src: ArrayLike<number>,
   mode: BlendMode,
   alpha: number,
-  coverage: ArrayLike<number> | null
+  coverage: ArrayLike<number> | null,
+  additiveMix = 1
 ): void {
   if (!(alpha > 0)) return;
+  if (additiveMix < 1 && mode !== 'pigment') {
+    blendTileAdditive(dst, src, mode, alpha, coverage, Math.max(0, additiveMix));
+    return;
+  }
   const normal = mode === 'normal';
   const pigment = mode === 'pigment';
   const lut = !normal && isSeparableBlendMode(mode) ? separableLut(mode) : null;
@@ -324,19 +339,83 @@ function separableLut(mode: BlendMode): Float64Array {
 }
 
 /** Composites `src` onto `dst` but keeps `dst`'s alpha (clipping: source-atop). */
-function blendAtop(dst: Uint8ClampedArray, src: ArrayLike<number>, mode: BlendMode, alpha: number, coverage: ArrayLike<number> | null): void {
+function blendAtop(dst: Uint8ClampedArray, src: ArrayLike<number>, mode: BlendMode, alpha: number, coverage: ArrayLike<number> | null, additiveMix = 1): void {
   const keep = new Uint8ClampedArray(dst.length >> 2);
   for (let i = 3, p = 0; i < dst.length; i += 4, p++) keep[p] = dst[i];
-  blendTile(dst, src, mode, alpha, coverage);
+  blendTile(dst, src, mode, alpha, coverage, additiveMix);
   for (let i = 3, p = 0; i < dst.length; i += 4, p++) dst[i] = keep[p];
 }
 
-/** `dst = lerp(before, dst, alpha · coverage)` per channel (pass-through groups with opacity). */
+/**
+ * `dst = lerp(before, dst, alpha · coverage)` (pass-through groups with opacity), in premultiplied
+ * alpha: where the group changed a pixel's alpha, mixing straight colours would pull the colour
+ * toward that of the more transparent state (a red stroke over a transparent area faded to dark
+ * red). Where both alphas match, the straight and premultiplied mixes are the same and the
+ * straight one is used, so those pixels round as before.
+ */
 function lerpTile(dst: Uint8ClampedArray, before: Uint8ClampedArray, alpha: number, coverage: ArrayLike<number> | null): void {
   for (let i = 0, p = 0; i < dst.length; i += 4, p++) {
     const k = coverage ? alpha * coverage[p] : alpha;
     if (k >= 1) continue;
-    for (let c = 0; c < 4; c++) dst[i + c] = Math.round(before[i + c] + (dst[i + c] - before[i + c]) * k);
+    const ab = before[i + 3];
+    const aa = dst[i + 3];
+    if (ab === aa) {
+      for (let c = 0; c < 4; c++) dst[i + c] = Math.round(before[i + c] + (dst[i + c] - before[i + c]) * k);
+      continue;
+    }
+    const a = ab + (aa - ab) * k;
+    for (let c = 0; c < 3; c++) dst[i + c] = a > 0 ? Math.round((before[i + c] * ab + (dst[i + c] * aa - before[i + c] * ab) * k) / a) : 0;
+    dst[i + 3] = Math.round(a);
+  }
+}
+
+/** A layer's over-to-additive mix, 0..1 (1 when unset). */
+export function layerAdditiveMix(layer: { additiveMix?: number }): number {
+  const m = layer.additiveMix;
+  return typeof m === 'number' && m < 1 ? Math.max(0, m) : 1;
+}
+
+/**
+ * One pixel of the over-to-additive mix, straight colours 0..1: the W3C general formula with the
+ * backdrop's share `αb·(1 − αs)` widened to `αb·(1 − αs·mix)`. Mix 1 is the ordinary composite;
+ * mix 0 is additive (Normal becomes `αs·Cs + αb·Cb`). Premultiplied colour is kept when the summed
+ * alpha passes 1 (alpha clamps to 1), so added light is not darkened; colour may exceed 1 (callers
+ * clamp where their storage needs it). `b` is `B(Cb, Cs)`. Writes `[r, g, b, a]` to `out`.
+ */
+export function additiveMixPixel(cb: ArrayLike<number>, ab: number, cs: ArrayLike<number>, as: number, b: ArrayLike<number>, mix: number, out: number[]): void {
+  const keep = ab * (1 - as * mix);
+  const ws = as * (1 - ab);
+  const wm = as * ab;
+  const raw = as + keep;
+  const ao = raw > 1 ? 1 : raw;
+  out[3] = ao;
+  if (!(ao > 0)) {
+    out[0] = out[1] = out[2] = 0;
+    return;
+  }
+  for (let c = 0; c < 3; c++) out[c] = (ws * cs[c] + keep * cb[c] + wm * b[c]) / ao;
+}
+
+/** {@link blendTile} with `additiveMix` below 1 (not used for `pigment`, which mixes by amount). */
+function blendTileAdditive(dst: Uint8ClampedArray, src: ArrayLike<number>, mode: BlendMode, alpha: number, coverage: ArrayLike<number> | null, mix: number): void {
+  const cb = [0, 0, 0];
+  const cs = [0, 0, 0];
+  const out = [0, 0, 0, 0];
+  for (let i = 0, p = 0; i < dst.length; i += 4, p++) {
+    const sa = src[i + 3];
+    if (sa === 0) continue;
+    const k = coverage ? alpha * coverage[p] : alpha;
+    if (!(k > 0)) continue;
+    for (let c = 0; c < 3; c++) {
+      cb[c] = dst[i + c] / 255;
+      cs[c] = src[i + c] / 255;
+    }
+    const m = mode === 'normal' ? cs : blendRgb(mode, cb, cs);
+    additiveMixPixel(cb, dst[i + 3] / 255, cs, (sa / 255) * k, m, mix, out);
+    dst[i] = Math.round(out[0] * 255);
+    dst[i + 1] = Math.round(out[1] * 255);
+    dst[i + 2] = Math.round(out[2] * 255);
+    dst[i + 3] = Math.round(out[3] * 255);
   }
 }
 
@@ -599,6 +678,7 @@ export class RasterCompositor<L extends CompositorLayer = CompositorLayer, S ext
       ? [layer.mask.enabled !== false, layer.mask.density ?? 1, layer.mask.feather ?? 0, layer.mask.defaultValue, layer.mask.source ?? null]
       : null;
     const base: unknown[] = [layer.type, layer.id, layer.visible, layer.opacity, layer.blend, Boolean(layer.clipped), mask];
+    if ((layer.additiveMix ?? 1) < 1) base.push({ additiveMix: layer.additiveMix });
     if (this.isPixel(layer)) base.push(layer.offset?.x ?? 0, layer.offset?.y ?? 0, layer.fillOpacity ?? 1);
     if (this.hasEffects(layer)) base.push(effectsFingerprint(layer.effects));
     if (layer.edge) base.push(layer.edge);
@@ -1224,7 +1304,7 @@ export class RasterCompositor<L extends CompositorLayer = CompositorLayer, S ext
       if (this.runSteps(step.steps, buf, true, r)) return empty;
       this.applyClipped(clipped, buf, r);
       const mode = (layer.blend === 'pass-through' ? 'normal' : layer.blend) as BlendMode;
-      return this.blendOnto(acc, buf, empty, mode, layer.opacity, coverage);
+      return this.blendOnto(acc, buf, empty, mode, layer.opacity, coverage, layerAdditiveMix(layer));
     }
     let content = this.contentTile(step.layer, r);
     if (!content) return empty;
@@ -1237,12 +1317,12 @@ export class RasterCompositor<L extends CompositorLayer = CompositorLayer, S ext
     }
     const fill = this.isPixel(step.layer) ? (step.layer.fillOpacity ?? 1) : 1;
     const blend = this.contentBlend(step.layer);
-    if (!clipped.length) return this.blendOnto(acc, content, empty, blend, layer.opacity * fill, coverage);
+    if (!clipped.length) return this.blendOnto(acc, content, empty, blend, layer.opacity * fill, coverage, layerAdditiveMix(layer));
     // Clipping group: the base (with its mask and fill) is the shape the clipped layers paint in.
     const buf = new Uint8ClampedArray(acc.length);
     blendTile(buf, content, 'normal', fill, coverage);
     this.applyClipped(clipped, buf, r);
-    return this.blendOnto(acc, buf, empty, blend, layer.opacity, null);
+    return this.blendOnto(acc, buf, empty, blend, layer.opacity, null, layerAdditiveMix(layer));
   }
 
   private runSteps(steps: Step<L>[], acc: Uint8ClampedArray, empty: boolean, r: RasterRect): boolean {
@@ -1254,7 +1334,7 @@ export class RasterCompositor<L extends CompositorLayer = CompositorLayer, S ext
     return this.profile.contentBlend?.(layer) ?? (layer.blend as BlendMode);
   }
 
-  private blendOnto(acc: Uint8ClampedArray, src: Uint8ClampedArray, empty: boolean, mode: BlendMode, alpha: number, coverage: Float32Array | null): boolean {
+  private blendOnto(acc: Uint8ClampedArray, src: Uint8ClampedArray, empty: boolean, mode: BlendMode, alpha: number, coverage: Float32Array | null, additiveMix = 1): boolean {
     if (!(alpha > 0)) return empty;
     if (empty && mode === 'normal' && alpha >= 1 && !coverage) {
       // Over a transparent accumulator a normal, opaque, unmasked layer is a plain copy (which also
@@ -1262,7 +1342,7 @@ export class RasterCompositor<L extends CompositorLayer = CompositorLayer, S ext
       acc.set(src);
       return false;
     }
-    blendTile(acc, src, mode, alpha, coverage);
+    blendTile(acc, src, mode, alpha, coverage, additiveMix);
     return false;
   }
 
@@ -1288,13 +1368,13 @@ export class RasterCompositor<L extends CompositorLayer = CompositorLayer, S ext
         const inner = new Uint8ClampedArray(buf.length);
         if (this.runSteps(this.buildSteps((c.children ?? []) as L[]), inner, true, r)) continue;
         const mode = (c.blend === 'pass-through' ? 'normal' : c.blend) as BlendMode;
-        blendAtop(buf, inner, mode, c.opacity, coverage);
+        blendAtop(buf, inner, mode, c.opacity, coverage, layerAdditiveMix(c));
         continue;
       }
       const content = this.contentTile(c, r);
       if (!content) continue;
       const fill = this.isPixel(c) ? (c.fillOpacity ?? 1) : 1;
-      blendAtop(buf, content, this.contentBlend(c), c.opacity * fill, coverage);
+      blendAtop(buf, content, this.contentBlend(c), c.opacity * fill, coverage, layerAdditiveMix(c));
     }
     flush();
   }

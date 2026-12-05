@@ -18,7 +18,7 @@ import type {
 import type { PixelTransform } from './color-management';
 import { applyAdjustments, applyDepthMask } from './filters';
 import { adjustmentLayersKey } from './adjustment-layers';
-import { canvasCompositeOperation, blendImageData, normalizeBlendMode } from './blend';
+import { canvasCompositeOperation, blendImageData, normalizeImageBlendMode } from './blend';
 import { computeHistogram, type ImageHistogram } from './histogram';
 import { normalizeProcessVersion } from './color';
 import { buildLayerMaskPlanes, layerMaskSelection } from './selection/layer-mask';
@@ -1183,7 +1183,7 @@ export class ImageEditorRenderer {
    * Draws an individual annotation onto the canvas.
    */
   public async drawAnnotation(ctx: CanvasRenderingContext2D, ann: Annotation): Promise<void> {
-    const blend = normalizeBlendMode(ann.blend);
+    const blend = normalizeImageBlendMode(ann.blend);
     if (blend === 'normal') {
       await this.drawAnnotationContent(ctx, ann);
       return;
@@ -1223,7 +1223,7 @@ export class ImageEditorRenderer {
       const backdrop = ctx.getImageData(0, 0, w, h);
       const source = lctx.getImageData(0, 0, w, h);
       if (!backdrop || !source) return false;
-      blendImageData(backdrop, source, normalizeBlendMode(ann.blend));
+      blendImageData(backdrop, source, normalizeImageBlendMode(ann.blend));
       lctx.setTransform(1, 0, 0, 1, 0, 0);
       lctx.putImageData(backdrop, 0, 0);
     } catch {

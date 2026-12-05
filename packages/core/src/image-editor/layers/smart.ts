@@ -25,7 +25,7 @@ import {
   type RasterRect,
 } from '../../raster/surface';
 import { isInterpolation, reduceSurface, transformSurface, TransformTooLargeError, warpSurface, type Interpolation } from '../../raster/transform';
-import { isBlendMode, type BlendMode } from '../../raster/blend';
+import { isImageBlendMode, type BlendMode } from '../../raster/blend';
 import { boxQuad, invertHomography, multiplyHomographies, type Homography } from '../../geom/homography';
 import { isValidWarpMesh, mapWarpMeshPoints } from '../../geom/warp';
 import type { Quad, WarpMesh } from '../../geom/types';
@@ -849,7 +849,7 @@ export function normalizeSmartFilter(raw: Record<string, unknown> & { kind: stri
   if (raw.kind === 'psd') fail('Photoshop filters can only come from a PSD; add develop or blur.');
   const base = raw.kind === 'effect' ? normalizeEffectSmartFilter(raw, id) : normalizeFilter(raw as Partial<LayerFilter> & { kind: LayerFilter['kind'] }, id);
   const blend = raw.blend ?? 'normal';
-  if (!isBlendMode(blend) || blend === 'pigment') fail(`Unknown blend mode "${String(blend)}" for a smart filter.`);
+  if (!isImageBlendMode(blend) || blend === 'pigment') fail(`Unknown blend mode "${String(blend)}" for a smart filter.`);
   const opacity = raw.opacity ?? 1;
   if (!(typeof opacity === 'number' && opacity >= 0 && opacity <= 1)) fail('opacity must be a number from 0 to 1.');
   return { ...base, blend: blend as BlendMode, opacity: opacity as number };
@@ -931,7 +931,7 @@ export function updateSmartFilter(
     const extra = Object.keys(changes).filter((k) => !['enabled', 'blend', 'opacity', 'kind'].includes(k));
     if (extra.length) fail(`"${current.name}" is a Photoshop filter we keep but do not model; only enabled, blend and opacity change. Unknown: ${extra.join(', ')}.`);
     const blend = changes.blend ?? current.blend;
-    if (!isBlendMode(blend) || blend === 'pigment') fail(`Unknown blend mode "${String(blend)}" for a smart filter.`);
+    if (!isImageBlendMode(blend) || blend === 'pigment') fail(`Unknown blend mode "${String(blend)}" for a smart filter.`);
     const opacity = changes.opacity ?? current.opacity;
     if (!(typeof opacity === 'number' && opacity >= 0 && opacity <= 1)) fail('opacity must be a number from 0 to 1.');
     merged = { ...current, enabled: changes.enabled === undefined ? current.enabled : Boolean(changes.enabled), blend: blend as BlendMode, opacity: opacity as number };

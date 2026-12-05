@@ -1,6 +1,6 @@
 import type { AgentTool } from '../tools/registry.js';
 import type { ImageEditorController, TextLayerInit, TypeMaskInit } from './controller';
-import { BLEND_MODES, type BlendMode } from './blend';
+import { IMAGE_BLEND_MODES, type BlendMode } from './blend';
 import { findLayer } from './layers/model';
 import { LayerOperationError } from './layers/ops';
 import { requireTypeLayer } from './layers/text';
@@ -115,7 +115,7 @@ export function createImageTypeTools(controller: ImageEditorController): AgentTo
         rotation: { type: 'number', description: 'Degrees clockwise about the origin (default 0).' },
         name: { type: 'string', description: 'Layer name (default the start of the text).' },
         opacity: { type: 'number', minimum: 0, maximum: 1, description: 'Layer opacity 0..1 (default 1).' },
-        blend: { type: 'string', enum: BLEND_MODES.map((m) => m.id), description: 'Blend mode (default normal).' },
+        blend: { type: 'string', enum: IMAGE_BLEND_MODES.map((m) => m.id), description: 'Blend mode (default normal).' },
         aboveId: { type: 'string', description: 'Put the layer directly above this layer (default above the active layer).' },
         belowId: { type: 'string', description: 'Put the layer directly below this layer.' },
         parentId: { type: 'string', description: 'Put the layer inside this group.' },

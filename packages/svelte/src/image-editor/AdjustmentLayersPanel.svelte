@@ -16,7 +16,7 @@
     ADJUSTMENT_KINDS,
     ADJUSTMENT_LAYER_CONTROLS,
     ADJUSTMENT_LAYER_OPACITY_CONTROL,
-    BLEND_MODES,
+    IMAGE_BLEND_MODES,
     HUE_RANGE_LABELS,
     adjustmentKindLabel,
     getControlPath,
@@ -186,7 +186,7 @@
           label="Blend mode"
           class="flex-1"
           value={layer.blend}
-          options={BLEND_MODES.map((m) => ({ value: m.id, label: m.label }))}
+          options={IMAGE_BLEND_MODES.map((m) => ({ value: m.id, label: m.label }))}
           onchange={(v) => controller.updateAdjustmentLayer(layer.id, { blend: v as BlendMode })}
         />
       </div>

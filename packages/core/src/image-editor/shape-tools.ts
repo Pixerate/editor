@@ -3,7 +3,7 @@ import { pathAnchorCount, pathBounds, pathSvgData } from './paths';
 import type { ImageEditorController, ShapeGeometryInput, ShapeLayerInit, VectorMaskPathInput } from './controller';
 import type { SelectionToPathOptions } from './selection/path';
 import { selectionArea } from './selection/mask';
-import { BLEND_MODES, type BlendMode } from './blend';
+import { IMAGE_BLEND_MODES, type BlendMode } from './blend';
 import { findLayer } from './layers/model';
 import { LayerOperationError } from './layers/ops';
 import { requireShapeLayer } from './layers/shape';
@@ -304,7 +304,7 @@ export function createImageShapeTools(controller: ImageEditorController): AgentT
         fillRule: { type: 'string', enum: ['nonzero', 'evenodd'], description: 'Winding rule within a component (default nonzero).' },
         name: { type: 'string', description: 'Layer name (default by kind: Rectangle, Ellipse, …).' },
         opacity: { type: 'number', minimum: 0, maximum: 1, description: 'Layer opacity 0..1 (default 1).' },
-        blend: { type: 'string', enum: BLEND_MODES.map((m) => m.id), description: 'Blend mode (default normal).' },
+        blend: { type: 'string', enum: IMAGE_BLEND_MODES.map((m) => m.id), description: 'Blend mode (default normal).' },
         aboveId: { type: 'string', description: 'Put the layer directly above this layer (default above the active layer).' },
         belowId: { type: 'string', description: 'Put the layer directly below this layer.' },
         parentId: { type: 'string', description: 'Put the layer inside this group.' },

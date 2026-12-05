@@ -19,7 +19,7 @@
  */
 
 import { blendRgb, mixPigmentRgb, type BlendMode } from './blend';
-import { applyEdgeAmbient, type CompositorLayer, type CompositorProfile, type RasterCompositor, type RasterSources } from './compositor';
+import { additiveMixPixel, applyEdgeAmbient, layerAdditiveMix, type CompositorLayer, type CompositorProfile, type RasterCompositor, type RasterSources } from './compositor';
 import { hasActiveEffects } from './effects/model';
 import { compositeLayerEffects } from './effects/render';
 import { readDeepRegion, srgbDecode, srgbEncode, to32From8 } from './deep';
@@ -123,7 +123,7 @@ export class DeepCompositor<L extends CompositorLayer, S extends RasterSources> 
       if (this.runSteps(step.steps, buf, true, r)) return empty;
       this.applyClipped(clipped, buf, r);
       const mode = (layer.blend === 'pass-through' ? 'normal' : layer.blend) as BlendMode;
-      this.blend(acc, buf, mode, layer.opacity, coverage);
+      this.blend(acc, buf, mode, layer.opacity, coverage, layerAdditiveMix(layer));
       return false;
     }
     const content = this.content(layer, r);
@@ -140,13 +140,13 @@ export class DeepCompositor<L extends CompositorLayer, S extends RasterSources> 
     const fill = !alone && this.isPixel(layer) ? (layer.fillOpacity ?? 1) : 1;
     const mode = this.blendOf(layer);
     if (!clipped.length) {
-      this.blend(acc, content, mode, layer.opacity * fill, coverage);
+      this.blend(acc, content, mode, layer.opacity * fill, coverage, layerAdditiveMix(layer));
       return false;
     }
     const buf = new Float32Array(acc.length);
     this.blend(buf, content, 'normal', fill, coverage);
     this.applyClipped(clipped, buf, r);
-    this.blend(acc, buf, mode, layer.opacity, null);
+    this.blend(acc, buf, mode, layer.opacity, null, layerAdditiveMix(layer));
     return false;
   }
 
@@ -208,7 +208,7 @@ export class DeepCompositor<L extends CompositorLayer, S extends RasterSources> 
       // Source-atop: the base's alpha is kept.
       const keep = new Float32Array(buf.length >> 2);
       for (let i = 3, p = 0; i < buf.length; i += 4, p++) keep[p] = buf[i];
-      this.blend(buf, src, (c.blend === 'pass-through' ? 'normal' : this.blendOf(c)) as BlendMode, c.opacity * fill, coverage);
+      this.blend(buf, src, (c.blend === 'pass-through' ? 'normal' : this.blendOf(c)) as BlendMode, c.opacity * fill, coverage, layerAdditiveMix(c));
       for (let i = 3, p = 0; i < buf.length; i += 4, p++) buf[i] = keep[p];
     }
     flush();
@@ -334,14 +334,35 @@ export class DeepCompositor<L extends CompositorLayer, S extends RasterSources> 
 
   // --- Blending --------------------------------------------------------------------
 
-  /** `src` over `dst` with `mode` at `alpha` × coverage (straight alpha, float), as `blendTile`. */
-  private blend(dst: Float32Array, src: Float32Array, mode: BlendMode, alpha: number, coverage: Float32Array | null): void {
+  /**
+   * `src` over `dst` with `mode` at `alpha` × coverage (straight alpha, float), as `blendTile`,
+   * including its `additiveMix` (colour clamps to 1 at 16 bits, as bytes do; linear light at 32
+   * bits keeps added light above 1).
+   */
+  private blend(dst: Float32Array, src: Float32Array, mode: BlendMode, alpha: number, coverage: Float32Array | null, additiveMix = 1): void {
     if (!(alpha > 0)) return;
     const normal = mode === 'normal';
     const pigment = mode === 'pigment';
     const cb = [0, 0, 0];
     const cs = [0, 0, 0];
     const mix = [0, 0, 0];
+    if (additiveMix < 1 && !pigment) {
+      const out = [0, 0, 0, 0];
+      for (let i = 0, p = 0; i < dst.length; i += 4, p++) {
+        const sa = src[i + 3];
+        if (!(sa > 0)) continue;
+        const k = coverage ? alpha * coverage[p] : alpha;
+        if (!(k > 0)) continue;
+        for (let c = 0; c < 3; c++) {
+          cb[c] = dst[i + c];
+          cs[c] = src[i + c];
+        }
+        additiveMixPixel(cb, dst[i + 3], cs, Math.min(1, sa * k), normal ? cs : blendRgb(mode, cb, cs), Math.max(0, additiveMix), out);
+        for (let c = 0; c < 3; c++) dst[i + c] = this.linear ? out[c] : Math.min(1, out[c]);
+        dst[i + 3] = out[3];
+      }
+      return;
+    }
     for (let i = 0, p = 0; i < dst.length; i += 4, p++) {
       const sa = src[i + 3];
       if (!(sa > 0)) continue;
@@ -383,12 +404,23 @@ export class DeepCompositor<L extends CompositorLayer, S extends RasterSources> 
   }
 }
 
-/** `dst = lerp(before, dst, alpha · coverage)` (pass-through groups with opacity). */
+/**
+ * `dst = lerp(before, dst, alpha · coverage)` (pass-through groups with opacity), in premultiplied
+ * alpha where the group changed the alpha (as the 8-bit `lerpTile`; equal alphas mix straight).
+ */
 function lerp(dst: Float32Array, before: Float32Array, alpha: number, coverage: Float32Array | null): void {
   for (let i = 0, p = 0; i < dst.length; i += 4, p++) {
     const k = coverage ? alpha * coverage[p] : alpha;
     if (k >= 1) continue;
-    for (let c = 0; c < 4; c++) dst[i + c] = before[i + c] + (dst[i + c] - before[i + c]) * k;
+    const ab = before[i + 3];
+    const aa = dst[i + 3];
+    if (ab === aa) {
+      for (let c = 0; c < 4; c++) dst[i + c] = before[i + c] + (dst[i + c] - before[i + c]) * k;
+      continue;
+    }
+    const a = ab + (aa - ab) * k;
+    for (let c = 0; c < 3; c++) dst[i + c] = a > 0 ? (before[i + c] * ab + (dst[i + c] * aa - before[i + c] * ab) * k) / a : 0;
+    dst[i + 3] = a;
   }
 }
 

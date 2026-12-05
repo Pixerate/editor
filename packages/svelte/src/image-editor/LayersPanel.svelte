@@ -3,8 +3,9 @@
   import type { ImageEditorController, ImageLayer, LayerMenuAction, LayerPanelRow, PixelBuffer } from '@pixerate/editor/image-editor';
   import {
     BIT_DEPTH_OPTIONS,
-    BLEND_MODES,
+    IMAGE_BLEND_MODES,
     PSD_FILE_ACCEPT,
+    additiveMixRefusal,
     downloadPsd,
     dropPlacement,
     dropZone,
@@ -113,7 +114,7 @@
     error = await runLayerMenuAction(controller, action);
   }
 
-  function prop(key: 'opacity' | 'fillOpacity', value: number) {
+  function prop(key: 'opacity' | 'fillOpacity' | 'additiveMix', value: number) {
     const id = snapshot.active?.id;
     if (!id) return;
     attempt(() => {
@@ -271,10 +272,26 @@
         onchange={(e) => attempt(() => controller.setLayerProperties(active.id, { blend: (e.target as HTMLSelectElement).value as never }))}
       >
         {#if active.type === 'group'}<option value="pass-through">Pass Through</option>{/if}
-        {#each BLEND_MODES as m (m.id)}
+        {#each IMAGE_BLEND_MODES as m (m.id)}
           <option value={m.id}>{m.label}</option>
         {/each}
       </select>
+      <label class="flex flex-col gap-0.5" title={additiveMixRefusal(active) ?? "100%: normal over; 0%: adds the layer's light (glows, light wraps)"}>
+        <span class="text-muted-foreground">Over / Add {Math.round((active.additiveMix ?? 1) * 100)}%</span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          aria-label="Layer additive mix"
+          disabled={additiveMixRefusal(active) !== null && (active.additiveMix ?? 1) >= 1}
+          value={Math.round((active.additiveMix ?? 1) * 100)}
+          onpointerdown={() => (commitNext = true)}
+          onpointerup={() => (commitNext = true)}
+          onkeydown={() => (commitNext = true)}
+          oninput={(e) => prop('additiveMix', Number((e.target as HTMLInputElement).value) / 100)}
+          class="accent-primary disabled:opacity-40"
+        />
+      </label>
       <label class="flex items-center gap-1.5 text-foreground">
         <input
           type="checkbox"

@@ -21,6 +21,30 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core|swift/raster] Pass-Through Group Opacity Darkened Content Over Transparency (#652)
+
+- **Issue / Symptom**: A red layer inside a pass-through group at 50 % opacity, over a transparent area, came out dark red (128, 0, 0 at alpha 128) instead of red at half alpha; anti-aliased edges in such a group over a semi-transparent backdrop shifted hue. Everything else in the image editor was free of alpha fringes.
+- **Root Cause**: A pass-through group with opacity mixes the composite before the group with the composite after it (`lerpTile` in `raster/compositor.ts`, `lerp` in `raster/deep-compositor.ts`, and both Swift ports). The mix ran per channel on straight colours, so where the group changed a pixel's alpha the colour was pulled toward that of the more transparent state (transparent black).
+- **Solution / Workaround**: Mix in premultiplied alpha where the two alphas differ, then divide by the mixed alpha; where they are equal the straight mix is the same and is kept, so those pixels round exactly as before (paint conformance scenarios and the Swift raster vectors did not change). Any other "fade between two composites" must do the same. `tests/image-editor-alpha-blend.test.ts` shows the fringe (it fails on the old straight mix).
+
+### [core/image-editor] The Editor Stores Straight Alpha, So Adjustments Need No Pre-Divide (#652)
+
+- **Issue / Symptom**: Issue #652 proposed dividing colour by alpha before curves, levels and LUTs and multiplying after (`preDivideAlpha`), to stop fringes on anti-aliased edges.
+- **Root Cause**: That fixes premultiplied buffers. Every image-editor buffer is straight RGBA (`PixelSurface`, the 8-bit and deep compositors, effect pixels, PSD), and `applyAdjustmentLayers` / `applyAdjustmentLayersFloat` evaluate the straight colour and never touch alpha, so an edge pixel already gets exactly the opaque result. Dividing straight colour by alpha again would brighten edges.
+- **Solution / Workaround**: No pre-divide option. Tests hold the opaque-equals-partial-alpha result for curves (per-channel LUT), levels and hue/saturation at 8, 16 and 32 bits, over transparency, clipped and in a group. Look for real fringes where two states with different alpha are mixed (see the pass-through entry above), in blurs and resamplers that average straight colour (the layer `blur` filter still does; it is locked by the legacy equivalence test), and in canvas round trips (premultiplied storage).
+
+### [core/image-editor] Image-Only Blend Modes: `IMAGE_BLEND_MODES` vs `BLEND_MODES`, and Layer Effects Stay on the Shared Set (#652)
+
+- **Issue / Symptom**: Adding `hypotenuse` and `geometric` to `BLEND_MODES` would have changed the paint and brush conformance contracts (tool enums, `list_blend_modes`, `brush.schema.json`) and the Swift raster vectors. Offering them in the image editor's layer-effect tools made `add_layer_effect` advertise modes `validateLayerEffect` then refused.
+- **Root Cause**: `BLEND_MODES` and `isBlendMode` are shared by the paint editor, brushes and layer effects (`raster/effects/model.ts`), and Swift ports them. The image editor is not a ported domain.
+- **Solution / Workaround**: `BlendMode` includes the two modes and `blendChannel` computes them, so every compositor, adjustment layer and smart filter agrees, but only `IMAGE_BLEND_MODES` / `isImageBlendMode` / `normalizeImageBlendMode` list and accept them. Use those for image-editor layers, adjustment layers and smart filters; keep `BLEND_MODES` for brushes, fills, strokes and layer effects (shared models validate with `isBlendMode`). PSD export maps them through `standardBlendMode` (Screen, Darken) with a warning; pigment and the painterly modes still write `norm` there.
+
+### [core/image-editor] `additiveMix` Must Be in the Compositor's Layer Key, and Is Not Applied With Layer Effects (#652)
+
+- **Issue / Symptom**: A cached tile would keep showing the old composite after `additiveMix` changed; a layer with layer effects ignored its mix.
+- **Root Cause**: `RasterCompositor` caches tiles by `propsKey(layer)`, which lists every property that changes pixels. A layer with active effects composites its content and effects together in `compositeLayerEffects`, which knows only blend, opacity and fill.
+- **Solution / Workaround**: `propsKey` adds `{ additiveMix }` only when it is below 1 (keys of other layers are unchanged). `additiveMixRefusal` refuses the mix on layers with active effects, adjustment layers (they filter, nothing is added), pigment layers (they mix by amount) and pass-through groups (no composite of their own); the panels disable their slider with that reason. A layer that gets effects after its mix was set renders without the mix; put glows on their own layer. `additiveMix: 1` deletes the key, so documents without it serialize as before.
+
 ### [core/image-editor] Wire Removal: Interpolated Samples Lose Grain, and a Path That Stops at the Line's End Leaves Half an End Pixel (#651)
 
 - **Issue / Symptom**: Early versions of `removeWireOrScratchPixels` left the rebuilt corridor visibly smoother than the photo around it, and the test lines (drawn with round ends) kept a half-dark pixel at each end. The `search_tools` eval case "Get rid of the power line running across the sky" ranked `select_sky` first and `remove_wire_or_scratch` eighth.
