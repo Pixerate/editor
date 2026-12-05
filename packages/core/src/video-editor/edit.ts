@@ -31,6 +31,7 @@ import {
 import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoMotionBlur, type VideoCaptionStyle, type VideoKeystrokeStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition, type VideoLayoutRange } from './types.js';
 import { namedWithSuggestion } from '../animation-editor/issues.js';
 import { videoLayoutRangeProblem } from './layout.js';
+import { videoClipStretched } from './elastic.js';
 
 type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string; frame?: VideoFrameStyle | null; motionBlur?: VideoMotionBlur | null };
 type TrackFields = { name?: string; muted?: boolean; hidden?: boolean; locked?: boolean; syncLocked?: boolean; volume?: number; keystrokes?: VideoKeystrokeStyle; captions?: VideoCaptionStyle };
@@ -196,7 +197,26 @@ function retimeClipKeys(clip: VideoClip, fn: (v: VideoAnimatable) => VideoAnimat
 	}
 }
 
-const OPTIONAL_CLIP_FIELDS = ['name', 'effects', 'mask', 'camera', 'scope', 'targetTrack', 'values', 'provider', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'transition', 'in', 'speed', 'timeRemap', 'volume', 'muted', 'color', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'cursor', 'anchor', 'margin', 'keystroke', 'caption', 'regions', 'motionBlur'];
+/**
+ * Moves a clip's head `delta` later: its keys and a hand-set exit time move back by `delta`, so
+ * they stay on the same moments of the timeline (#650). An elastic clip's keys stay put instead:
+ * its template refits to the new length, intro first.
+ */
+function shiftHeadKeys(clip: VideoClip, delta: number) {
+	if (clip.stretch) return;
+	retimeClipKeys(clip, (v) => retimeVideoAnimatable(v, -delta));
+	if (clip.animateOut?.at !== undefined) clip.animateOut = { ...clip.animateOut, at: Math.max(0, clip.animateOut.at - delta) };
+}
+
+/** Writes an elastic clip's stretch into its keys at its current length and drops the stretch, so a cut splits what plays. */
+function bakeStretch(clip: VideoClip): VideoClip {
+	if (!clip.stretch) return clip;
+	const baked: VideoClip = videoClipStretched(clip);
+	delete baked.stretch;
+	return baked;
+}
+
+const OPTIONAL_CLIP_FIELDS = ['name', 'effects', 'mask', 'camera', 'scope', 'targetTrack', 'values', 'provider', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'transition', 'in', 'speed', 'timeRemap', 'volume', 'muted', 'color', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'cursor', 'anchor', 'margin', 'keystroke', 'caption', 'regions', 'motionBlur', 'stretch', 'reference'];
 
 /** Times the new range and nudge ops require, checked before anything changes. */
 const TIME_FIELDS: Partial<Record<VideoEditOp, string[]>> = { slip_clip: ['delta'], roll_edit: ['delta'], slide_clip: ['delta'], lift_range: ['from', 'to'], extract_range: ['from', 'to'], split_at: ['at'] };
@@ -317,18 +337,26 @@ class Editor {
 	/** Moves a clip's head `delta` later in time (start, in point and keys); the caller sets start and duration. */
 	trimHead(clip: VideoClip, delta: number) {
 		if (!isRamped(clip)) this.moveIn(clip, delta);
-		// Keys stay on the picture they were set on, so they move by the trim.
-		retimeClipKeys(clip, (v) => retimeVideoAnimatable(v, -delta));
+		// Keys stay on the picture they were set on, so they move by the trim (an elastic clip's refit instead).
+		shiftHeadKeys(clip, delta);
 	}
 
 	/** Cuts `clip` at `at` (inside it): the left part keeps the id, the right part is returned. */
 	cut(track: VideoTrack, clip: VideoClip, at: number, id?: string): VideoClip {
+		// An elastic clip is cut as it plays: its stretch is written into its keys first (#650).
+		if (clip.stretch) {
+			const baked = bakeStretch(clip);
+			for (const k of Object.keys(clip)) delete (clip as unknown as Record<string, unknown>)[k];
+			Object.assign(clip, baked);
+		}
 		const end = videoClipEnd(clip);
 		const right: any = { ...structuredClone(clip), id: id ?? freshId(`${clip.id}-`, this.ids()), start: at, duration: end - at };
 		delete right.transition;
 		delete right.fadeIn;
 		delete right.fadeInCurve;
 		delete right.animateIn;
+		// A hand-set exit time stays on its moment of the timeline.
+		if (right.animateOut?.at !== undefined) right.animateOut = { ...right.animateOut, at: Math.max(0, right.animateOut.at - (at - clip.start)) };
 		// Each part keeps the keys on its side, with a key at the cut so both play as the whole did.
 		const leftValues = clipAnimatables(clip);
 		clipAnimatables(right).forEach((r, i) => {
@@ -595,8 +623,8 @@ class Editor {
 						clip.in = Math.max(0, sourceIn);
 						if (clip.in === 0) delete clip.in;
 					}
-					// Keys stay on the picture they were set on, so they move by the trim.
-					retimeClipKeys(clip, (v) => retimeVideoAnimatable(v, -delta));
+					// Keys stay on the picture they were set on, so they move by the trim (an elastic clip's refit instead).
+					shiftHeadKeys(clip, delta);
 					if (e.ripple) {
 						// Ripple at the edit point: the head comes out (or goes in) there, on every sync-locked track.
 						const tracks = this.rippleTracks([track]);

@@ -58,6 +58,16 @@ import {
   videoLumaPresetOf,
   videoLumaTransitionWith,
   videoTransitionWithType,
+  describeVideoClipRetiming,
+  videoClipClearExitTimeEdit,
+  videoClipClearStretchEdit,
+  videoClipExitTimeEdit,
+  videoClipReferenceEdit,
+  videoClipStretchable,
+  videoClipStretchEdit,
+  videoClipStretchParts,
+  videoReferenceChoices,
+  type VideoClipUpdateEdit,
 } from '@pixerate/editor/video-editor';
 import { useVideoEditorState } from './useVideoEditor';
 
@@ -277,6 +287,99 @@ function LutControls({ controller, clip, disabled }: { controller: VideoEditorCo
       )}
       {message && (
         <p className="text-xs text-red-500" role="alert" data-lut-error="">
+          {message}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Retiming (#650): when the exit starts (empty: pinned to the out point), the protected intro and
+ * outro of an elastic title or template, and the frame size a title was laid out for. One undo
+ * step each; refusals show their reason.
+ */
+function ClipRetiming({ controller, clip, disabled }: { controller: VideoEditorController; clip: VideoClip; disabled: boolean }) {
+  const [message, setMessage] = useState<string | null>(null);
+  const project = controller.getProject();
+  const run = (make: () => VideoClipUpdateEdit, label: string) => {
+    try {
+      const r = controller.apply(make(), label);
+      setMessage(r.ok ? null : r.error);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+  const parts = videoClipStretchParts(clip);
+  const info = describeVideoClipRetiming(clip, project) as { elastic?: { playedIntro?: number; playedMiddle?: number; playedOutro?: number; compressed?: boolean } };
+  const setPart = (which: 'intro' | 'outro', raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed && !parts) return;
+    const n = trimmed ? Number(trimmed) : 0;
+    if (!Number.isFinite(n) || n < 0) return setMessage('The intro and outro are lengths in ms, 0 or more.');
+    run(() => videoClipStretchEdit(clip, which === 'intro' ? n : (parts?.intro ?? 0), which === 'outro' ? n : (parts?.outro ?? 0)), 'Set clip stretch');
+  };
+  const ref = clip.type === 'text' ? clip.reference : undefined;
+  const refKey = ref ? `${ref.width}x${ref.height}` : '';
+  const sizes = videoReferenceChoices(project, ref);
+  return (
+    <>
+      {clip.animateOut && (
+        <Row label="Exit at (ms)" name="animateOut.at">
+          <Commit
+            type="number"
+            min={0}
+            step={100}
+            value={clip.animateOut.at !== undefined ? String(clip.animateOut.at) : ''}
+            placeholder="pinned to end"
+            title="When the exit starts, from the clip's start; empty pins it to the out point"
+            aria-label="Exit at"
+            disabled={disabled}
+            onCommit={(raw) => (raw.trim() ? run(() => videoClipExitTimeEdit(clip, Number(raw)), 'Set exit time') : clip.animateOut?.at !== undefined && run(() => videoClipClearExitTimeEdit(clip), 'Pin exit to out point'))}
+          />
+        </Row>
+      )}
+      {videoClipStretchable(clip) && (
+        <Row label="Elastic (ms)" name="stretch">
+          <span className="flex min-w-0 items-center gap-1" data-stretch="">
+            {(['intro', 'outro'] as const).map((which) => (
+              <Commit key={which} type="number" min={0} step={100} value={parts ? String(Math.round(parts[which])) : ''} placeholder={which} title={`Protected ${which}: keeps its pace when the clip is trimmed`} aria-label={which === 'intro' ? 'Protected intro' : 'Protected outro'} disabled={disabled} onCommit={(raw) => setPart(which, raw)} />
+            ))}
+            <button type="button" className={btn} disabled={disabled || !parts} aria-label="Clear stretch" onClick={() => run(() => videoClipClearStretchEdit(clip), 'Clear clip stretch')}>
+              ✕
+            </button>
+          </span>
+        </Row>
+      )}
+      {info.elastic && info.elastic.playedMiddle !== undefined && (
+        <p className="text-[10px] text-muted-foreground" data-stretch-info="">
+          Plays {Math.round(info.elastic.playedIntro!)} / {Math.round(info.elastic.playedMiddle)} / {Math.round(info.elastic.playedOutro!)} ms{info.elastic.compressed ? ' (squeezed below the protected length)' : ''}
+        </p>
+      )}
+      {clip.type === 'text' && (
+        <Row label="Laid out for" name="reference">
+          <select
+            className={field}
+            value={refKey}
+            disabled={disabled}
+            aria-label="Laid out for"
+            title="The frame size the title was made for: its size and margin scale to this project's frame"
+            onChange={(e) => {
+              const size = sizes.find((p) => `${p.width}x${p.height}` === e.target.value);
+              run(() => videoClipReferenceEdit(clip, size ? { width: size.width, height: size.height } : null), size ? 'Set title reference' : 'Remove title reference');
+            }}
+          >
+            <option value="">Project pixels</option>
+            {sizes.map((p) => (
+              <option key={`${p.label}`} value={`${p.width}x${p.height}`}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
+      {message && (
+        <p className="text-xs text-red-500" role="alert" data-retiming-error="">
           {message}
         </p>
       )}
@@ -620,6 +723,7 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
             </React.Fragment>
           );
         })}
+      {at.track.kind === 'video' && <ClipRetiming key={clip.id} controller={controller} clip={clip} disabled={disabled} />}
       <Row label="Fade in (ms)" name="fadeIn">
         {number('fadeIn', 'Fade in', { min: 0, step: 100 })}
       </Row>

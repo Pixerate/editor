@@ -61,7 +61,10 @@ loudness see `pixerate-bgm-alignment`.
    **Check:** `render_video_frame` mid-caption: readable, inside the safe area, nothing covered.
 6. **Titles.** A video track above the footage (`add_video_track` with `at: 0`), then text clips
    (`add_video_clip` `type: "text"`) with `transform.y` in the upper safe area, `animateIn` /
-   `animateOut` for motion.
+   `animateOut` for motion (the exit stays pinned to the clip's end through trims). A title
+   laid out for another frame (a 16:9 master's) takes `reference: { width: 1920, height: 1080 }`
+   so its size scales to the vertical frame; an elastic title template takes
+   `set_video_clip_stretch` so trimming it to the cut's length keeps its entrance and exit.
    **Check:** titles are on a top track and inside the safe area, clear of the captions.
 7. **Sound.** Music under, dialogue on top (`pixerate-bgm-alignment`); the first second should
    work without sound and with it.
@@ -132,5 +135,6 @@ margin: 380, reveal: "word", lineGrowth: "center" }` → `render_video_frame` at
 - `render_video_frame`: check a caption or title on the frame
 - `export_video_captions`: an SRT or VTT file to upload
 - `add_video_track`, `add_video_clip`: titles on a track above
+- `set_video_clip_stretch`, `set_video_clip_exit_time`: keep a title's entrance and exit through trims
 - `add_video_marker`: mark the hook and beats
 - `export_video_ffmpeg`: deliver

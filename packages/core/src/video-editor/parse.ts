@@ -11,7 +11,7 @@ import { parseVideoRegionMasks } from './regions.js';
 import { VIDEO_LAYOUT_LIMITS } from './layout.js';
 import { parseVideoLumaMap } from './luma.js';
 import { isVideoSpringEase, VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
-import { VIDEO_LAYOUT_ANCHORS, VIDEO_LAYOUT_SHAPES, VIDEO_LAYOUT_SPLIT_DIRECTIONS, VIDEO_LAYOUT_TYPES, type VideoLayoutOverlay, type VideoLayoutRange, type VideoLayoutSplit, type VideoLayoutTransition, VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
+import { VIDEO_LAYOUT_ANCHORS, VIDEO_LAYOUT_SHAPES, VIDEO_LAYOUT_SPLIT_DIRECTIONS, VIDEO_LAYOUT_TYPES, type VideoLayoutOverlay, type VideoLayoutRange, type VideoLayoutSplit, type VideoLayoutTransition, VIDEO_ADJUSTMENT_SCOPES, VIDEO_STRETCH_CLIP_TYPES, type VideoClipStretch, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
 
 const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const fail = (path: string, what: string): never => {
@@ -130,15 +130,40 @@ export function parseVideoTimeRemap(v: unknown, speed: unknown, path: string): V
 	return remap;
 }
 
-export function parseVideoClipAnimation(v: unknown, path: string): VideoClipAnimation | undefined {
+export function parseVideoClipAnimation(v: unknown, path: string, exit = path.endsWith('animateOut')): VideoClipAnimation | undefined {
 	if (v === undefined) return undefined;
-	if (!isObject(v)) return fail(path, 'must be an object { effect, duration, ease }');
-	const unknown = Object.keys(v).find((k) => !['effect', 'duration', 'ease'].includes(k));
-	if (unknown) fail(`${path}.${unknown}`, 'is not an animation field (effect, duration, ease)');
+	if (!isObject(v)) return fail(path, `must be an object { effect, duration, ease${exit ? ', at' : ''} }`);
+	const fields = exit ? ['effect', 'duration', 'ease', 'at'] : ['effect', 'duration', 'ease'];
+	const unknown = Object.keys(v).find((k) => !fields.includes(k));
+	if (unknown) fail(`${path}.${unknown}`, unknown === 'at' ? 'is only for exits (animateOut): an entrance always starts at the clip\'s start' : `is not an animation field (${fields.join(', ')})`);
 	const effect = oneOf(v.effect, VIDEO_CLIP_ANIMATION_EFFECTS, `${path}.effect`, false)!;
 	const ease = parseVideoEase(v.ease, `${path}.ease`);
 	if (effect === 'fade' && isVideoSpringEase(ease)) fail(`${path}.ease`, 'is a spring, which would overshoot the fade\'s opacity; give a fade a named ease or cubic-bezier points, or pick a moving effect (rise, zoom, pop...) for a spring');
-	return compact({ effect, duration: num(v.duration, `${path}.duration`, { optional: true, positive: true }), ease });
+	return compact({ effect, duration: num(v.duration, `${path}.duration`, { optional: true, positive: true }), ease, at: exit ? num(v.at, `${path}.at`, { optional: true, min: 0 }) : undefined });
+}
+
+/** A clip's elastic stretch (#650): `{ start, end, length }` in ms, 0 ≤ start ≤ end ≤ length. */
+export function parseVideoClipStretch(v: unknown, path: string, type: string): VideoClipStretch | undefined {
+	if (v === undefined) return undefined;
+	if (!isObject(v)) return fail(path, 'must be an object { start, end, length } in ms');
+	const unknown = Object.keys(v).find((k) => !['start', 'end', 'length'].includes(k));
+	if (unknown) fail(`${path}.${unknown}`, 'is not a stretch field (start, end, length)');
+	if (!(VIDEO_STRETCH_CLIP_TYPES as readonly string[]).includes(type)) fail(path, `is not for ${type} clips, which play their source; only ${VIDEO_STRETCH_CLIP_TYPES.join(', ')} clips stretch elastically`);
+	const length = num(v.length, `${path}.length`, { positive: true })!;
+	const start = num(v.start, `${path}.start`, { min: 0 })!;
+	const end = num(v.end, `${path}.end`, { min: 0 })!;
+	if (start > end) fail(path, `has its intro ending at ${start} ms, after its outro starts at ${end} ms; "start" must be at or before "end"`);
+	if (end > length) fail(`${path}.end`, `must be at most the authored length, ${length} ms`);
+	return { start, end, length };
+}
+
+/** A title's reference frame size (#650): `{ width, height }` in pixels. */
+export function parseVideoReference(v: unknown, path: string): { width: number; height: number } | undefined {
+	if (v === undefined) return undefined;
+	if (!isObject(v)) return fail(path, 'must be { width, height } in pixels');
+	const unknown = Object.keys(v).find((k) => k !== 'width' && k !== 'height');
+	if (unknown) fail(`${path}.${unknown}`, 'is not a reference field (width, height)');
+	return { width: num(v.width, `${path}.width`, { positive: true })!, height: num(v.height, `${path}.height`, { positive: true })! };
 }
 
 export function parseVideoGrade(v: unknown, path: string): VideoGrade | undefined {
@@ -398,7 +423,8 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 		effects: parseVideoClipEffects(v.effects, `${path}.effects`),
 		mask: parseVideoClipMask(v.mask, `${path}.mask`),
 		camera: parseVideoClipCamera(v.camera, `${path}.camera`),
-		motionBlur: parseVideoClipMotionBlur(v.motionBlur, `${path}.motionBlur`)
+		motionBlur: parseVideoClipMotionBlur(v.motionBlur, `${path}.motionBlur`),
+		stretch: parseVideoClipStretch(v.stretch, `${path}.stretch`, type)
 	};
 	if (type === 'media')
 		return compact({
@@ -442,6 +468,7 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 			background: str(v.background, `${path}.background`, true),
 			anchor: oneOf(v.anchor, VIDEO_TEXT_ANCHORS, `${path}.anchor`),
 			margin: num(v.margin, `${path}.margin`, { optional: true, min: 0 }),
+			reference: parseVideoReference(v.reference, `${path}.reference`),
 			keystroke: str(v.keystroke, `${path}.keystroke`, true),
 			caption: parseVideoCaptionCue(v.caption, `${path}.caption`)
 		});

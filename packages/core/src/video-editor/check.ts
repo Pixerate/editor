@@ -1,5 +1,6 @@
 import { findVideoSequenceCycle, formatVideoSeconds, sortedVideoClips, VIDEO_TIME_EPSILON, videoAssetMap, videoClipBefore, videoClipEnd, videoClipHandles, videoClipSourceRange, videoProjectDuration, videoSequenceDuration, videoSequenceMap } from './timeline.js';
-import { VIDEO_CLIP_ANIMATION_DURATION, videoClipAnimationProperties } from './clip-animation.js';
+import { VIDEO_CLIP_ANIMATION_DURATION, videoClipAnimationProperties, videoClipExitTiming } from './clip-animation.js';
+import { videoClipStretched, videoClipStretchTiming } from './elastic.js';
 import { VIDEO_TRANSFORM_PROPERTIES, videoKeysOf } from './keyframes.js';
 import { videoInputEventsOutOfRange } from './events.js';
 import { videoLayoutBindingProblem, videoLayoutBindingTrack } from './layout.js';
@@ -30,6 +31,8 @@ export const VIDEO_ISSUE_CODES = [
 	'fades-too-long',
 	'animations-too-long',
 	'animation-keyed',
+	'stretch-compressed',
+	'exit-time-clamped',
 	'keyframes-outside-clip',
 	'camera-stale',
 	'unknown-duration',
@@ -153,7 +156,14 @@ export function checkVideoProject(project: VideoProject): VideoIssue[] {
 						message: `Clip "${clip.id}"'s camera moves were baked for ${Math.round(last)} ms but the clip is ${Math.round(clip.duration)} ms, so ${last < clip.duration ? 'the camera stops early' : 'the end of the move is cut off'}; set the move again (set_clip_camera_move) to re-bake it.`
 					});
 			}
-			for (const { property, keys } of videoClipKeyframes(clip)) {
+			// An elastic clip (#650) plays its keys moved to its length.
+			const stretchTiming = videoClipStretchTiming(clip);
+			if (stretchTiming?.compressed)
+				issues.push({ code: 'stretch-compressed', severity: 'warning', ...at, message: `Clip "${clip.id}" is ${Math.round(clip.duration)} ms, shorter than its protected intro and outro together (${Math.round(stretchTiming.intro)} + ${Math.round(stretchTiming.outro)} ms), so both play ${Math.round(stretchTiming.protectedSpeed * 100) / 100}× as fast; lengthen the clip to at least ${Math.ceil(stretchTiming.intro + stretchTiming.outro)} ms or protect less (set_video_clip_stretch).` });
+			const exit = videoClipExitTiming(clip);
+			if (exit && !exit.pinned && clip.animateOut?.at !== undefined && Math.abs(exit.start - clip.animateOut.at) > VIDEO_TIME_EPSILON)
+				issues.push({ code: 'exit-time-clamped', severity: 'note', ...at, message: `Clip "${clip.id}"'s exit is set to start at ${Math.round(clip.animateOut.at)} ms but starts at ${Math.round(exit.start)} ms, so it ${exit.start > clip.animateOut.at ? 'follows the entrance' : 'ends by the clip\'s end'}; set another exit time (set_video_clip_exit_time) or pin it to the out point (clear_video_clip_exit_time).` });
+			for (const { property, keys } of videoClipKeyframes(videoClipStretched(clip))) {
 				const outside = keys.filter((k) => k.t < -VIDEO_TIME_EPSILON || k.t > clip.duration + VIDEO_TIME_EPSILON);
 				if (outside.length)
 					issues.push({

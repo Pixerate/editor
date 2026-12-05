@@ -44,6 +44,21 @@ export function videoClipAnimationSpans(clip: VideoClip): { in: number; out: num
 }
 
 /**
+ * When a clip's exit starts and ends (ms from the clip's start), and whether it is pinned to the
+ * out point (#650): pinned, it ends at the clip's end however the clip is trimmed; with an
+ * `animateOut.at` set by hand it starts there, held after the entrance and so it ends by the
+ * clip's end. Null when the clip has no exit.
+ */
+export function videoClipExitTiming(clip: VideoClip): { start: number; end: number; pinned: boolean } | null {
+	if (!clip.animateOut) return null;
+	const spans = videoClipAnimationSpans(clip);
+	const latest = clip.duration - spans.out;
+	const at = clip.animateOut.at;
+	const start = at === undefined ? latest : Math.max(spans.in, Math.min(at, latest));
+	return { start, end: start + spans.out, pinned: at === undefined };
+}
+
+/**
  * The clip with its entrance and exit animations written out as keyframes on opacity, x, y and
  * scale, so previews, SVG frames and the ffmpeg export all play them the same way. A property the
  * clip already keys itself is left alone (`checkVideoProject` notes it). Returns the clip unchanged
@@ -77,11 +92,12 @@ export function videoClipAnimated(clip: VideoClip, project: Pick<VideoProject, '
 			const spec = EFFECTS[clip.animateOut.effect];
 			const to = away(spec);
 			if (to !== undefined) {
-				const start = clip.duration - spans.out;
+				// Pinned to the out point unless an exit time was set by hand (#650).
+				const { start, end } = videoClipExitTiming(clip)!;
 				const ease = easeOf(clip.animateOut, spec.easeOut);
 				if (!keys.length || keys[keys.length - 1].t < start) keys.push({ t: start, v: base, ease });
 				else keys[keys.length - 1] = { ...keys[keys.length - 1], ease };
-				keys.push({ t: clip.duration, v: to });
+				keys.push({ t: end, v: to });
 			}
 		}
 		if (!keys.length) continue;

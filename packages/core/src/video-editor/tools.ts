@@ -21,6 +21,7 @@ import { mergeVideoCursorStyle, resolveVideoCursorStyle, VIDEO_CURSOR_CLICK_EFFE
 import { videoLumaTransitionWith, videoLutEdits } from './ui.js';
 import { VIDEO_LAYOUT_DEFAULTS, VIDEO_LAYOUT_LIMITS, videoLayoutAt, videoLayoutSummaries, videoRemoveLayoutRangeEdit, videoSetLayoutRangeEdit, type VideoLayoutRangeSpec } from './layout.js';
 import { videoFrameAt } from './evaluate.js';
+import { describeVideoClipRetiming, videoClipClearExitTimeEdit, videoClipClearStretchEdit, videoClipExitTimeEdit, videoClipStretchEdit } from './elastic.js';
 import { summarizeVideoScopes, type VideoPixels } from './scopes.js';
 import { videoAssetProxy, videoProxyPlan } from './proxy.js';
 import { videoEaseSchema, VIDEO_EASE_NAMES, VIDEO_SPRING_EASE_SCHEMA, VIDEO_SPRING_PRESETS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, type VideoAnimatable, type VideoKeyframeProperty } from './keyframes.js';
@@ -204,7 +205,12 @@ const TEXT_FIELDS: Record<string, JsonSchema> = {
 	fontWeight: { type: 'number', minimum: 100, maximum: 1000, description: 'CSS weight (default 700).' },
 	background: COLOR('A box behind the text (default none)'),
 	anchor: { type: 'string', enum: [...VIDEO_TEXT_ANCHORS], description: 'Where the text sits in the frame: center (default), a side (top, bottom, left, right) or a corner (top-left, top-right, bottom-left, bottom-right). Its transform still moves it from there.' },
-	margin: { type: 'number', minimum: 0, description: 'Space between the text (or its box) and the frame\'s edges on its anchored sides, px (default 0).' }
+	margin: { type: 'number', minimum: 0, description: 'Space between the text (or its box) and the frame\'s edges on its anchored sides, px (default 0).' },
+	reference: object(
+		{ width: { type: 'number', exclusiveMinimum: 0, description: 'Width of the frame the title was laid out for, px (e.g. 1920).' }, height: { type: 'number', exclusiveMinimum: 0, description: 'Height of that frame, px (e.g. 1080).' } },
+		['width', 'height'],
+		'The frame size the title was laid out for: fontSize and margin are in its pixels and scale by min(project width / width, project height / height), so a title made at 1920 x 1080 fits a 1080 x 1920 or 1080 x 1080 project (default: none, project pixels). Remove it to use project pixels again.'
+	)
 };
 const PLACEMENT: Record<string, JsonSchema> = {
 	id: { type: 'string', minLength: 1, description: 'Id for the clip (default: a fresh one such as "c3").' },
@@ -286,7 +292,7 @@ const videoAssetOut = (a: VideoAsset) => {
 };
 
 /** Tracks as agents see them: each with its clips in time order, their ends and (media and compounds) the source they play. */
-const describeVideoTracks = (tracks: readonly VideoTrack[]) =>
+const describeVideoTracks = (tracks: readonly VideoTrack[], frame: { width: number; height: number }) =>
 	tracks.map((t, index) => ({
 		id: t.id,
 		kind: t.kind,
@@ -299,7 +305,7 @@ const describeVideoTracks = (tracks: readonly VideoTrack[]) =>
 		...(t.volume !== undefined ? { volume: t.volume } : {}),
 		...(t.keystrokes ? { keystrokes: t.keystrokes } : {}),
 		...(t.captions ? { captions: t.captions } : {}),
-		clips: sortedVideoClips(t).map((c) => ({ ...c, end: videoClipEnd(c), ...(c.type === 'media' || c.type === 'sequence' ? { source: videoClipSourceRange(c) } : {}) }))
+		clips: sortedVideoClips(t).map((c) => ({ ...c, end: videoClipEnd(c), ...(c.type === 'media' || c.type === 'sequence' ? { source: videoClipSourceRange(c) } : {}), ...describeVideoClipRetiming(c, frame) }))
 	}));
 
 /** The compound clips that play a sequence, wherever they are (the project's tracks or other sequences). */
@@ -319,7 +325,7 @@ export function describeVideoSequence(project: VideoProject, sequence: VideoSequ
 		nests: videoSequenceChildren(sequence),
 		usedBy: videoSequenceUsers(project, sequence.id),
 		...(cycle ? { cycle } : {}),
-		...(tracks ? { tracks: describeVideoTracks(sequence.tracks) } : { trackCount: sequence.tracks.length })
+		...(tracks ? { tracks: describeVideoTracks(sequence.tracks, project) } : { trackCount: sequence.tracks.length })
 	};
 }
 
@@ -336,7 +342,7 @@ export function describeVideoProject(project: VideoProject) {
 		...(project.layouts?.length ? { layouts: project.layouts } : {}),
 		...(project.motionBlur ? { motionBlur: project.motionBlur } : {}),
 		assets: project.assets.map(videoAssetOut),
-		tracks: describeVideoTracks(project.tracks),
+		tracks: describeVideoTracks(project.tracks, project),
 		...(project.sequences?.length ? { sequences: project.sequences.map((q) => describeVideoSequence(project, q, false)) } : {}),
 		markers: project.markers ?? []
 	};
@@ -369,7 +375,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 	const clipOut = (p: VideoProject, id: string) => {
 		for (const t of p.tracks) {
 			const c = t.clips.find((x) => x.id === id);
-			if (c) return { track: t.id, ...c, end: videoClipEnd(c), ...(c.type === 'media' || c.type === 'sequence' ? { source: videoClipSourceRange(c) } : {}) };
+			if (c) return { track: t.id, ...c, end: videoClipEnd(c), ...(c.type === 'media' || c.type === 'sequence' ? { source: videoClipSourceRange(c) } : {}), ...describeVideoClipRetiming(c, p) };
 		}
 		return null;
 	};
@@ -863,7 +869,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 			{
 				clip: CLIP_ID,
 				set: object({ ...CLIP_COMMON, ...MEDIA_FIELDS, asset: { ...ASSET_ID, description: 'For media: play another asset (same in point).' }, ...TEXT_FIELDS, color: COLOR('Text colour, or a colour clip\'s fill'), scope: { type: 'string', enum: [...VIDEO_ADJUSTMENT_SCOPES], description: 'For adjustment clips: which pictures it changes, underneath (default), all or track.' }, targetTrack: { ...TRACK_ID, description: 'For adjustment clips with scope "track": the track whose pictures it changes.' } }, [], 'Fields to replace (only those that fit the clip\'s type).'),
-				remove: { type: 'array', items: { type: 'string', enum: ['name', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'motionBlur', 'fadeInCurve', 'fadeOutCurve', 'in', 'speed', 'volume', 'muted', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'anchor', 'margin', 'scope', 'targetTrack'] }, description: 'Fields to reset to their defaults (an adjustment clip going from scope "track" to another scope must also remove targetTrack).' }
+				remove: { type: 'array', items: { type: 'string', enum: ['name', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'motionBlur', 'fadeInCurve', 'fadeOutCurve', 'in', 'speed', 'volume', 'muted', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'anchor', 'margin', 'reference', 'scope', 'targetTrack'] }, description: 'Fields to reset to their defaults (an adjustment clip going from scope "track" to another scope must also remove targetTrack).' }
 			},
 			['clip']
 		),
@@ -1823,6 +1829,55 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 		}
 	};
 
+	/** A clip on the project's tracks, for the retiming tools. */
+	const retimeTarget = (id: string) => {
+		const at = findVideoClip(project(), id);
+		if (!at) {
+			const nested = findVideoSequenceClip(project(), id);
+			throw new Error(nested ? `Clip "${id}" is inside sequence "${nested.sequence.id}", and clips inside sequences cannot be edited yet.` : `There is no clip "${id}"; get_video_project lists the clips.`);
+		}
+		return at.clip;
+	};
+	const retimed = (clip: string) => (r: Extract<VideoEditResult, { ok: true }>) => ({ clip: clipOut(r.project, clip) });
+
+	const setStretch: AgentTool = {
+		name: 'set_video_clip_stretch',
+		title: 'Protect a title\'s intro and outro from retiming',
+		description:
+			'Makes a title, provider effect (template), colour or adjustment clip elastic (one undo step): its first "intro" ms and last "outro" ms, at its current length, keep their pace whenever the clip is trimmed or extended, and only the middle of its keyframes (opacity, transform, effect values) and its effect\'s own time stretches or squeezes. Below intro + outro both ends play faster by the same factor (check_video_project warns: stretch-compressed). Its entrance and exit animations are already fixed-length. A clip that already has a stretch keeps what plays now. Media and compound clips are refused (retime them with speed or set_video_speed_ramp). Returns the clip with "elastic" (authored and played intro, middle, outro).',
+		inputSchema: object({ clip: CLIP_ID, intro: MS('How much of the start to protect'), outro: MS('How much of the end to protect') }, ['clip', 'intro', 'outro']),
+		annotations: { title: 'Protect a title\'s intro and outro from retiming', ...WRITE_IDEMPOTENT },
+		handler: ({ clip, intro, outro }) => apply(videoClipStretchEdit(retimeTarget(clip), intro, outro), 'Set clip stretch', retimed(clip))
+	};
+
+	const clearStretch: AgentTool = {
+		name: 'clear_video_clip_stretch',
+		title: 'Stop a clip refitting to its length',
+		description: 'Removes a clip\'s elastic stretch (one undo step): its keys are written as they play at its current length, so nothing moves now, and later trims keep keys on their timeline moments again. Fails when it has none. Returns the clip.',
+		inputSchema: object({ clip: CLIP_ID }, ['clip']),
+		annotations: { title: 'Stop a clip refitting to its length', ...DESTRUCTIVE },
+		handler: ({ clip }) => apply(videoClipClearStretchEdit(retimeTarget(clip)), 'Clear clip stretch', retimed(clip))
+	};
+
+	const setExitTime: AgentTool = {
+		name: 'set_video_clip_exit_time',
+		title: 'Time a clip\'s exit by hand',
+		description:
+			'Starts a clip\'s exit animation (animateOut) at a hand-set moment, in ms from the clip\'s start (one undo step), instead of pinning it to the out point. Trimming the end leaves it there; trimming the start moves it with the clip\'s keys so it stays on its moment. It is held after the entrance and so it ends by the clip\'s end (check_video_project notes exit-time-clamped). Fails without an exit or past the clip\'s end. Returns the clip with "exit" { start, end, pinned: false }.',
+		inputSchema: object({ clip: CLIP_ID, at: MS('When the exit starts, from the clip\'s start') }, ['clip', 'at']),
+		annotations: { title: 'Time a clip\'s exit by hand', ...WRITE_IDEMPOTENT },
+		handler: ({ clip, at }) => apply(videoClipExitTimeEdit(retimeTarget(clip), at), 'Set exit time', retimed(clip))
+	};
+
+	const clearExitTime: AgentTool = {
+		name: 'clear_video_clip_exit_time',
+		title: 'Pin a clip\'s exit to its out point',
+		description: 'Removes a hand-set exit time (one undo step), so the exit ends at the clip\'s out point again on every trim or extension (the default). Fails when it is already pinned or there is no exit. Returns the clip with "exit" { start, end, pinned: true }.',
+		inputSchema: object({ clip: CLIP_ID }, ['clip']),
+		annotations: { title: 'Pin a clip\'s exit to its out point', ...WRITE_IDEMPOTENT },
+		handler: ({ clip }) => apply(videoClipClearExitTimeEdit(retimeTarget(clip)), 'Pin exit to out point', retimed(clip))
+	};
+
 	const setSkin: AgentTool = {
 		name: 'set_video_skin_protection',
 		title: 'Protect skin tones from a LUT',
@@ -2494,7 +2549,7 @@ export function createVideoEditorToolProvider(controller: VideoEditorController,
 	};
 
 	const reads = [getProject,listAspectPresets, listTransitionPresets, listLayouts, getMotionBlur, listPlans, listSequences, getFrame, getTranscript, exportCaptions, getAssetEvents, previewCursorPath, findText, findFillers, findPauses, findGaps, checkProject, renderFrame, getScopes, previewCache, planProxies, exportFfmpeg, exportLoudnessMeasure, exportEdl, audioLevels, findSilences, seek, setPreviewScale];
-	const writes = [setSettings, setFrameStyle, setMotionBlur, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, generateCaptions, setCaptionStyle, editCaption, addRegionMask, updateRegionMask, removeRegionMask, setLayoutRange, removeLayoutRange, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
+	const writes = [setSettings, setFrameStyle, setMotionBlur, addAsset, updateAsset, removeAsset, setProxies, addTrack, updateTrack, removeTrack, moveTrack, addClip, moveClip, trimClip, splitClip, deleteClips, updateClip, setTransition, setSpeedRamp, addFreeze, removeRamp, setTranscript, setAssetEvents, removeRanges, applyGradePreset, copyGrade, setLut, removeLut, setSkin, addAdjustment, setMask, removeMask, setStretch, clearStretch, setExitTime, clearExitTime, planEdits, planAutoZooms, planSpeedUps, setCursorStyle, generateKeystrokes, setKeystrokeStyle, generateCaptions, setCaptionStyle, editCaption, addRegionMask, updateRegionMask, removeRegionMask, setLayoutRange, removeLayoutRange, applyPlan, discardPlan, setKeyframes, removeKeyframes, slipClip, rollEdit, slideClip, liftRange, extractRange, splitAt, closeGaps, addMarker, removeMarker, editVideo, undo, redo];
 
 	const writeNames = new Set(writes.map((t) => t.name));
 	const provider = withVideoPlayback({

@@ -285,7 +285,36 @@ export interface VideoClipAnimation {
 	 * has no movement, the ease is the fade's (springs are refused there).
 	 */
 	ease?: VideoEase;
+	/**
+	 * Exits only (#650): when the exit starts, ms from the clip's start, set by hand. Without it the
+	 * exit is pinned to the out point (it starts `duration` before the clip ends, however the clip
+	 * is trimmed or extended). With it the exit stays at this time through trims of the end (a trim
+	 * of the start moves it with the clip's keys), held after the entrance and so it ends by the
+	 * clip's end; the picture stays gone after it. Remove it to pin the exit to the out point again.
+	 */
+	at?: number;
 }
+
+/**
+ * Elastic retiming of a title or template clip (#650): keyframes (opacity, transform, a provider
+ * effect's values and its own time) were authored for a clip `length` ms long, with a protected
+ * intro `[0, start]` and outro `[end, length]`. At any other duration the intro and outro play at
+ * 1× and only the middle stretches or squeezes, so trims and extensions keep the entrance and
+ * exit intact. Below `intro + outro` the middle is skipped and both ends squeeze by the same
+ * factor (`elasticTiming`). For clips with no source: titles, provider effects, colours and
+ * adjustment clips.
+ */
+export interface VideoClipStretch {
+	/** End of the protected intro, ms from the clip's start as authored. */
+	start: number;
+	/** Start of the protected outro, ms from the clip's start as authored (at or after `start`). */
+	end: number;
+	/** The clip length its keys were authored for, ms. */
+	length: number;
+}
+
+/** The clip types that can be stretched elastically: those with no source to play. */
+export const VIDEO_STRETCH_CLIP_TYPES = ['text', 'effect', 'color', 'adjustment'] as const;
 
 interface VideoClipBase {
 	id: string;
@@ -325,6 +354,8 @@ interface VideoClipBase {
 	 * default samples and shutter).
 	 */
 	motionBlur?: number;
+	/** Elastic retiming for titles and templates (see `VideoClipStretch`); not on media or compound clips. */
+	stretch?: VideoClipStretch;
 }
 
 /**
@@ -552,6 +583,12 @@ export interface VideoTextClip extends VideoClipBase {
 	anchor?: VideoTextAnchor;
 	/** Space between the text and the frame's edges on its anchored sides, px (default 0). */
 	margin?: number;
+	/**
+	 * The frame size the title was laid out for (#650). Its `fontSize` and `margin` are in that
+	 * frame's pixels and scale by `min(width / reference.width, height / reference.height)` in the
+	 * project's frame, so a title made for 16:9 fits 9:16 and 1:1 too. Absent: project pixels.
+	 */
+	reference?: { width: number; height: number };
 	/** Set on a keystroke overlay (#561): the key combo it shows. Regenerating overlays replaces these clips. */
 	keystroke?: string;
 	/** Set on a caption (#557): its words' timings and speaker. Regenerating captions replaces these clips. */
