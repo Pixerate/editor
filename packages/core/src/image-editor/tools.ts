@@ -97,7 +97,7 @@ function adjustmentsSummary(adjustments: ImageAdjustments) {
  *   `set_paragraph_style`, `set_text_frame`, `set_text_orientation`, `convert_text_to_shape` (see `createImageTypeTools`).
  * - Colour management: `get_color_profile`, `assign_profile`, `convert_to_profile`,
  *   `set_proof_setup`, `convert_colors` (see `createImageColorTools`).
- * - Retouching: `clone_stamp`, `heal_brush`, `spot_heal`, `smudge`, `dodge`, `burn`, `sponge`,
+ * - Retouching: `clone_stamp`, `heal_brush`, `spot_heal`, `remove_wire_or_scratch`, `smudge`, `dodge`, `burn`, `sponge`,
  *   `get_retouch_options`, `set_retouch_options`, `set_clone_source` (see `createImageRetouchTools`).
  */
 export function createImageEditorToolProvider(

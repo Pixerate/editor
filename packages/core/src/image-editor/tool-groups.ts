@@ -43,9 +43,9 @@ export const IMAGE_TOOL_GROUPS: readonly ImageToolGroup[] = [
   {
     id: 'retouch',
     label: 'Retouch',
-    tools: ['spot-heal', 'heal', 'clone', 'dodge', 'burn', 'sponge', 'blur', 'sharpen', 'smudge'],
+    tools: ['spot-heal', 'heal', 'clone', 'wire', 'dodge', 'burn', 'sponge', 'blur', 'sharpen', 'smudge'],
     sections: [
-      { label: 'Fix', tools: ['spot-heal', 'heal', 'clone'] },
+      { label: 'Fix', tools: ['spot-heal', 'heal', 'clone', 'wire'] },
       { label: 'Tone', tools: ['dodge', 'burn', 'sponge'] },
       { label: 'Detail', tools: ['blur', 'sharpen', 'smudge'] },
     ],

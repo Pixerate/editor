@@ -19,6 +19,10 @@
     isRetouchPaintTool,
     rgbUnitToHex,
     setRetouchChoice,
+    WIRE_BLEND_OPTIONS,
+    WIRE_OPTION_CONTROLS,
+    applyWirePath,
+    wirePathLabel,
   } from '@pixerate/editor/image-editor';
   import { untrack } from 'svelte';
   import { DEFAULT_PAINT_GRADIENT } from '@pixerate/editor/image-editor';
@@ -49,7 +53,16 @@
   const view = $derived.by(() => {
     void tick;
     const s = controller.getState();
-    return { tool: s.activeTool, sourceLabel: cloneSourceLabel(controller), cloneView: cloneTransformView(controller), ...s.paint };
+    return {
+      tool: s.activeTool,
+      sourceLabel: cloneSourceLabel(controller),
+      cloneView: cloneTransformView(controller),
+      wire: controller.getWireRemovalOptions(),
+      wirePoints: controller.getWirePath().length,
+      wireLabel: wirePathLabel(controller),
+      wireError: controller.wireRemovalError,
+      ...s.paint,
+    };
   });
   let error = $state<string | null>(null);
   let presetsOpen = $state(false);
@@ -143,9 +156,43 @@
     <PaintGradientEditor value={view.paint} colors={{ paint: view.foreground, secondary: view.background }} onchange={(g) => attempt(() => controller.setPaintOptions({ paint: g }))} />
   {/if}
 
-  {#each BRUSH_OPTION_CONTROLS as spec (spec.id)}
-    <ControlSlider {spec} value={view.brush[spec.id]} onchange={(v) => controller.setPaintOptions({ brush: { [spec.id]: v } })} />
-  {/each}
+  {#if view.tool !== 'wire'}
+    {#each BRUSH_OPTION_CONTROLS as spec (spec.id)}
+      <ControlSlider {spec} value={view.brush[spec.id]} onchange={(v) => controller.setPaintOptions({ brush: { [spec.id]: v } })} />
+    {/each}
+  {/if}
+
+  {#if view.tool === 'wire'}
+    <div class="flex flex-col gap-2 border-t border-border pt-2" role="group" aria-label="Wire and scratch removal" data-testid="wire-options">
+      <span class="text-muted-foreground" data-testid="wire-path">{view.wireLabel}</span>
+      <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Blend">
+        <span class="text-muted-foreground">Blend</span>
+        {#each WIRE_BLEND_OPTIONS as o (o.id)}
+          <button
+            type="button"
+            aria-pressed={view.wire.blendMode === o.id}
+            title={o.title}
+            class={imageChipClass(view.wire.blendMode === o.id)}
+            onclick={() => attempt(() => controller.setWireRemovalOptions({ blendMode: o.id }))}>{o.label}</button>
+        {/each}
+      </div>
+      {#each WIRE_OPTION_CONTROLS as spec (spec.id)}
+        <ControlSlider {spec} value={view.wire[spec.id]} onchange={(v) => attempt(() => controller.setWireRemovalOptions({ [spec.id]: v }))} />
+      {/each}
+      <div class="flex gap-1">
+        <button
+          type="button"
+          title="Remove the wire or scratch along the path (Enter)"
+          class={imageChipClass(false)}
+          disabled={view.wirePoints < 2}
+          onclick={() => (error = applyWirePath(controller))}>Apply</button>
+        <button type="button" title="Clear the path (Esc)" class={imageChipClass(false)} disabled={!view.wirePoints} onclick={() => controller.setWirePath(null)}>Clear path</button>
+      </div>
+      {#if view.wireError && !error}
+        <p role="alert" class="text-destructive">{view.wireError}</p>
+      {/if}
+    </div>
+  {/if}
 
   {#if view.tool === 'mixer'}
     {@const load = view.mixerLoad}
@@ -235,6 +282,7 @@
     </div>
   {/if}
 
+  {#if view.tool !== 'wire'}
   <div class="flex flex-wrap gap-3 text-foreground" role="group" aria-label="Pressure">
     <label class="flex items-center gap-1.5">
       <ImageCheckbox label="Pressure controls size" checked={view.brush.pressureSize} onchange={(on) => controller.setPaintOptions({ brush: { pressureSize: on } })} />
@@ -245,6 +293,7 @@
       Pressure opacity
     </label>
   </div>
+  {/if}
 
   <div class="flex gap-1">
     <button type="button" class={imageChipClass(false)} onclick={() => attempt(() => controller.fillPixels())}>Fill</button>

@@ -39,6 +39,7 @@ export const TOOL_SELECTION_CASES: ToolSelectionCase[] = [
 	{ task: 'Select the sky by its blue colour', expect: ['image-editor__select_color_range', 'image-editor__magic_wand', 'image-editor__select_by_color', 'image-editor__select_sky'] },
 	{ task: 'Hide part of a layer with a mask', expect: ['image-editor__add_layer_mask', 'image-editor__apply_selection_as_mask'] },
 	{ task: 'Remove a blemish from the portrait', expect: ['image-editor__spot_heal', 'image-editor__heal_brush'] },
+	{ task: 'Get rid of the power line running across the sky', expect: ['image-editor__remove_wire_or_scratch'] },
 	{ task: 'Add a headline in bold type to the image', expect: ['image-editor__add_text_layer'] },
 	{ task: 'Add a drop shadow to the logo layer', expect: ['image-editor__add_layer_effect'] },
 	{ task: 'Open this Photoshop file (base64): OEJQUwABAAAAAAAAAAMAAAABAAAAAQAIAAM=', expect: ['image-editor__import_psd', 'image-editor__inspect_psd'] },

@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core/image-editor] Wire Removal: Interpolated Samples Lose Grain, and a Path That Stops at the Line's End Leaves Half an End Pixel (#651)
+
+- **Issue / Symptom**: Early versions of `removeWireOrScratchPixels` left the rebuilt corridor visibly smoother than the photo around it, and the test lines (drawn with round ends) kept a half-dark pixel at each end. The `search_tools` eval case "Get rid of the power line running across the sky" ranked `select_sky` first and `remove_wire_or_scratch` eighth.
+- **Root Cause**: Bilinear sampling and averaging the band both low-pass the grain, so re-injected noise measured from them is too weak; residuals measured against a band mean also carry the gradient across the path. The corridor has flat, anti-aliased ends, so a pixel centred on the last point is only partly rebuilt. In search, a query word in a tool's name (weight 4: `sky` in `select_sky`) beats the same words in another tool's description.
+- **Solution / Workaround**: Read band pixels whole (nearest, through the per-pixel projection), fit a line `a + b·n` per side along the path, and take grain as each band pixel's residual from its own side's fit, copied from a strip translated by the corridor's width (spatial structure kept), falling back to a seeded random band pixel. Full weight runs 0.5 px past each end and fades out by 1.5 px; still tell agents (the skills do) to start and end the path a few px past the line. Word a new tool's description with the scene words people use ("a power line or cable across the sky", "a scratch or crease in a scan") rather than only the tool's own nouns, and rerun `EVAL_REPORT=1 npx vitest run tests/tool-search-eval.test.ts --silent=false` to see every miss.
+
 ### [core/docx-export] Word Footnotes Need Two Separator Notes, `footnotePr` in Settings and a `footnoteRef` in Each Note
 
 - **Issue / Symptom**: A `footnotes.xml` with only the notes, or notes without their own number, opens in Word as "unreadable content" or with footnotes that have no number and no line above them.

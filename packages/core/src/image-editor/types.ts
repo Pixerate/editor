@@ -362,6 +362,8 @@ export type ImageEditorTool =
   | 'blur'
   | 'sharpen'
   | 'history'
+  /** Wire / Scratch removal: click (or drag) along a wire or scratch, then apply (see `removeWireOrScratch`). */
+  | 'wire'
   /** Live shape layers (see `ShapeDrawGesture`). */
   | 'shape'
   /** Live type layers, edited on the canvas (see `TypeToolGesture`). */

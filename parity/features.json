@@ -2067,6 +2067,13 @@
           "swift": "Planned (#533)"
         },
         {
+          "feature": "Image Wire and Scratch Removal (a polyline along a power line, wire, scratch, crease or stray hair; the corridor within `width` px rebuilt from perpendicular samples `distance` px beyond it on both sides, fitted along the path so gradients survive, by `cross-fade` or `edge-blend`; the surrounding grain measured and put back above a threshold; flat anti-aliased ends; deterministic for a seed; limited by the selection, keeps a transparency-locked layer's alpha, samples the layer, the layers up to it or all layers; one undo step; a Wire / Scratch tool in the Retouch group that draws the path by clicks or drags, Enter applies, Escape clears; `remove_wire_or_scratch` agent tool)",
+          "core": "`removeWireOrScratchPixels`, `normalizeWireRemoval` & `removeWireOrScratch`, `applyWirePath`, `setWireRemovalOptions`, `remove_wire_or_scratch` in `createImageEditorToolProvider`",
+          "react": "`<BrushOptionsBar>` Wire / Scratch tool with Blend, Width, Sample distance, Grain, Grain threshold, Apply and Clear path",
+          "svelte": "`<BrushOptionsBar>` Wire / Scratch tool with Blend, Width, Sample distance, Grain, Grain threshold, Apply and Clear path",
+          "swift": "Planned (#533)"
+        },
+        {
           "feature": "Pigment Colour Mixing (blue + yellow gives green, white gives tints: sRGB lifted to smooth 36-band reflectance spectra, Kubelka-Munk mixing with tinting strength, back to sRGB; deterministic, allocation-free per-dab path; read-only `mix_colors` agent tool returning the mix and the RGB average)",
           "core": "`mixPigments`, `lerpPigment`, `createPigment`, `lerpPigmentInto`, `rgbToReflectance` (`/paint`) & `mix_colors` in `createImageEditorToolProvider`",
           "react": "`mix_colors` via the image editor's tool provider; on the canvas through the Mixer Brush's Pigment toggle",

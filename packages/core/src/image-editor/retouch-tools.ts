@@ -3,6 +3,7 @@ import type { ImageEditorController, RetouchTool } from './controller';
 import { MAX_BRUSH_SIZE, RETOUCH_SAMPLES, SPOT_HEAL_TYPES, TONE_RANGES, type BrushSettings, type RetouchSettings, type StrokePoint } from '../paint';
 import type { LayerTarget } from './layers/model';
 import { LayerOperationError } from './layers/ops';
+import { DEFAULT_WIRE_REMOVAL, WIRE_BLEND_MODES, WIRE_REMOVAL_LIMITS, type WireRemovalSettings } from './wire-removal';
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
@@ -81,7 +82,8 @@ const SOURCE = {
 /**
  * Agent tools for the retouching tools, one per tool: `clone_stamp`, `heal_brush`, `spot_heal`,
  * `smudge`, `dodge`, `burn` and `sponge` (each one stroke, one undo step, returning the layer,
- * channel, changed bounds and dab count), plus the view state they share: `get_retouch_options`,
+ * channel, changed bounds and dab count), `remove_wire_or_scratch` (a polyline, one undo step,
+ * returning the layer, changed bounds and pixel count), plus the view state they share: `get_retouch_options`,
  * `set_retouch_options` and `set_clone_source`.
  */
 export function createImageRetouchTools(controller: ImageEditorController): AgentTool[] {
@@ -386,7 +388,80 @@ export function createImageRetouchTools(controller: ImageEditorController): Agen
     },
   };
 
-  return [cloneStamp, healBrush, spotHeal, smudge, dodge, burn, spongeTool, blurTool, sharpenTool, historyBrush, getOptions, setOptions, setSource, setTransform];
+  const wire: AgentTool = {
+    name: 'remove_wire_or_scratch',
+    title: 'Remove a wire or scratch',
+    description:
+      'Erases a thin line-shaped artefact along a polyline: a power line or cable across the sky, a wire, a scratch or crease in a scan, a single stray hair. The corridor within `width` px of the path is rebuilt from the pixels `distance` px beyond it on both sides, interpolated along the path so gradients survive, and the grain measured beside it is put back. Faster and cleaner than spot_heal for long thin lines; for round spots use spot_heal. Give the points along the centre of the line, ends a little past it. The selection limits it; a transparency-locked layer keeps its alpha. 8-bit pixel layers. One undo step. Returns the layerId, the bounds and number of changed pixels (changedPixels), the path length, the grain measured and the settings used.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        points: {
+          type: 'array',
+          minItems: 2,
+          maxItems: 2000,
+          description: 'The path along the centre of the wire or scratch, in document px; at least 2 points, each on the canvas (0..width, 0..height). Corners make a polyline; follow a curve with points every 10-20 px.',
+          items: {
+            type: 'object',
+            properties: { x: { type: 'number', description: 'Document x in px.' }, y: { type: 'number', description: 'Document y in px.' } },
+            required: ['x', 'y'],
+            additionalProperties: false,
+          },
+        },
+        width: {
+          type: 'number',
+          minimum: WIRE_REMOVAL_LIMITS.width.min,
+          maximum: WIRE_REMOVAL_LIMITS.width.max,
+          description: `Corridor half-width in px: pixels this close to the path are rebuilt (default the tool option, ${DEFAULT_WIRE_REMOVAL.width}). Use about half the line's thickness plus 1-2 px.`,
+        },
+        distance: {
+          type: 'number',
+          minimum: WIRE_REMOVAL_LIMITS.distance.min,
+          maximum: WIRE_REMOVAL_LIMITS.distance.max,
+          description: `How far beyond the corridor each side is sampled, in px (default ${DEFAULT_WIRE_REMOVAL.distance}). Larger is smoother on noisy areas; keep it smaller than nearby detail.`,
+        },
+        blendMode: {
+          type: 'string',
+          enum: [...WIRE_BLEND_MODES],
+          description: 'cross-fade (default): interpolate from one side to the other, for smooth areas and gradients. edge-blend: continue each side to the centre line, for a line running along an edge or horizon between two different areas.',
+        },
+        noise: {
+          type: 'number',
+          minimum: WIRE_REMOVAL_LIMITS.noise.min,
+          maximum: WIRE_REMOVAL_LIMITS.noise.max,
+          description: `Grain put back, as a multiple of the grain measured beside the path: 0 none, 1 matching (default ${DEFAULT_WIRE_REMOVAL.noise}), up to 2.`,
+        },
+        noiseThreshold: {
+          type: 'number',
+          minimum: WIRE_REMOVAL_LIMITS.noiseThreshold.min,
+          maximum: WIRE_REMOVAL_LIMITS.noiseThreshold.max,
+          description: `Grain whose RMS is below this many 0..255 levels counts as none, so clean areas stay clean (default ${DEFAULT_WIRE_REMOVAL.noiseThreshold}).`,
+        },
+        sample: SAMPLE,
+        seed: { type: 'integer', description: 'Seed of the grain\'s random choices (default 0): the same seed gives the same pixels.' },
+        layerId: { type: 'string', description: 'Pixel layer to retouch (default the active layer; see list_layers).' },
+      },
+      required: ['points'],
+      additionalProperties: false,
+    },
+    annotations: { title: 'Remove a wire or scratch', ...WRITE },
+    handler: (args) =>
+      controller.removeWireOrScratch({
+        points: args.points as Array<{ x: number; y: number }>,
+        ...(pickKeys(args, ['width', 'distance', 'blendMode', 'noise', 'noiseThreshold']) as Partial<WireRemovalSettings>),
+        sample: args.sample as RetouchSettings['sample'] | undefined,
+        seed: args.seed as number | undefined,
+        layerId: args.layerId as string | undefined,
+      }),
+  };
+
+  return [cloneStamp, healBrush, spotHeal, wire, smudge, dodge, burn, spongeTool, blurTool, sharpenTool, historyBrush, getOptions, setOptions, setSource, setTransform];
+}
+
+function pickKeys(args: Record<string, unknown>, keys: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (args[k] !== undefined) out[k] = args[k];
+  return out;
 }
 
 function pick(args: Record<string, unknown>, keys: string[]): Partial<RetouchSettings> {
