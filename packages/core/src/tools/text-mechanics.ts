@@ -991,6 +991,12 @@ function isAddressedName(word: string, tag: TextMechanicsWordClass | undefined):
 	);
 }
 
+/** Auxiliaries and copulas that make the capitalised word before them a subject, whatever the tagger says. */
+const ADDRESS_AUXILIARIES: ReadonlySet<string> = new Set([
+	'is', 'are', 'was', 'were', 'has', 'have', 'had', 'does', 'do', 'did',
+	'will', 'would', 'can', 'could', 'should', 'shall', 'may', 'might', 'must',
+]);
+
 /**
  * A greeting or closing and a capitalised word are direct address only when the word after them
  * carries on the sentence. A word in Title Case ("Good Luck Charms", "Hello World Tour") or a verb
@@ -999,6 +1005,8 @@ function isAddressedName(word: string, tag: TextMechanicsWordClass | undefined):
 function continuesAfterAddress(word: string, tag: TextMechanicsWordClass | undefined): boolean {
 	if (tag === 'verb') return false;
 	const lower = word.toLowerCase().replace(/’/g, "'");
+	// Taggers differ on "is" after a name ("Hey Jude is"), so auxiliaries count as verbs by name
+	if (ADDRESS_AUXILIARIES.has(lower)) return false;
 	const first = Array.from(word)[0] ?? '';
 	return !(/^\p{Lu}$/u.test(first) && lower !== 'i' && !lower.startsWith("i'"));
 }

@@ -880,11 +880,19 @@ public enum TextMechanics {
     private static func continuesAfterAddress(_ word: String, tag: TextMechanicsWordClass?) -> Bool {
         if tag == .verb { return false }
         let lower = word.lowercased().replacingOccurrences(of: "’", with: "'")
+        // Taggers differ on "is" after a name ("Hey Jude is"), so auxiliaries count as verbs by name
+        if addressAuxiliaries.contains(lower) { return false }
         if let first = word.unicodeScalars.first, CharacterSet.uppercaseLetters.contains(first), lower != "i", !lower.hasPrefix("i'") {
             return false
         }
         return true
     }
+
+    /// Auxiliaries and copulas that make the capitalised word before them a subject, whatever the tagger says.
+    private static let addressAuxiliaries: Set<String> = [
+        "is", "are", "was", "were", "has", "have", "had", "does", "do", "did",
+        "will", "would", "can", "could", "should", "shall", "may", "might", "must",
+    ]
 
     /// The word at `location` is in a heading, where "# Hello World" is a title, not a greeting.
     private static func isInHeading(at location: Int, document: MarkdownDocument) -> Bool {
