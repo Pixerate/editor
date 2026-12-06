@@ -595,6 +595,18 @@ public enum TextMechanics {
     ]
     private static let soExcludedBefore: Set<String> = ["and", "or", "but", "so", "yet", "for", "even", "just", "more", "less", "all", "ever"]
     private static let soExcludedAfter: Set<String> = ["that", "much", "many", "few", "little", "such"]
+    /// A modal after "so" usually means "so that" ("I left early so I could catch the train"): no comma.
+    private static let soPurposeModals: Set<String> = [
+        "could", "would", "can", "will", "might", "may", "should", "shall",
+        "couldn't", "wouldn't", "can't", "cannot", "won't", "shouldn't", "mightn't"
+    ]
+    /// Words after a participle that make it modify the noun before it ("the families affected by
+    /// the fire", "the forms provided online"), not the verb of a new clause.
+    private static let participleModifierFollowers: Set<String> = [
+        "by", "in", "on", "to", "at", "for", "with", "from", "into", "onto", "under", "over", "through",
+        "during", "via", "inside", "outside", "online", "offline", "here", "there", "below", "above",
+        "earlier", "later", "yesterday", "today", "elsewhere", "abroad", "overseas"
+    ]
     private static let yetExcludedBefore: Set<String> = ["and", "or", "but", "so", "yet", "for", "not", "as", "just"]
     private static let forExcludedBefore: Set<String> = [
         "and", "or", "but", "so", "yet", "for",
@@ -682,8 +694,10 @@ public enum TextMechanics {
         guard let verbIndex = firstVerbIndex else { return nil }
 
         if verbIndex > 0 {
-            let prevToken = clause2Ns.substring(with: clause2[verbIndex - 1].range).lowercased()
-            if conj.lower == "for", prevToken == "to" { return nil }
+            // "to quickly get started": an infinitive, not a new clause's verb (the adverbs in between are stepped over)
+            var j = verbIndex - 1
+            while j > 0, isAdverbToken(clause2Ns.substring(with: clause2[j].range), tag: clause2[j].tag) { j -= 1 }
+            if clause2Ns.substring(with: clause2[j].range).lowercased() == "to" { return nil }
             for i in 1..<verbIndex {
                 let midText = clause2Ns.substring(with: clause2[i].range).lowercased()
                 if relativePronouns.contains(midText) { return nil }
@@ -693,7 +707,29 @@ public enum TextMechanics {
             }
         }
 
-        let isVerbCompletion = contractedVerbOnly ? clause2.count == 2 : verbIndex == clause2.count - 1
+        if conj.lower == "so" {
+            // "so I could leave": "so that", a purpose clause, not a result
+            for i in 0...verbIndex {
+                let token = clause2Ns.substring(with: clause2[i].range).lowercased().replacingOccurrences(of: "’", with: "'")
+                if soPurposeModals.contains(token) || token.hasSuffix("'d") || token.hasSuffix("'ll") { return nil }
+            }
+        }
+
+        var isVerbCompletion = contractedVerbOnly ? clause2.count == 2 : verbIndex == clause2.count - 1
+        // "the families affected by the fire": a participle straight after a determiner and noun may
+        // modify the noun, so it only counts as the clause's verb once the next word shows it isn't
+        // followed by a preposition or adverb ("the team missed the train").
+        let verbText = clause2Ns.substring(with: clause2[verbIndex].range).lowercased()
+        if !contractedVerbOnly, clause2[0].tag == .determiner, verbIndex >= 2, looksLikePastParticiple(verbText) {
+            if verbIndex + 1 < clause2.count {
+                let next = clause2[verbIndex + 1]
+                let nextText = clause2Ns.substring(with: next.range).lowercased()
+                if participleModifierFollowers.contains(nextText) || [.preposition, .adverb, .conjunction].contains(next.tag) { return nil }
+                isVerbCompletion = verbIndex == clause2.count - 2
+            } else {
+                isVerbCompletion = false
+            }
+        }
         if conj.lower == "and" || conj.lower == "or" {
             if clause1.count < 5 && clause2.count < 5 { return nil }
             let shouldFire = clause1.count >= 5 ? isVerbCompletion : clause2.count == 5
@@ -703,6 +739,10 @@ public enum TextMechanics {
         }
 
         return TextMechanicsEdit(range: NSRange(location: NSMaxRange(before.range), length: 0), replacement: ",", checks: [checkId])
+    }
+
+    private static func isAdverbToken(_ text: String, tag: TextMechanicsWordClass) -> Bool {
+        tag == .adverb || ((text as NSString).length > 3 && text.lowercased().hasSuffix("ly"))
     }
 
     /// Words before "but" that make it mean "except" ("nothing but the truth"): no comma.
@@ -744,8 +784,13 @@ public enum TextMechanics {
     private static let noFollowers: Set<String> = openingSubjectFollowers.union([
         "thanks", "thank", "sorry", "actually", "really", "of"
     ])
+    /// What may follow an opening "Yes" for a comma: "Yes votes won" opens with a noun phrase.
+    private static let yesFollowers: Set<String> = openingSubjectFollowers.union([
+        "thanks", "thank", "please", "sorry", "actually", "really", "of", "indeed", "absolutely",
+        "definitely", "exactly", "sure", "let's", "lets", "sir", "ma'am", "madam"
+    ])
     private static let ohExcludedFollowers: Set<String> = [
-        "my", "dear", "god", "gosh", "boy", "lord", "hell", "man"
+        "my", "dear", "god", "gosh", "boy", "lord", "hell", "man", "no"
     ]
     private static let okFollowers: Set<String> = openingSubjectFollowers.union([
         "let's", "lets", "sounds", "got", "fair", "great", "good", "cool", "fine",
@@ -805,7 +850,10 @@ public enum TextMechanics {
     /// What may follow a sentence-opening name to make it direct address ("Sam, please wait").
     /// Pronouns are left out: "People we met" and "Things I like" open with a noun and a reduced
     /// relative clause, which a word tagger cannot tell from "John I think".
-    private static let startVocativeFollowers: Set<String> = ["please", "thanks", "thank", "sorry", "hi", "hello", "hey"]
+    /// "thanks" and "thank" are left out too: "Sam thanks you" and "Management thanks everyone" are statements.
+    private static let startVocativeFollowers: Set<String> = ["please", "sorry", "hi", "hello", "hey"]
+    /// Capitalised words after a greeting or closing that are not people ("Hello World", "Welcome Home").
+    private static let nonAddressWords: Set<String> = ["world", "home", "back", "aboard"]
     /// Days and months: capitalised nouns that are not people ("Good luck Monday").
     private static let calendarWords: Set<String> = [
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
@@ -822,18 +870,42 @@ public enum TextMechanics {
     /// A capitalised word after a greeting or closing ("Hi Sam", "Thanks John") is a name unless it is
     /// tagged as something else: taggers often leave names untagged ("Hey Alex" is `.otherWord` to NLTagger).
     private static func isAddressedName(_ word: String, tag: TextMechanicsWordClass?) -> Bool {
-        (tag == nil || tag == .other || tag == .noun) && isCapitalizedName(word, tag: .noun) && !calendarWords.contains(word.lowercased())
+        (tag == nil || tag == .other || tag == .noun) && isCapitalizedName(word, tag: .noun) &&
+            !calendarWords.contains(word.lowercased()) && !nonAddressWords.contains(word.lowercased())
+    }
+
+    /// A greeting or closing and a capitalised word are direct address only when the word after them
+    /// carries on the sentence. A word in Title Case ("Good Luck Charms", "Hello World Tour") or a verb
+    /// ("Hey Jude is a song") makes them a title or a subject, so the comma waits for that next word.
+    private static func continuesAfterAddress(_ word: String, tag: TextMechanicsWordClass?) -> Bool {
+        if tag == .verb { return false }
+        let lower = word.lowercased().replacingOccurrences(of: "’", with: "'")
+        if let first = word.unicodeScalars.first, CharacterSet.uppercaseLetters.contains(first), lower != "i", !lower.hasPrefix("i'") {
+            return false
+        }
+        return true
+    }
+
+    /// The word at `location` is in a heading, where "# Hello World" is a title, not a greeting.
+    private static func isInHeading(at location: Int, document: MarkdownDocument) -> Bool {
+        var current: MarkdownNode? = node(at: location, in: document)
+        while let n = current {
+            if case .heading = n.kind { return true }
+            current = n.parent
+        }
+        return false
     }
 
     private static func openingComma(word: String, at start: Int, ns: NSString, document: MarkdownDocument, tagger: TextMechanicsTagger) -> TextMechanicsEdit? {
         guard let prev = previousWord(before: start, word: word, ns: ns), isProse(prev.range, ns: ns, document: document) else { return nil }
         let prevLower = prev.text.lowercased()
         let wordLower = word.lowercased()
+        let wordKey = wordLower.replacingOccurrences(of: "’", with: "'")
         let wordTag = tag(at: start - (prev.range.location - prev.offsetInLine), in: prev.line, tagger: tagger)
 
         if startsSentence(at: prev.range.location, ns: ns, document: document) {
             if prevLower == "yes" {
-                if wordLower != "and" && wordLower != "or" {
+                if yesFollowers.contains(wordKey) {
                     return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
                 }
             } else if prevLower == "no" {
@@ -857,7 +929,9 @@ public enum TextMechanics {
                     return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
                 }
             } else if prevLower == "however" {
-                if wordTag != .adjective && !howeverDegreeWords.contains(wordLower) {
+                // "However you look at it", "However strongly you feel": "in whatever way", no comma
+                if wordTag != .adjective && wordTag != .pronoun && !howeverDegreeWords.contains(wordLower) &&
+                    !openingSubjectFollowers.contains(wordKey) && !wordLower.hasSuffix("ly") {
                     return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
                 }
             } else if prevLower == "instead" {
@@ -900,28 +974,37 @@ public enum TextMechanics {
                     return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
                 }
             }
-            if vocativeTwoWordOpeners.contains(two), startsSentence(at: prev2.range.location, ns: ns, document: document),
-               isAddressedName(word, tag: wordTag) {
-                return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
+            // Direct address after a sentence-opening closing or greeting ("Thanks John for", "Good morning
+            // Sam how"), decided once the word after the name is typed; not "Please welcome Sam", not in headings
+            let prevTag = tag(at: prev.offsetInLine, in: prev.line, tagger: tagger)
+            if isAddressedName(prev.text, tag: prevTag), continuesAfterAddress(word, tag: wordTag),
+               !isInHeading(at: prev2.range.location, document: document) {
+                if vocativeSingleOpeners.contains(prev2.text.lowercased()), startsSentence(at: prev2.range.location, ns: ns, document: document) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev2.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
+                if let prev3 = previousWord(before: prev2.range.location, word: prev2.text, ns: ns), isProse(prev3.range, ns: ns, document: document),
+                   vocativeTwoWordOpeners.contains("\(prev3.text.lowercased()) \(prev2.text.lowercased())"),
+                   startsSentence(at: prev3.range.location, ns: ns, document: document) {
+                    return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev2.range), length: 0), replacement: ",", checks: [.openingComma])
+                }
             }
-        }
-
-        if vocativeSingleOpeners.contains(prevLower), startsSentence(at: prev.range.location, ns: ns, document: document),
-           isAddressedName(word, tag: wordTag) {
-            return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.openingComma])
         }
 
         return nil
     }
 
     private static func greetingComma(word: String, at start: Int, ns: NSString, document: MarkdownDocument, tagger: TextMechanicsTagger) -> TextMechanicsEdit? {
-        guard let prev = previousWord(before: start, word: word, ns: ns),
-              isProse(prev.range, ns: ns, document: document),
-              startsSentence(at: prev.range.location, ns: ns, document: document),
-              greetingWords.contains(prev.text.lowercased()) else { return nil }
-        let wordTag = tag(at: start - (prev.range.location - prev.offsetInLine), in: prev.line, tagger: tagger)
-        guard isAddressedName(word, tag: wordTag) else { return nil }
-        return TextMechanicsEdit(range: NSRange(location: NSMaxRange(prev.range), length: 0), replacement: ",", checks: [.greetingComma])
+        // Decided at the word after the name: "Hi Sam how" is address, "Hey Jude is a song" a title
+        guard let name = previousWord(before: start, word: word, ns: ns),
+              let greeting = previousWord(before: name.range.location, word: name.text, ns: ns),
+              isProse(name.range, ns: ns, document: document), isProse(greeting.range, ns: ns, document: document),
+              startsSentence(at: greeting.range.location, ns: ns, document: document),
+              greetingWords.contains(greeting.text.lowercased()),
+              !isInHeading(at: greeting.range.location, document: document) else { return nil }
+        let nameTag = tag(at: name.offsetInLine, in: name.line, tagger: tagger)
+        let wordTag = tag(at: start - (name.range.location - name.offsetInLine), in: name.line, tagger: tagger)
+        guard isAddressedName(name.text, tag: nameTag), continuesAfterAddress(word, tag: wordTag) else { return nil }
+        return TextMechanicsEdit(range: NSRange(location: NSMaxRange(greeting.range), length: 0), replacement: ",", checks: [.greetingComma])
     }
 
     // MARK: Where prose is
