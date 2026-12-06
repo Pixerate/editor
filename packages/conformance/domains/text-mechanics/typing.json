@@ -1710,12 +1710,13 @@
   },
   {
     "name": "opening However gets a comma",
-    "typed": "however we tried ",
+    "typed": "however the plan failed ",
     "lexicon": {
-      "however": "adverb"
+      "however": "adverb",
+      "plan": "noun"
     },
     "expect": {
-      "text": "However, we tried ",
+      "text": "However, the plan failed ",
       "checks": [
         "sentence-case",
         "opening-comma"
@@ -1796,13 +1797,13 @@
   },
   {
     "name": "direct address Thanks John gets a comma",
-    "typed": "thanks John ",
+    "typed": "thanks John for the help ",
     "lexicon": {
       "thanks": "noun",
       "john": "noun"
     },
     "expect": {
-      "text": "Thanks, John ",
+      "text": "Thanks, John for the help ",
       "checks": [
         "sentence-case",
         "opening-comma"
@@ -1824,13 +1825,13 @@
   },
   {
     "name": "greeting Hi Sam gets a comma",
-    "typed": "hi Sam ",
+    "typed": "hi Sam how are you ",
     "lexicon": {
       "hi": "interjection",
       "sam": "noun"
     },
     "expect": {
-      "text": "Hi, Sam ",
+      "text": "Hi, Sam how are you ",
       "checks": [
         "sentence-case",
         "greeting-comma"
@@ -1839,7 +1840,7 @@
   },
   {
     "name": "greeting disabled keeps Hi Sam",
-    "typed": "hi Sam ",
+    "typed": "hi Sam how are you ",
     "disabled": [
       "greeting-comma"
     ],
@@ -1848,7 +1849,7 @@
       "sam": "noun"
     },
     "expect": {
-      "text": "Hi Sam ",
+      "text": "Hi Sam how are you ",
       "checks": [
         "sentence-case"
       ]
@@ -1856,15 +1857,16 @@
   },
   {
     "name": "opening-comma disabled keeps However",
-    "typed": "however we tried ",
+    "typed": "however the plan failed ",
     "disabled": [
       "opening-comma"
     ],
     "lexicon": {
-      "however": "adverb"
+      "however": "adverb",
+      "plan": "noun"
     },
     "expect": {
-      "text": "However we tried ",
+      "text": "However the plan failed ",
       "checks": [
         "sentence-case"
       ]
@@ -1872,7 +1874,7 @@
   },
   {
     "name": "chat keeps opening and greeting commas out",
-    "typed": "yes i know. hi Sam ",
+    "typed": "yes i know. hi Sam how are you ",
     "profile": "chat",
     "lexicon": {
       "yes": "interjection",
@@ -1880,7 +1882,7 @@
       "sam": "noun"
     },
     "expect": {
-      "text": "yes I know. hi Sam ",
+      "text": "yes I know. hi Sam how are you ",
       "checks": [
         "pronoun-i"
       ]
@@ -1888,14 +1890,14 @@
   },
   {
     "name": "direct address Good morning Sam gets a comma",
-    "typed": "good morning Sam ",
+    "typed": "good morning Sam how are you ",
     "lexicon": {
       "good": "adjective",
       "morning": "noun",
       "sam": "noun"
     },
     "expect": {
-      "text": "Good morning, Sam ",
+      "text": "Good morning, Sam how are you ",
       "checks": [
         "sentence-case",
         "opening-comma"
@@ -1963,15 +1965,226 @@
   },
   {
     "name": "greeting before an untagged name gets a comma",
-    "typed": "hey Alex ",
+    "typed": "hey Alex how are you ",
     "lexicon": {
       "hey": "interjection"
     },
     "expect": {
-      "text": "Hey, Alex ",
+      "text": "Hey, Alex how are you ",
       "checks": [
         "sentence-case",
         "greeting-comma"
+      ]
+    }
+  },
+  {
+    "name": "However you look at it stays without a comma",
+    "typed": "however you look at it ",
+    "lexicon": {
+      "however": "adverb",
+      "look": "verb"
+    },
+    "expect": {
+      "text": "However you look at it ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "However we do it stays without a comma",
+    "typed": "however we do it ",
+    "lexicon": {
+      "however": "adverb",
+      "do": "verb"
+    },
+    "expect": {
+      "text": "However we do it ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "However strongly stays without a comma",
+    "typed": "however strongly you feel ",
+    "lexicon": {
+      "however": "adverb",
+      "strongly": "adverb"
+    },
+    "expect": {
+      "text": "However strongly you feel ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening Yes before of course gets a comma",
+    "typed": "yes of course ",
+    "lexicon": {
+      "yes": "interjection",
+      "of": "preposition",
+      "course": "noun"
+    },
+    "expect": {
+      "text": "Yes, of course ",
+      "checks": [
+        "sentence-case",
+        "opening-comma"
+      ]
+    }
+  },
+  {
+    "name": "Yes votes stays without a comma",
+    "typed": "yes votes won ",
+    "lexicon": {
+      "yes": "interjection",
+      "votes": "noun",
+      "won": "verb"
+    },
+    "expect": {
+      "text": "Yes votes won ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Oh no stays without a comma",
+    "typed": "oh no that is bad ",
+    "lexicon": {
+      "oh": "interjection",
+      "no": "interjection",
+      "bad": "adjective"
+    },
+    "expect": {
+      "text": "Oh no that is bad ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "opening name before thanks stays without a comma",
+    "typed": "Sam thanks you ",
+    "lexicon": {
+      "sam": "noun",
+      "thanks": "noun"
+    },
+    "expect": {
+      "text": "Sam thanks you ",
+      "checks": []
+    }
+  },
+  {
+    "name": "opening noun before thanks stays without a comma",
+    "typed": "Management thanks everyone ",
+    "lexicon": {
+      "management": "noun",
+      "thanks": "noun"
+    },
+    "expect": {
+      "text": "Management thanks everyone ",
+      "checks": []
+    }
+  },
+  {
+    "name": "Hello World stays without a comma",
+    "typed": "hello World is a program ",
+    "lexicon": {
+      "hello": "interjection"
+    },
+    "expect": {
+      "text": "Hello World is a program ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Hey Jude before a verb stays without a comma",
+    "typed": "hey Jude is a song ",
+    "lexicon": {
+      "hey": "interjection",
+      "jude": "noun"
+    },
+    "expect": {
+      "text": "Hey Jude is a song ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Hey Jude before Title Case stays without a comma",
+    "typed": "hey Jude Band played ",
+    "lexicon": {
+      "hey": "interjection",
+      "jude": "noun",
+      "band": "noun"
+    },
+    "expect": {
+      "text": "Hey Jude Band played ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "a greeting in a heading stays without a comma",
+    "typed": "# hi Sam how are you ",
+    "lexicon": {
+      "hi": "interjection",
+      "sam": "noun"
+    },
+    "expect": {
+      "text": "# Hi Sam how are you ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Welcome Home stays without a comma",
+    "typed": "welcome Home everyone ",
+    "lexicon": {
+      "welcome": "adjective",
+      "home": "noun"
+    },
+    "expect": {
+      "text": "Welcome Home everyone ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "Good Luck Charms stays without a comma",
+    "typed": "good Luck Charms are popular ",
+    "lexicon": {
+      "good": "adjective",
+      "luck": "noun",
+      "charms": "noun"
+    },
+    "expect": {
+      "text": "Good Luck Charms are popular ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "a name ending the line stays without a comma",
+    "typed": "thanks John\n",
+    "lexicon": {
+      "thanks": "noun",
+      "john": "noun"
+    },
+    "expect": {
+      "text": "Thanks John\n",
+      "checks": [
+        "sentence-case"
       ]
     }
   },
@@ -2233,6 +2446,112 @@
     },
     "expect": {
       "text": "I finally read the book and the article you sent ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for with a participle after the noun",
+    "typed": "We set up a small fund for the families affected by the fire ",
+    "lexicon": {
+      "set": "verb",
+      "up": "adverb",
+      "small": "adjective",
+      "fund": "noun",
+      "families": "noun",
+      "affected": "verb",
+      "by": "preposition",
+      "fire": "noun"
+    },
+    "expect": {
+      "text": "We set up a small fund for the families affected by the fire ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before for with a participle before in",
+    "typed": "She donated her old books for the children enrolled in the program ",
+    "lexicon": {
+      "she": "pronoun",
+      "donated": "verb",
+      "her": "determiner",
+      "books": "noun",
+      "children": "noun",
+      "enrolled": "verb",
+      "program": "noun"
+    },
+    "expect": {
+      "text": "She donated her old books for the children enrolled in the program ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before or with a participle before online",
+    "typed": "You can pay by card at the front desk or the forms provided online ",
+    "lexicon": {
+      "can": "verb",
+      "pay": "verb",
+      "by": "preposition",
+      "card": "noun",
+      "at": "preposition",
+      "front": "adjective",
+      "desk": "noun",
+      "or": "conjunction",
+      "forms": "noun",
+      "provided": "verb",
+      "online": "adjective"
+    },
+    "expect": {
+      "text": "You can pay by card at the front desk or the forms provided online ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before and with a participle before to",
+    "typed": "I read the whole long email and the report attached to it was useful ",
+    "lexicon": {
+      "read": "verb",
+      "long": "adjective",
+      "email": "noun",
+      "attached": "verb",
+      "useful": "adjective"
+    },
+    "expect": {
+      "text": "I read the whole long email and the report attached to it was useful ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma in so with a modal",
+    "typed": "I wrote the report quickly so I could leave early ",
+    "lexicon": {
+      "wrote": "verb",
+      "quickly": "adverb",
+      "so": "conjunction",
+      "could": "verb",
+      "leave": "verb"
+    },
+    "expect": {
+      "text": "I wrote the report quickly so I could leave early ",
+      "checks": []
+    }
+  },
+  {
+    "name": "no comma before or with to, an adverb and a verb",
+    "typed": "I do not need an account or an internet connection to quickly get started ",
+    "lexicon": {
+      "do": "verb",
+      "need": "verb",
+      "an": "determiner",
+      "account": "noun",
+      "or": "conjunction",
+      "internet": "noun",
+      "connection": "noun",
+      "quickly": "adverb",
+      "get": "verb",
+      "started": "verb"
+    },
+    "expect": {
+      "text": "I do not need an account or an internet connection to quickly get started ",
       "checks": []
     }
   },

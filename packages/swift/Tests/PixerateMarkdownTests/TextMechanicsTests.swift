@@ -183,21 +183,51 @@ final class TextMechanicsTests: XCTestCase {
         XCTAssertEqual(playWithSystemTagger("no problem here "), "No problem here ")
         XCTAssertEqual(playWithSystemTagger("well we tried "), "Well, we tried ")
         XCTAssertEqual(playWithSystemTagger("well done "), "Well done ")
-        XCTAssertEqual(playWithSystemTagger("however we tried "), "However, we tried ")
+        XCTAssertEqual(playWithSystemTagger("however the plan failed "), "However, the plan failed ")
         XCTAssertEqual(playWithSystemTagger("however hard we tried "), "However hard we tried ")
         XCTAssertEqual(playWithSystemTagger("therefore it works "), "Therefore, it works ")
         XCTAssertEqual(playWithSystemTagger("of course we can "), "Of course, we can ")
         XCTAssertEqual(playWithSystemTagger("in fact it works "), "In fact, it works ")
         XCTAssertEqual(playWithSystemTagger("for example we see "), "For example, we see ")
-        XCTAssertEqual(playWithSystemTagger("thanks John "), "Thanks, John ")
+        XCTAssertEqual(playWithSystemTagger("thanks John for the help "), "Thanks, John for the help ")
         XCTAssertEqual(playWithSystemTagger("thanks for now "), "Thanks for now ")
-        XCTAssertEqual(playWithSystemTagger("hi Sam "), "Hi, Sam ")
-        XCTAssertEqual(playWithSystemTagger("hey Alex "), "Hey, Alex ")
+        XCTAssertEqual(playWithSystemTagger("hi Sam how are you "), "Hi, Sam how are you ")
+        XCTAssertEqual(playWithSystemTagger("hey Alex how are you "), "Hey, Alex how are you ")
+        XCTAssertEqual(playWithSystemTagger("good morning Sam how are you "), "Good morning, Sam how are you ")
+        XCTAssertEqual(playWithSystemTagger("yes of course "), "Yes, of course ")
         XCTAssertEqual(playWithSystemTagger("please welcome Sam "), "Please welcome Sam ")
         XCTAssertEqual(playWithSystemTagger("I finished the draft and I sent it to Sam "), "I finished the draft, and I sent it to Sam ")
         XCTAssertEqual(playWithSystemTagger("It was late so we left "), "It was late, so we left ")
         XCTAssertEqual(playWithSystemTagger("I went home and slept "), "I went home and slept ")
         XCTAssertEqual(playWithSystemTagger("I finally read the book and the article you sent "), "I finally read the book and the article you sent ")
+        XCTAssertEqual(playWithSystemTagger("The meeting ran long and the team missed the train "), "The meeting ran long, and the team missed the train ")
+
+        // Correct text the comma checks must leave unchanged (the writing partner applies them unasked)
+        for kept in [
+            "However you look at it ",
+            "However we do it ",
+            "However strongly you feel ",
+            "Yes votes won ",
+            "Oh no that is bad ",
+            "Sam thanks you ",
+            "Management thanks everyone ",
+            "Hello World is a program ",
+            "Hey Jude is a song ",
+            "Hey Jude Band played ",
+            "# Hello World\n",
+            "# Hi Sam how are you ",
+            "Welcome Home everyone ",
+            "Welcome Home is a film ",
+            "Good Luck Charms are popular ",
+            "We set up a small fund for the families affected by the fire ",
+            "She donated her old books for the children enrolled in the program ",
+            "You can pay by card at the front desk or the forms provided online ",
+            "I read the whole long email and the report attached to it was useful ",
+            "I wrote the report quickly so I could leave early ",
+            "I don't need an account or an internet connection to quickly get started ",
+        ] {
+            XCTAssertEqual(playWithSystemTagger(kept), kept)
+        }
         #endif
 
         // iOS Simulator nil / .other tagger fallback checks (SWA-116)
