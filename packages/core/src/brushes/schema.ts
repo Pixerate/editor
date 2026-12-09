@@ -300,6 +300,12 @@ const GLITTER = object('Glitter: small mirror flakes in the paint, each tilted a
   holographic: { type: 'boolean', description: 'Rainbow (holographic) flakes instead of flakes in the paint colour (default false).' },
 });
 
+const PUFF = object('Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface "thick". Missing fields take their defaults.', {
+  expansion: unit('How high it puffs, 0..1 (default 0.7).'),
+  threshold: num(0.05, 0.95, 'Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius).'),
+  foam: unit('How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5).'),
+});
+
 const GHOST = object('Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").', {
   linger: num(0.5, 60, 'Seconds of simulated time before the ghost paint has fully faded (default 4).'),
   smear: unit('How much the ghost paint drags and lifts the paint it passes through: 0 none .. 1 full (default 0.3).'),
@@ -476,6 +482,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     thermochromic: THERMOCHROMIC,
     iridescence: IRIDESCENCE,
     glitter: GLITTER,
+    puff: PUFF,
     ghost: GHOST,
     mutation: MUTATION,
     ferro: FERRO,
@@ -507,6 +514,7 @@ export const BRUSH_FACET_SCHEMAS = {
   thermochromic: THERMOCHROMIC,
   iridescence: IRIDESCENCE,
   glitter: GLITTER,
+  puff: PUFF,
   ghost: GHOST,
   mutation: MUTATION,
   ferro: FERRO,

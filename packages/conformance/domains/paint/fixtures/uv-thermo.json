@@ -173,7 +173,8 @@
           "dried": [],
           "hotCells": 60,
           "max": 0.946,
-          "mean": 0.092
+          "mean": 0.092,
+          "puffed": []
         },
         "document": {
           "document": {
@@ -733,6 +734,7 @@
           "hotCells": 62,
           "max": 0.711,
           "mean": 0.077,
+          "puffed": [],
           "steps": 6
         },
         "pixels": {

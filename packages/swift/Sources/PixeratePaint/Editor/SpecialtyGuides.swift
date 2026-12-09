@@ -38,6 +38,7 @@ public func paintBrushSpecialties(_ b: PaintBrush) -> [String] {
     if b.thermochromic.hotColor != nil { out.append("thermochromic") }
     if b.iridescence != nil { out.append("iridescence") }
     if let g = b.glitter, g.amount > 0 { out.append("glitter") }
+    if let p = b.puff, p.expansion > 0, b.engine == "impasto" { out.append("puff") }
     if b.ghost != nil && b.mutation == nil { out.append("ghost") }
     if b.mutation != nil { out.append("mutation") }
     if b.livePatterns != nil { out.append("livePatterns") }
@@ -53,6 +54,7 @@ public func brushSpecialties(_ brush: Brush) -> [String] {
     if brush["thermochromic"] != nil { out.append("thermochromic") }
     if brush["iridescence"] != nil { out.append("iridescence") }
     if brush["glitter"] != nil && (brush.path("glitter.amount")?.numberValue ?? 0.6) > 0 { out.append("glitter") }
+    if brush["puff"] != nil && (brush.path("puff.expansion")?.numberValue ?? 0.7) > 0 { out.append("puff") }
     if brush["ghost"] != nil { out.append("ghost") }
     if brush["mutation"] != nil { out.append("mutation") }
     if brush["livePatterns"] != nil { out.append("livePatterns") }
@@ -112,6 +114,18 @@ extension PaintEditorController {
                     return guide(kind, "Tilt the view or move the light to make the flakes sparkle", true, [BrushSpecialtyAction(id: "tilt-view", label: "Tilt view", tool: "set_view_tilt", arguments: ["x": 0.4, "y": -0.2])])
                 }
                 return guide(kind, "View is tilted — different flakes flash as the angle changes", true, [BrushSpecialtyAction(id: "reset-tilt", label: "Reset tilt", tool: "set_view_tilt", arguments: ["x": 0, "y": 0])])
+            case "puff":
+                let threshold = (b.puff ?? DEFAULT_PUFF).threshold
+                let max = heatStats(doc.heat).max
+                let heat = warmCanvasHeat(width: doc.canvas.width, height: doc.canvas.height)
+                var actions = [BrushSpecialtyAction(id: "warm-canvas", label: "Heat the paint", tool: "paint_heat", arguments: ["points": .array(heat.points.map { point($0.x, $0.y) }), "radius": .number(heat.radius), "temperature": .number(heat.temperature)])]
+                if max > 0 { actions.append(BrushSpecialtyAction(id: "step-heat", label: "Step heat", tool: "advance_heat", arguments: ["steps": 10])) }
+                let status = max <= 0
+                    ? "Canvas is cool — paint, then heat the paint past \(percent(threshold))% to puff it"
+                    : max < threshold
+                        ? "Canvas is warm (max \(percent(max))%), below the paint's \(percent(threshold))% puff threshold"
+                        : "Canvas is hot (max \(percent(max))%) — heat or step the heat over fresh strokes to puff them"
+                return guide(kind, status, max >= threshold, actions)
             case "ghost":
                 let ghost = b.ghost ?? DEFAULT_GHOST
                 let status = ghost.trigger == "agent" ? "Smears existing paint on this layer, then its own pigment fades once an agent claims the stroke" : "Smears existing paint on this layer, then its own pigment fades away over \(jsText(ghost.linger))s"

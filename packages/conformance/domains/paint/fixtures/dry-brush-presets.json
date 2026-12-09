@@ -1331,6 +1331,51 @@
             },
             {
               "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "puff-paint",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Puff paint",
+              "size": 16,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "foamy-puff",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Foamy puff",
+              "size": 28,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "quick-puff",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Quick puff",
+              "size": 10,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
               "category": "watercolor",
               "engine": "wet",
               "family": "ethereal",
@@ -1886,7 +1931,7 @@
             }
           ],
           "host": "paint",
-          "total": 126
+          "total": 129
         }
       }
     },

@@ -72,6 +72,7 @@ This skill is the method. `pixerate-paint-editor` has the full tool reference an
 | A metallic highlight | `metallic-paint` |
 | Iridescent structural colour (beetle shell, soap film, pearl glaze) | `scarab-lacquer`, `soap-film`, `pearl-glaze` (or `iridescence` facet); tilt view with `set_view_tilt` |
 | Glitter or flaked paint (craft glitter, metal flake, holographic) | `fine-glitter`, `gold-glitter`, `holographic-glitter` (or the `glitter` facet; `colourshift-flake` for flaked colourshift); check it at two or three `set_view_tilt` angles, since only a few flakes flash at any one angle |
+| Puff paint (3D fabric paint, raised dots and lettering) | `puff-paint`, `foamy-puff` or `quick-puff` (or the `puff` facet on a thick brush); paint the lines, then `paint_heat` over them to puff them, and read `puffed` in its result to check what rose |
 | Paint that stays exactly as laid | `set_instant_dry` on |
 
 ## Recipes
@@ -103,5 +104,6 @@ light → short strokes following the form → `set_lighting` → `get_relief`.
 - `set_brush`, `paint_stroke`, `clean_mixer_brush`: block in, build, blend and impasto strokes
 - `set_lighting`, `set_view_tilt`, `get_view_tilt`, `get_relief`, `flatten_relief`: the relief, thin-film iridescence, glitter and their light / view angle
 - `set_instant_dry`: strokes that dry as they end
+- `paint_heat`: heat puff paint to puff it
 - `undo_paint`: take back a step
 - `export_image`: deliver

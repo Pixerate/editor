@@ -443,6 +443,16 @@ export interface BrushGlitter {
   holographic?: boolean;
 }
 
+/** Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas is heated. */
+export interface BrushPuff {
+  /** How high it puffs, 0..1 (default 0.7). */
+  expansion?: number;
+  /** Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre). */
+  threshold?: number;
+  /** How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5). */
+  foam?: number;
+}
+
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
 export type GhostTrigger = 'immediate' | 'agent';
 export const GHOST_TRIGGERS: readonly GhostTrigger[] = ['immediate', 'agent'];
@@ -704,6 +714,7 @@ export interface Brush {
   thermochromic?: BrushThermochromic;
   iridescence?: BrushIridescence;
   glitter?: BrushGlitter;
+  puff?: BrushPuff;
   ghost?: BrushGhost;
   mutation?: BrushMutation;
   ferro?: BrushFerro;

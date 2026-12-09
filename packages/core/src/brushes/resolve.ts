@@ -112,6 +112,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('thermochromic', 'thermochromic', ['hotColor', 'threshold']),
   ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
   ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
+  ...each('puff', 'puff', ['expansion', 'threshold', 'foam'], ['impasto']),
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),
   ...each('echo', 'echo', ['count', 'delay', 'decay', 'dx', 'dy', 'rotate', 'scale'], ECHO_ENGINES),
   ...each('gravity', 'gravity', ['mass', 'reach', 'sign', 'override'], GRAVITY_ENGINES),
@@ -275,7 +276,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   const marks = brush.marks?.kind;
   if (marks === 'antimatter' || marks === 'vortex' || marks === 'portal' || brush.gravity) return 'volatile';
   if (brush.ghost || brush.undead || (brush.fluorescence?.amount ?? 0) > 0) return 'ethereal';
-  if (brush.thermochromic || brush.ferro) return 'reactive';
+  if (brush.thermochromic || brush.ferro || brush.puff) return 'reactive';
   if (brush.culture || brush.mutation || brush.livePatterns || brush.shy || brush.infection || brush.elastic) return 'living';
   if (brush.iridescence) return 'iridescent';
   if (brush.glitter) return 'metallic';
@@ -313,6 +314,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   if (brush.marks?.kind === 'vortex') input.vortex = { ...((input.vortex as object | undefined) ?? {}) };
   if (brush.iridescence && FILM.includes(engine)) input.iridescence = { ...((input.iridescence as object | undefined) ?? {}) };
   if (brush.glitter && FILM.includes(engine)) input.glitter = { ...((input.glitter as object | undefined) ?? {}) };
+  if (brush.puff && brush.kind !== 'tool' && engine === 'impasto') input.puff = { ...((input.puff as object | undefined) ?? {}) };
   if (brush.culture && brush.kind !== 'tool' && CULTURE_ENGINES.includes(engine)) input.culture = { ...((input.culture as object | undefined) ?? {}) };
   if (brush.echo && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.echo = { ...((input.echo as object | undefined) ?? {}) };
   if (brush.gravity && brush.kind !== 'tool' && GRAVITY_ENGINES.includes(engine)) input.gravity = { ...((input.gravity as object | undefined) ?? {}) };

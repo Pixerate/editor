@@ -824,6 +824,7 @@ public struct SetBrushArguments: Sendable {
         case thermochromic
         case iridescence
         case glitter
+        case puff
         case ghost
         case mutation
         case ferro
@@ -877,6 +878,8 @@ public struct SetBrushArguments: Sendable {
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
     public var glitter: JSONValue?
+    /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
+    public var puff: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -930,6 +933,7 @@ public struct SetBrushArguments: Sendable {
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
+        puff = args.argument("puff")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
@@ -4116,6 +4120,8 @@ public struct CreateBrushArguments: Sendable {
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
     public var glitter: JSONValue?
+    /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
+    public var puff: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -4168,6 +4174,7 @@ public struct CreateBrushArguments: Sendable {
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
+        puff = args.argument("puff")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
@@ -4249,6 +4256,7 @@ public struct UpdateBrushArguments: Sendable {
         case thermochromic
         case iridescence
         case glitter
+        case puff
         case ghost
         case mutation
         case ferro
@@ -4302,6 +4310,8 @@ public struct UpdateBrushArguments: Sendable {
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
     public var glitter: JSONValue?
+    /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
+    public var puff: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -4355,6 +4365,7 @@ public struct UpdateBrushArguments: Sendable {
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
+        puff = args.argument("puff")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")

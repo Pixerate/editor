@@ -613,6 +613,31 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     glitter: { amount: 0.7, size: 6, holographic: true },
     colour: { default: '#1e1b4b', palette: ['#1e1b4b', '#111111', '#e5e7eb', '#831843'] },
   },
+  // --- Puff paint: thick paint that swells into a soft foam bead when heated ---
+  {
+    id: 'puff-paint', name: 'Puff paint', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 16, hardness: 0.9, spacing: 0.05 },
+    dynamics: { smoothing: 0.4, minSize: 0.6 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', gloss: 0.35, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.75, foam: 0.45 },
+    colour: { default: '#ec4899', palette: ['#ec4899', '#38bdf8', '#facc15', '#22c55e', '#ffffff'] },
+  },
+  {
+    id: 'foamy-puff', name: 'Foamy puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 28, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.35, minSize: 0.5 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', thickness: 0.5, gloss: 0.3, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.95, foam: 0.9 },
+    colour: { default: '#ffffff', palette: ['#ffffff', '#fde68a', '#bae6fd', '#fbcfe8'] },
+  },
+  {
+    id: 'quick-puff', name: 'Quick puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 10, hardness: 0.95, spacing: 0.05 },
+    dynamics: { smoothing: 0.45, minSize: 0.7 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', gloss: 0.35, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.6, threshold: 0.2, foam: 0.25 },
+    colour: { default: '#a855f7', palette: ['#a855f7', '#ef4444', '#0ea5e9', '#111111'] },
+  },
   // --- Ghost paint: wet paint whose colour vanishes, leaving only what it smeared ---
   {
     id: 'ghost-wash', name: 'Ghost wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'ethereal',

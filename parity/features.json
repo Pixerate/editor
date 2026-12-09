@@ -2513,6 +2513,13 @@
           "swift": "✅ `GlitterSettings`, `glitterFlakeAt` and the flake lighting in `lightTile`, matching the TypeScript pixels (`glitter` scenario); presets in the brush list; the Glitter guide in `PaintSpecialtyPanel`"
         },
         {
+          "feature": "Puff paint (the `puff` brush facet on thick paint, `expansion`, `threshold` and `foam`; strokes lay an unpuffed charge in the layer's puff channel, and `paint_heat` / `advance_heat` puff it where the heat passes its threshold into a raised, matte, paler, bubbly bead baked into the relief, once and for good; both return `puffed`; presets `puff-paint`, `foamy-puff`, `quick-puff`; a Puff paint specialty kind whose guide offers heat; agents set it with `set_brush` and puff it with `paint_heat`)",
+          "core": "`bakePuff`, `PuffBuffer`, `puffFoamAt`, `DEFAULT_PUFF` (`/paint-editor`); the `puff` facet in `/brushes`",
+          "react": "`<BrushEditor>` Puff paint controls (Specialty: puff height, puff heat, foam); `<SpecialtyPanel>` heat (`/paint-editor`)",
+          "svelte": "`<BrushEditor>` Puff paint controls (Specialty: puff height, puff heat, foam); `<SpecialtyPanel>` heat (`/paint-editor`)",
+          "swift": "✅ `PuffSettings`, the puff channel and `bakePuff` in the heat steps, matching the TypeScript pixels (`puff` scenario); presets in the brush list; the Puff paint guide in `PaintSpecialtyPanel`"
+        },
+        {
           "feature": "Weathering Paint (#861, surface-aware deposit: the `weathering` brush facet, `recess`, `ridge` and `metal` weights 0..1, on dab, mixer, particle and bristle mark brushes on pixel layers, presets `grime-wash`, `dry-brush-edge` and `rust-bloom`; when a stroke is committed each pixel it changed keeps the product of (1 - w + w x share) of the change, the relief share from the layer's thick-paint height against the mean of a 9x9 box (integer sums) and the metal share from its metallic channel; `paint_stroke` reports `weathering.kept`)",
           "core": "`normalizeWeathering`, `applyWeathering`, `scaleStrokeChange` (`/paint-editor`); the `weathering` facet in `/brushes`",
           "react": "`<BrushEditor>` weathering controls (Weathers by the surface, Into recesses, Onto ridges, Onto metal) (`/paint-editor`)",

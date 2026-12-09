@@ -10,7 +10,7 @@
 import type { Brush } from './types';
 
 /** A kind of specialty paint, by the facet that makes it. */
-export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'ghost' | 'mutation' | 'livePatterns';
+export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'livePatterns';
 
 /** One specialty kind, as the library browser, brush editor and guides describe it. */
 export interface BrushSpecialtyInfo {
@@ -63,6 +63,13 @@ export const BRUSH_SPECIALTIES: readonly BrushSpecialtyInfo[] = [
     howToUse: 'Paint a coat, then tilt the view (or move the light, or turn on device tilt): each flake flashes when its angle sends the light to you, so the sparkle moves across the paint. Fine flakes read as a shimmer, chunky ones as separate glints. Holographic flakes flash in rainbow colours; on thin-film iridescence the flakes take the film\'s colour shift. A dark paint under the flakes makes the flashes stand out.',
   },
   {
+    id: 'puff',
+    label: 'Puff paint',
+    group: 'Puff paint',
+    summary: 'Thick paint that swells into a raised, soft, foamy bead when you heat it.',
+    howToUse: 'Paint lines or dots, then heat them (the heat brush, or a heated surface): where the heat passes the paint\'s threshold it puffs up into a matte, slightly paler foam, for good. Heat part of a stroke to puff just that part. A low threshold puffs with a little warmth; a high one needs the heat right on it.',
+  },
+  {
     id: 'ghost',
     label: 'Ghost paint',
     group: 'Ghost paint',
@@ -94,6 +101,7 @@ export function brushSpecialties(brush: Brush): BrushSpecialtyKind[] {
     thermochromic: brush.thermochromic !== undefined,
     iridescence: brush.iridescence !== undefined,
     glitter: brush.glitter !== undefined && (brush.glitter.amount ?? 0.6) > 0,
+    puff: brush.puff !== undefined && (brush.puff.expansion ?? 0.7) > 0,
     ghost: brush.ghost !== undefined,
     mutation: brush.mutation !== undefined,
     livePatterns: brush.livePatterns !== undefined && (brush.livePatterns.pattern as string | undefined) !== 'none',

@@ -24,6 +24,7 @@ import { rasterizeStampDab, sprayDroplets, stampDabRect, stampSampler, type Stam
 import type { StickerArtLookup } from './sticker-art';
 import { grainCatch, grainDepthAt, type PaperGrain } from './paper';
 import type { FilmBuffer } from './thick';
+import type { PuffBuffer } from './puff';
 import { TipGrain } from './tip-grain';
 
 /** One pen sample in document pixels. Every channel but x and y is optional. */
@@ -416,6 +417,8 @@ export interface DryStrokeOptions {
   stampArt?: StickerArtLookup;
   /** Thin-film iridescence channel for dry brushes with `iridescence` (or eraser). */
   film?: FilmBuffer | null;
+  /** Unpuffed puff paint the eraser takes away with the paint. */
+  puff?: PuffBuffer | null;
 }
 
 /**
@@ -537,6 +540,7 @@ export class DryStroke {
       if (this.brush.engine === 'eraser') this.options.film.erase(rect, vals, m.opacity * this.brush.tip.opacity);
       else this.options.film.depositFor(this.brush, rect, vals, m.opacity * this.brush.tip.opacity, d.pressure);
     }
+    if (this.options.puff && this.brush.engine === 'eraser') this.options.puff.erase(rect, vals, m.opacity * this.brush.tip.opacity);
     rects.push(rect);
     this.dabCount++;
   }

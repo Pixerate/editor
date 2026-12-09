@@ -256,7 +256,8 @@
           "dried": [],
           "hotCells": 148,
           "max": 0.978,
-          "mean": 0.236
+          "mean": 0.236,
+          "puffed": []
         }
       }
     },
@@ -329,6 +330,7 @@
           "hotCells": 120,
           "max": 0.222,
           "mean": 0.07,
+          "puffed": [],
           "steps": 40
         }
       }

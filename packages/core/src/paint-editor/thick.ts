@@ -35,6 +35,7 @@ import {
   type FerroLayerInput,
 } from './ferro';
 import { hash2 } from './noise';
+import { emptyPuff, PuffBuffer } from './puff';
 import { ageKey, carveAgeCrackHeightTile, isAgeActive, type PaintAgeSettings } from './age';
 
 /**
@@ -100,6 +101,8 @@ export interface ThickChannels {
    * bits 0-4 flake density, 5-6 flake size, 7 holographic; 0 none).
    */
   film: TiledSurface;
+  /** Unpuffed puff paint per pixel (4 channels: R charge, G expansion, B threshold, A foam; see `puff.ts`), when any. */
+  puff?: TiledSurface;
 }
 
 export function emptyThickChannels(): ThickChannels {
@@ -107,7 +110,7 @@ export function emptyThickChannels(): ThickChannels {
 }
 
 export function hasThickChannels(ch: ThickChannels | undefined): boolean {
-  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0));
+  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0));
 }
 
 /** Height in pixels of the full 0..255 range, for the slopes. */
@@ -730,6 +733,7 @@ export class ThickStrokeDriver {
   private readonly height = new Map<TileKey, Uint8ClampedArray>();
   private readonly material = new Map<TileKey, Uint8ClampedArray>();
   private readonly film: FilmBuffer | null;
+  private readonly puff: PuffBuffer | null;
   private readonly paint: RgbTriple = [0, 0, 0];
   private readonly centre: RgbTriple = [0, 0, 0];
   private tip = new Float32Array(0);
@@ -755,6 +759,7 @@ export class ThickStrokeDriver {
     this.states = copies.map((c, i) => ((c.from ?? 0) === 0 ? this.makeState(i) : null));
     this.medium = new TileMedium(init.target, {});
     this.film = b.iridescence || b.glitter ? new FilmBuffer(init.channels.film, init.target.offset) : null;
+    this.puff = b.puff ? new PuffBuffer(init.channels.puff ?? emptyPuff(), init.target.offset) : null;
     // Across the tip makes no sense for a loaded impasto tip: the colour follows the dab instead.
     this.sampler = init.paint ? new PaintGradientSampler(init.paint.map.by === 'across-tip' ? { ...init.paint, map: { by: 'distance', length: 300, repeat: 'mirror' } } : init.paint, init.seed) : null;
   }
@@ -799,6 +804,7 @@ export class ThickStrokeDriver {
       height: new TiledSurface(1, h, 0),
       material: new TiledSurface(4, m, 0),
       film: this.film ? this.film.surface() : this.init.channels.film,
+      ...(this.puff ? { puff: this.puff.surface() } : this.init.channels.puff ? { puff: this.init.channels.puff } : {}),
     };
   }
 
@@ -911,6 +917,7 @@ export class ThickStrokeDriver {
       this.knifeHeight(st, d, rect, tip, k, im.drag);
       this.paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity);
       this.film?.depositFor(b, rect, tip, k * 0.6, d.pressure);
+      if (this.puff && b.puff) this.puff.deposit(rect, tip, k * 0.6, b.puff, d);
       return;
     }
     const thick = im.thickness * (1 - 0.8 * im.thinner);
@@ -986,6 +993,7 @@ export class ThickStrokeDriver {
     }
     this.paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity);
     this.film?.depositFor(b, rect, tip, k, d.pressure);
+    if (this.puff && b.puff) this.puff.deposit(rect, tip, k, b.puff, d);
   }
 
   /** The knife: flattens the relief under it and carries some of it along (a patch, like a smudge). */
@@ -1072,11 +1080,13 @@ export interface SavedThickChannels {
   material: string;
   /** RGBA PNG of the thin-film iridescence (R thickness, G refractive index, A coverage), when any. */
   film?: string;
+  /** RGBA PNG of the unpuffed puff paint (R charge, G expansion, B threshold, A foam), when any. */
+  puff?: string;
 }
 
-/** Channels → saved form (`null` when there is neither relief nor film). */
+/** Channels → saved form (`null` when there is no relief, film or puff). */
 export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
-  const b = unionRects(ch.height.bounds, ch.film.bounds);
+  const b = unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null);
   if (!b) return null;
   const out: SavedThickChannels = {
     rect: { ...b },
@@ -1084,6 +1094,7 @@ export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
     material: pngDataUrl(b.width, b.height, readRegion(ch.material, b), 4),
   };
   if (ch.film.bounds) out.film = pngDataUrl(b.width, b.height, readRegion(ch.film, b), 4);
+  if (ch.puff?.bounds) out.puff = pngDataUrl(b.width, b.height, readRegion(ch.puff, b), 4);
   return out;
 }
 
@@ -1106,9 +1117,14 @@ export function thickFromJSON(raw: unknown): ThickChannels {
           return surfaceFromSavedPixels({ width: f.width, height: f.height, data: f.data }, 4, r.rect.x, r.rect.y);
         })()
       : new TiledSurface(4, new Map(), 0);
+  const puff = typeof r.puff === 'string' ? (() => {
+    const p = decode(r.puff, false);
+    return surfaceFromSavedPixels({ width: p.width, height: p.height, data: p.data }, 4, r.rect.x, r.rect.y);
+  })() : null;
   return {
     height: surfaceFromSavedPixels({ width: h.width, height: h.height, data: hd }, 1, r.rect.x, r.rect.y),
     material: surfaceFromSavedPixels({ width: m.width, height: m.height, data: m.data }, 4, r.rect.x, r.rect.y),
     film,
+    ...(puff && puff.tiles.size ? { puff } : {}),
   };
 }

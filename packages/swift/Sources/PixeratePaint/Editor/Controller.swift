@@ -706,7 +706,7 @@ public final class PaintEditorController {
                     if let m = next.groundMemory?.get(id), dx != 0 || dy != 0 { var g = next.groundMemory!; g.set(id, translateSurface(m, dx, dy)); d.groundMemory = g }
                     if let ch = next.thick?.get(id), (dx != 0 || dy != 0) {
                         var t = next.thick!
-                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy)))
+                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }))
                         d.thick = t
                     }
                 }
@@ -1988,7 +1988,7 @@ public final class PaintEditorController {
                     o.layers = mapLayer(doc.layers, moved.id) { _ in moved }
                     if let ch = doc.thick?.get(moved.id) {
                         var t = doc.thick!
-                        t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy)))
+                        t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }))
                         o.thick = t
                     }
                     if let c = doc.cultures?.get(moved.id) {
@@ -2109,6 +2109,8 @@ public final class PaintEditorController {
             if brush.iridescence != nil || brush.glitter != nil || (brush.engine == "eraser" && existingFilm != nil && !existingFilm!.tiles.isEmpty) {
                 withLight.film = existingFilm ?? emptySurface(4, 0)
             }
+            // The eraser takes unpuffed puff paint away with the paint.
+            if brush.engine == "eraser", let puff = d.thick?.get(layer.id)?.puff { withLight.puff = puff }
         }
         if brush.engine == "sticker" {
             withLight.stickerNextId = nextStickerNumber(d)
@@ -2351,9 +2353,13 @@ public final class PaintEditorController {
             }
             let wetStroke = session.initValues.wet != nil
             var thick = session.thickChannels()
-            if thick == nil, let nextFilm = session.filmChannel() ?? session.initValues.wet?.driver.initValues.film?.surface() {
-                let prev = d.thick?.get(session.layerId) ?? emptyThickChannels()
-                thick = ThickChannels(height: prev.height, material: prev.material, film: nextFilm)
+            let nextFilm = session.filmChannel() ?? session.initValues.wet?.driver.initValues.film?.surface()
+            let nextPuff = session.puffChannel()
+            if thick == nil, nextFilm != nil || nextPuff != nil {
+                var ch = d.thick?.get(session.layerId) ?? emptyThickChannels()
+                if let nextFilm { ch.film = nextFilm }
+                if let nextPuff { ch.puff = nextPuff }
+                thick = ch
             }
             if wetStroke, let f = wet.patterns.get(session.layerId), f.enabled {
                 var s = wet.settingsOf(session.layerId)
@@ -2361,8 +2367,9 @@ public final class PaintEditorController {
                 wet.settings.set(session.layerId, s)
                 if f.settings.relief > 0 && !f.tiles.isEmpty {
                     let base = thick ?? d.thick?.get(session.layerId) ?? emptyThickChannels()
-                    let height = f.applyReliefHeight(base.height)
-                    thick = ThickChannels(height: height, material: base.material, film: base.film)
+                    var ch = base
+                    ch.height = f.applyReliefHeight(base.height)
+                    thick = ch
                 }
             }
             // Wet light is shaded from the simulation (it keeps flowing after the stroke, as the paint does).
@@ -2542,9 +2549,13 @@ public final class PaintEditorController {
         let live = liveStroke.flatMap { l -> (layerId: String, channels: ThickChannels)? in
             guard l.open else { return nil }
             if let ch = l.shown.thickChannels() { return (l.layerId, ch) }
-            if let f = l.shown.filmChannel() ?? l.shown.initValues.wet?.driver.initValues.film?.surface() {
-                let prev = doc.thick?.get(l.layerId) ?? emptyThickChannels()
-                return (l.layerId, ThickChannels(height: prev.height, material: prev.material, film: f))
+            let f = l.shown.filmChannel() ?? l.shown.initValues.wet?.driver.initValues.film?.surface()
+            let p = l.shown.puffChannel()
+            if f != nil || p != nil {
+                var ch = doc.thick?.get(l.layerId) ?? emptyThickChannels()
+                if let f { ch.film = f }
+                if let p { ch.puff = p }
+                return (l.layerId, ch)
             }
             return nil
         }

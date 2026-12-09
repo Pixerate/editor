@@ -1445,6 +1445,31 @@
             },
             "additionalProperties": false
           },
+          "puff": {
+            "type": "object",
+            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+            "properties": {
+              "expansion": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How high it puffs, 0..1 (default 0.7)."
+              },
+              "threshold": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 0.95,
+                "description": "Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius)."
+              },
+              "foam": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+              }
+            },
+            "additionalProperties": false
+          },
           "ghost": {
             "type": "object",
             "description": "Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface \"wet\").",
@@ -3659,6 +3684,31 @@
             },
             "additionalProperties": false
           },
+          "puff": {
+            "type": "object",
+            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+            "properties": {
+              "expansion": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How high it puffs, 0..1 (default 0.7)."
+              },
+              "threshold": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 0.95,
+                "description": "Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius)."
+              },
+              "foam": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+              }
+            },
+            "additionalProperties": false
+          },
           "ghost": {
             "type": "object",
             "description": "Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface \"wet\").",
@@ -4719,6 +4769,7 @@
                 "thermochromic",
                 "iridescence",
                 "glitter",
+                "puff",
                 "ghost",
                 "mutation",
                 "ferro",

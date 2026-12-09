@@ -1,0 +1,273 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "puff",
+  "description": "Puff paint: impasto strokes lay their unpuffed charge as a dome across the stroke; where paint_heat passes a stroke's threshold the charge is spent, raising the height into a matte, paler, bubbly foam (the bubbles from a hash of the pixel), one pixel never puffing twice; a low-threshold stroke laid on a warm canvas puffs on the next advance_heat step, and puff on a thin brush is dropped.",
+  "setup": {
+    "width": 64,
+    "height": 64,
+    "paper": "smooth"
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "puff-paint",
+        "color": "#ec4899",
+        "seed": 11,
+        "points": [
+          {
+            "x": 6,
+            "y": 14,
+            "pressure": 0.9
+          },
+          {
+            "x": 32,
+            "y": 18,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 14,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 26,
+            "width": 76,
+            "x": -6,
+            "y": 2
+          },
+          "dabs": 69,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#ec4899"
+          },
+          "portalExits": [],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/puff.1.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "764a8bcb4455b4d7bfc0653abd70bc1a4343fa4e2ff5b1d81addc56db50b7aa8",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "foamy-puff",
+        "color": "#38bdf8",
+        "seed": 12,
+        "points": [
+          {
+            "x": 8,
+            "y": 36,
+            "pressure": 0.9
+          },
+          {
+            "x": 56,
+            "y": 36,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 36,
+            "width": 84,
+            "x": -10,
+            "y": 18
+          },
+          "dabs": 37,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#38bdf8"
+          },
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "paint_heat",
+      "arguments": {
+        "points": [
+          {
+            "x": 48,
+            "y": 24
+          },
+          {
+            "x": 48,
+            "y": 54
+          }
+        ],
+        "radius": 26,
+        "temperature": 1
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 64,
+            "width": 40,
+            "x": 24,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 143,
+          "max": 0.983,
+          "mean": 0.31,
+          "puffed": [
+            {
+              "bounds": {
+                "height": 38,
+                "width": 26,
+                "x": 35,
+                "y": 11
+              },
+              "layerId": "@1",
+              "pixels": 894
+            }
+          ]
+        },
+        "pixels": {
+          "file": "png/puff.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "8def219211b9fa51c24f0ce16a351a2b451a663c05cb5557936b965092458209",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "quick-puff",
+        "color": "#a855f7",
+        "seed": 13,
+        "points": [
+          {
+            "x": 30,
+            "y": 54,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 54,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 18,
+            "width": 46,
+            "x": 21,
+            "y": 45
+          },
+          "dabs": 57,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#a855f7"
+          },
+          "portalExits": [],
+          "strokeId": "s3"
+        }
+      }
+    },
+    {
+      "tool": "advance_heat",
+      "arguments": {
+        "steps": 4
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 64,
+            "width": 40,
+            "x": 24,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 146,
+          "max": 0.852,
+          "mean": 0.275,
+          "puffed": [
+            {
+              "bounds": {
+                "height": 46,
+                "width": 33,
+                "x": 30,
+                "y": 13
+              },
+              "layerId": "@1",
+              "pixels": 455
+            }
+          ],
+          "steps": 4
+        },
+        "pixels": {
+          "file": "png/puff.5.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "d777ebf1d6a9edb2e8590adc37fd0f8fa766011dd186cc8f774c18d10ffbc9a8",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_brush",
+      "arguments": {
+        "id": "ink-pen",
+        "puff": {
+          "expansion": 0.5
+        }
+      },
+      "expect": {
+        "result": {
+          "brush": {
+            "dynamics": {
+              "minSize": 0.25,
+              "pressureSmoothing": 0.4,
+              "smoothing": 0.5,
+              "velocitySize": -0.45
+            },
+            "family": "ink",
+            "id": "ink-pen",
+            "kind": "mark",
+            "medium": "ink",
+            "name": "Ink pen",
+            "tip": {
+              "shape": "round",
+              "size": 4,
+              "spacing": 0.05
+            },
+            "variety": "pen"
+          },
+          "engine": "dab",
+          "problems": [
+            "puff dropped: puff paint is thick paint: set behaviour.surface to \"thick\" (continuous marks, a round or flat tip)."
+          ]
+        }
+      }
+    }
+  ]
+}
