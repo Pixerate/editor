@@ -23,11 +23,14 @@ public struct ThickChannels {
     /// Surface optics per pixel (4 channels): thin-film iridescence in R thickness (100..1000 nm), G IOR (1.2..2.0)
     /// and A film amount; glitter in B (`glitterByte`: bits 0-4 flake density, 5-6 flake size, 7 holographic; 0 none).
     public var film: TiledSurface
+    /// Unpuffed puff paint per pixel (4 channels: R charge, G expansion, B threshold, A foam; see `Puff.swift`), when any.
+    public var puff: TiledSurface?
 
-    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0)) {
+    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0), puff: TiledSurface? = nil) {
         self.height = height
         self.material = material
         self.film = film
+        self.puff = puff
     }
 }
 
@@ -35,10 +38,10 @@ public func emptyThickChannels() -> ThickChannels {
     ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: emptySurface(4, 0))
 }
 
-/// Whether a layer's thick channels carry any relief or thin-film coat.
+/// Whether a layer's thick channels carry any relief, thin-film coat or unpuffed puff paint.
 public func hasThickChannels(_ ch: ThickChannels?) -> Bool {
     guard let ch else { return false }
-    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty
+    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty || !(ch.puff?.tiles.isEmpty ?? true)
 }
 
 /// Viewer tilt for thin-film iridescence and specular highlights (`-1..1` on each axis; `{ 0, 0 }` is straight-on).
@@ -682,6 +685,7 @@ final class ThickStrokeDriver {
     private var height = OrderedMap<TileKey, ByteTile>()
     private var material = OrderedMap<TileKey, ByteTile>()
     private let film: FilmBuffer?
+    private let puff: PuffBuffer?
     private var paintColor = [0.0, 0.0, 0.0]
     private var centre = [0.0, 0.0, 0.0]
     private var lastRaw: PenPoint?
@@ -707,6 +711,7 @@ final class ThickStrokeDriver {
         makeState = make
         medium = TileMedium(i.target, blend: nil)
         film = b.iridescence != nil || b.glitter != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection) : nil
+        puff = b.puff != nil ? PuffBuffer(i.channels.puff ?? emptyPuff(), i.target.offset) : nil
         if var g = i.paint {
             if g.map.by == "across-tip" { g.map = PaintGradientMapping(by: "distance", length: 300, repeat: "mirror") }
             sampler = PaintGradientSampler(g, seed: i.seed)
@@ -734,7 +739,7 @@ final class ThickStrokeDriver {
         var m = initValues.channels.material.tiles
         for (k, d) in height { if let t = finishTile(d.data, 1, 0) { h.set(k, t) } else { _ = h.delete(k) } }
         for (k, d) in material { if let t = finishTile(d.data, 4, 0) { m.set(k, t) } else { _ = m.delete(k) } }
-        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film)
+        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: puff?.surface() ?? initValues.channels.puff)
     }
 
     /// A tile nothing keeps: material writes past the surface range land here and are dropped (#852).
@@ -844,6 +849,7 @@ final class ThickStrokeDriver {
             knifeHeight(st, d, rect, tip, k, im.drag)
             paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity)
             film?.depositFor(b, rect, tip, k * 0.6, d.pressure)
+            if let puff, let ps = b.puff { puff.deposit(rect, tip, k * 0.6, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
             return
         }
         let thick = im.thickness * (1 - 0.8 * im.thinner)
@@ -914,6 +920,7 @@ final class ThickStrokeDriver {
         }
         paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity)
         film?.depositFor(b, rect, tip, k, d.pressure)
+        if let puff, let ps = b.puff { puff.deposit(rect, tip, k, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
     }
 
     /// The knife: flattens the relief under it and carries some of it along.
@@ -984,9 +991,9 @@ func reliefInfo(_ ch: ThickChannels) -> (bounds: RasterRect?, maxHeight: Int, ti
     )
 }
 
-/// Channels → saved form (`{ rect, height, material, film? }`, PNG data URLs), or nil when there is no relief or film.
+/// Channels → saved form (`{ rect, height, material, film?, puff? }`, PNG data URLs), or nil when there is no relief, film or puff.
 func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
-    guard let b = unionRectOpt(ch.height.bounds, ch.film.bounds) else { return nil }
+    guard let b = unionRectOpt(unionRectOpt(ch.height.bounds, ch.film.bounds), ch.puff?.bounds) else { return nil }
     var out: JSONObject = [
         "rect": b.json,
         "height": .string(pngDataUrl(b.width, b.height, readRegion(ch.height, b), 1)),
@@ -994,6 +1001,9 @@ func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
     ]
     if ch.film.bounds != nil {
         out["film"] = .string(pngDataUrl(b.width, b.height, readRegion(ch.film, b), 4))
+    }
+    if let puff = ch.puff, puff.bounds != nil {
+        out["puff"] = .string(pngDataUrl(b.width, b.height, readRegion(puff, b), 4))
     }
     return .object(out)
 }
@@ -1104,10 +1114,17 @@ func thickFromJSON(_ raw: JSONValue) throws -> ThickChannels {
         let f = try decode(filmUrl, false)
         film = try surfaceAtSavedRect(r["rect"], width: f.width, height: f.height, data: f.data, channels: 4)
     }
+    var puff: TiledSurface? = nil
+    if let puffUrl = r["puff"]?.stringValue {
+        let p = try decode(puffUrl, false)
+        let surface = try surfaceAtSavedRect(r["rect"], width: p.width, height: p.height, data: p.data, channels: 4)
+        if !surface.tiles.isEmpty { puff = surface }
+    }
     return ThickChannels(
         height: try surfaceAtSavedRect(r["rect"], width: h.width, height: h.height, data: hd, channels: 1),
         material: try surfaceAtSavedRect(r["rect"], width: m.width, height: m.height, data: m.data, channels: 4),
-        film: film
+        film: film,
+        puff: puff
     )
 }
 

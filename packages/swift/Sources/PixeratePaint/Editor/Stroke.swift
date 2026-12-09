@@ -69,6 +69,8 @@ struct StrokeSessionInit {
     var relief: ThickChannels? = nil
     /// Non-impasto brushes with `iridescence` (or an eraser on a layer with film): the layer's film before the stroke.
     var film: TiledSurface? = nil
+    /// Erasers on a layer with unpuffed puff paint: the layer's puff channel before the stroke.
+    var puff: TiledSurface? = nil
     /// The art of image sources, for stamp tips and tip grain.
     var stampArt: StampArtLookup? = nil
     /// Antimatter brushes: every visible layer that supplies fuel (and is edited if editable).
@@ -147,7 +149,7 @@ final class PaintStrokeSession: PaintTileTarget {
     private var live: [TileKey: ByteTile] = [:]
     private var touched: [TileKey] = []
     private var touchedSet: Set<TileKey> = []
-    private let dry: CoverageStroke?
+    private var dry: CoverageStroke? = nil
     private var wet: PaintDabStroke?
     private var spray: StickerSpray?
     private var wetDriver: WetStrokeDriver?
@@ -156,6 +158,8 @@ final class PaintStrokeSession: PaintTileTarget {
     private var scraperDriver: ScraperStrokeDriver?
     private var vortexDriver: VortexStrokeDriver?
     private var filmBuffer: FilmBuffer?
+    /// The eraser's view of the layer's unpuffed puff paint.
+    private var puffBuffer: PuffBuffer?
     private let apply: StrokeApply
     private(set) var bounds: RasterRect?
     private var closed = false
@@ -259,6 +263,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.ferro = nil
         t.thick = nil
         t.relief = nil
+        t.puff = nil
         t.stickerNextId = nil
         t.film = nil
         return try PaintStrokeSession(t)
@@ -280,6 +285,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.ferro = nil
         t.thick = nil
         t.relief = nil
+        t.puff = nil
         t.stickerNextId = nil
         return try PaintStrokeSession(t)
     }
@@ -312,6 +318,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.ferro = nil
         t.thick = nil
         t.relief = nil
+        t.puff = nil
         t.stickerNextId = nil
         return try PaintStrokeSession(t)
     }
@@ -342,6 +349,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.thermo = nil
         t.thick = nil
         t.relief = nil
+        t.puff = nil
         t.film = nil
         return try PaintStrokeSession(t)
     }
@@ -366,6 +374,17 @@ final class PaintStrokeSession: PaintTileTarget {
             ferroTwin = try Self.makeFerroTwin(i, ferro)
         }
         apply = StrokeApply(mode: brush.engine == "eraser" ? .erase : .paint, color: i.color, background: i.background, opacity: brush.tip.opacity, blend: brush.tip.blend, lockTransparency: i.lockTransparency, selection: i.selection, offset: i.offset)
+        buildEngine(i)
+    }
+
+    /**
+     * Sets up the marks' engine. Its own frame (`@inline(never)`): in debug builds the engine inits
+     * copy the brush many times, and inlined into `init` they overflowed the conformance runner's
+     * 512 KB Task stack once twins nest (see GOTCHAS.md, "Portal exits replay wrong").
+     */
+    @inline(never)
+    private func buildEngine(_ i: StrokeSessionInit) {
+        let brush = i.brush
         if invisibleDaylight {
             dry = nil
             return
@@ -378,6 +397,9 @@ final class PaintStrokeSession: PaintTileTarget {
         let copies = i.copies.isEmpty ? [IDENTITY_COPY] : i.copies
         if let f = i.film {
             filmBuffer = FilmBuffer(f, i.offset, i.selection)
+        }
+        if let p = i.puff, brush.engine == "eraser" {
+            puffBuffer = PuffBuffer(p, i.offset, i.selection)
         }
         if let s = i.scraper {
             dry = nil
@@ -470,6 +492,7 @@ final class PaintStrokeSession: PaintTileTarget {
             dry?.film = fb
             wet?.film = fb
         }
+        if let pb = puffBuffer { (dry as? DryStroke)?.puff = pb }
     }
 
     // MARK: PaintTileTarget
@@ -515,6 +538,9 @@ final class PaintStrokeSession: PaintTileTarget {
 
     /// Non-impasto strokes that write or erase thin film: the layer's film surface so far.
     func filmChannel() -> TiledSurface? { filmBuffer?.surface() }
+
+    /// Eraser strokes on a layer with puff paint: the layer's puff channel so far.
+    func puffChannel() -> TiledSurface? { puffBuffer?.surface() }
 
     /// Opens exit copy `index` at raw sample `from` in the stroke's engine (#1011).
     private func openEngineCopy(_ index: Int, _ from: Int) {

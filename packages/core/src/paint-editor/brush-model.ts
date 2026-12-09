@@ -381,6 +381,31 @@ function readGlitter(raw: unknown, base: GlitterSettings | null): GlitterSetting
   };
 }
 
+/**
+ * Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat passes
+ * its threshold (see `puff.ts`).
+ */
+export interface PuffSettings {
+  /** How high it puffs (0..1, default 0.7). */
+  expansion: number;
+  /** Temperature 0.05..0.95 at which it puffs (default 0.5). */
+  threshold: number;
+  /** How bubbly the puffed surface is (0..1, default 0.5). */
+  foam: number;
+}
+
+export const DEFAULT_PUFF: Readonly<PuffSettings> = { expansion: 0.7, threshold: 0.5, foam: 0.5 };
+
+const withPuff = (p: PuffSettings | null): { puff?: PuffSettings } => (p ? { puff: p } : {});
+
+function readPuff(raw: unknown, base: PuffSettings | null): PuffSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<PuffSettings>;
+  const b = base ?? DEFAULT_PUFF;
+  return { expansion: unit(r.expansion, b.expansion), threshold: range(r.threshold, 0.05, 0.95, b.threshold), foam: unit(r.foam, b.foam) };
+}
+
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
 export type GhostTrigger = 'immediate' | 'agent';
 export const GHOST_TRIGGERS: readonly GhostTrigger[] = ['immediate', 'agent'];
@@ -647,6 +672,8 @@ export interface PaintBrush {
   iridescence?: IridescenceSettings;
   /** Glitter: mirror flakes that flash with the light and view tilt (missing: none). */
   glitter?: GlitterSettings;
+  /** Puff paint: swells into a raised matte foam where heated (missing: none). */
+  puff?: PuffSettings;
   /** Wet engine: ghost paint settings (missing when not a ghost brush). */
   ghost?: GhostSettings;
   /** Mutation paint settings (missing when not a mutation brush). */
@@ -868,7 +895,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -905,6 +932,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   iridescence?: Partial<IridescenceSettings> | null;
   /** Glitter flakes (`null` removes them). */
   glitter?: Partial<GlitterSettings> | null;
+  /** Puff paint (`null` removes it). */
+  puff?: Partial<PuffSettings> | null;
   ferro?: number | Partial<FerroSettings>;
   scraper?: Partial<ScraperSettings>;
   /** A gradient (or `null` for the editor's paint); a plain colour source clears it. */
@@ -1091,6 +1120,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     thermochromic: normalizeThermochromic(raw.thermochromic ?? {}, b.thermochromic ?? DEFAULT_THERMOCHROMIC),
     ...withIridescence(readIridescence(raw.iridescence, b.iridescence ?? null)),
     ...withGlitter(readGlitter(raw.glitter, b.glitter ?? null)),
+    ...withPuff(readPuff(raw.puff, b.puff ?? null)),
     ...(ghost ? { ghost } : {}),
     ...(mutation ? { mutation } : {}),
     ferro: normalizeFerro(raw.ferro, b.ferro ?? DEFAULT_FERRO),

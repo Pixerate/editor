@@ -25,6 +25,7 @@ import type { PortalExit, PortalWatch } from './portals';
 import type { WetStrokeDriver } from './wet';
 import type { ScraperStrokeDriver } from './scraper';
 import { FilmBuffer, ThickStrokeDriver, type ThickChannels } from './thick';
+import { PuffBuffer } from './puff';
 import { VortexStrokeDriver, type VortexStrokeSummary } from './vortex';
 import { lightToShadow, lightTwinBrush, shadowToLight } from './light';
 import { ferroToShadow, ferroTwinBrush, shadowToFerro } from './ferro';
@@ -228,6 +229,8 @@ export class PaintStrokeSession {
   private thickDriver: ThickStrokeDriver | null = null;
   private vortexDriver: VortexStrokeDriver | null = null;
   private filmBuffer: FilmBuffer | null = null;
+  /** The eraser's view of the layer's unpuffed puff paint. */
+  private puffBuffer: PuffBuffer | null = null;
   private stickerSpray: StickerSpray | null = null;
   private antimatter: AntimatterStrokeDriver | null = null;
   /** Light paint: the stroke's twin over the light channel, and what it left there. */
@@ -289,7 +292,7 @@ export class PaintStrokeSession {
   private build(effect: EffectPaintPixels | null): void {
     const init = this.init;
     const brush = init.brush;
-    this.dry = this.wet = this.thickDriver = this.vortexDriver = this.stickerSpray = this.filmBuffer = this.antimatter = null;
+    this.dry = this.wet = this.thickDriver = this.vortexDriver = this.stickerSpray = this.filmBuffer = this.puffBuffer = this.antimatter = null;
     // A portal brush (#1011) lays no paint: the stroke's path makes the portal.
     if (brush.engine === 'portal') return;
     if (brush.engine === 'antimatter' && init.antimatter) {
@@ -332,6 +335,7 @@ export class PaintStrokeSession {
       if (init.thick && (brush.iridescence || brush.glitter || brush.engine === 'eraser')) {
         this.filmBuffer = new FilmBuffer(init.thick.channels.film, init.offset, init.selection ?? null);
       }
+      if (init.thick?.channels.puff && brush.engine === 'eraser') this.puffBuffer = new PuffBuffer(init.thick.channels.puff, init.offset, init.selection ?? null);
       if (brush.engine === 'mixer' || brush.engine === 'blender' || brush.engine === 'smudge' || usesPaintExchange(brush, Boolean(init.paint))) {
         const rgb = (c: readonly number[]): [number, number, number] => [c[0] / 255, c[1] / 255, c[2] / 255];
         this.wet = new PaintDabStroke(brush, {
@@ -349,7 +353,7 @@ export class PaintStrokeSession {
           film: this.filmBuffer,
         });
       } else {
-        const opts = { grain: init.grain, paperDepth: init.paperDepth, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, stampArt: init.stampArt, film: this.filmBuffer };
+        const opts = { grain: init.grain, paperDepth: init.paperDepth, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, stampArt: init.stampArt, film: this.filmBuffer, puff: this.puffBuffer };
         this.dry = brush.engine === 'particle' ? new ParticleStroke(brush, opts) : brush.engine === 'bristle' ? new BristleStroke(brush, opts) : new DryStroke(brush, opts);
       }
     }
@@ -680,7 +684,9 @@ export class PaintStrokeSession {
     if (this.vortexDriver) return this.vortexDriver.reliefChannels();
     if (this.antimatter) return this.antimatter.layerOutputs().find((o) => o.id === this.layerId)?.thick ?? null;
     const f = this.filmBuffer ?? this.wetDriver?.init.film ?? null;
-    if (f && this.init.thick) return { ...this.init.thick.channels, film: f.surface() };
+    if ((f || this.puffBuffer) && this.init.thick) {
+      return { ...this.init.thick.channels, ...(f ? { film: f.surface() } : {}), ...(this.puffBuffer ? { puff: this.puffBuffer.surface() } : {}) };
+    }
     return null;
   }
 

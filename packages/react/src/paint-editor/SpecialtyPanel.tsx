@@ -78,7 +78,7 @@ const PICKS = ['ferrofluid', 'uv-marker', 'thermo-ink', 'soap-film', 'ghost-wash
 /**
  * The canvas environment for specialty paint: the active brush's guide (or a quick pick of
  * specialty brushes while a standard one is active), the UV blacklight and heat for UV-fluorescent
- * and thermochromic ink, magnets for ferrofluid, and the view tilt for thin-film iridescence and glitter.
+ * and thermochromic ink and puff paint, magnets for ferrofluid, and the view tilt for thin-film iridescence and glitter.
  */
 export const SpecialtyPanel: React.FC<SpecialtyPanelProps> = ({ controller, className }) => {
   const state = usePaintEditorState(controller);

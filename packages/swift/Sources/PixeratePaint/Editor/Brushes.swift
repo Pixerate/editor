@@ -221,6 +221,37 @@ func readGlitter(_ raw: JSONValue?, _ base: GlitterSettings?) -> GlitterSettings
     )
 }
 
+/**
+ * Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat passes
+ * its threshold (see `Puff.swift`).
+ */
+public struct PuffSettings: Equatable, Sendable {
+    /// How high it puffs (0..1, default 0.7).
+    public var expansion: Double
+    /// Temperature 0.05..0.95 at which it puffs (default 0.5).
+    public var threshold: Double
+    /// How bubbly the puffed surface is (0..1, default 0.5).
+    public var foam: Double
+
+    public init(expansion: Double = 0.7, threshold: Double = 0.5, foam: Double = 0.5) {
+        self.expansion = expansion
+        self.threshold = threshold
+        self.foam = foam
+    }
+
+    var json: JSONValue { ["expansion": .number(expansion), "threshold": .number(threshold), "foam": .number(foam)] }
+}
+
+public let DEFAULT_PUFF = PuffSettings(expansion: 0.7, threshold: 0.5, foam: 0.5)
+
+func readPuff(_ raw: JSONValue?, _ base: PuffSettings?) -> PuffSettings? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let b = base ?? DEFAULT_PUFF
+    return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam))
+}
+
 /// Ghost paint: wet paint whose colour vanishes after `linger` seconds, leaving only what it smeared.
 public struct GhostSettings: Equatable, Sendable {
     public var linger: Double
@@ -649,6 +680,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var iridescence: IridescenceSettings? = nil
     /// Glitter: mirror flakes that flash with the light and view tilt (nil: none).
     public var glitter: GlitterSettings? = nil
+    /// Puff paint: swells into a raised matte foam where heated (nil: none).
+    public var puff: PuffSettings? = nil
     public var ghost: GhostSettings? = nil
     public var mutation: MutationSettings? = nil
     public var ferro: FerroSettings = DEFAULT_FERRO
@@ -708,6 +741,7 @@ public struct PaintBrush: Equatable, Sendable {
         o["thermochromic"] = thermochromic.json
         if let iridescence { o["iridescence"] = iridescence.json }
         if let glitter { o["glitter"] = glitter.json }
+        if let puff { o["puff"] = puff.json }
         if let ghost { o["ghost"] = ghost.json }
         if let mutation { o["mutation"] = mutation.json }
         o["ferro"] = ferro.json
@@ -955,6 +989,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         thermochromic: ThermochromicSettings(hotColor: hotColor, threshold: rangeValue(rth["threshold"], 0.05, 0.95, b.thermochromic.threshold)),
         iridescence: readIridescence(raw["iridescence"], b.iridescence),
         glitter: readGlitter(raw["glitter"], b.glitter),
+        puff: readPuff(raw["puff"], b.puff),
         ghost: ghost,
         mutation: mutation,
         ferro: normalizeFerro(raw["ferro"]?.objectValue ?? (raw["ferro"]?.numberValue.map { ["amount": .number($0)] } ?? [:]), b.ferro),

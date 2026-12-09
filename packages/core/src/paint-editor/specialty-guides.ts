@@ -47,6 +47,7 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
   if (brush.thermochromic.hotColor !== null) out.push('thermochromic');
   if (brush.iridescence) out.push('iridescence');
   if (brush.glitter && brush.glitter.amount > 0) out.push('glitter');
+  if (brush.puff && brush.puff.expansion > 0 && brush.engine === 'impasto') out.push('puff');
   if (brush.ghost && !brush.mutation) out.push('ghost');
   if (brush.mutation) out.push('mutation');
   if (brush.livePatterns) out.push('livePatterns');
@@ -130,6 +131,19 @@ export function brushSpecialtyGuides(state: BrushSpecialtyGuideState, options: {
         return flat
           ? guide(kind, 'Tilt the view or move the light to make the flakes sparkle', true, [{ id: 'tilt-view', label: 'Tilt view', tool: 'set_view_tilt', arguments: { x: 0.4, y: -0.2 } }])
           : guide(kind, 'View is tilted — different flakes flash as the angle changes', true, [{ id: 'reset-tilt', label: 'Reset tilt', tool: 'set_view_tilt', arguments: { x: 0, y: 0 } }]);
+      }
+      case 'puff': {
+        const { threshold } = brush.puff!;
+        const max = state.heat.max;
+        const actions: BrushSpecialtyAction[] = [{ id: 'warm-canvas', label: 'Heat the paint', tool: 'paint_heat', arguments: warmCanvasHeat(state.document.canvas) }];
+        if (max > 0) actions.push({ id: 'step-heat', label: 'Step heat', tool: 'advance_heat', arguments: { steps: 10 } });
+        const status =
+          max <= 0
+            ? `Canvas is cool — paint, then heat the paint past ${percent(threshold)}% to puff it`
+            : max < threshold
+              ? `Canvas is warm (max ${percent(max)}%), below the paint's ${percent(threshold)}% puff threshold`
+              : `Canvas is hot (max ${percent(max)}%) — heat or step the heat over fresh strokes to puff them`;
+        return guide(kind, status, max >= threshold, actions);
       }
       case 'ghost': {
         const ghost = brush.ghost!;

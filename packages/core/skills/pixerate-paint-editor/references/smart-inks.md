@@ -40,6 +40,8 @@ the virtual UV blacklight (`uvLight`) or the document's thermal heat field (`hea
     in a `±0.15` band around `threshold`.
   - **Wet-paint interaction**: any wet paint under hot cells (`temperature >= 0.5`) dries in place
     automatically when `paint_heat` or `advance_heat` warms it.
+  - **Puff paint**: thick paint with the `puff` facet puffs into raised matte foam where the heat
+    passes its `threshold` (both tools return `puffed`); see [oils.md](oils.md).
 
 ## Lifecycle
 

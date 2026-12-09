@@ -191,6 +191,7 @@ import { PIXEL_TEMPLATES } from '../effects/pixel-provider.js';
 import { PixelWebGL } from '../effects/pixel-webgl.js';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
+import { bakePuff } from './puff';
 import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, reliefInfo, thickFromJSON, thickToJSON, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import {
   DEFAULT_UV_LIGHT,
@@ -550,6 +551,13 @@ export interface GrowCulturesResult {
   bounds: RasterRect | null;
   status: CultureStatus;
   layers: GrowCulturesLayerResult[];
+}
+
+/** A layer whose puff paint puffed: where (document pixels) and how many pixels. */
+export interface PuffedLayer {
+  layerId: string;
+  bounds: RasterRect;
+  pixels: number;
 }
 
 export interface PaintEditorState {
@@ -2312,6 +2320,7 @@ export class PaintEditorController {
                 height: translateSurface(tc.height, ox, oy),
                 material: translateSurface(tc.material, ox, oy),
                 film: translateSurface(tc.film, ox, oy),
+                ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}),
               },
             },
           };
@@ -5217,7 +5226,7 @@ export class PaintEditorController {
         const moveThick = (t: PaintDocumentState['thick']) => {
           const tc = t?.[layer.id];
           if (!tc) return t;
-          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy) } };
+          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}) } };
         };
         this.doc = { ...this.doc, layers: mapLayer(this.doc.layers, layer.id, () => moved), ...(this.doc.thick?.[layer.id] ? { thick: moveThick(this.doc.thick) } : {}) };
         if (doc !== this.doc) doc = { ...doc, layers: mapLayer(doc.layers, layer.id, () => moved), ...(doc.thick?.[layer.id] ? { thick: moveThick(doc.thick) } : {}) };
@@ -5311,7 +5320,7 @@ export class PaintEditorController {
     const copySet = this.strokeCopySet(doc, init, brush);
     const copies = copySet.affine;
     const hasThick = Boolean(doc.thick?.[layer.id]);
-    const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence || brush.glitter) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
+    const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence || brush.glitter || brush.puff) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
     const needRelief = brush.engine === 'vortex' && hasThick;
     const isSpecialEngine = brush.engine === 'sticker' || brush.engine === 'antimatter';
     const gradient = effect ? null : this.strokeGradient(init, brush, color);
@@ -7446,7 +7455,7 @@ export class PaintEditorController {
    * temperature reaches `HEAT_DRY_THRESHOLD` (0.5), any wet paint on those tiles dries at once.
    * One undo step.
    */
-  paintHeat(options: { points: readonly { x: number; y: number }[]; radius?: number; temperature?: number }): HeatStats & { bounds: RasterRect | null; dried: Array<{ layerId: string; bounds: RasterRect | null }> } {
+  paintHeat(options: { points: readonly { x: number; y: number }[]; radius?: number; temperature?: number }): HeatStats & { bounds: RasterRect | null; dried: Array<{ layerId: string; bounds: RasterRect | null }>; puffed: PuffedLayer[] } {
     this.requireIdle('painting heat');
     this.requireWetIdle('painting heat');
     const points = this.checkPoints(options.points);
@@ -7463,11 +7472,12 @@ export class PaintEditorController {
     const field = this.doc.heat ? cloneHeatField(this.doc.heat) : createHeatField(width, height);
     const { stats } = paintHeatField(field, points, radius, temperature);
     const dried = this.dryWetFromHeat(field);
-    const next: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
-    if (stats.max === 0) delete next.heat;
-    if (next !== before || this.wetOp) this.commit('Paint heat', this.withWetEvents(next), before);
+    const heated: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
+    if (stats.max === 0) delete heated.heat;
+    const { doc: next, puffed } = this.puffFromHeat(heated, field);
+    if (next !== before || this.wetOp) this.commit(puffed.length ? 'Puff paint' : 'Paint heat', this.withWetEvents(next), before);
     else this.emit([]);
-    return { ...stats, dried };
+    return { ...stats, dried, puffed };
   }
 
   /**
@@ -7475,7 +7485,7 @@ export class PaintEditorController {
    * neighbouring cells and cools towards 0 by Newtonian cooling. Newly heated tiles above the dry
    * threshold dry any wet paint on them. Not an undo step (time passing never is).
    */
-  advanceHeat(stepsOrOptions: number | { steps?: number } = 10): HeatStats & { steps: number; dried: Array<{ layerId: string; bounds: RasterRect | null }> } {
+  advanceHeat(stepsOrOptions: number | { steps?: number } = 10): HeatStats & { steps: number; dried: Array<{ layerId: string; bounds: RasterRect | null }>; puffed: PuffedLayer[] } {
     this.requireIdle('advancing heat');
     this.requireWetIdle('advancing heat');
     const rawSteps = typeof stepsOrOptions === 'number' ? stepsOrOptions : stepsOrOptions?.steps;
@@ -7485,17 +7495,19 @@ export class PaintEditorController {
     }
     const sources = surfaceHeatSources(this.doc.surface?.settings as SurfaceSettings | undefined);
     if ((!this.doc.heat || heatStats(this.doc.heat).max === 0) && !sources.length) {
-      return { steps, max: 0, mean: 0, hotCells: 0, bounds: null, dried: [] };
+      return { steps, max: 0, mean: 0, hotCells: 0, bounds: null, dried: [], puffed: [] };
     }
     const field = this.doc.heat ? cloneHeatField(this.doc.heat) : createHeatField(this.doc.canvas.width, this.doc.canvas.height);
     const stats = advanceHeatField(field, steps, sources);
     const dried = this.dryWetFromHeat(field);
-    const next: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
-    if (stats.max === 0) delete next.heat;
+    const heated: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
+    if (stats.max === 0) delete heated.heat;
+    // Puff paint the heat reaches puffs as time passes (not an undo step, like drying).
+    const { doc: next, puffed } = this.puffFromHeat(heated, field);
     this.doc = this.withWetEvents(next);
     this.docRevision++;
     this.emit('all');
-    return { steps, ...stats, dried };
+    return { steps, ...stats, dried, puffed };
   }
 
   /** Cools the whole canvas heat field to 0 at once (one undo step when anything was warm). */
@@ -7507,6 +7519,27 @@ export class PaintEditorController {
     const { heat: _gone, ...rest } = this.doc;
     this.commit('Clear heat', rest);
     return { cleared: true };
+  }
+
+  /**
+   * Puffs the puff paint on every unlocked pixel layer where `field` passes its threshold: bakes it
+   * into raised matte foam (`bakePuff`). Returns `doc` itself when nothing puffed.
+   */
+  private puffFromHeat(doc: PaintDocumentState, field: HeatField): { doc: PaintDocumentState; puffed: PuffedLayer[] } {
+    const thick = doc.thick;
+    if (!thick || field.max <= 0) return { doc, puffed: [] };
+    let next = doc;
+    const puffed: PuffedLayer[] = [];
+    for (const [id, ch] of Object.entries(thick)) {
+      if (!ch.puff?.tiles.size) continue;
+      const layer = findLayer(next.layers, id)?.layer;
+      if (!isPixelLayer(layer) || isLayerLocked(layer, 'pixels')) continue;
+      const baked = bakePuff(layer.surface, ch, layer.offset, field);
+      if (!baked) continue;
+      next = { ...next, layers: mapLayer(next.layers, id, (l) => ({ ...(l as PaintPixelLayer), surface: baked.color })), thick: { ...next.thick, [id]: baked.thick } };
+      puffed.push({ layerId: id, bounds: baked.bounds, pixels: baked.pixels });
+    }
+    return { doc: next, puffed };
   }
 
   /** Dries any wet paint on tiles where `field` is at or above `HEAT_DRY_THRESHOLD`. */

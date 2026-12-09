@@ -227,6 +227,8 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   feature(profile.iridescence ?? 'none', !!brush.iridescence, 'iridescence', 'thin-film iridescence', 'Remove iridescence.');
   // Glitter lives in the same per-layer film channel as iridescence, so a host that lays film lays glitter.
   feature(profile.iridescence ?? 'none', !!brush.glitter, 'glitter', 'glitter flakes', 'Remove glitter.');
+  // Puff paint puffs in the paint editor's heat field, which only the paint host has.
+  feature(smartInks, !!brush.puff, 'puff', 'puff paint', 'Remove puff.');
   feature(profile.surfaces.includes('wet') && profile.light === 'full' ? 'full' : 'none', !!brush.ghost, 'ghost', 'ghost paint', 'Remove ghost.');
   if (brush.mutation) {
     if (profile.id !== 'paint') feature('none', true, 'mutation', 'mutation paint', 'Remove mutation.');
@@ -376,6 +378,9 @@ export function degrade(brush: Brush, profile: BrushHostProfile, options: { igno
         break;
       case 'glitter':
         delete b.glitter;
+        break;
+      case 'puff':
+        delete b.puff;
         break;
       case 'ferro':
         delete b.ferro;

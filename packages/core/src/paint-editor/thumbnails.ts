@@ -4,6 +4,8 @@
  * shown dragged across two bands of colour. Pure TypeScript, so thumbnails render in Node too.
  */
 
+import { createHeatField } from './heat';
+import { bakePuff } from './puff';
 import { BRUSH_PREVIEW_DARK_PAPER, brushPreviewsOnDark } from '../brushes/preview';
 import { EMPTY_MIXER_LOAD } from '../paint/mixer';
 import { emptySurface, fillRect, type TiledSurface } from '../raster/surface';
@@ -117,7 +119,7 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
       affineCopies: [],
       copies: [IDENTITY_COPY],
       mixerLoad: brushLoadForStroke(brush, EMPTY_MIXER_LOAD, [r / 255, g / 255, b / 255]),
-      thick: brush.engine === 'impasto' || brush.iridescence || brush.glitter ? { channels: emptyThickChannels() } : undefined,
+      thick: brush.engine === 'impasto' || brush.iridescence || brush.glitter || brush.puff ? { channels: emptyThickChannels() } : undefined,
       sticker: brush.engine === 'sticker' ? { nextId: 1 } : undefined,
       scraper:
         brush.engine === 'scraper'
@@ -177,6 +179,19 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
     });
     result = grown.surface;
     if (grown.lightSurface && grown.lightSurface.tileCount > 0) light = grown.lightSurface;
+  }
+  // Puff paint is shown puffed, as it is once heated.
+  // (`thick` is set in the session's callback, which TypeScript does not follow.)
+  const laid = thick as ThickChannels | null;
+  if (laid?.puff?.tiles.size) {
+    const field = createHeatField(width, height);
+    field.cells.fill(1);
+    field.max = 1;
+    const baked = bakePuff(result, laid, { x: 0, y: 0 }, field);
+    if (baked) {
+      result = baked.color;
+      thick = baked.thick;
+    }
   }
   // Thick paint is shown lit, light paint glowing, and fluorescent paint under UV, as on the canvas.
   const lit = thick ? new LitCache().lit(result, thick, DEFAULT_LIGHTING) : result;

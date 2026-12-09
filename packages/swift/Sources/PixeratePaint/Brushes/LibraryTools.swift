@@ -107,7 +107,7 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
         _ = try session.end()
         let beforeCulture = surface
         surface = session.surfaceAfter ?? surface
-        let thick = session.thickChannels() ?? session.filmChannel().map { ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: $0) }
+        var thick = session.thickChannels() ?? session.filmChannel().map { ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: $0) }
         light = session.lightChannel
         if let c = b.culture {
             let seeded = seedCultureFromStroke(
@@ -133,6 +133,16 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
             )
             surface = grown.surface
             if let gl = grown.lightSurface, !gl.tiles.isEmpty { light = gl }
+        }
+        // Puff paint is shown puffed, as it is once heated.
+        if let laid = thick, let puff = laid.puff, !puff.tiles.isEmpty {
+            let field = createHeatField(width, height)
+            field.cells = [Double](repeating: 1, count: field.cells.count)
+            field.max = 1
+            if let baked = bakePuff(surface, laid, LayerOffset(x: 0, y: 0), field) {
+                surface = baked.color
+                thick = baked.thick
+            }
         }
         // Thick paint is shown lit, and light paint glowing, as on the canvas.
         let lit = thick.map { LitCache().lit(surface, $0, DEFAULT_LIGHTING) } ?? surface

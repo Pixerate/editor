@@ -12,6 +12,7 @@ import { editorStampOf, normalizeStickerRef } from '../stickers/helpers';
 import { BRUSH_ID } from '../paint-editor/brushes';
 import { BRUSH_FACET_SCHEMAS, BRUSH_JSON_SCHEMA, MAX_BRUSH_PALETTE } from './schema';
 import { isBrushSourceRef } from './sources';
+import { resolveEngine } from './resolve';
 import { BRUSH_TOOLS, type Brush, type BrushKind, type BrushPaint, type BrushTool } from './types';
 
 /** The tools that work on the wet layer. */
@@ -139,8 +140,8 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   const brush: Brush = { id: raw.id, name, ...out, kind, ...(tool ? { tool } : {}), tip: out.tip ?? { shape: 'round' } } as Brush;
   // Keep the key order of a hand-written brush: identity, what it is, then the facets.
   const ordered = (): Brush => {
-    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
-    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
+    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
+    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
     return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as unknown as Brush;
   };
 
@@ -215,6 +216,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
       drop('glitter', 'tools lay no glitter');
       delete brush.glitter;
     }
+    if (brush.puff) {
+      drop('puff', 'tools lay no puff paint');
+      delete brush.puff;
+    }
     if (brush.culture) {
       drop('culture', 'tools lay no spores');
       delete brush.culture;
@@ -287,6 +292,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   if (brush.glitter && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter')) {
     drop('glitter', brush.marks.kind === 'antimatter' ? 'antimatter marks detonate paint, not glitter' : 'object marks are stickers, not glitter');
     delete brush.glitter;
+  }
+  if (brush.puff && brush.kind !== 'tool' && resolveEngine(brush) !== 'impasto') {
+    drop('puff', 'puff paint is thick paint: set behaviour.surface to "thick" (continuous marks, a round or flat tip)');
+    delete brush.puff;
   }
   if (brush.culture && brush.marks?.kind === 'objects') {
     drop('culture', 'object marks are stickers, not living ink');
