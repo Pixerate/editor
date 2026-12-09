@@ -78,7 +78,7 @@ const PICKS = ['ferrofluid', 'uv-marker', 'thermo-ink', 'soap-film', 'ghost-wash
 /**
  * The canvas environment for specialty paint: the active brush's guide (or a quick pick of
  * specialty brushes while a standard one is active), the UV blacklight and heat for UV-fluorescent
- * and thermochromic ink, magnets for ferrofluid, and the view tilt for thin-film iridescence.
+ * and thermochromic ink, magnets for ferrofluid, and the view tilt for thin-film iridescence and glitter.
  */
 export const SpecialtyPanel: React.FC<SpecialtyPanelProps> = ({ controller, className }) => {
   const state = usePaintEditorState(controller);
@@ -142,7 +142,7 @@ export const SpecialtyPanel: React.FC<SpecialtyPanelProps> = ({ controller, clas
       <ElasticPanel controller={controller} />
       <ColourshiftPanel controller={controller} />
       <div className="flex flex-col gap-1.5" data-testid="view-tilt-panel">
-        <span className="font-medium text-slate-300">Thin-film iridescence &amp; view tilt</span>
+        <span className="font-medium text-slate-300">Iridescence, glitter &amp; view tilt</span>
         <p className="text-[11px] leading-snug text-slate-500">Scarab lacquer, Soap film and Pearl glaze shift colour with the viewing angle.</p>
         {VIEW_TILT_SLIDERS.map((c) => (
           <PaintSlider key={c.path} control={c} value={readPath(state.viewTilt, c.path)} onChange={(v) => attempt(() => controller.setViewTilt({ [c.path]: v }))} />

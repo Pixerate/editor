@@ -1136,6 +1136,29 @@
       },
       "additionalProperties": false
     },
+    "glitter": {
+      "type": "object",
+      "description": "Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer's film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.",
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How much of the surface the flakes cover, 0..1 (default 0.6)."
+        },
+        "size": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "Flake size in pixels: 1.5 (fine), 3, 6 or 10 (chunky); other values snap to the nearest (default 3)."
+        },
+        "holographic": {
+          "type": "boolean",
+          "description": "Rainbow (holographic) flakes instead of flakes in the paint colour (default false)."
+        }
+      },
+      "additionalProperties": false
+    },
     "ghost": {
       "type": "object",
       "description": "Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface \"wet\").",

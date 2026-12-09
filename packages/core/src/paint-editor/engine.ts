@@ -535,7 +535,7 @@ export class DryStroke {
     this.coverage.accumulate(rect, vals, m.opacity, null, field, limits);
     if (this.options.film) {
       if (this.brush.engine === 'eraser') this.options.film.erase(rect, vals, m.opacity * this.brush.tip.opacity);
-      else if (this.brush.iridescence) this.options.film.deposit(rect, vals, m.opacity * this.brush.tip.opacity, this.brush.iridescence, d.pressure);
+      else this.options.film.depositFor(this.brush, rect, vals, m.opacity * this.brush.tip.opacity, d.pressure);
     }
     rects.push(rect);
     this.dabCount++;

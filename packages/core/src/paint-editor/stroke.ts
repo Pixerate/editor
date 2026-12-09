@@ -329,7 +329,7 @@ export class PaintStrokeSession {
         relief: init.relief?.channels ?? init.thick?.channels ?? null,
       });
     } else {
-      if (init.thick && (brush.iridescence || brush.engine === 'eraser')) {
+      if (init.thick && (brush.iridescence || brush.glitter || brush.engine === 'eraser')) {
         this.filmBuffer = new FilmBuffer(init.thick.channels.film, init.offset, init.selection ?? null);
       }
       if (brush.engine === 'mixer' || brush.engine === 'blender' || brush.engine === 'smudge' || usesPaintExchange(brush, Boolean(init.paint))) {

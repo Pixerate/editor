@@ -16,6 +16,7 @@
 - **Light** is a view of the relief, not paint: move it (`set_lighting`) to read the texture
   (a low elevation, 15..30°, shows brushwork best) and pick the final light before exporting.
   `get_relief` reads a layer's relief; `flatten_relief` removes it (and any thin film) but keeps the colour.
+- **Glitter**: `glitter: { amount: 0..1, size: 1.5 | 3 | 6 | 10, holographic }` lays mirror flakes in the paint (dab, Mixer Brush, wet, impasto, particle, bristle and vortex marks). Each flake is tilted a little at random and flashes only where its tilt sends the light to the viewer, so a still render shows a few glints and the sparkle moves as `set_view_tilt` or `set_lighting` changes. Fine flakes (1.5 px) read as a shimmer, 6–10 px as separate glints; a dark paint under them makes the flashes stand out. With `iridescence` on the same brush the flakes take the film's colours (`colourshift-flake`). Erasing lowers the flake cover; smudging moves where flakes may appear, not the flakes themselves.
 - **Structural colour (thin-film iridescence)**: `iridescence: { thickness: 100..1000, pressureToThickness: 0..1, ior: 1.2..2.0 }`
   lays a dielectric thin film (`ThickChannels.film`) over thick or flat paint. Its interference
   colour comes from the optical path difference $2 \cdot n \cdot d \cdot \cos(\theta_t)$ between the surface normal,

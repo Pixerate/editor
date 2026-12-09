@@ -823,6 +823,7 @@ public struct SetBrushArguments: Sendable {
         case fluorescence
         case thermochromic
         case iridescence
+        case glitter
         case ghost
         case mutation
         case ferro
@@ -874,6 +875,8 @@ public struct SetBrushArguments: Sendable {
     public var thermochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
+    /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
+    public var glitter: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -926,6 +929,7 @@ public struct SetBrushArguments: Sendable {
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
+        glitter = args.argument("glitter")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
@@ -4110,6 +4114,8 @@ public struct CreateBrushArguments: Sendable {
     public var thermochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
+    /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
+    public var glitter: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -4161,6 +4167,7 @@ public struct CreateBrushArguments: Sendable {
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
+        glitter = args.argument("glitter")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
@@ -4241,6 +4248,7 @@ public struct UpdateBrushArguments: Sendable {
         case fluorescence
         case thermochromic
         case iridescence
+        case glitter
         case ghost
         case mutation
         case ferro
@@ -4292,6 +4300,8 @@ public struct UpdateBrushArguments: Sendable {
     public var thermochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
+    /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
+    public var glitter: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -4344,6 +4354,7 @@ public struct UpdateBrushArguments: Sendable {
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
+        glitter = args.argument("glitter")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")

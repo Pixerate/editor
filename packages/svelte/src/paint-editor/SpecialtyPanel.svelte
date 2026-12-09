@@ -79,7 +79,7 @@
   <ElasticPanel {controller} />
   <ColourshiftPanel {controller} />
   <div class="flex flex-col gap-1.5" data-testid="view-tilt-panel">
-    <span class="font-medium text-slate-300">Thin-film iridescence &amp; view tilt</span>
+    <span class="font-medium text-slate-300">Iridescence, glitter &amp; view tilt</span>
     <p class="text-[11px] leading-snug text-slate-500">Scarab lacquer, Soap film and Pearl glaze shift colour with the viewing angle.</p>
     {#each VIEW_TILT_SLIDERS as c (c.path)}
       <PaintSlider control={c} value={readPath(snap.viewTilt, c.path)} onchange={(v) => run(() => controller.setViewTilt({ [c.path]: v }))} />

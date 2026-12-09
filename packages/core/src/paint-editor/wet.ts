@@ -492,10 +492,10 @@ export class WetStrokeDriver {
           const field = new Float32Array(ec.length * 3);
           effectDabField(effect, rect, ec, this.centre, this.paint, field, COVERAGE_STEPS, d);
           this.medium.deposit(rect, ec, Math.min(1, total) * k, this.paint, null, field);
-          if (brush.iridescence && this.init.film) this.init.film.deposit(rect, ec, Math.min(1, total) * k, brush.iridescence, d.pressure);
+          this.init.film?.depositFor(brush, rect, ec, Math.min(1, total) * k, d.pressure);
         } else if (total > 0 && flow > 0) {
           this.medium.deposit(rect, cov, Math.min(1, total) * k * flow, this.paint, null);
-          if (brush.iridescence && this.init.film) this.init.film.deposit(rect, cov, Math.min(1, total) * k * flow, brush.iridescence, d.pressure);
+          this.init.film?.depositFor(brush, rect, cov, Math.min(1, total) * k * flow, d.pressure);
         } else world.paint(laneId, rect, cov, this.medium.options.water * k, null);
         ex.drain();
         if (wet.rewet > 0) world.rewet(laneId, rect, cov, wet.rewet * k * 0.15, this.init.paperColor);

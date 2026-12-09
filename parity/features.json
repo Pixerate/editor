@@ -2506,6 +2506,13 @@
           "swift": "✅ `solveColourshift`, `colourshiftColour`, `parseHexColour` and the `solve_colourshift` tool; presets in the brush list; `PaintColourshiftPanel` (in `PaintSpecialtyPanel`)"
         },
         {
+          "feature": "Glitter (#862 flake: the `glitter` brush facet, `amount` 0..1, `size` 1.5 / 3 / 6 / 10 px and `holographic`; mirror flakes kept in the film channel's blue byte, placed and tilted by a hash of their cell so every render and implementation agrees, each flashing in a narrow lobe where its tilt sends the light to the viewer and fading in and out smoothly as the view tilt moves; holographic flakes flash a rainbow, flakes on a thin film take its colours; presets `fine-glitter`, `gold-glitter`, `holographic-glitter`, `colourshift-flake`; a Glitter specialty kind with a Tilt view guide; agents set it through `set_brush` / `create_brush` and check it with `check_brush`, which refuses it on hosts that lay no film)",
+          "core": "`glitterFlakeAt`, `FilmBuffer`, `GLITTER_SIZES`, `DEFAULT_GLITTER` (`/paint-editor`); the `glitter` facet in `/brushes`",
+          "react": "`<BrushEditor>` Glitter controls (Specialty: flakes, flake size, holographic); `<SpecialtyPanel>` view tilt (`/paint-editor`)",
+          "svelte": "`<BrushEditor>` Glitter controls (Specialty: flakes, flake size, holographic); `<SpecialtyPanel>` view tilt (`/paint-editor`)",
+          "swift": "✅ `GlitterSettings`, `glitterFlakeAt` and the flake lighting in `lightTile`, matching the TypeScript pixels (`glitter` scenario); presets in the brush list; the Glitter guide in `PaintSpecialtyPanel`"
+        },
+        {
           "feature": "Weathering Paint (#861, surface-aware deposit: the `weathering` brush facet, `recess`, `ridge` and `metal` weights 0..1, on dab, mixer, particle and bristle mark brushes on pixel layers, presets `grime-wash`, `dry-brush-edge` and `rust-bloom`; when a stroke is committed each pixel it changed keeps the product of (1 - w + w x share) of the change, the relief share from the layer's thick-paint height against the mean of a 9x9 box (integer sums) and the metal share from its metallic channel; `paint_stroke` reports `weathering.kept`)",
           "core": "`normalizeWeathering`, `applyWeathering`, `scaleStrokeChange` (`/paint-editor`); the `weathering` facet in `/brushes`",
           "react": "`<BrushEditor>` weathering controls (Weathers by the surface, Into recesses, Onto ridges, Onto metal) (`/paint-editor`)",

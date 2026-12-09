@@ -344,7 +344,7 @@ extension PaintEditorController {
         i.maskStencils = st.stencils ?? []
         let baseDoc = d.with { o in
             o.layers = mapLayer(d.layers, plain.id) { _ in plain.withSurface(surface) }
-            if !film.tiles.isEmpty || st.brush.iridescence != nil {
+            if !film.tiles.isEmpty || st.brush.iridescence != nil || st.brush.glitter != nil {
                 var t = o.thick ?? OrderedMap()
                 let prev = t.get(plain.id) ?? emptyThickChannels()
                 t.set(plain.id, ThickChannels(height: prev.height, material: prev.material, film: film))

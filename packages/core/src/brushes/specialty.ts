@@ -1,6 +1,6 @@
 /**
  * Specialty brushes: reactive and simulated paint (ferrofluid, UV-fluorescent and thermochromic
- * ink, thin-film iridescence, ghost paint, mutation paint, live reaction-diffusion patterns) that
+ * ink, thin-film iridescence, glitter, ghost paint, mutation paint, live reaction-diffusion patterns) that
  * only shows its effect when the canvas environment is set up for it (magnets, the UV blacklight,
  * heat, a tilted view, an agent). `BRUSH_SPECIALTIES` describes each kind; `brushSpecialties`
  * names the kinds a facet brush has. Plain data with no renderer, so library browsers, the brush
@@ -10,7 +10,7 @@
 import type { Brush } from './types';
 
 /** A kind of specialty paint, by the facet that makes it. */
-export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'livePatterns';
+export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'ghost' | 'mutation' | 'livePatterns';
 
 /** One specialty kind, as the library browser, brush editor and guides describe it. */
 export interface BrushSpecialtyInfo {
@@ -56,6 +56,13 @@ export const BRUSH_SPECIALTIES: readonly BrushSpecialtyInfo[] = [
     howToUse: 'Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it. To get a colourshift between two colours (green to purple), solve the film for them (solve_colourshift) and paint it over a dark base.',
   },
   {
+    id: 'glitter',
+    label: 'Glitter',
+    group: 'Glitter',
+    summary: 'Tiny mirror flakes in the paint that sparkle as the light or view moves.',
+    howToUse: 'Paint a coat, then tilt the view (or move the light, or turn on device tilt): each flake flashes when its angle sends the light to you, so the sparkle moves across the paint. Fine flakes read as a shimmer, chunky ones as separate glints. Holographic flakes flash in rainbow colours; on thin-film iridescence the flakes take the film\'s colour shift. A dark paint under the flakes makes the flashes stand out.',
+  },
+  {
     id: 'ghost',
     label: 'Ghost paint',
     group: 'Ghost paint',
@@ -86,6 +93,7 @@ export function brushSpecialties(brush: Brush): BrushSpecialtyKind[] {
     fluorescence: (brush.fluorescence?.amount ?? 0) > 0,
     thermochromic: brush.thermochromic !== undefined,
     iridescence: brush.iridescence !== undefined,
+    glitter: brush.glitter !== undefined && (brush.glitter.amount ?? 0.6) > 0,
     ghost: brush.ghost !== undefined,
     mutation: brush.mutation !== undefined,
     livePatterns: brush.livePatterns !== undefined && (brush.livePatterns.pattern as string | undefined) !== 'none',

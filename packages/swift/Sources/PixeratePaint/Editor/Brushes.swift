@@ -176,6 +176,51 @@ public func withIridescence(_ brush: PaintBrush, _ patch: IridescenceSettings?) 
     return next
 }
 
+/**
+ * Glitter: small mirror flakes laid in the paint, each tilted a little from flat at random, that
+ * flash where a flake's tilt lines up the light with the viewer (see the film channel).
+ */
+public struct GlitterSettings: Equatable, Sendable {
+    /// How much of the surface the flakes cover (0..1, default 0.6).
+    public var amount: Double
+    /// Flake size in document pixels: 1.5, 3, 6 or 10 (default 3; other values snap to the nearest).
+    public var size: Double
+    /// Rainbow (diffraction) flakes instead of flakes in the paint's colour (default false).
+    public var holographic: Bool
+
+    public init(amount: Double = 0.6, size: Double = 3, holographic: Bool = false) {
+        self.amount = amount
+        self.size = size
+        self.holographic = holographic
+    }
+
+    var json: JSONValue { ["amount": .number(amount), "size": .number(size), "holographic": .bool(holographic)] }
+}
+
+public let DEFAULT_GLITTER = GlitterSettings(amount: 0.6, size: 3, holographic: false)
+
+/// The flake sizes the film channel can store, in document pixels.
+public let GLITTER_SIZES: [Double] = [1.5, 3, 6, 10]
+
+/// The index in `GLITTER_SIZES` nearest to `size`.
+public func glitterSizeIndex(_ size: Double) -> Int {
+    var best = 0
+    for i in 1..<GLITTER_SIZES.count where Swift.abs(GLITTER_SIZES[i] - size) < Swift.abs(GLITTER_SIZES[best] - size) { best = i }
+    return best
+}
+
+func readGlitter(_ raw: JSONValue?, _ base: GlitterSettings?) -> GlitterSettings? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let b = base ?? DEFAULT_GLITTER
+    return GlitterSettings(
+        amount: unitValue(r["amount"], b.amount),
+        size: GLITTER_SIZES[glitterSizeIndex(rangeValue(r["size"], 1, 16, b.size))],
+        holographic: r["holographic"]?.boolValue ?? b.holographic
+    )
+}
+
 /// Ghost paint: wet paint whose colour vanishes after `linger` seconds, leaving only what it smeared.
 public struct GhostSettings: Equatable, Sendable {
     public var linger: Double
@@ -602,6 +647,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var thermochromic: ThermochromicSettings
     /// Thin-film iridescence coat (nil: none).
     public var iridescence: IridescenceSettings? = nil
+    /// Glitter: mirror flakes that flash with the light and view tilt (nil: none).
+    public var glitter: GlitterSettings? = nil
     public var ghost: GhostSettings? = nil
     public var mutation: MutationSettings? = nil
     public var ferro: FerroSettings = DEFAULT_FERRO
@@ -660,6 +707,7 @@ public struct PaintBrush: Equatable, Sendable {
         o["fluorescence"] = fluorescence.json
         o["thermochromic"] = thermochromic.json
         if let iridescence { o["iridescence"] = iridescence.json }
+        if let glitter { o["glitter"] = glitter.json }
         if let ghost { o["ghost"] = ghost.json }
         if let mutation { o["mutation"] = mutation.json }
         o["ferro"] = ferro.json
@@ -906,6 +954,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         fluorescence: FluorescenceSettings(amount: unitValue(rfl["amount"], b.fluorescence.amount), invisible: boolValue(rfl["invisible"], b.fluorescence.invisible)),
         thermochromic: ThermochromicSettings(hotColor: hotColor, threshold: rangeValue(rth["threshold"], 0.05, 0.95, b.thermochromic.threshold)),
         iridescence: readIridescence(raw["iridescence"], b.iridescence),
+        glitter: readGlitter(raw["glitter"], b.glitter),
         ghost: ghost,
         mutation: mutation,
         ferro: normalizeFerro(raw["ferro"]?.objectValue ?? (raw["ferro"]?.numberValue.map { ["amount": .number($0)] } ?? [:]), b.ferro),

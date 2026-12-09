@@ -812,7 +812,7 @@ export class VortexStrokeDriver {
         tip: { ...brush.tip, opacity: Math.min(1, brush.tip.opacity * vortex.ink) },
       };
       const filmBuf =
-        init.relief && brush.iridescence
+        init.relief && (brush.iridescence || brush.glitter)
           ? new FilmBuffer(init.relief.film, init.offset, init.selection)
           : null;
       if (init.paint) {

@@ -277,9 +277,7 @@ class MarkStroke: CoverageStroke {
             if let color, color.alpha < 1 { for k in 0..<n { vals[k] = Float(Double(vals[k]) * color.alpha) } }
             coverage.accumulate(rect, vals, opacity, color: color?.rgb)
         }
-        if let film, let ir = brush.iridescence {
-            film.deposit(rect, vals, opacity * brush.tip.opacity, pressure, ir)
-        }
+        film?.depositFor(brush, rect, vals, opacity * brush.tip.opacity, pressure)
         rects.append(rect)
         dabCount += 1
     }

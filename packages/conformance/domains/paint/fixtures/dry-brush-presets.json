@@ -1271,6 +1271,66 @@
             },
             {
               "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "iridescent",
+              "id": "colourshift-flake",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Colourshift flake",
+              "size": 26,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "iridescent"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "metallic",
+              "id": "fine-glitter",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Fine glitter",
+              "size": 30,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "glitter"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "metallic",
+              "id": "gold-glitter",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Gold glitter",
+              "size": 34,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "glitter"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "metallic",
+              "id": "holographic-glitter",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Holographic glitter",
+              "size": 36,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "glitter"
+            },
+            {
+              "builtin": true,
               "category": "watercolor",
               "engine": "wet",
               "family": "ethereal",
@@ -1826,7 +1886,7 @@
             }
           ],
           "host": "paint",
-          "total": 122
+          "total": 126
         }
       }
     },

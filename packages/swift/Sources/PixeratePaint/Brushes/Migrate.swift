@@ -44,6 +44,7 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
         brush["marks"] = ["kind": "vortex"]
         brush["behaviour"] = ["surface": "wet"]
         if b.iridescence != nil { brush["iridescence"] = [:] }
+        if b.glitter != nil { brush["glitter"] = [:] }
         if b.mutation != nil { brush["mutation"] = [:] }
         return brush
     }
@@ -93,6 +94,7 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
         if b.engine == "dab" && b.spray != nil { brush["marks"] = ["kind": "scatter"] }
     }
     if b.iridescence != nil { brush["iridescence"] = [:] }
+    if b.glitter != nil { brush["glitter"] = [:] }
     if b.mutation != nil { brush["mutation"] = [:] }
     if b.culture != nil { brush["culture"] = [:] }
     if b.echo != nil { brush["echo"] = [:] }
