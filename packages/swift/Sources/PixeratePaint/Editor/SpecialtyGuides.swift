@@ -37,6 +37,7 @@ public func paintBrushSpecialties(_ b: PaintBrush) -> [String] {
     if b.fluorescence.amount > 0 { out.append("fluorescence") }
     if b.thermochromic.hotColor != nil { out.append("thermochromic") }
     if b.iridescence != nil { out.append("iridescence") }
+    if let g = b.glitter, g.amount > 0 { out.append("glitter") }
     if b.ghost != nil && b.mutation == nil { out.append("ghost") }
     if b.mutation != nil { out.append("mutation") }
     if b.livePatterns != nil { out.append("livePatterns") }
@@ -51,6 +52,7 @@ public func brushSpecialties(_ brush: Brush) -> [String] {
     if (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { out.append("fluorescence") }
     if brush["thermochromic"] != nil { out.append("thermochromic") }
     if brush["iridescence"] != nil { out.append("iridescence") }
+    if brush["glitter"] != nil && (brush.path("glitter.amount")?.numberValue ?? 0.6) > 0 { out.append("glitter") }
     if brush["ghost"] != nil { out.append("ghost") }
     if brush["mutation"] != nil { out.append("mutation") }
     if brush["livePatterns"] != nil { out.append("livePatterns") }
@@ -105,6 +107,11 @@ extension PaintEditorController {
                     return guide(kind, "Tilt the view or move the light to shift interference colours", true, [BrushSpecialtyAction(id: "tilt-view", label: "Tilt view", tool: "set_view_tilt", arguments: ["x": 0.6, "y": -0.4])])
                 }
                 return guide(kind, "View is tilted — interference colours shift as the angle changes", true, [BrushSpecialtyAction(id: "reset-tilt", label: "Reset tilt", tool: "set_view_tilt", arguments: ["x": 0, "y": 0])])
+            case "glitter":
+                if viewTilt.x == 0 && viewTilt.y == 0 {
+                    return guide(kind, "Tilt the view or move the light to make the flakes sparkle", true, [BrushSpecialtyAction(id: "tilt-view", label: "Tilt view", tool: "set_view_tilt", arguments: ["x": 0.4, "y": -0.2])])
+                }
+                return guide(kind, "View is tilted — different flakes flash as the angle changes", true, [BrushSpecialtyAction(id: "reset-tilt", label: "Reset tilt", tool: "set_view_tilt", arguments: ["x": 0, "y": 0])])
             case "ghost":
                 let ghost = b.ghost ?? DEFAULT_GHOST
                 let status = ghost.trigger == "agent" ? "Smears existing paint on this layer, then its own pigment fades once an agent claims the stroke" : "Smears existing paint on this layer, then its own pigment fades away over \(jsText(ghost.linger))s"

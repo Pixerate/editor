@@ -719,7 +719,7 @@ final class VortexStrokeDriver {
         if vortex.ink > 0 && i.base.channels == 4 {
             var inkBrush = brush
             inkBrush.tip.opacity = Swift.min(1.0, brush.tip.opacity * vortex.ink)
-            let filmBuf = (i.relief != nil && brush.iridescence != nil)
+            let filmBuf = (i.relief != nil && (brush.iridescence != nil || brush.glitter != nil))
                 ? FilmBuffer(i.relief!.film, i.offset, i.selection)
                 : nil
             if i.paint != nil {

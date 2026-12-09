@@ -46,6 +46,7 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
   if (brush.fluorescence.amount > 0) out.push('fluorescence');
   if (brush.thermochromic.hotColor !== null) out.push('thermochromic');
   if (brush.iridescence) out.push('iridescence');
+  if (brush.glitter && brush.glitter.amount > 0) out.push('glitter');
   if (brush.ghost && !brush.mutation) out.push('ghost');
   if (brush.mutation) out.push('mutation');
   if (brush.livePatterns) out.push('livePatterns');
@@ -123,6 +124,12 @@ export function brushSpecialtyGuides(state: BrushSpecialtyGuideState, options: {
         return flat
           ? guide(kind, 'Tilt the view or move the light to shift interference colours', true, [{ id: 'tilt-view', label: 'Tilt view', tool: 'set_view_tilt', arguments: { x: 0.6, y: -0.4 } }])
           : guide(kind, 'View is tilted — interference colours shift as the angle changes', true, [{ id: 'reset-tilt', label: 'Reset tilt', tool: 'set_view_tilt', arguments: { x: 0, y: 0 } }]);
+      }
+      case 'glitter': {
+        const flat = state.viewTilt.x === 0 && state.viewTilt.y === 0;
+        return flat
+          ? guide(kind, 'Tilt the view or move the light to make the flakes sparkle', true, [{ id: 'tilt-view', label: 'Tilt view', tool: 'set_view_tilt', arguments: { x: 0.4, y: -0.2 } }])
+          : guide(kind, 'View is tilted — different flakes flash as the angle changes', true, [{ id: 'reset-tilt', label: 'Reset tilt', tool: 'set_view_tilt', arguments: { x: 0, y: 0 } }]);
       }
       case 'ghost': {
         const ghost = brush.ghost!;

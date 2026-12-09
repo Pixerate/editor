@@ -578,6 +578,41 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     iridescence: { thickness: 640, ior: 2 },
     colour: { default: '#111111' },
   },
+  // Colourshift flake (#862): the magenta–green film broken into fine flakes that each catch the
+  // light, as flaked colourshift paints sparkle.
+  {
+    id: 'colourshift-flake', name: 'Colourshift flake', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 26, hardness: 0.6, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    iridescence: { thickness: 605, ior: 1.8 },
+    glitter: { amount: 0.55, size: 1.5 },
+    colour: { default: '#111111' },
+  },
+  // --- Glitter: mirror flakes in the paint that sparkle as the light or view tilt moves ---
+  // Fine glitter: a dense shimmer of tiny flakes.
+  {
+    id: 'fine-glitter', name: 'Fine glitter', kind: 'mark', medium: 'paint', variety: 'glitter', family: 'metallic',
+    tip: { shape: 'round', size: 30, hardness: 0.75, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    glitter: { amount: 0.9, size: 1.5 },
+    colour: { default: '#9ca3af', palette: ['#9ca3af', '#c9a227', '#e8a0b4', '#7dd3fc'] },
+  },
+  // Gold glitter: medium flakes in a warm gold.
+  {
+    id: 'gold-glitter', name: 'Gold glitter', kind: 'mark', medium: 'paint', variety: 'glitter', family: 'metallic',
+    tip: { shape: 'round', size: 34, hardness: 0.8, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    glitter: { amount: 0.75 },
+    colour: { default: '#c9a227', palette: ['#c9a227', '#b87333', '#d4d4d8', '#be123c'] },
+  },
+  // Holographic glitter: chunky rainbow flakes, sparse over a dark base so each one reads.
+  {
+    id: 'holographic-glitter', name: 'Holographic glitter', kind: 'mark', medium: 'paint', variety: 'glitter', family: 'metallic',
+    tip: { shape: 'round', size: 36, hardness: 0.85, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    glitter: { amount: 0.7, size: 6, holographic: true },
+    colour: { default: '#1e1b4b', palette: ['#1e1b4b', '#111111', '#e5e7eb', '#831843'] },
+  },
   // --- Ghost paint: wet paint whose colour vanishes, leaving only what it smeared ---
   {
     id: 'ghost-wash', name: 'Ghost wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'ethereal',

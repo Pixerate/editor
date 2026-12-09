@@ -111,6 +111,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('fluorescence', 'fluorescence', ['amount', 'invisible']),
   ...each('thermochromic', 'thermochromic', ['hotColor', 'threshold']),
   ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
+  ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),
   ...each('echo', 'echo', ['count', 'delay', 'decay', 'dx', 'dy', 'rotate', 'scale'], ECHO_ENGINES),
   ...each('gravity', 'gravity', ['mass', 'reach', 'sign', 'override'], GRAVITY_ENGINES),
@@ -277,6 +278,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if (brush.thermochromic || brush.ferro) return 'reactive';
   if (brush.culture || brush.mutation || brush.livePatterns || brush.shy || brush.infection || brush.elastic) return 'living';
   if (brush.iridescence) return 'iridescent';
+  if (brush.glitter) return 'metallic';
   if ((brush.light?.amount ?? 0) > 0) return 'glow';
   if (engine === 'sticker') return 'stickers';
   if (engine === 'particle') return 'strands';
@@ -310,6 +312,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   if (engine === 'dab' && brush.marks?.kind === 'scatter') input.spray = { ...((input.spray as object | undefined) ?? {}) };
   if (brush.marks?.kind === 'vortex') input.vortex = { ...((input.vortex as object | undefined) ?? {}) };
   if (brush.iridescence && FILM.includes(engine)) input.iridescence = { ...((input.iridescence as object | undefined) ?? {}) };
+  if (brush.glitter && FILM.includes(engine)) input.glitter = { ...((input.glitter as object | undefined) ?? {}) };
   if (brush.culture && brush.kind !== 'tool' && CULTURE_ENGINES.includes(engine)) input.culture = { ...((input.culture as object | undefined) ?? {}) };
   if (brush.echo && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.echo = { ...((input.echo as object | undefined) ?? {}) };
   if (brush.gravity && brush.kind !== 'tool' && GRAVITY_ENGINES.includes(engine)) input.gravity = { ...((input.gravity as object | undefined) ?? {}) };

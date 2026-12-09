@@ -403,6 +403,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "volatile", host: "paint", preset: "portal-paint", brief: "It lays no paint: each stroke makes a portal, and a stroke that goes into one portal comes out of the others." },
   { type: "volatile", host: "paint", preset: "gravity-well", brief: "It lays no paint: each stroke lays a well that pulls wet paint on the layer toward it." },
   { type: "iridescent", host: "paint", preset: "chameleon-magenta-green", brief: "A chameleon paint over a near-black base: magenta face-on, green at a grazing angle." },
+  { type: "metallic", host: "paint", preset: "holographic-glitter", brief: "Chunky glitter whose flakes flash in rainbow colours as you tilt the view, over a dark base." },
   { type: "wet", host: "paint", preset: "grime-wash", brief: "A dark wash that runs into the hollows of thick paint and leaves the raised parts clean." },
   { type: "living", host: "paint", preset: "rubber-band", brief: "A springy line that pulls straight between its ends after you draw it, and rings when plucked." },
   { type: "living", host: "paint", preset: "contagion", brief: "As time passes, it spreads from the stroke through any paint it touches and turns it green; bare canvas stops it." },

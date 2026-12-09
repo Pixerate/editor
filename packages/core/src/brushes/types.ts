@@ -433,6 +433,16 @@ export interface BrushIridescence {
   ior?: number;
 }
 
+/** Glitter: small mirror flakes in the paint that flash where their tilt sends the light to the viewer. */
+export interface BrushGlitter {
+  /** How much of the surface the flakes cover, 0..1 (default 0.6). */
+  amount?: number;
+  /** Flake size in pixels: 1.5 (fine), 3, 6 or 10 (chunky); other values snap to the nearest (default 3). */
+  size?: number;
+  /** Rainbow (holographic) flakes instead of flakes in the paint's colour (default false). */
+  holographic?: boolean;
+}
+
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
 export type GhostTrigger = 'immediate' | 'agent';
 export const GHOST_TRIGGERS: readonly GhostTrigger[] = ['immediate', 'agent'];
@@ -693,6 +703,7 @@ export interface Brush {
   fluorescence?: BrushFluorescence;
   thermochromic?: BrushThermochromic;
   iridescence?: BrushIridescence;
+  glitter?: BrushGlitter;
   ghost?: BrushGhost;
   mutation?: BrushMutation;
   ferro?: BrushFerro;

@@ -294,6 +294,12 @@ const IRIDESCENCE = object('Structural colour: a thin dielectric film over the p
   ior: num(1.2, 2.0, 'Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65).'),
 });
 
+const GLITTER = object('Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer\'s film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.', {
+  amount: unit('How much of the surface the flakes cover, 0..1 (default 0.6).'),
+  size: num(1, 16, 'Flake size in pixels: 1.5 (fine), 3, 6 or 10 (chunky); other values snap to the nearest (default 3).'),
+  holographic: { type: 'boolean', description: 'Rainbow (holographic) flakes instead of flakes in the paint colour (default false).' },
+});
+
 const GHOST = object('Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").', {
   linger: num(0.5, 60, 'Seconds of simulated time before the ghost paint has fully faded (default 4).'),
   smear: unit('How much the ghost paint drags and lifts the paint it passes through: 0 none .. 1 full (default 0.3).'),
@@ -469,6 +475,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     fluorescence: FLUORESCENCE,
     thermochromic: THERMOCHROMIC,
     iridescence: IRIDESCENCE,
+    glitter: GLITTER,
     ghost: GHOST,
     mutation: MUTATION,
     ferro: FERRO,
@@ -499,6 +506,7 @@ export const BRUSH_FACET_SCHEMAS = {
   fluorescence: FLUORESCENCE,
   thermochromic: THERMOCHROMIC,
   iridescence: IRIDESCENCE,
+  glitter: GLITTER,
   ghost: GHOST,
   mutation: MUTATION,
   ferro: FERRO,

@@ -365,14 +365,16 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
       fluorescence: smartInks,
       thermochromic: smartInks,
       iridescence: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter',
+      // Glitter lies in the same film channel, so wherever a film can go.
+      glitter: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter',
       ferro: full(profile.ferro ?? 'none') && lays,
       ghost: engine === 'wet' && profile.surfaces.includes('wet') && full(profile.light) && !brush.mutation,
       mutation: profile.id === 'paint' && ['dab', 'wet', 'impasto', 'particle', 'bristle'].includes(engine) && marks !== 'objects' && marks !== 'antimatter' && !reservoir,
       livePatterns: engine === 'wet' && full(profile.livePatterns ?? 'none'),
     };
-    const LABELS: Record<BrushSpecialtyKind, string> = { fluorescence: 'UV fluorescence', thermochromic: 'Thermochromic ink', iridescence: 'Thin-film iridescence', ferro: 'Ferrofluid', ghost: 'Ghost paint', mutation: 'Mutation paint', livePatterns: 'Live pattern' };
-    const ARIAS: Record<BrushSpecialtyKind, string> = { fluorescence: 'Brush UV fluorescence', thermochromic: 'Brush thermochromic ink', iridescence: 'Brush thin-film iridescence', ferro: 'Brush ferrofluid', ghost: 'Brush ghost paint', mutation: 'Brush mutation paint', livePatterns: 'Live pattern' };
-    const PATHS: Record<BrushSpecialtyKind, string> = { fluorescence: 'fluorescence.enabled', thermochromic: 'thermochromic.enabled', iridescence: 'iridescence', ferro: 'ferro.enabled', ghost: 'ghost.enabled', mutation: 'mutation.enabled', livePatterns: 'livePatterns.pattern' };
+    const LABELS: Record<BrushSpecialtyKind, string> = { fluorescence: 'UV fluorescence', thermochromic: 'Thermochromic ink', iridescence: 'Thin-film iridescence', glitter: 'Glitter', ferro: 'Ferrofluid', ghost: 'Ghost paint', mutation: 'Mutation paint', livePatterns: 'Live pattern' };
+    const ARIAS: Record<BrushSpecialtyKind, string> = { fluorescence: 'Brush UV fluorescence', thermochromic: 'Brush thermochromic ink', iridescence: 'Brush thin-film iridescence', glitter: 'Brush glitter', ferro: 'Brush ferrofluid', ghost: 'Brush ghost paint', mutation: 'Brush mutation paint', livePatterns: 'Live pattern' };
+    const PATHS: Record<BrushSpecialtyKind, string> = { fluorescence: 'fluorescence.enabled', thermochromic: 'thermochromic.enabled', iridescence: 'iridescence', glitter: 'glitter', ferro: 'ferro.enabled', ghost: 'ghost.enabled', mutation: 'mutation.enabled', livePatterns: 'livePatterns.pattern' };
     const hint = (kind: BrushSpecialtyKind) => (on.has(kind) ? { hint: brushSpecialtyInfo(kind).howToUse } : {});
     const facetSlider = (path: string, label: string, min: number, max: number, step: number, fallback: number): BrushEditorControl => {
       const v = value(path);
@@ -385,6 +387,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
         facetSlider('thermochromic.threshold', 'Heat threshold', 0.05, 0.95, 0.01, 0.5),
       ],
       iridescence: () => [facetSlider('iridescence.thickness', 'Film (nm)', 100, 1000, 5, 400), facetSlider('iridescence.ior', 'Film IOR', 1.2, 2, 0.01, 1.5), facetSlider('iridescence.pressureToThickness', 'Pressure → film', 0, 1, 0.01, 0)],
+      glitter: () => [facetSlider('glitter.amount', 'Flakes', 0, 1, 0.01, 0.6), facetSlider('glitter.size', 'Flake size (px)', 1.5, 10, 0.5, 3), toggle('glitter.holographic', 'Holographic')],
       ferro: () => [facetSlider('ferro.amount', 'Ferrofluid', 0, 1, 0.01, 0.8), facetSlider('ferro.wavelength', 'Spike spacing', 4, 64, 1, 16), facetSlider('ferro.threshold', 'Spike threshold', 0.01, 0.95, 0.01, 0.12)],
       ghost: () => [facetSlider('ghost.linger', 'Linger (s)', 0.5, 60, 0.5, 4), facetSlider('ghost.smear', 'Smear', 0, 1, 0.01, 0.3)],
       mutation: () => [facetSlider('mutation.settle', 'Settle (s)', 0.5, 10, 0.5, 1.5), facetSlider('mutation.patience', 'Patience (s)', 5, 300, 5, 45), facetSlider('mutation.fade', 'Fade (s)', 0.5, 10, 0.5, 2)],
@@ -476,6 +479,8 @@ function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
       return 'thermochromic ink';
     case 'iridescence':
       return 'iridescence';
+    case 'glitter':
+      return 'glitter';
     case 'ghost':
       return 'ghost paint';
     case 'mutation':
@@ -626,6 +631,7 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
       delete next.fluorescence;
       delete next.thermochromic;
       delete next.iridescence;
+      delete next.glitter;
       delete next.ghost;
       delete next.mutation;
       delete next.ferro;
@@ -649,6 +655,9 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
   } else if (path === 'iridescence') {
     if (value) next.iridescence = next.iridescence ?? { thickness: 400 };
     else delete next.iridescence;
+  } else if (path === 'glitter') {
+    if (value) next.glitter = next.glitter ?? { amount: 0.6, size: 3 };
+    else delete next.glitter;
   } else if (path in SPECIALTY_TOGGLES) {
     const [facet, fresh] = SPECIALTY_TOGGLES[path]!;
     if (!value) delete next[facet];

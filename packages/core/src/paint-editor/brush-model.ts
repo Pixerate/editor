@@ -342,6 +342,45 @@ function readIridescence(raw: unknown, base: IridescenceSettings | null): Irides
   };
 }
 
+/**
+ * Glitter: small mirror flakes laid in the paint, each tilted a little from flat at random, that
+ * flash where a flake's tilt lines up the light with the viewer (see `doc.thick`'s film channel).
+ */
+export interface GlitterSettings {
+  /** How much of the surface the flakes cover (0..1, default 0.6). */
+  amount: number;
+  /** Flake size in document pixels: 1.5, 3, 6 or 10 (default 3; other values snap to the nearest). */
+  size: number;
+  /** Rainbow (diffraction) flakes instead of flakes in the paint's colour (default false). */
+  holographic: boolean;
+}
+
+export const DEFAULT_GLITTER: Readonly<GlitterSettings> = { amount: 0.6, size: 3, holographic: false };
+
+/** The flake sizes the film channel can store, in document pixels. */
+export const GLITTER_SIZES: readonly number[] = [1.5, 3, 6, 10];
+
+/** The index in `GLITTER_SIZES` nearest to `size`. */
+export function glitterSizeIndex(size: number): number {
+  let best = 0;
+  for (let i = 1; i < GLITTER_SIZES.length; i++) if (Math.abs(GLITTER_SIZES[i] - size) < Math.abs(GLITTER_SIZES[best] - size)) best = i;
+  return best;
+}
+
+const withGlitter = (g: GlitterSettings | null): { glitter?: GlitterSettings } => (g ? { glitter: g } : {});
+
+function readGlitter(raw: unknown, base: GlitterSettings | null): GlitterSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<GlitterSettings>;
+  const b = base ?? DEFAULT_GLITTER;
+  return {
+    amount: unit(r.amount, b.amount),
+    size: GLITTER_SIZES[glitterSizeIndex(range(r.size, 1, 16, b.size))],
+    holographic: typeof r.holographic === 'boolean' ? r.holographic : b.holographic,
+  };
+}
+
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
 export type GhostTrigger = 'immediate' | 'agent';
 export const GHOST_TRIGGERS: readonly GhostTrigger[] = ['immediate', 'agent'];
@@ -606,6 +645,8 @@ export interface PaintBrush {
   thermochromic: ThermochromicSettings;
   /** Thin-film iridescence: structural colour film laid over the paint (missing: none). */
   iridescence?: IridescenceSettings;
+  /** Glitter: mirror flakes that flash with the light and view tilt (missing: none). */
+  glitter?: GlitterSettings;
   /** Wet engine: ghost paint settings (missing when not a ghost brush). */
   ghost?: GhostSettings;
   /** Mutation paint settings (missing when not a mutation brush). */
@@ -827,7 +868,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -862,6 +903,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   thermochromic?: Partial<ThermochromicSettings>;
   /** Thin-film iridescence (`null` removes it). */
   iridescence?: Partial<IridescenceSettings> | null;
+  /** Glitter flakes (`null` removes them). */
+  glitter?: Partial<GlitterSettings> | null;
   ferro?: number | Partial<FerroSettings>;
   scraper?: Partial<ScraperSettings>;
   /** A gradient (or `null` for the editor's paint); a plain colour source clears it. */
@@ -1047,6 +1090,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     fluorescence: normalizeFluorescence(raw.fluorescence ?? {}, b.fluorescence ?? DEFAULT_FLUORESCENCE),
     thermochromic: normalizeThermochromic(raw.thermochromic ?? {}, b.thermochromic ?? DEFAULT_THERMOCHROMIC),
     ...withIridescence(readIridescence(raw.iridescence, b.iridescence ?? null)),
+    ...withGlitter(readGlitter(raw.glitter, b.glitter ?? null)),
     ...(ghost ? { ghost } : {}),
     ...(mutation ? { mutation } : {}),
     ferro: normalizeFerro(raw.ferro, b.ferro ?? DEFAULT_FERRO),

@@ -778,6 +778,13 @@
           },
           {
             "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "mutation.enabled",
             "label": "Mutation paint",
             "ariaLabel": "Brush mutation paint",
@@ -3042,6 +3049,13 @@
           },
           {
             "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "mutation.enabled",
             "label": "Mutation paint",
             "ariaLabel": "Brush mutation paint",
@@ -5161,6 +5175,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           },
           {
@@ -7093,6 +7114,13 @@
           },
           {
             "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "mutation.enabled",
             "label": "Mutation paint",
             "ariaLabel": "Brush mutation paint",
@@ -8834,6 +8862,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           }
         ]
@@ -11832,6 +11867,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           },
           {

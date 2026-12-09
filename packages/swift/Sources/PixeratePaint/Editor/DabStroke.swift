@@ -221,8 +221,9 @@ final class PaintDabStroke {
                 let dep = Swift.min(1, total) * d.dab.alpha * brush.tip.opacity * d.dab.opacity * flow
                 if dep > 0 { medium.deposit(rect, laid, dep, paintColor, ex.paintPigment, fieldArg) }
             }
-            if let film, let ir = brush.iridescence {
-                film.deposit(rect, laid, Swift.min(1, total) * d.dab.alpha * brush.tip.opacity * d.dab.opacity * flow, d.pressure, ir)
+            if let film {
+                let dep = Swift.min(1, total) * d.dab.alpha * brush.tip.opacity * d.dab.opacity * flow
+                if dep > 0 { film.depositFor(brush, rect, laid, dep, d.pressure) }
             }
         }
         // 3. Drain.

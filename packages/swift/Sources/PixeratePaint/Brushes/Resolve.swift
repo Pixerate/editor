@@ -109,6 +109,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("fluorescence", "fluorescence", ["amount", "invisible"])
     out += each("thermochromic", "thermochromic", ["hotColor", "threshold"])
     out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
+    out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
     out += each("ferro", "ferro", ["amount", "wavelength", "threshold"])
     out += each("culture", "culture", ["species", "reach", "branching", "wander", "appetite", "digest", "fuse", "thickness", "glow"], CULTURE_ENGINES)
     out += each("echo", "echo", ["count", "delay", "decay", "dx", "dy", "rotate", "scale"], ECHO_ENGINES)
@@ -266,6 +267,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if brush["thermochromic"] != nil || brush["ferro"] != nil { return "reactive" }
     if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil || brush["shy"] != nil || brush["infection"] != nil || brush["elastic"] != nil { return "living" }
     if brush["iridescence"] != nil { return "iridescent" }
+    if brush["glitter"] != nil { return "metallic" }
     if (brush.path("light.amount")?.numberValue ?? 0) > 0 { return "glow" }
     if engine == "sticker" { return "stickers" }
     if engine == "particle" { return "strands" }
@@ -295,6 +297,7 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     if engine == "dab" && marksKind == "scatter" { input["spray"] = .object(input["spray"]?.objectValue ?? [:]) }
     if marksKind == "vortex" { input["vortex"] = .object(input["vortex"]?.objectValue ?? [:]) }
     if brush["iridescence"] != nil && FILM.contains(engine) { input["iridescence"] = .object(input["iridescence"]?.objectValue ?? [:]) }
+    if brush["glitter"] != nil && FILM.contains(engine) { input["glitter"] = .object(input["glitter"]?.objectValue ?? [:]) }
     if engine == "wet" {
         let tool = brush["kind"]?.stringValue == "tool" ? WET_TOOL_OF.first { $0.0 == brush["tool"]?.stringValue }?.1 : marksKind == "vortex" ? "vortex" : "paint"
         setPath(&input, "wet.tool", tool.map { .string($0) } ?? .null)

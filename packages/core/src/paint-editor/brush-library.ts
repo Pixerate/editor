@@ -107,6 +107,7 @@ export function engineChanges(base: PaintBrush, next: PaintBrush): Omit<Partial<
   };
   const { id: _i, builtin: _b, ...rest } = (diff(base, next) as Record<string, unknown> | undefined) ?? {};
   if (base.iridescence && !next.iridescence) rest.iridescence = null;
+  if (base.glitter && !next.glitter) rest.glitter = null;
   if (base.tipGrain && !next.tipGrain) rest.tipGrain = null;
   return rest as Omit<Partial<PaintBrush>, 'id'>;
 }

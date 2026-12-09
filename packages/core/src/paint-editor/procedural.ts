@@ -268,7 +268,7 @@ abstract class MarkStroke implements CoverageStroke {
       if (color && color.alpha < 1) for (let k = 0; k < n; k++) vals[k] *= color.alpha;
       this.coverage.accumulate(rect, vals, opacity, color ? color.rgb : null);
     }
-    if (this.brush.iridescence && this.options.film) this.options.film.deposit(rect, vals, opacity * this.brush.tip.opacity, this.brush.iridescence, pressure);
+    this.options.film?.depositFor(this.brush, rect, vals, opacity * this.brush.tip.opacity, pressure);
     rects.push(rect);
     this.dabCount++;
   }

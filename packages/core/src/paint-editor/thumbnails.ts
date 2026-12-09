@@ -42,7 +42,7 @@ function paintWetTestStroke(brush: PaintBrush, paper: PaperSettings, color: stri
     w.paint('thumb', { x: 0, y: 0, width, height: half }, null, 0.4, Array.from(pigmentOf([r / 255, g / 255, b / 255], 0), (v) => v * 0.05));
     w.paint('thumb', { x: 0, y: half, width, height: height - half }, null, 0.4, Array.from(pigmentOf([232 / 255, 196 / 255, 64 / 255], 0), (v) => v * 0.05));
   }
-  const film = brush.iridescence && brush.wet.tool === 'paint' ? new FilmBuffer(emptySurface(4, 0)) : null;
+  const film = (brush.iridescence || brush.glitter) && brush.wet.tool === 'paint' ? new FilmBuffer(emptySurface(4, 0)) : null;
   const driver = new WetStrokeDriver({
     world: w,
     laneId: 'thumb',
@@ -117,7 +117,7 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
       affineCopies: [],
       copies: [IDENTITY_COPY],
       mixerLoad: brushLoadForStroke(brush, EMPTY_MIXER_LOAD, [r / 255, g / 255, b / 255]),
-      thick: brush.engine === 'impasto' || brush.iridescence ? { channels: emptyThickChannels() } : undefined,
+      thick: brush.engine === 'impasto' || brush.iridescence || brush.glitter ? { channels: emptyThickChannels() } : undefined,
       sticker: brush.engine === 'sticker' ? { nextId: 1 } : undefined,
       scraper:
         brush.engine === 'scraper'

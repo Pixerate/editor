@@ -196,6 +196,8 @@ public func checkBrush(_ brush: Brush, _ profile: BrushHostProfile) -> BrushChec
     feature(smartInks, nonZero(brush.path("fluorescence.amount")), "fluorescence", "UV-fluorescent ink", "Remove fluorescence (or set fluorescence.amount to 0).")
     feature(smartInks, brush.path("thermochromic.hotColor")?.stringValue != nil, "thermochromic", "thermochromic ink", "Remove thermochromic.")
     feature(profile.iridescence ?? "none", brush["iridescence"] != nil, "iridescence", "thin-film iridescence", "Remove iridescence.")
+    // Glitter lives in the same per-layer film channel as iridescence, so a host that lays film lays glitter.
+    feature(profile.iridescence ?? "none", brush["glitter"] != nil, "glitter", "glitter flakes", "Remove glitter.")
     feature(profile.surfaces.contains("wet") && profile.light == "full" ? "full" : "none", brush["ghost"] != nil, "ghost", "ghost paint (fading wet colour)", "Remove ghost.")
     feature(profile.id == "paint" ? "full" : "none", brush["mutation"] != nil, "mutation", "mutation paint (agent-answered strokes)", "Remove mutation.")
     feature(profile.ferro ?? "none", nonZero(brush.path("ferro.amount")), "ferro", "ferrofluid spikes and magnets", "Remove ferro (or set ferro.amount to 0).")
@@ -274,6 +276,7 @@ public func degrade(_ brush: Brush, _ profile: BrushHostProfile, ignored: Bool =
         case "fluorescence": b["fluorescence"] = nil
         case "thermochromic": b["thermochromic"] = nil
         case "iridescence": b["iridescence"] = nil
+        case "glitter": b["glitter"] = nil
         case "ferro": b["ferro"] = nil
         case "culture": b["culture"] = nil
         case "echo": b["echo"] = nil
