@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "chroma", "phosphor", "heat", "uvLight", "roomLight", "glow", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "chroma", "phosphor", "marbling", "heat", "uvLight", "roomLight", "glow", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -331,6 +331,18 @@ extension PaintEditorController {
         if let thermo = channels("thermo", "thermochromic ink", "without thermochromic shift", thermoFromJSON) { state = state.with { $0.thermo = thermo } }
         if let chroma = channels("chroma", "photochromic or hydrochromic ink", "without its colour shift", chromaFromJSON) { state = state.with { $0.chroma = chroma } }
         if let phosphor = channels("phosphor", "glow-in-the-dark paint", "without its glow", phosphorFromJSON) { state = state.with { $0.phosphor = phosphor } }
+        if let raw = ext["marbling"]?.objectValue {
+            var marbling = OrderedMap<String, MarblingBath>()
+            for (id, v) in raw {
+                guard findLayer(state.layers, id)?.layer.isPixel == true else { continue }
+                do {
+                    marbling.set(id, try marblingBathFromJSON(v))
+                } catch {
+                    problems.append("The marbling bath of layer \"\(id)\" could not be read (\(errorMessage(error))); the layer loads as it was printed.")
+                }
+            }
+            if !marbling.isEmpty { state = state.with { $0.marbling = marbling } }
+        }
         if let raw = ext["heat"] {
             if let heat = heatFromJSON(raw, width: state.canvas.width, height: state.canvas.height) { state = state.with { $0.heat = heat } } else { problems.append("The heat field could not be read; the canvas loads cool.") }
         }

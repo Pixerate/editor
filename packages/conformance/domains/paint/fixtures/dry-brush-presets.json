@@ -1241,6 +1241,66 @@
             },
             {
               "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "ink",
+              "id": "ink-drop",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Ink drop",
+              "size": 36,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "marbling"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "ink",
+              "id": "marbling-stylus",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Stylus",
+              "size": 18,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "marbling"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "ink",
+              "id": "marbling-comb",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Comb",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "marbling"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "ink",
+              "id": "wide-comb",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Wide comb",
+              "size": 22,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "marbling"
+            },
+            {
+              "builtin": true,
               "category": "paint",
               "engine": "dab",
               "family": "glow",
@@ -2036,7 +2096,7 @@
             }
           ],
           "host": "paint",
-          "total": 136
+          "total": 140
         }
       }
     },

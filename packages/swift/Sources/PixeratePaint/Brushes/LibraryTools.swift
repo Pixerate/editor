@@ -70,6 +70,26 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
     let color = brushChroma(brush)?.color ?? requested
     let width = Swift.max(16, Swift.min(512, w ?? 160))
     let height = Swift.max(16, Swift.min(512, h ?? 48))
+    if let m = brush.marbling {
+        // A marbling brush lays no paint: show a small bath it has worked. Drops of teal and ochre lie
+        // in a row, then the brush's own stroke runs along a wave, at the brush's real size.
+        var ops: [MarblingOp] = []
+        let H = Double(height), W = Double(width)
+        let r = H * 0.3
+        var x = r * 0.6
+        var i = 0
+        while x < W + r {
+            ops.append(marblingDrop(x, H / 2, r, i % 2 != 0 ? "#e8c440" : "#2a9d8f"))
+            x += r * 1.5
+            i += 1
+        }
+        let path = (0..<33).map { k in PenPoint(x: (Double(k) / 32) * W, y: H / 2 + JS.sin((Double(k) / 32) * Double.pi * 2) * H * 0.22, pressure: 1) }
+        ops += marblingBrushOps(m, brush.tip.size, color, path)
+        let bath = renderMarblingBath(MarblingBath(ground: "#f4efe4", ops: ops), width, height)
+        let layer = RasterLayer(id: "thumbnail", name: "thumbnail", content: .pixel(surface: bath, offset: LayerOffset(x: 0, y: 0), fillOpacity: nil))
+        let data = createPaintCompositor().composite([ViewLayer.paper(paper), ViewLayer(layer)], RasterRect(x: 0, y: 0, width: width, height: height), BasicRasterSources(width: width, height: height))
+        return (width, height, data)
+    }
     // Fit the tip in the thumbnail: big brushes are drawn smaller.
     let maxSize = Double(height) * 0.42
     let b = brush.tip.size > maxSize ? normalizePaintBrush(["tip": .object(brush.tip.json.objectValue!.merging(["size": .number(maxSize)]))], brush) : brush

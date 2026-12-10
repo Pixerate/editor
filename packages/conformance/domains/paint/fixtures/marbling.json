@@ -1,0 +1,395 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "marbling",
+  "description": "Marbling (suminagashi): start_marbling turns the layer into a bath of the ground colour; drop_marbling_ink drops ink whose discs push earlier rings outward; comb_marbling drags the floating ink along straight teeth; drag_marbling drags it along a curved path like a stylus; a marbling brush stroke (ink-drop) drops ink along its path; apply_marbling_pattern adds a seeded classic pattern; print_marbling keeps the pattern as paint and ends the bath. The bath keeps each drop as an outline moved forward by every later operation and fills the outlines newest on top.",
+  "setup": {
+    "width": 64,
+    "height": 64,
+    "paper": "smooth"
+  },
+  "steps": [
+    {
+      "tool": "start_marbling",
+      "arguments": {
+        "ground": "#f4efe4"
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "combLines": 0,
+          "dragSteps": 0,
+          "drops": 0,
+          "ground": "#f4efe4",
+          "inSync": true,
+          "inks": [],
+          "layerId": "@1",
+          "operations": 0
+        }
+      }
+    },
+    {
+      "tool": "drop_marbling_ink",
+      "arguments": {
+        "points": [
+          {
+            "x": 32,
+            "y": 32
+          },
+          {
+            "x": 32,
+            "y": 32
+          },
+          {
+            "x": 20,
+            "y": 18
+          }
+        ],
+        "radius": 9,
+        "color": "#1d3557"
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "combLines": 0,
+          "dragSteps": 0,
+          "dropped": 3,
+          "drops": 3,
+          "ground": "#f4efe4",
+          "inSync": true,
+          "inks": [
+            {
+              "color": "#1d3557",
+              "drops": 3
+            }
+          ],
+          "layerId": "@1",
+          "operations": 3
+        }
+      }
+    },
+    {
+      "tool": "drop_marbling_ink",
+      "arguments": {
+        "points": [
+          {
+            "x": 32,
+            "y": 32
+          },
+          {
+            "x": 46,
+            "y": 44
+          }
+        ],
+        "radius": 7,
+        "color": "#c8553d"
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "combLines": 0,
+          "dragSteps": 0,
+          "dropped": 2,
+          "drops": 5,
+          "ground": "#f4efe4",
+          "inSync": true,
+          "inks": [
+            {
+              "color": "#1d3557",
+              "drops": 3
+            },
+            {
+              "color": "#c8553d",
+              "drops": 2
+            }
+          ],
+          "layerId": "@1",
+          "operations": 5
+        },
+        "pixels": {
+          "file": "png/marbling.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "7e83bbd73d19dadbf948b981ac6c1c4ea94129df87d0cad69472ffae8193109d",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "comb_marbling",
+      "arguments": {
+        "from": {
+          "x": 0,
+          "y": 0
+        },
+        "to": {
+          "x": 0,
+          "y": 64
+        },
+        "tines": 4,
+        "spacing": 16,
+        "strength": 0.2,
+        "sharpness": 3
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "combLines": 4,
+          "dragSteps": 0,
+          "drops": 5,
+          "ground": "#f4efe4",
+          "inSync": true,
+          "inks": [
+            {
+              "color": "#1d3557",
+              "drops": 3
+            },
+            {
+              "color": "#c8553d",
+              "drops": 2
+            }
+          ],
+          "layerId": "@1",
+          "operations": 9,
+          "teeth": 4
+        },
+        "pixels": {
+          "file": "png/marbling.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "ab9f333468d5a1f5734a9727e3127633db2c7ffa22a58ea84ba9a3fd0de1add1",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "drag_marbling",
+      "arguments": {
+        "points": [
+          {
+            "x": 6,
+            "y": 50
+          },
+          {
+            "x": 24,
+            "y": 40
+          },
+          {
+            "x": 40,
+            "y": 52
+          },
+          {
+            "x": 58,
+            "y": 40
+          }
+        ],
+        "reach": 6
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "combLines": 4,
+          "dragSteps": 37,
+          "drops": 5,
+          "ground": "#f4efe4",
+          "inSync": true,
+          "inks": [
+            {
+              "color": "#1d3557",
+              "drops": 3
+            },
+            {
+              "color": "#c8553d",
+              "drops": 2
+            }
+          ],
+          "layerId": "@1",
+          "operations": 46,
+          "steps": 37
+        },
+        "pixels": {
+          "file": "png/marbling.5.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "08148317a652edbcab2ff03605f8a248edab3796b54f83b07de3e1e4ab570a80",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-drop",
+        "color": "#2a9d8f",
+        "brush": {
+          "tip": {
+            "size": 10
+          }
+        },
+        "points": [
+          {
+            "x": 10,
+            "y": 10,
+            "pressure": 1
+          },
+          {
+            "x": 54,
+            "y": 10,
+            "pressure": 1
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": null,
+          "dabs": 0,
+          "layerId": "@1",
+          "marbling": {
+            "operations": 2
+          },
+          "strokeId": null
+        },
+        "pixels": {
+          "file": "png/marbling.6.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "c850af1aca2bf6f2f7abc23ecb27714e095e207b4ed83638b7f2001b7f057288",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "get_marbling",
+      "arguments": {},
+      "pixels": false,
+      "expect": {
+        "result": {
+          "baths": [
+            {
+              "combLines": 4,
+              "dragSteps": 37,
+              "drops": 7,
+              "ground": "#f4efe4",
+              "inSync": true,
+              "inks": [
+                {
+                  "color": "#1d3557",
+                  "drops": 3
+                },
+                {
+                  "color": "#2a9d8f",
+                  "drops": 2
+                },
+                {
+                  "color": "#c8553d",
+                  "drops": 2
+                }
+              ],
+              "layerId": "@1",
+              "operations": 48
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "print_marbling",
+      "arguments": {},
+      "pixels": false,
+      "expect": {
+        "result": {
+          "layerId": "@1",
+          "operations": 48
+        }
+      }
+    },
+    {
+      "tool": "start_marbling",
+      "arguments": {
+        "ground": "#101820"
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "combLines": 0,
+          "dragSteps": 0,
+          "drops": 0,
+          "ground": "#101820",
+          "inSync": true,
+          "inks": [],
+          "layerId": "@1",
+          "operations": 0
+        }
+      }
+    },
+    {
+      "tool": "apply_marbling_pattern",
+      "arguments": {
+        "pattern": "feathered",
+        "inks": [
+          "#f2c14e",
+          "#e76f51"
+        ],
+        "seed": 5
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "added": 477,
+          "combLines": 17,
+          "dragSteps": 0,
+          "drops": 460,
+          "ground": "#101820",
+          "inSync": true,
+          "inks": [
+            {
+              "color": "#e76f51",
+              "drops": 230
+            },
+            {
+              "color": "#f2c14e",
+              "drops": 230
+            }
+          ],
+          "layerId": "@1",
+          "operations": 477
+        },
+        "pixels": {
+          "file": "png/marbling.10.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "6e0803710956144475c8f51e1283525949b318fa990df5e980e89cf4348e638c",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "comb_marbling",
+      "arguments": {
+        "from": {
+          "x": 1,
+          "y": 1
+        },
+        "to": {
+          "x": 1,
+          "y": 1
+        }
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "from and to are less than 1 pixel apart; give a pass at least 1 pixel long."
+          }
+        },
+        "isError": true
+      }
+    }
+  ]
+}

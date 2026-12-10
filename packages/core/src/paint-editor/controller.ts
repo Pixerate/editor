@@ -192,6 +192,7 @@ import { PixelWebGL } from '../effects/pixel-webgl.js';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
 import { bakePuff } from './puff';
+import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
 import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, reliefInfo, thickFromJSON, thickToJSON, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
@@ -2926,6 +2927,7 @@ export class PaintEditorController {
       ...this.thermoWithout(removedIds),
       ...this.chromaWithout(removedIds),
       ...this.phosphorWithout(removedIds),
+      ...this.marblingWithout(removedIds),
       ...this.ferroWithout(removedIds),
       ...this.culturesWithout(removedIds),
     });
@@ -2950,6 +2952,7 @@ export class PaintEditorController {
     const thermo: Record<string, TiledSurface> = { ...(this.doc.thermo ?? {}) };
     const chroma: Record<string, TiledSurface> = { ...(this.doc.chroma ?? {}) };
     const phosphor: Record<string, TiledSurface> = { ...(this.doc.phosphor ?? {}) };
+    const marbling: Record<string, MarblingBath> = { ...(this.doc.marbling ?? {}) };
     const cultures: Record<string, LayerCulture> = { ...(this.doc.cultures ?? {}) };
     const copy = (l: PaintLayer): PaintLayer => {
       const id = newPaintLayerId();
@@ -2961,6 +2964,7 @@ export class PaintEditorController {
       if (thermo[l.id]) thermo[id] = thermo[l.id];
       if (chroma[l.id]) chroma[id] = chroma[l.id];
       if (phosphor[l.id]) phosphor[id] = phosphor[l.id];
+      if (marbling[l.id]) marbling[id] = marbling[l.id];
       if (thick[l.id]) thick[id] = thick[l.id];
       if (stickers[l.id]) stickers[id] = stickers[l.id].map((x) => ({ ...x }));
       if (cultures[l.id]) cultures[id] = cloneLayerCulture(cultures[l.id]!);
@@ -2984,6 +2988,7 @@ export class PaintEditorController {
         ...(this.doc.thermo ? { thermo } : {}),
         ...(this.doc.chroma ? { chroma } : {}),
         ...(this.doc.phosphor ? { phosphor } : {}),
+        ...(this.doc.marbling ? { marbling } : {}),
         ...(this.doc.ferro ? { ferro } : {}),
         ...(this.doc.ferroSettings ? { ferroSettings } : {}),
         ...(this.doc.cultures ? { cultures } : {}),
@@ -3085,6 +3090,7 @@ export class PaintEditorController {
         ...(thermo ? { thermo } : {}),
         ...(chroma ? { chroma } : {}),
         ...(phosphor ? { phosphor } : {}),
+        ...this.marblingWithout([upper.id, below.id]),
         ...(ferro !== undefined ? { ferro } : {}),
         ...(ferroSettings !== undefined ? { ferroSettings } : {}),
         cultures,
@@ -3116,6 +3122,7 @@ export class PaintEditorController {
           ...this.thermoWithout([l.id]),
           ...this.chromaWithout([l.id]),
           ...this.phosphorWithout([l.id]),
+          ...this.marblingWithout([l.id]),
           ...this.ferroWithout([l.id]),
           ...this.culturesWithout([l.id]),
         },
@@ -5101,6 +5108,42 @@ export class PaintEditorController {
     return warp ? (snapFilter ? (p: PenPoint) => warp(snapFilter(p)) : warp) : snapFilter;
   }
 
+  /** A marbling brush works only on a bath, and other brushes don't paint into one. */
+  private requireMarblingLayer(doc: PaintDocumentState, init: PaintStrokeInit): void {
+    const brush = this.strokeBrush(init);
+    const id = init.layerId ?? doc.activeLayerId;
+    const layer = id ? findLayer(doc.layers, id)?.layer : undefined;
+    const bath = id ? doc.marbling?.[id] : undefined;
+    if (brush.marbling) {
+      if (!bath || !isPixelLayer(layer)) throw new PaintEditorError(`The ${brush.name} brush works on a marbling bath; start one on this layer (start_marbling) first.`);
+      if (!this.marblingInSync(layer, bath)) throw new PaintEditorError(`Layer "${layer.name}" was changed by another edit since its bath was last drawn; print the bath (print_marbling) and start a new one, or undo that edit.`);
+      return;
+    }
+    if (bath && isPixelLayer(layer) && this.marblingInSync(layer, bath)) {
+      throw new PaintEditorError(`Layer "${layer.name}" is a marbling bath; marble it with a marbling brush (Ink drop, Stylus, Comb) or the marbling tools, or print it first (print_marbling) to paint on it.`);
+    }
+  }
+
+  /** What a marbling brush stroke along `points` adds to the bath. */
+  private marblingStrokeOps(brush: PaintBrush, color: string, points: readonly PenPoint[]): MarblingOp[] {
+    return marblingBrushOps(brush.marbling!, brush.tip.size, color, points);
+  }
+
+  /** Ends a marbling brush stroke: its path's drops or drags go into the bath as one undo step. */
+  private finishMarblingStroke(brush: PaintBrush, layerId: string, color: string, points: readonly PenPoint[], before: PaintDocumentState): number {
+    this.doc = { ...this.doc, layers: before.layers };
+    const layer = findLayer(this.doc.layers, layerId)?.layer;
+    const bath = this.doc.marbling?.[layerId];
+    if (!isPixelLayer(layer) || !bath) return 0;
+    const ops = this.marblingStrokeOps(brush, color, points);
+    if (!ops.length) {
+      this.emit();
+      return 0;
+    }
+    this.addMarbling(layer, bath, ops, `${brush.name} stroke`);
+    return ops.length;
+  }
+
   /** Elastic strokes (#832) stay springy only on a stroke layer: refuses a new one anywhere else. */
   private requireElasticLayer(doc: PaintDocumentState, init: PaintStrokeInit): void {
     const brush = this.strokeBrush(init);
@@ -5146,6 +5189,26 @@ export class PaintEditorController {
       // Time paint (#829) blends in earlier pixels: wet paint keeps moving, and a stroke layer is redrawn from its strokes.
       if (this.wet.isWet(layer.id)) throw new PaintEditorError(`Layer "${layer.name}" has wet paint; time paint can't reach under it. Dry it first (dry_paint).`);
       if (doc.liveStrokes?.[layer.id]) throw new PaintEditorError(`Layer "${layer.name}" is a stroke layer; time paint works on pixel layers. Undo strokes instead, or paint on a pixel layer.`);
+    }
+    if (brush.marbling) {
+      // The stroke lays nothing: its path becomes drops or drags in the bath when it ends.
+      return new PaintStrokeSession(host, {
+        layerId: layer.id,
+        surface: layer.surface,
+        offset: layer.offset,
+        lockTransparency: false,
+        brush: { ...brush, engine: 'portal' },
+        color: [0, 0, 0, 255],
+        background: rgbaOf(doc.paper.color),
+        grain: null,
+        paperDepth: 0,
+        seed: 0,
+        colorHex: typeof init.color === 'string' ? init.color.toLowerCase() : this.color,
+        affineCopies: [],
+        copies: [IDENTITY_COPY],
+        inputFilter: this.strokeInputFilter(init),
+        mixerLoad: EMPTY_MIXER_LOAD,
+      });
     }
     if (brush.engine === 'portal') {
       if ((doc.portals?.length ?? 0) >= MAX_PORTALS) throw new PaintEditorError(`The painting already has ${MAX_PORTALS} portals, the most it can; remove one first (remove_portals, or clear_portals).`);
@@ -5597,6 +5660,12 @@ export class PaintEditorController {
         if (wetStroke) this.wet.driver = null;
         const brush = s.init.brush;
         if (!cancelled && s.result?.mixerLoad) this.keepLoad(brush, s.result.mixerLoad);
+        if (brush.marbling) {
+          if (cancelled) this.emit();
+          else s.result!.marbling = { operations: this.finishMarblingStroke(brush, s.layerId, s.init.colorHex, s.points, before) };
+          this.notifySample(cancelled ? 'cancel' : 'end', s, [], cancelled ? undefined : null);
+          return;
+        }
         if (!cancelled && brush.engine === 'portal') {
           const portal = this.portalOf(s, this.doc);
           if (portal) {
@@ -5754,6 +5823,7 @@ export class PaintEditorController {
     let session: PaintStrokeSession;
     try {
       this.requireElasticLayer(this.doc, init);
+      this.requireMarblingLayer(this.doc, init);
       session = this.sessionFor(viewBase && target ? { ...this.doc, layers: mapLayer(this.doc.layers, target.id, (x) => ({ ...(x as PaintPixelLayer), surface: viewBase })) } : this.doc, { snapToPerspective: true, ...init }, host);
     } catch (e) {
       this.wetOp = null;
@@ -6106,6 +6176,8 @@ export class PaintEditorController {
       update: () => {},
       commit: (s, surface, cancelled) => {
         if (cancelled || !surface) return;
+        // A marbling stroke lays nothing: paintStroke turns its path into drops or drags.
+        if (s.init.brush.marbling) return;
         if (s.init.brush.engine === 'portal') {
           const portal = this.portalOf(s, out);
           if (portal) {
@@ -6199,6 +6271,7 @@ export class PaintEditorController {
     let session: PaintStrokeSession;
     try {
       this.requireElasticLayer(doc, init);
+      this.requireMarblingLayer(doc, init);
       session = this.sessionFor(doc, init, host, points);
     } finally {
       this.paintScheme = null;
@@ -6239,6 +6312,11 @@ export class PaintEditorController {
       throw e;
     }
     const { doc, result, brush, session, antimatterDriver } = run;
+    if (brush.marbling) {
+      this.wetOp = null;
+      result.marbling = { operations: this.finishMarblingStroke(brush, session.layerId, session.init.colorHex, session.points, before) };
+      return result;
+    }
     if (!result.strokeId && !result.gravityWell && this.wetOp) {
       const snap = this.wetOp.before;
       this.wetOp = null;
@@ -7549,6 +7627,203 @@ export class PaintEditorController {
     this.glow = { charge: advanceGlowCharge(this.glow.charge, seconds, glowExposure(this.roomLight, this.uvLight)) };
     this.emit('all');
     return { ...this.getGlow(), seconds };
+  }
+
+  private marblingWithout(ids: readonly string[]): { marbling?: Record<string, MarblingBath> } {
+    const t = this.doc.marbling;
+    if (!t || !ids.some((id) => t[id])) return {};
+    const out = { ...t };
+    for (const id of ids) delete out[id];
+    return { marbling: out };
+  }
+
+  /** The surface (and layer offset) each bath was last drawn into: an edit since then ends the bath's sync. */
+  private marblingDrawn = new WeakMap<MarblingBath, { surface: TiledSurface; x: number; y: number }>();
+
+  /** Whether the layer still shows what its bath last drew (a loaded bath is trusted as it was saved). */
+  private marblingInSync(layer: PaintPixelLayer, bath: MarblingBath): boolean {
+    const drawn = this.marblingDrawn.get(bath);
+    if (!drawn) {
+      this.marblingDrawn.set(bath, { surface: layer.surface, x: layer.offset.x, y: layer.offset.y });
+      return true;
+    }
+    return drawn.surface === layer.surface && drawn.x === layer.offset.x && drawn.y === layer.offset.y;
+  }
+
+  /** The bath of a layer, checked, for a marbling tool. */
+  private marblingTarget(layerId: string | undefined, what: string): { layer: PaintPixelLayer; bath: MarblingBath } {
+    this.requireIdle(what);
+    const layer = this.paintTarget(layerId, what);
+    const bath = this.doc.marbling?.[layer.id];
+    if (!bath) throw new PaintEditorError(`Layer "${layer.name}" has no marbling bath; start one (start_marbling) first.`);
+    if (!this.marblingInSync(layer, bath)) throw new PaintEditorError(`Layer "${layer.name}" was changed by another edit since its bath was last drawn; print the bath to keep what is there (print_marbling) and start a new one, or undo that edit.`);
+    return { layer, bath };
+  }
+
+  /** Draws `ops` added to a layer's bath and commits it as one undo step. */
+  private addMarbling(layer: PaintPixelLayer, bath: MarblingBath, ops: readonly MarblingOp[], label: string): MarblingBath {
+    if (bath.ops.length + ops.length > MAX_MARBLING_OPS) {
+      throw new PaintEditorError(`The bath on layer "${layer.name}" would hold ${bath.ops.length + ops.length} operations, more than ${MAX_MARBLING_OPS}; print it (print_marbling) and start a new bath on top, or use fewer drops or a coarser comb.`);
+    }
+    const next: MarblingBath = { ground: bath.ground, ops: [...bath.ops, ...ops] };
+    const state = advanceMarbling(this.marblingState(bath), ops);
+    if (state.points > MAX_MARBLING_POINTS) {
+      throw new PaintEditorError(`The bath on layer "${layer.name}" would hold ${state.points} outline points, more than ${MAX_MARBLING_POINTS} (fine combing stretches the ink into long threads); print it (print_marbling) and start a new bath on top, or comb more coarsely.`);
+    }
+    this.rememberMarbling(next, state);
+    this.drawBath(layer, next, label);
+    return next;
+  }
+
+  /** The latest few baths' outlines (each new operation moves them on instead of replaying the bath). */
+  private marblingStates: Array<{ bath: MarblingBath; state: MarblingState }> = [];
+
+  private rememberMarbling(bath: MarblingBath, state: MarblingState): void {
+    this.marblingStates = [{ bath, state }, ...this.marblingStates.filter((e) => e.bath !== bath)].slice(0, 3);
+  }
+
+  private marblingState(bath: MarblingBath): MarblingState {
+    const hit = this.marblingStates.find((e) => e.bath === bath);
+    if (hit) return hit.state;
+    const state = advanceMarbling(EMPTY_MARBLING_STATE, bath.ops);
+    this.rememberMarbling(bath, state);
+    return state;
+  }
+
+  private drawBath(layer: PaintPixelLayer, bath: MarblingBath, label: string): void {
+    const { width, height } = this.doc.canvas;
+    const drawn = renderMarblingState(this.marblingState(bath), bath.ground, width, height);
+    const surface = layer.offset.x || layer.offset.y ? translateSurface(drawn, -layer.offset.x, -layer.offset.y) : drawn;
+    this.marblingDrawn.set(bath, { surface, x: layer.offset.x, y: layer.offset.y });
+    this.commit(label, {
+      ...this.doc,
+      layers: mapLayer(this.doc.layers, layer.id, (l) => ({ ...(l as PaintPixelLayer), surface })),
+      marbling: { ...(this.doc.marbling ?? {}), [layer.id]: bath },
+    });
+  }
+
+  private marblingInfo(layerId: string, bath: MarblingBath): MarblingBathInfo {
+    let drops = 0;
+    let lines = 0;
+    let drags = 0;
+    for (const op of bath.ops) {
+      if (op.kind === 'drop') drops++;
+      else if (op.kind === 'line') lines++;
+      else drags++;
+    }
+    const layer = findLayer(this.doc.layers, layerId)?.layer;
+    return { layerId, ground: bath.ground, operations: bath.ops.length, drops, combLines: lines, dragSteps: drags, inks: marblingInks(bath), inSync: isPixelLayer(layer) ? this.marblingInSync(layer, bath) : false };
+  }
+
+  /**
+   * Turns a pixel layer into a marbling bath of `ground` colour (default warm white): its pixels
+   * become the still water. One undo step.
+   */
+  startMarbling(options: { layerId?: string; ground?: string } = {}): MarblingBathInfo {
+    this.requireIdle('starting a marbling bath');
+    const layer = this.paintTarget(options.layerId, 'start a marbling bath on');
+    if (this.doc.liveStrokes?.[layer.id]) throw new PaintEditorError(`Layer "${layer.name}" is a stroke layer; start the bath on a pixel layer (add_layer).`);
+    if (this.wet.isWet(layer.id)) throw new PaintEditorError(`Layer "${layer.name}" has wet paint; dry it (dry_paint) or start the bath on another layer.`);
+    if (this.doc.marbling?.[layer.id]) throw new PaintEditorError(`Layer "${layer.name}" already has a marbling bath; print it (print_marbling) first to start a new one.`);
+    const ground = options.ground ?? DEFAULT_MARBLING_GROUND;
+    if (typeof ground !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(ground)) throw new PaintEditorError(`ground ${JSON.stringify(ground)} is not a colour; use #rrggbb.`);
+    const bath: MarblingBath = { ground: ground.toLowerCase(), ops: [] };
+    this.drawBath(layer, bath, 'Start marbling');
+    return this.marblingInfo(layer.id, bath);
+  }
+
+  /** Drops ink of `color` and `radius` (document pixels) at each point, in order. One undo step. */
+  dropMarblingInk(options: { points: readonly { x: number; y: number }[]; radius: number; color: string; layerId?: string }): MarblingBathInfo & { dropped: number } {
+    const { layer, bath } = this.marblingTarget(options.layerId, 'drop ink');
+    if (!Array.isArray(options.points) || options.points.length === 0) throw new PaintEditorError('Give at least one point to drop ink at.');
+    if (!(typeof options.radius === 'number' && options.radius >= 1 && options.radius <= 2000)) throw new PaintEditorError(`radius ${options.radius} is out of range; use 1..2000 document pixels.`);
+    if (typeof options.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(options.color)) throw new PaintEditorError(`color ${JSON.stringify(options.color)} is not a colour; use #rrggbb.`);
+    const ops = options.points.map((p, i) => {
+      if (!(Number.isFinite(p?.x) && Number.isFinite(p?.y))) throw new PaintEditorError(`points[${i}] needs finite x and y.`);
+      return marblingDrop(p.x, p.y, options.radius, options.color);
+    });
+    const next = this.addMarbling(layer, bath, ops, ops.length === 1 ? 'Drop ink' : 'Drop inks');
+    return { ...this.marblingInfo(layer.id, next), dropped: ops.length };
+  }
+
+  /**
+   * Draws a straight comb pass across the whole bath from `from` to `to` (`tines` teeth `spacing`
+   * apart; 1 is a stylus line). One undo step.
+   */
+  combMarbling(options: { from: { x: number; y: number }; to: { x: number; y: number }; tines?: number; spacing?: number; strength?: number; sharpness?: number; layerId?: string }): MarblingBathInfo & { teeth: number } {
+    const { layer, bath } = this.marblingTarget(options.layerId, 'comb');
+    const { from, to } = options;
+    if (!(Number.isFinite(from?.x) && Number.isFinite(from?.y) && Number.isFinite(to?.x) && Number.isFinite(to?.y))) throw new PaintEditorError('from and to need finite x and y.');
+    if (Math.hypot(to.x - from.x, to.y - from.y) < 1) throw new PaintEditorError('from and to are less than 1 pixel apart; give a pass at least 1 pixel long.');
+    const tines = options.tines ?? 1;
+    const spacing = options.spacing ?? 24;
+    const strength = options.strength ?? 0.25;
+    const sharpness = options.sharpness ?? 6;
+    if (!(Number.isInteger(tines) && tines >= 1 && tines <= 200)) throw new PaintEditorError(`tines ${tines} is out of range; use a whole number 1..200.`);
+    if (!(spacing >= 1 && spacing <= 2000)) throw new PaintEditorError(`spacing ${spacing} is out of range; use 1..2000 document pixels.`);
+    if (!(strength > 0 && strength <= 2)) throw new PaintEditorError(`strength ${strength} is out of range; use more than 0 up to 2.`);
+    if (!(sharpness >= 0.5 && sharpness <= 500)) throw new PaintEditorError(`sharpness ${sharpness} is out of range; use 0.5..500 document pixels.`);
+    const ops = marblingCombLines(from, to, tines, spacing, strength, sharpness);
+    const next = this.addMarbling(layer, bath, ops, tines === 1 ? 'Stylus line' : 'Comb');
+    return { ...this.marblingInfo(layer.id, next), teeth: ops.length };
+  }
+
+  /**
+   * Drags the bath along a path like a stylus (`tines` 1) or a comb held to the path: paint within
+   * `reach` moves along with it by the distance travelled × `strength`. One undo step.
+   */
+  dragMarbling(options: { points: readonly { x: number; y: number }[]; tines?: number; spacing?: number; reach?: number; strength?: number; layerId?: string }): MarblingBathInfo & { steps: number } {
+    const { layer, bath } = this.marblingTarget(options.layerId, 'drag');
+    const points = options.points;
+    if (!Array.isArray(points) || points.length < 2) throw new PaintEditorError('Give at least two points for the path.');
+    points.forEach((p, i) => {
+      if (!(Number.isFinite(p?.x) && Number.isFinite(p?.y))) throw new PaintEditorError(`points[${i}] needs finite x and y.`);
+    });
+    const tines = options.tines ?? 1;
+    const spacing = options.spacing ?? 16;
+    const reach = options.reach ?? 12;
+    const strength = options.strength ?? 1;
+    if (!(Number.isInteger(tines) && tines >= 1 && tines <= 40)) throw new PaintEditorError(`tines ${tines} is out of range; use a whole number 1..40.`);
+    if (!(spacing >= 2 && spacing <= 400)) throw new PaintEditorError(`spacing ${spacing} is out of range; use 2..400 document pixels.`);
+    if (!(reach >= 2 && reach <= 400)) throw new PaintEditorError(`reach ${reach} is out of range; use 2..400 document pixels.`);
+    if (!(strength >= 0.05 && strength <= 3)) throw new PaintEditorError(`strength ${strength} is out of range; use 0.05..3.`);
+    const ops = marblingDragSteps(points, tines, spacing, reach, strength);
+    if (!ops.length) throw new PaintEditorError('The path does not move; give points that are apart.');
+    const next = this.addMarbling(layer, bath, ops, tines === 1 ? 'Stylus' : 'Comb');
+    return { ...this.marblingInfo(layer.id, next), steps: ops.length };
+  }
+
+  /** Adds a classic pattern's drops and combs (stone, nonpareil, feathered) over the whole bath. One undo step. */
+  applyMarblingPattern(options: { pattern: MarblingPattern; inks?: readonly string[]; seed?: number; layerId?: string }): MarblingBathInfo & { added: number } {
+    const { layer, bath } = this.marblingTarget(options.layerId, 'marble');
+    if (!MARBLING_PATTERNS.includes(options.pattern)) throw new PaintEditorError(`pattern ${JSON.stringify(options.pattern)} is not one of ${MARBLING_PATTERNS.join(', ')}.`);
+    const inks = options.inks ?? DEFAULT_MARBLING_INKS;
+    if (!Array.isArray(inks) || inks.length < 1 || inks.length > 8 || inks.some((c) => typeof c !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(c))) throw new PaintEditorError('inks must be 1..8 colours, each #rrggbb.');
+    const seed = options.seed ?? 1;
+    if (!(Number.isInteger(seed) && seed >= 0 && seed <= 4294967295)) throw new PaintEditorError(`seed ${seed} is out of range; use a whole number 0..4294967295.`);
+    const ops = marblingPatternOps(options.pattern, this.doc.canvas.width, this.doc.canvas.height, inks.map((c) => c.toLowerCase()), seed);
+    const next = this.addMarbling(layer, bath, ops, `Marbling: ${options.pattern}`);
+    return { ...this.marblingInfo(layer.id, next), added: ops.length };
+  }
+
+  /** The marbling baths in the painting (or one layer's). Changes nothing. */
+  getMarbling(layerId?: string): MarblingBathInfo[] {
+    const all = Object.entries(this.doc.marbling ?? {}).filter(([id]) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
+    if (layerId !== undefined) {
+      this.requireLayer(layerId);
+      return all.filter(([id]) => id === layerId).map(([id, b]) => this.marblingInfo(id, b));
+    }
+    return all.map(([id, b]) => this.marblingInfo(id, b));
+  }
+
+  /** Lays the sheet: the bath's pattern stays on the layer as ordinary paint and the bath ends. One undo step. */
+  printMarbling(layerId?: string): { layerId: string; operations: number } {
+    this.requireIdle('printing the bath');
+    const layer = this.paintTarget(layerId, 'print');
+    const bath = this.doc.marbling?.[layer.id];
+    if (!bath) throw new PaintEditorError(`Layer "${layer.name}" has no marbling bath to print; start one with start_marbling.`);
+    this.commit('Print marbling', { ...this.doc, ...this.marblingWithout([layer.id]) });
+    return { layerId: layer.id, operations: bath.ops.length };
   }
 
   /** Layers that carry glow-in-the-dark paint. */
@@ -9720,6 +9995,12 @@ export class PaintEditorController {
     }
     if (Object.keys(phosphor).length) ext.phosphor = phosphor;
     else delete ext.phosphor;
+    const marbling: Record<string, unknown> = {};
+    for (const [id, bath] of Object.entries(this.doc.marbling ?? {})) {
+      if (isPixelLayer(findLayer(this.doc.layers, id)?.layer)) marbling[id] = marblingBathToJSON(bath);
+    }
+    if (Object.keys(marbling).length) ext.marbling = marbling;
+    else delete ext.marbling;
     const savedHeat = this.doc.heat ? heatToJSON(this.doc.heat) : null;
     if (savedHeat) ext.heat = savedHeat;
     else delete ext.heat;
@@ -9908,6 +10189,18 @@ export class PaintEditorController {
         }
       }
       if (Object.keys(phosphor).length) state = { ...state, phosphor };
+    }
+    if (ext.marbling && typeof ext.marbling === 'object') {
+      const marbling: Record<string, MarblingBath> = {};
+      for (const [id, v] of Object.entries(ext.marbling as Record<string, unknown>)) {
+        if (!isPixelLayer(findLayer(state.layers, id)?.layer)) continue;
+        try {
+          marbling[id] = marblingBathFromJSON(v);
+        } catch (e) {
+          problems.push(`The marbling bath of layer "${id}" could not be read (${(e as Error).message}); the layer loads as it was printed.`);
+        }
+      }
+      if (Object.keys(marbling).length) state = { ...state, marbling };
     }
     if (ext.heat !== undefined) {
       const heat = heatFromJSON(ext.heat, state.canvas.width, state.canvas.height);
@@ -10258,6 +10551,7 @@ export class PaintEditorController {
     delete this.extensions.thermo;
     delete this.extensions.chroma;
     delete this.extensions.phosphor;
+    delete this.extensions.marbling;
     delete this.extensions.heat;
     delete this.extensions.uvLight;
     delete this.extensions.roomLight;
@@ -10518,7 +10812,7 @@ export class PaintEditorController {
     }
     this.dryLayersFirst([target.id]);
     const l = this.paintTarget(target.id, 'transform');
-    const carried = ([['relief (thick paint)', this.doc.thick], ['light', this.doc.light], ['UV ink', this.doc.fluor], ['thermochromic ink', this.doc.thermo], ['photochromic or hydrochromic ink', this.doc.chroma], ['glow-in-the-dark paint', this.doc.phosphor], ['ferrofluid', this.doc.ferro], ['a living culture', this.doc.cultures]] as const)
+    const carried = ([['relief (thick paint)', this.doc.thick], ['light', this.doc.light], ['UV ink', this.doc.fluor], ['thermochromic ink', this.doc.thermo], ['photochromic or hydrochromic ink', this.doc.chroma], ['glow-in-the-dark paint', this.doc.phosphor], ['a marbling bath (print it first: print_marbling)', this.doc.marbling], ['ferrofluid', this.doc.ferro], ['a living culture', this.doc.cultures]] as const)
       .filter(([, m]) => m?.[l.id] !== undefined)
       .map(([what]) => what);
     if (carried.length) throw new PaintEditorError(`Layer "${l.name}" carries ${carried.join(', ')}, which can't be transformed yet; transform a layer of plain paint (a placed picture or a dry sketch).`);

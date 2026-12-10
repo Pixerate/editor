@@ -828,6 +828,7 @@ public struct SetBrushArguments: Sendable {
         case photochromic
         case hydrochromic
         case phosphor
+        case marbling
         case iridescence
         case glitter
         case puff
@@ -886,6 +887,8 @@ public struct SetBrushArguments: Sendable {
     public var hydrochromic: JSONValue?
     /// Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it).
     public var phosphor: JSONValue?
+    /// Marbling: on a marbling bath (start_marbling), the stroke drops ink of its colour along its path (action drop: tip-sized drops) or drags the floating ink like a stylus or comb (action drag: tines teeth spacing apart, reach half the tip size).
+    public var marbling: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -946,6 +949,7 @@ public struct SetBrushArguments: Sendable {
         photochromic = args.argument("photochromic")
         hydrochromic = args.argument("hydrochromic")
         phosphor = args.argument("phosphor")
+        marbling = args.argument("marbling")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")
@@ -2396,6 +2400,144 @@ public struct SetUvLightArguments: Sendable {
 public struct GetUvLightArguments: Sendable {
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `start_marbling`.
+public struct StartMarblingArguments: Sendable {
+    /// Pixel layer id from list_layers (default the active layer).
+    public var layerId: String?
+    /// Colour (#rrggbb) of the bath water and the paper it prints on (default #f4efe4, warm white).
+    public var ground: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        layerId = try args.string("layerId")
+        ground = try args.string("ground")
+    }
+}
+
+/// Arguments of `drop_marbling_ink`.
+public struct DropMarblingInkArguments: Sendable {
+    /// Where to drop ink, in order (document pixels), 1..500 points.
+    public var points: [JSONValue]
+    /// Radius each drop spreads to, document pixels 1..2000.
+    public var radius: Double
+    /// Ink colour, #rrggbb.
+    public var color: String
+    /// Pixel layer id from list_layers (default the active layer).
+    public var layerId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        points = try args.required(try args.array("points"), "points")
+        radius = try args.required(try args.number("radius"), "radius")
+        color = try args.required(try args.string("color"), "color")
+        layerId = try args.string("layerId")
+    }
+}
+
+/// Arguments of `comb_marbling`.
+public struct CombMarblingArguments: Sendable {
+    /// Start of the pass (document pixels).
+    public var from: JSONValue
+    /// End of the pass (document pixels); the pass direction is from → to, at least 1 pixel long.
+    public var to: JSONValue
+    /// Number of teeth, 1..200 (default 1, a stylus line).
+    public var tines: Int?
+    /// Distance between teeth, document pixels 1..2000 (default 24).
+    public var spacing: Double?
+    /// How far ink on a tooth moves, as a fraction of the pass length, more than 0 up to 2 (default 0.25).
+    public var strength: Double?
+    /// Distance from a tooth at which its pull halves, document pixels 0.5..500 (default 6): small is a fine, sharp tooth.
+    public var sharpness: Double?
+    /// Pixel layer id from list_layers (default the active layer).
+    public var layerId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        from = try args.required(args.argument("from"), "from")
+        to = try args.required(args.argument("to"), "to")
+        tines = try args.integer("tines")
+        spacing = try args.number("spacing")
+        strength = try args.number("strength")
+        sharpness = try args.number("sharpness")
+        layerId = try args.string("layerId")
+    }
+}
+
+/// Arguments of `drag_marbling`.
+public struct DragMarblingArguments: Sendable {
+    /// The path (document pixels), 2..2000 points.
+    public var points: [JSONValue]
+    /// Number of teeth, 1..40 (default 1, a stylus).
+    public var tines: Int?
+    /// Distance between teeth across the path, document pixels 2..400 (default 16).
+    public var spacing: Double?
+    /// How far from a tooth the ink is pulled, document pixels 2..400 (default 12).
+    public var reach: Double?
+    /// How far the ink moves per pixel travelled, 0.05..3 (default 1).
+    public var strength: Double?
+    /// Pixel layer id from list_layers (default the active layer).
+    public var layerId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        points = try args.required(try args.array("points"), "points")
+        tines = try args.integer("tines")
+        spacing = try args.number("spacing")
+        reach = try args.number("reach")
+        strength = try args.number("strength")
+        layerId = try args.string("layerId")
+    }
+}
+
+/// Arguments of `apply_marbling_pattern`.
+public struct ApplyMarblingPatternArguments: Sendable {
+    /// The pattern.
+    public enum Pattern: String, CaseIterable, Sendable {
+        case stone
+        case nonpareil
+        case feathered
+    }
+
+    /// The pattern.
+    public var pattern: Pattern
+    /// Ink colours (#rrggbb) used in turn, 1..8 (default navy, brick, ochre and teal).
+    public var inks: [String]?
+    /// Seed for where the drops fall, 0..4294967295 (default 1).
+    public var seed: Int?
+    /// Pixel layer id from list_layers (default the active layer).
+    public var layerId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        pattern = try args.required(try args.enumeration("pattern", as: Pattern.self), "pattern")
+        inks = try args.strings("inks")
+        seed = try args.integer("seed")
+        layerId = try args.string("layerId")
+    }
+}
+
+/// Arguments of `get_marbling`.
+public struct GetMarblingArguments: Sendable {
+    /// Only this layer (from list_layers); default every bath.
+    public var layerId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        layerId = try args.string("layerId")
+    }
+}
+
+/// Arguments of `print_marbling`.
+public struct PrintMarblingArguments: Sendable {
+    /// Pixel layer id from list_layers (default the active layer).
+    public var layerId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        layerId = try args.string("layerId")
     }
 }
 
@@ -4166,6 +4308,8 @@ public struct CreateBrushArguments: Sendable {
     public var hydrochromic: JSONValue?
     /// Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it).
     public var phosphor: JSONValue?
+    /// Marbling: on a marbling bath (start_marbling), the stroke drops ink of its colour along its path (action drop: tip-sized drops) or drags the floating ink like a stylus or comb (action drag: tines teeth spacing apart, reach half the tip size).
+    public var marbling: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -4225,6 +4369,7 @@ public struct CreateBrushArguments: Sendable {
         photochromic = args.argument("photochromic")
         hydrochromic = args.argument("hydrochromic")
         phosphor = args.argument("phosphor")
+        marbling = args.argument("marbling")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")
@@ -4310,6 +4455,7 @@ public struct UpdateBrushArguments: Sendable {
         case photochromic
         case hydrochromic
         case phosphor
+        case marbling
         case iridescence
         case glitter
         case puff
@@ -4368,6 +4514,8 @@ public struct UpdateBrushArguments: Sendable {
     public var hydrochromic: JSONValue?
     /// Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it).
     public var phosphor: JSONValue?
+    /// Marbling: on a marbling bath (start_marbling), the stroke drops ink of its colour along its path (action drop: tip-sized drops) or drags the floating ink like a stylus or comb (action drag: tines teeth spacing apart, reach half the tip size).
+    public var marbling: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -4428,6 +4576,7 @@ public struct UpdateBrushArguments: Sendable {
         photochromic = args.argument("photochromic")
         hydrochromic = args.argument("hydrochromic")
         phosphor = args.argument("phosphor")
+        marbling = args.argument("marbling")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")
@@ -4831,6 +4980,13 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .setInstantDry: try SetInstantDryArguments(args)
     case .setUvLight: try SetUvLightArguments(args)
     case .getUvLight: try GetUvLightArguments(args)
+    case .startMarbling: try StartMarblingArguments(args)
+    case .dropMarblingInk: try DropMarblingInkArguments(args)
+    case .combMarbling: try CombMarblingArguments(args)
+    case .dragMarbling: try DragMarblingArguments(args)
+    case .applyMarblingPattern: try ApplyMarblingPatternArguments(args)
+    case .getMarbling: try GetMarblingArguments(args)
+    case .printMarbling: try PrintMarblingArguments(args)
     case .setRoomLight: try SetRoomLightArguments(args)
     case .getRoomLight: try GetRoomLightArguments(args)
     case .advanceGlow: try AdvanceGlowArguments(args)

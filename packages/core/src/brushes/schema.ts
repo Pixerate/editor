@@ -298,6 +298,13 @@ const HYDROCHROMIC = object('Hydrochromic ink: shifts smoothly toward wetColor w
   threshold: num(0.05, 0.95, 'Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3).'),
 });
 
+const MARBLING = object('Marbling: on a marbling bath (start_marbling), the stroke drops ink of its colour along its path (action drop: tip-sized drops) or drags the floating ink like a stylus or comb (action drag: tines teeth spacing apart, reach half the tip size). It lays no paint of its own, and works only on a bath. Missing fields take their defaults.', {
+  action: { type: 'string', enum: ['drop', 'drag'], description: 'drop (default): drops of the stroke colour along the stroke; drag: a stylus or comb moves the bath.' },
+  tines: { type: 'integer', minimum: 1, maximum: 40, description: 'Comb teeth across the stroke, 1..40 (default 1, a stylus).' },
+  spacing: num(2, 400, 'Distance between teeth, document pixels 2..400 (default 16); for drops, the gap between drops is the tip size x spacing / 16.'),
+  strength: num(0.05, 3, 'How far the ink moves per pixel the stroke travels, 0.05..3 (default 1).'),
+});
+
 const PHOSPHOR = object('Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it). The paint keeps its daylight colour; pale green or pale blue reads as real glow paint. Missing fields take their defaults.', {
   color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Colour (#rrggbb) it glows (default #7dff9a).' },
   amount: num(0, 1, 'How much phosphor the paint carries, 0..1 (default 0.8): how brightly it glows when charged.'),
@@ -498,6 +505,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     photochromic: PHOTOCHROMIC,
     hydrochromic: HYDROCHROMIC,
     phosphor: PHOSPHOR,
+    marbling: MARBLING,
     iridescence: IRIDESCENCE,
     glitter: GLITTER,
     puff: PUFF,
@@ -533,6 +541,7 @@ export const BRUSH_FACET_SCHEMAS = {
   photochromic: PHOTOCHROMIC,
   hydrochromic: HYDROCHROMIC,
   phosphor: PHOSPHOR,
+  marbling: MARBLING,
   iridescence: IRIDESCENCE,
   glitter: GLITTER,
   puff: PUFF,

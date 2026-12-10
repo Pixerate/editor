@@ -417,6 +417,10 @@ public final class PaintEditorController {
     public internal(set) var roomLight = DEFAULT_ROOM_LIGHT { didSet { emit() } }
     /// How much light glow-in-the-dark paint holds (saved with the document; time passing, not undo steps).
     public internal(set) var glow = DEFAULT_GLOW { didSet { emit() } }
+    /// The latest few marbling baths' outlines (each new operation moves them on instead of replaying the bath).
+    var marblingStates: [(bath: MarblingBath, state: MarblingState)] = []
+    /// The path of the marbling brush stroke `endStroke` last ended, for the caller to turn into bath operations.
+    var endedMarblingStroke: (layerId: String, color: String, points: [PenPoint])?
     /// Non-destructive ageing preview and X-ray radiograph view.
     public internal(set) var age = DEFAULT_AGE { didSet { emit() } }
     public internal(set) var xrayView = false { didSet { emit() } }
@@ -1069,6 +1073,7 @@ public final class PaintEditorController {
             d.removingThermo(Array(removed))
             d.removingChroma(Array(removed))
             d.removingPhosphor(Array(removed))
+            d.removingMarbling(Array(removed))
             d.removingCultures(Array(removed))
             d.removingStickers(Array(removed))
             d.removingThick(Array(removed))
@@ -1095,6 +1100,7 @@ public final class PaintEditorController {
         var thermoCopies: [(String, TiledSurface)] = []
         var chromaCopies: [(String, TiledSurface)] = []
         var phosphorCopies: [(String, TiledSurface)] = []
+        var marblingCopies: [(String, MarblingBath)] = []
         var cultureCopies: [(String, LayerCultureState)] = []
         func copy(_ l: PaintLayer) -> PaintLayer {
             let nid = newPaintLayerId()
@@ -1105,6 +1111,7 @@ public final class PaintEditorController {
             if let th = doc.thermo?.get(l.id) { thermoCopies.append((nid, th)) }
             if let chr = doc.chroma?.get(l.id) { chromaCopies.append((nid, chr)) }
             if let ph = doc.phosphor?.get(l.id) { phosphorCopies.append((nid, ph)) }
+            if let mb = doc.marbling?.get(l.id) { marblingCopies.append((nid, mb)) }
             if let c = doc.cultures?.get(l.id) { cultureCopies.append((nid, c)) }
             if let ch = thick?.get(l.id) { thick!.set(nid, ch) }
             if let spill = lightSpills[l.id] { lightSpills[nid] = spill }
@@ -1132,6 +1139,7 @@ public final class PaintEditorController {
             if thermoCopies.count > 0 { var th = d.thermo ?? OrderedMap(); for (k, v) in thermoCopies { th.set(k, v) }; d.thermo = th }
             if chromaCopies.count > 0 { var chr = d.chroma ?? OrderedMap(); for (k, v) in chromaCopies { chr.set(k, v) }; d.chroma = chr }
             if phosphorCopies.count > 0 { var ph = d.phosphor ?? OrderedMap(); for (k, v) in phosphorCopies { ph.set(k, v) }; d.phosphor = ph }
+            if marblingCopies.count > 0 { var mb = d.marbling ?? OrderedMap(); for (k, v) in marblingCopies { mb.set(k, v) }; d.marbling = mb }
             for (k, v) in cultureCopies { d.settingCulture(k, v) }
             if live != nil { d.liveStrokes = live }
             if stickers != nil { d.stickers = stickers }
@@ -1213,6 +1221,7 @@ public final class PaintEditorController {
             d.removingThermo([upper.id, below.id])
             d.removingChroma([upper.id, below.id])
             d.removingPhosphor([upper.id, below.id])
+            d.removingMarbling([upper.id, below.id])
             d.removingCultures([upper.id, below.id])
             d.removingStickers([upper.id, below.id])
             if let mergedLight { var l = d.light ?? OrderedMap(); l.set(below.id, mergedLight); d.light = l }
@@ -1248,6 +1257,7 @@ public final class PaintEditorController {
             d.removingThermo([l.id])
             d.removingChroma([l.id])
             d.removingPhosphor([l.id])
+            d.removingMarbling([l.id])
             d.removingCultures([l.id])
             d.removingStickers([l.id])
             if var live = d.liveStrokes, live.get(l.id) != nil {
@@ -1896,6 +1906,17 @@ public final class PaintEditorController {
             if wet.isWet(layer.id) { throw PaintEditorError("Layer \"\(layer.name)\" has wet paint; time paint can't reach under it. Dry it first (dry_paint).") }
             if d.liveStrokes?.get(layer.id) != nil { throw PaintEditorError("Layer \"\(layer.name)\" is a stroke layer; time paint works on pixel layers. Undo strokes instead, or paint on a pixel layer.") }
         }
+        if brush.marbling != nil {
+            // The stroke lays nothing: its path becomes drops or drags in the bath when it ends.
+            var b = brush
+            b.engine = "portal"
+            return try PaintStrokeSession(StrokeSessionInit(
+                layerId: layer.id, surface: layer.pixelSurface, offset: layer.pixelOffset, lockTransparency: false,
+                brush: b, color: [0, 0, 0, 255], background: rgbaOf(d.paper.color), grain: nil, paperDepth: 0, seed: 0,
+                colorHex: i.color?.lowercased() ?? self.color, affineCopies: [], copies: [IDENTITY_COPY], mixerLoad: EMPTY_MIXER_LOAD, secondary: nil, selection: nil,
+                inputFilter: strokeInputFilter(i), paint: nil
+            ))
+        }
         // A portal (#1011) is the painting's, not the layer's: a locked or hidden layer doesn't stop it.
         if brush.engine == "portal" {
             if (d.portals?.count ?? 0) >= MAX_PORTALS { throw PaintEditorError("The painting already has \(MAX_PORTALS) portals, the most it can; remove one first (remove_portals, or clear_portals).") }
@@ -2343,6 +2364,7 @@ public final class PaintEditorController {
         do {
             defer { paintScheme = nil }
             try requireElasticLayer(d, i)
+            try requireMarblingLayer(d, i)
             session = try sessionFor(d, i)
         }
         try session.push(points)
@@ -2367,6 +2389,11 @@ public final class PaintEditorController {
     /// Ends a stroke session and returns `d` with its pixels and its recorded stroke.
     func endStroke(_ d: PaintDocumentState, _ session: PaintStrokeSession) throws -> (doc: PaintDocumentState, result: PaintStrokeResult, brush: PaintBrush) {
         var result = try session.end()
+        if session.initValues.brush.marbling != nil {
+            // A marbling stroke lays nothing: its caller turns the path into drops or drags.
+            endedMarblingStroke = (session.layerId, session.initValues.colorHex, session.points)
+            return (d, result, session.initValues.brush)
+        }
         if session.initValues.brush.engine == "portal" {
             // The stroke's path becomes a portal (#1011); no pixels change.
             guard let portal = try portalOf(session, d) else { return (d, result, session.initValues.brush) }
@@ -2512,6 +2539,12 @@ public final class PaintEditorController {
         }
         if let load = run.result.mixerLoad { keepLoad(run.brush, load) }
         var result = run.result
+        if run.brush.marbling != nil, let ended = endedMarblingStroke {
+            endedMarblingStroke = nil
+            wetOp = nil
+            result.marbling = try finishMarblingStroke(run.brush, ended.layerId, ended.color, ended.points)
+            return result
+        }
         if run.doc !== before || wetOp != nil {
             let echoed = withEchoSchedule(withWetEvents(run.doc), run.result.strokeId.map { [$0] } ?? [])
             if !echoed.scheduled.isEmpty { result.echoes = echoed.scheduled }

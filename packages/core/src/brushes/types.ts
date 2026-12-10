@@ -439,6 +439,22 @@ export interface BrushHydrochromic {
   threshold?: number;
 }
 
+/**
+ * Marbling (`marbling`, #1084): on a marbling bath (`start_marbling`), the stroke drops ink of its
+ * colour along its path (`drop`) or drags the floating ink like a stylus or comb (`drag`); it lays
+ * no paint of its own.
+ */
+export interface BrushMarbling {
+  /** `drop` (default): tip-sized drops of the stroke colour along the stroke; `drag`: a stylus or comb moves the bath. */
+  action?: 'drop' | 'drag';
+  /** Comb teeth across the stroke, 1..40 (default 1, a stylus). */
+  tines?: number;
+  /** Distance between teeth in document pixels, 2..400 (default 16); for drops, the gap between drops is the tip size × spacing / 16. */
+  spacing?: number;
+  /** How far the ink moves per pixel the stroke travels, 0.05..3 (default 1). */
+  strength?: number;
+}
+
 /** Glow-in-the-dark paint: phosphor that charges in the light and glows `color` in the dark. */
 export interface BrushPhosphor {
   /** Colour (#rrggbb) it glows (default #7dff9a). */
@@ -739,6 +755,7 @@ export interface Brush {
   photochromic?: BrushPhotochromic;
   hydrochromic?: BrushHydrochromic;
   phosphor?: BrushPhosphor;
+  marbling?: BrushMarbling;
   iridescence?: BrushIridescence;
   glitter?: BrushGlitter;
   puff?: BrushPuff;

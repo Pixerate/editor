@@ -40,6 +40,7 @@ extension PaintEditorController {
         if doc.thermo?.get(l.id) != nil { carried.append("thermochromic ink") }
         if doc.chroma?.get(l.id) != nil { carried.append("photochromic or hydrochromic ink") }
         if doc.phosphor?.get(l.id) != nil { carried.append("glow-in-the-dark paint") }
+        if doc.marbling?.get(l.id) != nil { carried.append("a marbling bath (print it first: print_marbling)") }
         if doc.ferro?.get(l.id) != nil { carried.append("ferrofluid") }
         if doc.cultures?.get(l.id) != nil { carried.append("a living culture") }
         if !carried.isEmpty { throw PaintEditorError("Layer \"\(l.name)\" carries \(carried.joined(separator: ", ")), which can't be transformed yet; transform a layer of plain paint (a placed picture or a dry sketch).") }

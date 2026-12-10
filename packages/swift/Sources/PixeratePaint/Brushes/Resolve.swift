@@ -111,6 +111,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("photochromic", "photochromic", ["uvColor", "threshold"], CHROMIC_ENGINES)
     out += each("hydrochromic", "hydrochromic", ["wetColor", "threshold"], CHROMIC_ENGINES)
     out += each("phosphor", "phosphor", ["color", "amount"], CHROMIC_ENGINES)
+    out += each("marbling", "marbling", ["action", "tines", "spacing", "strength"], CHROMIC_ENGINES)
     out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
     out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
     out += each("puff", "puff", ["expansion", "threshold", "foam"], ["impasto"])
@@ -265,6 +266,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     let engine = engineIn ?? resolveEngine(brush)
     if brush["kind"]?.stringValue == "tool" || engine == "scraper" { return nil }
     if let f = brush["family"]?.stringValue, PAINT_FAMILIES.contains(f) { return f }
+    if brush["marbling"] != nil { return "ink" }
     let marks = brush.path("marks.kind")?.stringValue
     if marks == "antimatter" || marks == "vortex" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
     if brush["ghost"] != nil || brush["undead"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }

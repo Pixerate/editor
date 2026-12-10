@@ -238,9 +238,10 @@ private func chromaShift(_ level: Double, _ threshold: Double) -> Double {
     return u * u * (3 - 2 * u)
 }
 
-/// Tile cache for chromic colour shifting on one layer.
+/// Tile cache for chromic colour shifting on one layer. Each entry holds the tiles it was made from
+/// (`keep`), so their `ObjectIdentifier`s can't be reused by other tiles while the entry exists.
 public final class ChromaCache {
-    private var tiles: [TileKey: (cId: ObjectIdentifier, tId: ObjectIdentifier, ox: Int, oy: Int, uv: Double, rev: Int, tile: Tile)] = [:]
+    private var tiles: [TileKey: (cId: ObjectIdentifier, tId: ObjectIdentifier, ox: Int, oy: Int, uv: Double, rev: Int, tile: Tile, keep: (Tile, Tile))] = [:]
 
     public init() {}
 
@@ -296,7 +297,7 @@ public final class ChromaCache {
                 }
             }
             let tile = dst.map { Tile(data: $0, uniform: nil) } ?? cTile
-            tiles[key] = (cId, tId, offset.x, offset.y, light.uv, light.wetRevision, tile)
+            tiles[key] = (cId, tId, offset.x, offset.y, light.uv, light.wetRevision, tile, (cTile, tTile))
             out.set(key, tile)
         }
         for k in Array(tiles.keys) where color.tiles.get(k) == nil || chroma.tiles.get(k) == nil { tiles[k] = nil }

@@ -178,6 +178,8 @@ export interface PaintStrokeResult {
   echoes?: import('./echo').PendingEcho[];
   /** Gravity brushes (#840): the well the stroke laid (see list_gravity_wells). */
   gravityWell?: import('./gravity').GravityWellInfo;
+  /** A marbling brush stroke: how many drops or drag steps it added to the bath. */
+  marbling?: { operations: number };
   /** Shy paint (#839): the shy strokes this stroke made move, away or back home (missing: none moved). */
   shyMoves?: import('./shy').ShyMove[];
   /** Time paint (#829): the undo steps the stroke asked to go back and reached. */

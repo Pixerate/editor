@@ -1165,6 +1165,39 @@
       },
       "additionalProperties": false
     },
+    "marbling": {
+      "type": "object",
+      "description": "Marbling: on a marbling bath (start_marbling), the stroke drops ink of its colour along its path (action drop: tip-sized drops) or drags the floating ink like a stylus or comb (action drag: tines teeth spacing apart, reach half the tip size). It lays no paint of its own, and works only on a bath. Missing fields take their defaults.",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "drop",
+            "drag"
+          ],
+          "description": "drop (default): drops of the stroke colour along the stroke; drag: a stylus or comb moves the bath."
+        },
+        "tines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "description": "Comb teeth across the stroke, 1..40 (default 1, a stylus)."
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 400,
+          "description": "Distance between teeth, document pixels 2..400 (default 16); for drops, the gap between drops is the tip size x spacing / 16."
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 3,
+          "description": "How far the ink moves per pixel the stroke travels, 0.05..3 (default 1)."
+        }
+      },
+      "additionalProperties": false
+    },
     "iridescence": {
       "type": "object",
       "description": "Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.",

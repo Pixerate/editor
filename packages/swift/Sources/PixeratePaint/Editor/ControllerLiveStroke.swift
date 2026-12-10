@@ -176,6 +176,11 @@ public final class PaintLiveStroke {
         }
         if let load = run.result.mixerLoad { c.keepLoad(run.brush, load) }
         var result = run.result
+        if run.brush.marbling != nil, let ended = c.endedMarblingStroke {
+            c.endedMarblingStroke = nil
+            result.marbling = try c.finishMarblingStroke(run.brush, ended.layerId, ended.color, ended.points)
+            return result
+        }
         if run.doc !== current || c.wetOp != nil {
             var next = c.withWetEvents(run.doc)
             // Painted on the scheme's view of a stroke layer, or in a dual colour's dark side: the document draws it in its own colours.
@@ -318,6 +323,7 @@ extension PaintEditorController {
         let session: PaintStrokeSession
         do {
             try requireElasticLayer(doc, i)
+            try requireMarblingLayer(doc, i)
             if let viewBase, let targetLayer {
                 let d = doc
                 session = try sessionFor(d.with { $0.layers = mapLayer(d.layers, targetLayer.id) { $0.withSurface(viewBase) } }, i)

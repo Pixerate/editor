@@ -39,6 +39,7 @@ public func paintBrushSpecialties(_ b: PaintBrush) -> [String] {
     if b.photochromic != nil { out.append("photochromic") }
     if b.hydrochromic != nil { out.append("hydrochromic") }
     if let p = b.phosphor, p.amount > 0 { out.append("phosphor") }
+    if b.marbling != nil { out.append("marbling") }
     if b.iridescence != nil { out.append("iridescence") }
     if let g = b.glitter, g.amount > 0 { out.append("glitter") }
     if let p = b.puff, p.expansion > 0, b.engine == "impasto" { out.append("puff") }
@@ -58,6 +59,7 @@ public func brushSpecialties(_ brush: Brush) -> [String] {
     if brush.path("photochromic.uvColor") != nil { out.append("photochromic") }
     if brush.path("hydrochromic.wetColor") != nil { out.append("hydrochromic") }
     if brush["phosphor"] != nil { out.append("phosphor") }
+    if brush["marbling"] != nil { out.append("marbling") }
     if brush["iridescence"] != nil { out.append("iridescence") }
     if brush["glitter"] != nil && (brush.path("glitter.amount")?.numberValue ?? 0.6) > 0 { out.append("glitter") }
     if brush["puff"] != nil && (brush.path("puff.expansion")?.numberValue ?? 0.7) > 0 { out.append("puff") }
@@ -131,6 +133,25 @@ extension PaintEditorController {
                     ? "The paper is wet in places — the ink shows \(wetColor) there, and fades back as it dries"
                     : "The paper is dry — paint, then brush water over the ink to shift it toward \(wetColor)"
                 return guide(kind, status, isWet, [BrushSpecialtyAction(id: "pick-water", label: "Pick up Add water", tool: "set_brush", arguments: ["id": "add-water"])])
+            case "marbling":
+                let bath = doc.activeLayerId.flatMap { doc.marbling?.get($0) }
+                guard let bath else { return guide(kind, "This layer has no marbling bath — start one to drop ink on", false, [BrushSpecialtyAction(id: "start-bath", label: "Start a bath", tool: "start_marbling", arguments: [:])]) }
+                let drops = bath.ops.filter { $0.kind == .drop }.count
+                let print = BrushSpecialtyAction(id: "print-bath", label: "Print", tool: "print_marbling", arguments: [:])
+                if b.marbling?.action == "drag" {
+                    if drops == 0 {
+                        return guide(kind, "The bath is empty — drop some ink first, then drag through it", false, [
+                            BrushSpecialtyAction(id: "pick-ink-drop", label: "Pick up Ink drop", tool: "set_brush", arguments: ["id": "ink-drop"]),
+                            BrushSpecialtyAction(id: "stone-pattern", label: "Stone pattern", tool: "apply_marbling_pattern", arguments: ["pattern": "stone"]),
+                        ])
+                    }
+                    return guide(kind, "Drag through the ink (\(drops) drops on the bath)", true, [print])
+                }
+                return guide(kind, drops > 0 ? "Drop more ink, or comb it (\(drops) drops on the bath)" : "The bath is ready — drop ink on it", true, [
+                    BrushSpecialtyAction(id: "pick-comb", label: "Pick up Comb", tool: "set_brush", arguments: ["id": "marbling-comb"]),
+                    BrushSpecialtyAction(id: "stone-pattern", label: "Stone pattern", tool: "apply_marbling_pattern", arguments: ["pattern": "stone"]),
+                    print,
+                ])
             case "phosphor":
                 let state = getGlow()
                 let charge = percent(state.charge)
@@ -208,6 +229,9 @@ extension PaintEditorController {
         case "set_brush": _ = try setBrushFacets(a.without("id", "unset"), id: a["id"]?.stringValue, unset: a["unset"]?.arrayValue?.compactMap(\.stringValue) ?? [])
         case "set_uv_light": _ = try setUvLight(on: a["on"]?.boolValue, strength: a["strength"]?.numberValue, ambient: a["ambient"]?.numberValue)
         case "set_room_light": _ = try setRoomLight(level: a["level"]?.numberValue)
+        case "start_marbling": _ = try startMarbling(layerId: a["layerId"]?.stringValue, ground: a["ground"]?.stringValue)
+        case "apply_marbling_pattern": _ = try applyMarblingPattern(a["pattern"]?.stringValue ?? "", inks: a["inks"]?.arrayValue?.compactMap(\.stringValue), seed: a["seed"]?.numberValue.map { Int($0) }, layerId: a["layerId"]?.stringValue)
+        case "print_marbling": _ = try printMarbling()
         case "advance_glow": _ = try advanceGlow(seconds: a["seconds"]?.numberValue ?? 30)
         case "paint_heat": _ = try paintHeat(points: points, radius: a["radius"]?.numberValue, temperature: a["temperature"]?.numberValue)
         case "advance_heat": _ = try advanceHeat(steps: a["steps"]?.numberValue.map { Int($0) })

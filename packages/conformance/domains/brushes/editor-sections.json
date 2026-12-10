@@ -792,6 +792,13 @@
           },
           {
             "kind": "toggle",
+            "path": "marbling.enabled",
+            "label": "Marbling",
+            "ariaLabel": "Brush marbling",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
@@ -3080,6 +3087,13 @@
             "path": "phosphor.enabled",
             "label": "Glow-in-the-dark",
             "ariaLabel": "Brush glow-in-the-dark paint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "marbling.enabled",
+            "label": "Marbling",
+            "ariaLabel": "Brush marbling",
             "value": false
           },
           {
@@ -7170,6 +7184,13 @@
           },
           {
             "kind": "toggle",
+            "path": "marbling.enabled",
+            "label": "Marbling",
+            "ariaLabel": "Brush marbling",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
@@ -8939,6 +8960,13 @@
             "path": "phosphor.enabled",
             "label": "Glow-in-the-dark",
             "ariaLabel": "Brush glow-in-the-dark paint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "marbling.enabled",
+            "label": "Marbling",
+            "ariaLabel": "Brush marbling",
             "value": false
           },
           {
@@ -11965,6 +11993,13 @@
             "path": "phosphor.enabled",
             "label": "Glow-in-the-dark",
             "ariaLabel": "Brush glow-in-the-dark paint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "marbling.enabled",
+            "label": "Marbling",
+            "ariaLabel": "Brush marbling",
             "value": false
           },
           {
