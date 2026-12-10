@@ -41,6 +41,7 @@ public enum VectorHitTest {
     /// Whether `node` (under `parent`) is hit at `p`.
     public static func hits(_ node: VectorNode, _ parent: VectorMatrix, _ p: Vec2, _ tolerance: Double) -> Bool {
         if !node.isVisible { return false }
+        if node.isImage { return vectorImageContains(node, p, tolerance, parent) }
         if isVectorFrame(node) || node.isText || node.isInstance {
             guard let b = try? vectorNodeBounds(node, parent) else { return false }
             return contains(b, p, tolerance)

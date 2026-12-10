@@ -262,6 +262,10 @@ function pathItems(node: VectorPathNode, notes: string[]): Json[] {
 /** A node as one Lottie group (or null when it draws nothing). */
 function nodeGroup(node: VectorNode, notes: string[]): Json | null {
 	if (node.visible === false) return null;
+	if (node.type === 'image') {
+		notes.push(`${label(node)}: raster images are not exported to Lottie (left out).`);
+		return null;
+	}
 	if (node.filters?.length) notes.push(`${label(node)}: filters (shadows, glows, blurs) are not part of Lottie (left out).`);
 	if (node.type === 'path' && node.strokes?.some((l) => l.kind === 'brushstroke' && l.visible !== false)) notes.push(`${label(node)}: brushstrokes are raster images, not part of Lottie (left out).`);
 	const m = nodeMatrix(node);

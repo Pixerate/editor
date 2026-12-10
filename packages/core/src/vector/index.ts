@@ -49,6 +49,7 @@ export * from './symmetry.js';
 export * from './text.js';
 export * from './textPanel.js';
 export * from './symbols.js';
+export * from './image.js';
 export * from './symbolsPanel.js';
 export * from './constraints/index.js';
 export * from './spatial.js';

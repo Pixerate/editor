@@ -63,6 +63,8 @@ private func isEnabledEffect(_ e: JSONValue) -> Bool {
 /// Whether the node draws something other than its stored geometry (`hasOwnVectorAppearance`):
 /// text, instances, live booleans, frames, symmetry groups, lenses and enabled path effects.
 public func hasOwnVectorAppearance(_ node: VectorNode) -> Bool {
+    // An image draws as itself: path effects do not act on its pixels.
+    if node.isImage { return false }
     if node.isText || node.isInstance || isVectorLiveBoolean(node) || isVectorFrame(node) || isVectorSymmetryGroup(node) || isVectorLens(node) { return true }
     return node["effects"]?.arrayValue?.contains(where: isEnabledEffect) ?? false
 }

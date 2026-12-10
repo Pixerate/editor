@@ -178,6 +178,12 @@ extension VectorEditorController {
                     o["symbolId"] = .string(n.symbolId)
                     if truthy(n["transform"]) { o["transform"] = n["transform"] }
                     if truthy(n["overrides"]) { o["overrides"] = n["overrides"] }
+                } else if n.isImage {
+                    o["href"] = .string(vectorImageHrefSummary(n["href"]?.stringValue ?? ""))
+                    let box = vectorImageBox(n)
+                    o["box"] = .object(JSONObject([("x", .number(box.x)), ("y", .number(box.y)), ("width", .number(box.width)), ("height", .number(box.height))]))
+                    if let r = n["preserveAspectRatio"] { o["preserveAspectRatio"] = r }
+                    if truthy(n["transform"]) { o["transform"] = n["transform"] }
                 } else if n.isGroup {
                     o["children"] = .number(Double(n.children.count))
                 } else {
@@ -278,6 +284,11 @@ func vectorCommandRuns() -> [String: VectorCommandRun] {
             throw fail("The path data has no points.")
         }
         return ["id": .string(id)]
+    }
+    r["vector.addImage"] = { c, params in
+        var input = params
+        input["parentId"] = Optional<JSONValue>.none
+        return ["id": .string(try c.addImage(input, parentOf(c, VectorParams(params).str("parentId"))))]
     }
     r["vector.setStyle"] = { c, params in
         let style = try pickStyle(params)

@@ -6,11 +6,11 @@ import PixerateCore
 // on them with the controller (`select`, `updateNode` for `visible` / `locked`, `rename`, `moveNode`).
 
 /// What a layer is, for its icon and its default name (`VectorLayerKind`).
-public let VECTOR_LAYER_KINDS = ["path", "connector", "lens", "text", "instance", "group", "frame", "mask", "blend", "boolean", "symmetry"]
+public let VECTOR_LAYER_KINDS = ["path", "connector", "lens", "text", "instance", "image", "group", "frame", "mask", "blend", "boolean", "symmetry"]
 
 /// `VECTOR_LAYER_KIND_LABELS`.
 public let VECTOR_LAYER_KIND_LABELS: [String: String] = [
-    "path": "Path", "connector": "Connector", "lens": "Lens", "text": "Text", "instance": "Symbol", "group": "Group",
+    "path": "Path", "connector": "Connector", "lens": "Lens", "text": "Text", "instance": "Symbol", "image": "Image", "group": "Group",
     "frame": "Frame", "mask": "Clipping Group", "blend": "Blend", "boolean": "Live Boolean", "symmetry": "Symmetry",
 ]
 
@@ -34,6 +34,7 @@ public struct VectorLayerRow: Equatable, Sendable, Identifiable {
 public func vectorLayerKind(_ node: VectorNode) -> String {
     if node.isText { return "text" }
     if node.isInstance { return "instance" }
+    if node.typeName == "image" { return "image" }
     if node.isPath { return isVectorConnector(node) ? "connector" : isVectorLens(node) ? "lens" : "path" }
     if isVectorFrame(node) { return "frame" }
     if isVectorMaskGroup(node) { return "mask" }

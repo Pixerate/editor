@@ -112,6 +112,8 @@ function mapEffects(node: VectorNode, f: VectorPointMap): VectorEffect[] | undef
  * are mapped too; stroke widths, live corner radii and effect parameters are kept.
  */
 export function distortVectorNode<T extends VectorNode>(node: T, parentToDoc: AffineMatrix, f: VectorPointMap, tolerance = VECTOR_DISTORT_TOLERANCE): T {
+	// A raster image cannot bend: it stays as it is.
+	if (node.type === 'image') return node;
 	const toDoc = multiplyMatrices(nodeMatrix(node), parentToDoc);
 	const inv = invertMatrix(toDoc);
 	const local: VectorPointMap = (p) => applyMatrix(inv, f(applyMatrix(toDoc, p)));

@@ -432,7 +432,7 @@ func applyVectorCornersAttribute(_ subpaths: [VectorSubpath], _ value: String) -
 
 // MARK: - Parsing
 
-private let SKIP: Set<String> = ["defs", "clipPath", "mask", "symbol", "style", "title", "desc", "metadata", "pattern", "marker", "filter", "image", "linearGradient", "radialGradient", "script", "foreignObject"]
+private let SKIP: Set<String> = ["defs", "clipPath", "mask", "symbol", "style", "title", "desc", "metadata", "pattern", "marker", "filter", "linearGradient", "radialGradient", "script", "foreignObject"]
 private let BOOLEAN_OPERATIONS = ["union", "subtract", "intersect", "exclude"]
 
 /// Parses SVG markup into a vector document (`parseVectorSvg`). Throws when there is no `<svg>`
@@ -915,6 +915,24 @@ private final class SvgImporter {
     }
 
     /// A `<use>` as an instance of the symbol it refers to, placed by its transform and `x` / `y` (`useInstance`).
+    /// An `<image>` as an image node (`imageNode`): left out without an `href` or a positive size.
+    func imageNode(_ el: SvgElement, _ m: VectorMatrix, _ meta: JSONObject) -> VectorNode? {
+        let href = (el.attrs["href"] ?? el.attrs["xlink:href"] ?? "").jsTrimmed
+        let w = length(el.attrs["width"], 0)
+        let h = length(el.attrs["height"], 0)
+        if href.isEmpty || !(w > 0) || !(h > 0) { return nil }
+        var props = JSONObject([("id", .string(idFor(el))), ("type", "image")])
+        for (k, v) in meta { props[k] = v }
+        props["href"] = .string(href)
+        props["x"] = .number(length(el.attrs["x"]))
+        props["y"] = .number(length(el.attrs["y"]))
+        props["width"] = .number(w)
+        props["height"] = .number(h)
+        if let ratio = sanitizeVectorImageAspectRatio(el.attrs["preserveAspectRatio"].map { JSONValue.string($0) }) { props["preserveAspectRatio"] = .string(ratio) }
+        let node = VectorNode(props: props)
+        return isIdentityMatrix(m) ? node : transformVectorImage(node, m)
+    }
+
     func useInstance(_ el: SvgElement, _ m: VectorMatrix, _ meta: JSONObject) throws -> VectorNode? {
         let href = (el.attrs["href"] ?? el.attrs["xlink:href"] ?? "").jsTrimmed
         guard href.hasPrefix("#"), let target = byId[String(href.dropFirst())] else { return nil }
@@ -991,10 +1009,12 @@ private final class SvgImporter {
         let inner = try visit(content, readStyle(content, rootStyle, styleRules), multiplyMatrices(parseSvgTransform(el.attrs["transform"]) ?? IDENTITY_MATRIX, space))
         resolving.remove(id)
         // A clip's paint is not drawn: imported clips are unpainted outlines.
-        func strip(_ n: VectorNode) -> VectorNode {
+        // Images cannot clip: they are dropped.
+        func strip(_ n: VectorNode) -> VectorNode? {
+            if n.isImage { return nil }
             if n.isGroup {
                 var g = n
-                g.children = n.children.map(strip)
+                g.children = n.children.compactMap(strip)
                 return g
             }
             var c = n
@@ -1002,7 +1022,7 @@ private final class SvgImporter {
             c.stroke = .null
             return withVectorStrokes(withVectorFills(c, []), [])
         }
-        let list = isClip ? inner.map(strip) : inner
+        let list = isClip ? inner.compactMap(strip) : inner
         if list.isEmpty { return nil }
         if list.count == 1 { return list[0] }
         return VectorNode(props: JSONObject([("id", .string(idFor(nil))), ("type", "group"), ("name", .string(isClip ? "Clip" : "Mask"))]), children: list)
@@ -1076,6 +1096,7 @@ private final class SvgImporter {
         if g && child.attrs["data-vector-instance"] != nil { return try ownInstance(child, m, meta).map { [$0] } ?? [] }
         if g && child.attrs["data-vector-text"] != nil { return try ownText(child, m, meta).map { [$0] } ?? [] }
         if child.name == "text" { return try foreignText(child, s, m, meta).map { [$0] } ?? [] }
+        if child.name == "image" { return imageNode(child, m, meta).map { [$0] } ?? [] }
         if g && child.attrs["data-vector-path"] != nil && child.attrs["data-vector-fills"] != nil { return try stackedPath(child, m, meta).map { [$0] } ?? [] }
         if g && child.attrs["data-vector-path"] != nil { return try mergedPath(child, s, m, meta).map { [$0] } ?? [] }
         if g || child.name == "svg" || child.name == "a" || child.name == "switch" {

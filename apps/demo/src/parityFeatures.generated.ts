@@ -1168,6 +1168,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Symbols and instances ✅ headless (`VectorEditorController`: `makeSymbol`, `placeSymbol`, `setInstanceOptions`, `replaceSymbol`, `detachInstances`, `renameSymbol`, `deleteSymbol`, `editSymbol`, `exitSymbolEdit`, `symbolsPanel`, `symbolEditBackground`; `resolveVectorSymbols`, `vectorInstanceDrawn`; instances in bounds, blends, render data and the SVG round-trip, with foreign use elements imported); double-click into isolation, the dimmed host on the canvas, the panel's views and the view following isolation: Planned (#533)"
       },
       {
+        "feature": "Vector raster images (`image` nodes: an `href` URL, site path or data URL over a box with SVG `preserveAspectRatio`; drawn, selected, moved, rotated, scaled into the box (a mirror or skew kept in the transform), masked and filtered like other nodes; SVG import of `<image href|xlink:href>` and export as `<image>` with a lossless round-trip; agent command `vector.addImage`)",
+        "core": "`VectorImageNode`, `VectorRenderImage`, `readVectorImageFields` & `transformVectorImage`",
+        "react": "`<VectorCanvas>`",
+        "svelte": "`<VectorCanvas>`",
+        "swift": "✅ headless (`VectorEditorController.addImage`, `transformVectorImage`, SVG `<image>` import and export, `image` render data)"
+      },
+      {
         "feature": "Vector Constraints (CAD-style parametric drawing: coincident, collinear, concentric, fix, parallel, perpendicular, horizontal, vertical, tangent (segment–circle, circle–circle, G1 at an anchor), smooth (G2), symmetric, equal, and dimensions — distance (aligned, horizontal, vertical), angle, radius, diameter — with named values and expressions over parameters; anchors referred to by stable ids; a damped minimum-norm Gauss–Newton solve per connected component after every edit, so the geometry just moved moves least; conflicts and redundant constraints refused with the constraints involved; degrees of freedom per drawing and per path (QR rank and null space); Auto Constrain infers what a sketch nearly satisfies; glyphs and dimension lines on the canvas; agent commands `vector.listConstraints`, `vector.addConstraint`, `vector.removeConstraint`, `vector.setConstraintValue`, `vector.autoConstrain`)",
         "core": "`addConstraint`, `removeConstraints`, `setConstraintValue`, `autoConstrain`, `getConstraintDof`, `solveVectorConstraints`, `addVectorConstraint`, `inferVectorConstraints`, `vectorConstraintDof`, `getVectorConstraintPanel` & `getVectorOverlayRenderData().constraints`",
         "react": "`<VectorConstraintsPanel>` (in `<VectorStylePanel>`) & `<VectorCanvas>` glyphs",

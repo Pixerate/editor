@@ -2385,6 +2385,72 @@
     "readOnly": false
   },
   {
+    "id": "vector.addImage",
+    "label": "Place Image…",
+    "group": "Vector",
+    "keywords": [
+      "image",
+      "picture",
+      "photo",
+      "raster",
+      "bitmap",
+      "png",
+      "jpeg",
+      "place",
+      "embed",
+      "link"
+    ],
+    "description": "Places a raster image over a box, in document units (or the parent group's space): `href` is an absolute URL, a site path (`/assets/…`) or a `data:` URL. `preserveAspectRatio` as in SVG (default `xMidYMid meet`: fit inside the box; `none` stretches; add `slice` to cover). Images move, rotate, scale, mask and export to SVG like shapes; they have no fill, stroke or path effects. Returns `{ id }`.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "href": {
+          "type": "string",
+          "description": "The picture: an absolute URL, a site path or a data: URL."
+        },
+        "x": {
+          "type": "number",
+          "description": "Left of the box (default 0)."
+        },
+        "y": {
+          "type": "number",
+          "description": "Top of the box (default 0)."
+        },
+        "width": {
+          "type": "number",
+          "description": "Box width, greater than 0."
+        },
+        "height": {
+          "type": "number",
+          "description": "Box height, greater than 0."
+        },
+        "preserveAspectRatio": {
+          "type": "string",
+          "description": "SVG preserveAspectRatio: \"none\", or an alignment (xMinYMin … xMaxYMax) optionally followed by \"meet\" or \"slice\" (default \"xMidYMid meet\")."
+        },
+        "opacity": {
+          "type": "number",
+          "description": "Opacity 0 to 1 (default 1)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Layer name (default \"Image\")."
+        },
+        "parentId": {
+          "type": "string",
+          "description": "A group to add into, on top of its children (default: the document). Coordinates are the group's own space (the document's for an unturned top-level group)."
+        }
+      },
+      "required": [
+        "href",
+        "width",
+        "height"
+      ]
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
     "id": "vector.setStyle",
     "label": "Set Style…",
     "group": "Vector",
