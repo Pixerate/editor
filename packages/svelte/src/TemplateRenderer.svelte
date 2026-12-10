@@ -89,7 +89,7 @@
       <span
         onclick={() => onVariableClick?.(token.value)}
         data-variable={token.value}
-        class="inline-flex items-center px-1.5 py-0.5 mx-0.5 text-xs font-medium rounded-md border border-violet-400/40 bg-violet-400/15 text-violet-600 hover:brightness-110 cursor-pointer transition-all"
+        class={`inline box-decoration-clone px-1.5 py-0.5 mx-0.5 text-xs font-medium rounded-md border border-violet-400/40 bg-violet-400/15 text-violet-600 hover:brightness-110 cursor-pointer transition-all${token.defaultValue === undefined && token.description === undefined ? " whitespace-nowrap" : ""}`}
         title={variableDetails(token)}
       >{`{${token.value}`}{#if token.defaultValue !== undefined}<span class="opacity-60">{`|${token.defaultValue}`}</span>{/if}{"}"}</span>
     {:else if token.type === "conditional" && token.conditional}
@@ -100,7 +100,7 @@
       >{formatConditionalTag(token)}</span>
     {:else if token.type === "instruction"}
       <span
-        class="inline-flex items-center px-1.5 py-0.5 mx-0.5 text-xs italic font-medium rounded-md border border-rose-400/40 bg-rose-400/15 text-rose-600"
+        class="inline px-1.5 py-0.5 mx-0.5 text-xs italic font-medium rounded-md border border-rose-400/40 bg-rose-400/15 text-rose-600"
         title={`Instruction: ${token.value}`}
       >
         {`__${token.value}__`}
