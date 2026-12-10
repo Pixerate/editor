@@ -426,6 +426,12 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           additionalProperties: false,
           description: "UV light on top of the surface's own (as set_uv_light). Missing: the surface's own, or unchanged.",
         },
+        roomLight: {
+          type: 'object',
+          properties: { level: { type: 'number', minimum: 0, maximum: 1, description: 'Ordinary light in the room, 0 (dark) .. 1 (lit, default).' } },
+          additionalProperties: false,
+          description: "Room light on top of the surface's own (as set_room_light). Missing: the surface's own, or unchanged.",
+        },
         age: {
           type: 'object',
           properties: {
@@ -616,7 +622,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     },
     annotations: { title: 'Set the surface', ...SET },
     coordinates: { in: ['symmetry.center', 'magnets[]', 'heat[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]', 'surface.settings.heat[]'] },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, clock: a.clock, water: a.water, memory: a.memory, life: a.life, warp: a.warp, mirrors: a.mirrors, deposit: a.deposit }),
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, roomLight: a.roomLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, clock: a.clock, water: a.water, memory: a.memory, life: a.life, warp: a.warp, mirrors: a.mirrors, deposit: a.deposit }),
   });
 
   add({

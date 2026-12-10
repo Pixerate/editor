@@ -197,6 +197,7 @@ public func checkBrush(_ brush: Brush, _ profile: BrushHostProfile) -> BrushChec
     feature(smartInks, brush.path("thermochromic.hotColor")?.stringValue != nil, "thermochromic", "thermochromic ink", "Remove thermochromic.")
     feature(smartInks, brush["photochromic"] != nil, "photochromic", "photochromic ink", "Remove photochromic.")
     feature(smartInks, brush["hydrochromic"] != nil, "hydrochromic", "hydrochromic ink", "Remove hydrochromic.")
+    feature(smartInks, brush["phosphor"] != nil, "phosphor", "glow-in-the-dark paint", "Remove phosphor.")
     feature(profile.iridescence ?? "none", brush["iridescence"] != nil, "iridescence", "thin-film iridescence", "Remove iridescence.")
     // Glitter lives in the same per-layer film channel as iridescence, so a host that lays film lays glitter.
     feature(profile.iridescence ?? "none", brush["glitter"] != nil, "glitter", "glitter flakes", "Remove glitter.")
@@ -281,6 +282,7 @@ public func degrade(_ brush: Brush, _ profile: BrushHostProfile, ignored: Bool =
         case "thermochromic": b["thermochromic"] = nil
         case "photochromic": b["photochromic"] = nil
         case "hydrochromic": b["hydrochromic"] = nil
+        case "phosphor": b["phosphor"] = nil
         case "iridescence": b["iridescence"] = nil
         case "glitter": b["glitter"] = nil
         case "puff": b["puff"] = nil

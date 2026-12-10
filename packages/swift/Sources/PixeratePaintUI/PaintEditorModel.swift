@@ -668,6 +668,21 @@ public final class PaintEditorModel {
     public func setUvLight(on: Bool? = nil, strength: Double? = nil, ambient: Double? = nil) {
         attempt { _ = try controller.setUvLight(on: on, strength: strength, ambient: ambient) }
     }
+    /// The room's ordinary light (`set_room_light`; not an undo step).
+    public var roomLight: RoomLightSettings { track(); return controller.roomLight }
+    /// The room light sliders (`PaintUITables.sliders.roomLight`).
+    public var roomLightSliders: [PaintUISlidersRoomLightItem] { tables.sliders.roomLight }
+    /// The value a room light slider shows (its path into `RoomLightSettings`).
+    public func roomLightValue(_ path: String) -> Double { path == "level" ? roomLight.level : 0 }
+    public func setRoomLight(level: Double) {
+        attempt { _ = try controller.setRoomLight(level: level) }
+    }
+    /// How much light glow-in-the-dark paint holds, how much daylight shows and how brightly it glows now.
+    public var glowInfo: GlowInfo { track(); return controller.getGlow() }
+    /// Lets `seconds` pass for glow-in-the-dark paint (`advance_glow`).
+    public func advanceGlow(seconds: Double = 30) {
+        attempt { _ = try controller.advanceGlow(seconds: seconds) }
+    }
     public var heatSummary: (max: Double, hotCells: Int) {
         track()
         let st = try? controller.getHeat()

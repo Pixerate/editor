@@ -15,6 +15,7 @@
  */
 
 import { PAPER_LIBRARY, type PaperSettings } from './paper';
+import type { RoomLightSettings } from './glow';
 import type { HeatSource, UvLightSettings } from './heat';
 import type { PaintAgeInput } from './age';
 import type { SymmetryGuide } from './guides';
@@ -92,6 +93,8 @@ export const MAX_SURFACE_HEAT_SOURCES = 16;
 export interface SurfaceSettings {
   paper?: Record<string, unknown>;
   uvLight?: Partial<UvLightSettings>;
+  /** The room's ordinary light (`set_room_light`): a dark room shows only paint that gives light. */
+  roomLight?: Partial<RoomLightSettings>;
   age?: PaintAgeInput;
   symmetry?: Partial<SymmetryGuide>;
   magnets?: SurfaceMagnet[];
@@ -158,7 +161,7 @@ export interface SurfaceSettings {
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors', 'deposit'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'roomLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors', 'deposit'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -214,6 +217,15 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     paper: 'smooth',
     description: 'A black board under UV light: daylight paint all but disappears and fluorescent ink glows.',
     settings: { paper: { color: '#16151c' }, uvLight: { on: true, strength: 1.2, ambient: 0.1 } },
+  },
+  {
+    id: 'darkroom',
+    name: 'Darkroom',
+    family: 'field',
+    tier: SURFACE_TIERS.field,
+    paper: 'smooth',
+    description: 'A black board in a room with the lights off: only paint that gives light shows, glow-in-the-dark paint and light paint.',
+    settings: { paper: { color: '#0b0b0f' }, roomLight: { level: 0 } },
   },
   {
     id: 'old-master-panel',

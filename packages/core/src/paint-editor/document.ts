@@ -82,6 +82,8 @@ export interface PaintDocumentState {
   thermo?: Readonly<Record<string, TiledSurface>>;
   /** Photochromic and hydrochromic ink: each layer's 4-channel chroma surface (`[R, G, B, code]`) in layer space. See `chromic.ts`. */
   chroma?: Readonly<Record<string, TiledSurface>>;
+  /** Glow-in-the-dark paint: each layer's 4-channel phosphor surface (`[R, G, B, amount]`) in layer space. See `glow.ts`. */
+  phosphor?: Readonly<Record<string, TiledSurface>>;
   /** Coarse document-level heat field (1/4 resolution) for thermochromic ink and wet-paint drying. See `heat.ts`. */
   heat?: HeatField;
   /** Ferrofluid paint: each layer's liquid ferrofluid channel, 0..255 per pixel in layer space (layers without ferrofluid are missing). See `ferro.ts`. */

@@ -226,6 +226,7 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   feature(smartInks, Boolean(brush.thermochromic?.hotColor), 'thermochromic', 'thermochromic ink', 'Remove thermochromic.');
   feature(smartInks, Boolean(brush.photochromic), 'photochromic', 'photochromic ink', 'Remove photochromic.');
   feature(smartInks, Boolean(brush.hydrochromic), 'hydrochromic', 'hydrochromic ink', 'Remove hydrochromic.');
+  feature(smartInks, Boolean(brush.phosphor), 'phosphor', 'glow-in-the-dark paint', 'Remove phosphor.');
   feature(profile.iridescence ?? 'none', !!brush.iridescence, 'iridescence', 'thin-film iridescence', 'Remove iridescence.');
   // Glitter lives in the same per-layer film channel as iridescence, so a host that lays film lays glitter.
   feature(profile.iridescence ?? 'none', !!brush.glitter, 'glitter', 'glitter flakes', 'Remove glitter.');
@@ -380,6 +381,9 @@ export function degrade(brush: Brush, profile: BrushHostProfile, options: { igno
         break;
       case 'hydrochromic':
         delete b.hydrochromic;
+        break;
+      case 'phosphor':
+        delete b.phosphor;
         break;
       case 'iridescence':
         delete b.iridescence;

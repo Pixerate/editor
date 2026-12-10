@@ -197,6 +197,22 @@
               "tier": 2
             },
             {
+              "description": "A black board in a room with the lights off: only paint that gives light shows, glow-in-the-dark paint and light paint.",
+              "family": "field",
+              "id": "darkroom",
+              "name": "Darkroom",
+              "paper": "smooth",
+              "settings": {
+                "paper": {
+                  "color": "#0b0b0f"
+                },
+                "roomLight": {
+                  "level": 0
+                }
+              },
+              "tier": 2
+            },
+            {
               "description": "A gesso panel seen two centuries on: yellowed varnish, craquelure and faded pigment over whatever is painted (a preview; bake_age makes it paint).",
               "family": "field",
               "id": "old-master-panel",
@@ -773,7 +789,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, clock, water, memory, life, warp, mirrors, deposit.",
+                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, roomLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, clock, water, memory, life, warp, mirrors, deposit.",
                 "path": "/extra"
               }
             ],

@@ -176,6 +176,34 @@ func readHydrochromic(_ raw: JSONValue?, _ base: HydrochromicSettings?) -> Hydro
     readChromic(raw, "wetColor", base.map { ($0.wetColor, $0.threshold) }).map { HydrochromicSettings(wetColor: $0.color, threshold: $0.threshold) }
 }
 
+/// Glow-in-the-dark paint: phosphor that charges in the light and glows `color` in the dark (`doc.phosphor`, `Glow.swift`).
+public struct PhosphorSettings: Equatable, Sendable {
+    /// Colour (#rrggbb) it glows.
+    public var color: String
+    /// How much phosphor the paint carries, 0..1 (default 0.8): how brightly it glows when charged.
+    public var amount: Double
+
+    public init(color: String = "#7dff9a", amount: Double = 0.8) {
+        self.color = color
+        self.amount = amount
+    }
+
+    var json: JSONValue { ["color": .string(color), "amount": .number(amount)] }
+}
+
+public let DEFAULT_PHOSPHOR = PhosphorSettings(color: "#7dff9a", amount: 0.8)
+
+/// The phosphor facet (`readPhosphor`): `null` removes it, a non-object keeps `base`.
+func readPhosphor(_ raw: JSONValue?, _ base: PhosphorSettings?) -> PhosphorSettings? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let b = base ?? DEFAULT_PHOSPHOR
+    let given = r["color"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let color = given.flatMap { isHexColor($0) ? $0.lowercased() : nil } ?? b.color
+    return PhosphorSettings(color: color, amount: unitValue(r["amount"], b.amount))
+}
+
 /// Thin-film iridescence: interference coat whose hue shifts with the light and view angle.
 public struct IridescenceSettings: Equatable, Sendable {
     /// Film thickness at full pressure in nanometres (100..1000).
@@ -734,6 +762,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var photochromic: PhotochromicSettings? = nil
     /// Hydrochromic ink: shifts toward `wetColor` where the paper is wet (nil: none).
     public var hydrochromic: HydrochromicSettings? = nil
+    /// Glow-in-the-dark paint: charges in the light and glows in the dark (nil: none).
+    public var phosphor: PhosphorSettings? = nil
     public var ghost: GhostSettings? = nil
     public var mutation: MutationSettings? = nil
     public var ferro: FerroSettings = DEFAULT_FERRO
@@ -796,6 +826,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let puff { o["puff"] = puff.json }
         if let photochromic { o["photochromic"] = photochromic.json }
         if let hydrochromic { o["hydrochromic"] = hydrochromic.json }
+        if let phosphor { o["phosphor"] = phosphor.json }
         if let ghost { o["ghost"] = ghost.json }
         if let mutation { o["mutation"] = mutation.json }
         o["ferro"] = ferro.json
@@ -1046,6 +1077,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         puff: readPuff(raw["puff"], b.puff),
         photochromic: readPhotochromic(raw["photochromic"], b.photochromic),
         hydrochromic: readHydrochromic(raw["hydrochromic"], b.hydrochromic),
+        phosphor: readPhosphor(raw["phosphor"], b.phosphor),
         ghost: ghost,
         mutation: mutation,
         ferro: normalizeFerro(raw["ferro"]?.objectValue ?? (raw["ferro"]?.numberValue.map { ["amount": .number($0)] } ?? [:]), b.ferro),

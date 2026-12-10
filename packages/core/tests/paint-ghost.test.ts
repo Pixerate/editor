@@ -43,8 +43,9 @@ const activeSurface = (c: PaintEditorController) => (c.getActiveLayer() as Paint
 describe('ghost paint', { timeout: 30_000 }, () => {
   it('exposes ghost presets, normalizes ghost settings, forces pickup to 0, and surfaces UI sliders', async () => {
     const { call } = setup();
-    const list = await call<{ brushes: Array<{ id: string }> }>('list_brush_presets');
-    const ids = list.brushes.map((b) => b.id);
+    // The catalogue pages at 100: look the ghost presets up by id.
+    const ids: string[] = [];
+    for (const text of ['ghost', 'invisible']) ids.push(...(await call<{ brushes: Array<{ id: string }> }>('list_brush_presets', { text })).brushes.map((b) => b.id));
     expect(ids).toEqual(expect.arrayContaining(['ghost-wash', 'ghost-gouache', 'ghost-oil', 'invisible-ink']));
 
     const norm = normalizePaintBrush({

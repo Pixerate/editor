@@ -85,6 +85,11 @@ private let FIELD_SURFACES: [SurfacePreset] = [
         settings: ["paper": ["color": "#16151c"], "uvLight": ["on": true, "strength": 1.2, "ambient": 0.1]]
     ),
     SurfacePreset(
+        id: "darkroom", name: "Darkroom", family: "field", tier: 2, paper: "smooth",
+        description: "A black board in a room with the lights off: only paint that gives light shows, glow-in-the-dark paint and light paint.",
+        settings: ["paper": ["color": "#0b0b0f"], "roomLight": ["level": 0]]
+    ),
+    SurfacePreset(
         id: "old-master-panel", name: "Old master panel", family: "field", tier: 2, paper: "gesso",
         description: "A gesso panel seen two centuries on: yellowed varnish, craquelure and faded pigment over whatever is painted (a preview; bake_age makes it paint).",
         settings: ["paper": ["color": "#efe4cc"], "age": ["years": 200, "varnish": 0.7, "cracks": 0.6, "fading": 0.4, "dust": 0.3]]
@@ -333,6 +338,13 @@ extension PaintEditorController {
             newUv = n
             settings["uvLight"] = n.json
         }
+        var newRoom: RoomLightSettings?
+        if let room = merged("roomLight") {
+            if let v = room["level"] { guard let l = v.finite, l >= 0, l <= 1 else { throw PaintEditorError("level \(v.numberValue.map(jsText) ?? jsTemplate(v)) is out of range; use 0 (dark) .. 1 (lit).") } }
+            let n = normalizeRoomLight(level: room["level"]?.numberValue, DEFAULT_ROOM_LIGHT)
+            newRoom = n
+            settings["roomLight"] = n.json
+        }
         var newAge: PaintAgeSettings?
         if let a = merged("age") {
             do { try validateAgeInput(a) } catch let e as PaintEditorError { throw PaintEditorError("age: \(e.message)") }
@@ -467,6 +479,7 @@ extension PaintEditorController {
         // What the previous surface set and this one doesn't goes back to its default.
         let previous = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
         let uvLightNext = newUv ?? (previous.contains("uvLight") ? DEFAULT_UV_LIGHT : uvLight)
+        let roomLightNext = newRoom ?? (previous.contains("roomLight") ? DEFAULT_ROOM_LIGHT : roomLight)
         let ageNext = newAge ?? (previous.contains("age") ? DEFAULT_AGE : age)
         let symmetryNext = newSymmetry ?? (previous.contains("symmetry") ? defaultGuides(doc.canvas).symmetry : guides.symmetry)
         if magnets == nil && previous.contains("magnets") { magnets = [] }
@@ -500,6 +513,7 @@ extension PaintEditorController {
             }
         }
         let uvBefore = uvLight
+        let roomBefore = roomLight
         let guidesBefore = guides
         age = ageNext
         next = withAge(next)
@@ -509,6 +523,10 @@ extension PaintEditorController {
         if uvLightNext != uvLight {
             uvLight = uvLightNext
             entry?.uvLight = (uvBefore, uvLight)
+        }
+        if roomLightNext != roomLight {
+            roomLight = roomLightNext
+            entry?.roomLight = (roomBefore, roomLight)
         }
         if symmetryNext != guides.symmetry {
             guides.symmetry = symmetryNext
@@ -527,7 +545,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "water", "memory", "life", "warp", "mirrors", "deposit"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "roomLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "water", "memory", "life", "warp", "mirrors", "deposit"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

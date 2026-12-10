@@ -2446,6 +2446,93 @@
     }
   },
   {
+    "id": "glow-paint",
+    "name": "Glow paint",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "glow-in-the-dark",
+    "family": "glow",
+    "tip": {
+      "shape": "round",
+      "size": 22,
+      "hardness": 0.8,
+      "spacing": 0.05
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.5
+    },
+    "phosphor": {
+      "color": "#6dff8f",
+      "amount": 0.9
+    },
+    "colour": {
+      "default": "#e6f2dc",
+      "palette": [
+        "#e6f2dc",
+        "#f2f2e4"
+      ]
+    }
+  },
+  {
+    "id": "glow-pen",
+    "name": "Glow pen",
+    "kind": "mark",
+    "medium": "ink",
+    "variety": "glow-in-the-dark",
+    "family": "glow",
+    "tip": {
+      "shape": "round",
+      "size": 6,
+      "hardness": 0.95,
+      "spacing": 0.04
+    },
+    "dynamics": {
+      "smoothing": 0.35,
+      "minSize": 0.35
+    },
+    "phosphor": {
+      "color": "#5ce1ff",
+      "amount": 1
+    },
+    "colour": {
+      "default": "#e0eef2",
+      "palette": [
+        "#e0eef2",
+        "#e6f2dc"
+      ]
+    }
+  },
+  {
+    "id": "faint-glow",
+    "name": "Faint glow",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "glow-in-the-dark",
+    "family": "glow",
+    "tip": {
+      "shape": "round",
+      "size": 36,
+      "hardness": 0.35,
+      "spacing": 0.06,
+      "opacity": 0.8
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.6
+    },
+    "phosphor": {
+      "color": "#ffb35c",
+      "amount": 0.45
+    },
+    "colour": {
+      "default": "#f1ebdd",
+      "palette": [
+        "#f1ebdd"
+      ]
+    }
+  },
+  {
     "id": "scarab-lacquer",
     "name": "Scarab lacquer",
     "kind": "mark",

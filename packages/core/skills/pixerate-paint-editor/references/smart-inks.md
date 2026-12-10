@@ -1,7 +1,8 @@
-# Smart inks: UV-fluorescent, thermochromic, photochromic and hydrochromic
+# Smart inks: UV-fluorescent, thermochromic, photochromic, hydrochromic and glow-in-the-dark
 
-Four smart inks extend a brush with per-layer channels that react to the virtual UV blacklight
-(`uvLight`), the document's thermal heat field (`heat`) or the water on the paper.
+Five smart inks extend a brush with per-layer channels that react to the virtual UV blacklight
+(`uvLight`), the room light (`roomLight`), the document's thermal heat field (`heat`) or the water
+on the paper.
 
 ## UV-fluorescent ink (`fluorescence`)
 
@@ -72,11 +73,30 @@ Four smart inks extend a brush with per-layer channels that react to the virtual
 - **Best practice**: paint the picture, let it dry, then `set_brush` `add-water` (the specialty guide
   offers it) and brush water where it should appear.
 
+## The room light and glow-in-the-dark paint (`phosphor`)
+
+- **Room light** (`set_room_light`, `get_room_light`): `level` 1 (lit, default) .. 0 (dark). The
+  daylight colour that shows is `level`, times the UV light's `ambient` while it is on. In the dark
+  the paper and all paint that gives no light go black; light paint (`light.amount`) keeps its
+  brightness, glow-in-the-dark paint glows, and fluorescent ink glows only if the UV light is on.
+  The `darkroom` surface is a black board with the room light off.
+- **Facet**: `phosphor: { color?: '#rrggbb', amount?: 0..1 }` (defaults `#7dff9a`, 0.8). Presets:
+  `glow-paint` (pale paint, green glow), `glow-pen` (fine pen, aqua glow), `faint-glow` (soft wash,
+  dim amber glow). Laid dry by dab, Mixer, impasto, particle, bristle and vortex brushes; family `glow`.
+- **How it paints**: the stroke lays its daylight colour as usual and writes `[glow RGB, amount]` into
+  `doc.phosphor[layerId]`. New paint over it covers it; erasers take it away.
+- **Charge** (`advance_glow`): one value for the painting, 0..1, default 1. It charges toward the light
+  it sees (room light plus three times the UV strength) and fades toward it in the dark (1/e of its
+  excess per 60 s). The glow shows at `charge × (1 − daylight)`, with a soft halo.
+- **Best practice**: paint in a lit room, then `set_room_light` `{ level: 0 }`; use `advance_glow` to
+  show it fading and `{ level: 1 }` plus a few seconds to recharge. Pale daylight colours (pale green,
+  pale blue) read as real glow paint.
+
 ## Lifecycle
 
-- The per-layer channels (`fluor`, `thermo` and `chroma`) follow the layer through `duplicate_layer`,
+- The per-layer channels (`fluor`, `thermo`, `chroma` and `phosphor`) follow the layer through `duplicate_layer`,
   `merge_layer_down`, `clear_layer`, `remove_layer`, `extend_canvas` (which also shifts the heat
   field) and symmetry guides, and are saved in paint documents (`fluor`, `thermo`, `chroma`,
-  `heat`, `uvLight`).
-- Stroke layers (`type: "strokes"`) refuse fluorescent, thermochromic, photochromic and hydrochromic brushes; paint them on a
+  `phosphor`, `heat`, `uvLight`, `roomLight`, `glow`).
+- Stroke layers (`type: "strokes"`) refuse fluorescent, thermochromic, photochromic, hydrochromic and glow-in-the-dark brushes; paint them on a
   regular pixel layer.

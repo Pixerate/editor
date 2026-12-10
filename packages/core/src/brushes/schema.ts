@@ -298,6 +298,11 @@ const HYDROCHROMIC = object('Hydrochromic ink: shifts smoothly toward wetColor w
   threshold: num(0.05, 0.95, 'Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3).'),
 });
 
+const PHOSPHOR = object('Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it). The paint keeps its daylight colour; pale green or pale blue reads as real glow paint. Missing fields take their defaults.', {
+  color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Colour (#rrggbb) it glows (default #7dff9a).' },
+  amount: num(0, 1, 'How much phosphor the paint carries, 0..1 (default 0.8): how brightly it glows when charged.'),
+});
+
 const IRIDESCENCE = object('Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.', {
   thickness: num(100, 1000, 'Film thickness in nanometres, 100..1000 (default 400).'),
   pressureToThickness: unit('How much pen pressure shifts the film thickness per dab, 0..1 (default 0: uniform thickness).'),
@@ -492,6 +497,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     thermochromic: THERMOCHROMIC,
     photochromic: PHOTOCHROMIC,
     hydrochromic: HYDROCHROMIC,
+    phosphor: PHOSPHOR,
     iridescence: IRIDESCENCE,
     glitter: GLITTER,
     puff: PUFF,
@@ -526,6 +532,7 @@ export const BRUSH_FACET_SCHEMAS = {
   thermochromic: THERMOCHROMIC,
   photochromic: PHOTOCHROMIC,
   hydrochromic: HYDROCHROMIC,
+  phosphor: PHOSPHOR,
   iridescence: IRIDESCENCE,
   glitter: GLITTER,
   puff: PUFF,

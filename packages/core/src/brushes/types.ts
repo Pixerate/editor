@@ -439,6 +439,14 @@ export interface BrushHydrochromic {
   threshold?: number;
 }
 
+/** Glow-in-the-dark paint: phosphor that charges in the light and glows `color` in the dark. */
+export interface BrushPhosphor {
+  /** Colour (#rrggbb) it glows (default #7dff9a). */
+  color?: string;
+  /** How much phosphor the paint carries, 0..1 (default 0.8): how brightly it glows when charged. */
+  amount?: number;
+}
+
 /** Structural colour: a thin dielectric film over the paint whose interference hue shifts with light and view angle. */
 export interface BrushIridescence {
   /** Film thickness in nanometres, 100..1000 (default 400). */
@@ -730,6 +738,7 @@ export interface Brush {
   thermochromic?: BrushThermochromic;
   photochromic?: BrushPhotochromic;
   hydrochromic?: BrushHydrochromic;
+  phosphor?: BrushPhosphor;
   iridescence?: BrushIridescence;
   glitter?: BrushGlitter;
   puff?: BrushPuff;

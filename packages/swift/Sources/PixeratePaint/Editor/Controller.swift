@@ -183,6 +183,8 @@ final class HistoryEntry {
     var guides: (before: PaintGuides, after: PaintGuides)?
     /// Steps that change the UV light (a surface that owns it): the light before and after.
     var uvLight: (before: UvLightSettings, after: UvLightSettings)?
+    /// Steps that change the room light (a surface that owns it): the light before and after.
+    var roomLight: (before: RoomLightSettings, after: RoomLightSettings)?
     /// Wet steps: the wet simulation before and after (`lost` once dropped for memory: undo then leaves the paint dry).
     var wet: (before: WetSnapshot?, after: WetSnapshot?, lost: Bool)?
     init(label: String, origin: String = "user", before: PaintDocumentState, after: PaintDocumentState) {
@@ -411,6 +413,10 @@ public final class PaintEditorController {
     var uvCaches: [String: UvCache] = [:]
     var thermoCaches: [String: ThermoCache] = [:]
     var chromaCaches: [String: ChromaCache] = [:]
+    /// The room's ordinary light (saved with the document, not undo steps).
+    public internal(set) var roomLight = DEFAULT_ROOM_LIGHT { didSet { emit() } }
+    /// How much light glow-in-the-dark paint holds (saved with the document; time passing, not undo steps).
+    public internal(set) var glow = DEFAULT_GLOW { didSet { emit() } }
     /// Non-destructive ageing preview and X-ray radiograph view.
     public internal(set) var age = DEFAULT_AGE { didSet { emit() } }
     public internal(set) var xrayView = false { didSet { emit() } }
@@ -577,6 +583,7 @@ public final class PaintEditorController {
         if e.before.age != e.after.age { age = e.before.age ?? DEFAULT_AGE } else { doc = withAge(doc) }
         if let g = e.guides { guides = g.before }
         if let u = e.uvLight { uvLight = u.before }
+        if let r = e.roomLight { roomLight = r.before }
         if let w = e.wet {
             if paper != doc.paper { wet.paperChanged() }
             try? wet.restore(w.lost ? nil : w.before)
@@ -606,6 +613,7 @@ public final class PaintEditorController {
         if e.before.age != e.after.age { age = e.after.age ?? DEFAULT_AGE } else { doc = withAge(doc) }
         if let g = e.guides { guides = g.after }
         if let u = e.uvLight { uvLight = u.after }
+        if let r = e.roomLight { roomLight = r.after }
         if let w = e.wet {
             try? wet.restore(w.lost ? nil : w.after)
             if paper != doc.paper { wet.paperChanged() }
@@ -704,6 +712,7 @@ public final class PaintEditorController {
                     if let fl = next.fluor?.get(id) { d.settingFluor(id, translateSurface(fl, dx, dy)) }
                     if let th = next.thermo?.get(id) { d.settingThermo(id, translateSurface(th, dx, dy)) }
                     if let chr = next.chroma?.get(id) { d.settingChroma(id, translateSurface(chr, dx, dy)) }
+                    if let ph = next.phosphor?.get(id) { d.settingPhosphor(id, translateSurface(ph, dx, dy)) }
                     if let c = next.cultures?.get(id) { d.settingCulture(id, translateLayerCulture(c, dx, dy, width, height)) }
                     if let m = next.groundMemory?.get(id), dx != 0 || dy != 0 { var g = next.groundMemory!; g.set(id, translateSurface(m, dx, dy)); d.groundMemory = g }
                     if let ch = next.thick?.get(id), (dx != 0 || dy != 0) {
@@ -1059,6 +1068,7 @@ public final class PaintEditorController {
             d.removingFluor(Array(removed))
             d.removingThermo(Array(removed))
             d.removingChroma(Array(removed))
+            d.removingPhosphor(Array(removed))
             d.removingCultures(Array(removed))
             d.removingStickers(Array(removed))
             d.removingThick(Array(removed))
@@ -1084,6 +1094,7 @@ public final class PaintEditorController {
         var fluorCopies: [(String, TiledSurface)] = []
         var thermoCopies: [(String, TiledSurface)] = []
         var chromaCopies: [(String, TiledSurface)] = []
+        var phosphorCopies: [(String, TiledSurface)] = []
         var cultureCopies: [(String, LayerCultureState)] = []
         func copy(_ l: PaintLayer) -> PaintLayer {
             let nid = newPaintLayerId()
@@ -1093,6 +1104,7 @@ public final class PaintEditorController {
             if let fl = doc.fluor?.get(l.id) { fluorCopies.append((nid, fl)) }
             if let th = doc.thermo?.get(l.id) { thermoCopies.append((nid, th)) }
             if let chr = doc.chroma?.get(l.id) { chromaCopies.append((nid, chr)) }
+            if let ph = doc.phosphor?.get(l.id) { phosphorCopies.append((nid, ph)) }
             if let c = doc.cultures?.get(l.id) { cultureCopies.append((nid, c)) }
             if let ch = thick?.get(l.id) { thick!.set(nid, ch) }
             if let spill = lightSpills[l.id] { lightSpills[nid] = spill }
@@ -1119,6 +1131,7 @@ public final class PaintEditorController {
             if fluorCopies.count > 0 { var fl = d.fluor ?? OrderedMap(); for (k, v) in fluorCopies { fl.set(k, v) }; d.fluor = fl }
             if thermoCopies.count > 0 { var th = d.thermo ?? OrderedMap(); for (k, v) in thermoCopies { th.set(k, v) }; d.thermo = th }
             if chromaCopies.count > 0 { var chr = d.chroma ?? OrderedMap(); for (k, v) in chromaCopies { chr.set(k, v) }; d.chroma = chr }
+            if phosphorCopies.count > 0 { var ph = d.phosphor ?? OrderedMap(); for (k, v) in phosphorCopies { ph.set(k, v) }; d.phosphor = ph }
             for (k, v) in cultureCopies { d.settingCulture(k, v) }
             if live != nil { d.liveStrokes = live }
             if stickers != nil { d.stickers = stickers }
@@ -1180,6 +1193,8 @@ public final class PaintEditorController {
         let mergedChroma = lowerChroma != nil || upperChroma != nil
             ? mergeChroma(toDoc(lowerChroma, below), upper.visible ? toDoc(upperChroma, upper) : nil, upper.visible ? translateSurface(upper.pixelSurface, Double(upper.pixelOffset.x), Double(upper.pixelOffset.y)) : nil)
             : nil
+        let lowerPhosphor = doc.phosphor?.get(below.id), upperPhosphor = doc.phosphor?.get(upper.id)
+        let mergedPhosphor = lowerPhosphor != nil || upperPhosphor != nil ? mergeFourChannel(toDoc(lowerPhosphor, below), upper.visible ? toDoc(upperPhosphor, upper) : nil) : nil
         let canvasW = doc.canvas.width, canvasH = doc.canvas.height
         let toDocCulture = { (c: LayerCultureState?, l: PaintLayer) -> LayerCultureState? in
             guard let c else { return nil }
@@ -1197,12 +1212,14 @@ public final class PaintEditorController {
             d.removingFluor([upper.id, below.id])
             d.removingThermo([upper.id, below.id])
             d.removingChroma([upper.id, below.id])
+            d.removingPhosphor([upper.id, below.id])
             d.removingCultures([upper.id, below.id])
             d.removingStickers([upper.id, below.id])
             if let mergedLight { var l = d.light ?? OrderedMap(); l.set(below.id, mergedLight); d.light = l }
             if let mergedFluor { var fl = d.fluor ?? OrderedMap(); fl.set(below.id, mergedFluor); d.fluor = fl }
             if let mergedThermo { var th = d.thermo ?? OrderedMap(); th.set(below.id, mergedThermo); d.thermo = th }
             if let mergedChroma { var chr = d.chroma ?? OrderedMap(); chr.set(below.id, mergedChroma); d.chroma = chr }
+            if let mergedPhosphor { var ph = d.phosphor ?? OrderedMap(); ph.set(below.id, mergedPhosphor); d.phosphor = ph }
             if let mergedFerro { d.settingFerro(below.id, mergedFerro, settings: mergedFerroSettings) }
             if let mergedCulture { d.settingCulture(below.id, mergedCulture) }
             if var live = d.liveStrokes {
@@ -1230,6 +1247,7 @@ public final class PaintEditorController {
             d.removingFluor([l.id])
             d.removingThermo([l.id])
             d.removingChroma([l.id])
+            d.removingPhosphor([l.id])
             d.removingCultures([l.id])
             d.removingStickers([l.id])
             if var live = d.liveStrokes, live.get(l.id) != nil {
@@ -1290,6 +1308,7 @@ public final class PaintEditorController {
             if let fl { d.settingFluor(l.id, scaleFluor(fl, 1 - opacity)) }
             if opacity >= 1 { d.removingThermo([l.id]) }
             if opacity >= 0.5 { d.removingChroma([l.id]) }
+            if opacity >= 0.5 { d.removingPhosphor([l.id]) }
             if let fer { d.settingFerro(l.id, scaleFerro(fer, 1 - opacity), settings: ferSettings) }
         }), kind: "fill", layerId: l.id, data: data))
         return ["layerId": .string(l.id), "bounds": rect.json]
@@ -2144,6 +2163,7 @@ public final class PaintEditorController {
         if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.fluorescence.amount > 0 || d.fluor?.get(layer.id) != nil) { withLight.fluor = d.fluor?.get(layer.id) ?? emptyFluor() }
         if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.thermochromic.hotColor != nil || d.thermo?.get(layer.id) != nil) { withLight.thermo = d.thermo?.get(layer.id) ?? emptyThermo() }
         if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brushChroma(brush) != nil || d.chroma?.get(layer.id) != nil) { withLight.chroma = d.chroma?.get(layer.id) ?? emptyChroma() }
+        if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.phosphor != nil || d.phosphor?.get(layer.id) != nil) { withLight.phosphor = d.phosphor?.get(layer.id) ?? emptyPhosphor() }
         let session = try PaintStrokeSession(withLight)
         session.maskStencils = i.maskStencils
         // A stroke layer redraws from its strokes, so the ground's deposit rule is for hand-painted layers.
@@ -2453,6 +2473,7 @@ public final class PaintEditorController {
                 o.settingFluor(session.layerId, session.fluorChannel)
                 o.settingThermo(session.layerId, session.thermoChannel)
                 o.settingChroma(session.layerId, session.chromaChannel)
+                o.settingPhosphor(session.layerId, session.phosphorChannel)
                 if let sprayed = session.sprayedStickers {
                     var t = o.stickers ?? OrderedMap()
                     t.set(session.layerId, (t.get(session.layerId) ?? []) + sprayed)
@@ -2595,7 +2616,8 @@ public final class PaintEditorController {
         // Backlit paper shines through everything, the aged painting included: its light goes on top.
         let baseIsCommitted = !winding && (liveStroke?.open != true || liveStroke!.isWet) && !hasActiveBlastAnimation && (wetMode != "dried" || wet.wetLayerIds().isEmpty)
         if withBacklight && paper != false && layerIds == nil, let backlight = backlightLayer(base, baseIsCommitted: baseIsCommitted, liveThick: live) { top.append(ViewLayer(backlight)) }
-        let effectivePaper = uvLight.on ? uvPaper(doc.paper, uvLight) : doc.paper
+        let scene = sceneUv(roomLight, uvLight)
+        let effectivePaper = scene.on ? uvPaper(doc.paper, scene) : doc.paper
         var under: [ViewLayer] = paper == false ? [] : [ViewLayer.paper(effectivePaper, light: lighting)]
         if paper != false, let p = doc.paperEffect { under.append(paperEffectNode(p)) }
         var out = under + top

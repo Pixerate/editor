@@ -625,6 +625,7 @@ export function readPath(obj: unknown, path: string): number {
 export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'uvLight.strength', label: 'UV glow', min: 0, max: 2, step: 0.05 },
   { path: 'uvLight.ambient', label: 'Daylight under UV', min: 0, max: 1, step: 0.01 },
+  { path: 'roomLight.level', label: 'Room light', min: 0, max: 1, step: 0.01 },
   { path: 'age.years', label: 'Age (years)', min: 0, max: 500, step: 1 },
   { path: 'age.varnish', label: 'Varnish', min: 0, max: 1, step: 0.01 },
   { path: 'age.cracks', label: 'Cracks', min: 0, max: 1, step: 0.01 },
@@ -916,6 +917,9 @@ export const UV_LIGHT_SLIDERS: readonly SliderControl[] = [
   { path: 'strength', label: 'UV strength', min: 0, max: 2, step: 0.05 },
   { path: 'ambient', label: 'Ambient light', min: 0, max: 1, step: 0.01 },
 ];
+
+/** The room light slider (glow-in-the-dark paint and light paint show in the dark). */
+export const ROOM_LIGHT_SLIDERS: readonly SliderControl[] = [{ path: 'level', label: 'Room light', min: 0, max: 1, step: 0.01 }];
 
 /** The view tilt sliders (thin-film iridescence and specular highlights). */
 export const VIEW_TILT_SLIDERS: readonly SliderControl[] = [

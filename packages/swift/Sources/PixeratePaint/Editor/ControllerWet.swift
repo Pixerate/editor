@@ -670,8 +670,15 @@ extension PaintEditorController {
             if let saved = chromaToJSON(c) { chroma[id] = saved }
         }
         if !chroma.isEmpty { out["chroma"] = .object(chroma) }
+        var phosphor = JSONObject()
+        for (id, p) in doc.phosphor ?? OrderedMap() where findLayer(doc.layers, id) != nil {
+            if let saved = phosphorToJSON(p) { phosphor[id] = saved }
+        }
+        if !phosphor.isEmpty { out["phosphor"] = .object(phosphor) }
         if let heat = doc.heat, let savedHeat = heatToJSON(heat) { out["heat"] = savedHeat }
         if uvLight != DEFAULT_UV_LIGHT { out["uvLight"] = uvLight.json }
+        if roomLight != DEFAULT_ROOM_LIGHT { out["roomLight"] = roomLight.json }
+        if glow != DEFAULT_GLOW { out["glow"] = ["charge": .number(JS.round(glow.charge * 1e6) / 1e6)] }
         if let docAge = doc.age { out["age"] = docAge.json }
         return out
     }
@@ -869,8 +876,12 @@ extension PaintEditorController {
 
     /// Under the UV blacklight: every pixel layer's daylight paint dims to `uvLight.ambient`, any fluorescent ink glows in its own colour, and each fluorescent layer casts a Linear Dodge (`::uv`) spill layer directly above it.
     func uvLayers(_ layers: [PaintLayer]) -> [PaintLayer] {
-        guard uvLight.on else { return layers }
+        let scene = sceneUv(roomLight, uvLight)
+        guard scene.on else { return layers }
         let fluor = doc.fluor ?? OrderedMap()
+        let phosphor = doc.phosphor ?? OrderedMap()
+        let light = doc.light ?? OrderedMap()
+        let gain = glowGain(glow.charge, scene.ambient)
         func visit(_ list: [PaintLayer]) -> [PaintLayer] {
             var out: [PaintLayer] = []
             for l in list {
@@ -885,10 +896,15 @@ extension PaintEditorController {
                 let cache = uvCaches[l.id] ?? UvCache()
                 uvCaches[l.id] = cache
                 let fl = fluor.get(l.id)
-                let surface = cache.render(l.pixelSurface, fl, uvLight)
+                let ph = phosphor.get(l.id)
+                let lit = light.get(l.id)
+                let surface = cache.render(l.pixelSurface, fl, scene, glow: ph != nil || lit != nil ? UvGlowInput(phosphor: ph, gain: gain, light: lit) : nil)
                 out.append(surface !== l.pixelSurface ? l.withSurface(surface) : l)
-                if let fl, let spill = cache.spill(fl, uvLight) {
+                if let fl, let spill = cache.spill(fl, scene) {
                     out.append(RasterLayer(id: "\(l.id)::uv", name: "\(l.name) UV", visible: l.visible, opacity: l.opacity, blend: .mode(.linearDodge), content: .pixel(surface: spill, offset: l.pixelOffset, fillOpacity: nil)))
+                }
+                if let glowSpill = cache.glowSpill(ph, gain) {
+                    out.append(RasterLayer(id: "\(l.id)::glow", name: "\(l.name) glow", visible: l.visible, opacity: l.opacity, blend: .mode(.linearDodge), content: .pixel(surface: glowSpill, offset: l.pixelOffset, fillOpacity: nil)))
                 }
             }
             return out

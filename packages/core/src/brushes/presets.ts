@@ -562,6 +562,31 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     hydrochromic: { wetColor: '#be123c', threshold: 0.4 },
     colour: { default: '#e9e4ea', palette: ['#e9e4ea', '#e6ece4'] },
   },
+  // --- Glow-in-the-dark (phosphorescent) paint ------------------------------------------
+  // Glow paint: a pale green-white paint that glows bright green in the dark.
+  {
+    id: 'glow-paint', name: 'Glow paint', kind: 'mark', medium: 'paint', variety: 'glow-in-the-dark', family: 'glow',
+    tip: { shape: 'round', size: 22, hardness: 0.8, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    phosphor: { color: '#6dff8f', amount: 0.9 },
+    colour: { default: '#e6f2dc', palette: ['#e6f2dc', '#f2f2e4'] },
+  },
+  // Glow pen: a fine pen for stars and lettering that glows aqua in the dark.
+  {
+    id: 'glow-pen', name: 'Glow pen', kind: 'mark', medium: 'ink', variety: 'glow-in-the-dark', family: 'glow',
+    tip: { shape: 'round', size: 6, hardness: 0.95, spacing: 0.04 },
+    dynamics: { smoothing: 0.35, minSize: 0.35 },
+    phosphor: { color: '#5ce1ff', amount: 1 },
+    colour: { default: '#e0eef2', palette: ['#e0eef2', '#e6f2dc'] },
+  },
+  // Faint glow: a soft wash marker with a dim, slow-looking amber glow.
+  {
+    id: 'faint-glow', name: 'Faint glow', kind: 'mark', medium: 'paint', variety: 'glow-in-the-dark', family: 'glow',
+    tip: { shape: 'round', size: 36, hardness: 0.35, spacing: 0.06, opacity: 0.8 },
+    dynamics: { smoothing: 0.3, minSize: 0.6 },
+    phosphor: { color: '#ffb35c', amount: 0.45 },
+    colour: { default: '#f1ebdd', palette: ['#f1ebdd'] },
+  },
   // --- Structural colour (thin-film iridescence) ---------------------------------------
   // Scarab lacquer: thick metallic impasto under a high-index chitin-like thin film.
   {

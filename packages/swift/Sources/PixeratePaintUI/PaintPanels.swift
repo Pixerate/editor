@@ -993,7 +993,7 @@ public struct PaintUvHeatPanel: View {
         let heat = model.heatSummary
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading("UV blacklight & heat")
-            Text("UV-fluorescent ink (UV marker) glows in its own colour under the blacklight; invisible UV ink shows only under it. Thermochromic ink shifts toward its hot colour where the canvas is warm.")
+            Text("UV-fluorescent ink (UV marker) glows in its own colour under the blacklight; invisible UV ink shows only under it. Thermochromic ink shifts toward its hot colour where the canvas is warm. Turn the room light down and only paint that gives light shows: glow-in-the-dark paint (Glow paint) glows and fades as time passes.")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             Toggle("UV blacklight", isOn: Binding(get: { uv.on }, set: { model.setUvLight(on: $0) }))
@@ -1004,6 +1004,16 @@ public struct PaintUvHeatPanel: View {
                 PaintSliderRow(label: "UV strength", value: uv.strength, range: 0...2, step: 0.05, onChange: { model.setUvLight(strength: $0) })
                 PaintSliderRow(label: "UV ambient", value: uv.ambient, range: 0...1, step: 0.05, onChange: { model.setUvLight(ambient: $0) })
             }
+            ForEach(model.roomLightSliders, id: \.path) { c in
+                PaintSliderRow(label: c.label, value: model.roomLightValue(c.path), range: c.min...c.max, step: c.step, onChange: { model.setRoomLight(level: $0) })
+            }
+            HStack(spacing: 4) {
+                Text("Glow-in-the-dark charge: \(Int((model.glowInfo.charge * 100).rounded()))%")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Button("Let time pass") { model.advanceGlow(seconds: 30) }
+            }
+            .controlSize(.small)
             HStack(spacing: 4) {
                 Button("Warm canvas") { model.warmCanvas() }
                 Button("Step heat") { model.advanceHeat() }.disabled(heat.hotCells == 0)
@@ -1012,6 +1022,26 @@ public struct PaintUvHeatPanel: View {
             .controlSize(.small)
         }
     }
+}
+
+@MainActor
+private func uvHeatPreviewModel(dark: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    if dark {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "glow-paint"), points: [PenPoint(x: 20, y: 60), PenPoint(x: 140, y: 60)])
+        _ = try? model.controller.setRoomLight(level: 0)
+        _ = try? model.controller.advanceGlow(seconds: 60)
+    }
+    return model
+}
+
+#Preview("Lit room") {
+    PaintUvHeatPanel(model: uvHeatPreviewModel(dark: false)).padding().frame(width: 280)
+}
+
+#Preview("Dark room") {
+    PaintUvHeatPanel(model: uvHeatPreviewModel(dark: true)).padding().frame(width: 280)
 }
 
 /// The light for thick paint, thin-film iridescence and metallic paper (`PaintUITables.sliders.light`; not an undo step), and Flatten relief for the active layer.

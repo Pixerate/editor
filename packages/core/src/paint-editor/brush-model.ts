@@ -432,6 +432,25 @@ function readPuff(raw: unknown, base: PuffSettings | null): PuffSettings | null 
   return { expansion: unit(r.expansion, b.expansion), threshold: range(r.threshold, 0.05, 0.95, b.threshold), foam: unit(r.foam, b.foam) };
 }
 
+/** Glow-in-the-dark paint: phosphor that charges in the light and glows `color` in the dark (`doc.phosphor`, `glow.ts`). */
+export interface PhosphorSettings {
+  /** Colour (#rrggbb) it glows. */
+  color: string;
+  /** How much phosphor the paint carries, 0..1 (default 0.8): how brightly it glows when charged. */
+  amount: number;
+}
+
+export const DEFAULT_PHOSPHOR: Readonly<PhosphorSettings> = { color: '#7dff9a', amount: 0.8 };
+
+function readPhosphor(raw: unknown, base: PhosphorSettings | null): PhosphorSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<PhosphorSettings>;
+  const b = base ?? DEFAULT_PHOSPHOR;
+  const color = typeof r.color === 'string' && HEX.test(r.color.trim()) ? r.color.trim().toLowerCase() : b.color;
+  return { color, amount: unit(r.amount, b.amount) };
+}
+
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
 export type GhostTrigger = 'immediate' | 'agent';
 export const GHOST_TRIGGERS: readonly GhostTrigger[] = ['immediate', 'agent'];
@@ -704,6 +723,8 @@ export interface PaintBrush {
   photochromic?: PhotochromicSettings;
   /** Hydrochromic ink: shifts toward `wetColor` where the paper is wet (missing: none). */
   hydrochromic?: HydrochromicSettings;
+  /** Glow-in-the-dark paint: charges in the light and glows in the dark (missing: none). */
+  phosphor?: PhosphorSettings;
   /** Wet engine: ghost paint settings (missing when not a ghost brush). */
   ghost?: GhostSettings;
   /** Mutation paint settings (missing when not a mutation brush). */
@@ -925,7 +946,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'photochromic' | 'hydrochromic' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -968,6 +989,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   photochromic?: Partial<PhotochromicSettings> | null;
   /** Hydrochromic ink (`null` removes it). */
   hydrochromic?: Partial<HydrochromicSettings> | null;
+  /** Glow-in-the-dark paint (`null` removes it). */
+  phosphor?: Partial<PhosphorSettings> | null;
   ferro?: number | Partial<FerroSettings>;
   scraper?: Partial<ScraperSettings>;
   /** A gradient (or `null` for the editor's paint); a plain colour source clears it. */
@@ -1157,6 +1180,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withPuff(readPuff(raw.puff, b.puff ?? null)),
     ...((p) => (p ? { photochromic: p } : {}))(readChromic(raw.photochromic, b.photochromic ?? null, 'uvColor')),
     ...((h) => (h ? { hydrochromic: h } : {}))(readChromic(raw.hydrochromic, b.hydrochromic ?? null, 'wetColor')),
+    ...((p) => (p ? { phosphor: p } : {}))(readPhosphor(raw.phosphor, b.phosphor ?? null)),
     ...(ghost ? { ghost } : {}),
     ...(mutation ? { mutation } : {}),
     ferro: normalizeFerro(raw.ferro, b.ferro ?? DEFAULT_FERRO),

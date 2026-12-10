@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "chroma", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "chroma", "phosphor", "heat", "uvLight", "roomLight", "glow", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -246,6 +246,9 @@ extension PaintEditorController {
         lighting = normalizeLighting(azimuth: l["azimuth"]?.numberValue, elevation: l["elevation"]?.numberValue, relief: l["relief"]?.numberValue, DEFAULT_LIGHTING)
         let uv = ext["uvLight"]?.objectValue ?? JSONObject()
         uvLight = normalizeUvLight(on: uv["on"]?.boolValue, strength: uv["strength"]?.numberValue, ambient: uv["ambient"]?.numberValue, DEFAULT_UV_LIGHT)
+        roomLight = normalizeRoomLight(level: ext["roomLight"]?.objectValue?["level"]?.numberValue, DEFAULT_ROOM_LIGHT)
+        let savedCharge = ext["glow"]?.objectValue?["charge"]?.numberValue
+        glow = GlowState(charge: savedCharge.flatMap { $0.isFinite ? Swift.min(1, Swift.max(0, $0)) : nil } ?? DEFAULT_GLOW.charge)
         age = normalizeAge(ext["age"]?.objectValue ?? state.age?.json.objectValue, DEFAULT_AGE)
         if age != DEFAULT_AGE { state = state.with { $0.age = self.age } }
         litCaches.removeAll()
@@ -327,6 +330,7 @@ extension PaintEditorController {
         if let fluor = channels("fluor", "fluorescent ink", "without fluorescence", fluorFromJSON) { state = state.with { $0.fluor = fluor } }
         if let thermo = channels("thermo", "thermochromic ink", "without thermochromic shift", thermoFromJSON) { state = state.with { $0.thermo = thermo } }
         if let chroma = channels("chroma", "photochromic or hydrochromic ink", "without its colour shift", chromaFromJSON) { state = state.with { $0.chroma = chroma } }
+        if let phosphor = channels("phosphor", "glow-in-the-dark paint", "without its glow", phosphorFromJSON) { state = state.with { $0.phosphor = phosphor } }
         if let raw = ext["heat"] {
             if let heat = heatFromJSON(raw, width: state.canvas.width, height: state.canvas.height) { state = state.with { $0.heat = heat } } else { problems.append("The heat field could not be read; the canvas loads cool.") }
         }
