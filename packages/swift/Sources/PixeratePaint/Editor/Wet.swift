@@ -1414,6 +1414,20 @@ public final class PaintWetLayers {
         stepsOwed = 0
     }
 
+    /**
+     * How wet each pixel of document tile `(tx, ty)` is (0..1, row-major `TILE * TILE`), the wettest
+     * of every wet layer there; nil where nothing is wet. Hydrochromic ink reads it.
+     */
+    public func wetnessTile(_ tx: Int, _ ty: Int) -> [Float]? {
+        guard let w = world else { return nil }
+        var merged: [Float]? = nil
+        for id in w.laneIds() {
+            guard let t = w.wetnessTile(id, tx, ty) else { continue }
+            if merged == nil { merged = t } else { for i in 0..<t.count where t[i] > merged![i] { merged![i] = t[i] } }
+        }
+        return merged
+    }
+
     /// Water overlay tiles (RGBA) over a document rectangle, for the view.
     public func waterOverlay(_ rect: RasterRect) -> [(tx: Int, ty: Int, data: [UInt8])] {
         guard let w = world else { return [] }

@@ -442,5 +442,7 @@ func engineChanges(_ base: PaintBrush, _ next: PaintBrush) -> JSONObject {
     if base.iridescence != nil && next.iridescence == nil { out["iridescence"] = .null }
     if base.glitter != nil && next.glitter == nil { out["glitter"] = .null }
     if base.puff != nil && next.puff == nil { out["puff"] = .null }
+    if base.photochromic != nil && next.photochromic == nil { out["photochromic"] = .null }
+    if base.hydrochromic != nil && next.hydrochromic == nil { out["hydrochromic"] = .null }
     return out
 }

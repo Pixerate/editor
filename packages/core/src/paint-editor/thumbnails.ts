@@ -6,6 +6,7 @@
 
 import { createHeatField } from './heat';
 import { bakePuff } from './puff';
+import { brushChroma } from './chromic';
 import { BRUSH_PREVIEW_DARK_PAPER, brushPreviewsOnDark } from '../brushes/preview';
 import { EMPTY_MIXER_LOAD } from '../paint/mixer';
 import { emptySurface, fillRect, type TiledSurface } from '../raster/surface';
@@ -214,7 +215,9 @@ export function renderBrushThumbnail(brush: PaintBrush, options: { paper: PaperS
   const clearWell = !!brush.gravity && brush.tip.opacity === 0;
   const shown = brush.engine === 'portal' || clearWell ? normalizePaintBrush({ engine: 'dab', tip: { ...brush.tip, hardness: 0.4, opacity: 0.55 } }, { ...brush, engine: 'dab' }) : brush;
   const b = shown.tip.size > maxSize ? normalizePaintBrush({ tip: { ...shown.tip, size: maxSize } }, shown) : shown;
-  const color = brush.engine === 'portal' ? '#7c3aed' : clearWell ? (brush.gravity!.sign === 'repel' ? '#ea580c' : '#0d9488') : options.color;
+  // Photochromic and hydrochromic ink are shown triggered, in the colour they turn (as puff paint is shown puffed).
+  const ink = brushChroma(brush);
+  const color = brush.engine === 'portal' ? '#7c3aed' : clearWell ? (brush.gravity!.sign === 'repel' ? '#ea580c' : '#0d9488') : (ink?.color ?? options.color);
   const rgba = [...hexToRgb8(color), 255];
   let surface: TiledSurface = emptySurface(4);
   if (b.engine === 'eraser' || b.engine === 'scraper') {

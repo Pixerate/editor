@@ -423,6 +423,22 @@ export interface BrushThermochromic {
   threshold?: number;
 }
 
+/** Photochromic ink: paint that shifts smoothly toward `uvColor` while the UV light is on. */
+export interface BrushPhotochromic {
+  /** Colour (#rrggbb) the ink turns under UV. */
+  uvColor?: string;
+  /** UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3). */
+  threshold?: number;
+}
+
+/** Hydrochromic ink: paint that shifts smoothly toward `wetColor` where the paper under it is wet. */
+export interface BrushHydrochromic {
+  /** Colour (#rrggbb) the ink turns where wet. */
+  wetColor?: string;
+  /** Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3). */
+  threshold?: number;
+}
+
 /** Structural colour: a thin dielectric film over the paint whose interference hue shifts with light and view angle. */
 export interface BrushIridescence {
   /** Film thickness in nanometres, 100..1000 (default 400). */
@@ -712,6 +728,8 @@ export interface Brush {
   light?: BrushLight;
   fluorescence?: BrushFluorescence;
   thermochromic?: BrushThermochromic;
+  photochromic?: BrushPhotochromic;
+  hydrochromic?: BrushHydrochromic;
   iridescence?: BrushIridescence;
   glitter?: BrushGlitter;
   puff?: BrushPuff;

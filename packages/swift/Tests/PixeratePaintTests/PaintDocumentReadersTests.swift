@@ -52,6 +52,18 @@ final class PaintDocumentReadersTests: XCTestCase {
         XCTAssertEqual(message { try thermoFromJSON(["rect": ["x": 0, "y": 0], "thermo": "x"]) }, "the thermochromic channel is not a PNG data URL")
     }
 
+    func testChromaRoundTripsAndCodes() throws {
+        let chroma = try XCTUnwrap(chromaToJSON(surface(4, seed: 7)))
+        XCTAssertEqual(chromaToJSON(try chromaFromJSON(chroma)), chroma)
+        XCTAssertEqual(message { try chromaFromJSON(["rect": ["x": 0, "y": 0]]) }, "not a saved chromic ink channel")
+        XCTAssertEqual(message { try chromaFromJSON(["rect": ["x": 0, "y": 0], "chroma": "x"]) }, "the chromic ink channel is not a PNG data URL")
+        XCTAssertEqual(chromaCode(.photo, 0.3), 39)
+        XCTAssertEqual(chromaCode(.hydro, 0.3), 128 | 39)
+        XCTAssertNil(decodeChroma(0))
+        XCTAssertEqual(decodeChroma(128 | 39)?.kind, .hydro)
+        XCTAssertEqual(try XCTUnwrap(decodeChroma(39)?.threshold), 38.0 / 126, accuracy: 1e-12)
+    }
+
     func testPaperEffectRoundTripsThroughTheDocumentWriter() throws {
         let c = try PaintEditorController(width: 8, height: 6)
         let data = (0..<(8 * 6 * 4)).map { UInt8($0 % 256) }

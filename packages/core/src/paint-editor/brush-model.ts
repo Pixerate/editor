@@ -316,6 +316,32 @@ export function normalizeThermochromic(raw: Partial<ThermochromicSettings> = {},
   };
 }
 
+/** Photochromic ink: paint that shifts toward `uvColor` while the UV light is on (`doc.chroma`, `chromic.ts`). */
+export interface PhotochromicSettings {
+  /** Colour (#rrggbb) the ink turns under UV. */
+  uvColor: string;
+  /** UV light strength 0.05..0.95 at which the shift is halfway (default 0.3). */
+  threshold: number;
+}
+
+/** Hydrochromic ink: paint that shifts toward `wetColor` where the paper under it is wet (`doc.chroma`, `chromic.ts`). */
+export interface HydrochromicSettings {
+  /** Colour (#rrggbb) the ink turns where wet. */
+  wetColor: string;
+  /** Wetness 0.05..0.95 at which the shift is halfway (default 0.3). */
+  threshold: number;
+}
+
+function readChromic<K extends 'uvColor' | 'wetColor'>(raw: unknown, base: ({ threshold: number } & Record<K, string>) | null, key: K): ({ threshold: number } & Record<K, string>) | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Record<string, unknown>;
+  const c = r[key];
+  const color = typeof c === 'string' && HEX.test(c.trim()) ? c.trim().toLowerCase() : base?.[key];
+  if (!color) return base;
+  return { [key]: color, threshold: range(r.threshold, 0.05, 0.95, base?.threshold ?? 0.3) } as { threshold: number } & Record<K, string>;
+}
+
 /** Thin-film iridescence: structural colour whose hue shifts with the light and view angle (see `doc.thick`). */
 export interface IridescenceSettings {
   /** Film thickness in nanometres (100..1000, default 400). */
@@ -674,6 +700,10 @@ export interface PaintBrush {
   glitter?: GlitterSettings;
   /** Puff paint: swells into a raised matte foam where heated (missing: none). */
   puff?: PuffSettings;
+  /** Photochromic ink: shifts toward `uvColor` under the UV light (missing: none). */
+  photochromic?: PhotochromicSettings;
+  /** Hydrochromic ink: shifts toward `wetColor` where the paper is wet (missing: none). */
+  hydrochromic?: HydrochromicSettings;
   /** Wet engine: ghost paint settings (missing when not a ghost brush). */
   ghost?: GhostSettings;
   /** Mutation paint settings (missing when not a mutation brush). */
@@ -895,7 +925,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'photochromic' | 'hydrochromic' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -934,6 +964,10 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   glitter?: Partial<GlitterSettings> | null;
   /** Puff paint (`null` removes it). */
   puff?: Partial<PuffSettings> | null;
+  /** Photochromic ink (`null` removes it). */
+  photochromic?: Partial<PhotochromicSettings> | null;
+  /** Hydrochromic ink (`null` removes it). */
+  hydrochromic?: Partial<HydrochromicSettings> | null;
   ferro?: number | Partial<FerroSettings>;
   scraper?: Partial<ScraperSettings>;
   /** A gradient (or `null` for the editor's paint); a plain colour source clears it. */
@@ -1121,6 +1155,8 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withIridescence(readIridescence(raw.iridescence, b.iridescence ?? null)),
     ...withGlitter(readGlitter(raw.glitter, b.glitter ?? null)),
     ...withPuff(readPuff(raw.puff, b.puff ?? null)),
+    ...((p) => (p ? { photochromic: p } : {}))(readChromic(raw.photochromic, b.photochromic ?? null, 'uvColor')),
+    ...((h) => (h ? { hydrochromic: h } : {}))(readChromic(raw.hydrochromic, b.hydrochromic ?? null, 'wetColor')),
     ...(ghost ? { ghost } : {}),
     ...(mutation ? { mutation } : {}),
     ferro: normalizeFerro(raw.ferro, b.ferro ?? DEFAULT_FERRO),

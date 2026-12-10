@@ -192,6 +192,7 @@ import { PixelWebGL } from '../effects/pixel-webgl.js';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
 import { bakePuff } from './puff';
+import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
 import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, reliefInfo, thickFromJSON, thickToJSON, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import {
   DEFAULT_UV_LIGHT,
@@ -1151,6 +1152,7 @@ export class PaintEditorController {
   private uvLight: UvLightSettings = { ...DEFAULT_UV_LIGHT };
   private readonly uvCaches = new Map<string, UvCache>();
   private readonly thermoCaches = new Map<string, ThermoCache>();
+  private readonly chromaCaches = new Map<string, ChromaCache>();
   private liveFluor: { layerId: string; surface: TiledSurface } | null = null;
   private liveThermo: { layerId: string; surface: TiledSurface } | null = null;
   /** Non-destructive time-machine ageing preview settings (saved with the document, not undo steps). */
@@ -2327,6 +2329,7 @@ export class PaintEditorController {
         }
         if (next.fluor?.[id] && (ox || oy)) next = { ...next, fluor: { ...next.fluor, [id]: translateSurface(next.fluor[id], ox, oy) } };
         if (next.thermo?.[id] && (ox || oy)) next = { ...next, thermo: { ...next.thermo, [id]: translateSurface(next.thermo[id], ox, oy) } };
+        if (next.chroma?.[id] && (ox || oy)) next = { ...next, chroma: { ...next.chroma, [id]: translateSurface(next.chroma[id], ox, oy) } };
         if (next.light?.[id] && (ox || oy)) next = { ...next, light: { ...next.light, [id]: translateSurface(next.light[id], ox, oy) } };
         if (next.groundMemory?.[id] && (ox || oy)) next = { ...next, groundMemory: { ...next.groundMemory, [id]: translateSurface(next.groundMemory[id], ox, oy) } };
         if (next.cultures?.[id] && (ox || oy)) next = { ...next, cultures: { ...next.cultures, [id]: translateLayerCulture(next.cultures[id], ox, oy, width, height) } };
@@ -2890,6 +2893,7 @@ export class PaintEditorController {
       ...this.lightWithout(removedIds),
       ...this.fluorWithout(removedIds),
       ...this.thermoWithout(removedIds),
+      ...this.chromaWithout(removedIds),
       ...this.ferroWithout(removedIds),
       ...this.culturesWithout(removedIds),
     });
@@ -2912,6 +2916,7 @@ export class PaintEditorController {
     const ferroSettings: Record<string, FerroSettings> = { ...(this.doc.ferroSettings ?? {}) };
     const fluor: Record<string, TiledSurface> = { ...(this.doc.fluor ?? {}) };
     const thermo: Record<string, TiledSurface> = { ...(this.doc.thermo ?? {}) };
+    const chroma: Record<string, TiledSurface> = { ...(this.doc.chroma ?? {}) };
     const cultures: Record<string, LayerCulture> = { ...(this.doc.cultures ?? {}) };
     const copy = (l: PaintLayer): PaintLayer => {
       const id = newPaintLayerId();
@@ -2921,6 +2926,7 @@ export class PaintEditorController {
       if (ferroSettings[l.id]) ferroSettings[id] = { ...ferroSettings[l.id] };
       if (fluor[l.id]) fluor[id] = fluor[l.id];
       if (thermo[l.id]) thermo[id] = thermo[l.id];
+      if (chroma[l.id]) chroma[id] = chroma[l.id];
       if (thick[l.id]) thick[id] = thick[l.id];
       if (stickers[l.id]) stickers[id] = stickers[l.id].map((x) => ({ ...x }));
       if (cultures[l.id]) cultures[id] = cloneLayerCulture(cultures[l.id]!);
@@ -2942,6 +2948,7 @@ export class PaintEditorController {
         ...(this.doc.light ? { light } : {}),
         ...(this.doc.fluor ? { fluor } : {}),
         ...(this.doc.thermo ? { thermo } : {}),
+        ...(this.doc.chroma ? { chroma } : {}),
         ...(this.doc.ferro ? { ferro } : {}),
         ...(this.doc.ferroSettings ? { ferroSettings } : {}),
         ...(this.doc.cultures ? { cultures } : {}),
@@ -3014,6 +3021,9 @@ export class PaintEditorController {
     const mergedThermo = this.doc.thermo?.[upper.id] || this.doc.thermo?.[below.id] ? mergeFourChannel(toDoc(this.doc.thermo?.[below.id], below), upper.visible ? toDoc(this.doc.thermo?.[upper.id], upper) : undefined) : undefined;
     const thermoAfter = this.thermoWithout([upper.id, below.id]).thermo ?? (this.doc.thermo ? { ...this.doc.thermo } : undefined);
     const thermo = mergedThermo ? { ...(thermoAfter ?? {}), [below.id]: mergedThermo } : thermoAfter;
+    const mergedChroma = this.doc.chroma?.[upper.id] || this.doc.chroma?.[below.id] ? mergeChroma(toDoc(this.doc.chroma?.[below.id], below), upper.visible ? toDoc(this.doc.chroma?.[upper.id], upper) : undefined, upper.visible ? upperDoc : undefined) : undefined;
+    const chromaAfter = this.chromaWithout([upper.id, below.id]).chroma ?? (this.doc.chroma ? { ...this.doc.chroma } : undefined);
+    const chroma = mergedChroma ? { ...(chromaAfter ?? {}), [below.id]: mergedChroma } : chromaAfter;
     const toDocCulture = (c: LayerCulture | undefined, l: PaintPixelLayer) =>
       c ? (l.offset.x || l.offset.y ? translateLayerCulture(c, l.offset.x, l.offset.y, this.doc.canvas.width, this.doc.canvas.height) : c) : undefined;
     const mergedCulture =
@@ -3035,6 +3045,7 @@ export class PaintEditorController {
         ...(light ? { light } : {}),
         ...(fluor ? { fluor } : {}),
         ...(thermo ? { thermo } : {}),
+        ...(chroma ? { chroma } : {}),
         ...(ferro !== undefined ? { ferro } : {}),
         ...(ferroSettings !== undefined ? { ferroSettings } : {}),
         cultures,
@@ -3064,6 +3075,7 @@ export class PaintEditorController {
           ...this.lightWithout([l.id]),
           ...this.fluorWithout([l.id]),
           ...this.thermoWithout([l.id]),
+          ...this.chromaWithout([l.id]),
           ...this.ferroWithout([l.id]),
           ...this.culturesWithout([l.id]),
         },
@@ -3129,6 +3141,7 @@ export class PaintEditorController {
     const fluor = fl ? withLayerLight(this.doc.fluor, l.id, scaleFluor(fl, 1 - opacity)) : undefined;
     const th = this.doc.thermo?.[l.id];
     const thermo = th && opacity >= 0.5 ? this.thermoWithout([l.id]).thermo : undefined;
+    const chroma = this.doc.chroma?.[l.id] && opacity >= 0.5 ? this.chromaWithout([l.id]).chroma : undefined;
     this.commit(
       'Fill layer',
       this.withPaintEvent(
@@ -3138,6 +3151,7 @@ export class PaintEditorController {
           ...(light ? { light } : {}),
           ...(fluor ? { fluor } : {}),
           ...(thermo ? { thermo } : {}),
+          ...(chroma ? { chroma } : {}),
           ...(fer ? { ferro, ferroSettings } : {}),
         }),
         { kind: 'fill', layerId: l.id, data: { color, opacity, grain: grainAmount, pressure, blend } },
@@ -5356,6 +5370,7 @@ export class PaintEditorController {
       ferro: !wet && !isSpecialEngine && (brush.ferro.amount > 0 || doc.ferro?.[layer.id]) ? { surface: doc.ferro?.[layer.id] ?? emptyFerro() } : null,
       fluor: !isSpecialEngine && (brush.fluorescence.amount > 0 || doc.fluor?.[layer.id]) ? { surface: doc.fluor?.[layer.id] ?? emptyFluor() } : null,
       thermo: !isSpecialEngine && (brush.thermochromic.hotColor !== null || doc.thermo?.[layer.id]) ? { surface: doc.thermo?.[layer.id] ?? emptyThermo() } : null,
+      chroma: !isSpecialEngine && (brushChroma(brush) !== null || doc.chroma?.[layer.id]) ? { surface: doc.chroma?.[layer.id] ?? emptyChroma() } : null,
       sticker: brush.engine === 'sticker' ? { nextId: this.nextStickerNumber(doc), art: this.stickerArt.get, variant: (ref) => this.stickerArt.variantFor(ref, this.colorScheme === 'dark') } : undefined,
       antimatter: brush.engine === 'antimatter' ? { targets: this.antimatterTargetsOf(doc, init.targets), now: () => (this.playingClock ?? defaultEffectClock).now() } : null,
       stampArt: this.stampArt,
@@ -5640,6 +5655,7 @@ export class PaintEditorController {
         const ferroSettings = fc ? withLayerFerroSettings(this.doc.ferroSettings, ferro, l.id, brush.ferro.amount > 0 ? brush.ferro : (this.doc.ferroSettings?.[l.id] ?? DEFAULT_FERRO)) : this.doc.ferroSettings;
         const fluor = withLayerLight(this.doc.fluor, l.id, s.fluorChannel());
         const thermo = withLayerLight(this.doc.thermo, l.id, s.thermoChannel());
+        const chroma = withLayerLight(this.doc.chroma, l.id, s.chromaChannel());
         const cultures = this.applyStrokeCulture(this.doc, s, l, surface, s.result!);
         let next = this.withWetEvents(
             withLiveStroke(
@@ -5652,6 +5668,7 @@ export class PaintEditorController {
                 ...(light ? { light } : {}),
                 ...(fluor ? { fluor } : {}),
                 ...(thermo ? { thermo } : {}),
+                ...(chroma ? { chroma } : {}),
                 ...(ferro ? { ferro } : { ferro: undefined }),
                 ...(ferroSettings ? { ferroSettings } : { ferroSettings: undefined }),
                 ...(cultures ? { cultures } : { cultures: undefined }),
@@ -6110,6 +6127,7 @@ export class PaintEditorController {
           : out.ferroSettings;
         const fl = s.fluorChannel();
         const th = s.thermoChannel();
+        const chr = s.chromaChannel();
         const cultures = this.applyStrokeCulture(out, s, l, surface, s.result!);
         const prev = out;
         out = withLiveStroke({
@@ -6122,6 +6140,7 @@ export class PaintEditorController {
           ...(fc ? { ferro: nextFerro, ferroSettings: nextFerroSettings } : {}),
           ...(fl ? { fluor: withLayerLight(out.fluor, l.id, fl) } : {}),
           ...(th ? { thermo: withLayerLight(out.thermo, l.id, th) } : {}),
+          ...(chr ? { chroma: withLayerLight(out.chroma, l.id, chr) } : {}),
           ...(cultures ? { cultures } : { cultures: undefined }),
         }, stroke);
         out = this.withTailStroke(prev, out, s, stroke);
@@ -7396,6 +7415,14 @@ export class PaintEditorController {
     const out = { ...t };
     for (const id of ids) delete out[id];
     return { fluor: out };
+  }
+
+  private chromaWithout(ids: readonly string[]): { chroma?: Record<string, TiledSurface> } {
+    const t = this.doc.chroma;
+    if (!t || !ids.some((id) => t[id])) return {};
+    const out = { ...t };
+    for (const id of ids) delete out[id];
+    return { chroma: out };
   }
 
   private thermoWithout(ids: readonly string[]): { thermo?: Record<string, TiledSurface> } {
@@ -9096,6 +9123,26 @@ export class PaintEditorController {
     return out;
   }
 
+  /**
+   * The layers with photochromic ink shifted toward its UV colour while the UV light is on, and
+   * hydrochromic ink toward its wet colour where the paper is wet (`chromic.ts`).
+   */
+  private chromaLayers(layers: PaintLayer[]): PaintLayer[] {
+    const chroma = this.doc.chroma;
+    if (!chroma) return layers;
+    const light: ChromaLight = { uv: chromaUv(this.uvLight), wetness: (tx, ty) => this.wet.wetnessTile(tx, ty), wetRevision: this.wet.clock * 1e6 + this.docRevision };
+    let out = layers;
+    for (const [id, ch] of Object.entries(chroma)) {
+      const l = findLayer(out, id)?.layer;
+      if (!isPixelLayer(l) || !ch.tiles.size) continue;
+      let cache = this.chromaCaches.get(id);
+      if (!cache) this.chromaCaches.set(id, (cache = new ChromaCache()));
+      const shifted = cache.render(l.surface, ch, l.offset, light);
+      if (shifted !== l.surface) out = mapLayer(out, id, () => ({ ...l, surface: shifted }));
+    }
+    return out;
+  }
+
   /** The layers with thermochromic paint shifted toward its hot colour where the canvas is warm. */
   private thermoLayers(layers: PaintLayer[]): PaintLayer[] {
     const thermo = this.doc.thermo;
@@ -9284,7 +9331,7 @@ export class PaintEditorController {
     const base = view && this.erase ? this.erasedView(current) : current;
     const useAge = (options.age ?? view) && isAgeActive(this.age);
     const paintedCount = useAge ? Math.max(1, paintedPixelLayers(base).length) : 1;
-    let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.thermoLayers(base), useAge, paintedCount)));
+    let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.chromaLayers(this.thermoLayers(base)), useAge, paintedCount)));
     if (options.layerIds) {
       const picked: PaintLayer[] = [];
       for (const id of options.layerIds) picked.push(findLayer(layers, id)?.layer ?? this.requireLayer(id));
@@ -9552,6 +9599,14 @@ export class PaintEditorController {
     }
     if (Object.keys(thermo).length) ext.thermo = thermo;
     else delete ext.thermo;
+    const chroma: Record<string, unknown> = {};
+    for (const [id, c] of Object.entries(this.doc.chroma ?? {})) {
+      if (!findLayer(this.doc.layers, id)) continue;
+      const saved = chromaToJSON(c);
+      if (saved) chroma[id] = saved;
+    }
+    if (Object.keys(chroma).length) ext.chroma = chroma;
+    else delete ext.chroma;
     const savedHeat = this.doc.heat ? heatToJSON(this.doc.heat) : null;
     if (savedHeat) ext.heat = savedHeat;
     else delete ext.heat;
@@ -9606,6 +9661,7 @@ export class PaintEditorController {
     this.litCaches.clear();
     this.uvCaches.clear();
     this.thermoCaches.clear();
+    this.chromaCaches.clear();
     this.xrayNodeCache = null;
     if (ext.stickers && typeof ext.stickers === 'object') {
       const stickers: Record<string, Sticker[]> = {};
@@ -9708,6 +9764,18 @@ export class PaintEditorController {
         }
       }
       if (Object.keys(thermo).length) state = { ...state, thermo };
+    }
+    if (ext.chroma && typeof ext.chroma === 'object') {
+      const chroma: Record<string, TiledSurface> = {};
+      for (const [id, v] of Object.entries(ext.chroma as Record<string, unknown>)) {
+        if (!isPixelLayer(findLayer(state.layers, id)?.layer)) continue;
+        try {
+          chroma[id] = chromaFromJSON(v);
+        } catch (e) {
+          problems.push(`The photochromic or hydrochromic ink of layer "${id}" could not be read (${(e as Error).message}); it loads without its colour shift.`);
+        }
+      }
+      if (Object.keys(chroma).length) state = { ...state, chroma };
     }
     if (ext.heat !== undefined) {
       const heat = heatFromJSON(ext.heat, state.canvas.width, state.canvas.height);
@@ -10056,6 +10124,7 @@ export class PaintEditorController {
     delete this.extensions.paperEffect;
     delete this.extensions.fluor;
     delete this.extensions.thermo;
+    delete this.extensions.chroma;
     delete this.extensions.heat;
     delete this.extensions.uvLight;
     delete this.extensions.age;
@@ -10131,7 +10200,7 @@ export class PaintEditorController {
     // Thick paint lit, light paint glowing, and each layer's spill as a Linear Dodge (Add) layer above it.
     const driedBase = this.driedLayers(this.schemeLayers(this.doc.layers), true);
     const backlight = this.backlightLayer(driedBase);
-    const dried = [...this.lightLayers(this.uvLayers(this.litLayers(this.thermoLayers(driedBase)))), ...(backlight ? [backlight] : [])];
+    const dried = [...this.lightLayers(this.uvLayers(this.litLayers(this.chromaLayers(this.thermoLayers(driedBase))))), ...(backlight ? [backlight] : [])];
     const { width, height, dpi } = this.doc.canvas;
     const paperPixels = this.compositePixels({ layerIds: [], paper: true });
     const paperLayer: PaintPixelLayer = {
@@ -10314,7 +10383,7 @@ export class PaintEditorController {
     }
     this.dryLayersFirst([target.id]);
     const l = this.paintTarget(target.id, 'transform');
-    const carried = ([['relief (thick paint)', this.doc.thick], ['light', this.doc.light], ['UV ink', this.doc.fluor], ['thermochromic ink', this.doc.thermo], ['ferrofluid', this.doc.ferro], ['a living culture', this.doc.cultures]] as const)
+    const carried = ([['relief (thick paint)', this.doc.thick], ['light', this.doc.light], ['UV ink', this.doc.fluor], ['thermochromic ink', this.doc.thermo], ['photochromic or hydrochromic ink', this.doc.chroma], ['ferrofluid', this.doc.ferro], ['a living culture', this.doc.cultures]] as const)
       .filter(([, m]) => m?.[l.id] !== undefined)
       .map(([what]) => what);
     if (carried.length) throw new PaintEditorError(`Layer "${l.name}" carries ${carried.join(', ')}, which can't be transformed yet; transform a layer of plain paint (a placed picture or a dry sketch).`);
@@ -10902,8 +10971,8 @@ export class PaintEditorController {
     if (!isPixelLayer(l) || liveStrokeRefusal(brush) || brush.iridescence || brush.glitter || s.init.wet || s.init.scraper) return false;
     if (l.offset.x || l.offset.y || isLayerLocked(l, 'pixels') || isLayerLocked(l, 'transparency') || this.tempLayerTargets.has(id)) return false;
     if (prev.liveStrokes?.[id] || prev.stickers?.[id]?.length || prev.effectLayers?.[id] || prev.cultures?.[id]) return false;
-    if (prev.thick?.[id] || prev.ferro?.[id] || prev.fluor?.[id] || prev.thermo?.[id] || this.wet.wetLayerIds().includes(id)) return false;
-    if (s.thickChannels() || s.ferroChannel() || s.fluorChannel() || s.thermoChannel() || s.stickers()) return false;
+    if (prev.thick?.[id] || prev.ferro?.[id] || prev.fluor?.[id] || prev.thermo?.[id] || prev.chroma?.[id] || this.wet.wetLayerIds().includes(id)) return false;
+    if (s.thickChannels() || s.ferroChannel() || s.fluorChannel() || s.thermoChannel() || s.chromaChannel() || s.stickers()) return false;
     return !isLiveEffect(stroke);
   }
 

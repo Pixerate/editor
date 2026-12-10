@@ -1181,6 +1181,66 @@
             },
             {
               "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "reactive",
+              "id": "sun-ink",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Sun ink",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "photochromic"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "reactive",
+              "id": "sun-tint",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Sun tint",
+              "size": 34,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "photochromic"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "reactive",
+              "id": "magic-water-ink",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Magic water ink",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "hydrochromic"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "reactive",
+              "id": "rain-reveal",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Rain reveal",
+              "size": 30,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "hydrochromic"
+            },
+            {
+              "builtin": true,
               "category": "impasto",
               "engine": "impasto",
               "family": "iridescent",
@@ -1931,7 +1991,7 @@
             }
           ],
           "host": "paint",
-          "total": 129
+          "total": 133
         }
       }
     },

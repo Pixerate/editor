@@ -49,7 +49,7 @@ const activeSurface = (c: PaintEditorController) => (c.getActiveLayer() as Paint
 describe('mutation paint', { timeout: 30_000 }, () => {
   it('exposes mutation-wash and mutation-ink presets, normalizes mutation settings, and surfaces UI sliders', async () => {
     const { call } = setup();
-    const list = await call<{ brushes: Array<{ id: string }> }>('list_brush_presets');
+    const list = await call<{ brushes: Array<{ id: string }> }>('list_brush_presets', { text: 'mutation' });
     const ids = list.brushes.map((b) => b.id);
     expect(ids).toEqual(expect.arrayContaining(['mutation-wash', 'mutation-ink']));
 

@@ -10,7 +10,7 @@
 import type { Brush } from './types';
 
 /** A kind of specialty paint, by the facet that makes it. */
-export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'livePatterns';
+export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'livePatterns';
 
 /** One specialty kind, as the library browser, brush editor and guides describe it. */
 export interface BrushSpecialtyInfo {
@@ -47,6 +47,20 @@ export const BRUSH_SPECIALTIES: readonly BrushSpecialtyInfo[] = [
     group: 'Thermochromic',
     summary: 'Shifts toward its hot colour where the canvas is warm.',
     howToUse: 'Paint with the ink, then warm the canvas: where the heat passes the ink’s threshold it shifts toward its hot colour. Step the heat to let it spread and cool, or cool the canvas to bring the cold colour back.',
+  },
+  {
+    id: 'photochromic',
+    label: 'Photochromic ink',
+    group: 'Photochromic',
+    summary: 'Ink that changes colour in the sun (under the UV light) and back again in the shade.',
+    howToUse: 'Paint with it, then turn on the UV light: the ink shifts to its UV colour, and back when the light goes off. With the light\'s ambient at 1 it is sunlight, so you see the colour at full brightness; under the blacklight it shows dimmed. Paint it pale (near the paper) for marks that only appear in the sun.',
+  },
+  {
+    id: 'hydrochromic',
+    label: 'Hydrochromic ink',
+    group: 'Hydrochromic',
+    summary: 'Ink that changes colour where the paper is wet, and back as it dries.',
+    howToUse: 'Paint with it, then brush water over it (Add water, on this layer or one above): the ink shows its wet colour wherever the paper is wet, and fades back as the water dries. Paint it pale (near the paper) for a "magic water" picture that appears when wet.',
   },
   {
     id: 'iridescence',
@@ -99,6 +113,8 @@ export function brushSpecialties(brush: Brush): BrushSpecialtyKind[] {
     ferro: (brush.ferro?.amount ?? 0) > 0,
     fluorescence: (brush.fluorescence?.amount ?? 0) > 0,
     thermochromic: brush.thermochromic !== undefined,
+    photochromic: brush.photochromic?.uvColor !== undefined,
+    hydrochromic: brush.hydrochromic?.wetColor !== undefined,
     iridescence: brush.iridescence !== undefined,
     glitter: brush.glitter !== undefined && (brush.glitter.amount ?? 0.6) > 0,
     puff: brush.puff !== undefined && (brush.puff.expansion ?? 0.7) > 0,

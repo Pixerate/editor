@@ -364,6 +364,9 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
     const support: Record<BrushSpecialtyKind, boolean> = {
       fluorescence: smartInks,
       thermochromic: smartInks,
+      // Laid by a dry twin stroke, so not on wet, sticker, scraper, antimatter or portal brushes.
+      photochromic: smartInks && CHROMIC_UI.includes(engine),
+      hydrochromic: smartInks && CHROMIC_UI.includes(engine),
       iridescence: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter',
       // Glitter lies in the same film channel, so wherever a film can go.
       glitter: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter',
@@ -374,9 +377,9 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
       mutation: profile.id === 'paint' && ['dab', 'wet', 'impasto', 'particle', 'bristle'].includes(engine) && marks !== 'objects' && marks !== 'antimatter' && !reservoir,
       livePatterns: engine === 'wet' && full(profile.livePatterns ?? 'none'),
     };
-    const LABELS: Record<BrushSpecialtyKind, string> = { fluorescence: 'UV fluorescence', thermochromic: 'Thermochromic ink', iridescence: 'Thin-film iridescence', glitter: 'Glitter', puff: 'Puff paint', ferro: 'Ferrofluid', ghost: 'Ghost paint', mutation: 'Mutation paint', livePatterns: 'Live pattern' };
-    const ARIAS: Record<BrushSpecialtyKind, string> = { fluorescence: 'Brush UV fluorescence', thermochromic: 'Brush thermochromic ink', iridescence: 'Brush thin-film iridescence', glitter: 'Brush glitter', puff: 'Brush puff paint', ferro: 'Brush ferrofluid', ghost: 'Brush ghost paint', mutation: 'Brush mutation paint', livePatterns: 'Live pattern' };
-    const PATHS: Record<BrushSpecialtyKind, string> = { fluorescence: 'fluorescence.enabled', thermochromic: 'thermochromic.enabled', iridescence: 'iridescence', glitter: 'glitter', puff: 'puff', ferro: 'ferro.enabled', ghost: 'ghost.enabled', mutation: 'mutation.enabled', livePatterns: 'livePatterns.pattern' };
+    const LABELS: Record<BrushSpecialtyKind, string> = { fluorescence: 'UV fluorescence', thermochromic: 'Thermochromic ink', photochromic: 'Photochromic ink', hydrochromic: 'Hydrochromic ink', iridescence: 'Thin-film iridescence', glitter: 'Glitter', puff: 'Puff paint', ferro: 'Ferrofluid', ghost: 'Ghost paint', mutation: 'Mutation paint', livePatterns: 'Live pattern' };
+    const ARIAS: Record<BrushSpecialtyKind, string> = { fluorescence: 'Brush UV fluorescence', thermochromic: 'Brush thermochromic ink', photochromic: 'Brush photochromic ink', hydrochromic: 'Brush hydrochromic ink', iridescence: 'Brush thin-film iridescence', glitter: 'Brush glitter', puff: 'Brush puff paint', ferro: 'Brush ferrofluid', ghost: 'Brush ghost paint', mutation: 'Brush mutation paint', livePatterns: 'Live pattern' };
+    const PATHS: Record<BrushSpecialtyKind, string> = { fluorescence: 'fluorescence.enabled', thermochromic: 'thermochromic.enabled', photochromic: 'photochromic.enabled', hydrochromic: 'hydrochromic.enabled', iridescence: 'iridescence', glitter: 'glitter', puff: 'puff', ferro: 'ferro.enabled', ghost: 'ghost.enabled', mutation: 'mutation.enabled', livePatterns: 'livePatterns.pattern' };
     const hint = (kind: BrushSpecialtyKind) => (on.has(kind) ? { hint: brushSpecialtyInfo(kind).howToUse } : {});
     const facetSlider = (path: string, label: string, min: number, max: number, step: number, fallback: number): BrushEditorControl => {
       const v = value(path);
@@ -387,6 +390,14 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
       thermochromic: () => [
         withNote({ kind: 'colour', path: 'thermochromic.hotColor', label: 'Hot colour', ariaLabel: 'Brush thermochromic hot colour', value: brush.thermochromic?.hotColor ?? null, dark: null, gradient: false }),
         facetSlider('thermochromic.threshold', 'Heat threshold', 0.05, 0.95, 0.01, 0.5),
+      ],
+      photochromic: () => [
+        withNote({ kind: 'colour', path: 'photochromic.uvColor', label: 'UV colour', ariaLabel: 'Brush photochromic UV colour', value: brush.photochromic?.uvColor ?? null, dark: null, gradient: false }),
+        facetSlider('photochromic.threshold', 'UV threshold', 0.05, 0.95, 0.01, 0.3),
+      ],
+      hydrochromic: () => [
+        withNote({ kind: 'colour', path: 'hydrochromic.wetColor', label: 'Wet colour', ariaLabel: 'Brush hydrochromic wet colour', value: brush.hydrochromic?.wetColor ?? null, dark: null, gradient: false }),
+        facetSlider('hydrochromic.threshold', 'Wet threshold', 0.05, 0.95, 0.01, 0.3),
       ],
       iridescence: () => [facetSlider('iridescence.thickness', 'Film (nm)', 100, 1000, 5, 400), facetSlider('iridescence.ior', 'Film IOR', 1.2, 2, 0.01, 1.5), facetSlider('iridescence.pressureToThickness', 'Pressure → film', 0, 1, 0.01, 0)],
       glitter: () => [facetSlider('glitter.amount', 'Flakes', 0, 1, 0.01, 0.6), facetSlider('glitter.size', 'Flake size (px)', 1.5, 10, 0.5, 3), toggle('glitter.holographic', 'Holographic')],
@@ -480,6 +491,10 @@ function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
       return 'UV-fluorescent ink';
     case 'thermochromic':
       return 'thermochromic ink';
+    case 'photochromic':
+      return 'photochromic ink';
+    case 'hydrochromic':
+      return 'hydrochromic ink';
     case 'iridescence':
       return 'iridescence';
     case 'glitter':
@@ -610,10 +625,15 @@ export async function saveBrushEdit(library: Pick<BrushLibrary, 'get' | 'save' |
   return { ...saved, kept: check.kept };
 }
 
+/** Engines whose brushes offer photochromic and hydrochromic ink (as `normalize.ts` keeps them). */
+const CHROMIC_UI: readonly string[] = ['dab', 'mixer', 'impasto', 'particle', 'bristle', 'vortex'];
+
 /** The specialty toggles of the brush editor (`<facet>.enabled`): the facet each switches and what it starts with. */
-const SPECIALTY_TOGGLES: Readonly<Record<string, readonly ['fluorescence' | 'thermochromic' | 'ferro' | 'ghost' | 'mutation', () => object]>> = {
+const SPECIALTY_TOGGLES: Readonly<Record<string, readonly ['fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'ferro' | 'ghost' | 'mutation', () => object]>> = {
   'fluorescence.enabled': ['fluorescence', () => ({ amount: 0.8 })],
   'thermochromic.enabled': ['thermochromic', () => ({ hotColor: '#f97316', threshold: 0.5 })],
+  'photochromic.enabled': ['photochromic', () => ({ uvColor: '#7c3aed', threshold: 0.3 })],
+  'hydrochromic.enabled': ['hydrochromic', () => ({ wetColor: '#0ea5e9', threshold: 0.3 })],
   'ferro.enabled': ['ferro', () => ({ amount: 0.8 })],
   'ghost.enabled': ['ghost', () => ({})],
   'mutation.enabled': ['mutation', () => ({})],
@@ -635,6 +655,8 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
       delete next.light;
       delete next.fluorescence;
       delete next.thermochromic;
+      delete next.photochromic;
+      delete next.hydrochromic;
       delete next.iridescence;
       delete next.glitter;
       delete next.puff;

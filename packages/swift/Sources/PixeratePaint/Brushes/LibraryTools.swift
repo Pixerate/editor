@@ -65,7 +65,9 @@ private func paintWetTestStroke(_ brush: PaintBrush, _ paper: PaperSettings, _ c
 }
 
 /// A thumbnail of a brush: a test stroke on the paper (`paint-editor/thumbnails.ts`). `stampArt` draws image tips and image tip grain.
-func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: Int?, height h: Int?, color: String, stampArt: StampArtLookup? = nil) throws -> (width: Int, height: Int, data: [UInt8]) {
+func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: Int?, height h: Int?, color requested: String, stampArt: StampArtLookup? = nil) throws -> (width: Int, height: Int, data: [UInt8]) {
+    // Photochromic and hydrochromic ink are shown triggered, in the colour they turn (as puff paint is shown puffed).
+    let color = brushChroma(brush)?.color ?? requested
     let width = Swift.max(16, Swift.min(512, w ?? 160))
     let height = Swift.max(16, Swift.min(512, h ?? 48))
     // Fit the tip in the thumbnail: big brushes are drawn smaller.

@@ -1,7 +1,7 @@
-# UV-fluorescent and thermochromic smart inks
+# Smart inks: UV-fluorescent, thermochromic, photochromic and hydrochromic
 
-Two smart inks extend any dab, bristle, particle or wet brush with per-layer channels that react to
-the virtual UV blacklight (`uvLight`) or the document's thermal heat field (`heat`).
+Four smart inks extend a brush with per-layer channels that react to the virtual UV blacklight
+(`uvLight`), the document's thermal heat field (`heat`) or the water on the paper.
 
 ## UV-fluorescent ink (`fluorescence`)
 
@@ -43,11 +43,40 @@ the virtual UV blacklight (`uvLight`) or the document's thermal heat field (`hea
   - **Puff paint**: thick paint with the `puff` facet puffs into raised matte foam where the heat
     passes its `threshold` (both tools return `puffed`); see [oils.md](oils.md).
 
+## Photochromic ink (`photochromic`)
+
+- **Facet**: `photochromic: { uvColor: '#rrggbb', threshold?: 0.05..0.95 }` (default `threshold: 0.3`).
+  Presets: `sun-ink` (pale ink that turns deep violet), `sun-tint` (a soft pale-blue marker that
+  deepens to cobalt, `threshold: 0.5`).
+- **How it paints**: the stroke lays its paint colour as usual and writes `uvColor` and a code for
+  the trigger and threshold into the layer's `doc.chroma[layerId]` where it lands. New paint over it
+  covers (erases) the ink; erasers take it away.
+- **Trigger**: `set_uv_light`. While it is `on`, the ink shifts toward `uvColor` once `strength`
+  (capped at 1) passes `threshold`, in a smooth `±0.12` band, and back when the light goes off.
+  `ambient: 1` is sunlight (nothing dims, so you see the shifted colour at full brightness); the
+  default ambient is a blacklight room, which dims everything.
+- **Best practice**: paint it near the paper colour for marks that appear only in the sun; use a
+  higher `threshold` with a weaker `strength` to stage a picture that appears in steps.
+
+## Hydrochromic ink (`hydrochromic`)
+
+- **Facet**: `hydrochromic: { wetColor: '#rrggbb', threshold?: 0.05..0.95 }` (default
+  `threshold: 0.3`). Presets: `magic-water-ink` (pale ink that turns bright blue), `rain-reveal` (a
+  broad pale marker that blushes crimson).
+- **How it paints**: as photochromic ink, into the same `doc.chroma` channel (a brush lays one or the
+  other). Laid dry: wet brushes (`behaviour.surface: "wet"`), tools, stickers, scrapers, antimatter
+  and portals drop it.
+- **Trigger**: the wetness of the paper under each pixel (surface water or damp paper, from any
+  layer's wet paint, e.g. the `add-water` tool). It shifts toward `wetColor` where wetness passes
+  `threshold` and fades back as the water dries (`dry_paint` dries it at once).
+- **Best practice**: paint the picture, let it dry, then `set_brush` `add-water` (the specialty guide
+  offers it) and brush water where it should appear.
+
 ## Lifecycle
 
-- Both per-layer channels (`fluor` and `thermo`) follow the layer through `duplicate_layer`,
+- The per-layer channels (`fluor`, `thermo` and `chroma`) follow the layer through `duplicate_layer`,
   `merge_layer_down`, `clear_layer`, `remove_layer`, `extend_canvas` (which also shifts the heat
-  field) and symmetry guides, and are saved in paint documents (`fluor`, `thermo`, `heat`,
-  `uvLight`).
-- Stroke layers (`type: "strokes"`) refuse fluorescent and thermochromic brushes; paint them on a
+  field) and symmetry guides, and are saved in paint documents (`fluor`, `thermo`, `chroma`,
+  `heat`, `uvLight`).
+- Stroke layers (`type: "strokes"`) refuse fluorescent, thermochromic, photochromic and hydrochromic brushes; paint them on a
   regular pixel layer.

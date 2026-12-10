@@ -2327,6 +2327,125 @@
     }
   },
   {
+    "id": "sun-ink",
+    "name": "Sun ink",
+    "kind": "mark",
+    "medium": "ink",
+    "variety": "photochromic",
+    "family": "reactive",
+    "tip": {
+      "shape": "round",
+      "size": 14,
+      "hardness": 0.85,
+      "spacing": 0.05
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.4
+    },
+    "photochromic": {
+      "uvColor": "#6d28d9",
+      "threshold": 0.25
+    },
+    "colour": {
+      "default": "#efe9dc",
+      "palette": [
+        "#efe9dc",
+        "#e7eef6",
+        "#f3e8ee"
+      ]
+    }
+  },
+  {
+    "id": "sun-tint",
+    "name": "Sun tint",
+    "kind": "mark",
+    "medium": "ink",
+    "variety": "photochromic",
+    "family": "reactive",
+    "tip": {
+      "shape": "round",
+      "size": 34,
+      "hardness": 0.4,
+      "spacing": 0.06,
+      "opacity": 0.85
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.6
+    },
+    "photochromic": {
+      "uvColor": "#1d4ed8",
+      "threshold": 0.5
+    },
+    "colour": {
+      "default": "#c7d7ee",
+      "palette": [
+        "#c7d7ee",
+        "#f5d0c5",
+        "#d9ead3"
+      ]
+    }
+  },
+  {
+    "id": "magic-water-ink",
+    "name": "Magic water ink",
+    "kind": "mark",
+    "medium": "ink",
+    "variety": "hydrochromic",
+    "family": "reactive",
+    "tip": {
+      "shape": "round",
+      "size": 14,
+      "hardness": 0.85,
+      "spacing": 0.05
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.4
+    },
+    "hydrochromic": {
+      "wetColor": "#0284c7",
+      "threshold": 0.2
+    },
+    "colour": {
+      "default": "#efe9dc",
+      "palette": [
+        "#efe9dc",
+        "#eef0f2"
+      ]
+    }
+  },
+  {
+    "id": "rain-reveal",
+    "name": "Rain reveal",
+    "kind": "mark",
+    "medium": "ink",
+    "variety": "hydrochromic",
+    "family": "reactive",
+    "tip": {
+      "shape": "round",
+      "size": 30,
+      "hardness": 0.55,
+      "spacing": 0.06
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.6
+    },
+    "hydrochromic": {
+      "wetColor": "#be123c",
+      "threshold": 0.4
+    },
+    "colour": {
+      "default": "#e9e4ea",
+      "palette": [
+        "#e9e4ea",
+        "#e6ece4"
+      ]
+    }
+  },
+  {
     "id": "scarab-lacquer",
     "name": "Scarab lacquer",
     "kind": "mark",

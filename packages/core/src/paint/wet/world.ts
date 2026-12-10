@@ -2263,6 +2263,33 @@ export class WetWorld {
   }
 
   /**
+   * How wet each pixel of a document tile is, 0 (dry) .. 1 (soaked): the larger of the surface
+   * water (`min(1, depth * 2.5)`) and the damp paper (`min(1, paperWater * 4)`), row-major
+   * `TILE * TILE`; `null` where nothing on the tile is wet. Hydrochromic ink reads it.
+   */
+  wetnessTile(id: string, tx: number, ty: number): Float32Array | null {
+    const lane = this.laneOf(id);
+    const { tilesX, tilesY, perLane } = this.layout;
+    if (tx < 0 || ty < 0 || tx >= tilesX || ty >= tilesY) return null;
+    const slot = this.slotOf(lane.index * perLane + ty * tilesX + tx);
+    if (slot < 0) return null;
+    const cur = this.slotBase(slot) + this.parity * SET_PLANES * PLANE;
+    const out = new Float32Array(WET_TILE * WET_TILE);
+    let any = false;
+    for (let y = 0; y < WET_TILE; y++) {
+      for (let x = 0; x < WET_TILE; x++) {
+        const c = (y + 1) * S + x + 1;
+        const w = Math.max(Math.min(1, this.f32[cur + P_RHO * PLANE + c] * 2.5), Math.min(1, this.f32[cur + P_SW * PLANE + c] * 4));
+        if (w > 0.002) {
+          out[y * WET_TILE + x] = w;
+          any = true;
+        }
+      }
+    }
+    return any ? out : null;
+  }
+
+  /**
    * The water as an overlay tile (RGBA, blue, alpha from surface depth and damp paper) for a
    * document tile, or `null` where nothing is wet.
    */

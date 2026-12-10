@@ -36,6 +36,8 @@ public func paintBrushSpecialties(_ b: PaintBrush) -> [String] {
     if b.ferro.amount > 0 { out.append("ferro") }
     if b.fluorescence.amount > 0 { out.append("fluorescence") }
     if b.thermochromic.hotColor != nil { out.append("thermochromic") }
+    if b.photochromic != nil { out.append("photochromic") }
+    if b.hydrochromic != nil { out.append("hydrochromic") }
     if b.iridescence != nil { out.append("iridescence") }
     if let g = b.glitter, g.amount > 0 { out.append("glitter") }
     if let p = b.puff, p.expansion > 0, b.engine == "impasto" { out.append("puff") }
@@ -52,6 +54,8 @@ public func brushSpecialties(_ brush: Brush) -> [String] {
     if (brush.path("ferro.amount")?.numberValue ?? 0) > 0 { out.append("ferro") }
     if (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { out.append("fluorescence") }
     if brush["thermochromic"] != nil { out.append("thermochromic") }
+    if brush.path("photochromic.uvColor") != nil { out.append("photochromic") }
+    if brush.path("hydrochromic.wetColor") != nil { out.append("hydrochromic") }
     if brush["iridescence"] != nil { out.append("iridescence") }
     if brush["glitter"] != nil && (brush.path("glitter.amount")?.numberValue ?? 0.6) > 0 { out.append("glitter") }
     if brush["puff"] != nil && (brush.path("puff.expansion")?.numberValue ?? 0.7) > 0 { out.append("puff") }
@@ -104,6 +108,27 @@ extension PaintEditorController {
                     ? "Canvas is cool — warm the canvas or paint heat to shift toward \(hot)"
                     : max < threshold ? "Canvas is warm (max \(percent(max))%), below the ink's \(percent(threshold))% threshold" : "Canvas is warm (max \(percent(max))%)"
                 return guide(kind, status, max >= threshold, actions)
+            case "photochromic":
+                let ink = b.photochromic ?? PhotochromicSettings(uvColor: "")
+                let level = uvLight.on ? Swift.min(1, uvLight.strength) : 0
+                if uvLight.on {
+                    let place = uvLight.ambient >= 1 ? "In sunlight" : "UV blacklight is on"
+                    let status = level < ink.threshold
+                        ? "\(place) (\(percent(uvLight.strength))%), below the ink's \(percent(ink.threshold))% threshold"
+                        : "\(place) (\(percent(uvLight.strength))%) — the ink shows \(ink.uvColor)"
+                    return guide(kind, status, level >= ink.threshold, [BrushSpecialtyAction(id: "uv-off", label: "Back to the shade", tool: "set_uv_light", arguments: ["on": false])])
+                }
+                return guide(kind, "In the shade — put the canvas in the sun to shift toward \(ink.uvColor)", false, [
+                    BrushSpecialtyAction(id: "sun-on", label: "Sunlight", tool: "set_uv_light", arguments: ["on": true, "strength": 1, "ambient": 1]),
+                    BrushSpecialtyAction(id: "uv-on", label: "UV blacklight", tool: "set_uv_light", arguments: ["on": true]),
+                ])
+            case "hydrochromic":
+                let wetColor = b.hydrochromic?.wetColor ?? ""
+                let isWet = wet.isWet()
+                let status = isWet
+                    ? "The paper is wet in places — the ink shows \(wetColor) there, and fades back as it dries"
+                    : "The paper is dry — paint, then brush water over the ink to shift it toward \(wetColor)"
+                return guide(kind, status, isWet, [BrushSpecialtyAction(id: "pick-water", label: "Pick up Add water", tool: "set_brush", arguments: ["id": "add-water"])])
             case "iridescence":
                 if viewTilt.x == 0 && viewTilt.y == 0 {
                     return guide(kind, "Tilt the view or move the light to shift interference colours", true, [BrushSpecialtyAction(id: "tilt-view", label: "Tilt view", tool: "set_view_tilt", arguments: ["x": 0.6, "y": -0.4])])
@@ -166,6 +191,7 @@ extension PaintEditorController {
         let a = action.arguments
         let points = (a["points"]?.arrayValue ?? []).map { Point2(x: $0.objectValue?["x"]?.numberValue ?? .nan, y: $0.objectValue?["y"]?.numberValue ?? .nan) }
         switch action.tool {
+        case "set_brush": _ = try setBrushFacets(a.without("id", "unset"), id: a["id"]?.stringValue, unset: a["unset"]?.arrayValue?.compactMap(\.stringValue) ?? [])
         case "set_uv_light": _ = try setUvLight(on: a["on"]?.boolValue, strength: a["strength"]?.numberValue, ambient: a["ambient"]?.numberValue)
         case "paint_heat": _ = try paintHeat(points: points, radius: a["radius"]?.numberValue, temperature: a["temperature"]?.numberValue)
         case "advance_heat": _ = try advanceHeat(steps: a["steps"]?.numberValue.map { Int($0) })

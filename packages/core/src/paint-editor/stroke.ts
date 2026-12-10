@@ -30,6 +30,7 @@ import { VortexStrokeDriver, type VortexStrokeSummary } from './vortex';
 import { lightToShadow, lightTwinBrush, shadowToLight } from './light';
 import { ferroToShadow, ferroTwinBrush, shadowToFerro } from './ferro';
 import { emptyThermo, finalizeThermoStroke, fluorTwinBrush, thermoTwinBrush } from './heat';
+import { brushChroma, chromaCode, chromaTwinBrush, emptyChroma, finalizeChromaStroke, settleChromaStroke } from './chromic';
 import { hexToRgb8, type PaperGrain } from './paper';
 import { BristleStroke, ParticleStroke, type CoverageStroke } from './procedural';
 import { StickerSpray, type Sticker } from './stickers';
@@ -124,6 +125,11 @@ export interface StrokeSessionInit {
    * stroke paints the 4-channel thermochromic surface; `thermoChannel()` returns the result.
    */
   thermo?: { surface: TiledSurface } | null;
+  /**
+   * Photochromic or hydrochromic ink: the layer's chroma channel before the stroke. With it, a twin
+   * of the stroke paints the 4-channel chroma surface (`chromic.ts`); `chromaChannel()` returns the result.
+   */
+  chroma?: { surface: TiledSurface } | null;
   /**
    * Ferrofluid paint: the layer's ferrofluid channel before the stroke. With it, a twin of the
    * stroke paints the ferrofluid channel as grey (see `ferro.ts`); `ferroChannel()` returns the result.
@@ -245,6 +251,9 @@ export class PaintStrokeSession {
   /** Thermochromic ink: the stroke's twin over the thermochromic channel, and what it left there. */
   private readonly thermoTwin: PaintStrokeSession | null = null;
   private thermoResult: TiledSurface | null = null;
+  /** Photochromic or hydrochromic ink: the stroke's twin over the chroma channel, and what it left there. */
+  private readonly chromaTwin: PaintStrokeSession | null = null;
+  private chromaResult: TiledSurface | null = null;
   private readonly invisibleDaylight: boolean;
   /** A wet stroke that ended while the simulation was mid-batch: it commits when the driver catches up. */
   private wetEndPending = false;
@@ -275,6 +284,7 @@ export class PaintStrokeSession {
     if (init.ferro && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.ferroTwin = this.makeFerroTwin(init.ferro.surface);
     if (init.fluor && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.fluorTwin = this.makeFluorTwin(init.fluor.surface);
     if (init.thermo && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.thermoTwin = this.makeThermoTwin(init.thermo.surface);
+    if (init.chroma && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.chromaTwin = this.makeChromaTwin(init.chroma.surface);
     this.apply = {
       mode: brush.engine === 'eraser' ? 'erase' : 'paint',
       color: init.color,
@@ -376,7 +386,7 @@ export class PaintStrokeSession {
     if (this.openings.has(index)) return;
     this.openings.set(index, from);
     this.openEngineCopy(index, from);
-    for (const twin of [this.lightTwin, this.ferroTwin, this.fluorTwin, this.thermoTwin]) twin?.openCopy(index, from);
+    for (const twin of [this.lightTwin, this.ferroTwin, this.fluorTwin, this.thermoTwin, this.chromaTwin]) twin?.openCopy(index, from);
   }
 
   /** The portal exits the stroke has opened so far, as recorded (#1011). */
@@ -452,6 +462,7 @@ export class PaintStrokeSession {
       ferro: null,
       fluor: null,
       thermo: null,
+      chroma: null,
     });
   }
 
@@ -477,6 +488,7 @@ export class PaintStrokeSession {
       light: null,
       fluor: null,
       thermo: null,
+      chroma: null,
       ferro: null,
     });
   }
@@ -516,6 +528,7 @@ export class PaintStrokeSession {
       light: null,
       fluor: null,
       thermo: null,
+      chroma: null,
       ferro: null,
     });
   }
@@ -551,6 +564,48 @@ export class PaintStrokeSession {
     return this.thermoResult;
   }
 
+  /** Photochromic or hydrochromic ink: the layer's chroma channel after the stroke, or `null` when unchanged. */
+  chromaChannel(): TiledSurface | null {
+    return this.chromaResult;
+  }
+
+  /** The stroke's twin over the 4-channel chroma surface (see `chromic.ts`). */
+  private makeChromaTwin(chroma: TiledSurface): PaintStrokeSession {
+    const init = this.init;
+    const ink = brushChroma(init.brush);
+    const rgb: [number, number, number] = ink ? hexToRgb8(ink.color) : [0, 0, 0];
+    const code = ink ? chromaCode(ink.kind, ink.threshold) : 0;
+    const finish = (surface: TiledSurface) => (ink ? finalizeChromaStroke(surface, chroma, rgb, code) : settleChromaStroke(surface, chroma));
+    const host: StrokeSessionHost = {
+      update: (_id, surface) => {
+        this.chromaResult = finish(surface);
+      },
+      commit: (_s, surface) => {
+        this.chromaResult = surface ? finish(surface) : null;
+      },
+    };
+    return new PaintStrokeSession(host, {
+      ...init,
+      surface: ink ? emptyChroma() : chroma,
+      lockTransparency: false,
+      brush: chromaTwinBrush(init.brush),
+      color: [rgb[0], rgb[1], rgb[2], 255],
+      colorHex: ink?.color ?? '#000000',
+      secondary: [rgb[0], rgb[1], rgb[2], 255],
+      inputFilter: undefined,
+      portals: null,
+      mixerLoad: ink ? { reservoir: [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255], amount: 1, pickup: null } : init.mixerLoad,
+      relief: undefined,
+      paint: null,
+      effect: null,
+      light: null,
+      fluor: null,
+      thermo: null,
+      chroma: null,
+      ferro: null,
+    });
+  }
+
   /** The stroke's twin over the ferrofluid channel: the same marks in grey at the brush's ferro amount (see `ferro.ts`). */
   private makeFerroTwin(ferro: TiledSurface): PaintStrokeSession {
     const init = this.init;
@@ -584,6 +639,7 @@ export class PaintStrokeSession {
       ferro: null,
       fluor: null,
       thermo: null,
+      chroma: null,
     });
   }
 
@@ -633,6 +689,7 @@ export class PaintStrokeSession {
     this.ferroTwin?.push(points);
     this.fluorTwin?.push(points);
     this.thermoTwin?.push(points);
+    this.chromaTwin?.push(points);
     if (this.wetDriver) {
       this.wetUpdate(this.wetDriver.push(points));
       return;
@@ -723,6 +780,7 @@ export class PaintStrokeSession {
   private finishWet(): void {
     if (this.fluorTwin?.open) this.fluorTwin.end();
     if (this.thermoTwin?.open) this.thermoTwin.end();
+    if (this.chromaTwin?.open) this.chromaTwin.end();
     const d = this.wetDriver!;
     const changed = d.dabCount > 0;
     this.result = { layerId: this.layerId, bounds: changed ? d.bounds : null, dabs: d.dabCount, strokeId: null, wet: true };
@@ -796,14 +854,14 @@ export class PaintStrokeSession {
       const { surface: warped, bounds } = this.vortexDriver.finish();
       if (bounds) this.bounds = union(this.bounds, bounds);
       this.closed = true;
-      for (const twin of [this.lightTwin, this.ferroTwin, this.fluorTwin, this.thermoTwin]) {
+      for (const twin of [this.lightTwin, this.ferroTwin, this.fluorTwin, this.thermoTwin, this.chromaTwin]) {
         if (twin?.open) {
           const tr = twin.end();
           if (tr.bounds) this.bounds = union(this.bounds, tr.bounds);
         }
       }
       const relief = this.vortexDriver.reliefChannels();
-      const twinChanged = this.fluorResult !== null || this.thermoResult !== null || this.lightResult !== null || this.ferroResult !== null;
+      const twinChanged = this.fluorResult !== null || this.thermoResult !== null || this.chromaResult !== null || this.lightResult !== null || this.ferroResult !== null;
       const changed = warped !== null || relief !== null || twinChanged;
       const surface = changed ? (this.invisibleDaylight ? this.base : (warped ?? this.base)) : null;
       const vSummary = this.vortexDriver.vortexResult();
@@ -855,11 +913,12 @@ export class PaintStrokeSession {
     if (this.ferroTwin?.open) this.ferroTwin.end();
     if (this.fluorTwin?.open) this.fluorTwin.end();
     if (this.thermoTwin?.open) this.thermoTwin.end();
+    if (this.chromaTwin?.open) this.chromaTwin.end();
     const ch = this.base.channels;
     const tiles = new Map(this.base.tiles);
     let changed = false;
     if (this.invisibleDaylight) {
-      changed = this.fluorResult !== null || this.thermoResult !== null || this.lightResult !== null;
+      changed = this.fluorResult !== null || this.thermoResult !== null || this.chromaResult !== null || this.lightResult !== null;
     } else {
       for (const key of this.touched) {
         const tile = finishTile(this.live.get(key)!.data, ch, this.base.defaultValue);
@@ -888,11 +947,13 @@ export class PaintStrokeSession {
     if (this.lightTwin?.open) this.lightTwin.cancel();
     if (this.fluorTwin?.open) this.fluorTwin.cancel();
     if (this.thermoTwin?.open) this.thermoTwin.cancel();
+    if (this.chromaTwin?.open) this.chromaTwin.cancel();
     this.lightResult = null;
     if (this.ferroTwin?.open) this.ferroTwin.cancel();
     this.ferroResult = null;
     this.fluorResult = null;
     this.thermoResult = null;
+    this.chromaResult = null;
     this.host.commit(this, null, true);
   }
 }
