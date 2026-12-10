@@ -348,6 +348,12 @@ public func vectorDocumentToSvg(_ docIn: VectorDocument, precision: Int? = nil, 
             try emitText(node, depth)
             return
         }
+        if node.isImage {
+            let box = vectorImageBox(node)
+            let ratio = node["preserveAspectRatio"]?.stringValue.map { " preserveAspectRatio=\"\(escapeAttr($0))\"" } ?? ""
+            lines.append("\(indent(depth))<image\(try common(node)) href=\"\(escapeAttr(node["href"]?.stringValue ?? ""))\" x=\"\(num(box.x))\" y=\"\(num(box.y))\" width=\"\(num(box.width))\" height=\"\(num(box.height))\"\(ratio)/>")
+            return
+        }
         // not ported yet: masks and lenses (#624)
         if isVectorMaskGroup(node) || isVectorLens(node) {
             throw VectorNotPorted("exporting \(node.typeName) nodes with masks or lenses to SVG")

@@ -36,6 +36,7 @@ import { vectorPerspectivePlanes } from './perspective.js';
 import { VECTOR_CONNECTOR_ROUTES, VECTOR_CONNECTOR_SIDES, type VectorConnector, type VectorConnectorEnd, type VectorConnectorRoute } from './types.js';
 import { VECTOR_HORIZONTAL_RESIZING, VECTOR_VERTICAL_RESIZING, type VectorFrame, type VectorHorizontalResizing, type VectorResizing, type VectorVerticalResizing } from './types.js';
 import { layoutVectorText, vectorTextFamilies, vectorTextHasOutlines } from './text.js';
+import { vectorImageHrefSummary } from './image.js';
 import type { VectorBrushstrokePaint, VectorBrushstrokePaper, VectorMaskType } from './types.js';
 import type { VectorEnvelopeParams } from './appearance.js';
 
@@ -71,7 +72,7 @@ export type VectorImageResolver = (ref: string, options: { maxPixels: number }) 
 /** A node as listed for agents. */
 export interface VectorNodeListing {
 	id: string;
-	type: 'path' | 'group' | 'text' | 'instance';
+	type: 'path' | 'group' | 'text' | 'instance' | 'image';
 	name?: string;
 	depth: number;
 	/** Axis-aligned bounds in document units. */
@@ -348,7 +349,9 @@ export function createVectorCommands(controller: VectorEditorController, options
 							? { fill: n.fill ?? null, stroke: n.stroke ?? null, strokeWidth: n.strokeWidth ?? 1, text: n.text, frame: n.frame.kind }
 							: n.type === 'instance'
 								? { symbolId: n.symbolId, ...(n.transform ? { transform: [...n.transform] } : {}), ...(n.overrides ? { overrides: n.overrides } : {}) }
-								: { children: n.children.length }),
+								: n.type === 'image'
+									? { href: vectorImageHrefSummary(n.href), box: { x: n.x, y: n.y, width: n.width, height: n.height }, ...(n.preserveAspectRatio ? { preserveAspectRatio: n.preserveAspectRatio } : {}), ...(n.transform ? { transform: [...n.transform] } : {}) }
+									: { children: n.children.length }),
 					...(n.type === 'group' && n.blend
 						? { blend: { ...resolveVectorBlendOptions(n.blend), spine: !!n.blend.spine, keys: vectorBlendKeys(n).map((k) => k.id) } }
 						: {}),
@@ -388,7 +391,7 @@ export function createVectorCommands(controller: VectorEditorController, options
 	};
 	const pathOf = (id: string) => {
 		const n = controller.getNode(id) ?? fail(`There is no node "${id}". Call vector.list for ids.`);
-		if (n.type !== 'path') fail(`"${id}" is a group; fills and strokes belong to paths (pass a path id, or use ids on vector.addFill / vector.addStroke for every path inside).`);
+		if (n.type !== 'path') fail(`"${id}" is ${n.type === 'image' ? 'an image' : `a ${n.type}`}; fills and strokes belong to paths (pass a path id, or use ids on vector.addFill / vector.addStroke for every path inside).`);
 		return n as Extract<VectorNode, { type: 'path' }>;
 	};
 	const layerIndex = (id: string, kind: 'fill' | 'stroke', index: number, key = 'index') => {
@@ -3055,6 +3058,38 @@ export function createVectorCommands(controller: VectorEditorController, options
 					fail('The path data has no points.');
 				}
 				return { id };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}addImage`,
+			label: 'Place Image…',
+			keywords: ['image', 'picture', 'photo', 'raster', 'bitmap', 'png', 'jpeg', 'place', 'embed', 'link'],
+			description:
+				'Places a raster image over a box, in document units (or the parent group\'s space): `href` is an absolute URL, a site path (`/assets/…`) or a `data:` URL. `preserveAspectRatio` as in SVG (default `xMidYMid meet`: fit inside the box; `none` stretches; add `slice` to cover). Images move, rotate, scale, mask and export to SVG like shapes; they have no fill, stroke or path effects. Returns `{ id }`.',
+			params: {
+				type: 'object',
+				properties: {
+					href: { type: 'string', description: 'The picture: an absolute URL, a site path or a data: URL.' },
+					x: { type: 'number', description: 'Left of the box (default 0).' },
+					y: { type: 'number', description: 'Top of the box (default 0).' },
+					width: { type: 'number', description: 'Box width, greater than 0.' },
+					height: { type: 'number', description: 'Box height, greater than 0.' },
+					preserveAspectRatio: { type: 'string', description: 'SVG preserveAspectRatio: "none", or an alignment (xMinYMin … xMaxYMax) optionally followed by "meet" or "slice" (default "xMidYMid meet").' },
+					opacity: { type: 'number', description: 'Opacity 0 to 1 (default 1).' },
+					name: { type: 'string', description: 'Layer name (default "Image").' },
+					parentId: PARENT_ID
+				},
+				required: ['href', 'width', 'height']
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { href: string; x?: number; y?: number; width: number; height: number; preserveAspectRatio?: string; opacity?: number; name?: string; parentId?: string }) => {
+				const { parentId, ...input } = params;
+				try {
+					return { id: controller.addImage(input, parentOf(parentId)) };
+				} catch (e) {
+					fail((e as Error).message);
+				}
 			}
 		},
 		{

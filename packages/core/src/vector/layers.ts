@@ -13,7 +13,7 @@ import { isVectorMaskGroup } from './mask.js';
 import { isVectorSymmetryGroup } from './symmetry.js';
 
 /** What a layer is, for its icon and its default name. */
-export type VectorLayerKind = 'path' | 'connector' | 'lens' | 'text' | 'instance' | 'group' | 'frame' | 'mask' | 'blend' | 'boolean' | 'symmetry';
+export type VectorLayerKind = 'path' | 'connector' | 'lens' | 'text' | 'instance' | 'image' | 'group' | 'frame' | 'mask' | 'blend' | 'boolean' | 'symmetry';
 
 export const VECTOR_LAYER_KIND_LABELS: Record<VectorLayerKind, string> = {
 	path: 'Path',
@@ -21,6 +21,7 @@ export const VECTOR_LAYER_KIND_LABELS: Record<VectorLayerKind, string> = {
 	lens: 'Lens',
 	text: 'Text',
 	instance: 'Symbol',
+	image: 'Image',
 	group: 'Group',
 	frame: 'Frame',
 	mask: 'Clipping Group',
@@ -46,6 +47,7 @@ export interface VectorLayerRow {
 export function vectorLayerKind(node: VectorNode): VectorLayerKind {
 	if (node.type === 'text') return 'text';
 	if (node.type === 'instance') return 'instance';
+	if (node.type === 'image') return 'image';
 	if (node.type === 'path') return isVectorConnector(node) ? 'connector' : isVectorLens(node) ? 'lens' : 'path';
 	if (isVectorFrame(node)) return 'frame';
 	if (isVectorMaskGroup(node)) return 'mask';

@@ -51,6 +51,7 @@ import { parseVectorColor } from './gradient.js';
 import { shadeVectorColor, vectorExtrudeFaces, vectorPaintSolid } from './extrude.js';
 import { vectorBevelFaces } from './bevel.js';
 import { isVectorLens, vectorLensDrawn } from './lens.js';
+import { vectorImageRectPath } from './image.js';
 import { isVectorSymmetryGroup, vectorSymmetryDrawn, type VectorSymmetryGroup } from './symmetry.js';
 import { transformVectorNode } from './geometry.js';
 import {
@@ -73,6 +74,7 @@ import type {
 	VectorEffectType,
 	VectorFillRule,
 	VectorGroupNode,
+	VectorImageNode,
 	VectorInstanceNode,
 	VectorNode,
 	VectorPathNode,
@@ -421,6 +423,8 @@ export function activeVectorEffects(node: VectorNode): VectorEffect[] {
  * Text always does: it draws as its glyphs.
  */
 export function hasOwnVectorAppearance(node: VectorNode): boolean {
+	// An image draws as itself: path effects do not act on its pixels.
+	if (node.type === 'image') return false;
 	return node.type === 'text' || node.type === 'instance' || (node.type === 'group' && !!node.liveBoolean) || isVectorFrame(node) || isVectorSymmetryGroup(node) || isVectorLens(node) || !!node.effects?.some(isEnabled);
 }
 
@@ -849,6 +853,11 @@ function liveBooleanShapes(group: VectorGroupNode): VectorAppearanceShape[] {
 	return [{ source, path: foldVectorBooleanOperands(operands), opacity: 1, order: [0] }];
 }
 
+/** The unpainted path an image's box stands in for in live geometry (see `baseShapes`). */
+function vectorImageShapeSource(node: VectorImageNode): VectorPathNode {
+	return { id: node.id, type: 'path', subpaths: vectorImageRectPath(node), fill: null, stroke: null };
+}
+
 /** Caches keyed by node, valid while the text shaper stays the same (text lays out by it). */
 const shapeCache = new WeakMap<VectorNode, [number, VectorAppearanceShape[]]>();
 const fresh = <T>(entry: [number, T] | undefined): T | undefined => (entry && entry[0] === vectorTextShaperGeneration() ? entry[1] : undefined);
@@ -859,6 +868,8 @@ function baseShapes(node: VectorNode): VectorAppearanceShape[] {
 	// Text: its glyphs, one shape per fill (a run's own fill paints its characters).
 	if (node.type === 'text') return vectorTextPaths(node).parts.map((p, k) => ({ source: vectorTextPaintSource(node, p.fill), path: p.path, opacity: 1, order: [k] }));
 	if (node.type === 'instance') return baseShapes(vectorInstanceDrawn(node));
+	// An image takes part as its box, unpainted: it bounds and clips, but live geometry cannot draw its pixels.
+	if (node.type === 'image') return [{ source: vectorImageShapeSource(node), path: subpathsToBezier(vectorImageRectPath(node)), opacity: 1, order: [] }];
 	if (node.liveBoolean) return liveBooleanShapes(node);
 	// A mask group's effects act on its contents (the mask stays as it is).
 	if (isVectorMaskGroup(node)) return node.children.flatMap((c, i) => (i === 0 ? [] : vectorChildAppearanceShapes(c, i)));
@@ -919,7 +930,7 @@ export function vectorAppearanceShapes(node: VectorNode): VectorAppearanceShape[
 	}
 	// A mask group draws its contents (effects applied) clipped by its mask. Text without glyph
 	// outlines has only glyph boxes, which effects would distort meaninglessly: they are skipped.
-	const effects = node.type === 'text' && !vectorTextPaths(node).outlines ? null : node.effects;
+	const effects = (node.type === 'text' && !vectorTextPaths(node).outlines) || node.type === 'image' ? null : node.effects;
 	const out = (isVectorMaskGroup(node) ? vectorMaskedShapes(node) : applyVectorEffects(baseShapes(node), effects)).sort((a, b) => compareOrder(a.order, b.order));
 	shapeCache.set(node, [vectorTextShaperGeneration(), out]);
 	return out;
@@ -981,7 +992,7 @@ export function vectorAppearanceNodes(node: VectorNode): VectorPathNode[] {
 	return vectorAppearanceShapes(node).map((s, k) => shapeNode(s, `${node.id}~fx${k}`));
 }
 
-const expandCache = new WeakMap<VectorNode, [number, VectorPathNode | VectorGroupNode]>();
+const expandCache = new WeakMap<VectorNode, [number, VectorPathNode | VectorGroupNode | VectorImageNode]>();
 
 /**
  * The node as plain geometry: path effects and live booleans evaluated into paths (the node
@@ -989,9 +1000,9 @@ const expandCache = new WeakMap<VectorNode, [number, VectorPathNode | VectorGrou
  * otherwise, like any live group, it becomes a group with that id holding one path per shape
  * (ids `<id>~fx<n>`). Groups without effects of their own keep their structure. Cached per node.
  */
-export function expandVectorAppearance(node: VectorNode): VectorPathNode | VectorGroupNode {
-	// Text always has an appearance (its glyphs), so what is returned as is is a path or group.
-	if (!hasVectorAppearance(node)) return node as VectorPathNode | VectorGroupNode;
+export function expandVectorAppearance(node: VectorNode): VectorPathNode | VectorGroupNode | VectorImageNode {
+	// Text always has an appearance (its glyphs), so what is returned as is is a path, group or image.
+	if (!hasVectorAppearance(node)) return node as VectorPathNode | VectorGroupNode | VectorImageNode;
 	const hit = fresh(expandCache.get(node));
 	if (hit) return hit;
 	if (node.type === 'instance') {
@@ -1006,7 +1017,7 @@ export function expandVectorAppearance(node: VectorNode): VectorPathNode | Vecto
 		expandCache.set(node, [vectorTextShaperGeneration(), out]);
 		return out;
 	}
-	let out: VectorPathNode | VectorGroupNode;
+	let out: VectorPathNode | VectorGroupNode | VectorImageNode;
 	if (!hasOwnVectorAppearance(node)) {
 		const group = node as VectorGroupNode;
 		out = { ...group, children: group.children.map(expandVectorAppearance) };

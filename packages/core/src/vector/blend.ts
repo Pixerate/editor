@@ -898,6 +898,8 @@ function flattenPaths(node: VectorNode, parent: AffineMatrix = IDENTITY_MATRIX):
 	if (node.type === 'path') return [{ path: node, m, opacity: 1 }];
 	// Text blends as its glyphs.
 	if (node.type === 'text' || node.type === 'instance') return flattenPaths(expandVectorAppearance(node), parent);
+	// An image has no outline to morph.
+	if (node.type === 'image') return [];
 	const o = node.opacity ?? 1;
 	return node.children
 		.filter((c) => c.visible !== false)

@@ -1982,6 +1982,7 @@
       "lens": "Lens",
       "text": "Text",
       "instance": "Symbol",
+      "image": "Image",
       "group": "Group",
       "frame": "Frame",
       "mask": "Clipping Group",

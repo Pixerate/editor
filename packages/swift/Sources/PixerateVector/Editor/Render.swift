@@ -171,6 +171,14 @@ private struct SceneRenderer {
             o["children"] = .array(try list.compactMap { try self.node($0) })
             return .object(o)
         }
+        if node.isImage {
+            // A raster image over its box (`renderImage`).
+            o["kind"] = "image"
+            for key in ["href", "x", "y", "width", "height"] { o[key] = node[key] ?? .null }
+            o["preserveAspectRatio"] = .string(node["preserveAspectRatio"]?.stringValue ?? "xMidYMid meet")
+            try finish(node, into: &o)
+            return .object(o)
+        }
         if !node.isPath { throw VectorNotPorted("drawing \(node.typeName) nodes") }
         o["kind"] = "path"
         o["d"] = .string(vectorPathData(node))

@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core/vector] Image Nodes Are Not Paths: `expandVectorAppearance` Can Return One
+
+- **Issue / Symptom**: Code that expands a node and treats anything that is not a group as a path (`node.subpaths`, `node.fill`, `vectorPathWorldBezier(node)`) crashes or draws nothing on a `VectorImageNode` (`type: 'image'`), which SVG import now produces for every `<image>`.
+- **Root Cause**: Images have no geometry of their own to expand: `hasOwnVectorAppearance` is false for them (path effects never act on pixels), so `expandVectorAppearance` returns them as they are. Its return type is `VectorPathNode | VectorGroupNode | VectorImageNode`.
+- **Solution / Workaround**: Branch on `type === 'image'` before path handling: bounds and hit-testing use the box through the node's transform (`vectorImageRectPath`, `vectorImageContains`), `transformVectorNode` goes through `transformVectorImage` (a positive scale is baked into the box, a mirror or skew stays in `transform`, so image transforms are not always rigid). In live geometry (`baseShapes`) an image is an unpainted box: it bounds and clips, but a live group (effects, live boolean, symmetry) draws it as nothing; distort, perspective, blends, PDF, Lottie and lens backdrops leave images out. A clip path never takes an image (SVG does not allow one there), so import drops images inside `<clipPath>`.
+
 ### [core|react|svelte] Inline variable and instruction spans with `inline-flex` orphan trailing commas on line wrap
 
 - **Issue / Symptom**: When a prompt containing `{variable},` or `__instruction__,` wraps at the end of a line, the trailing comma (or `.`, `;`, `:`, `)`) breaks onto the start of the next line by itself instead of wrapping together with the variable or instruction chip.

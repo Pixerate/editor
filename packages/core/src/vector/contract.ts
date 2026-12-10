@@ -92,7 +92,7 @@ export const VECTOR_DOCUMENT_JSON_SCHEMA: JsonSchema = {
 						type: 'object',
 						properties: {
 							id: { type: 'string', description: 'Node id.' },
-							type: { type: 'string', enum: ['path', 'group', 'text', 'instance'], description: 'path, group, text or instance (of a symbol).' },
+							type: { type: 'string', enum: ['path', 'group', 'text', 'instance', 'image'], description: 'path, group, text, instance (of a symbol) or image (a raster picture: href, x, y, width, height, preserveAspectRatio).' },
 							name: { type: 'string', description: 'Layer name.' },
 							visible: { type: 'boolean', description: 'false hides it (default true).' },
 							locked: { type: 'boolean', description: 'true keeps it from being selected on the canvas.' },

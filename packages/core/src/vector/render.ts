@@ -67,6 +67,7 @@ import { applyMatrix } from '../geom/affine.js';
 import { vectorConstraintGlyphs } from './constraints/glyphs.js';
 import { isVectorMaskActive, isVectorMaskGroup, vectorMaskRenderData, vectorMaskSummary, type VectorMaskRenderData, type VectorMaskSummary } from './mask.js';
 import { isVectorFrame, vectorFrameRectPath } from './frames.js';
+import { vectorImageRectPath } from './image.js';
 import { isVectorSymmetryGroup, vectorSymmetryAxes } from './symmetry.js';
 import { invertMatrix } from '../geom/affine.js';
 import { vectorNodePaintBox, vectorNodesNear } from './spatial.js';
@@ -107,6 +108,7 @@ import type {
 	VectorPerspectivePlane,
 	VectorPathNode,
 	VectorTextNode,
+	VectorImageNode,
 	VectorStrokeAlign,
 	VectorTransformHandle,
 	VectorWidthPoint,
@@ -221,7 +223,28 @@ export interface VectorRenderText {
 
 export type { VectorRenderTextSpan };
 
-export type VectorRenderNode = VectorRenderPath | VectorRenderGroup | VectorRenderText;
+/**
+ * A raster image (`VectorImageNode`): draw an `<image>` with `href`, `x`, `y`, `width`, `height` and
+ * `preserveAspectRatio`, under `transform`, `opacity`, `blendMode` and `filter`.
+ */
+export interface VectorRenderImage {
+	kind: 'image';
+	id: string;
+	/** SVG `transform` (`matrix(…)`) when the image is rotated, mirrored or skewed. */
+	transform?: string;
+	href: string;
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+	/** SVG `preserveAspectRatio` (default `xMidYMid meet`). */
+	preserveAspectRatio: string;
+	opacity: number;
+	blendMode?: string;
+	filter?: string;
+}
+
+export type VectorRenderNode = VectorRenderPath | VectorRenderGroup | VectorRenderText | VectorRenderImage;
 
 export interface VectorSceneRenderData {
 	/** SVG `transform` for the document layer: `translate(x y) scale(zoom)`. */
@@ -598,6 +621,7 @@ function renderNodeFresh(stored: VectorNode, defs: VectorPaintDef[], filters: Ve
 	if (stored.type === 'text' && !vectorTextHasOutlines()) return renderText(stored, defs, filters, idPrefix);
 	// Path effects and live booleans draw as their expanded shapes.
 	const node = expandVectorAppearance(stored);
+	if (node.type === 'image') return renderImage(node, filters, idPrefix);
 	if (node.type === 'group') {
 		const finish = nodeFinish(node, filters, idPrefix);
 		const masked = isVectorMaskGroup(node) ? renderMask(node, defs, filters, idPrefix) : null;
@@ -650,6 +674,23 @@ function renderNodeFresh(stored: VectorNode, defs: VectorPaintDef[], filters: Ve
 		fill: fill.value,
 		stroke: stroke.value,
 		...lineStyle(node)
+	};
+}
+
+/** An image node as render data. */
+function renderImage(node: VectorImageNode, filters: VectorRenderFilter[], idPrefix: string): VectorRenderImage {
+	return {
+		kind: 'image',
+		id: node.id,
+		...(node.transform ? { transform: fmtMatrix(node.transform) } : {}),
+		href: node.href,
+		x: node.x,
+		y: node.y,
+		width: node.width,
+		height: node.height,
+		preserveAspectRatio: node.preserveAspectRatio ?? 'xMidYMid meet',
+		opacity: node.opacity ?? 1,
+		...nodeFinish(node, filters, idPrefix)
 	};
 }
 
@@ -875,6 +916,8 @@ function outlinePaths(node: VectorNode, parent: AffineMatrix, entered: ReadonlyS
 		const g = vectorInstanceDrawn(node);
 		return [transformBezierPath(vectorAppearanceOutline(g), multiplyMatrices(nodeMatrix(g), parent))];
 	}
+	// An image outlines as its box.
+	if (node.type === 'image') return [transformBezierPath(subpathsToBezier(vectorImageRectPath(node)), m)];
 	// A frame outlines as its rectangle.
 	if (isVectorFrame(node)) return [transformBezierPath(subpathsToBezier(vectorFrameRectPath(node.frame)), m)];
 	// Live and mask groups outline as drawn (masked) unless they are being edited.
@@ -1066,7 +1109,7 @@ export function getVectorEnteredGroups(state: Pick<VectorEditorState, 'document'
 function collect(node: VectorNode): VectorPathNode[] {
 	if (node.type === 'path') return [node];
 	if (node.type === 'text') return [vectorTextPaintSource(node)];
-	if (node.type === 'instance') return [];
+	if (node.type === 'instance' || node.type === 'image') return [];
 	return node.children.flatMap(collect);
 }
 

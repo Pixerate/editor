@@ -90,6 +90,11 @@ private func baseShapes(_ node: VectorNode) throws -> [VectorAppearanceShape] {
     // Text: its glyphs, one shape per fill (a run's own fill paints its characters).
     if node.isText { return vectorTextPaths(node).parts.enumerated().map { k, p in VectorAppearanceShape(source: vectorTextPaintSource(node, p.fill), path: p.path, opacity: 1, order: [k]) } }
     if node.isInstance { return try baseShapes(try vectorInstanceDrawn(node)) }
+    // An image takes part as its box, unpainted: it bounds and clips, but live geometry cannot draw its pixels.
+    if node.isImage {
+        let source = VectorNode(props: JSONObject([("id", .string(node.id)), ("type", "path"), ("fill", .null), ("stroke", .null)]), subpaths: vectorImageRectPath(node))
+        return [VectorAppearanceShape(source: source, path: subpathsToBezier(vectorImageRectPath(node)), opacity: 1, order: [])]
+    }
     if truthy(node["liveBoolean"]) { return try liveBooleanShapes(node) }
     // A mask group's effects act on its contents (the mask stays as it is).
     if isVectorMaskGroup(node) { return try node.children.enumerated().flatMap { i, c in i == 0 ? [] : try vectorChildAppearanceShapes(c, i) } }
@@ -114,7 +119,7 @@ public func vectorAppearanceShapes(_ node: VectorNode) throws -> [VectorAppearan
     // A symmetry group draws as its children and their copies.
     if isVectorSymmetryGroup(node) { return try vectorAppearanceShapes(try vectorSymmetryDrawn(node)) }
     // Text without glyph outlines has only glyph boxes, which effects would distort meaninglessly: they are skipped.
-    let effects = node.isText && !vectorTextPaths(node).outlines ? nil : node["effects"]?.arrayValue
+    let effects = (node.isText && !vectorTextPaths(node).outlines) || node.isImage ? nil : node["effects"]?.arrayValue
     let out = isVectorMaskGroup(node) ? try vectorMaskedShapes(node) : try applyVectorEffects(try baseShapes(node), effects)
     return jsSorted(out) { compareOrder($0.order, $1.order) }
 }

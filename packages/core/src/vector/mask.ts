@@ -38,6 +38,7 @@ import { bezierPathBounds, bezierPathToSvg, distanceToBezierPath, transformBezie
 import { pathBoolean } from '../canvas/pathops/boolean.js';
 import { IDENTITY_MATRIX, isIdentityMatrix, multiplyMatrices } from '../geom/affine.js';
 import { isVectorFrame, vectorFrameDrawn } from './frames.js';
+import { vectorImageRectPath } from './image.js';
 import { applyVectorEffects, expandVectorAppearance, vectorAppearanceNodes, vectorAppearanceShapes, vectorChildAppearanceShapes, type VectorAppearanceShape } from './appearance.js';
 import { bezierToSubpaths, hitTestVectorNode, nodeMatrix, subpathsToBezier, unionBounds, vectorNodeBounds } from './geometry.js';
 import { vectorPaintLayerNodes, vectorStrokeStackReach } from './paintLayers.js';
@@ -149,6 +150,8 @@ export function vectorMaskRegionShapes(node: VectorNode, type: VectorMaskType, p
 		const inner = multiplyMatrices(nodeMatrix(drawn), parent);
 		return drawn.children.flatMap((c) => vectorMaskRegionShapes(c, type, inner, false));
 	}
+	// An image masks by its box (as an opaque white shape: its pixels are not read here).
+	if (drawn.type === 'image') return regionOfPath(subpathsToBezier(vectorImageRectPath(drawn)), { id: drawn.id, type: 'path', subpaths: [], fill: '#ffffff', stroke: null }, type, m);
 	return regionOfPath(subpathsToBezier(drawn.subpaths), drawn, type, m);
 }
 
@@ -323,6 +326,7 @@ function paintReach(node: VectorNode): number {
 	const own = vectorFilterReach(activeVectorFilters(node));
 	if (node.type === 'path') return own + vectorStrokeStackReach(node);
 	if (node.type === 'text' || node.type === 'instance') return own + paintReach(expandVectorAppearance(node));
+	if (node.type === 'image') return own;
 	return own + Math.max(0, ...node.children.map(paintReach));
 }
 

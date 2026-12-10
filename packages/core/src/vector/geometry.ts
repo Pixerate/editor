@@ -42,6 +42,7 @@ import { expandVectorAppearance, hasOwnVectorAppearance, transformVectorEffects,
 import { isVectorMaskActive, isVectorMaskGroup, vectorMaskContains } from './mask.js';
 import { bakeVectorTextGeometry } from './text.js';
 import { vectorNodesNear } from './spatial.js';
+import { transformVectorImage, vectorImageContains, vectorImageRectPath } from './image.js';
 import { isVectorFrame, vectorFrameChildMatrix, vectorFrameContains, vectorFrameRectPath, type VectorFrameGroup } from './frames.js';
 import type {
 	VectorAnchor,
@@ -144,8 +145,9 @@ export function subpathsToBezier(subpaths: readonly VectorSubpath[], options: { 
 	return out;
 }
 
-/** The node's outline as Bézier commands, as drawn (path effects applied). Groups have none. */
+/** The node's outline as Bézier commands, as drawn (path effects applied); an image's box. Groups have none. */
 export function vectorNodeToBezier(node: VectorNode): BezierPath {
+	if (node.type === 'image') return subpathsToBezier(vectorImageRectPath(node));
 	return node.type === 'path' ? vectorAppearanceOutline(node) : [];
 }
 
@@ -283,7 +285,7 @@ export function collectPaintedNodes(node: VectorNode): Array<VectorPathNode | Ve
 /** Every path node in the subtree (a path node itself, or a group's descendants). */
 export function collectPathNodes(node: VectorNode): VectorPathNode[] {
 	if (node.type === 'path') return [node];
-	if (node.type === 'text' || node.type === 'instance') return [];
+	if (node.type !== 'group') return [];
 	const out: VectorPathNode[] = [];
 	walkVectorNodes(node.children, (n) => {
 		if (n.type === 'path') out.push(n);
@@ -333,7 +335,7 @@ export function vectorNodeBounds(node: VectorNode, parent: AffineMatrix = IDENTI
 		const m = multiplyMatrices(nodeMatrix(node), parent);
 		return unionBounds(node.children.map((c) => vectorNodeBounds(c, m)));
 	}
-	const b = bezierPathBounds(vectorPathWorldBezier(node, parent));
+	const b = bezierPathBounds(node.type === 'image' ? transformBezierPath(subpathsToBezier(vectorImageRectPath(node)), multiplyMatrices(nodeMatrix(node), parent)) : vectorPathWorldBezier(node, parent));
 	if (!b) return null;
 	return { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY };
 }
@@ -402,12 +404,15 @@ export function hitTestVectorNode(node: VectorNode, p: Vec2, tolerance = 0, pare
 		for (let i = shown.length - 1; i >= 1; i--) if (hitTestVectorNode(shown[i], p, tolerance, m, options)) return true;
 		return entered && hitTestVectorMaskSource(node, p, tolerance, m, options);
 	}
+	// An image is hit anywhere in its box (transparent pixels included).
+	if (node.type === 'image') return vectorImageContains(node, p, tolerance, parent);
 	// Plain groups recurse as stored, so an entered live group deeper down still hits by its children.
 	if (!(node.type === 'group' && (!hasOwnVectorAppearance(node) || options.entered?.has(node.id)))) node = expandVectorAppearance(node);
 	if (node.type === 'group') {
 		const m = multiplyMatrices(nodeMatrix(node), parent);
 		return node.children.some((c) => hitTestVectorNode(c, p, tolerance, m, options));
 	}
+	if (node.type === 'image') return vectorImageContains(node, p, tolerance, parent);
 	const path = vectorPathWorldBezier(node, parent);
 	if (path.length === 0) return false;
 	// Every drawn fill and stroke layer counts (hidden layers don't).
@@ -590,6 +595,8 @@ function bakeFrame(node: VectorFrameGroup, m: AffineMatrix): VectorFrameGroup {
  */
 export function transformVectorNode<T extends VectorNode>(node: T, m: AffineMatrix): T {
 	const total = multiplyMatrices(nodeMatrix(node), m);
+	// An image bakes a positive scale into its box, and keeps a mirror or skew in its transform.
+	if (node.type === 'image') return transformVectorImage(node, m) as T;
 	// An instance keeps the whole matrix: its art is drawn through it.
 	if (node.type === 'instance') {
 		const { transform: _t, ...rest } = node as VectorNode;

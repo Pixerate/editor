@@ -28,6 +28,7 @@ import { bezierPathBounds, transformBezierPath } from '../canvas/pathops/bezier.
 import { applyMatrix, invertMatrix } from '../geom/affine.js';
 import { isVectorFrame, sanitizeVectorFrame, sanitizeVectorResizing, vectorFrameRectPath, type VectorFrameGroup } from './frames.js';
 import type { VectorConnector, VectorLens, VectorResizing, VectorStrokeLayer } from './types.js';
+import { sanitizeVectorImageAspectRatio, transformVectorImage, vectorImageBox } from './image.js';
 import { sanitizeVectorConnector } from './connectors.js';
 import { isVectorLens, resolveVectorLenses, sanitizeVectorLens, vectorLensDrawn } from './lens.js';
 import { sanitizeVectorSymmetry, transformVectorSymmetry } from './symmetry.js';
@@ -120,6 +121,7 @@ import {
 	type VectorSubpath,
 	type VectorSymbol,
 	type VectorInstanceNode,
+	type VectorImageNode,
 	type VectorTextNode
 } from './types.js';
 
@@ -338,9 +340,11 @@ function computeStrokeSvgParts(node: VectorPathNode, clipId: string, precision: 
  */
 export function vectorNodeLocalPaintBounds(node: VectorNode): VectorBounds | null {
 	const drawn = expandVectorAppearance(node);
-	const reach = (n: VectorNode): number => (n.type === 'path' ? vectorStrokeStackReach(n) : n.type === 'text' || n.type === 'instance' ? reach(expandVectorAppearance(n)) : Math.max(0, ...n.children.map(reach)));
+	const reach = (n: VectorNode): number =>
+		n.type === 'path' ? vectorStrokeStackReach(n) : n.type === 'image' ? 0 : n.type === 'text' || n.type === 'instance' ? reach(expandVectorAppearance(n)) : Math.max(0, ...n.children.map(reach));
 	let b: VectorBounds | null;
 	if (drawn.type === 'path') b = vectorPathLocalBounds(drawn);
+	else if (drawn.type === 'image') b = vectorImageBox(drawn);
 	else b = unionBounds(drawn.children.filter((c) => c.visible !== false).map((c) => vectorNodeBounds(c, IDENTITY_MATRIX)));
 	if (!b) return null;
 	const pad = reach(drawn);
@@ -799,6 +803,11 @@ export function vectorDocumentToSvg(doc: VectorDocument, options: VectorSvgExpor
 		}
 		if (node.type === 'text') {
 			emitText(node, depth);
+			return;
+		}
+		if (node.type === 'image') {
+			const ratio = node.preserveAspectRatio ? ` preserveAspectRatio="${escapeAttr(node.preserveAspectRatio)}"` : '';
+			lines.push(`${indent(depth)}<image${common(node)} href="${escapeAttr(node.href)}" x="${num(node.x)}" y="${num(node.y)}" width="${num(node.width)}" height="${num(node.height)}"${ratio}/>`);
 			return;
 		}
 		if (hasOwnVectorAppearance(node)) {
@@ -1402,7 +1411,7 @@ export function parseVectorSvg(svg: string, options: VectorSvgImportOptions = {}
 	const height = viewBox.length === 4 ? viewBox[3] : length(root.attrs.height, 150);
 	const rootMatrix: AffineMatrix = viewBox.length === 4 ? translateMatrix(-viewBox[0], -viewBox[1]) : IDENTITY_MATRIX;
 
-	const SKIP = new Set(['defs', 'clipPath', 'mask', 'symbol', 'style', 'title', 'desc', 'metadata', 'pattern', 'marker', 'filter', 'image', 'linearGradient', 'radialGradient', 'script', 'foreignObject']);
+	const SKIP = new Set(['defs', 'clipPath', 'mask', 'symbol', 'style', 'title', 'desc', 'metadata', 'pattern', 'marker', 'filter', 'linearGradient', 'radialGradient', 'script', 'foreignObject']);
 
 	const shapeOf = (el: Element): VectorSubpath[] | null => {
 		const a = el.attrs;
@@ -1781,6 +1790,20 @@ export function parseVectorSvg(svg: string, options: VectorSvgImportOptions = {}
 		patternPaints.set(el, out);
 		return out;
 	}
+	/**
+	 * An `<image>` as an image node: its `href` (or `xlink:href`) and box, placed by `m` (a positive
+	 * scale goes into the box). Left out without an `href` or a positive width and height: the
+	 * picture's own size is not known here.
+	 */
+	const imageNode = (el: Element, m: AffineMatrix, meta: Partial<VectorImageNode>): VectorImageNode | null => {
+		const href = (el.attrs.href ?? el.attrs['xlink:href'] ?? '').trim();
+		const w = length(el.attrs.width, 0);
+		const h = length(el.attrs.height, 0);
+		if (!href || !(w > 0) || !(h > 0)) return null;
+		const ratio = sanitizeVectorImageAspectRatio(el.attrs.preserveAspectRatio);
+		const node: VectorImageNode = { id: idFor(el), type: 'image', ...meta, href, x: length(el.attrs.x), y: length(el.attrs.y), width: w, height: h, ...(ratio ? { preserveAspectRatio: ratio } : {}) };
+		return isIdentityMatrix(m) ? node : transformVectorImage(node, m);
+	};
 	/** A `<use>` as an instance of the symbol it refers to, placed by its transform and `x` / `y`. */
 	const useInstance = (el: Element, m: AffineMatrix, meta: Partial<VectorInstanceNode>): VectorInstanceNode | null => {
 		const href = (el.attrs.href ?? el.attrs['xlink:href'] ?? '').trim();
@@ -1862,9 +1885,10 @@ export function parseVectorSvg(svg: string, options: VectorSvgImportOptions = {}
 		const content = isClip ? clipRulesAsFillRules(el) : el;
 		const inner = visit(content, readStyle(content, rootStyle, styleRules), multiplyMatrices(parseSvgTransform(el.attrs.transform), space));
 		resolving.delete(id);
-		// A clip's paint is not drawn: imported clips are unpainted outlines.
-		const strip = (n: VectorNode): VectorNode => (n.type !== 'group' ? withVectorStrokes(withVectorFills({ ...n, fill: null, stroke: null }, []), []) : { ...n, children: n.children.map(strip) });
-		const list = isClip ? inner.map(strip) : inner;
+		// A clip's paint is not drawn: imported clips are unpainted outlines (images cannot clip).
+		const strip = (n: VectorNode): VectorNode | null =>
+			n.type === 'image' ? null : n.type !== 'group' ? withVectorStrokes(withVectorFills({ ...n, fill: null, stroke: null }, []), []) : { ...n, children: n.children.map(strip).filter((c): c is VectorNode => !!c) };
+		const list = isClip ? inner.map(strip).filter((n): n is VectorNode => !!n) : inner;
 		if (!list.length) return null;
 		return list.length === 1 ? list[0] : { id: idFor({ name: 'g', attrs: {}, children: [] }), type: 'group', name: isClip ? 'Clip' : 'Mask', children: list };
 	};
@@ -2018,6 +2042,11 @@ export function parseVectorSvg(svg: string, options: VectorSvgImportOptions = {}
 		}
 		if (child.name === 'text') {
 			const node = foreignText(child, s, m, meta);
+			if (node) out.push(node);
+			return out;
+		}
+		if (child.name === 'image') {
+			const node = imageNode(child, m, meta);
 			if (node) out.push(node);
 			return out;
 		}

@@ -57,9 +57,10 @@
                   "path",
                   "group",
                   "text",
-                  "instance"
+                  "instance",
+                  "image"
                 ],
-                "description": "path, group, text or instance (of a symbol)."
+                "description": "path, group, text, instance (of a symbol) or image (a raster picture: href, x, y, width, height, preserveAspectRatio)."
               },
               "name": {
                 "type": "string",
