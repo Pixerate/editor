@@ -46,6 +46,7 @@
                   "vector.select",
                   "vector.addShape",
                   "vector.addPath",
+                  "vector.addImage",
                   "vector.setStyle",
                   "vector.setGradient",
                   "vector.getAppearance",

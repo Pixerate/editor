@@ -354,6 +354,10 @@ class Page {
 			this.notes.add('Text without glyph outlines is left out (load fonts so text draws as outlines).');
 			return;
 		}
+		if (node.kind === 'image') {
+			this.notes.add('Raster images are left out.');
+			return;
+		}
 		if ((node as VectorRenderPath).filter || (node as VectorRenderGroup).filter) this.notes.add('Filters (shadows, glows, blurs) are left out.');
 		this.content.push('q');
 		if (node.transform) this.content.push(`${matrixOf(node.transform).map(n).join(' ')} cm`);

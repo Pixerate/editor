@@ -235,7 +235,7 @@ public func collectPaintedNodes(_ node: VectorNode) -> [VectorNode] {
 /// Every path node in the subtree (a path node itself, or a group's descendants).
 public func collectPathNodes(_ node: VectorNode) -> [VectorNode] {
     if node.isPath { return [node] }
-    if node.isText || node.isInstance { return [] }
+    if !node.isGroup { return [] }
     var out: [VectorNode] = []
     walkVectorNodes(node.children) { n, _, _ in if n.isPath { out.append(n) } }
     return out
@@ -277,6 +277,10 @@ public func vectorNodeBounds(_ node: VectorNode, _ parent: VectorMatrix = IDENTI
     if node.isGroup {
         let m = multiplyMatrices(nodeMatrix(node), parent)
         return unionBounds(try node.children.map { try vectorNodeBounds($0, m) })
+    }
+    if node.isImage {
+        let path = transformBezierPath(.commands(subpathsToBezier(vectorImageRectPath(node))), multiplyMatrices(nodeMatrix(node), parent).tuple)
+        return bezierPathBounds(.commands(path)).map(boundsOf)
     }
     guard node.isPath else { throw VectorNotPorted("bounds of \(node.typeName) nodes") }
     guard let b = bezierPathBounds(.commands(try vectorPathWorldBezier(node, parent))) else { return nil }
@@ -443,6 +447,8 @@ public func transformVectorNode(_ node: VectorNode, _ m: VectorMatrix) throws ->
     let total = multiplyMatrices(nodeMatrix(node), m)
     var rest = node
     rest["transform"] = Optional<JSONValue>.none
+    // An image bakes a positive scale into its box, and keeps a mirror or skew in its transform.
+    if node.isImage { return transformVectorImage(node, m) }
     // An instance keeps the whole matrix: its art is drawn through it.
     if node.isInstance {
         if !isIdentityMatrix(total) { rest.transform = total }

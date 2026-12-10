@@ -214,6 +214,23 @@ export function VectorSceneNodes({ nodes }: { nodes: readonly VectorRenderNode[]
  */
 const VectorSceneNode = React.memo(function VectorSceneNode({ node }: { node: VectorRenderNode }) {
   if (node.kind === 'text') return <VectorTextElement node={node} />;
+  if (node.kind === 'image')
+    return (
+      // A raster image over its box.
+      <image
+        data-vector-id={node.id}
+        href={node.href}
+        x={node.x}
+        y={node.y}
+        width={node.width}
+        height={node.height}
+        preserveAspectRatio={node.preserveAspectRatio}
+        transform={node.transform}
+        opacity={node.opacity < 1 ? node.opacity : undefined}
+        filter={node.filter}
+        style={blendStyle(node.blendMode)}
+      />
+    );
   if (node.kind === 'group')
     return (
       <g data-vector-id={node.id} data-vector-mask={node.mask?.type} transform={node.transform} opacity={node.opacity < 1 ? node.opacity : undefined} filter={node.filter} style={blendStyle(node.blendMode)}>

@@ -264,7 +264,8 @@ function drawPath(canvas: Canvas, p: VectorRenderPath, defs: readonly VectorPain
 
 function drawNodes(canvas: Canvas, nodes: readonly VectorRenderNode[], defs: readonly VectorPaintDef[], m: M, alpha: number): void {
 	for (const n of nodes) {
-		if (n.kind === 'text') continue;
+		// Text without outlines, and raster images (loaded by the host, not here), are not sampled.
+		if (n.kind === 'text' || n.kind === 'image') continue;
 		const mm = mul(m, parseVectorTransform(n.transform));
 		const a = alpha * (n.opacity ?? 1);
 		if (a <= 0) continue;

@@ -857,7 +857,32 @@ export interface VectorInstanceNode extends VectorNodeBase {
 	art?: VectorNode[];
 }
 
-export type VectorNode = VectorPathNode | VectorGroupNode | VectorTextNode | VectorInstanceNode;
+/**
+ * How a raster image fits its box: SVG's `preserveAspectRatio` (`none` stretches it; otherwise an
+ * alignment such as `xMidYMid`, then `meet` to fit inside or `slice` to cover). Default `xMidYMid meet`.
+ */
+export type VectorImageAspectRatio = string;
+
+/**
+ * A raster image placed in the drawing (SVG `<image>`): `href` (a URL, a site path or a data URL)
+ * drawn into the box at (`x`, `y`) of `width` × `height` in the node's own space. It has no fill,
+ * stroke or path effects; opacity, blend mode, filters, masks and `transform` apply as to any node.
+ * Its `transform` is rigid like other nodes' when the image is only moved, rotated or scaled (a
+ * scale changes the box), and keeps the whole matrix when the image is mirrored or skewed.
+ */
+export interface VectorImageNode extends VectorNodeBase {
+	type: 'image';
+	/** The picture: an absolute URL, a site path (`/assets/…`) or a `data:` URL. */
+	href: string;
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+	/** Default `xMidYMid meet` (see `VectorImageAspectRatio`). */
+	preserveAspectRatio?: VectorImageAspectRatio;
+}
+
+export type VectorNode = VectorPathNode | VectorGroupNode | VectorTextNode | VectorInstanceNode | VectorImageNode;
 
 /** A symbol: reusable art its instances draw. */
 export interface VectorSymbol {

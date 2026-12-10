@@ -1,3 +1,4 @@
+import { readVectorImageFields } from './image.js';
 import { onVectorBrushstrokesSettled, sanitizeVectorBrushstroke, vectorBrushstrokePaintError, vectorBrushstrokeBrushError, vectorBrushstrokeDefaultColour, vectorBrushstrokeBrushes, vectorBrushstrokeCharacterError } from './brushstroke.js';
 import { snapshotBrushLibrary, type BrushLibrary, type BrushLibrarySnapshot } from '../brushes/library.js';
 import type { BrushPreviewRenderer } from '../brushes/tools.js';
@@ -327,6 +328,7 @@ import type {
 	VectorMatrix,
 	VectorSymbol,
 	VectorInstanceNode,
+	VectorImageNode,
 	VectorInstanceOverrides,
 	VectorPaint,
 	VectorConstraint,
@@ -2444,6 +2446,17 @@ export class VectorEditorController {
 		const { name, ...own } = style;
 		const node = withStyle({ id: this.newId(), type: 'path', name: name ?? 'Path', ...this.styleFor(false), subpaths }, own) as VectorPathNode;
 		return this.addNode(node, { label: 'Add Path', ...options });
+	}
+
+	/**
+	 * Adds a raster image (`VectorImageNode`) from `href` (a URL, a site path or a data URL) over the
+	 * box at (`x`, `y`) of `width` × `height`. Throws when a field is invalid (see `readVectorImageFields`).
+	 */
+	addImage(input: { href: string; x?: number; y?: number; width: number; height: number; preserveAspectRatio?: string; name?: string; opacity?: number }, options: AddVectorNodeOptions = {}): string {
+		const fields = readVectorImageFields(input);
+		if (input.opacity !== undefined && !(typeof input.opacity === 'number' && input.opacity >= 0 && input.opacity <= 1)) throw new Error('opacity must be a number from 0 to 1.');
+		const node: VectorImageNode = { id: this.newId(), type: 'image', name: input.name ?? 'Image', ...fields, ...(input.opacity !== undefined && input.opacity < 1 ? { opacity: input.opacity } : {}) };
+		return this.addNode(node, { label: 'Add Image', ...options });
 	}
 
 	private styleFor(open: boolean): VectorStyle {
@@ -5128,6 +5141,7 @@ export class VectorEditorController {
 		const project = (n: VectorNode, m: AffineMatrix): VectorNode | string => {
 			const own = n.transform ? multiplyMatrices(m, n.transform) : m;
 			if (n.type === 'text' || n.type === 'instance') return `"${n.id}" is ${n.type === 'text' ? 'text' : 'a symbol instance'}: convert it to outlines first (vector.createOutlines${n.type === 'instance' ? ' after vector.detachInstance' : ''}).`;
+			if (n.type === 'image') return `"${n.id}" is a raster image: a perspective plane can only bend vector shapes.`;
 			if (n.type === 'group') {
 				const children: VectorNode[] = [];
 				for (const c of n.children) {

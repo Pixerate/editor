@@ -377,8 +377,12 @@ export function toLottie(scene: MotionScene, options: LottieExportOptions = {}):
 		else if (node.type === 'text' || node.type === 'instance') {
 			// Lottie text layers need fonts the player has: text (and a symbol's art) is exported as outlines.
 			const drawn = expandVectorAppearance(node);
-			inner = drawn.type === 'path' ? [...pathShapes(drawn)] : drawn.children.filter((c): c is VectorPathNode => c.type === 'path').reverse().flatMap((c) => [...pathShapes(c)]);
+			inner = drawn.type === 'path' ? [...pathShapes(drawn)] : drawn.type === 'image' ? [] : drawn.children.filter((c): c is VectorPathNode => c.type === 'path').reverse().flatMap((c) => [...pathShapes(c)]);
 			notes.push(`"${node.id}": text is exported as its outlines${vectorTextHasOutlines() ? '' : ' (glyph boxes: set an outline text shaper for real glyphs)'}.`);
+		} else if (node.type === 'image') {
+			// Lottie image assets live outside shape layers: the picture is left out.
+			inner = [];
+			notes.push(`"${node.id}": raster images are not exported to Lottie; it is left out.`);
 		} else {
 			// Later children draw on top: Lottie lists the top item first.
 			inner = shown(node.children).reverse().map(nodeGroup);

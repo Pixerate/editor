@@ -16,6 +16,21 @@
 {#each nodes as node (node.id)}
   {#if node.kind === 'text'}
     <VectorTextElement {node} />
+  {:else if node.kind === 'image'}
+    <!-- A raster image over its box. -->
+    <image
+      data-vector-id={node.id}
+      href={node.href}
+      x={node.x}
+      y={node.y}
+      width={node.width}
+      height={node.height}
+      preserveAspectRatio={node.preserveAspectRatio}
+      transform={node.transform}
+      opacity={node.opacity < 1 ? node.opacity : undefined}
+      filter={node.filter}
+      style={blend(node.blendMode)}
+    />
   {:else if node.kind === 'group'}
     <g
       data-vector-id={node.id}
