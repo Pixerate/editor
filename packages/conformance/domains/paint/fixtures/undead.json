@@ -1,0 +1,968 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "undead",
+  "description": "Undead paint (#834): grave-ink and revenant strokes are watched; erasing one and covering the other schedules their rises on the undead clock; advance_undead brings them back over what covered them, fainter by their fade, as new strokes, without undo steps; out-of-range seconds and unknown ids fail usefully; seal_undead lays them to rest as one undo step; the watch saves with the document.",
+  "setup": {
+    "width": 64,
+    "height": 64
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "grave-ink",
+        "brush": {
+          "undead": {
+            "rise": 2,
+            "lives": 2,
+            "fade": 0.4
+          }
+        },
+        "color": "#3f1d38",
+        "seed": 1,
+        "points": [
+          {
+            "x": 20,
+            "y": 8,
+            "pressure": 1
+          },
+          {
+            "x": 24,
+            "y": 56,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 64,
+            "width": 20,
+            "x": 12,
+            "y": 0
+          },
+          "dabs": 76,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "revenant",
+        "color": "#7f1d1d",
+        "seed": 2,
+        "points": [
+          {
+            "x": 44,
+            "y": 10,
+            "pressure": 1
+          },
+          {
+            "x": 52,
+            "y": 54,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 78,
+            "width": 42,
+            "x": 27,
+            "y": -7
+          },
+          "dabs": 21,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "list_undead",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 0,
+          "undead": [
+            {
+              "bounds": {
+                "height": 58,
+                "width": 14,
+                "x": 15,
+                "y": 3
+              },
+              "id": "u1",
+              "in": null,
+              "layerId": "@1",
+              "livesLeft": 2,
+              "risen": 0,
+              "state": "resting",
+              "strokeId": "s1"
+            },
+            {
+              "bounds": {
+                "height": 68,
+                "width": 32,
+                "x": 32,
+                "y": -2
+              },
+              "id": "u2",
+              "in": null,
+              "layerId": "@1",
+              "livesLeft": 9,
+              "risen": 0,
+              "state": "resting",
+              "strokeId": "s2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "eraser-hard",
+        "brush": {
+          "tip": {
+            "size": 24
+          }
+        },
+        "seed": 3,
+        "points": [
+          {
+            "x": 22,
+            "y": 4,
+            "pressure": 1
+          },
+          {
+            "x": 22,
+            "y": 60,
+            "pressure": 1
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 87,
+            "width": 32,
+            "x": 6,
+            "y": -12
+          },
+          "dabs": 39,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3"
+        },
+        "pixels": {
+          "file": "png/undead.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "00060913e588d002506a9d281dba42e3e566aea0d2f62c4434657fc72f8faf6a",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "marker",
+        "color": "#fde047",
+        "seed": 4,
+        "brush": {
+          "tip": {
+            "size": 20
+          }
+        },
+        "points": [
+          {
+            "x": 48,
+            "y": 4,
+            "pressure": 1
+          },
+          {
+            "x": 48,
+            "y": 60,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 90,
+            "width": 34,
+            "x": 31,
+            "y": -13
+          },
+          "dabs": 71,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s4"
+        }
+      }
+    },
+    {
+      "tool": "list_undead",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 0,
+          "undead": [
+            {
+              "bounds": {
+                "height": 58,
+                "width": 14,
+                "x": 15,
+                "y": 3
+              },
+              "id": "u1",
+              "in": 2,
+              "layerId": "@1",
+              "livesLeft": 2,
+              "risen": 0,
+              "state": "rising",
+              "strokeId": "s1"
+            },
+            {
+              "bounds": {
+                "height": 68,
+                "width": 32,
+                "x": 32,
+                "y": -2
+              },
+              "id": "u2",
+              "in": 10,
+              "layerId": "@1",
+              "livesLeft": 9,
+              "risen": 0,
+              "state": "rising",
+              "strokeId": "s2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_undead",
+      "arguments": {
+        "seconds": 1
+      },
+      "expect": {
+        "result": {
+          "bounds": null,
+          "clock": 1,
+          "risen": [],
+          "rising": 2,
+          "seconds": 1,
+          "skipped": []
+        }
+      }
+    },
+    {
+      "tool": "advance_undead",
+      "arguments": {
+        "seconds": 1
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 64,
+            "width": 20,
+            "x": 12,
+            "y": 0
+          },
+          "clock": 2,
+          "risen": [
+            {
+              "bounds": {
+                "height": 64,
+                "width": 20,
+                "x": 12,
+                "y": 0
+              },
+              "id": "u1",
+              "n": 1,
+              "riseStrokeId": "s5",
+              "strokeId": "s1"
+            }
+          ],
+          "rising": 1,
+          "seconds": 1,
+          "skipped": []
+        },
+        "pixels": {
+          "file": "png/undead.8.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "fb4e23315c46f17994a7fff76944fc79dbaf29a0715399d1f51add123618e841",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_undead",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 2,
+          "undead": [
+            {
+              "bounds": {
+                "height": 58,
+                "width": 14,
+                "x": 15,
+                "y": 3
+              },
+              "id": "u1",
+              "in": null,
+              "layerId": "@1",
+              "livesLeft": 1,
+              "risen": 1,
+              "state": "resting",
+              "strokeId": "s1"
+            },
+            {
+              "bounds": {
+                "height": 68,
+                "width": 32,
+                "x": 32,
+                "y": -2
+              },
+              "id": "u2",
+              "in": 8,
+              "layerId": "@1",
+              "livesLeft": 9,
+              "risen": 0,
+              "state": "rising",
+              "strokeId": "s2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_undead",
+      "arguments": {
+        "seconds": 8
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 78,
+            "width": 42,
+            "x": 27,
+            "y": -7
+          },
+          "clock": 10,
+          "risen": [
+            {
+              "bounds": {
+                "height": 78,
+                "width": 42,
+                "x": 27,
+                "y": -7
+              },
+              "id": "u2",
+              "n": 1,
+              "riseStrokeId": "s6",
+              "strokeId": "s2"
+            }
+          ],
+          "rising": 0,
+          "seconds": 8,
+          "skipped": []
+        },
+        "pixels": {
+          "file": "png/undead.10.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "dacc15b922435cb229604c8e12b69611202f60888536afa66408936f6a75717d",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "advance_undead",
+      "arguments": {
+        "seconds": 500
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 120.",
+                "path": "/seconds"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__advance_undead\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "seal_undead",
+      "arguments": {
+        "ids": [
+          "u1",
+          "u9"
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown undead id \"u9\". Call list_undead for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "seal_undead",
+      "arguments": {
+        "ids": [
+          "u1"
+        ]
+      },
+      "expect": {
+        "result": {
+          "remaining": 1,
+          "sealed": [
+            "u1"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Seal undead paint",
+          "nextUndo": "Chisel marker stroke",
+          "undone": "Seal undead paint"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "grave-ink",
+        "color": "#3f1d38",
+        "seed": 5,
+        "points": [
+          {
+            "x": 8,
+            "y": 30,
+            "pressure": 1
+          },
+          {
+            "x": 30,
+            "y": 34,
+            "pressure": 1
+          }
+        ]
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 20,
+            "width": 37,
+            "x": 0,
+            "y": 22
+          },
+          "dabs": 35,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s7"
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:3pm-1e1zphgejvw"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 2,
+                "y": -8
+              }
+            ],
+            "paper": {
+              "absorption": 0.7,
+              "color": "#f7f3ea",
+              "depth": 0.5,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Cold pressed watercolour",
+              "pattern": "cold-pressed",
+              "permeability": 0.5,
+              "preset": "cold-pressed",
+              "roughness": 0.6,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokeTails": {
+              "@1": {
+                "base": null,
+                "ids": [
+                  "s1",
+                  "s2",
+                  "s3",
+                  "s4",
+                  "s5",
+                  "s6",
+                  "s7"
+                ]
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.4,
+                    "smoothing": 0.35
+                  },
+                  "id": "grave-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Grave ink",
+                  "tip": {
+                    "hardness": 0.85,
+                    "shape": "round",
+                    "size": 8,
+                    "spacing": 0.08
+                  },
+                  "undead": {
+                    "fade": 0.4,
+                    "lives": 2,
+                    "rise": 2
+                  }
+                },
+                "color": "#3f1d38",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 20,
+                    "y": 8
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 24,
+                    "y": 56
+                  }
+                ],
+                "seed": 1
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "pressureOpacity": true,
+                    "smoothing": 0.3
+                  },
+                  "id": "revenant",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Revenant",
+                  "tip": {
+                    "angle": 30,
+                    "hardness": 0.7,
+                    "roundness": 0.45,
+                    "shape": "flat",
+                    "size": 22
+                  },
+                  "undead": {
+                    "fade": 0,
+                    "lives": 9,
+                    "rise": 10
+                  }
+                },
+                "color": "#7f1d1d",
+                "id": "s2",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 44,
+                    "y": 10
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 52,
+                    "y": 54
+                  }
+                ],
+                "seed": 2
+              },
+              {
+                "brush": {
+                  "behaviour": {
+                    "grain": 0.3
+                  },
+                  "dynamics": {
+                    "minSize": 0.5
+                  },
+                  "id": "eraser-hard",
+                  "kind": "tool",
+                  "name": "Hard eraser",
+                  "tip": {
+                    "hardness": 0.9,
+                    "shape": "round",
+                    "size": 24,
+                    "spacing": 0.06
+                  },
+                  "tool": "eraser"
+                },
+                "color": "#1f2937",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 22,
+                    "y": 4
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22,
+                    "y": 60
+                  }
+                ],
+                "seed": 3
+              },
+              {
+                "brush": {
+                  "behaviour": {
+                    "grain": 0.1
+                  },
+                  "dynamics": {
+                    "pressureSize": false,
+                    "smoothing": 0.3
+                  },
+                  "id": "marker",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Chisel marker",
+                  "tip": {
+                    "angle": 45,
+                    "blend": "multiply",
+                    "hardness": 0.85,
+                    "opacity": 0.6,
+                    "roundness": 0.35,
+                    "shape": "chisel",
+                    "spacing": 0.04
+                  },
+                  "variety": "marker"
+                },
+                "color": "#fde047",
+                "id": "s4",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 48,
+                    "y": 4
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 48,
+                    "y": 60
+                  }
+                ],
+                "seed": 4
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.4,
+                    "smoothing": 0.35
+                  },
+                  "family": "ethereal",
+                  "id": "grave-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Grave ink",
+                  "tip": {
+                    "hardness": 0.85,
+                    "opacity": 0.6,
+                    "shape": "round",
+                    "size": 8,
+                    "spacing": 0.08
+                  }
+                },
+                "color": "#3f1d38",
+                "id": "s5",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 20,
+                    "y": 8
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 24,
+                    "y": 56
+                  }
+                ],
+                "seed": 2
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "pressureOpacity": true,
+                    "smoothing": 0.3
+                  },
+                  "family": "ethereal",
+                  "id": "revenant",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Revenant",
+                  "tip": {
+                    "angle": 30,
+                    "hardness": 0.7,
+                    "roundness": 0.45,
+                    "shape": "flat",
+                    "size": 22
+                  }
+                },
+                "color": "#7f1d1d",
+                "id": "s6",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 44,
+                    "y": 10
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 52,
+                    "y": 54
+                  }
+                ],
+                "seed": 3
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.4,
+                    "smoothing": 0.35
+                  },
+                  "id": "grave-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Grave ink",
+                  "tip": {
+                    "hardness": 0.85,
+                    "shape": "round",
+                    "size": 8,
+                    "spacing": 0.08
+                  },
+                  "undead": {
+                    "lives": 5,
+                    "rise": 3
+                  }
+                },
+                "color": "#3f1d38",
+                "id": "s7",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 8,
+                    "y": 30
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 30,
+                    "y": 34
+                  }
+                ],
+                "seed": 5
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "undead": {
+              "clock": 10,
+              "entries": [
+                {
+                  "at": 12,
+                  "bounds": {
+                    "height": 58,
+                    "width": 14,
+                    "x": 15,
+                    "y": 3
+                  },
+                  "id": "u1",
+                  "layerId": "@1",
+                  "risen": 1,
+                  "strokeId": "s1"
+                },
+                {
+                  "at": 20,
+                  "bounds": {
+                    "height": 68,
+                    "width": 32,
+                    "x": 32,
+                    "y": -2
+                  },
+                  "id": "u2",
+                  "layerId": "@1",
+                  "risen": 1,
+                  "strokeId": "s2"
+                },
+                {
+                  "at": null,
+                  "bounds": {
+                    "height": 14,
+                    "width": 32,
+                    "x": 3,
+                    "y": 25
+                  },
+                  "id": "u3",
+                  "layerId": "@1",
+                  "risen": 0,
+                  "strokeId": "s7"
+                }
+              ],
+              "next": 4
+            },
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "seal_undead",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "remaining": 0,
+          "sealed": [
+            "u1",
+            "u2",
+            "u3"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "list_undead",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 10,
+          "undead": []
+        }
+      }
+    }
+  ]
+}

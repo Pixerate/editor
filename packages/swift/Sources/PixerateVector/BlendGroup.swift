@@ -55,6 +55,7 @@ private func paintColors(_ p: JSONValue?) -> [JSONValue] {
     guard let o = p?.objectValue else { return [] }
     if o["type"] == "mesh" { return o["colors"]?.arrayValue ?? [] }
     if o["type"] == "freeform" { return (o["points"]?.arrayValue ?? []).map { $0["color"] ?? .null } }
+    if o["type"] == "pattern" { return [] }
     return (o["stops"]?.arrayValue ?? []).map { $0["color"] ?? .null }
 }
 

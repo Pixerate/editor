@@ -85,6 +85,7 @@
           },
           "dabs": 94,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         },
         "pixels": {
@@ -226,6 +227,7 @@
           },
           "dabs": 97,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s2"
         },
         "pixels": {

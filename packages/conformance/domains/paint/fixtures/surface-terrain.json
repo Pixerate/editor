@@ -48,6 +48,10 @@
                 "kind": "hills",
                 "scale": 96,
                 "seed": 3
+              },
+              "water": {
+                "evaporation": 0.15,
+                "viscosity": 0.08
               }
             },
             "tier": 2
@@ -89,6 +93,7 @@
             "pickup": null,
             "reservoir": "#2060c0"
           },
+          "portalExits": [],
           "strokeId": "s1",
           "wet": true
         }
@@ -129,12 +134,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 35,
+                "height": 37,
                 "width": 56,
                 "x": 4,
-                "y": 15
+                "y": 14
               },
-              "wetCells": 1662
+              "wetCells": 1684
             }
           ],
           "steps": 40,
@@ -144,7 +149,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2ry-1hb4jl3w27i"
+              "@1": "pixerate-asset:30i-21cktrnafam"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -281,6 +286,10 @@
                   "kind": "hills",
                   "scale": 96,
                   "seed": 3
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -469,12 +478,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 36,
-                "width": 56,
-                "x": 4,
+                "height": 37,
+                "width": 59,
+                "x": 2,
                 "y": 14
               },
-              "wetCells": 1680
+              "wetCells": 1772
             }
           ],
           "steps": 20,
@@ -484,7 +493,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2ra-109n3i5ye7s"
+              "@1": "pixerate-asset:31e-1l3h9k9vlan"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -823,12 +832,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 36,
-                "width": 57,
-                "x": 4,
+                "height": 37,
+                "width": 60,
+                "x": 2,
                 "y": 14
               },
-              "wetCells": 1685
+              "wetCells": 1780
             }
           ],
           "steps": 20,
@@ -838,7 +847,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2gy-wo9xkgqbwg"
+              "@1": "pixerate-asset:2s6-spz7ictn5e"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -876,7 +885,7 @@
                 "opacity": 1,
                 "type": "pixel",
                 "visible": true,
-                "x": 3,
+                "x": 2,
                 "y": 14
               }
             ],
@@ -1134,12 +1143,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 36,
-                "width": 57,
-                "x": 4,
+                "height": 37,
+                "width": 60,
+                "x": 2,
                 "y": 14
               },
-              "wetCells": 1685
+              "wetCells": 1780
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
@@ -1257,12 +1266,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 36,
-                "width": 57,
-                "x": 4,
+                "height": 37,
+                "width": 60,
+                "x": 2,
                 "y": 14
               },
-              "wetCells": 1685
+              "wetCells": 1780
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
@@ -1345,12 +1354,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 36,
-                "width": 57,
-                "x": 4,
+                "height": 37,
+                "width": 60,
+                "x": 2,
                 "y": 14
               },
-              "wetCells": 1685
+              "wetCells": 1780
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",

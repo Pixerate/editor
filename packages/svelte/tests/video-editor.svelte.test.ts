@@ -175,6 +175,36 @@ describe("VideoTimeline (Svelte)", () => {
     controller.destroy();
   });
 
+  it("draws an event lane with click and key ticks on clips whose asset has input events", () => {
+    const controller = make();
+    render(VideoTimeline, { controller, pxPerSecond: 100 });
+    expect(q("[data-video-event-lane]")).toBeNull();
+    // c1 plays source 0–2000; the key at 3000 is cut out of it.
+    act(
+      () =>
+        void controller.apply(
+          {
+            op: "update_asset",
+            asset: "clip",
+            set: {
+              events: {
+                down: [{ t: 500, x: 10, y: 20, button: 2 }],
+                up: [{ t: 600, x: 10, y: 20, button: 2 }],
+                keys: [{ t: 1500, key: " ", mods: ["shift"] }, { t: 3000, key: "Enter" }],
+              },
+            },
+          },
+          "Events",
+        ),
+    );
+    expect(qa("[data-video-event-lane]").map((el) => el.dataset.videoEventLane)).toEqual(["c1"]);
+    expect(qa('[data-video-event-lane="c1"] [data-video-event]').map((el) => [el.dataset.videoEvent, el.style.left, el.getAttribute("title")])).toEqual([
+      ["click", "50px", "Right-click at 10, 20"],
+      ["key", "150px", "Shift+Space"],
+    ]);
+    controller.destroy();
+  });
+
 
   it("draws a block per clip at its place, markers and the playhead", () => {
     const controller = make();
@@ -399,6 +429,21 @@ describe("ClipInspector (Svelte)", () => {
     controller.destroy();
   });
 
+  it("eases an exit with a spring, drawing its curve, and drops a spring when switching to fade", () => {
+    const controller = make();
+    render(ClipInspector, { controller });
+    act(() => controller.select(["c2"]));
+    change(q<HTMLSelectElement>('[data-field="animateOut"]'), "zoom");
+    const ease = q<HTMLSelectElement>('select[aria-label="Exit ease"]');
+    change(ease, [...ease.options].find((o) => o.text === "Spring (quick)")!.value);
+    expect(clipOf(controller, "c2")!.animateOut).toEqual({ effect: "zoom", ease: { spring: "quick" } });
+    expect(q('[data-ease-picker="Exit ease"] path')!.getAttribute("d")).toMatch(/^M0 /);
+    change(q<HTMLSelectElement>('[data-field="animateOut"]'), "fade");
+    expect(clipOf(controller, "c2")!.animateOut).toEqual({ effect: "fade" });
+    expect([...q<HTMLSelectElement>('select[aria-label="Exit ease"]').options].some((o) => o.text.startsWith("Spring"))).toBe(false);
+    controller.destroy();
+  });
+
   it("freezes a frame at the playhead and takes the ramp off", () => {
     const controller = make();
     render(ClipInspector, { controller });
@@ -422,6 +467,32 @@ describe("ClipInspector (Svelte)", () => {
     change(q<HTMLSelectElement>('[data-field="transition"]'), "slide");
     change(q<HTMLSelectElement>('[data-field="transitionDirection"]'), "left");
     expect(clipOf(controller, "c2")!.transition).toEqual({ type: "slide", duration: 400, direction: "left" });
+    controller.destroy();
+  });
+
+  it("picks a luma-map look, map and edge, one undo step each", () => {
+    const controller = make();
+    render(ClipInspector, { controller });
+    act(() => controller.select(["c2"]));
+    expect(document.querySelector('[data-field="lumaPreset"]')).toBeNull();
+    change(q<HTMLSelectElement>('[data-field="transition"]'), "luma-map");
+    expect(clipOf(controller, "c2")!.transition).toEqual({ type: "luma-map", duration: 400, luma: { map: "noise", scale: 8, octaves: 3, seed: 1, softness: 0.15 } });
+    expect(q<HTMLSelectElement>('[data-field="lumaPreset"]').value).toBe("noise-dissolve");
+    expect(q('[data-field="luma-seed"]')).not.toBeNull();
+    change(q<HTMLSelectElement>('[data-field="lumaPreset"]'), "radial-border-wipe");
+    expect(clipOf(controller, "c2")!.transition!.luma).toEqual({ map: "radial", softness: 0.02, borderWidth: 0.03, borderSoftness: 0.2, borderColor: "#ffffff" });
+    expect(document.querySelector('[data-field="luma-seed"]')).toBeNull();
+    change(q<HTMLInputElement>('[data-field="lumaBorderColor"]'), "#ff0000");
+    expect(clipOf(controller, "c2")!.transition!.luma!.borderColor).toBe("#ff0000");
+    expect(q<HTMLSelectElement>('[data-field="lumaPreset"]').value).toBe("");
+    change(q<HTMLInputElement>('[data-field="luma-softness"]'), "3");
+    expect(clipOf(controller, "c2")!.transition!.luma!.softness).toBe(1);
+    expect(controller.getState().undoLabel).toBe("Change luma softness");
+    change(q<HTMLSelectElement>('[data-field="lumaMap"]'), "linear");
+    expect(clipOf(controller, "c2")!.transition!.luma).toEqual({ map: "linear", softness: 1, borderWidth: 0.03, borderSoftness: 0.2, borderColor: "#ff0000" });
+    expect([...q<HTMLSelectElement>('[data-field="lumaMap"]').options].find((o) => o.value === "image")!.disabled).toBe(true);
+    change(q<HTMLSelectElement>('[data-field="transition"]'), "crossfade");
+    expect(clipOf(controller, "c2")!.transition).toEqual({ type: "crossfade", duration: 400 });
     controller.destroy();
   });
 

@@ -295,6 +295,8 @@ export function replayStrokeInit(st: RecordedStroke, scale = 1) {
     brush: st.brush,
     seed: st.seed,
     copies: (st.copies ?? []) as Affine[],
+    // The exits it opened (#1011), and none for a stroke that opened none.
+    portalExits: (st.portalExits ?? []).map((e) => ({ ...e, map: (scale === 1 ? e.map : [e.map[0], e.map[1], e.map[2], e.map[3], e.map[4] * scale, e.map[5] * scale]) as Affine })),
     ...(st.load ? { load: st.load } : {}),
     ...(st.paint ? { paint: st.paint } : {}),
     ...(st.targets ? { targets: st.targets } : {}),
@@ -302,6 +304,7 @@ export function replayStrokeInit(st: RecordedStroke, scale = 1) {
     stencils: false,
     maskStencils: (st.stencils ?? []).map((x) => (scale === 1 ? x : scaleStencil(x, scale))),
     ...(st.scrapeLayerIds ? { scrapeLayerIds: st.scrapeLayerIds } : {}),
+    deposit: st.deposit ? (scale === 1 ? st.deposit : { ...st.deposit, scale: st.deposit.scale * scale, bead: st.deposit.bead * scale }) : null,
   };
 }
 

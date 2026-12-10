@@ -83,6 +83,18 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { minSize: 0.5 },
     behaviour: { grain: 0.3 },
   },
+  // --- Time paint (#829): erasers that bring the layer back to how it looked earlier ---
+  {
+    id: 'time-eraser', name: 'Time eraser', kind: 'tool', tool: 'eraser',
+    tip: { shape: 'round', size: 36, hardness: 0.35, spacing: 0.08 },
+    dynamics: { pressureSize: false, pressureOpacity: true },
+    time: {},
+  },
+  {
+    id: 'rewind', name: 'Rewind', kind: 'tool', tool: 'eraser',
+    tip: { shape: 'round', size: 14, hardness: 0.9, spacing: 0.06 },
+    time: { depth: 1, pressure: false },
+  },
   {
     id: 'blender', name: 'Blender', kind: 'tool', tool: 'blender',
     tip: { shape: 'round', size: 34, hardness: 0.4 },
@@ -543,6 +555,89 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     iridescence: { thickness: 560, pressureToThickness: 0.25, ior: 1.55 },
     colour: { default: { light: '#475569', dark: '#f1f5f9' }, palette: [{ light: '#475569', dark: '#f1f5f9' }, '#fbcfe8', '#ddd6fe', '#bae6fd', '#fef3c7'] },
   },
+  // Chameleon colourshift (#862): flat glazes over a near-black base, their films solved for a
+  // colour pair (solve_colourshift), named face-on → grazing as colourshift paints are sold.
+  {
+    id: 'chameleon-magenta-green', name: 'Chameleon magenta–green', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 26, hardness: 0.6, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    iridescence: { thickness: 605, ior: 1.8 },
+    colour: { default: '#111111' },
+  },
+  {
+    id: 'chameleon-copper-teal', name: 'Chameleon copper–teal', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 26, hardness: 0.6, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    iridescence: { thickness: 710, ior: 1.95 },
+    colour: { default: '#111111' },
+  },
+  {
+    id: 'chameleon-blue-gold', name: 'Chameleon blue–gold', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 26, hardness: 0.6, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    iridescence: { thickness: 640, ior: 2 },
+    colour: { default: '#111111' },
+  },
+  // Colourshift flake (#862): the magenta–green film broken into fine flakes that each catch the
+  // light, as flaked colourshift paints sparkle.
+  {
+    id: 'colourshift-flake', name: 'Colourshift flake', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 26, hardness: 0.6, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    iridescence: { thickness: 605, ior: 1.8 },
+    glitter: { amount: 0.55, size: 1.5 },
+    colour: { default: '#111111' },
+  },
+  // --- Glitter: mirror flakes in the paint that sparkle as the light or view tilt moves ---
+  // Fine glitter: a dense shimmer of tiny flakes.
+  {
+    id: 'fine-glitter', name: 'Fine glitter', kind: 'mark', medium: 'paint', variety: 'glitter', family: 'metallic',
+    tip: { shape: 'round', size: 30, hardness: 0.75, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    glitter: { amount: 0.9, size: 1.5 },
+    colour: { default: '#9ca3af', palette: ['#9ca3af', '#c9a227', '#e8a0b4', '#7dd3fc'] },
+  },
+  // Gold glitter: medium flakes in a warm gold.
+  {
+    id: 'gold-glitter', name: 'Gold glitter', kind: 'mark', medium: 'paint', variety: 'glitter', family: 'metallic',
+    tip: { shape: 'round', size: 34, hardness: 0.8, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    glitter: { amount: 0.75 },
+    colour: { default: '#c9a227', palette: ['#c9a227', '#b87333', '#d4d4d8', '#be123c'] },
+  },
+  // Holographic glitter: chunky rainbow flakes, sparse over a dark base so each one reads.
+  {
+    id: 'holographic-glitter', name: 'Holographic glitter', kind: 'mark', medium: 'paint', variety: 'glitter', family: 'metallic',
+    tip: { shape: 'round', size: 36, hardness: 0.85, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    glitter: { amount: 0.7, size: 6, holographic: true },
+    colour: { default: '#1e1b4b', palette: ['#1e1b4b', '#111111', '#e5e7eb', '#831843'] },
+  },
+  // --- Puff paint: thick paint that swells into a soft foam bead when heated ---
+  {
+    id: 'puff-paint', name: 'Puff paint', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 16, hardness: 0.9, spacing: 0.05 },
+    dynamics: { smoothing: 0.4, minSize: 0.6 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', gloss: 0.35, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.75, foam: 0.45 },
+    colour: { default: '#ec4899', palette: ['#ec4899', '#38bdf8', '#facc15', '#22c55e', '#ffffff'] },
+  },
+  {
+    id: 'foamy-puff', name: 'Foamy puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 28, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.35, minSize: 0.5 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', thickness: 0.5, gloss: 0.3, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.95, foam: 0.9 },
+    colour: { default: '#ffffff', palette: ['#ffffff', '#fde68a', '#bae6fd', '#fbcfe8'] },
+  },
+  {
+    id: 'quick-puff', name: 'Quick puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 10, hardness: 0.95, spacing: 0.05 },
+    dynamics: { smoothing: 0.45, minSize: 0.7 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', gloss: 0.35, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.6, threshold: 0.2, foam: 0.25 },
+    colour: { default: '#a855f7', palette: ['#a855f7', '#ef4444', '#0ea5e9', '#111111'] },
+  },
   // --- Ghost paint: wet paint whose colour vanishes, leaving only what it smeared ---
   {
     id: 'ghost-wash', name: 'Ghost wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'ethereal',
@@ -623,6 +718,21 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     culture: { reach: 15, branching: 0.45, glow: 0.85 },
     colour: { default: '#4ade80', palette: ['#4ade80', '#2dd4bf', '#a3e635', '#38bdf8', '#c084fc'] },
   },
+  // --- Echo paint: strokes that repeat themselves, fainter and drifting, as time passes ---
+  {
+    id: 'echo-ink', name: 'Echo ink', kind: 'mark', medium: 'ink', variety: 'echo', family: 'ink',
+    tip: { shape: 'round', size: 6, hardness: 0.9, spacing: 0.08 },
+    dynamics: { smoothing: 0.4, minSize: 0.3 },
+    echo: { count: 4, decay: 0.25, dx: 12, dy: 12 },
+    colour: { default: '#1e3a8a' },
+  },
+  {
+    id: 'afterimage', name: 'Afterimage', kind: 'mark', medium: 'paint', variety: 'echo', family: 'wet',
+    tip: { shape: 'round', size: 14, hardness: 0.6 },
+    dynamics: { smoothing: 0.3, minSize: 0.35 },
+    echo: { count: 5, delay: 0.6, decay: 0.2, dx: 0, dy: 0, rotate: 12, scale: 1.12 },
+    colour: { default: '#db2777', palette: ['#db2777', '#7c3aed', '#0ea5e9', '#f59e0b'] },
+  },
   // --- Antimatter paint: blasts that invert, scorch and destroy paint across visible layers ---
   {
     id: 'antimatter', name: 'Antimatter', kind: 'mark', medium: 'paint', variety: 'antimatter', family: 'volatile',
@@ -687,5 +797,111 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     marks: { kind: 'vortex', reach: 3.5, pull: 0.35 },
     dynamics: { smoothing: 0.3, minSize: 0.35 },
     behaviour: { surface: 'wet', wet: { water: 0.6, rewet: 0.35 } },
+  },
+  // --- Portal paint: paint two or more portals; a stroke into one comes out of all the others ---
+  {
+    id: 'portal-paint', name: 'Portal', kind: 'mark', medium: 'paint', variety: 'portal', family: 'volatile',
+    tip: { shape: 'round', size: 40 },
+    marks: { kind: 'portal' },
+    dynamics: { smoothing: 0.3 },
+  },
+  // --- Shy paint (#839): strokes that move away from later strokes ---
+  {
+    id: 'wallflower', name: 'Wallflower', kind: 'mark', medium: 'ink', variety: 'shy', family: 'living',
+    tip: { shape: 'round', size: 10, hardness: 0.8, spacing: 0.08 },
+    dynamics: { smoothing: 0.35, minSize: 0.5 },
+    shy: { reach: 30, speed: 10 },
+    colour: { default: '#be185d' },
+  },
+  {
+    id: 'skittish', name: 'Skittish', kind: 'mark', medium: 'dry', variety: 'shy', family: 'living',
+    tip: { shape: 'round', size: 18, hardness: 0.5 },
+    marks: { kind: 'scatter', density: 0.6, size: 0.05 },
+    shy: { reach: 40, speed: 16, recover: 0.5, afraid: 'cursor' },
+    colour: { default: '#0369a1' },
+  },
+  // --- Infection paint (#831): strokes that spread through paint already there ---
+  {
+    id: 'contagion', name: 'Contagion', kind: 'mark', medium: 'ink', variety: 'infection', family: 'living',
+    tip: { shape: 'round', size: 8, hardness: 0.85, spacing: 0.08 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    infection: { rate: 12 },
+    colour: { default: '#16a34a' },
+  },
+  {
+    id: 'blight', name: 'Blight', kind: 'mark', medium: 'paint', variety: 'infection', family: 'living',
+    tip: { shape: 'round', size: 14, hardness: 0.6 },
+    infection: { rate: 4, jump: 6, strength: 0.5, reach: 160 },
+    colour: { default: '#57534e' },
+  },
+  // --- Weathering paint (#861): paint that goes where the surface under it lets it ---
+  {
+    id: 'grime-wash', name: 'Grime wash', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    tip: { shape: 'round', size: 36, hardness: 0.3, opacity: 0.7, flow: 0.6 },
+    weathering: {},
+    colour: { default: '#2b2118' },
+  },
+  {
+    id: 'dry-brush-edge', name: 'Dry-brush edge', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    tip: { shape: 'flat', size: 24, hardness: 0.7, angle: 90, roundness: 0.4 },
+    weathering: { recess: 0, ridge: 1 },
+    colour: { default: '#e7e5e4' },
+  },
+  {
+    id: 'rust-bloom', name: 'Rust bloom', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    tip: { shape: 'round', size: 30, hardness: 0.4, flow: 0.7 },
+    dynamics: { scatter: 0.3, sizeJitter: 0.3 },
+    weathering: { recess: 0.5, metal: 1 },
+    colour: { default: '#9a3412' },
+  },
+  // --- Elastic paint (#832): strokes that stay springy on a stroke layer until cured ---
+  {
+    id: 'rubber-band', name: 'Rubber band', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',
+    tip: { shape: 'round', size: 6, hardness: 0.9, spacing: 0.06 },
+    dynamics: { smoothing: 0.3 },
+    elastic: { tension: 0.6, damping: 0.12 },
+    colour: { default: '#dc2626' },
+  },
+  {
+    id: 'slack-line', name: 'Slack line', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',
+    tip: { shape: 'round', size: 4, hardness: 0.95, spacing: 0.06 },
+    dynamics: { smoothing: 0.4 },
+    elastic: { tension: 0.15, damping: 0.4, pins: 'start' },
+    colour: { default: '#334155' },
+  },
+  // --- Undead paint (#834): strokes that seep back after they are erased or covered ---
+  {
+    id: 'grave-ink', name: 'Grave ink', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',
+    tip: { shape: 'round', size: 8, hardness: 0.85, spacing: 0.08 },
+    dynamics: { smoothing: 0.35, minSize: 0.4 },
+    undead: { rise: 3, lives: 5 },
+    colour: { default: '#3f1d38' },
+  },
+  {
+    id: 'revenant', name: 'Revenant', kind: 'mark', medium: 'paint', variety: 'undead', family: 'ethereal',
+    tip: { shape: 'flat', size: 22, hardness: 0.7, roundness: 0.45, angle: 30 },
+    dynamics: { smoothing: 0.3, pressureOpacity: true },
+    undead: { rise: 10, fade: 0, lives: 9 },
+    colour: { default: '#7f1d1d' },
+  },
+  // --- Gravity paint (#840): strokes that lay wells pulling wet paint toward them, or away ---
+  {
+    id: 'gravity-well', name: 'Gravity well', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',
+    tip: { shape: 'round', size: 24, hardness: 0.5, opacity: 0 },
+    dynamics: { smoothing: 0.4 },
+    gravity: { mass: 0.7, reach: 6 },
+  },
+  {
+    id: 'antigravity-well', name: 'Antigravity', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',
+    tip: { shape: 'round', size: 24, hardness: 0.5, opacity: 0 },
+    dynamics: { smoothing: 0.4 },
+    gravity: { mass: 0.7, reach: 6, sign: 'repel' },
+  },
+  {
+    id: 'heavy-wash', name: 'Heavy wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'volatile',
+    tip: { shape: 'round', size: 40, hardness: 0.35 },
+    dynamics: { smoothing: 0.3, pressureSize: false, pressureOpacity: true },
+    behaviour: { surface: 'wet', wet: { water: 0.85, pigment: 0.4 } },
+    gravity: { mass: 0.4, reach: 4, override: 0.6 },
   },
 ];

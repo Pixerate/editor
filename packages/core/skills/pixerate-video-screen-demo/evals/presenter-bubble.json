@@ -1,0 +1,224 @@
+{
+	"prompt": "I recorded my screen and my webcam at the same time. Open on my face for the first three seconds, then show the demo with me in a small circle in the corner that gets out of the way when it zooms in on my clicks.",
+	"fixture": {
+		"editor": "video",
+		"setup": [
+			{
+				"tool": "add_video_asset",
+				"args": {
+					"id": "screen",
+					"kind": "video",
+					"name": "screen.mp4",
+					"src": "screen.mp4",
+					"duration": 20000,
+					"width": 1920,
+					"height": 1080
+				}
+			},
+			{
+				"tool": "add_video_asset",
+				"args": {
+					"id": "webcam",
+					"kind": "video",
+					"name": "webcam.mp4",
+					"src": "webcam.mp4",
+					"duration": 20000,
+					"width": 1280,
+					"height": 720
+				}
+			},
+			{
+				"tool": "add_video_clip",
+				"args": {
+					"track": "v1",
+					"clip": {
+						"type": "media",
+						"asset": "screen",
+						"id": "rec",
+						"start": 0,
+						"duration": 20000
+					}
+				}
+			},
+			{
+				"tool": "add_video_track",
+				"args": {
+					"kind": "video",
+					"id": "cam",
+					"name": "Webcam",
+					"at": 0
+				}
+			},
+			{
+				"tool": "add_video_clip",
+				"args": {
+					"track": "cam",
+					"clip": {
+						"type": "media",
+						"asset": "webcam",
+						"id": "face",
+						"start": 0,
+						"duration": 20000,
+						"muted": true
+					}
+				}
+			},
+			{
+				"tool": "set_video_asset_events",
+				"args": {
+					"asset": "screen",
+					"down": [
+						{
+							"t": 6000,
+							"x": 400,
+							"y": 300,
+							"button": 0
+						},
+						{
+							"t": 12000,
+							"x": 1500,
+							"y": 800,
+							"button": 0
+						}
+					],
+					"up": [
+						{
+							"t": 6090,
+							"x": 400,
+							"y": 300,
+							"button": 0
+						},
+						{
+							"t": 12090,
+							"x": 1500,
+							"y": 800,
+							"button": 0
+						}
+					]
+				}
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "the first three seconds show the camera full frame",
+			"tool": "list_video_layouts",
+			"args": {
+				"time": 1000
+			},
+			"expect": {
+				"at": {
+					"placements": {
+						"$some": {
+							"clip": "face",
+							"role": "camera",
+							"window": {
+								"width": 1920
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "after the opening the camera is a circle bubble over the screen that shrinks while zoomed",
+			"tool": "list_video_layouts",
+			"expect": {
+				"ranges": {
+					"$some": {
+						"type": "camera-overlay",
+						"screen": "v1",
+						"camera": "cam",
+						"resolved": {
+							"overlay": {
+								"shape": "circle",
+								"shrinkWhenZoomed": true
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "the clicks are zoomed (the screen's scale is keyed above 1.5)",
+			"tool": "get_video_project",
+			"expect": {
+				"tracks": {
+					"$some": {
+						"id": "v1",
+						"clips": {
+							"$some": {
+								"id": "rec",
+								"transform": {
+									"scale": {
+										"keys": {
+											"$some": {
+												"v": {
+													"$min": 1.5
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "the layout covers the whole recording, with no unplaced stretch",
+			"tool": "list_video_layouts",
+			"args": {
+				"time": 19500
+			},
+			"expect": {
+				"at": {
+					"range": {
+						"$type": "string"
+					}
+				}
+			}
+		}
+	],
+	"solution": [
+		{
+			"tool": "plan_video_auto_zooms",
+			"args": {
+				"clip": "rec",
+				"zoom": 2
+			}
+		},
+		{
+			"tool": "apply_video_edit_plan",
+			"args": {
+				"plan": "plan1"
+			}
+		},
+		{
+			"tool": "set_video_layout_range",
+			"args": {
+				"start": 0,
+				"end": 3000,
+				"type": "camera-full",
+				"screen": "v1",
+				"camera": "cam"
+			}
+		},
+		{
+			"tool": "set_video_layout_range",
+			"args": {
+				"start": 3000,
+				"end": 20000,
+				"type": "camera-overlay",
+				"overlay": {
+					"size": 0.25,
+					"shrinkWhenZoomed": true
+				},
+				"transition": {
+					"duration": 500
+				}
+			}
+		}
+	]
+}

@@ -86,6 +86,7 @@
             "pickup": null,
             "reservoir": "#1f2937"
           },
+          "portalExits": [],
           "strokeId": "s1"
         },
         "pixels": {

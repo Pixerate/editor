@@ -23,6 +23,7 @@ func liveStrokeRefusal(_ brush: PaintBrush) -> String? {
     if brush.fluorescence.amount > 0 { return "The \(brush.name) brush paints UV-fluorescent ink, which a stroke layer doesn't redraw yet; paint it on a pixel layer (add_layer), or set fluorescence.amount to 0 (set_brush)." }
     if brush.thermochromic.hotColor != nil { return "The \(brush.name) brush paints thermochromic ink, which a stroke layer doesn't redraw yet; paint it on a pixel layer (add_layer), or remove thermochromic (set_brush)." }
     if brush.ferro.amount > 0 { return "The \(brush.name) brush lays liquid ferrofluid, which a stroke layer doesn't redraw; paint ferrofluid on a pixel layer (add_layer), or set ferro.amount to 0 (set_brush)." }
+    if brush.weathering != nil { return "The \(brush.name) brush lays weathering paint, which takes the relief of the paint under it, so a stroke layer can't redraw it; paint it on a pixel layer (add_layer), or remove weathering (set_brush)." }
     if brush.culture != nil { return "The \(brush.name) brush seeds a living mycelial culture (which grows into the layer's pixels), so it can't paint on a stroke layer; paint on a pixel layer (add_layer), or set culture to null (set_brush)." }
     if brush.behavior.pickup > 0 { return "The \(brush.name) brush picks up the paint under it (pickup \(jsText(brush.behavior.pickup))), so it can't be redrawn on its own; set behavior.pickup to 0 (set_brush) or paint on a pixel layer." }
     return nil
@@ -39,8 +40,10 @@ func redrawArea(_ s: PaintStrokeSession) -> RasterRect? {
 /// A stroke's extent in document pixels: its points and symmetry copies, padded by the brush.
 func liveStrokeBounds(_ stroke: RecordedStroke) -> RasterRect {
     var x0 = Double.infinity, y0 = Double.infinity, x1 = -Double.infinity, y1 = -Double.infinity
-    for m in [nil] + (stroke.copies ?? []).map(Optional.some) {
-        for p in stroke.points {
+    // The pen's path, its symmetry copies, and its portal exits (#1011) from where each opened.
+    let parts: [(Affine?, Int)] = [(nil, 0)] + (stroke.copies ?? []).map { ($0, 0) } + (stroke.portalExits ?? []).map { ($0.map, $0.from) }
+    for (m, from) in parts {
+        for p in stroke.points[Swift.min(from, stroke.points.count)...] {
             let q: (x: Double, y: Double) = m.map { applyAffine($0, p.x, p.y) } ?? (p.x, p.y)
             x0 = Swift.min(x0, q.x)
             y0 = Swift.min(y0, q.y)
@@ -298,7 +301,7 @@ extension PaintEditorController {
             live.set(layer.id, list)
             o.liveStrokes = live
             let prev = o.thick?.get(layer.id) ?? emptyThickChannels()
-            let ch = ThickChannels(height: prev.height, material: prev.material, film: drawn.film)
+            let ch = ThickChannels(height: prev.height, material: prev.material, film: drawn.film, puff: prev.puff)
             if hasThickChannels(ch) {
                 var t = o.thick ?? OrderedMap()
                 t.set(layer.id, ch)
@@ -333,6 +336,7 @@ extension PaintEditorController {
     private func drawLiveStroke(_ d: PaintDocumentState, _ plain: PaintLayer, _ surface: TiledSurface, _ st: RecordedStroke, _ film: TiledSurface = emptySurface(4, 0), light: TiledSurface?? = nil) throws -> (surface: TiledSurface, film: TiledSurface, bounds: RasterRect?, light: TiledSurface?) {
         var i = PaintStrokeInit(layerId: plain.id, color: st.color, seed: st.seed, copies: st.copies ?? [], load: st.load)
         i.fixedBrush = st.brush
+        i.portalExits = st.portalExits ?? []
         // At a moment of live effects (`liveEffectAt`), a live stroke paints that frame of its effect.
         if let at = liveEffectAt, let e = st.effect, e.live { i.paint = framePaint(e, at).json } else { i.paint = st.effect?.json ?? st.paint?.json }
         i.snapToPerspective = false
@@ -340,10 +344,10 @@ extension PaintEditorController {
         i.maskStencils = st.stencils ?? []
         let baseDoc = d.with { o in
             o.layers = mapLayer(d.layers, plain.id) { _ in plain.withSurface(surface) }
-            if !film.tiles.isEmpty || st.brush.iridescence != nil {
+            if !film.tiles.isEmpty || st.brush.iridescence != nil || st.brush.glitter != nil {
                 var t = o.thick ?? OrderedMap()
                 let prev = t.get(plain.id) ?? emptyThickChannels()
-                t.set(plain.id, ThickChannels(height: prev.height, material: prev.material, film: film))
+                t.set(plain.id, ThickChannels(height: prev.height, material: prev.material, film: film, puff: prev.puff))
                 o.thick = t
             }
             var lights = o.light ?? OrderedMap()
@@ -388,7 +392,7 @@ func strokeSummary(_ s: RecordedStroke, withPoints: Bool, live: Bool) -> JSONVal
     return [
         "id": .string(s.id), "layerId": .string(s.layerId), "brushId": .string(s.brush.id), "brushName": .string(s.brush.name), "color": .string(s.color),
         "points": withPoints ? .array(s.points.map(\.json)) : .number(Double(s.points.count)),
-        "seed": .number(Double(s.seed)), "copies": .number(Double(s.copies?.count ?? 0)), "live": .bool(live),
+        "seed": .number(Double(s.seed)), "copies": .number(Double(s.copies?.count ?? 0)), "portalExits": .number(Double(s.portalExits?.count ?? 0)), "live": .bool(live),
         "bounds": ["x": .number(JS.floor(minX - pad)), "y": .number(JS.floor(minY - pad)), "width": .number(JS.ceil(maxX - minX + 2 * pad)), "height": .number(JS.ceil(maxY - minY + 2 * pad))],
     ]
 }

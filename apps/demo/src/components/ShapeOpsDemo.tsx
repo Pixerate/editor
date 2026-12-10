@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { ReactFlow, ReactFlowProvider, Background, applyNodeChanges, type Node, type NodeChange } from "@xyflow/react";
+import { ReactFlow, ReactFlowProvider, Background, type Node, type NodeChangeset } from "@xyflow/react";
+import { applyNodeChanges } from "../flowChanges";
 import {
   useCanvasArrange,
   ShapeNode,
@@ -70,7 +71,7 @@ const ShapeOpsCanvas: React.FC = () => {
   };
 
   const onNodesChange = useCallback(
-    (changes: NodeChange<DemoShapeNode>[]) => setNodes((current) => applyNodeChanges(changes, current)),
+    (changeset: NodeChangeset<DemoShapeNode>) => { const changes = changeset.toArray(); setNodes((current) => applyNodeChanges(changes, current)); },
     []
   );
 
@@ -134,7 +135,7 @@ const ShapeOpsCanvas: React.FC = () => {
           nodes={nodes}
           nodeTypes={NODE_TYPES}
           onNodesChange={onNodesChange}
-          colorMode="dark"
+          forceColorMode="dark"
           fitView
           fitViewOptions={{ padding: 0.25 }}
           proOptions={{ hideAttribution: true }}

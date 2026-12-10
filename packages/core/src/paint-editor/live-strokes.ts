@@ -13,7 +13,7 @@
  */
 
 import type { PaintBrush, PaintBrushEngine } from './brushes';
-import { applyAffine, type RecordedStroke } from './strokes';
+import { applyAffine, type Affine, type RecordedStroke } from './strokes';
 
 /** The engines a live stroke layer takes. */
 export const LIVE_STROKE_ENGINES: readonly PaintBrushEngine[] = ['dab', 'particle', 'bristle', 'mixer'];
@@ -40,19 +40,23 @@ export function liveStrokeRefusal(brush: PaintBrush): string | null {
   if (brush.fluorescence.amount > 0) return `The ${brush.name} brush lays UV-fluorescent ink, which a stroke layer doesn't redraw yet; paint it on a pixel layer (add_layer), or set fluorescence.amount to 0 (set_brush).`;
   if (brush.thermochromic.hotColor !== null) return `The ${brush.name} brush lays thermochromic ink, which a stroke layer doesn't redraw yet; paint it on a pixel layer (add_layer), or remove thermochromic (set_brush).`;
   if (brush.ferro.amount > 0) return `The ${brush.name} brush lays ferrofluid, which a stroke layer doesn't redraw; paint ferrofluid on a pixel layer (add_layer), or set ferro.amount to 0 (set_brush).`;
+  if (brush.weathering) return `The ${brush.name} brush lays weathering paint, which takes the relief of the paint under it, so a stroke layer can't redraw it; paint it on a pixel layer (add_layer), or remove weathering (set_brush).`;
   if (brush.culture) return `The ${brush.name} brush seeds living biopaint (culture), which a stroke layer can't grow; paint it on a pixel layer (add_layer), or remove culture (set_brush).`;
   if (brush.behavior.pickup > 0) return `The ${brush.name} brush picks up the paint under it (pickup ${brush.behavior.pickup}), so it can't be redrawn on its own; set behavior.pickup to 0 (set_brush) or paint on a pixel layer.`;
   return null;
 }
 
-/** A stroke's extent in document pixels: its points and symmetry copies, padded by the brush. */
+/** A stroke's extent in document pixels: its points, symmetry copies and portal exits, padded by the brush. */
 export function liveStrokeBounds(stroke: RecordedStroke): { x: number; y: number; width: number; height: number } {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
-  for (const m of [null, ...(stroke.copies ?? [])]) {
-    for (const p of stroke.points) {
+  // The pen's path, its symmetry copies, and its portal exits (#1011) from where each opened.
+  const parts: [Affine | null, number][] = [[null, 0], ...(stroke.copies ?? []).map((m): [Affine, number] => [m, 0]), ...(stroke.portalExits ?? []).map((e): [Affine, number] => [e.map, e.from])];
+  for (const [m, from] of parts) {
+    for (let i = from; i < stroke.points.length; i++) {
+      const p = stroke.points[i];
       const q = m ? applyAffine(m, p.x, p.y) : p;
       if (q.x < x0) x0 = q.x;
       if (q.y < y0) y0 = q.y;

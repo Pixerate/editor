@@ -461,24 +461,40 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 	{ name: 'No problem stays without a comma', typed: 'no problem here ', lexicon: { no: 'determiner', problem: 'noun', here: 'adverb' } },
 	{ name: 'opening Well before pronoun gets a comma', typed: 'well we tried ', lexicon: { well: 'interjection' } },
 	{ name: 'Well done stays without a comma', typed: 'well done ', lexicon: { done: 'adjective' } },
-	{ name: 'opening However gets a comma', typed: 'however we tried ', lexicon: { however: 'adverb' } },
+	{ name: 'opening However gets a comma', typed: 'however the plan failed ', lexicon: { however: 'adverb', plan: 'noun' } },
 	{ name: 'However hard stays without a comma', typed: 'however hard we tried ', lexicon: { however: 'adverb', hard: 'adjective' } },
 	{ name: 'opening Therefore gets a comma', typed: 'therefore it works ', lexicon: { therefore: 'adverb' } },
 	{ name: 'opening Of course gets a comma', typed: 'of course we can ', lexicon: { of: 'preposition', course: 'noun', can: 'verb' } },
 	{ name: 'opening In fact gets a comma', typed: 'in fact it works ', lexicon: { fact: 'noun' } },
 	{ name: 'opening For example gets a comma', typed: 'for example we see ', lexicon: { example: 'noun' } },
-	{ name: 'direct address Thanks John gets a comma', typed: 'thanks John ', lexicon: { thanks: 'noun', john: 'noun' } },
+	{ name: 'direct address Thanks John gets a comma', typed: 'thanks John for the help ', lexicon: { thanks: 'noun', john: 'noun' } },
 	{ name: 'Thanks for stays without a comma', typed: 'thanks for now ', lexicon: { thanks: 'noun' } },
-	{ name: 'greeting Hi Sam gets a comma', typed: 'hi Sam ', lexicon: { hi: 'interjection', sam: 'noun' } },
-	{ name: 'greeting disabled keeps Hi Sam', typed: 'hi Sam ', disabled: ['greeting-comma'], lexicon: { hi: 'interjection', sam: 'noun' } },
-	{ name: 'opening-comma disabled keeps However', typed: 'however we tried ', disabled: ['opening-comma'], lexicon: { however: 'adverb' } },
-	{ name: 'chat keeps opening and greeting commas out', typed: 'yes i know. hi Sam ', profile: 'chat', lexicon: { yes: 'interjection', hi: 'interjection', sam: 'noun' } },
-	{ name: 'direct address Good morning Sam gets a comma', typed: 'good morning Sam ', lexicon: { good: 'adjective', morning: 'noun', sam: 'noun' } },
+	{ name: 'greeting Hi Sam gets a comma', typed: 'hi Sam how are you ', lexicon: { hi: 'interjection', sam: 'noun' } },
+	{ name: 'greeting disabled keeps Hi Sam', typed: 'hi Sam how are you ', disabled: ['greeting-comma'], lexicon: { hi: 'interjection', sam: 'noun' } },
+	{ name: 'opening-comma disabled keeps However', typed: 'however the plan failed ', disabled: ['opening-comma'], lexicon: { however: 'adverb', plan: 'noun' } },
+	{ name: 'chat keeps opening and greeting commas out', typed: 'yes i know. hi Sam how are you ', profile: 'chat', lexicon: { yes: 'interjection', hi: 'interjection', sam: 'noun' } },
+	{ name: 'direct address Good morning Sam gets a comma', typed: 'good morning Sam how are you ', lexicon: { good: 'adjective', morning: 'noun', sam: 'noun' } },
 	{ name: 'opening name before please gets a comma', typed: 'Sam please wait ', lexicon: { sam: 'noun', please: 'interjection', wait: 'verb' } },
 	{ name: 'welcome mid-sentence keeps the name without a comma', typed: 'please welcome Sam to the team ', lexicon: { welcome: 'verb', sam: 'noun' } },
 	{ name: 'Good luck Monday stays without a comma', typed: 'good luck Monday ', lexicon: { good: 'adjective', luck: 'noun', monday: 'noun' } },
 	{ name: 'opening noun before a pronoun stays without a comma', typed: 'people we met ', lexicon: { people: 'noun', we: 'pronoun', met: 'verb' } },
-	{ name: 'greeting before an untagged name gets a comma', typed: 'hey Alex ', lexicon: { hey: 'interjection' } },
+	{ name: 'greeting before an untagged name gets a comma', typed: 'hey Alex how are you ', lexicon: { hey: 'interjection' } },
+	// Opening and greeting commas that must not fire on correct text
+	{ name: 'However you look at it stays without a comma', typed: 'however you look at it ', lexicon: { however: 'adverb', look: 'verb' } },
+	{ name: 'However we do it stays without a comma', typed: 'however we do it ', lexicon: { however: 'adverb', do: 'verb' } },
+	{ name: 'However strongly stays without a comma', typed: 'however strongly you feel ', lexicon: { however: 'adverb', strongly: 'adverb' } },
+	{ name: 'opening Yes before of course gets a comma', typed: 'yes of course ', lexicon: { yes: 'interjection', of: 'preposition', course: 'noun' } },
+	{ name: 'Yes votes stays without a comma', typed: 'yes votes won ', lexicon: { yes: 'interjection', votes: 'noun', won: 'verb' } },
+	{ name: 'Oh no stays without a comma', typed: 'oh no that is bad ', lexicon: { oh: 'interjection', no: 'interjection', bad: 'adjective' } },
+	{ name: 'opening name before thanks stays without a comma', typed: 'Sam thanks you ', lexicon: { sam: 'noun', thanks: 'noun' } },
+	{ name: 'opening noun before thanks stays without a comma', typed: 'Management thanks everyone ', lexicon: { management: 'noun', thanks: 'noun' } },
+	{ name: 'Hello World stays without a comma', typed: 'hello World is a program ', lexicon: { hello: 'interjection' } },
+	{ name: 'Hey Jude before a verb stays without a comma', typed: 'hey Jude is a song ', lexicon: { hey: 'interjection', jude: 'noun' } },
+	{ name: 'Hey Jude before Title Case stays without a comma', typed: 'hey Jude Band played ', lexicon: { hey: 'interjection', jude: 'noun', band: 'noun' } },
+	{ name: 'a greeting in a heading stays without a comma', typed: '# hi Sam how are you ', lexicon: { hi: 'interjection', sam: 'noun' } },
+	{ name: 'Welcome Home stays without a comma', typed: 'welcome Home everyone ', lexicon: { welcome: 'adjective', home: 'noun' } },
+	{ name: 'Good Luck Charms stays without a comma', typed: 'good Luck Charms are popular ', lexicon: { good: 'adjective', luck: 'noun', charms: 'noun' } },
+	{ name: 'a name ending the line stays without a comma', typed: 'thanks John\n', lexicon: { thanks: 'noun', john: 'noun' } },
 	// Clause commas before and, or, so, yet and for (SWA-103)
 	{ name: 'a comma before and', typed: 'I finished the draft and I sent it to Sam ', lexicon: { finished: 'verb', draft: 'noun', sent: 'verb', sam: 'noun' } },
 	{ name: 'a comma before or', typed: 'We can leave now or we can wait until tomorrow ', lexicon: { can: 'verb', leave: 'verb', or: 'conjunction', wait: 'verb', until: 'preposition' } },
@@ -510,6 +526,36 @@ export const TEXT_MECHANICS_SCENARIOS: readonly TextMechanicsScenario[] = [
 		name: 'no comma before and with a reduced relative clause',
 		typed: 'I finally read the book and the article you sent ',
 		lexicon: { read: 'verb', book: 'noun', article: 'noun', you: 'pronoun', sent: 'verb' }
+	},
+	{
+		name: 'no comma before for with a participle after the noun',
+		typed: 'We set up a small fund for the families affected by the fire ',
+		lexicon: { set: 'verb', up: 'adverb', small: 'adjective', fund: 'noun', families: 'noun', affected: 'verb', by: 'preposition', fire: 'noun' }
+	},
+	{
+		name: 'no comma before for with a participle before in',
+		typed: 'She donated her old books for the children enrolled in the program ',
+		lexicon: { she: 'pronoun', donated: 'verb', her: 'determiner', books: 'noun', children: 'noun', enrolled: 'verb', program: 'noun' }
+	},
+	{
+		name: 'no comma before or with a participle before online',
+		typed: 'You can pay by card at the front desk or the forms provided online ',
+		lexicon: { can: 'verb', pay: 'verb', by: 'preposition', card: 'noun', at: 'preposition', front: 'adjective', desk: 'noun', or: 'conjunction', forms: 'noun', provided: 'verb', online: 'adjective' }
+	},
+	{
+		name: 'no comma before and with a participle before to',
+		typed: 'I read the whole long email and the report attached to it was useful ',
+		lexicon: { read: 'verb', long: 'adjective', email: 'noun', attached: 'verb', useful: 'adjective' }
+	},
+	{
+		name: 'no comma in so with a modal',
+		typed: 'I wrote the report quickly so I could leave early ',
+		lexicon: { wrote: 'verb', quickly: 'adverb', so: 'conjunction', could: 'verb', leave: 'verb' }
+	},
+	{
+		name: 'no comma before or with to, an adverb and a verb',
+		typed: 'I do not need an account or an internet connection to quickly get started ',
+		lexicon: { do: 'verb', need: 'verb', an: 'determiner', account: 'noun', or: 'conjunction', internet: 'noun', connection: 'noun', quickly: 'adverb', get: 'verb', started: 'verb' }
 	},
 	{
 		name: 'no comma before for with a reduced relative clause',

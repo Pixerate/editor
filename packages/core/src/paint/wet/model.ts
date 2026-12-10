@@ -240,6 +240,13 @@ export const PAPER_CAPACITY = 0.08;
 /** Largest tilt acceleration (cells per step²), at 90°. */
 export const MAX_TILT_ACCEL = 0.025;
 
+/** The tilt's acceleration on the water, cells per step² (`[gx, gy]`, as the kernel reads them). */
+export function tiltAccel(tilt: WetTilt): [number, number] {
+  const g = MAX_TILT_ACCEL * Math.sin((tilt.angle * Math.PI) / 180);
+  const dir = (tilt.direction * Math.PI) / 180;
+  return [-g * Math.sin(dir), g * Math.cos(dir)];
+}
+
 /** Packs a lane's settings into the f32 block the kernels read. `flowStrength` 0 turns the flow map off. */
 export function packWetParams(params: WetParams, paper: WetPaper, tilt: WetTilt, flowStrength: number, out = new Float32Array(PARAM_FLOATS)): Float32Array {
   const nu = latticeViscosity(params.viscosity);

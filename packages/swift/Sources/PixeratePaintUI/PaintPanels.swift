@@ -557,6 +557,432 @@ public struct PaintFerroPanel: View {
     }
 }
 
+/// Portal paint (#1011, `PortalsPanel`): pick the portal brush, list the portals, remove one or clear them all.
+public struct PaintPortalsPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let portals = model.portals
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Portals")
+            Text("Paint two or more portals with the Portal brush: a stroke that crosses into one also paints out of all the others, turned by the difference in their angles (at most \(MAX_PORTALS)).")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Portal brush") { model.selectBrush("portal-paint") }
+                if !portals.isEmpty {
+                    Button("Clear portals") { model.clearPortals() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(portals, id: \.id) { p in
+                HStack {
+                    Text("\(p.id) (\(Int(p.center.x.rounded())), \(Int(p.center.y.rounded()))) · \(Int(p.angle.rounded()))°").font(.caption)
+                    Spacer()
+                    Button { model.removePortals([p.id]) } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove portal \(p.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func portalsPreviewModel(count: Int) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    let paths: [[PenPoint]] = [
+        [PenPoint(x: 30, y: 20), PenPoint(x: 30, y: 60)],
+        [PenPoint(x: 90, y: 90), PenPoint(x: 140, y: 90)],
+    ]
+    for path in paths.prefix(count) { _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "portal-paint"), points: path) }
+    return model
+}
+
+#Preview("No portals") {
+    PaintPortalsPanel(model: portalsPreviewModel(count: 0)).padding().frame(width: 280)
+}
+
+#Preview("Two portals") {
+    PaintPortalsPanel(model: portalsPreviewModel(count: 2)).padding().frame(width: 280)
+}
+
+/// Echo paint (#838): the echo brush, the echo clock and the echoes waiting on it.
+public struct PaintEchoesPanel: View {
+    @Bindable var model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let state = model.echoes
+        let pending = state?.pending ?? []
+        let clock = state?.clock ?? 0
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Echoes")
+            Text("Paint with an echo brush: the stroke repeats itself, fainter and drifting, as time passes on the echo clock (\(String(format: "%.1f", clock)) s).")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Echo brush") { model.selectBrush("echo-ink") }
+                Toggle("Play", isOn: $model.echoClockRunning).toggleStyle(.button)
+                Button("+1 s") { model.advanceEchoes(seconds: 1) }.disabled(pending.isEmpty)
+                if !pending.isEmpty {
+                    Button("Silence") { model.silenceEchoes() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(pending.prefix(8), id: \.id) { e in
+                HStack {
+                    Text("\(e.id) · \(e.strokeId) #\(e.n) in \(String(format: "%.1f", Swift.max(0, e.at - clock))) s").font(.caption)
+                    Spacer()
+                    Button { model.silenceEchoes(strokeId: e.strokeId) } label: { Image(systemName: "speaker.slash") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Silence the echoes of \(e.strokeId)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func echoesPreviewModel(painted: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    if painted {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "echo-ink"), points: [PenPoint(x: 30, y: 20), PenPoint(x: 40, y: 70)])
+        _ = try? model.controller.advanceEchoes(seconds: 1)
+    }
+    return model
+}
+
+#Preview("No echoes") {
+    PaintEchoesPanel(model: echoesPreviewModel(painted: false)).padding().frame(width: 280)
+}
+
+#Preview("Echoes waiting") {
+    PaintEchoesPanel(model: echoesPreviewModel(painted: true)).padding().frame(width: 280)
+}
+
+/// Gravity paint (#840): the gravity brushes and the wells strokes laid, each flipped between attract and repel or removed.
+public struct PaintGravityPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let wells = model.gravityWells
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Gravity wells")
+            Text("Draw a well, then paint wet paint near it: the water flows toward it (or away, with antigravity).")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Well") { model.selectBrush("gravity-well") }
+                Button("Antigravity") { model.selectBrush("antigravity-well") }
+                if !wells.isEmpty {
+                    Button("Clear") { model.removeGravityWells(wells.map(\.id)) }
+                }
+            }
+            .controlSize(.small)
+            ForEach(wells, id: \.id) { w in
+                HStack {
+                    Text("\(w.id) · \(w.sign) · mass \(String(format: "%.2f", w.mass)) · \(Int(w.reach.rounded())) px").font(.caption)
+                    Spacer()
+                    Button { model.toggleGravitySign(w.id) } label: { Image(systemName: "arrow.up.arrow.down") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Make \(w.id) \(w.sign == "repel" ? "attract" : "repel")")
+                    Button { model.removeGravityWells([w.id]) } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove \(w.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func gravityPreviewModel(wells: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    if wells {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "gravity-well"), points: [PenPoint(x: 20, y: 90), PenPoint(x: 140, y: 90)])
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "antigravity-well"), points: [PenPoint(x: 20, y: 20), PenPoint(x: 140, y: 30)])
+    }
+    return model
+}
+
+#Preview("No gravity wells") {
+    PaintGravityPanel(model: gravityPreviewModel(wells: false)).padding().frame(width: 280)
+}
+
+#Preview("Two wells") {
+    PaintGravityPanel(model: gravityPreviewModel(wells: true)).padding().frame(width: 280)
+}
+
+/// Shy paint (#839): the shy brush and how far each shy stroke has fled from where it was laid.
+public struct PaintShyPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let entries = model.shy?.entries ?? []
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Shy paint")
+            Text("Paint with a shy brush, then paint near it: it moves away from the new stroke.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Shy brush") { model.selectBrush("wallflower") }
+                if !entries.isEmpty {
+                    Button("Calm all") { model.calmShy() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(entries, id: \.id) { e in
+                HStack {
+                    Text(e.offset.x != 0 || e.offset.y != 0 ? "\(e.id) · \(e.strokeId) fled \(e.offset.x), \(e.offset.y) px · \(e.retreats)×" : "\(e.id) · \(e.strokeId) at home · \(e.retreats)×").font(.caption)
+                    Spacer()
+                    Button { model.calmShy([e.id]) } label: { Image(systemName: "hand.raised") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Calm \(e.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func shyPreviewModel(scared: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "wallflower"), points: [PenPoint(x: 60, y: 20), PenPoint(x: 60, y: 100)])
+    if scared {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "marker"), points: [PenPoint(x: 85, y: 20), PenPoint(x: 85, y: 100)])
+    }
+    return model
+}
+
+#Preview("At home") {
+    PaintShyPanel(model: shyPreviewModel(scared: false)).padding().frame(width: 280)
+}
+
+#Preview("Fled") {
+    PaintShyPanel(model: shyPreviewModel(scared: true)).padding().frame(width: 280)
+}
+
+/// Undead paint (#834): the undead brush and the strokes the painting watches, resting or rising.
+public struct PaintUndeadPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let state = model.undead
+        let entries = state?.entries ?? []
+        let clock = state?.clock ?? 0
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Undead paint")
+            Text("Paint with an undead brush, then erase or cover it: it seeps back after a while, fainter each time, until it is sealed.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Undead brush") { model.selectBrush("grave-ink") }
+                Button("+1 s") { model.advanceUndead(seconds: 1) }.disabled(!entries.contains { $0.at != nil })
+                if !entries.isEmpty {
+                    Button("Seal all") { model.sealUndead() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(entries, id: \.id) { e in
+                HStack {
+                    Text(e.at.map { "\(e.id) · \(e.strokeId) rises in \(String(format: "%.1f", Swift.max(0, $0 - clock))) s" } ?? "\(e.id) · \(e.strokeId) resting").font(.caption)
+                    Spacer()
+                    Button { model.sealUndead([e.id]) } label: { Image(systemName: "lock") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Seal \(e.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func undeadPreviewModel(erased: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "grave-ink"), points: [PenPoint(x: 40, y: 20), PenPoint(x: 50, y: 100)])
+    if erased {
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "eraser-hard"), points: [PenPoint(x: 45, y: 10), PenPoint(x: 45, y: 110)])
+    }
+    return model
+}
+
+#Preview("Resting") {
+    PaintUndeadPanel(model: undeadPreviewModel(erased: false)).padding().frame(width: 280)
+}
+
+#Preview("Rising") {
+    PaintUndeadPanel(model: undeadPreviewModel(erased: true)).padding().frame(width: 280)
+}
+
+/// Infection paint (#831): the infection brush and the outbreaks the painting watches, spreading or spent.
+public struct PaintInfectionPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let list = model.infections
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Infection paint")
+            Text("Paint with an infection brush across other paint: as time passes it spreads through the paint it touches and turns it its colour. Bare canvas stops it.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Infection brush") { model.selectBrush("contagion") }
+                Button("+1 s") { model.advanceInfection(seconds: 1) }.disabled(!list.contains { !$0.spent })
+                if !list.isEmpty {
+                    Button("Cure all") { model.cureInfection() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(list, id: \.id) { e in
+                HStack {
+                    Circle().fill(Color(hex: e.colour)).frame(width: 8, height: 8)
+                    Text(e.spent ? "\(e.id) · \(e.strokeId) spent · \(e.infected) px" : "\(e.id) · \(e.strokeId) \(Int(e.reached)) / \(Int(e.reach)) px · \(e.infected) px").font(.caption)
+                    Spacer()
+                    Button { model.cureInfection([e.id]) } label: { Image(systemName: "cross.case") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Cure \(e.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func infectionPreviewModel(spread: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "marker"), points: [PenPoint(x: 20, y: 60), PenPoint(x: 140, y: 60)])
+    _ = try? model.controller.paintStroke(PaintStrokeInit(color: "#16a34a", brushId: "contagion"), points: [PenPoint(x: 22, y: 60), PenPoint(x: 28, y: 60)])
+    if spread { _ = try? model.controller.advanceInfection(seconds: 4) }
+    return model
+}
+
+#Preview("Started") {
+    PaintInfectionPanel(model: infectionPreviewModel(spread: false)).padding().frame(width: 280)
+}
+
+#Preview("Spreading") {
+    PaintInfectionPanel(model: infectionPreviewModel(spread: true)).padding().frame(width: 280)
+}
+
+/// Colourshift (#862): pick the colour a thin-film paint shows face-on and at a grazing angle, see what the
+/// solved film really shows, and paint with it over a dark base (`solve_colourshift`).
+public struct PaintColourshiftPanel: View {
+    let model: PaintEditorModel
+    @State var face: String
+    @State var grazing: String
+    public init(model: PaintEditorModel, face: String = "#db2777", grazing: String = "#16a34a") {
+        self.model = model
+        _face = State(initialValue: face)
+        _grazing = State(initialValue: grazing)
+    }
+
+    public var body: some View {
+        let f = face, g = grazing
+        let s = (try? solveColourshift(f, g)) ?? [:]
+        let film = s["iridescence"]?.objectValue ?? [:]
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Colourshift")
+            Text("Choose the colour face-on and at a grazing angle; the film that comes closest is solved for you. Tilt the view to see it shift.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack {
+                HexColorPicker(label: "Face", hex: face) { face = $0 }
+                HexColorPicker(label: "Grazing", hex: grazing) { grazing = $0 }
+            }
+            .font(.caption)
+            HStack(spacing: 4) {
+                Text("Shows").font(.caption)
+                Circle().fill(Color(hex: s["face"]?.objectValue?["shows"]?.stringValue ?? "#000000")).frame(width: 10, height: 10).accessibilityLabel("Face-on colour shown")
+                Image(systemName: "arrow.right").font(.caption2)
+                Circle().fill(Color(hex: s["grazing"]?.objectValue?["shows"]?.stringValue ?? "#000000")).frame(width: 10, height: 10).accessibilityLabel("Grazing colour shown")
+                Text("\(Int(film["thickness"]?.numberValue ?? 0)) nm, ior \(film["ior"]?.numberValue ?? 0, specifier: "%.2f")\(s["close"]?.boolValue == false ? " · closest shown" : "")").font(.caption)
+            }
+            Button("Paint this colourshift") { model.applyColourshift(face: f, grazing: g) }.controlSize(.small)
+        }
+    }
+}
+
+@MainActor
+private func colourshiftPreviewModel() -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    return model
+}
+
+#Preview("Magenta to green") {
+    PaintColourshiftPanel(model: colourshiftPreviewModel()).padding().frame(width: 280)
+}
+
+#Preview("Unreachable pair") {
+    PaintColourshiftPanel(model: colourshiftPreviewModel(), face: "#ffffff", grazing: "#000000").padding().frame(width: 280)
+}
+
+/// Elastic paint (#832): the elastic brush (on a stroke layer) and the strokes still springy, to pluck or cure.
+public struct PaintElasticPanel: View {
+    let model: PaintEditorModel
+    public init(model: PaintEditorModel) { self.model = model }
+
+    public var body: some View {
+        let list = model.elasticStrokes
+        VStack(alignment: .leading, spacing: 8) {
+            PanelHeading("Elastic paint")
+            Text("Paint with an elastic brush on a stroke layer: the stroke stays springy, pulling straight between its ends. Pluck it to make it ring; cure it to keep its shape.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Button("Elastic brush") { model.selectElasticBrush() }
+                Button("+1 s") { model.advanceElastic(seconds: 1) }.disabled(!list.contains { $0.moving })
+                if !list.isEmpty {
+                    Button("Cure all") { model.cureElastic() }
+                }
+            }
+            .controlSize(.small)
+            ForEach(list, id: \.id) { e in
+                HStack {
+                    Text("\(e.id) · \(e.strokeId) \(e.moving ? "moving" : "settled")").font(.caption)
+                    Spacer()
+                    Button { model.pluckElastic(e.id) } label: { Image(systemName: "waveform.path") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Pluck \(e.id)")
+                    Button { model.cureElastic([e.id]) } label: { Image(systemName: "checkmark.circle") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Cure \(e.id)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+private func elasticPreviewModel(laid: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    if laid {
+        _ = try? model.controller.addLayer(name: "Elastic", type: "strokes")
+        _ = try? model.controller.paintStroke(PaintStrokeInit(brushId: "rubber-band"), points: [PenPoint(x: 20, y: 40), PenPoint(x: 80, y: 80), PenPoint(x: 140, y: 40)])
+    }
+    return model
+}
+
+#Preview("Empty") {
+    PaintElasticPanel(model: elasticPreviewModel(laid: false)).padding().frame(width: 280)
+}
+
+#Preview("Springy") {
+    PaintElasticPanel(model: elasticPreviewModel(laid: true)).padding().frame(width: 280)
+}
+
 /// The virtual UV blacklight and thermochromic heat controls (`SpecialtyPanel`'s UV & heat section).
 public struct PaintUvHeatPanel: View {
     let model: PaintEditorModel
@@ -698,6 +1124,14 @@ public struct PaintSpecialtyPanel: View {
                 Text("Ferrofluid and Ferro ink pool into liquid magnetic paint that magnets pull into 3D Rosensweig spikes.").font(.caption2).foregroundStyle(.secondary)
                 PaintFerroPanel(model: model)
             }
+            PaintPortalsPanel(model: model)
+            PaintEchoesPanel(model: model)
+            PaintGravityPanel(model: model)
+            PaintUndeadPanel(model: model)
+            PaintShyPanel(model: model)
+            PaintInfectionPanel(model: model)
+            PaintElasticPanel(model: model)
+            PaintColourshiftPanel(model: model)
             PaintViewTiltPanel(model: model)
         }
     }

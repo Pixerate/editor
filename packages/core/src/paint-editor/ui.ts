@@ -533,10 +533,12 @@ export class PaintCanvasPresenter {
   }
 }
 
-export type GuideOverlayKind = 'symmetry' | 'perspective' | 'snap' | 'stencil' | 'sticker' | 'stroke' | 'vortex' | 'vortex-reach';
+export type GuideOverlayKind = 'symmetry' | 'perspective' | 'snap' | 'stencil' | 'sticker' | 'stroke' | 'vortex' | 'vortex-reach' | 'portal' | 'portal-angle';
+
+import { portalOutline } from './portals';
 
 /**
- * Lines to draw over the canvas for the guides, the picked sticker and the picked stroke of a stroke layer (moved by
+ * Lines to draw over the canvas for the guides, portals, the picked sticker and the picked stroke of a stroke layer (moved by
  * `drag` while it is dragged), in document pixels, with a style key.
  */
 export function guideOverlay(controller: PaintEditorController, drag?: { id: string; dx: number; dy: number } | null): Array<{ from: Point2; to: Point2; kind: GuideOverlayKind }> {
@@ -577,6 +579,15 @@ export function guideOverlay(controller: PaintEditorController, drag?: { id: str
     if (!st.enabled) continue;
     const line = stencilOutline(st);
     for (let i = 0; i + 1 < line.length; i++) out.push({ from: line[i], to: line[i + 1], kind: 'stencil' });
+  }
+  // Portals (#1011): each one's outline and a marker for its angle; the portal being painted, its path so far.
+  for (const p of s.document.portals ?? []) {
+    const { edges, marker } = portalOutline(p);
+    for (const [from, to] of edges) out.push({ from, to, kind: 'portal' });
+    out.push({ from: marker[0], to: marker[1], kind: 'portal-angle' });
+  }
+  if (active?.open && active.init.brush.engine === 'portal') {
+    for (let i = 1; i < active.points.length; i++) out.push({ from: active.points[i - 1], to: active.points[i], kind: 'portal' });
   }
   for (const [from, to] of symmetryAxisSegments(s.guides.symmetry, size)) out.push({ from, to, kind: 'symmetry' });
   if (s.guides.perspective.enabled) for (const [from, to] of perspectiveGuideLines(s.guides.perspective, size, 16)) out.push({ from, to, kind: 'perspective' });
@@ -627,10 +638,28 @@ export const SURFACE_SLIDERS: readonly SliderControl[] = [
   { path: 'terrain.depth', label: 'Terrain depth', min: 0, max: 1, step: 0.01 },
   { path: 'terrain.scale', label: 'Terrain size', min: 16, max: 2048, step: 1 },
   { path: 'magnetism.strength', label: 'Magnetism', min: -1, max: 1, step: 0.01 },
+  { path: 'clock.rate', label: 'Time rate', min: 0.25, max: 4, step: 0.05 },
+  { path: 'clock.drink', label: 'Thirst', min: 0, max: 1, step: 0.01 },
+  { path: 'water.viscosity', label: 'Thickest water', min: 0, max: 1, step: 0.01 },
+  { path: 'water.evaporation', label: 'Fastest drying', min: 0, max: 1, step: 0.01 },
+  { path: 'memory.halfLife', label: 'Healing half-life (hours)', min: 0.05, max: 48, step: 0.05 },
+  { path: 'memory.show', label: 'Remembered', min: 0.05, max: 1, step: 0.01 },
+  { path: 'life.spores', label: 'Spores per hour', min: 0.1, max: 32, step: 0.1 },
+  { path: 'life.growth', label: 'Growth per hour', min: 1, max: 480, step: 1 },
+  { path: 'life.digest', label: 'Paint eaten', min: 0, max: 1, step: 0.01 },
   { path: 'warp.strength', label: 'Warp', min: 0, max: 1, step: 0.01 },
   { path: 'mirrors.segments', label: 'Mirror segments', min: 2, max: 32, step: 1 },
   { path: 'mirrors.rotation', label: 'Mirror rotation', min: 0, max: 360, step: 1 },
+  { path: 'deposit.low', label: 'Thinnest take', min: 0, max: 1, step: 0.01 },
+  { path: 'deposit.repel', label: 'Repel', min: 0, max: 1, step: 0.01 },
+  { path: 'deposit.scale', label: 'Patch size', min: 4, max: 512, step: 1 },
 ];
+
+/**
+ * The surface panel's ground-time button (#965), shown when the surface remembers paint or lives: lets
+ * `hours` pass (`advanceGroundTime`), one undo step.
+ */
+export const GROUND_TIME_BUTTON = { label: 'Let an hour pass', hours: 1, title: 'Let an hour of ground time pass: paint taken off this ground creeps back under the paint, and a living ground grows through it.' } as const;
 
 /** The surface sliders for what `surface` sets (none for a surface that sets nothing besides its paper). */
 export function surfaceSliders(surface: PaintSurface): SliderControl[] {
@@ -832,7 +861,8 @@ export function startWetClock(controller: PaintEditorController, frame?: (cb: (t
 }
 
 /**
- * Catches biopaint up on growth while the file was closed: `controller.catchUpCultures()` now and
+ * Catches biopaint up on growth while the file was closed, and a remembering ground (#965) up on
+ * the ground time that passed: `controller.catchUpCultures()` and `catchUpGroundTime()` now and
  * again whenever the document is replaced (`onDocumentReplaced`: another document opened, or a new
  * canvas), so a mounted canvas never shows a stale culture. A refusal (e.g. a stroke in progress)
  * is skipped. Returns a function that stops listening. Bindings call it once per mounted canvas.
@@ -841,6 +871,7 @@ export function startCultureCatchUp(controller: PaintEditorController): () => vo
   const catchUp = () => {
     try {
       controller.catchUpCultures();
+      controller.catchUpGroundTime();
     } catch {
       // Busy (a stroke, a gesture): the next replace or mount catches up instead.
     }

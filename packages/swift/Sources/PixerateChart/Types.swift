@@ -62,6 +62,8 @@ public enum ChartLegendPosition: String, CaseIterable, Sendable, Equatable {
     case bottom
     case left
     case right
+    /// Each line or area series named at the end of its line, in its colour, instead of a legend.
+    case direct
 }
 
 public enum ChartMarker: String, CaseIterable, Sendable, Equatable {
@@ -705,6 +707,9 @@ public struct ChartSpec: Sendable, Equatable {
     public var mapThresholds: [Double]
     /// Draw the chart in 3-D from this angle (#795); `nil` is a flat chart.
     public var view3d: ChartView3d?
+    /// Small multiples (#567): split a bar, line or area chart into a grid of matching panels;
+    /// `nil` is one chart.
+    public var facet: ChartFacet?
 
     public init(
         version: Int = 1,
@@ -847,6 +852,7 @@ public struct ChartSpec: Sendable, Equatable {
             ("mapThresholds", .array(mapThresholds.map(JSONValue.number)))
         ]
         if let view3d { fields.append(("view3d", view3d.toJSON())) }
+        if let facet { fields.append(("facet", facet.toJSON())) }
         return .object(JSONObject(fields))
     }
 
@@ -876,6 +882,28 @@ public struct ChartView3d: Sendable, Equatable {
         if let particles { fields.append(("particles", .object(particles))) }
         if let relief { fields.append(("relief", .object(relief))) }
         return .object(JSONObject(fields))
+    }
+}
+
+/// Which way small multiples split the chart: one panel per series, or one per category.
+public enum ChartFacetBy: String, CaseIterable, Sendable, Equatable {
+    case series
+    case category
+}
+
+/// A chart drawn as a grid of matching panels (small multiples).
+public struct ChartFacet: Sendable, Equatable {
+    /// `series`: one panel per visible series, titled in its colour. `category`: one panel per category, holding every series.
+    public var by: ChartFacetBy
+    /// Panels per row, 1–12, or `nil` to fit as many as the width allows.
+    public var columns: Int?
+    /// Every panel uses the same value range (default `true`).
+    public var sharedY: Bool
+    public init(by: ChartFacetBy = .series, columns: Int? = nil, sharedY: Bool = true) {
+        self.by = by; self.columns = columns; self.sharedY = sharedY
+    }
+    public func toJSON() -> JSONValue {
+        .object(JSONObject([("by", .string(by.rawValue)), ("columns", columns.map { .number(Double($0)) } ?? .null), ("sharedY", .bool(sharedY))]))
     }
 }
 
@@ -922,6 +950,9 @@ public enum ChartWarningCode: String, CaseIterable, Sendable, Equatable {
     case typeFallback = "type-fallback"
     case annotationsSkipped = "annotations-skipped"
     case highlightUnmatched = "highlight-unmatched"
+    case legendMoved = "legend-moved"
+    case facetsSkipped = "facets-skipped"
+    case panelsSmall = "panels-small"
 }
 
 public struct ChartWarning: Sendable, Equatable {
@@ -1071,6 +1102,7 @@ public enum ChartMarkRole: String, CaseIterable, Sendable, Equatable {
     case mapLand = "map-land"
     case link
     case note
+    case facetTitle = "facet-title"
     case selection
     case empty
 }

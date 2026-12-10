@@ -1,0 +1,1372 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "surface-clock",
+  "description": "A surface's clock (#965): wet time runs slower or faster on its ground for seconds (never for exact steps), and a thirsty ground drinks the water so washes dry sooner, while each layer keeps its own evaporation; another surface puts time back and undo brings the clock back.",
+  "setup": {
+    "width": 64,
+    "height": 64
+  },
+  "steps": [
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "honey-board"
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.55,
+            "color": "#f6ecd2",
+            "depth": 0.25,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "watercolor",
+            "name": "Hot pressed watercolour",
+            "pattern": "hot-pressed",
+            "permeability": 0.4,
+            "preset": "hot-pressed",
+            "roughness": 0.25,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "time",
+            "id": "honey-board",
+            "name": "Honey board",
+            "settings": {
+              "clock": {
+                "drink": 0,
+                "rate": 0.25
+              },
+              "paper": {
+                "color": "#f6ecd2"
+              }
+            },
+            "tier": 4
+          }
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "watercolor-round",
+        "color": "#2060c0",
+        "seed": 5,
+        "points": [
+          {
+            "x": 16,
+            "y": 32,
+            "pressure": 1
+          },
+          {
+            "x": 48,
+            "y": 32,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 42,
+            "width": 72,
+            "x": -5,
+            "y": 11
+          },
+          "dabs": 10,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#2060c0"
+          },
+          "portalExits": [],
+          "strokeId": "s1",
+          "wet": true
+        }
+      }
+    },
+    {
+      "tool": "advance_wet_paint",
+      "arguments": {
+        "seconds": 0.5
+      },
+      "expect": {
+        "result": {
+          "clock": 15,
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 34,
+                "width": 63,
+                "x": 0,
+                "y": 15
+              },
+              "wetCells": 1882
+            }
+          ],
+          "steps": 15,
+          "stillWet": true
+        }
+      }
+    },
+    {
+      "tool": "advance_wet_paint",
+      "arguments": {
+        "steps": 10
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "clock": 25,
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 38,
+                "width": 63,
+                "x": 0,
+                "y": 13
+              },
+              "wetCells": 1958
+            }
+          ],
+          "steps": 10,
+          "stillWet": true
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:3em-1hs25edasjb"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 13
+              }
+            ],
+            "paper": {
+              "absorption": 0.55,
+              "color": "#f6ecd2",
+              "depth": 0.25,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Hot pressed watercolour",
+              "pattern": "hot-pressed",
+              "permeability": 0.4,
+              "preset": "hot-pressed",
+              "roughness": 0.25,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "exchange": {
+                      "pickup": 0.55
+                    },
+                    "surface": "wet",
+                    "wet": {
+                      "rewet": 0.2,
+                      "water": 0.55
+                    }
+                  },
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "pressureOpacity": true,
+                    "smoothing": 0.25
+                  },
+                  "id": "watercolor-round",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Watercolour round",
+                  "tip": {
+                    "hardness": 0.6,
+                    "shape": "round",
+                    "size": 28,
+                    "spacing": 0.12
+                  },
+                  "variety": "watercolor"
+                },
+                "color": "#2060c0",
+                "id": "s1",
+                "layerId": "@1",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.12549019607843137,
+                    0.3764705882352941,
+                    0.7529411764705882
+                  ]
+                },
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 16,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 48,
+                    "y": 32
+                  }
+                ],
+                "seed": 5,
+                "steps": [
+                  0,
+                  0
+                ]
+              }
+            ],
+            "surface": {
+              "family": "time",
+              "id": "honey-board",
+              "name": "Honey board",
+              "settings": {
+                "clock": {
+                  "drink": 0,
+                  "rate": 0.25
+                },
+                "paper": {
+                  "color": "#f6ecd2"
+                }
+              },
+              "tier": 4
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "wet": {
+              "clock": 25,
+              "layers": {
+                "@1": {
+                  "flow": {
+                    "angle": 0,
+                    "clockwise": true,
+                    "kind": "none",
+                    "scale": 120,
+                    "seed": 1,
+                    "strength": 0.5
+                  },
+                  "params": {
+                    "bleed": 0.3,
+                    "bloom": 0.4,
+                    "edgeDarkening": 0.5,
+                    "evaporation": 0.45,
+                    "fixture": 0.2,
+                    "granulation": 0.4,
+                    "pickup": 0.2,
+                    "pigmentWeight": 0.3,
+                    "viscosity": 0.3
+                  }
+                }
+              },
+              "tilt": {
+                "angle": 0,
+                "direction": 0
+              }
+            },
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "thirsty-blotter"
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.7,
+            "color": "#efe8f2",
+            "depth": 0.5,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "watercolor",
+            "name": "Cold pressed watercolour",
+            "pattern": "cold-pressed",
+            "permeability": 0.5,
+            "preset": "cold-pressed",
+            "roughness": 0.6,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "time",
+            "id": "thirsty-blotter",
+            "name": "Thirsty blotter",
+            "settings": {
+              "clock": {
+                "drink": 0.4,
+                "rate": 1
+              },
+              "paper": {
+                "color": "#efe8f2"
+              }
+            },
+            "tier": 4
+          }
+        }
+      }
+    },
+    {
+      "tool": "advance_wet_paint",
+      "arguments": {
+        "steps": 40
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "clock": 65,
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 38,
+                "width": 63,
+                "x": 0,
+                "y": 13
+              },
+              "wetCells": 1962
+            }
+          ],
+          "steps": 40,
+          "stillWet": true
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:34a-12938619dc5"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 13
+              }
+            ],
+            "paper": {
+              "absorption": 0.7,
+              "color": "#efe8f2",
+              "depth": 0.5,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Cold pressed watercolour",
+              "pattern": "cold-pressed",
+              "permeability": 0.5,
+              "preset": "cold-pressed",
+              "roughness": 0.6,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "exchange": {
+                      "pickup": 0.55
+                    },
+                    "surface": "wet",
+                    "wet": {
+                      "rewet": 0.2,
+                      "water": 0.55
+                    }
+                  },
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "pressureOpacity": true,
+                    "smoothing": 0.25
+                  },
+                  "id": "watercolor-round",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Watercolour round",
+                  "tip": {
+                    "hardness": 0.6,
+                    "shape": "round",
+                    "size": 28,
+                    "spacing": 0.12
+                  },
+                  "variety": "watercolor"
+                },
+                "color": "#2060c0",
+                "id": "s1",
+                "layerId": "@1",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.12549019607843137,
+                    0.3764705882352941,
+                    0.7529411764705882
+                  ]
+                },
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 16,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 48,
+                    "y": 32
+                  }
+                ],
+                "seed": 5,
+                "steps": [
+                  0,
+                  0
+                ]
+              }
+            ],
+            "surface": {
+              "family": "time",
+              "id": "thirsty-blotter",
+              "name": "Thirsty blotter",
+              "settings": {
+                "clock": {
+                  "drink": 0.4,
+                  "rate": 1
+                },
+                "paper": {
+                  "color": "#efe8f2"
+                }
+              },
+              "tier": 4
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "wet": {
+              "clock": 65,
+              "layers": {
+                "@1": {
+                  "flow": {
+                    "angle": 0,
+                    "clockwise": true,
+                    "kind": "none",
+                    "scale": 120,
+                    "seed": 1,
+                    "strength": 0.5
+                  },
+                  "params": {
+                    "bleed": 0.3,
+                    "bloom": 0.4,
+                    "edgeDarkening": 0.5,
+                    "evaporation": 0.45,
+                    "fixture": 0.2,
+                    "granulation": 0.4,
+                    "pickup": 0.2,
+                    "pigmentWeight": 0.3,
+                    "viscosity": 0.3
+                  }
+                }
+              },
+              "tilt": {
+                "angle": 0,
+                "direction": 0
+              }
+            },
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "get_wet_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "backend": {
+            "kind": "typescript",
+            "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+            "threads": 1
+          },
+          "clock": 65,
+          "engine": {
+            "activeTiles": 1,
+            "adapter": null,
+            "cpu": {
+              "kind": "typescript",
+              "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+              "threads": 1
+            },
+            "maxTiles": 0,
+            "minTiles": 16,
+            "mode": "off",
+            "reason": "Forced to the CPU.",
+            "state": "off"
+          },
+          "gpu": "off",
+          "gpuActive": false,
+          "instantDry": false,
+          "layerIds": [
+            "@1"
+          ],
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 38,
+                "width": 63,
+                "x": 0,
+                "y": 13
+              },
+              "wetCells": 1962
+            }
+          ],
+          "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+          "overlay": false,
+          "paused": false,
+          "speed": 120,
+          "surfaceClock": {
+            "drink": 0.4,
+            "rate": 1
+          },
+          "tilt": {
+            "angle": 0,
+            "direction": 0
+          },
+          "wet": true
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "smooth",
+        "clock": {
+          "rate": 3,
+          "drink": 0.2
+        }
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#ffffff",
+            "depth": 0,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "smooth",
+            "name": "Smooth bristol",
+            "pattern": "smooth",
+            "permeability": 0.2,
+            "preset": "smooth",
+            "roughness": 0.05,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "smooth",
+            "name": "Smooth bristol",
+            "settings": {
+              "clock": {
+                "drink": 0.2,
+                "rate": 3
+              }
+            },
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "advance_wet_paint",
+      "arguments": {
+        "seconds": 0.1
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "clock": 101,
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 38,
+                "width": 63,
+                "x": 0,
+                "y": 13
+              },
+              "wetCells": 1962
+            }
+          ],
+          "steps": 36,
+          "stillWet": true
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:33q-1moojzpf4q2"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 13
+              }
+            ],
+            "paper": {
+              "absorption": 0.3,
+              "color": "#ffffff",
+              "depth": 0,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "smooth",
+              "name": "Smooth bristol",
+              "pattern": "smooth",
+              "permeability": 0.2,
+              "preset": "smooth",
+              "roughness": 0.05,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "exchange": {
+                      "pickup": 0.55
+                    },
+                    "surface": "wet",
+                    "wet": {
+                      "rewet": 0.2,
+                      "water": 0.55
+                    }
+                  },
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "pressureOpacity": true,
+                    "smoothing": 0.25
+                  },
+                  "id": "watercolor-round",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Watercolour round",
+                  "tip": {
+                    "hardness": 0.6,
+                    "shape": "round",
+                    "size": 28,
+                    "spacing": 0.12
+                  },
+                  "variety": "watercolor"
+                },
+                "color": "#2060c0",
+                "id": "s1",
+                "layerId": "@1",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.12549019607843137,
+                    0.3764705882352941,
+                    0.7529411764705882
+                  ]
+                },
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 16,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 48,
+                    "y": 32
+                  }
+                ],
+                "seed": 5,
+                "steps": [
+                  0,
+                  0
+                ]
+              }
+            ],
+            "surface": {
+              "family": "grounded",
+              "id": "smooth",
+              "name": "Smooth bristol",
+              "settings": {
+                "clock": {
+                  "drink": 0.2,
+                  "rate": 3
+                }
+              },
+              "tier": 1
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "wet": {
+              "clock": 101,
+              "layers": {
+                "@1": {
+                  "flow": {
+                    "angle": 0,
+                    "clockwise": true,
+                    "kind": "none",
+                    "scale": 120,
+                    "seed": 1,
+                    "strength": 0.5
+                  },
+                  "params": {
+                    "bleed": 0.3,
+                    "bloom": 0.4,
+                    "edgeDarkening": 0.5,
+                    "evaporation": 0.45,
+                    "fixture": 0.2,
+                    "granulation": 0.4,
+                    "pickup": 0.2,
+                    "pigmentWeight": 0.3,
+                    "viscosity": 0.3
+                  }
+                }
+              },
+              "tilt": {
+                "angle": 0,
+                "direction": 0
+              }
+            },
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "smooth",
+        "clock": {
+          "rate": 0.1
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be >= 0.25.",
+                "path": "/clock/rate"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_surface\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso"
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#f6f4ef",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "gesso",
+            "name": "Gesso panel",
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "get_wet_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "backend": {
+            "kind": "typescript",
+            "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+            "threads": 1
+          },
+          "clock": 101,
+          "engine": {
+            "activeTiles": 1,
+            "adapter": null,
+            "cpu": {
+              "kind": "typescript",
+              "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+              "threads": 1
+            },
+            "maxTiles": 0,
+            "minTiles": 16,
+            "mode": "off",
+            "reason": "Forced to the CPU.",
+            "state": "off"
+          },
+          "gpu": "off",
+          "gpuActive": false,
+          "instantDry": false,
+          "layerIds": [
+            "@1"
+          ],
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 38,
+                "width": 63,
+                "x": 0,
+                "y": 13
+              },
+              "wetCells": 1962
+            }
+          ],
+          "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+          "overlay": false,
+          "paused": false,
+          "speed": 120,
+          "tilt": {
+            "angle": 0,
+            "direction": 0
+          },
+          "wet": true
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Surface",
+          "nextUndo": "Surface",
+          "undone": "Surface"
+        }
+      }
+    },
+    {
+      "tool": "get_wet_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "backend": {
+            "kind": "typescript",
+            "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+            "threads": 1
+          },
+          "clock": 101,
+          "engine": {
+            "activeTiles": 1,
+            "adapter": null,
+            "cpu": {
+              "kind": "typescript",
+              "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+              "threads": 1
+            },
+            "maxTiles": 0,
+            "minTiles": 16,
+            "mode": "off",
+            "reason": "Forced to the CPU.",
+            "state": "off"
+          },
+          "gpu": "off",
+          "gpuActive": false,
+          "instantDry": false,
+          "layerIds": [
+            "@1"
+          ],
+          "layers": [
+            {
+              "activeTiles": 1,
+              "flow": {
+                "angle": 0,
+                "clockwise": true,
+                "kind": "none",
+                "scale": 120,
+                "seed": 1,
+                "strength": 0.5
+              },
+              "layerId": "@1",
+              "livePatterns": null,
+              "params": {
+                "bleed": 0.3,
+                "bloom": 0.4,
+                "edgeDarkening": 0.5,
+                "evaporation": 0.45,
+                "fixture": 0.2,
+                "granulation": 0.4,
+                "pickup": 0.2,
+                "pigmentWeight": 0.3,
+                "viscosity": 0.3
+              },
+              "wet": true,
+              "wetBounds": {
+                "height": 38,
+                "width": 63,
+                "x": 0,
+                "y": 13
+              },
+              "wetCells": 1962
+            }
+          ],
+          "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
+          "overlay": false,
+          "paused": false,
+          "speed": 120,
+          "surfaceClock": {
+            "drink": 0.2,
+            "rate": 3
+          },
+          "tilt": {
+            "angle": 0,
+            "direction": 0
+          },
+          "wet": true
+        }
+      }
+    }
+  ]
+}

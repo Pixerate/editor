@@ -107,7 +107,7 @@ export function CanvasPaintLayerRecipe() {
       <div className="h-[420px] rounded-lg overflow-hidden border border-slate-800 bg-white relative">
         <ReactFlowProvider>
           <PaintLayer mode={mode} wet={wet} color={color} size={size} />
-          <ReactFlow defaultNodes={NODES} colorMode="light" proOptions={{ hideAttribution: true }} style={{ background: "transparent" }}>
+          <ReactFlow defaultNodes={NODES} forceColorMode="light" proOptions={{ hideAttribution: true }} style={{ background: "transparent" }}>
             <Background color="#cbd5e1" />
           </ReactFlow>
         </ReactFlowProvider>

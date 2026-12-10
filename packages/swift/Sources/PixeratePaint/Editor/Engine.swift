@@ -129,6 +129,32 @@ typealias Linear2 = [Double]
 struct StrokeCopy: Sendable {
     let map: @Sendable (PenPoint) -> PenPoint
     let linear: Linear2
+    /// The raw sample index the copy starts painting at (portal exits, #1011): 0 from the start, `.infinity` closed until the engine's `openCopy`.
+    var from: Double = 0
+}
+
+/**
+ * When each copy of a stroke starts painting (#1011, `CopyGate` in `engine.ts`). Engines count the
+ * raw samples they apply and skip a copy before its start; a copy that has not started gets no
+ * catch-up sample when the stroke finishes.
+ */
+final class CopyGate {
+    private var starts: [Double]
+    /// Raw samples applied so far.
+    var samples = 0
+
+    init(_ copies: [StrokeCopy]) { starts = copies.map(\.from) }
+
+    /// Opens copy `i` at raw sample `from` (an earlier start stays).
+    func open(_ i: Int, _ from: Int) {
+        if i >= 0, i < starts.count, Double(from) < starts[i] { starts[i] = Double(from) }
+    }
+
+    /// Whether copy `i` paints raw sample `sample`.
+    func paints(_ i: Int, _ sample: Int) -> Bool { Double(sample) >= starts[i] }
+
+    /// Whether copy `i` has had a sample (it takes the catch-up sample at the end).
+    func started(_ i: Int) -> Bool { Double(samples) > starts[i] }
 }
 
 let IDENTITY_COPY = StrokeCopy(map: { $0 }, linear: [1, 0, 0, 1])
@@ -383,6 +409,7 @@ final class DryStroke {
     private let smoother: PenSmoother
     private let walkers: [PenDabWalker]
     private let copies: [StrokeCopy]
+    private let gate: CopyGate
     private let depth: Double
     /// The brush's grain response, for paper regions that change the grain depth (0 on smooth paper).
     private let grainResponse: Double
@@ -400,6 +427,8 @@ final class DryStroke {
     private let tipGrain: TipGrain?
     /// Thin-film coat buffer (deposit for iridescent brushes, erase for erasers).
     var film: FilmBuffer? = nil
+    /// Unpuffed puff paint the eraser takes away with the paint.
+    var puff: PuffBuffer? = nil
 
     /// `stampArt`: the art of image sources (stamp tips and tip grain); without it such a tip paints round, and the grain is left out.
     init(_ brush: PaintBrush, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], effect: EffectPaintPixels? = nil, stampArt: StampArtLookup? = nil) {
@@ -411,11 +440,15 @@ final class DryStroke {
         self.seed = seed
         smoother = PenSmoother(brush.tip.smoothing, brush.pressureSmoothing)
         self.copies = copies.isEmpty ? [IDENTITY_COPY] : copies
+        gate = CopyGate(self.copies)
         walkers = self.copies.enumerated().map { i, c in PenDabWalker(brush, Int(Int32(truncatingIfNeeded: seed + i * 7919)), c.linear) }
         depth = grain != nil && !grain!.flat ? Swift.min(1, Swift.max(0, paperDepth * brush.grain)) : 0
         grainResponse = grain != nil && !grain!.flat ? brush.grain : 0
         depthAt = grainResponse > 0 ? grain?.depthAt : nil
     }
+
+    /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
+    func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
 
     /// Feeds raw pen samples; returns the document rectangles the new dabs touched.
     func push(_ points: [PenPoint]) -> [RasterRect] {
@@ -424,7 +457,9 @@ final class DryStroke {
             lastRaw = raw
             let p = smoother.push(raw)
             lastFed = p
-            for (i, c) in copies.enumerated() { walkers[i].push(c.map(p), &dabs) }
+            let k = gate.samples
+            gate.samples += 1
+            for (i, c) in copies.enumerated() where gate.paints(i, k) { walkers[i].push(c.map(p), &dabs) }
         }
         return paint(dabs)
     }
@@ -435,7 +470,7 @@ final class DryStroke {
         if let raw = lastRaw, let fed = lastFed, raw.x != fed.x || raw.y != fed.y {
             var q = raw
             q.pressure = fed.pressure
-            for (i, c) in copies.enumerated() { walkers[i].push(c.map(q), &dabs) }
+            for (i, c) in copies.enumerated() where gate.started(i) { walkers[i].push(c.map(q), &dabs) }
         }
         for w in walkers { w.finish(&dabs) }
         return paint(dabs)
@@ -491,10 +526,11 @@ final class DryStroke {
         if let film {
             if brush.engine == "eraser" {
                 film.erase(rect, buf, m.opacity * brush.tip.opacity)
-            } else if let ir = brush.iridescence {
-                film.deposit(rect, buf, m.opacity * brush.tip.opacity, d.pressure, ir)
+            } else {
+                film.depositFor(brush, rect, buf, m.opacity * brush.tip.opacity, d.pressure)
             }
         }
+        if let puff, brush.engine == "eraser" { puff.erase(rect, buf, m.opacity * brush.tip.opacity) }
         rects.append(rect)
         dabCount += 1
     }

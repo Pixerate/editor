@@ -440,5 +440,7 @@ func engineChanges(_ base: PaintBrush, _ next: PaintBrush) -> JSONObject {
     }
     var out = (diff(.object(base.json()), .object(next.json()))?.objectValue ?? [:]).without("id", "builtin")
     if base.iridescence != nil && next.iridescence == nil { out["iridescence"] = .null }
+    if base.glitter != nil && next.glitter == nil { out["glitter"] = .null }
+    if base.puff != nil && next.puff == nil { out["puff"] = .null }
     return out
 }

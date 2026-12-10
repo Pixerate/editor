@@ -1,13 +1,20 @@
-import { videoClipAnimated } from './clip-animation.js';
+import { resolveVideoFrameStyle, videoGradientEnds, videoRoundedRectExpr, type VideoResolvedFrameStyle } from './frame-style.js';
+import { videoClipAsPlayed } from './elastic.js';
+import { videoAssetHasPointer } from './cursor.js';
+import { videoMotionBlurActive } from './motion-blur.js';
+import { resolveVideoRegionMask, videoRegionUnionBounds } from './regions.js';
+import { videoCaptionFfmpegSteps } from './captions.js';
+import { videoClipHasLayout, videoLayoutSegments } from './layout.js';
 import { placeVideoRect } from './evaluate.js';
 import { videoIrisRadius } from './render.js';
+import { parseVideoHexColor, resolveVideoLuma, videoLumaFfmpegMapExpr, videoLumaFfmpegMaskExpr, videoLumaGridSize } from './luma.js';
 import { videoTimeRemapBreakpoints, videoTimeRemapSpan } from './remap.js';
 import { normalizeVideoGradeLut, videoGradeFfmpegFilters } from './grade.js';
 import { isVideoKeyframes, VIDEO_TRANSFORM_PROPERTIES, videoKeyframeFfmpegExpr, type VideoAnimatable, type VideoKeyframes } from './keyframes.js';
 import { allVideoTracks, formatVideoTimecode, formatVideoTimecodeFrames, isVideoDropFrameRate, videoHourFrames, videoTimecodeFrames, sortedVideoClips, videoAssetMap, videoClipBefore, videoClipEnd, videoClipOverhang, videoClipSpeed, videoProjectDuration, videoAssetHasSound, videoSequenceDuration, videoSequenceMap } from './timeline.js';
 import { videoTransitionAudioCurve } from './types.js';
 import { videoClipEffectUses, type VideoEffectUse } from './effects.js';
-import type { VideoAdjustmentClip, VideoWipeDirection, VideoAsset, VideoBlendMode, VideoClip, VideoFadeCurve, VideoProject, VideoTextClip, VideoTrack } from './types.js';
+import type { VideoAdjustmentClip, VideoWipeDirection, VideoAsset, VideoBlendMode, VideoClip, VideoFadeCurve, VideoMediaClip, VideoProject, VideoTextClip, VideoTrack } from './types.js';
 
 // ---------------------------------------------------------------------------------------------
 // CMX 3600 EDL
@@ -96,6 +103,8 @@ export interface VideoFfmpegOptions {
 	resolve?: (asset: VideoAsset) => string;
 	/** The path ffmpeg's `lut3d` should read for a grade's LUT `src` (default the `src`; it must be a local file). */
 	resolveLut?: (src: string) => string;
+	/** The path or URL ffmpeg should open for a frame style's background image (default its `src`). */
+	resolveImage?: (src: string) => string;
 	/** Default `libx264`. */
 	videoCodec?: string;
 	/** Default `aac`. */
@@ -287,6 +296,107 @@ function atempo(speed: number): string[] {
 }
 
 /**
+ * A frame style in filters: the composition scaled into its rect (the inset border drawn, the
+ * corners cut with a `geq` alpha mask), over a shadow (a blurred rounded rect) on the background
+ * (a colour, a `gradients` source or a looped, cover-cropped and blurred image input). Ends in `[vout]`.
+ */
+function framedGraph(style: VideoResolvedFrameStyle, cur: string, o: { OW: number; OH: number; fps: number; D: number; inputs: string[][]; notes: string[]; resolveImage?: (src: string) => string }): string[] {
+	const out: string[] = [];
+	const { content: c, cornerRadius: r } = style;
+	const cw = even(c.width);
+	const ch = even(c.height);
+	const cx = Math.round(c.x);
+	const cy = Math.round(c.y);
+	const dur = `r=${o.fps}:d=${sec(o.D)}`;
+	const mask = (x: number, y: number, scaleAlpha: number) => `geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='${Math.round(scaleAlpha * 255)}*${videoRoundedRectExpr(x, y, cw, ch, r)}'`;
+	const inset = style.inset ? `,drawbox=x=0:y=0:w=${cw}:h=${ch}:color=${color(style.inset.color)}:t=${Math.max(1, Math.round(style.inset.width))}` : '';
+	out.push(`[${cur}]scale=${cw}:${ch},format=yuva420p${inset}${r > 0 ? `,${mask(0, 0, 1)}` : ''}[vf_content]`);
+	const bg = style.background;
+	if (bg.type === 'color') out.push(`color=c=${color(bg.color)}:s=${o.OW}x${o.OH}:${dur},format=yuva420p[vf_bg]`);
+	else if (bg.type === 'gradient') {
+		const e = videoGradientEnds(bg.angle);
+		const px = (f: number, size: number) => Math.round(f * (size - 1));
+		out.push(`gradients=s=${o.OW}x${o.OH}:c0=${color(bg.from)}:c1=${color(bg.to)}:x0=${px(e.x1, o.OW)}:y0=${px(e.y1, o.OH)}:x1=${px(e.x2, o.OW)}:y1=${px(e.y2, o.OH)}:n=2:speed=0:${dur},format=yuva420p[vf_bg]`);
+	} else {
+		const src = o.resolveImage ? o.resolveImage(bg.src) : bg.src;
+		if (/^(blob|data):/i.test(src)) o.notes.push(`ffmpeg cannot open the frame background "${src.slice(0, 60)}"; save it and pass resolveImage to give its path.`);
+		const index = o.inputs.length;
+		o.inputs.push(['-loop', '1', '-t', sec(o.D), '-i', src]);
+		out.push(`[${index}:v]scale=${o.OW}:${o.OH}:force_original_aspect_ratio=increase,crop=${o.OW}:${o.OH}${bg.blur > 0 ? `,gblur=sigma=${Math.round((bg.blur / 2) * 100) / 100}` : ''},fps=${o.fps},format=yuva420p[vf_bg]`);
+	}
+	let under = 'vf_bg';
+	if (style.shadow) {
+		const s = style.shadow;
+		const m = 2 * Math.ceil(s.blur) + 2;
+		const sw = even(cw + 2 * m);
+		const sh = even(ch + 2 * m);
+		out.push(`color=c=${color(s.color)}:s=${sw}x${sh}:${dur},format=yuva420p,${mask(m, m, s.opacity)}${s.blur > 0 ? `,gblur=sigma=${Math.round((s.blur / 2) * 100) / 100}` : ''}[vf_shadow]`);
+		out.push(`[vf_bg][vf_shadow]overlay=x=${Math.round(cx + s.dx - m)}:y=${Math.round(cy + s.dy - m)}[vf_under]`);
+		under = 'vf_under';
+	}
+	out.push(`[${under}][vf_content]overlay=x=${cx}:y=${cy},format=yuv420p[vout]`);
+	if (style.inset && r > 0) o.notes.push('The frame\'s inset border is drawn square and then cut by the rounded corners, so it thins at the corners in the ffmpeg render.');
+	return out;
+}
+
+/**
+ * Region masks (#561) as filters on a media clip's source picture, before it is re-timed or scaled,
+ * so bounds are source pixels and `enable` windows the source's own time (`t` from where the input
+ * starts, `start` source ms): a sensitive region is split off, cropped, blurred (`boxblur`) or
+ * pixelated (scaled down and up with `neighbor`) and overlaid back in place; a highlight dims the
+ * four boxes around its region (`drawbox`). Keyed bounds become the box holding every key, with a
+ * note. Returns the label of the masked picture.
+ */
+function videoRegionFfmpeg(graph: string[], notes: string[], input: string, clip: VideoMediaClip, size: { width: number; height: number }, window: (from: number, to: number) => [number, number] | null, tag: string): string {
+	let cur = input;
+	const highlights = (clip.regions ?? []).filter((r) => r.kind === 'highlight');
+	for (let a = 0; a < highlights.length; a++)
+		for (let b = a + 1; b < highlights.length; b++)
+			if (highlights[a].from < highlights[b].to && highlights[b].from < highlights[a].to) {
+				notes.push(`Clip "${clip.id}" has highlight regions "${highlights[a].id}" and "${highlights[b].id}" at the same time; ffmpeg dims outside each one separately, so each also dims the other (the preview dims outside both).`);
+				a = highlights.length;
+				break;
+			}
+	(clip.regions ?? []).forEach((raw, j) => {
+		const span = window(raw.from, raw.to);
+		if (!span) return;
+		const r = resolveVideoRegionMask(raw);
+		if (r.keys?.length) notes.push(`Region "${r.id}" on clip "${clip.id}" moves, which ffmpeg's crop cannot follow; the export ${r.kind === 'sensitive' ? 'hides' : 'highlights'} the box holding all its keys instead (frames rendered with renderVideoFrameExact follow it).`);
+		const u = videoRegionUnionBounds(r);
+		const x0 = Math.max(0, Math.floor(u.x));
+		const y0 = Math.max(0, Math.floor(u.y));
+		const x1 = Math.min(size.width, Math.ceil(u.x + u.width));
+		const y1 = Math.min(size.height, Math.ceil(u.y + u.height));
+		const w = x1 - x0;
+		const h = y1 - y0;
+		if (w < 2 || h < 2) return;
+		const enable = `enable='between(t,${(span[0] / 1000).toFixed(3)},${(span[1] / 1000).toFixed(3)})'`;
+		const id = `${tag}r${j}`;
+		if (r.kind === 'highlight') {
+			const box = (bx: number, by: number, bw: number, bh: number) => (bw > 0 && bh > 0 ? [`drawbox=x=${bx}:y=${by}:w=${bw}:h=${bh}:color=black@${Math.round(r.dim * 1000) / 1000}:t=fill:${enable}`] : []);
+			const boxes = [...box(0, 0, size.width, y0), ...box(0, y1, size.width, size.height - y1), ...box(0, y0, x0, h), ...box(x1, y0, size.width - x1, h)];
+			if (!boxes.length) return;
+			graph.push(`[${cur}]${boxes.join(',')}[${id}]`);
+			cur = id;
+			return;
+		}
+		let hide: string;
+		if (r.style === 'pixelate') {
+			const c = Math.max(2, Math.round(r.pixelSize));
+			hide = `scale=${Math.max(1, Math.round(w / c))}:${Math.max(1, Math.round(h / c))}:flags=neighbor,scale=${w}:${h}:flags=neighbor`;
+		} else {
+			// boxblur's radius is at most half the plane: the chroma planes are half the size in 4:2:0.
+			const luma = Math.max(1, Math.min(Math.round(r.blur), Math.floor(Math.min(w, h) / 2) - 1));
+			const chroma = Math.max(0, Math.min(luma, Math.floor(Math.min(w, h) / 4) - 1));
+			hide = `boxblur=luma_radius=${luma}:luma_power=2:chroma_radius=${chroma}:chroma_power=2`;
+		}
+		graph.push(`[${cur}]split=2[${id}a][${id}b]`, `[${id}b]crop=${w}:${h}:${x0}:${y0},${hide}[${id}c]`, `[${id}a][${id}c]overlay=x=${x0}:y=${y0}:${enable}[${id}]`);
+		cur = id;
+	});
+	return cur;
+}
+
+/**
  * The project as an ffmpeg command: each clip an input trimmed to what it plays (plus transition
  * overlap), scaled and placed as `videoFrameAt` places it, faded, and overlaid on a background in
  * track order between its start and end; titles with `drawtext`; sound delayed into place, faded,
@@ -336,8 +446,12 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 				`ffmpeg's filters cannot draw ${features.slice(0, 5).join('; ')}${features.length > 5 ? '; ...' : ''}. Render the picture frame by frame with renderVideoFrameExact (the preview's drawing) to PNGs or raw RGBA and pass them as frames: { input: "frames/%06d.png" }; ffmpeg still mixes the sound. Or remove the mask, or keep adjustment clips to a full-opacity grade over what is underneath or the whole frame.`
 			);
 	}
+	// With a frame style the output is the style's size; frames rendered by the exact drawing are already that size.
+	const frameStyle = resolveVideoFrameStyle(project);
+	const OW = frameStyle ? even(frameStyle.width) : W;
+	const OH = frameStyle ? even(frameStyle.height) : H;
 	if (frames) {
-		if (frames.format === 'rawvideo') inputs.push(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-framerate', String(fps), '-i', frames.input]);
+		if (frames.format === 'rawvideo') inputs.push(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${OW}x${OH}`, '-framerate', String(fps), '-i', frames.input]);
 		else inputs.push(['-framerate', String(fps), '-i', frames.input]);
 	}
 	const graph: string[] = measure || frames ? [] : [`color=c=${color(project.background ?? '#000000')}:s=${W}x${H}:r=${fps}:d=${sec(D)},format=yuva420p[base]`];
@@ -427,6 +541,7 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 	};
 	let ak = 0;
 	let q = 0;
+	let layoutUsed = false;
 	/**
 	 * Lays `tracks` back to front on the stream `base` (`length` ms long, in the tracks' own time; none
 	 * when no picture is needed) and makes each clip's sound, delayed into place in that time. A
@@ -451,6 +566,42 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 		graph.push(`[${cur}]format=rgba,${steps.join(',')},format=yuva420p[${next}]`);
 		return next;
 	};
+	/**
+	 * One part of a luma-map transition's mask (#654) as a full-frame gbrap stream labelled `label`:
+	 * the map on its grid (procedural in `geq`, the same values as `videoLumaMapGrid`, or an image
+	 * input made grey), the part's ramps at the progress through `from`–`to` (ms), then stretched
+	 * over the frame, the mask in every plane, alpha too, for `maskedmerge`. Null (with a note) when
+	 * the map's image is missing.
+	 */
+	const lumaMask = (l: ReturnType<typeof resolveVideoLuma>, part: 'reveal' | 'border', label: string, clipId: string, from: number, to: number, length: number): string | null => {
+		const grid = videoLumaGridSize(project.width, project.height);
+		let head: string;
+		let value: string;
+		if (l.map === 'image') {
+			const asset = assets.get(l.asset ?? '');
+			if (!asset) {
+				if (part === 'reveal') notes.push(`The luma-map transition into "${clipId}" reads asset "${l.asset}", which is missing, so it cuts at the start of the transition instead.`);
+				return null;
+			}
+			const src = options.resolve ? options.resolve(asset) : asset.src;
+			if (/^(blob|data):/i.test(src)) notes.push(`ffmpeg cannot open the luma map "${src.slice(0, 60)}" of the transition into "${clipId}"; save it and pass resolve to give its path.`);
+			const index = inputs.length;
+			inputs.push(['-loop', '1', '-framerate', String(fps), '-t', sec(length), '-i', src]);
+			head = `[${index}:v]scale=${grid.width}:${grid.height},format=gray,`;
+			value = 'lum(X,Y)/255';
+			if (part === 'reveal') notes.push(`The luma-map transition into "${clipId}" reads its image's brightness through ffmpeg's grey conversion, which weighs the colours a little differently from the preview.`);
+		} else {
+			head = `color=c=black:s=${grid.width}x${grid.height}:r=${fps}:d=${sec(length)},format=gray,`;
+			value = videoLumaFfmpegMapExpr(l, `((X+0.5)*${project.width / grid.width})`, `((Y+0.5)*${project.height / grid.height})`, project.width, project.height)!;
+		}
+		const alpha = part === 'border' ? (parseVideoHexColor(l.borderColor)?.a ?? 1) : 1;
+		graph.push(
+			`${head}geq=lum='${videoLumaFfmpegMaskExpr(l, part, value, from / 1000, to / 1000, alpha)}',scale=${W}:${H}:flags=bilinear,split[${label}a][${label}b]`,
+			`[${label}a]format=gbrp[${label}c]`,
+			`[${label}c][${label}b]alphamerge[${label}]`
+		);
+		return label;
+	};
 	const compose = (tracks: readonly VideoTrack[], base: string | null, length: number, scope: { within: string[]; picture: boolean; sound: boolean }): { video: string | null; audio: string[] } => {
 		let cur = base;
 		const sounds: string[] = [];
@@ -465,8 +616,9 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					else if (cur) cur = adjust(cur, raw);
 					continue;
 				}
-				// Entrance and exit animations go out as keyframes on opacity and the transform.
-				const clip = videoClipAnimated(raw, project);
+				// Entrance and exit animations go out as keyframes on opacity and the transform, after
+				// any elastic stretch and reference frame size (#650).
+				const clip = videoClipAsPlayed(raw, project);
 				const { lead, tail } = videoClipOverhang(track, clip);
 				const t0 = clip.start - lead;
 				const span = clip.duration + lead + tail;
@@ -541,6 +693,7 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 				const onChain = (v: string) => `(${v}*1000${lead ? `-${Math.round(lead)}` : ''})`;
 				const tf = clip.transform;
 				const moving = VIDEO_TRANSFORM_PROPERTIES.some((p) => isVideoKeyframes(tf?.[p]));
+				if (clip.type === 'text' && clip.caption && track.captions?.reveal === 'word' && options.titleImage) notes.push(`Caption "${clip.id}" goes out a line at a time: a title image cannot reveal its words one by one (leave titleImage out to reveal them with drawtext).`);
 				if (clip.type === 'text' && options.titleImage) {
 					// A title image has its transform baked in, unless the transform moves: then the image is drawn unplaced and moved here.
 					inputs.push(['-loop', '1', '-framerate', String(fps), '-t', sec(span), '-i', options.titleImage(moving ? { ...clip, transform: undefined } : clip, { width: project.width, height: project.height })]);
@@ -550,12 +703,22 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					if (scope.within.length) notes.push(`Title "${clip.id}" is inside a compound clip and drawn with drawtext, which leaves the sequence's transparent areas transparent, so it shows only over pictures in the sequence; pass titleImage to draw it anywhere.`);
 					const op = isVideoKeyframes(clip.opacity) ? `clip(${expr(clip.opacity, onTimeline, 1, 'opacity')},0,1)` : String(clip.opacity ?? 1);
 					const alpha = [op, clip.fadeIn ? `min(1,(t-${sec(clip.start)})/${sec(clip.fadeIn)})` : '', clip.fadeOut ? `min(1,(${sec(end)}-t)/${sec(clip.fadeOut)})` : ''].filter(Boolean).join('*');
+					// An anchored title sits against its side inside the margin, its box (when it has one) too.
+					const inset = Math.round((clip.margin ?? 0) + (clip.background ? (clip.fontSize ?? 64) / 2 : 0));
+					const anchor = clip.anchor ?? 'center';
 					const coord = (axis: 'x' | 'y') => {
 						const v = tf?.[axis];
-						const base = `(${axis === 'x' ? 'w-text_w' : 'h-text_h'})/2`;
+						const low = axis === 'x' ? anchor === 'left' || anchor.endsWith('-left') : anchor.startsWith('top');
+						const high = axis === 'x' ? anchor === 'right' || anchor.endsWith('-right') : anchor.startsWith('bottom');
+						const base = low ? String(inset) : high ? `${axis === 'x' ? 'w-text_w' : 'h-text_h'}-${inset}` : `(${axis === 'x' ? 'w-text_w' : 'h-text_h'})/2`;
 						return isVideoKeyframes(v) ? `${axis}='${base}+(${expr(v, onTimeline, 0, 'position')})'` : `${axis}=${base}+${v ?? 0}`;
 					};
 					const fontSize = clip.fontSize ?? 64;
+					// A caption revealed word by word (#557) goes out as one drawtext per word said, each showing the words so far.
+					const reveal = clip.caption && track.captions ? videoCaptionFfmpegSteps(clip, track.captions) : null;
+					if (reveal && !reveal.steps) notes.push(reveal.reason);
+					else if (reveal?.steps && (track.captions?.wordEntrance ?? 'appear') !== 'appear') notes.push(`Caption "${clip.id}"'s words appear at once in the export, without their "${track.captions!.wordEntrance}" entrance (drawtext draws each step whole).`);
+					const steps = reveal?.steps ?? null;
 					const opts = [
 						`text=${ffmpegFilterValue(clip.text)}`,
 						options.fontFile ? `fontfile=${ffmpegFilterValue(options.fontFile)}` : `font=${ffmpegFilterValue(clip.fontFamily ?? 'sans-serif')}`,
@@ -570,7 +733,11 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					if (tf?.rotation) notes.push(`Title "${clip.id}" is drawn without its rotation (drawtext cannot rotate).`);
 					if (videoGradeFfmpegFilters(clip.grade).length || normalizeVideoGradeLut(clip.grade?.lut)) notes.push(`Title "${clip.id}" is drawn without its grade (drawtext draws straight onto the picture); pass titleImage to grade titles.`);
 					if (clip.blend && clip.blend !== 'normal') notes.push(`Title "${clip.id}" is drawn without its blend mode (drawtext draws straight onto the picture); pass titleImage to blend titles.`);
-					graph.push(`[${cur}]drawtext=${opts.join(':')}[${next}]`);
+					if (steps?.length) {
+						// Each step only while its words are the latest (half-open, so two steps never draw at once).
+						const chain = steps.map((st) => `drawtext=${opts.map((o) => (o.startsWith('text=') ? `text=${ffmpegFilterValue(st.text)}` : o.startsWith('enable=') ? `enable='gte(t,${sec(st.from)})*lt(t,${sec(st.to)})'` : o)).join(':')}`);
+						graph.push(`[${cur}]${chain.join(',')}[${next}]`);
+					} else graph.push(`[${cur}]drawtext=${opts.join(':')}[${next}]`);
 					cur = next;
 					continue;
 				}
@@ -580,7 +747,11 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 				const placed = clip.type === 'text' && !moving ? undefined : tf;
 				// Keyframed fields are left out of the fitted rect and animated by the filters below.
 				const still = Object.fromEntries(Object.entries(placed ?? {}).filter(([, v]) => !isVideoKeyframes(v)));
-				const rect = placeVideoRect(project, size, clip.type === 'text' ? 'fill' : (clip.fit ?? (clip.type === 'media' || clip.type === 'sequence' ? 'contain' : 'fill')), still);
+				const fitMode = clip.type === 'text' ? 'fill' : (clip.fit ?? (clip.type === 'media' || clip.type === 'sequence' ? 'contain' : 'fill'));
+				const rect = placeVideoRect(project, size, fitMode, still);
+				// Layout ranges (#556) on the project's own tracks: the clip's steady placement in each stretch.
+				const segments = !scope.within.length && videoClipHasLayout(project, track.id, clip.id) ? videoLayoutSegments(project, track.id, clip.id, placeVideoRect(project, size, fitMode), t0, t0 + span) : null;
+				const laidOut = !!segments?.some((g) => g.placement !== null);
 				const chain: string[] = [];
 				let source: string;
 				if (clip.type === 'color') source = `color=c=${color(clip.color)}:s=${even(rect.width)}x${even(rect.height)}:r=${fps}:d=${sec(span)}`;
@@ -589,6 +760,17 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					chain.push(`scale=${even(rect.width)}:${even(rect.height)}`);
 				} else {
 					source = `[${index}:v]`;
+					if (clip.type === 'media' && clip.regions?.length && asset) {
+						// The input starts at `begin` ms of the source (an image loops from the clip's lead).
+						const speed = videoClipSpeed(clip);
+						const begin = clip.timeRemap ? (clip.in ?? 0) + videoTimeRemapSpan(clip.timeRemap).from : (clip.in ?? 0) - lead * speed;
+						const window = (from: number, to: number): [number, number] | null => {
+							const a = asset.kind === 'image' ? ((from - (clip.in ?? 0)) / speed + lead) : from - begin;
+							const b = asset.kind === 'image' ? ((to - (clip.in ?? 0)) / speed + lead) : to - begin;
+							return b > 0 ? [Math.max(0, a), b] : null;
+						};
+						source = `[${videoRegionFfmpeg(graph, notes, `${index}:v`, clip, { width: asset.width ?? project.width, height: asset.height ?? project.height }, window, `m${next}`)}]`;
+					}
 					if (clip.type === 'media' && clip.timeRemap) chain.push(...rampedPicture(clip.timeRemap, lead, clip.duration + tail), `scale=${even(rect.width)}:${even(rect.height)}`);
 					else chain.push(`setpts=${videoClipSpeed(clip) !== 1 ? `(PTS-STARTPTS)/${videoClipSpeed(clip)}` : 'PTS-STARTPTS'}`, `fps=${fps}`, `scale=${even(rect.width)}:${even(rect.height)}`);
 				}
@@ -661,7 +843,58 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					return isVideoKeyframes(v) ? `${axis}='${Math.round(axis === 'x' ? project.width / 2 : project.height / 2)}+(${expr(v, onTimeline, 0, 'position')})-${axis === 'x' ? 'w' : 'h'}/2${extra}'` : `${axis}='${Math.round(c)}-${axis === 'x' ? 'w' : 'h'}/2${extra}'`;
 				};
 				graph.push(`${source.startsWith('[') ? source : `${source},`}${chain.join(',')}[l${next}]`);
-				if (clip.blend && clip.blend !== 'normal') {
+				// A luma-map transition (#654) is mixed on the composite: the border band merged over what is
+				// beneath, the incoming clip laid over a copy of that, and the two merged through the reveal mask.
+				let lumaUnder: string | null = null;
+				if (lead && clip.transition!.type === 'luma-map' && cur) {
+					const l = resolveVideoLuma(clip.transition!.luma);
+					const border = l.borderWidth > 0 ? lumaMask(l, 'border', `${next}lb`, clip.id, clip.start - lead, clip.start + lead, length) : null;
+					if (border) {
+						const c = parseVideoHexColor(l.borderColor)!;
+						const hex = `#${[c.r, c.g, c.b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+						graph.push(`color=c=${color(hex)}:s=${W}x${H}:r=${fps}:d=${sec(length)},format=gbrap[${next}lc]`, `[${cur}]format=gbrap[${next}lp]`, `[${next}lp][${next}lc][${border}]maskedmerge[${next}lq]`);
+						cur = `${next}lq`;
+					}
+					graph.push(`[${cur}]split[${next}lu][${next}lv]`);
+					cur = `${next}lu`;
+					lumaUnder = `${next}lv`;
+				}
+				if (laidOut) {
+					// The clip on a transparent full frame as it is placed (zooms and all), then each steady
+					// stretch of the layout: the slot's part of that frame cropped, scaled into the slot,
+					// its corners cut with a geq alpha, and laid over while the stretch plays.
+					layoutUsed = true;
+					if (clip.blend && clip.blend !== 'normal') notes.push(`Clip "${clip.id}" is placed by a layout, and the export draws it without its "${clip.blend}" blend mode.`);
+					const shown = segments!.filter((g) => g.placement !== 'hidden');
+					if (shown.length) {
+						graph.push(`color=c=black@0:s=${W}x${H}:r=${fps}:d=${sec(length)},format=yuva420p[lt${next}]`);
+						graph.push(`[lt${next}][l${next}]overlay=${at('x', cx)}:${at('y', cy)}:eof_action=pass:${enable}${shown.length > 1 ? `,split=${shown.length}${shown.map((_, j) => `[ls${next}_${j}]`).join('')}` : `[ls${next}_0]`}`);
+						let under = cur;
+						shown.forEach((g, j) => {
+							const out = j === shown.length - 1 ? next : `lo${next}_${j}`;
+							const during = `enable='gte(t,${sec(g.from)})*lt(t,${sec(g.to)})'`;
+							const p = g.placement;
+							if (!p || p === 'hidden') graph.push(`[${under}][ls${next}_${j}]overlay=0:0:eof_action=pass:${during}[${out}]`);
+							else {
+								// The slot in the clip's full frame, kept inside that frame.
+								const win = p.window;
+								const x0 = Math.max(0, Math.floor((win.x - p.dx) / p.scale + 1e-6));
+								const y0 = Math.max(0, Math.floor((win.y - p.dy) / p.scale + 1e-6));
+								const x1 = Math.min(W, Math.ceil((win.x + win.width - p.dx) / p.scale - 1e-6));
+								const y1 = Math.min(H, Math.ceil((win.y + win.height - p.dy) / p.scale - 1e-6));
+								const px = Math.round(x0 * p.scale + p.dx);
+								const py = Math.round(y0 * p.scale + p.dy);
+								const pw = even((x1 - x0) * p.scale);
+								const ph = even((y1 - y0) * p.scale);
+								const corners = p.radius > 0.5 ? `,format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='alpha(X,Y)*${videoRoundedRectExpr(win.x - px, win.y - py, win.width, win.height, p.radius)}'` : '';
+								graph.push(`[ls${next}_${j}]crop=${Math.max(2, x1 - x0)}:${Math.max(2, y1 - y0)}:${x0}:${y0},scale=${pw}:${ph}${corners}[lp${next}_${j}]`);
+								graph.push(`[${under}][lp${next}_${j}]overlay=x=${px}:y=${py}:eof_action=pass:${during}[${out}]`);
+							}
+							under = out;
+						});
+						// Hidden throughout: the picture is still read (its label must be used), but never shown.
+					} else graph.push(`[${cur}][l${next}]overlay=0:0:eof_action=pass:enable='0'[${next}]`);
+				} else if (clip.blend && clip.blend !== 'normal') {
 					// Place the layer on a transparent full frame, blend that with the composite in RGB, then
 					// lay the blend over the composite through the layer's own alpha (its opacity and fades).
 					graph.push(`color=c=black@0:s=${W}x${H}:r=${fps}:d=${sec(length)},format=yuva420p[t${next}]`);
@@ -686,6 +919,13 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 					blended.add(clip.blend);
 				} else graph.push(`[${cur}][l${next}]overlay=${at('x', cx)}:${at('y', cy)}:eof_action=pass:${enable}[${next}]`);
 				cur = next;
+				if (lumaUnder) {
+					const reveal = lumaMask(resolveVideoLuma(clip.transition!.luma), 'reveal', `${next}lr`, clip.id, clip.start - lead, clip.start + lead, length);
+					if (reveal) {
+						graph.push(`[${lumaUnder}]format=gbrap[${next}lw]`, `[${next}]format=gbrap[${next}lx]`, `[${next}lw][${next}lx][${reveal}]maskedmerge,format=yuva420p[${next}ly]`);
+						cur = `${next}ly`;
+					} else graph.push(`[${lumaUnder}]nullsink`);
+				}
 				const before = clip.transition ? videoClipBefore(track, clip) : null;
 				if (before && clip.transition!.type === 'dip') {
 					const d = clip.transition!.duration;
@@ -702,11 +942,25 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 	const top = compose(project.tracks, measure || frames ? null : 'base', D, { within: [], picture: !measure && !frames, sound: true });
 	const audio = top.audio;
 	const cur = top.video;
-	if (frames) graph.push(`[0:v]scale=${W}:${H},format=yuv420p,trim=duration=${sec(D)}[vout]`);
+	if (frames) graph.push(`[0:v]scale=${OW}:${OH},format=yuv420p,trim=duration=${sec(D)}[vout]`);
+	else if (!measure && frameStyle) graph.push(...framedGraph(frameStyle, cur!, { OW, OH, fps, D, inputs, notes, resolveImage: options.resolveImage }));
 	else if (!measure) graph.push(`[${cur}]format=yuv420p[vout]`);
 	if (measure && !audio.length) throw new Error('Nothing on the timeline makes a sound, so there is no loudness to measure.');
 	const loudness = options.loudness || measure ? `,${loudnormFilter(options.loudness, measure)}` : '';
 	if (audio.length) graph.push(`${audio.join('')}amix=inputs=${audio.length}:normalize=0:duration=longest,apad,atrim=0:${sec(D)}${loudness}[aout]`);
+	if (!measure && !frames) {
+		// The cursor layer (#558) is drawn by the preview's drawing only; ffmpeg's filters leave it out.
+		const cursored = [...project.tracks, ...(project.sequences ?? []).flatMap((q) => q.tracks)].flatMap((t) => (t.kind === 'video' && !t.hidden ? t.clips : [])).filter((c) => c.type === 'media' && c.cursor && videoAssetHasPointer(assets.get(c.asset)));
+		if (cursored.length)
+			notes.push(
+				`The cursor layer on ${cursored.map((c) => `"${c.id}"`).slice(0, 5).join(', ')}${cursored.length > 5 ? ', ...' : ''} is not exported by ffmpeg's filters (the recorded cursor still shows); render the picture frame by frame with renderVideoFrameExact to PNGs or raw RGBA and pass them as frames: { input: "frames/%06d.png" } to include it.`
+			);
+		// Motion blur (#560) is drawn by the preview's drawing only: ffmpeg's filters draw each picture once, sharp.
+		if (videoMotionBlurActive(project))
+			notes.push(
+				'Motion blur is not in ffmpeg\'s filter render, which draws every picture sharp; render the picture frame by frame with renderVideoFrameExact (which blurs moving pictures) to PNGs or raw RGBA and pass them as frames: { input: "frames/%06d.png" } to include it.'
+			);
+	}
 	if (options.loudness && !audio.length) notes.push('Nothing makes a sound, so there was no loudness to normalise.');
 	else if (options.loudness && !options.loudness.measured)
 		notes.push('Loudness is normalised in one pass, which adjusts the level as it goes; for a fixed gain that keeps the dynamics, run toVideoLoudnessMeasure first and pass its result as loudness.measured.');
@@ -714,6 +968,10 @@ function buildFfmpeg(project: VideoProject, options: VideoFfmpegOptions, measure
 		notes.push('Video assets are assumed to have sound; set "hasAudio": false on any that do not, or ffmpeg will stop at a missing audio stream.');
 	if (animated.size)
 		notes.push(`Keyframed ${[...animated].sort().join(', ')} ${animated.size > 1 ? 'are' : 'is'} rendered as straight lines between keys, with eased segments sampled every two frames${animated.has('scale') ? '; animated scale needs ffmpeg 5 or later (scale with eval=frame)' : ''}.`);
+	if (layoutUsed && (project.layouts ?? []).some((r) => r.transition))
+		notes.push('Layout transitions are cut at the start of each range in ffmpeg\'s filter render (the preview eases them); render frames with renderVideoFrameExact and pass them as frames to keep them.');
+	if (layoutUsed && (project.layouts ?? []).some((r) => r.type === 'camera-overlay' && r.overlay?.shrinkWhenZoomed))
+		notes.push('The camera bubble keeps its full size through zooms in ffmpeg\'s filter render (shrinkWhenZoomed is drawn by the preview); render frames with renderVideoFrameExact to keep it.');
 	if (blended.has('soft-light')) notes.push("ffmpeg's soft-light blend uses a slightly different formula from the browser's, so the render can differ a little from the preview.");
 	if (ramped.has('sound')) notes.push('Sound through a speed ramp plays each stretch at its own speed, so a gliding change is heard in small steps (about every 80 ms), and freezes are silent.');
 	if (usesDrawtext) notes.push('Titles use drawtext, which needs an ffmpeg built with libfreetype (Homebrew\'s is not: check `ffmpeg -filters | grep drawtext`); pass titleImage to render them as images instead.');

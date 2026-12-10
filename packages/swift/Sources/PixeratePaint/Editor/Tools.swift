@@ -31,6 +31,13 @@ func strokeResultJSON(_ r: PaintStrokeResult) -> JSONValue {
     if let am = r.antimatter { o["antimatter"] = am.json }
     if let skipped = r.skippedStickers, !skipped.isEmpty { o["skippedStickers"] = .array(skipped.map { .string($0) }) }
     if let vortex = r.vortex { o["vortex"] = vortex.json }
+    if let portal = r.portal { o["portal"] = portal }
+    if let exits = r.portalExits { o["portalExits"] = .array(exits.map { .object($0.json) }) }
+    if let echoes = r.echoes { o["echoes"] = scheduledEchoesJSON(echoes) }
+    if let well = r.gravityWell { o["gravityWell"] = .object(well.info) }
+    if let moves = r.shyMoves { o["shyMoves"] = shyMovesJSON(moves) }
+    if let t = r.time { o["time"] = t.json }
+    if let w = r.weathering { o["weathering"] = w.json }
     return .object(o)
 }
 
@@ -299,7 +306,7 @@ func contractProvider(_ id: String, _ handlers: [String: PaintToolHandler], cont
 
 /// The paint editor's tools (`createPaintEditorToolProvider`): the ones this port implements.
 public func createPaintEditorToolProvider(_ controller: PaintEditorController) throws -> AgentToolProvider {
-    let handlers = paintEditorHandlers(controller).merging(paintGuideHandlers(controller)) { a, _ in a }.merging(paintPadHandlers(controller)) { a, _ in a }.merging(paintTracingHandlers(controller)) { a, _ in a }.merging(paintTransformHandlers(controller)) { a, _ in a }.merging(paintStrokeHandlers(controller)) { a, _ in a }.merging(paintEvolutionHandlers(controller)) { a, _ in a }.merging(paintEffectHandlers(controller)) { a, _ in a }.merging(paintColorHandlers(controller)) { a, _ in a }.merging(paintExportHandlers(controller)) { a, _ in a }.merging(paintReplayExportHandlers(controller)) { a, _ in a }.merging(paintStickerHandlers(controller)) { a, _ in a }.merging(paintWetHandlers(controller)) { a, _ in a }.merging(paintMutationHandlers(controller)) { a, _ in a }.merging(paintFerroHandlers(controller)) { a, _ in a }.merging(paintSpecialtyHandlers(controller)) { a, _ in a }.merging(paintTimeMachineHandlers(controller)) { a, _ in a }.merging(paintCultureHandlers(controller)) { a, _ in a }
+    let handlers = paintEditorHandlers(controller).merging(paintGuideHandlers(controller)) { a, _ in a }.merging(paintPadHandlers(controller)) { a, _ in a }.merging(paintTracingHandlers(controller)) { a, _ in a }.merging(paintTransformHandlers(controller)) { a, _ in a }.merging(paintStrokeHandlers(controller)) { a, _ in a }.merging(paintEvolutionHandlers(controller)) { a, _ in a }.merging(paintEffectHandlers(controller)) { a, _ in a }.merging(paintColorHandlers(controller)) { a, _ in a }.merging(paintExportHandlers(controller)) { a, _ in a }.merging(paintReplayExportHandlers(controller)) { a, _ in a }.merging(paintStickerHandlers(controller)) { a, _ in a }.merging(paintWetHandlers(controller)) { a, _ in a }.merging(paintMutationHandlers(controller)) { a, _ in a }.merging(paintFerroHandlers(controller)) { a, _ in a }.merging(paintPortalHandlers(controller)) { a, _ in a }.merging(paintEchoHandlers(controller)) { a, _ in a }.merging(paintGravityHandlers(controller)) { a, _ in a }.merging(paintUndeadHandlers(controller)) { a, _ in a }.merging(paintInfectionHandlers(controller)) { a, _ in a }.merging(paintElasticHandlers(controller)) { a, _ in a }.merging(paintColourshiftHandlers()) { a, _ in a }.merging(paintShyHandlers(controller)) { a, _ in a }.merging(paintSpecialtyHandlers(controller)) { a, _ in a }.merging(paintTimeMachineHandlers(controller)) { a, _ in a }.merging(paintCultureHandlers(controller)) { a, _ in a }.merging(paintGroundMemoryHandlers(controller)) { a, _ in a }
     let content = paintContentHandlers(controller).merging(paintReplayExportContentHandlers(controller)) { a, _ in a }.merging(paintTimeMachineContentHandlers(controller)) { a, _ in a }
     // A tool call is where the TS core's scheme replay would have run the microtask a change queued
     // (a stale replay starting over, an undo rolling back), so a call never sees a view the document no longer has.

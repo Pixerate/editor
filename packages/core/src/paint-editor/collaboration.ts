@@ -384,6 +384,8 @@ export function createPaintProposals(options: PaintProposalsOptions): PaintPropo
             brush,
             seed: s.seed,
             ...(s.copies ? { copies: s.copies } : {}),
+            // Exactly the portal exits proposed (#1011), none for a stroke without them.
+            portalExits: s.portalExits ?? [],
             ...(s.load ? { load: s.load } : {}),
             ...(s.paint ? { paint: s.paint } : {}),
             snapToPerspective: false,

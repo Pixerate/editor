@@ -1,8 +1,17 @@
 import type { CameraMoveSpec, EffectValue } from '../effects/types.js';
 import { VIDEO_GRADE_CONTROLS } from './grade.js';
 import { checkVideoTimeRemap } from './remap.js';
-import { VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
-import { VIDEO_ADJUSTMENT_SCOPES, VIDEO_MASK_SHAPES, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
+import { parseVideoInputEvents } from './events.js';
+import { parseVideoFrameStyle } from './frame-style.js';
+import { parseVideoClipMotionBlur, parseVideoMotionBlur } from './motion-blur.js';
+import { parseVideoCursorStyle } from './cursor.js';
+import { parseVideoKeystrokeStyle } from './keystrokes.js';
+import { parseVideoCaptionCue, parseVideoCaptionStyle } from './captions.js';
+import { parseVideoRegionMasks } from './regions.js';
+import { VIDEO_LAYOUT_LIMITS } from './layout.js';
+import { parseVideoLumaMap } from './luma.js';
+import { isVideoSpringEase, VIDEO_EASE_NAMES, VIDEO_SPRING_PRESETS, type VideoAnimatable, type VideoEase, type VideoKey, type VideoKeyframes, type VideoSpringEase } from './keyframes.js';
+import { VIDEO_LAYOUT_ANCHORS, VIDEO_LAYOUT_SHAPES, VIDEO_LAYOUT_SPLIT_DIRECTIONS, VIDEO_LAYOUT_TYPES, type VideoLayoutOverlay, type VideoLayoutRange, type VideoLayoutSplit, type VideoLayoutTransition, VIDEO_ADJUSTMENT_SCOPES, VIDEO_STRETCH_CLIP_TYPES, type VideoClipStretch, VIDEO_MASK_SHAPES, VIDEO_TEXT_ANCHORS, type VideoClipMask, type VideoCameraFraming, type VideoClipCamera, VIDEO_BLEND_MODES, VIDEO_CLIP_ANIMATION_EFFECTS, VIDEO_CLIP_TYPES, VIDEO_FADE_CURVES, VIDEO_FITS, VIDEO_TRANSITION_TYPES, VIDEO_WIPE_DIRECTIONS, type VideoAsset, type VideoAssetProxy, type VideoClip, type VideoClipEffect, type VideoEffectRef, type VideoEffectValues, type VideoClipAnimation, type VideoGrade, type VideoGradeLut, type VideoMarker, type VideoProject, type VideoSequence, type VideoSpeaker, type VideoTrack, type VideoTranscriptWord, type VideoTransform, type VideoTransition } from './types.js';
 
 const isObject = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const fail = (path: string, what: string): never => {
@@ -34,7 +43,7 @@ const oneOf = <T extends string>(v: unknown, options: readonly T[], path: string
 /** Copies only the defined keys, so parsed objects carry no `undefined` fields. */
 const compact = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
-function parseVideoEase(v: unknown, path: string): VideoEase | undefined {
+export function parseVideoEase(v: unknown, path: string): VideoEase | undefined {
 	if (v === undefined) return undefined;
 	if (Array.isArray(v)) {
 		if (v.length !== 4 || !v.every((n) => typeof n === 'number' && Number.isFinite(n))) fail(path, 'must be four numbers [x1, y1, x2, y2] (CSS cubic-bezier)');
@@ -121,13 +130,40 @@ export function parseVideoTimeRemap(v: unknown, speed: unknown, path: string): V
 	return remap;
 }
 
-export function parseVideoClipAnimation(v: unknown, path: string): VideoClipAnimation | undefined {
+export function parseVideoClipAnimation(v: unknown, path: string, exit = path.endsWith('animateOut')): VideoClipAnimation | undefined {
 	if (v === undefined) return undefined;
-	if (!isObject(v)) return fail(path, 'must be an object { effect, duration }');
-	return compact({
-		effect: oneOf(v.effect, VIDEO_CLIP_ANIMATION_EFFECTS, `${path}.effect`, false)!,
-		duration: num(v.duration, `${path}.duration`, { optional: true, positive: true })
-	});
+	if (!isObject(v)) return fail(path, `must be an object { effect, duration, ease${exit ? ', at' : ''} }`);
+	const fields = exit ? ['effect', 'duration', 'ease', 'at'] : ['effect', 'duration', 'ease'];
+	const unknown = Object.keys(v).find((k) => !fields.includes(k));
+	if (unknown) fail(`${path}.${unknown}`, unknown === 'at' ? 'is only for exits (animateOut): an entrance always starts at the clip\'s start' : `is not an animation field (${fields.join(', ')})`);
+	const effect = oneOf(v.effect, VIDEO_CLIP_ANIMATION_EFFECTS, `${path}.effect`, false)!;
+	const ease = parseVideoEase(v.ease, `${path}.ease`);
+	if (effect === 'fade' && isVideoSpringEase(ease)) fail(`${path}.ease`, 'is a spring, which would overshoot the fade\'s opacity; give a fade a named ease or cubic-bezier points, or pick a moving effect (rise, zoom, pop...) for a spring');
+	return compact({ effect, duration: num(v.duration, `${path}.duration`, { optional: true, positive: true }), ease, at: exit ? num(v.at, `${path}.at`, { optional: true, min: 0 }) : undefined });
+}
+
+/** A clip's elastic stretch (#650): `{ start, end, length }` in ms, 0 ≤ start ≤ end ≤ length. */
+export function parseVideoClipStretch(v: unknown, path: string, type: string): VideoClipStretch | undefined {
+	if (v === undefined) return undefined;
+	if (!isObject(v)) return fail(path, 'must be an object { start, end, length } in ms');
+	const unknown = Object.keys(v).find((k) => !['start', 'end', 'length'].includes(k));
+	if (unknown) fail(`${path}.${unknown}`, 'is not a stretch field (start, end, length)');
+	if (!(VIDEO_STRETCH_CLIP_TYPES as readonly string[]).includes(type)) fail(path, `is not for ${type} clips, which play their source; only ${VIDEO_STRETCH_CLIP_TYPES.join(', ')} clips stretch elastically`);
+	const length = num(v.length, `${path}.length`, { positive: true })!;
+	const start = num(v.start, `${path}.start`, { min: 0 })!;
+	const end = num(v.end, `${path}.end`, { min: 0 })!;
+	if (start > end) fail(path, `has its intro ending at ${start} ms, after its outro starts at ${end} ms; "start" must be at or before "end"`);
+	if (end > length) fail(`${path}.end`, `must be at most the authored length, ${length} ms`);
+	return { start, end, length };
+}
+
+/** A title's reference frame size (#650): `{ width, height }` in pixels. */
+export function parseVideoReference(v: unknown, path: string): { width: number; height: number } | undefined {
+	if (v === undefined) return undefined;
+	if (!isObject(v)) return fail(path, 'must be { width, height } in pixels');
+	const unknown = Object.keys(v).find((k) => k !== 'width' && k !== 'height');
+	if (unknown) fail(`${path}.${unknown}`, 'is not a reference field (width, height)');
+	return { width: num(v.width, `${path}.width`, { positive: true })!, height: num(v.height, `${path}.height`, { positive: true })! };
 }
 
 export function parseVideoGrade(v: unknown, path: string): VideoGrade | undefined {
@@ -185,13 +221,15 @@ export function parseVideoTransition(v: unknown, path: string): VideoTransition 
 	const type = oneOf(v.type, VIDEO_TRANSITION_TYPES, `${path}.type`, false)!;
 	if (type === 'effect' && v.effect === undefined) fail(`${path}.effect`, 'is required for an effect transition: { effect: "<effect id>", values }');
 	if (type !== 'effect' && v.effect !== undefined) fail(`${path}.effect`, 'is only for transitions of type "effect"');
+	if (type !== 'luma-map' && v.luma !== undefined) fail(`${path}.luma`, 'is only for transitions of type "luma-map"');
 	return compact({
 		type,
 		duration: num(v.duration, `${path}.duration`, { positive: true })!,
 		color: str(v.color, `${path}.color`, true),
 		direction: oneOf(v.direction, VIDEO_WIPE_DIRECTIONS, `${path}.direction`),
 		audioCurve: oneOf(v.audioCurve, VIDEO_FADE_CURVES, `${path}.audioCurve`),
-		effect: v.effect === undefined ? undefined : parseVideoEffectRef(v.effect, `${path}.effect`, false)
+		effect: v.effect === undefined ? undefined : parseVideoEffectRef(v.effect, `${path}.effect`, false),
+		luma: v.luma === undefined ? undefined : parseVideoLumaMap(v.luma, `${path}.luma`)
 	});
 }
 
@@ -250,9 +288,27 @@ export function parseVideoTranscriptWords(v: unknown, path: string): VideoTransc
 		const word = str(w.word, `${path}[${i}].word`)!;
 		const start = num(w.start, `${path}[${i}].start`, { min: 0 })!;
 		const end = num(w.end, `${path}[${i}].end`, { min: start })!;
-		return { word, start, end };
+		const speaker = str(w.speaker, `${path}[${i}].speaker`, true);
+		return speaker === undefined ? { word, start, end } : { word, start, end, speaker };
 	});
 	return words.sort((a, b) => a.start - b.start);
+}
+
+/** An asset's speaker table: `[{ id, name }]` with unique ids (#557). */
+export function parseVideoSpeakers(v: unknown, path: string): VideoSpeaker[] | undefined {
+	if (v === undefined) return undefined;
+	if (!Array.isArray(v)) return fail(path, 'must be a list of speakers { id, name }');
+	const ids = new Set<string>();
+	return v.map((s, i) => {
+		const at = `${path}[${i}]`;
+		if (!isObject(s)) return fail(at, 'must be an object { id, name }');
+		const unknown = Object.keys(s).find((k) => k !== 'id' && k !== 'name');
+		if (unknown) fail(`${at}.${unknown}`, 'is not a speaker field; use id, name');
+		const id = str(s.id, `${at}.id`)!;
+		if (ids.has(id)) fail(`${at}.id`, `repeats "${id}"; each speaker needs its own id`);
+		ids.add(id);
+		return { id, name: str(s.name, `${at}.name`)! };
+	});
 }
 
 export function parseVideoAsset(v: unknown, path = 'asset'): VideoAsset {
@@ -269,10 +325,14 @@ export function parseVideoAsset(v: unknown, path = 'asset'): VideoAsset {
 		hasAudio: bool(v.hasAudio, `${path}.hasAudio`),
 		poster: str(v.poster, `${path}.poster`, true),
 		transcript: parseVideoTranscriptWords(v.transcript, `${path}.transcript`),
+		speakers: parseVideoSpeakers(v.speakers, `${path}.speakers`),
+		events: parseVideoInputEvents(v.events, `${path}.events`),
 		proxies: parseVideoAssetProxies(v.proxies, `${path}.proxies`)
 	});
 	if (kind !== 'video' && asset.proxies) fail(`${path}.proxies`, 'are only for video assets');
 	if (kind === 'image' && asset.transcript) fail(`${path}.transcript`, 'is only for video and audio assets');
+	if (kind === 'image' && asset.speakers) fail(`${path}.speakers`, 'are only for video and audio assets');
+	if (kind === 'image' && asset.events) fail(`${path}.events`, 'are only for video and audio assets (a still has no time for them to happen in)');
 	if (kind === 'image' && asset.duration !== undefined) fail(`${path}.duration`, 'is only for video and audio assets');
 	return asset;
 }
@@ -297,7 +357,7 @@ export function parseVideoAssetProxies(v: unknown, path: string): VideoAssetProx
 	return out.length ? out : undefined;
 }
 
-const CAMERA_KEYS = ['in', 'during', 'from', 'framing', 'base'];
+const CAMERA_KEYS = ['in', 'during', 'from', 'framing', 'ease', 'base', 'blur', 'blurAngle'];
 
 function parseCameraFraming(v: unknown, path: string): VideoCameraFraming | undefined {
 	if (v === undefined) return undefined;
@@ -325,6 +385,7 @@ export function parseVideoClipCamera(v: unknown, path: string): VideoClipCamera 
 	const unknown = Object.keys(v).find((k) => !CAMERA_KEYS.includes(k));
 	if (unknown) fail(`${path}.${unknown}`, `is not a camera field; use ${CAMERA_KEYS.join(', ')}`);
 	if (v.in === undefined && v.during === undefined) fail(path, 'names no move: give "in", "during" or both, or remove the camera');
+	if (v.ease !== undefined && v.in === undefined) fail(`${path}.ease`, 'retimes the move in, and there is none; set an "in" move or leave "ease" out');
 	if (!isObject(v.base)) fail(`${path}.base`, 'must be the clip\'s transform before the moves were baked, { x, y, scale, rotation } as numbers');
 	const base = v.base as Record<string, unknown>;
 	const extra = Object.keys(base).find((k) => !['x', 'y', 'scale', 'rotation'].includes(k));
@@ -334,7 +395,10 @@ export function parseVideoClipCamera(v: unknown, path: string): VideoClipCamera 
 		during: parseCameraMove(v.during, `${path}.during`, true),
 		from: parseCameraFraming(v.from, `${path}.from`),
 		framing: parseCameraFraming(v.framing, `${path}.framing`),
-		base: compact({ x: num(base.x, `${path}.base.x`, { optional: true }), y: num(base.y, `${path}.base.y`, { optional: true }), scale: num(base.scale, `${path}.base.scale`, { optional: true, min: 0 }), rotation: num(base.rotation, `${path}.base.rotation`, { optional: true }) })
+		ease: parseVideoEase(v.ease, `${path}.ease`),
+		base: compact({ x: num(base.x, `${path}.base.x`, { optional: true }), y: num(base.y, `${path}.base.y`, { optional: true }), scale: num(base.scale, `${path}.base.scale`, { optional: true, min: 0 }), rotation: num(base.rotation, `${path}.base.rotation`, { optional: true }) }),
+		blur: parseVideoAnimatable(v.blur, `${path}.blur`, { optional: true, min: 0 }),
+		blurAngle: parseVideoAnimatable(v.blurAngle, `${path}.blurAngle`, { optional: true, min: -360, max: 360 })
 	}) as VideoClipCamera;
 }
 
@@ -358,7 +422,9 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 		transition: parseVideoTransition(v.transition, `${path}.transition`),
 		effects: parseVideoClipEffects(v.effects, `${path}.effects`),
 		mask: parseVideoClipMask(v.mask, `${path}.mask`),
-		camera: parseVideoClipCamera(v.camera, `${path}.camera`)
+		camera: parseVideoClipCamera(v.camera, `${path}.camera`),
+		motionBlur: parseVideoClipMotionBlur(v.motionBlur, `${path}.motionBlur`),
+		stretch: parseVideoClipStretch(v.stretch, `${path}.stretch`, type)
 	};
 	if (type === 'media')
 		return compact({
@@ -371,7 +437,9 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 			muted: bool(v.muted, `${path}.muted`),
 			timeRemap: parseVideoTimeRemap(v.timeRemap, v.speed, `${path}.timeRemap`),
 			fadeInCurve: oneOf(v.fadeInCurve, VIDEO_FADE_CURVES, `${path}.fadeInCurve`),
-			fadeOutCurve: oneOf(v.fadeOutCurve, VIDEO_FADE_CURVES, `${path}.fadeOutCurve`)
+			fadeOutCurve: oneOf(v.fadeOutCurve, VIDEO_FADE_CURVES, `${path}.fadeOutCurve`),
+			cursor: parseVideoCursorStyle(v.cursor, `${path}.cursor`),
+			regions: parseVideoRegionMasks(v.regions, `${path}.regions`)
 		});
 	if (type === 'sequence') {
 		// The sound and pictures of a sequence are not re-timed yet, so a compound plays at normal speed.
@@ -397,7 +465,12 @@ export function parseVideoClip(v: unknown, path = 'clip'): VideoClip {
 			fontSize: num(v.fontSize, `${path}.fontSize`, { optional: true, positive: true }),
 			fontFamily: str(v.fontFamily, `${path}.fontFamily`, true),
 			fontWeight: num(v.fontWeight, `${path}.fontWeight`, { optional: true, min: 100, max: 1000 }),
-			background: str(v.background, `${path}.background`, true)
+			background: str(v.background, `${path}.background`, true),
+			anchor: oneOf(v.anchor, VIDEO_TEXT_ANCHORS, `${path}.anchor`),
+			margin: num(v.margin, `${path}.margin`, { optional: true, min: 0 }),
+			reference: parseVideoReference(v.reference, `${path}.reference`),
+			keystroke: str(v.keystroke, `${path}.keystroke`, true),
+			caption: parseVideoCaptionCue(v.caption, `${path}.caption`)
 		});
 	if (type === 'adjustment') {
 		const scope = oneOf(v.scope, VIDEO_ADJUSTMENT_SCOPES, `${path}.scope`);
@@ -425,6 +498,8 @@ export function parseVideoTrack(v: unknown, path = 'track'): VideoTrack {
 		locked: bool(v.locked, `${path}.locked`),
 		syncLocked: bool(v.syncLocked, `${path}.syncLocked`),
 		volume: num(v.volume, `${path}.volume`, { optional: true, min: 0, max: 4 }),
+		keystrokes: parseVideoKeystrokeStyle(v.keystrokes, `${path}.keystrokes`),
+		captions: parseVideoCaptionStyle(v.captions, `${path}.captions`),
 		clips: ((v.clips ?? []) as unknown[]).map((c, i) => parseVideoClip(c, `${path}.clips[${i}]`))
 	});
 }
@@ -449,6 +524,83 @@ export function parseVideoSequence(v: unknown, path = 'sequence'): VideoSequence
 export function parseVideoMarker(v: unknown, path = 'marker'): VideoMarker {
 	if (!isObject(v)) return fail(path, 'must be an object');
 	return compact({ id: str(v.id, `${path}.id`)!, time: num(v.time, `${path}.time`, { min: 0 })!, label: str(v.label, `${path}.label`, true), color: str(v.color, `${path}.color`, true) });
+}
+
+/** Rejects fields a layout object does not have, naming the first. */
+const onlyKeys = (v: Record<string, unknown>, keys: readonly string[], path: string) => {
+	const unknown = Object.keys(v).find((k) => !keys.includes(k));
+	if (unknown) fail(`${path}.${unknown}`, `is not a field here; use ${keys.join(', ')}`);
+};
+
+/**
+ * One layout range (#556): `{ id, start, end, type, screen, camera, overlay, split, transition }`,
+ * every option checked against `VIDEO_LAYOUT_LIMITS`. Whether `screen` and `camera` name real
+ * tracks or clips is left to `checkVideoProject` (and checked by the edit that sets a range).
+ */
+export function parseVideoLayoutRange(v: unknown, path = 'layout'): VideoLayoutRange {
+	if (!isObject(v)) return fail(path, 'must be an object { id, start, end, type, screen, camera }');
+	onlyKeys(v, ['id', 'start', 'end', 'type', 'screen', 'camera', 'overlay', 'split', 'transition'], path);
+	const L = VIDEO_LAYOUT_LIMITS;
+	const start = num(v.start, `${path}.start`, { min: 0 })!;
+	const end = num(v.end, `${path}.end`)!;
+	if (!(end > start)) fail(`${path}.end`, `must be after the start (${start} ms)`);
+	const screen = str(v.screen, `${path}.screen`)!;
+	const camera = str(v.camera, `${path}.camera`)!;
+	if (screen === camera) fail(`${path}.camera`, `names "${camera}", the same as the screen; bind the camera to another track or clip`);
+	let overlay: VideoLayoutOverlay | undefined;
+	if (v.overlay !== undefined) {
+		const o = v.overlay;
+		const at = `${path}.overlay`;
+		if (!isObject(o)) return fail(at, 'must be an object');
+		onlyKeys(o, ['anchor', 'margin', 'size', 'shape', 'radius', 'aspect', 'shrinkWhenZoomed', 'shrinkTo'], at);
+		overlay = compact({
+			anchor: oneOf(o.anchor, VIDEO_LAYOUT_ANCHORS, `${at}.anchor`),
+			margin: num(o.margin, `${at}.margin`, { optional: true, ...L.margin }),
+			size: num(o.size, `${at}.size`, { optional: true, ...L.size }),
+			shape: oneOf(o.shape, VIDEO_LAYOUT_SHAPES, `${at}.shape`),
+			radius: num(o.radius, `${at}.radius`, { optional: true, ...L.radius }),
+			aspect: num(o.aspect, `${at}.aspect`, { optional: true, ...L.aspect }),
+			shrinkWhenZoomed: bool(o.shrinkWhenZoomed, `${at}.shrinkWhenZoomed`),
+			shrinkTo: num(o.shrinkTo, `${at}.shrinkTo`, { optional: true, ...L.shrinkTo })
+		});
+	}
+	let split: VideoLayoutSplit | undefined;
+	if (v.split !== undefined) {
+		const o = v.split;
+		const at = `${path}.split`;
+		if (!isObject(o)) return fail(at, 'must be an object');
+		onlyKeys(o, ['direction', 'ratio', 'flip'], at);
+		split = compact({ direction: oneOf(o.direction, VIDEO_LAYOUT_SPLIT_DIRECTIONS, `${at}.direction`), ratio: num(o.ratio, `${at}.ratio`, { optional: true, ...L.ratio }), flip: bool(o.flip, `${at}.flip`) });
+	}
+	let transition: VideoLayoutTransition | undefined;
+	if (v.transition !== undefined) {
+		const o = v.transition;
+		const at = `${path}.transition`;
+		if (!isObject(o)) return fail(at, 'must be an object { duration, ease }');
+		onlyKeys(o, ['duration', 'ease'], at);
+		transition = compact({ duration: num(o.duration, `${at}.duration`, { positive: true, max: L.transition.max })!, ease: parseVideoEase(o.ease, `${at}.ease`) });
+	}
+	return compact({ id: str(v.id, `${path}.id`)!, start, end, type: oneOf(v.type, VIDEO_LAYOUT_TYPES, `${path}.type`, false)!, screen, camera, overlay, split, transition });
+}
+
+/** A project's layout ranges: each checked, sorted by start, with unique ids and no two overlapping. */
+export function parseVideoLayouts(v: unknown, path = 'layouts'): VideoLayoutRange[] | undefined {
+	if (v === undefined) return undefined;
+	if (!Array.isArray(v)) return fail(path, 'must be a list of layout ranges');
+	if (!v.length) return undefined;
+	const ranges = v.map((r, i) => parseVideoLayoutRange(r, `${path}[${i}]`));
+	const seen = new Set<string>();
+	ranges.forEach((r, i) => {
+		if (seen.has(r.id)) fail(`${path}[${i}].id`, `repeats "${r.id}"; each layout range needs its own id`);
+		seen.add(r.id);
+	});
+	const sorted = [...ranges].sort((a, b) => a.start - b.start);
+	for (let i = 1; i < sorted.length; i++) {
+		const a = sorted[i - 1];
+		const b = sorted[i];
+		if (b.start < a.end - 1e-6) fail(`${path}[${ranges.indexOf(b)}]`, `("${b.id}", ${b.start}-${b.end} ms) overlaps "${a.id}" (${a.start}-${a.end} ms); layout ranges cannot overlap, so start it at ${a.end} or end "${a.id}" at ${b.start}`);
+	}
+	return sorted;
 }
 
 /**
@@ -477,6 +629,9 @@ export function parseVideoProject(input: unknown): VideoProject {
 		height: num(v.height, 'height', { positive: true })!,
 		fps: num(v.fps ?? 30, 'fps', { positive: true, max: 240 })!,
 		background: str(v.background, 'background', true),
+		frame: parseVideoFrameStyle(v.frame, 'frame'),
+		layouts: parseVideoLayouts(v.layouts, 'layouts'),
+		motionBlur: parseVideoMotionBlur(v.motionBlur, 'motionBlur'),
 		assets: ((v.assets ?? []) as unknown[]).map((a, i) => parseVideoAsset(a, `assets[${i}]`)),
 		tracks: ((v.tracks ?? []) as unknown[]).map((t, i) => parseVideoTrack(t, `tracks[${i}]`)),
 		sequences: v.sequences === undefined ? undefined : (v.sequences as unknown[]).map((q, i) => parseVideoSequence(q, `sequences[${i}]`)),

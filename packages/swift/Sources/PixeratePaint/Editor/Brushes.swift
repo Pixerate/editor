@@ -10,7 +10,7 @@ import PixerateRaster
  * tips, spray marks and gradient paint.
  */
 
-public let PAINT_BRUSH_ENGINES = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex"]
+public let PAINT_BRUSH_ENGINES = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"]
 public let ANTIMATTER_INVERT_MODES = ["rgb", "oklab"]
 public let PAINT_BRUSH_CATEGORIES = ["pencil", "pastel", "charcoal", "airbrush", "marker", "ink", "paint", "eraser", "blender", "smudge", "mixer", "watercolor", "wet-tool", "oil", "impasto", "procedural", "bristle", "sticker", "light", "custom"]
 /// What a paint does, beside its medium category (`PaintFamily` in the TypeScript core). Tools have none.
@@ -174,6 +174,82 @@ public func withIridescence(_ brush: PaintBrush, _ patch: IridescenceSettings?) 
         ior: Swift.min(2.0, Swift.max(1.2, patch.ior.isFinite ? patch.ior : b.ior))
     )
     return next
+}
+
+/**
+ * Glitter: small mirror flakes laid in the paint, each tilted a little from flat at random, that
+ * flash where a flake's tilt lines up the light with the viewer (see the film channel).
+ */
+public struct GlitterSettings: Equatable, Sendable {
+    /// How much of the surface the flakes cover (0..1, default 0.6).
+    public var amount: Double
+    /// Flake size in document pixels: 1.5, 3, 6 or 10 (default 3; other values snap to the nearest).
+    public var size: Double
+    /// Rainbow (diffraction) flakes instead of flakes in the paint's colour (default false).
+    public var holographic: Bool
+
+    public init(amount: Double = 0.6, size: Double = 3, holographic: Bool = false) {
+        self.amount = amount
+        self.size = size
+        self.holographic = holographic
+    }
+
+    var json: JSONValue { ["amount": .number(amount), "size": .number(size), "holographic": .bool(holographic)] }
+}
+
+public let DEFAULT_GLITTER = GlitterSettings(amount: 0.6, size: 3, holographic: false)
+
+/// The flake sizes the film channel can store, in document pixels.
+public let GLITTER_SIZES: [Double] = [1.5, 3, 6, 10]
+
+/// The index in `GLITTER_SIZES` nearest to `size`.
+public func glitterSizeIndex(_ size: Double) -> Int {
+    var best = 0
+    for i in 1..<GLITTER_SIZES.count where Swift.abs(GLITTER_SIZES[i] - size) < Swift.abs(GLITTER_SIZES[best] - size) { best = i }
+    return best
+}
+
+func readGlitter(_ raw: JSONValue?, _ base: GlitterSettings?) -> GlitterSettings? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let b = base ?? DEFAULT_GLITTER
+    return GlitterSettings(
+        amount: unitValue(r["amount"], b.amount),
+        size: GLITTER_SIZES[glitterSizeIndex(rangeValue(r["size"], 1, 16, b.size))],
+        holographic: r["holographic"]?.boolValue ?? b.holographic
+    )
+}
+
+/**
+ * Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat passes
+ * its threshold (see `Puff.swift`).
+ */
+public struct PuffSettings: Equatable, Sendable {
+    /// How high it puffs (0..1, default 0.7).
+    public var expansion: Double
+    /// Temperature 0.05..0.95 at which it puffs (default 0.5).
+    public var threshold: Double
+    /// How bubbly the puffed surface is (0..1, default 0.5).
+    public var foam: Double
+
+    public init(expansion: Double = 0.7, threshold: Double = 0.5, foam: Double = 0.5) {
+        self.expansion = expansion
+        self.threshold = threshold
+        self.foam = foam
+    }
+
+    var json: JSONValue { ["expansion": .number(expansion), "threshold": .number(threshold), "foam": .number(foam)] }
+}
+
+public let DEFAULT_PUFF = PuffSettings(expansion: 0.7, threshold: 0.5, foam: 0.5)
+
+func readPuff(_ raw: JSONValue?, _ base: PuffSettings?) -> PuffSettings? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let b = base ?? DEFAULT_PUFF
+    return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam))
 }
 
 /// Ghost paint: wet paint whose colour vanishes after `linger` seconds, leaving only what it smeared.
@@ -602,10 +678,30 @@ public struct PaintBrush: Equatable, Sendable {
     public var thermochromic: ThermochromicSettings
     /// Thin-film iridescence coat (nil: none).
     public var iridescence: IridescenceSettings? = nil
+    /// Glitter: mirror flakes that flash with the light and view tilt (nil: none).
+    public var glitter: GlitterSettings? = nil
+    /// Puff paint: swells into a raised matte foam where heated (nil: none).
+    public var puff: PuffSettings? = nil
     public var ghost: GhostSettings? = nil
     public var mutation: MutationSettings? = nil
     public var ferro: FerroSettings = DEFAULT_FERRO
     public var culture: CultureSettings? = nil
+    /// Echo paint (#838): the stroke repeats itself on the echo clock (nil: none).
+    public var echo: EchoSettings? = nil
+    /// Gravity paint (#840): the stroke lays a gravity well that pulls wet paint (nil: none).
+    public var gravity: GravitySettings? = nil
+    /// Undead paint (#834): erased or covered, the stroke seeps back (nil: none).
+    public var undead: UndeadSettings? = nil
+    /// Shy paint (#839): later strokes that come near make the stroke move away (nil: none).
+    public var shy: ShySettings? = nil
+    /// Time paint (#829): an eraser that brings back the layer as it was `depth` undo steps ago.
+    public var time: TimeSettings? = nil
+    /// Infection paint (#831): the stroke starts an outbreak that spreads through other paint (nil: none).
+    public var infection: InfectionSettings? = nil
+    /// Elastic paint (#832): the stroke stays springy on a stroke layer until cured (nil: none).
+    public var elastic: ElasticSettings? = nil
+    /// Weathering paint (#861): the paint goes where the surface under it lets it (nil: none).
+    public var weathering: WeatheringSettings? = nil
     public var stamp: String?
     public var spray: SpraySettings?
     /// Dab engines: texture inside the tip (nil: none).
@@ -644,6 +740,8 @@ public struct PaintBrush: Equatable, Sendable {
         o["fluorescence"] = fluorescence.json
         o["thermochromic"] = thermochromic.json
         if let iridescence { o["iridescence"] = iridescence.json }
+        if let glitter { o["glitter"] = glitter.json }
+        if let puff { o["puff"] = puff.json }
         if let ghost { o["ghost"] = ghost.json }
         if let mutation { o["mutation"] = mutation.json }
         o["ferro"] = ferro.json
@@ -652,6 +750,14 @@ public struct PaintBrush: Equatable, Sendable {
         if let tipGrain { o["tipGrain"] = tipGrain.json }
         if let livePatterns { o["livePatterns"] = livePatterns.json }
         if let culture { o["culture"] = culture.json }
+        if let echo { o["echo"] = echo.json }
+        if let gravity { o["gravity"] = gravity.json }
+        if let undead { o["undead"] = undead.json }
+        if let shy { o["shy"] = shy.json }
+        if let time { o["time"] = time.json }
+        if let infection { o["infection"] = infection.json }
+        if let elastic { o["elastic"] = elastic.json }
+        if let weathering { o["weathering"] = weathering.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -665,7 +771,7 @@ public func usesPaintExchange(_ brush: PaintBrush, _ gradient: Bool? = nil) -> B
 
 /// Whether strokes of a brush paint colour, so gradient paint applies.
 public func brushTakesPaint(_ brush: PaintBrush) -> Bool {
-    if brush.engine == "eraser" || brush.engine == "blender" || brush.engine == "smudge" || brush.engine == "scraper" { return false }
+    if brush.engine == "eraser" || brush.engine == "blender" || brush.engine == "smudge" || brush.engine == "scraper" || brush.engine == "portal" { return false }
     if brush.engine == "impasto" { return brush.loadsColor }
     if brush.engine == "vortex" { return brushVortex(brush).ink > 0 }
     if brush.engine == "wet" { return brush.wet.tool == "paint" || (brush.wet.tool == "vortex" && brushVortex(brush).ink > 0) }
@@ -882,6 +988,8 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         fluorescence: FluorescenceSettings(amount: unitValue(rfl["amount"], b.fluorescence.amount), invisible: boolValue(rfl["invisible"], b.fluorescence.invisible)),
         thermochromic: ThermochromicSettings(hotColor: hotColor, threshold: rangeValue(rth["threshold"], 0.05, 0.95, b.thermochromic.threshold)),
         iridescence: readIridescence(raw["iridescence"], b.iridescence),
+        glitter: readGlitter(raw["glitter"], b.glitter),
+        puff: readPuff(raw["puff"], b.puff),
         ghost: ghost,
         mutation: mutation,
         ferro: normalizeFerro(raw["ferro"]?.objectValue ?? (raw["ferro"]?.numberValue.map { ["amount": .number($0)] } ?? [:]), b.ferro),
@@ -889,6 +997,14 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
             let canCulture = ["dab", "mixer", "wet", "impasto", "particle", "bristle"].contains(engine) && (engine != "wet" || wet.tool == "paint")
             return canCulture ? readCulture(raw["culture"], b.culture) : nil
         }(),
+        echo: ECHO_ENGINES.contains(engine) ? readEcho(raw["echo"], b.echo) : nil,
+        gravity: GRAVITY_ENGINES.contains(engine) && (engine != "wet" || wet.tool == "paint") ? readGravity(raw["gravity"], b.gravity) : nil,
+        undead: UNDEAD_ENGINES.contains(engine) ? readUndead(raw["undead"], b.undead) : nil,
+        shy: SHY_ENGINES.contains(engine) ? readShy(raw["shy"], b.shy) : nil,
+        time: engine == "eraser" ? readTime(raw["time"], b.time) : nil,
+        infection: INFECTION_ENGINES.contains(engine) ? readInfection(raw["infection"], b.infection) : nil,
+        elastic: ELASTIC_ENGINES.contains(engine) ? readElastic(raw["elastic"], b.elastic) : nil,
+        weathering: ELASTIC_ENGINES.contains(engine) ? readWeathering(raw["weathering"], b.weathering) : nil,
         stamp: readStamp(raw["stamp"], b.stamp),
         spray: readSpray(raw["spray"], b.spray),
         tipGrain: readTipGrain(raw["tipGrain"], b.tipGrain),

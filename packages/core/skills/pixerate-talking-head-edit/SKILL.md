@@ -23,8 +23,9 @@ See `pixerate-agent-tools` for errors and undo.
 
 1. **Make sure there is a transcript.** `get_video_project` shows which assets have one; if the
    speech has none, ask the host or user for a Whisper-style JSON, `.srt` or `.vtt` file and
-   attach it with `set_video_transcript`. Captions without word timings are approximate: cuts
-   on them may clip words, so prefer word-timed transcripts.
+   attach it with `set_video_transcript`. Captions without word timings are approximate (each
+   cue's time is shared among its words by length): cuts on them may clip words, so prefer
+   word-timed transcripts.
 2. **Read the speech.** `get_video_transcript` for the text and the word list (the indexes the
    find tool returns refer to it).
 3. **Find what to tidy.** `find_video_disfluencies` lists fillers (um, uh, er, you know, I
@@ -44,6 +45,12 @@ See `pixerate-agent-tools` for errors and undo.
    with `get_video_frame` (audio gains) and look with `render_video_frame` for jump cuts in the
    picture: cover those with B-roll on a higher track or a slight push-in (`set_video_keyframes`
    `scale` 1 to 1.05).
+8. **Lay out the camera** when the talker is recorded with a screen or slides (two video
+   tracks): once the cut is final, cover the timeline with `set_video_layout_range` ranges,
+   `camera-full` where only the face matters (intro, outro, an aside), `camera-overlay` (a
+   circle in a free corner) while the screen carries the point, `split` for a conversation or
+   when the face matters as much as the screen. A switch of layout is also a good way to hide a
+   jump cut in the face. Check with `list_video_layouts` and `render_video_frame`.
 
 ## Best practices
 
@@ -52,6 +59,11 @@ See `pixerate-agent-tools` for errors and undo.
   words around a cut when word timings are loose.
 - **Brisk or relaxed.** For social clips and explainers, `min_pause` 500-600 ms; for
   interviews and documentary, 900-1200 ms so thinking pauses stay.
+- **Cut or speed up.** On a talking head the picture barely changes, so cut pauses: a sped-up
+  pause shows a face twitching. When the picture keeps moving under the voice (a screen demo
+  with narration, a process or B-roll shot), speed the pauses up instead with
+  `plan_video_speed_ups` (`source: "pauses"`, from `pixerate-video-editor`) so the viewer still
+  sees what happened. Never speed up the words themselves: the ranges are only the gaps.
 - **One plan, one undo.** Propose the whole cleanup as one plan rather than many small cuts:
   the user reviews it once and can undo it in one step.
 - **Words cut with their picture.** The cut runs across every unlocked sync-locked track. A
@@ -59,6 +71,13 @@ See `pixerate-agent-tools` for errors and undo.
   before the plan is applied, or it is cut too.
 - **Duck music after cleanup.** Speech has moved, so duck background music once the dialogue
   is final (`duck_video_music`, in `pixerate-bgm-alignment`).
+- **Layouts after cleanup.** Layout ranges are timeline times and do not move with the cuts, so
+  lay out once the dialogue is final (or re-time the ranges after any later cut). Switch at a
+  sentence's end, not mid-word, with a 400-600 ms spring `transition`; bind the tracks, not the
+  clips, since the cleanup splits clips.
+- **Caption after cleanup.** Captions follow the cut only when generated, so make them once the
+  dialogue is final (`generate_video_captions`, in `pixerate-video-editor`), and regenerate after
+  any later cut.
 
 ## Tool reference
 
@@ -73,8 +92,10 @@ See `pixerate-agent-tools` for errors and undo.
   so it is cut once. Do not add the same stretch again through `remove_video_ranges`.
 - **Stale plans.** Applying a plan after other edits re-checks it; if it is refused, run the find
   and plan again rather than applying old times by hand.
-- **Approximate transcripts.** Captions spread words evenly over each cue, so a "filler" may be a
-  neighbour's syllable. Check the find's `text` against `get_video_transcript`, and prefer
+- **Approximate transcripts.** Caption files share each cue's time among its words by length, so
+  a "filler" may be a neighbour's syllable. Check the find's `text` against `get_video_transcript`, and prefer
   word-timed transcripts for cleanup.
+- **Gaps in the layout.** Outside every range the tracks play as placed (usually the camera
+  full frame over the screen); give the whole timeline a range, back to back.
 - **Transcripts come from the host.** Speech recognition is the host's job: the editor never sends
   media anywhere. Ask for a transcript rather than guessing words from audio levels.

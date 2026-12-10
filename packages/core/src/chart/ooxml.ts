@@ -182,6 +182,8 @@ export function chartFromOoxml(xml: string, options: ChartOoxmlReadOptions = {})
 	let stacking: ChartSpec['stacking'] = 'none';
 	let orientation: ChartSpec['orientation'] = 'vertical';
 	let dataLabels = false;
+	// A series name labelled on one point (Office's way of labelling lines directly).
+	let directLabel = false;
 	let points = false;
 	let view3d = false;
 	for (const g of groups) {
@@ -261,7 +263,10 @@ export function chartFromOoxml(xml: string, options: ChartOoxmlReadOptions = {})
 			if (marker && MARKERS[marker] && MARKERS[marker] !== 'circle' && (type === 'scatter' || MARKERS[marker] !== 'none') && (type === 'line' || type === 'scatter')) out.marker = MARKERS[marker];
 			if (bool(val(s, 'smooth'))) out.curve = 'smooth';
 			const sl = kid(s, 'dLbls');
-			if (sl && val(sl, 'showVal') !== undefined) out.dataLabels = bool(val(sl, 'showVal'));
+			const nameLabel = kids(sl, 'dLbl').some((d) => bool(val(d, 'showSerName')));
+			if (nameLabel) directLabel = true;
+			// A name label alone (no value labels, no format) says nothing about value labels.
+			if (sl && val(sl, 'showVal') !== undefined && !(nameLabel && !bool(val(sl, 'showVal')) && !kid(sl, 'numFmt'))) out.dataLabels = bool(val(sl, 'showVal'));
 			const labelCode = [kid(sl, 'numFmt'), kid(kid(g, 'dLbls'), 'numFmt')].find((n) => n && n.getAttribute('sourceLinked') !== '1')?.getAttribute('formatCode');
 			const valueEl = kid(s, 'val') ?? kid(s, 'yVal');
 			const code = labelCode ?? formatCodeOf(valueEl);
@@ -360,6 +365,7 @@ export function chartFromOoxml(xml: string, options: ChartOoxmlReadOptions = {})
 		if (rotX !== undefined && rotX < 0) unsupported.push('a 3-D view from below the floor (drawn from floor level)');
 	}
 	input.dataLabels = dataLabels;
+	if (!legend && directLabel) input.legend = { show: true, position: 'direct' };
 	input.points = points || first !== 'line';
 	if (bool(val(groups[0], 'varyColors')) && !combo && isCartesianChart(first) && series.length === 1) input.varyColors = true;
 
@@ -624,7 +630,10 @@ export function chartToOoxml(spec: ChartSpec): ChartOoxmlWriteResult {
 	if (view && (view.particles || view.relief)) issues.push(`Office has no ${[view.particles ? 'particles' : '', view.relief ? 'relief' : ''].filter(Boolean).join(' or ')}: the 3-D view is saved without ${view.particles && view.relief ? 'them' : 'it'}.`);
 	if (spec.view3d && !view)
 		issues.push(groups.length > 1 || groups.some((g) => g.secondary) ? 'The 3-D view is not written: Office draws one 3-D group on one value axis, so a chart with mixed series types or a secondary axis is saved flat.' : 'The 3-D view is not written: the chart is saved flat.');
+	if (spec.facet) issues.push(`Office has no small multiples: the chart is saved as one ${spec.type} chart with every series in it.`);
 	const catLit = strLit(spec.categories);
+	// Direct labels are written as a name label on each line's last point, with no legend.
+	const direct = spec.legend.show && spec.legend.position === 'direct';
 	let order = 0;
 	const serXml = (kind: string, s: ChartSeries, index: number) => {
 		const parts = [`<c:idx val="${index}"/>`, `<c:order val="${order++}"/>`, `<c:tx><c:v>${esc(s.name)}</c:v></c:tx>`];
@@ -641,8 +650,12 @@ export function chartToOoxml(spec: ChartSpec): ChartOoxmlWriteResult {
 		});
 		const labels = s.dataLabels ?? spec.dataLabels;
 		const code = s.format ? chartFormatToCode(s.format) : undefined;
-		if (s.dataLabels !== undefined || code)
-			parts.push(`<c:dLbls>${code ? `<c:numFmt formatCode="${esc(code)}" sourceLinked="0"/>` : ''}<c:showLegendKey val="0"/><c:showVal val="${labels ? 1 : 0}"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`);
+		// Direct labels: the series name on its last point, right of a line.
+		let last = -1;
+		if (direct && (kind === 'line' || kind === 'area')) for (let i = 0; i < s.values.length; i++) if (s.values[i] !== null && Number.isFinite(s.values[i])) last = i;
+		const nameLabel = last < 0 ? '' : `<c:dLbl><c:idx val="${last}"/>${kind === 'line' ? '<c:dLblPos val="r"/>' : ''}<c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="1"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbl>`;
+		if (s.dataLabels !== undefined || code || nameLabel)
+			parts.push(`<c:dLbls>${nameLabel}${code ? `<c:numFmt formatCode="${esc(code)}" sourceLinked="0"/>` : ''}<c:showLegendKey val="0"/><c:showVal val="${labels ? 1 : 0}"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`);
 		if (!pieLike && kind !== 'radar')
 			for (const t of s.trendlines ?? []) {
 				let x = `<c:trendline>${t.name ? `<c:name>${esc(t.name)}</c:name>` : ''}${fillXml(t.color, true)}<c:trendlineType val="${TREND_OUT[t.type]}"/>`;
@@ -737,8 +750,8 @@ export function chartToOoxml(spec: ChartSpec): ChartOoxmlWriteResult {
 		// A 3-D line chart has a third (series) axis; it is hidden, as Office draws the series in depth.
 		if (view && groups[0].kind === 'line') axes += `<c:serAx><c:axId val="${ids.ser}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="1"/><c:axPos val="b"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${ids.val}"/><c:crosses val="autoZero"/></c:serAx>`;
 	}
-	const legendPos = { bottom: 'b', top: 't', left: 'l', right: 'r' }[spec.legend.position];
-	const legend = spec.legend.show ? `<c:legend><c:legendPos val="${legendPos}"/><c:overlay val="0"/></c:legend>` : '';
+	const legendPos = { bottom: 'b', top: 't', left: 'l', right: 'r', direct: 'r' }[spec.legend.position];
+	const legend = spec.legend.show && !direct ? `<c:legend><c:legendPos val="${legendPos}"/><c:overlay val="0"/></c:legend>` : '';
 	const titleXml = spec.title ? `<c:title>${rich(spec.title)}</c:title><c:autoTitleDeleted val="0"/>` : '<c:autoTitleDeleted val="1"/>';
 	if (spec.subtitle) issues.push('The subtitle is left out: DrawingML charts have one title.');
 	// CT_View3D: rotX (eye height), rotY (turn), depthPercent; Office stores whole numbers.

@@ -34,7 +34,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"preset\". Allowed: id, name, description, tags, kind, medium, variety, family, tool, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, colour, unset.",
+                "message": "Unknown property \"preset\". Allowed: id, name, description, tags, kind, medium, variety, family, tool, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, infection, elastic, weathering, time, colour, unset.",
                 "path": "/preset"
               }
             ],
@@ -72,6 +72,7 @@
           },
           "dabs": 65,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -205,6 +206,7 @@
             "pickup": null,
             "reservoir": "#2255aa"
           },
+          "portalExits": [],
           "strokeId": "s2",
           "wet": true
         }
@@ -244,6 +246,7 @@
             "pickup": null,
             "reservoir": "#ee2222"
           },
+          "portalExits": [],
           "strokeId": "s3",
           "wet": true
         }
@@ -691,6 +694,7 @@
             "pickup": null,
             "reservoir": "#1f2937"
           },
+          "portalExits": [],
           "strokeId": "s4",
           "wet": true
         }
@@ -820,6 +824,7 @@
             "pickup": null,
             "reservoir": "#ff8800"
           },
+          "portalExits": [],
           "strokeId": "s5",
           "wet": true
         }

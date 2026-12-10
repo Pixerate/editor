@@ -1,0 +1,192 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "glitter",
+  "description": "Glitter: mirror flakes laid in the film channel, placed and tilted by a hash of their cell, flash where their tilt sends the light to the viewer, so the sparkle moves with the view tilt; holographic flakes flash in rainbow colours, colourshift flake takes the film's colours, and a glitter size out of range is refused.",
+  "setup": {
+    "width": 64,
+    "height": 64,
+    "paper": "smooth"
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "gold-glitter",
+        "color": "#c9a227",
+        "seed": 11,
+        "points": [
+          {
+            "x": 6,
+            "y": 14,
+            "pressure": 0.9
+          },
+          {
+            "x": 32,
+            "y": 18,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 14,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 47,
+            "width": 96,
+            "x": -16,
+            "y": -8
+          },
+          "dabs": 28,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/glitter.1.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "02607bb4d628c2fa1a55af1dc0ce6039fc6ec08eb21c1f0268d89c629aa721f1",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_view_tilt",
+      "arguments": {
+        "x": 0.4,
+        "y": -0.2
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "x": 0.4,
+          "y": -0.2
+        },
+        "pixels": {
+          "file": "png/glitter.2.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "2e491facb34d3362279a20af8b5a6a9f8b1221e2b06d1203638e5190b26100fa",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "holographic-glitter",
+        "color": "#1e1b4b",
+        "seed": 12,
+        "points": [
+          {
+            "x": 6,
+            "y": 34,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 34,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 46,
+            "width": 97,
+            "x": -17,
+            "y": 11
+          },
+          "dabs": 26,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s2"
+        },
+        "pixels": {
+          "file": "png/glitter.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "a1beb50b961ab694f1534177ff4796307471ec2c1916833eb056d8151ef07350",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "colourshift-flake",
+        "color": "#111111",
+        "seed": 13,
+        "points": [
+          {
+            "x": 6,
+            "y": 52,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 52,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 36,
+            "width": 88,
+            "x": -12,
+            "y": 34
+          },
+          "dabs": 36,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3"
+        },
+        "pixels": {
+          "file": "png/glitter.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "f8411df9c0cbe347cdcc77e3f9a1c6ff09efc2a42a0776fd3f0512a726592476",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_brush",
+      "arguments": {
+        "id": "fine-glitter",
+        "glitter": {
+          "size": 40
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 16.",
+                "path": "/glitter/size"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_brush\"."
+          }
+        },
+        "isError": true
+      }
+    }
+  ]
+}

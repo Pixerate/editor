@@ -1,3 +1,4 @@
+import type { VectorPattern } from './pattern.js';
 import type { GenerationProvenance } from '../generation/provenance.js';
 import type { CanvasGradientDef } from '../canvas/gradient.js';
 import type { CanvasBrushPaint } from '../canvas/brushTypes.js';
@@ -169,8 +170,8 @@ export interface VectorGradient {
 	strokeMode?: VectorStrokeGradientMode;
 }
 
-/** A fill or stroke: any CSS colour, a gradient, or `null` / `'none'` for no paint. */
-export type VectorPaint = string | VectorGradient | VectorMeshGradient | VectorFreeformGradient | CanvasGradientDef | null;
+/** A fill or stroke: any CSS colour, a gradient, a pattern (#568), or `null` / `'none'` for no paint. */
+export type VectorPaint = string | VectorGradient | VectorMeshGradient | VectorFreeformGradient | VectorPattern | CanvasGradientDef | null;
 
 /**
  * A gradient mesh (Illustrator's Gradient Mesh, PDF shading types 6 and 7): a lattice of
@@ -867,6 +868,15 @@ export interface VectorSymbol {
 }
 
 /** A vector drawing: an artboard and its nodes, bottom to top. */
+/** A named document colour (`vector.addGlobalColor`). */
+export interface VectorGlobalColor {
+	/** Stable id, `gc1`, `gc2`, ... */
+	id: string;
+	name: string;
+	/** Lowercase hex, `#rrggbb` or `#rrggbbaa`. */
+	color: string;
+}
+
 export interface VectorDocument {
 	width: number;
 	height: number;
@@ -881,6 +891,11 @@ export interface VectorDocument {
 	parameters?: VectorParameter[];
 	/** The perspective grid art can be drawn on or attached to (see `VectorPerspective`). */
 	perspective?: VectorPerspective | null;
+	/**
+	 * Global colours (#573): named document colours. Every stored colour equal to one's `color`
+	 * is a use of it; `setGlobalColor` changes them all.
+	 */
+	globalColors?: VectorGlobalColor[];
 }
 
 /**

@@ -18,7 +18,7 @@ import type {
 import type { PixelTransform } from './color-management';
 import { applyAdjustments, applyDepthMask } from './filters';
 import { adjustmentLayersKey } from './adjustment-layers';
-import { canvasCompositeOperation, blendImageData, normalizeBlendMode } from './blend';
+import { canvasCompositeOperation, blendImageData, normalizeImageBlendMode } from './blend';
 import { computeHistogram, type ImageHistogram } from './histogram';
 import { normalizeProcessVersion } from './color';
 import { buildLayerMaskPlanes, layerMaskSelection } from './selection/layer-mask';
@@ -96,6 +96,8 @@ export interface RenderOptions {
   brushCursor?: { x: number; y: number; diameter: number } | null;
   /** Clone Stamp / Healing Brush: where the stroke samples from (a crosshair, document pixels). */
   cloneSourceMarker?: { x: number; y: number } | null;
+  /** Wire / Scratch tool: the path drawn so far and its corridor half-width (document pixels). */
+  wirePath?: { points: ImagePoint[]; width: number } | null;
   /**
    * On-canvas text editing (`TextEditSession.overlay()`): the caret as a segment, the selected
    * ranges as quads and the text's frame, in natural pixels.
@@ -492,6 +494,33 @@ export class ImageEditorRenderer {
         ctx.lineWidth = px;
         ctx.strokeStyle = '#ffffff';
         ctx.stroke();
+      } catch {
+        // Best effort (headless / mocked contexts).
+      }
+      ctx.restore();
+    }
+
+    // Wire / Scratch path: the corridor that will be rebuilt (tinted) over a centre line with its corners.
+    if (options.wirePath?.points.length) {
+      const { points, width } = options.wirePath;
+      ctx.save();
+      try {
+        applyImageProjectionToContext(ctx, projection);
+        const px = u / (projection.scale || 1);
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        if (points.length > 1) {
+          ctx.lineWidth = Math.max(px, width * 2);
+          ctx.strokeStyle = 'rgba(255,64,64,0.3)';
+          ctx.stroke();
+        }
+        ctx.lineWidth = px;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        for (const p of points) ctx.fillRect(p.x - 2 * px, p.y - 2 * px, 4 * px, 4 * px);
       } catch {
         // Best effort (headless / mocked contexts).
       }
@@ -1154,7 +1183,7 @@ export class ImageEditorRenderer {
    * Draws an individual annotation onto the canvas.
    */
   public async drawAnnotation(ctx: CanvasRenderingContext2D, ann: Annotation): Promise<void> {
-    const blend = normalizeBlendMode(ann.blend);
+    const blend = normalizeImageBlendMode(ann.blend);
     if (blend === 'normal') {
       await this.drawAnnotationContent(ctx, ann);
       return;
@@ -1194,7 +1223,7 @@ export class ImageEditorRenderer {
       const backdrop = ctx.getImageData(0, 0, w, h);
       const source = lctx.getImageData(0, 0, w, h);
       if (!backdrop || !source) return false;
-      blendImageData(backdrop, source, normalizeBlendMode(ann.blend));
+      blendImageData(backdrop, source, normalizeImageBlendMode(ann.blend));
       lctx.setTransform(1, 0, 0, 1, 0, 0);
       lctx.putImageData(backdrop, 0, 0);
     } catch {

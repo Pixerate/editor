@@ -11,6 +11,7 @@ import type { AgentTool } from '../tools/registry.js';
 import type { JsonSchema } from '../tools/schema.js';
 import type { VideoCameraMoveResult, VideoEditorController } from './controller.js';
 import type { VideoCameraFraming } from './types.js';
+import { videoEaseSchema, type VideoEase } from './keyframes.js';
 
 const ROLE = {
 	type: 'string',
@@ -63,7 +64,7 @@ export function videoCameraMoveTools(controller: VideoEditorController, ctx: Eff
 			name: 'set_clip_camera_move',
 			title: 'Set a clip\'s camera move',
 			description:
-				'Plays a camera move from list_video_camera_moves on a clip\'s picture, the clip being the shot: role transition moves from "from" to "framing" over "ms" from the clip\'s start; role hold plays across the rest of the clip at "framing". The clip\'s moves are baked into its x, y, scale and rotation keys, one per frame at the project\'s fps, and a move that cuts keeps two keys at the cut so nothing tweens across it. A clip whose transform is keyed by hand is refused (clear those keys first). The move is checked first: a wrong-role id, an unknown preset or values outside its controls are refused with the moves or presets that fit. One undo step. Returns { clip, camera, keys (per property), cuts (clip ms), windows ({ in, during }: when each move plays), notes (what a clip transform cannot show: tilt, turn, blur) }. After trimming the clip, set the move again to re-bake it.',
+				'Plays a camera move from list_video_camera_moves on a clip\'s picture, the clip being the shot: role transition moves from "from" to "framing" over "ms" from the clip\'s start; role hold plays across the rest of the clip at "framing". The clip\'s moves are baked into its x, y, scale and rotation keys, one per frame at the project\'s fps, and a move that cuts keeps two keys at the cut so nothing tweens across it. A clip whose transform is keyed by hand is refused (clear those keys first). The move is checked first: a wrong-role id, an unknown preset or values outside its controls are refused with the moves or presets that fit. One undo step. Returns { clip, camera (with blur / blurAngle keys when the move has motion blur, drawn while set_video_motion_blur is on), keys (per property), cuts (clip ms), windows ({ in, during }: when each move plays), notes (what a clip transform cannot show: tilt, turn) }. After trimming the clip, set the move again to re-bake it.',
 			inputSchema: {
 				type: 'object',
 				properties: {
@@ -74,7 +75,11 @@ export function videoCameraMoveTools(controller: VideoEditorController, ctx: Eff
 					preset: { type: 'string', minLength: 1, description: 'A preset of the move by name, from describe_effect.' },
 					values: ctx.valuesSchema("Control values over the move's defaults (and the preset's), from describe_effect"),
 					from: FRAMING('Where a transition starts.'),
-					framing: FRAMING('Where a transition arrives and a hold plays.')
+					framing: FRAMING('Where a transition arrives and a hold plays.'),
+					ease: {
+						...videoEaseSchema('Transition only: retimes the move along its path (default as the move plays it). A spring { "spring": "gentle" | "quick" | "bouncy" | "slow" | { stiffness, damping, mass } } settles exactly as the move ends; bouncy overshoots the framing and comes back, as a real camera operator would. Also linear, ease-in, ease-out, ease-in-out or CSS cubic-bezier [x1, y1, x2, y2]. Refused for moves that cut (a whip pan).'),
+						anyOf: [...videoEaseSchema('').anyOf, { type: 'null' }]
+					}
 				},
 				required: ['clip', 'role', 'move'],
 				additionalProperties: false
@@ -83,7 +88,7 @@ export function videoCameraMoveTools(controller: VideoEditorController, ctx: Eff
 			handler: async (args) => {
 				ctx.requireProvider();
 				const spec: CameraMoveSpec = { move: args.move as string, ...(args.ms !== undefined ? { ms: args.ms } : {}), ...(args.preset !== undefined ? { preset: args.preset } : {}), ...(args.values !== undefined ? { values: args.values as Record<string, EffectValue> } : {}) };
-				return done(await controller.setClipCameraMove(args.clip, args.role as CameraMoveRole, spec, { from: args.from as VideoCameraFraming | null | undefined, framing: args.framing as VideoCameraFraming | null | undefined }));
+				return done(await controller.setClipCameraMove(args.clip, args.role as CameraMoveRole, spec, { from: args.from as VideoCameraFraming | null | undefined, framing: args.framing as VideoCameraFraming | null | undefined, ease: args.ease as VideoEase | null | undefined }));
 			}
 		},
 		{

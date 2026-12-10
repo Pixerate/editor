@@ -727,6 +727,40 @@ export function createChartToolProvider(controller: ChartController, options: Ch
 		}
 	};
 
+	const setFacets: AgentTool = {
+		name: 'set_chart_facets',
+		title: 'Split into small multiples',
+		description:
+			'Draws a bar, line or area chart as small multiples: a grid of matching panels, one per visible series (by "series", each titled in its colour, no legend) or one per category (by "category", each holding every series, with the legend). Use it past about 7 series, where lines tangle. Category labels go along the bottom row only; with sharedY (default true) every panel uses the same value range so heights compare. One undo step; missing fields keep their current value. Refuses other chart types and fewer than two panels. Returns the facet settings and the panel names in order; check the result with render_chart, which warns panels-small when panels get too small to read.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				by: { type: 'string', enum: ['series', 'category'], description: 'series: one panel per visible series; category: one panel per category.' },
+				columns: { type: ['integer', 'null'], minimum: 1, maximum: 12, description: 'Panels per row, or null to fit as many as the width allows, each at least 140 px wide (default null). Narrow charts get fewer.' },
+				sharedY: { type: 'boolean', description: 'Same value range in every panel, so heights compare across panels (default true). false fits each panel to its own data, to show shape rather than size.' }
+			},
+			required: ['by'],
+			additionalProperties: false
+		},
+		annotations: { title: 'Split into small multiples', ...WRITE_IDEMPOTENT },
+		handler: ({ by, columns, sharedY }) => {
+			const patch: Record<string, unknown> = { by };
+			if (columns !== undefined) patch.columns = columns;
+			if (sharedY !== undefined) patch.sharedY = sharedY;
+			const result = resolve(controller.setFacets(patch)) as { facet: unknown; panels: string[] };
+			return { facet: result.facet, panels: result.panels.map((name, index) => ({ index, name })) };
+		}
+	};
+
+	const removeFacets: AgentTool = {
+		name: 'remove_chart_facets',
+		title: 'Draw as one chart',
+		description: 'Draws the chart as one chart again instead of small multiples, as one undo step. Does nothing when it has none. Returns whether facets were removed.',
+		inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+		annotations: { title: 'Draw as one chart', ...WRITE_IDEMPOTENT },
+		handler: () => ({ removed: (resolve(controller.removeFacets()) as { removed: boolean }).removed })
+	};
+
 	const setTree: AgentTool = {
 		name: 'set_chart_tree',
 		title: 'Replace grouped data',
@@ -1123,6 +1157,8 @@ export function createChartToolProvider(controller: ChartController, options: Ch
 		removeReferenceBand,
 		setCallout,
 		highlight,
+		setFacets,
+		removeFacets,
 		setTree,
 		importTreeCsv,
 		addTreeNode,
@@ -1148,7 +1184,7 @@ export function createChartToolProvider(controller: ChartController, options: Ch
 		id: options.id ?? 'chart',
 		namespace: options.namespace,
 		title: 'Chart editor',
-		description: 'One chart: its spec, data and values, series and categories, trendlines, reference lines and bands, callouts, highlight, grouped data, flows, bar race playback and presets, CSV, Mermaid and OOXML import, rendering and colour checks.',
+		description: 'One chart: its spec, data and values, series and categories, trendlines, reference lines and bands, callouts, highlight, small multiples, grouped data, flows, bar race playback and presets, CSV, Mermaid and OOXML import, rendering and colour checks.',
 		skill: 'pixerate-chart',
 		tools: () => {
 			if (readOnlyReason()) return reads;

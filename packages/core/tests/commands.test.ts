@@ -219,7 +219,9 @@ describe('default keymaps', () => {
 				unhideAll: vi.fn(),
 				mergeCells: () => true,
 				unmergeCells: () => true,
-				transposeRange: () => true
+				transposeRange: () => true,
+				toggleRangeStyle: () => true,
+				clearRangeStyle: () => true
 			})
 		);
 		return r;

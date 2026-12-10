@@ -53,12 +53,22 @@ This skill is the method. `pixerate-rich-text` has the full tool reference; posi
    not in brackets in the text. Refer to another section with `insert_cross_reference` to its
    heading (ids from `list_cross_reference_targets`), not by typing its title, so the reference
    follows renames; `add_bookmark` first to refer to a passage that is not a heading.
+   Caption every figure, chart and table with `add_caption` (`label` "Figure" or "Table"; it
+   numbers itself), refer to them with `insert_cross_reference` to the caption's `id` instead of
+   typing "Figure 3", and for a long document add `insert_list_of_captions` after the contents.
    **Check:** `list_cross_reference_targets` shows no `broken` references.
-7. **Consistency pass.** Heading case, terms, numbers and dates written one way. With a
+7. **Cite the sources you used.** With the citations extension, `list_sources` first; add each
+   missing work once with `add_source` (or `import_sources` from the author's BibTeX, RIS or
+   CSL-JSON), from its real details only. `insert_citation` right after each claim that rests on
+   a source, with a `locator` for quotations and specific figures. Ask which style the reader
+   expects and `set_citation_style` once; finish with `insert_bibliography` at the end.
+   **Check:** `list_citations` shows no `missing` ids, and every source in `list_sources` has
+   `citedBy` above 0 (or the bibliography `includeUncited` on purpose).
+8. **Consistency pass.** Heading case, terms, numbers and dates written one way. With a
    house style, `check_rich_text_style` and `fix_rich_text_style`; otherwise `find_text` to
    find variants and `replace_text` to fix them (see `pixerate-rich-text-revise`).
    **Check:** `find_text` for the old variants returns no matches.
-8. **Read it through** once as the reader would (`get_text`), and report what changed.
+9. **Read it through** once as the reader would (`get_text`), and report what changed.
 
 ## Decision table
 
@@ -72,6 +82,9 @@ This skill is the method. `pixerate-rich-text` has the full tool reference; posi
 | A trend or comparison of numbers | `insert_chart` |
 | A source, aside or definition | `insert_footnote` |
 | "See section X" | `insert_cross_reference` to the heading |
+| A figure, chart or table's title | `add_caption` (refer to it with `insert_cross_reference`) |
+| A claim from a published work | `insert_citation`, with the work added by `add_source` |
+| The list of works cited | `insert_bibliography` at the end |
 | A long document's contents | `insert_table_of_contents` after the title |
 | A quotation | `blockquote` |
 | Code or commands | `"code_block"` |
@@ -96,6 +109,14 @@ last first.
 - **Tables for prose** or one-column tables; use paragraphs or lists.
 - **Typed section titles** ("see Method above") go stale when the heading is renamed; use a
   cross-reference.
+- **Typed citations or reference lists** ("(Smith, 2020)", a hand-made "References" list) do
+  not follow a style change and are not checked; use `insert_citation` and `insert_bibliography`.
+  Pandoc citations left as text (`[@smith2020]` from pasted Markdown) are typed citations too:
+  `convert_pandoc_citations` once the sources are in.
+- **Invented sources or details**: cite only works the author gave you or that you can name
+  exactly; leave a field out rather than guess it.
+- **Typed figure numbers** ("Figure 3", "see Table 2") go wrong when figures move; use
+  `add_caption` and cross-references to the caption.
 - **Editing a table of contents by hand**: it is generated from the headings; change the headings,
   or its levels with `update_table_of_contents`.
 - **Rewriting the author's words** while restructuring; change structure, not content, unless
@@ -112,6 +133,11 @@ last first.
 - `insert_table_of_contents`, `update_table_of_contents`, `list_tables_of_contents`: a table of contents
 - `insert_footnote`, `update_footnote`, `remove_footnote`, `list_footnotes`: footnotes
 - `add_bookmark`, `remove_bookmark`, `list_bookmarks`: named passages to refer to
-- `insert_cross_reference`, `list_cross_reference_targets`: live references to headings and bookmarks
+- `insert_cross_reference`, `list_cross_reference_targets`: live references to headings, bookmarks and captions
+- `add_caption`, `update_caption`, `remove_caption`, `list_captions`: numbered figure and table captions
+- `insert_list_of_captions`: a list of figures or tables
+- `add_source`, `update_source`, `remove_source`, `import_sources`, `list_sources`: the works the document cites
+- `insert_citation`, `list_citations`, `set_citation_style`, `insert_bibliography`: citations and the reference list
+- `convert_pandoc_citations`: Pandoc `[@key]` citations left as text into live citations
 - `undo_rich_text`: take back a step
 - `check_rich_text_style`, `fix_rich_text_style`: the house style's consistency checks and fixes

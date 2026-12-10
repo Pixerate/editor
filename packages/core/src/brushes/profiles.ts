@@ -53,6 +53,22 @@ export interface BrushHostProfile {
   ferro?: BrushSupport;
   /** Biopaint living ink (`culture`); missing: `none`. */
   culture?: BrushSupport;
+  /** Echo paint, strokes that repeat themselves (`echo`); missing: `none`. */
+  echo?: BrushSupport;
+  /** Gravity paint, strokes that lay gravity wells (`gravity`); missing: `none`. */
+  gravity?: BrushSupport;
+  /** Undead paint, strokes that seep back after they are erased or covered (`undead`); missing: `none`. */
+  undead?: BrushSupport;
+  /** Shy paint, strokes that move away from later strokes (`shy`); missing: `none`. */
+  shy?: BrushSupport;
+  /** Time paint, an eraser that brings back earlier states (`time`); missing: `none`. */
+  time?: BrushSupport;
+  /** Infection paint, strokes that spread through other paint (`infection`); missing: `none`. */
+  infection?: BrushSupport;
+  /** Elastic paint, strokes that stay springy on a stroke layer (`elastic`); missing: `none`. */
+  elastic?: BrushSupport;
+  /** Weathering paint, strokes that go where the surface lets them (`weathering`); missing: `none`. */
+  weathering?: BrushSupport;
 }
 
 export interface BrushIssue {
@@ -96,6 +112,14 @@ export const PAINT_PROFILE: BrushHostProfile = {
   iridescence: 'full',
   ferro: 'full',
   culture: 'full',
+  echo: 'full',
+  gravity: 'full',
+  undead: 'full',
+  shy: 'full',
+  time: 'full',
+  infection: 'full',
+  elastic: 'full',
+  weathering: 'full',
 };
 
 /** The image editor's brush: dry dabs on pixels, its Mixer Brush and the eraser. */
@@ -201,6 +225,10 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   feature(smartInks, nonZero(brush.fluorescence?.amount), 'fluorescence', 'UV-fluorescent ink', 'Remove fluorescence (or set fluorescence.amount to 0).');
   feature(smartInks, Boolean(brush.thermochromic?.hotColor), 'thermochromic', 'thermochromic ink', 'Remove thermochromic.');
   feature(profile.iridescence ?? 'none', !!brush.iridescence, 'iridescence', 'thin-film iridescence', 'Remove iridescence.');
+  // Glitter lives in the same per-layer film channel as iridescence, so a host that lays film lays glitter.
+  feature(profile.iridescence ?? 'none', !!brush.glitter, 'glitter', 'glitter flakes', 'Remove glitter.');
+  // Puff paint puffs in the paint editor's heat field, which only the paint host has.
+  feature(smartInks, !!brush.puff, 'puff', 'puff paint', 'Remove puff.');
   feature(profile.surfaces.includes('wet') && profile.light === 'full' ? 'full' : 'none', !!brush.ghost, 'ghost', 'ghost paint', 'Remove ghost.');
   if (brush.mutation) {
     if (profile.id !== 'paint') feature('none', true, 'mutation', 'mutation paint', 'Remove mutation.');
@@ -213,6 +241,14 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   }
   feature(profile.ferro ?? 'none', nonZero(brush.ferro?.amount), 'ferro', 'ferrofluid spikes and magnets', 'Remove ferro (or set ferro.amount to 0).');
   feature(profile.culture ?? 'none', !!brush.culture, 'culture', 'biopaint (mycelial ink)', 'Remove culture.');
+  feature(profile.echo ?? 'none', !!brush.echo, 'echo', 'echo paint', 'Remove echo.');
+  feature(profile.gravity ?? 'none', !!brush.gravity, 'gravity', 'gravity paint (wells that pull wet paint)', 'Remove gravity.');
+  feature(profile.undead ?? 'none', !!brush.undead, 'undead', 'undead paint (strokes that come back)', 'Remove undead.');
+  feature(profile.shy ?? 'none', !!brush.shy, 'shy', 'shy paint (strokes that move away)', 'Remove shy.');
+  feature(profile.weathering ?? 'none', !!brush.weathering, 'weathering', 'weathering paint (paint that goes where the surface lets it)', 'Remove weathering.');
+  feature(profile.elastic ?? 'none', !!brush.elastic, 'elastic', 'elastic paint (strokes that stay springy)', 'Remove elastic.');
+  feature(profile.infection ?? 'none', !!brush.infection, 'infection', 'infection paint (strokes that spread through other paint)', 'Remove infection.');
+  feature(profile.time ?? 'none', !!brush.time, 'time', 'time paint (an eraser that brings back earlier states)', 'Remove time.');
   const m = brush.motion;
   feature(profile.motion, !!m && (!!m.live || nonZero(m.waveSpeed) || m.fps !== undefined), 'motion', 'animation', 'Remove motion.');
   const d = brush.dynamics ?? {};
@@ -340,11 +376,41 @@ export function degrade(brush: Brush, profile: BrushHostProfile, options: { igno
       case 'iridescence':
         delete b.iridescence;
         break;
+      case 'glitter':
+        delete b.glitter;
+        break;
+      case 'puff':
+        delete b.puff;
+        break;
       case 'ferro':
         delete b.ferro;
         break;
       case 'culture':
         delete b.culture;
+        break;
+      case 'echo':
+        delete b.echo;
+        break;
+      case 'gravity':
+        delete b.gravity;
+        break;
+      case 'undead':
+        delete b.undead;
+        break;
+      case 'shy':
+        delete b.shy;
+        break;
+      case 'time':
+        delete b.time;
+        break;
+      case 'infection':
+        delete b.infection;
+        break;
+      case 'elastic':
+        delete b.elastic;
+        break;
+      case 'weathering':
+        delete b.weathering;
         break;
       case 'motion':
         delete b.motion;

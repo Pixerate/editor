@@ -14,6 +14,8 @@ import {
   formatCellForDisplay,
   numberFormatColorToCss,
   getConditionalFormatCss,
+  cellStyleCssObject,
+  type CellStyle,
   getConditionalFormatIcon,
   getDataBarCss,
   type ConditionalCellFormat,
@@ -30,6 +32,7 @@ import { SpreadsheetGroupRow } from './SpreadsheetGroupRow';
 import { useFillHandle, useSpreadsheetClipboard } from './useSpreadsheetTableInteractions';
 import { SpreadsheetValidationDialog } from './SpreadsheetValidationDialog';
 import { SpreadsheetConditionalFormatPanel, SpreadsheetDataValidationPanel } from './SpreadsheetRulePanels';
+import { SpreadsheetFormatToolbar } from './SpreadsheetFormatToolbar';
 import { useSpreadsheetViewport } from './useSpreadsheetViewport';
 
 // Sizes of the sticky header row and row-number column, for frozen-pane offsets.
@@ -75,21 +78,23 @@ function spillBorderStyle(range: CellRange, row: number, col: number): React.CSS
  * right-aligned, `[Red]`-style colours applied. A conditional format adds a
  * data bar and / or an icon, and its font colour wins over the format's.
  */
-function CellText({ cell, conditional }: { cell: CellData; conditional?: ConditionalCellFormat }) {
+function CellText({ cell, conditional, cellStyle }: { cell: CellData; conditional?: ConditionalCellFormat; cellStyle?: CellStyle }) {
   const shown = formatCellForDisplay(cell);
+  const wrap = !!cellStyle?.wrap;
+  const align = cellStyle?.align ?? (shown.numeric ? 'right' : undefined);
   const color = conditional?.color ?? (shown.color ? numberFormatColorToCss(shown.color) : undefined);
   const decorated = !!conditional?.dataBar || !!conditional?.icon;
   const text = (
     <span
-      className={`truncate block max-w-full ${cell.error ? 'text-destructive font-semibold' : ''}`}
+      className={`${wrap ? 'whitespace-pre-wrap break-words overflow-hidden' : 'truncate'} block max-w-full ${cell.error ? 'text-destructive font-semibold' : ''}`}
       title={cell.error ? cell.errorMessage ?? cell.error : undefined}
       data-numeric={shown.numeric ? '' : undefined}
       style={
-        shown.numeric || color || decorated
+        align || color || decorated
           ? {
               ...(decorated ? { position: 'relative' as const } : {}),
               ...(conditional?.icon ? { flex: 1, minWidth: 0 } : {}),
-              ...(shown.numeric ? { textAlign: 'right' as const } : {}),
+              ...(align ? { textAlign: align } : {}),
               ...(color ? { color } : {})
             }
           : undefined
@@ -128,6 +133,8 @@ export interface SpreadsheetEditorProps {
   onColumnResize?: (colId: string, width: number) => void;
   /** Show the sheet tabs bar under the grid (add, switch, rename, reorder, delete sheets). */
   showSheetTabs?: boolean;
+  /** Show the cell formatting toolbar above the formula bar (bold, colours, borders, ...). Hidden when read-only. */
+  showFormatToolbar?: boolean;
   /**
    * Render only the rows and columns in (or near) view. `'auto'` (default)
    * virtualises sheets with more than 200 displayed rows or 60 columns;
@@ -158,6 +165,7 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
   onColumnHeaderClick,
   onColumnResize,
   showSheetTabs = false,
+  showFormatToolbar = false,
   virtualize = 'auto',
   playback,
   playbackId = 'spreadsheet',
@@ -395,6 +403,9 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
         e.preventDefault();
         state.setCellValue(row.id, col.id, '');
       }
+    } else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && ['b', 'i', 'u'].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+      if (!readOnly) state.controller.toggleRangeStyle(({ b: 'bold', i: 'italic', u: 'underline' } as const)[e.key.toLowerCase() as 'b' | 'i' | 'u']);
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
       // With Shift held, e.key is 'Z'.
       e.preventDefault();
@@ -684,6 +695,7 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
       role="grid"
       aria-label="Spreadsheet"
     >
+      {showFormatToolbar && !readOnly && <SpreadsheetFormatToolbar state={state} />}
       {/* Formula Bar */}
       <div className="flex items-center gap-2 border-b border-border bg-muted/20 px-3 py-1.5 text-xs font-mono">
         <div className="flex h-6 min-w-[3rem] items-center justify-center rounded border border-border bg-background px-1.5 font-semibold text-foreground">
@@ -882,6 +894,10 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
 
                   const conditional = overlay.get(rIdx, cIdx);
                   const conditionalCss = getConditionalFormatCss(conditional);
+                  // Cell styles (#566) sit under conditional formats.
+                  const cellStyle = state.document.styles?.[row.id]?.[col.id];
+                  const cellCss = cellStyle ? (cellStyleCssObject(cellStyle) as React.CSSProperties) : undefined;
+                  const filled = !!(conditionalCss.background || cellStyle?.fill);
                   const circled = state.controller.isInvalidDataCircled(rIdx, cIdx);
                   const showListArrow = active && !isEditing && !!activeListValues;
                   const inFillPreview = !!fillTarget && !selected && rangeContains(fillTarget, displayRowIndex, viewCol.index);
@@ -907,9 +923,10 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
                         maxWidth: 0,
                         overflow: 'hidden',
                         ...frozenCellStyle(viewRow, viewCol),
+                        ...cellCss,
                         ...conditionalCss,
-                        // Keep the selection tint visible over a conditional fill.
-                        ...(conditionalCss.background && selected
+                        // Keep the selection tint visible over a cell or conditional fill.
+                        ...(filled && selected
                           ? { boxShadow: 'inset 0 0 0 9999px color-mix(in srgb, var(--primary, #6366f1) 12%, transparent)' }
                           : {}),
                         ...(inFillPreview ? { outline: '1px dashed var(--primary, #6366f1)', outlineOffset: -1 } : {})
@@ -941,7 +958,7 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
                       ) : customCellRenderer ? (
                         customCellRenderer({ row, col, cell })
                       ) : (
-                        <CellText cell={cell} conditional={conditional} />
+                        <CellText cell={cell} conditional={conditional} cellStyle={cellStyle} />
                       )}
                       {circled && (
                         <span

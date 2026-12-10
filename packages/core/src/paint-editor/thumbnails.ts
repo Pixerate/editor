@@ -4,6 +4,8 @@
  * shown dragged across two bands of colour. Pure TypeScript, so thumbnails render in Node too.
  */
 
+import { createHeatField } from './heat';
+import { bakePuff } from './puff';
 import { BRUSH_PREVIEW_DARK_PAPER, brushPreviewsOnDark } from '../brushes/preview';
 import { EMPTY_MIXER_LOAD } from '../paint/mixer';
 import { emptySurface, fillRect, type TiledSurface } from '../raster/surface';
@@ -42,7 +44,7 @@ function paintWetTestStroke(brush: PaintBrush, paper: PaperSettings, color: stri
     w.paint('thumb', { x: 0, y: 0, width, height: half }, null, 0.4, Array.from(pigmentOf([r / 255, g / 255, b / 255], 0), (v) => v * 0.05));
     w.paint('thumb', { x: 0, y: half, width, height: height - half }, null, 0.4, Array.from(pigmentOf([232 / 255, 196 / 255, 64 / 255], 0), (v) => v * 0.05));
   }
-  const film = brush.iridescence && brush.wet.tool === 'paint' ? new FilmBuffer(emptySurface(4, 0)) : null;
+  const film = (brush.iridescence || brush.glitter) && brush.wet.tool === 'paint' ? new FilmBuffer(emptySurface(4, 0)) : null;
   const driver = new WetStrokeDriver({
     world: w,
     laneId: 'thumb',
@@ -117,7 +119,7 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
       affineCopies: [],
       copies: [IDENTITY_COPY],
       mixerLoad: brushLoadForStroke(brush, EMPTY_MIXER_LOAD, [r / 255, g / 255, b / 255]),
-      thick: brush.engine === 'impasto' || brush.iridescence ? { channels: emptyThickChannels() } : undefined,
+      thick: brush.engine === 'impasto' || brush.iridescence || brush.glitter || brush.puff ? { channels: emptyThickChannels() } : undefined,
       sticker: brush.engine === 'sticker' ? { nextId: 1 } : undefined,
       scraper:
         brush.engine === 'scraper'
@@ -178,6 +180,19 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
     result = grown.surface;
     if (grown.lightSurface && grown.lightSurface.tileCount > 0) light = grown.lightSurface;
   }
+  // Puff paint is shown puffed, as it is once heated.
+  // (`thick` is set in the session's callback, which TypeScript does not follow.)
+  const laid = thick as ThickChannels | null;
+  if (laid?.puff?.tiles.size) {
+    const field = createHeatField(width, height);
+    field.cells.fill(1);
+    field.max = 1;
+    const baked = bakePuff(result, laid, { x: 0, y: 0 }, field);
+    if (baked) {
+      result = baked.color;
+      thick = baked.thick;
+    }
+  }
   // Thick paint is shown lit, light paint glowing, and fluorescent paint under UV, as on the canvas.
   const lit = thick ? new LitCache().lit(result, thick, DEFAULT_LIGHTING) : result;
   const glowed = light || thick ? new LightCache().glow(lit, light ?? undefined, thick ?? undefined) : lit;
@@ -194,8 +209,13 @@ export function renderBrushThumbnail(brush: PaintBrush, options: { paper: PaperS
   const height = Math.max(16, Math.min(512, Math.round(options.height ?? 48)));
   // Fit the tip in the thumbnail: big brushes are drawn smaller.
   const maxSize = height * 0.42;
-  const b = brush.tip.size > maxSize ? normalizePaintBrush({ tip: { ...brush.tip, size: maxSize } }, brush) : brush;
-  const rgba = [...hexToRgb8(options.color), 255];
+  // A portal brush lays no paint: show its footprint as a soft violet band (#1011).
+  // So does a clear gravity brush, which lays only a well (#840): teal pulls, orange pushes.
+  const clearWell = !!brush.gravity && brush.tip.opacity === 0;
+  const shown = brush.engine === 'portal' || clearWell ? normalizePaintBrush({ engine: 'dab', tip: { ...brush.tip, hardness: 0.4, opacity: 0.55 } }, { ...brush, engine: 'dab' }) : brush;
+  const b = shown.tip.size > maxSize ? normalizePaintBrush({ tip: { ...shown.tip, size: maxSize } }, shown) : shown;
+  const color = brush.engine === 'portal' ? '#7c3aed' : clearWell ? (brush.gravity!.sign === 'repel' ? '#ea580c' : '#0d9488') : options.color;
+  const rgba = [...hexToRgb8(color), 255];
   let surface: TiledSurface = emptySurface(4);
   if (b.engine === 'eraser' || b.engine === 'scraper') {
     // Something to erase: a band of the colour.
@@ -210,8 +230,8 @@ export function renderBrushThumbnail(brush: PaintBrush, options: { paper: PaperS
   }
   let light: TiledSurface | null = null;
   let fluor: TiledSurface | null = null;
-  if (b.engine === 'wet') surface = paintWetTestStroke(b, options.paper, options.color, width, height);
-  else ({ surface, light, fluor } = paintTestStroke(surface, b, options.paper, options.color, width, height, options.stampArt));
+  if (b.engine === 'wet') surface = paintWetTestStroke(b, options.paper, color, width, height);
+  else ({ surface, light, fluor } = paintTestStroke(surface, b, options.paper, color, width, height, options.stampArt));
   const layer: ViewLayer = { type: 'pixel', id: 'thumbnail', name: 'thumbnail', visible: true, opacity: 1, blend: 'normal', surface, offset: { x: 0, y: 0 } };
   // Light paint and UV-fluorescent paint read on dark paper, with their spill; a multiply light brush (a highlighter) is a tint on paper.
   const paper = (light || fluor) && brushPreviewsOnDark(b) ? { ...options.paper, color: BRUSH_PREVIEW_DARK_PAPER } : options.paper;

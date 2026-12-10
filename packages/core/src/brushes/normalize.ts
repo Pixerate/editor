@@ -12,6 +12,7 @@ import { editorStampOf, normalizeStickerRef } from '../stickers/helpers';
 import { BRUSH_ID } from '../paint-editor/brushes';
 import { BRUSH_FACET_SCHEMAS, BRUSH_JSON_SCHEMA, MAX_BRUSH_PALETTE } from './schema';
 import { isBrushSourceRef } from './sources';
+import { resolveEngine } from './resolve';
 import { BRUSH_TOOLS, type Brush, type BrushKind, type BrushPaint, type BrushTool } from './types';
 
 /** The tools that work on the wet layer. */
@@ -139,8 +140,8 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   const brush: Brush = { id: raw.id, name, ...out, kind, ...(tool ? { tool } : {}), tip: out.tip ?? { shape: 'round' } } as Brush;
   // Keep the key order of a hand-written brush: identity, what it is, then the facets.
   const ordered = (): Brush => {
-    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, colour } = brush;
-    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, ghost, mutation, ferro, motion, livePatterns, culture, colour };
+    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
+    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
     return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as unknown as Brush;
   };
 
@@ -153,7 +154,7 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   if (rawMarks !== undefined) {
     const k = isObject(rawMarks) ? rawMarks.kind : undefined;
     const schema = BRUSH_FACET_SCHEMAS.marks[k as keyof typeof BRUSH_FACET_SCHEMAS.marks];
-    if (!schema) problems.push(`marks.kind ${JSON.stringify(k)} is not valid; use continuous, scatter, particles, objects, antimatter, scraper or vortex. marks dropped.`);
+    if (!schema) problems.push(`marks.kind ${JSON.stringify(k)} is not valid; use continuous, scatter, particles, objects, antimatter, scraper, vortex or portal. marks dropped.`);
     else brush.marks = readObject(rawMarks, schema, 'brush.marks', problems) as unknown as Brush['marks'];
   }
 
@@ -211,14 +212,90 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
       drop('iridescence', 'tools lay no film');
       delete brush.iridescence;
     }
+    if (brush.glitter) {
+      drop('glitter', 'tools lay no glitter');
+      delete brush.glitter;
+    }
+    if (brush.puff) {
+      drop('puff', 'tools lay no puff paint');
+      delete brush.puff;
+    }
     if (brush.culture) {
       drop('culture', 'tools lay no spores');
       delete brush.culture;
     }
+    if (brush.echo) {
+      drop('echo', 'tools lay no marks to echo');
+      delete brush.echo;
+    }
+    if (brush.gravity) {
+      drop('gravity', 'tools lay no gravity wells');
+      delete brush.gravity;
+    }
+    if (brush.undead) {
+      drop('undead', 'tools lay no paint to come back');
+      delete brush.undead;
+    }
+    if (brush.infection) {
+      drop('infection', 'tools lay no paint to start an outbreak');
+      delete brush.infection;
+    }
+    if (brush.elastic) {
+      drop('elastic', 'tools lay no stroke to stay springy');
+      delete brush.elastic;
+    }
+    if (brush.weathering) {
+      drop('weathering', 'tools lay no paint for the surface to take');
+      delete brush.weathering;
+    }
+    if (brush.shy) {
+      drop('shy', 'tools lay no paint to move away');
+      delete brush.shy;
+    }
+  }
+  if (brush.echo && (brush.behaviour?.surface === 'wet' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
+    drop('echo', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving, so it does not echo yet' : `${brush.marks!.kind} marks do not echo`);
+    delete brush.echo;
+  }
+  if (brush.undead && (brush.behaviour?.surface === 'wet' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
+    drop('undead', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving, so it cannot come back as it was yet' : `${brush.marks!.kind} marks do not come back`);
+    delete brush.undead;
+  }
+  if (brush.infection && (brush.behaviour?.surface === 'wet' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
+    drop('infection', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving, so an outbreak has nothing to hold' : `${brush.marks!.kind} marks do not start an outbreak`);
+    delete brush.infection;
+  }
+  if (brush.time && !(kind === 'tool' && brush.tool === 'eraser')) {
+    drop('time', kind === 'tool' ? `the ${brush.tool} does not turn back time; only the eraser does` : 'only the eraser turns back time (kind tool, tool eraser)');
+    delete brush.time;
+  }
+  if (brush.weathering && (brush.behaviour?.surface === 'wet' || brush.behaviour?.surface === 'thick' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
+    drop('weathering', brush.behaviour?.surface === 'wet' ? 'wet paint runs on its own' : brush.behaviour?.surface === 'thick' ? 'thick paint makes its own relief' : `${brush.marks!.kind} marks do not take the surface`);
+    delete brush.weathering;
+  }
+  if (brush.elastic && (brush.behaviour?.surface === 'wet' || brush.behaviour?.surface === 'thick' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
+    drop('elastic', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving on its own' : brush.behaviour?.surface === 'thick' ? 'thick paint keeps its relief where it was laid' : `${brush.marks!.kind} marks are not redrawn as a stroke`);
+    delete brush.elastic;
+  }
+  if (brush.shy && (brush.behaviour?.surface === 'wet' || brush.behaviour?.surface === 'thick' || (brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous' && brush.marks.kind !== 'scatter' && brush.marks.kind !== 'particles'))) {
+    drop('shy', brush.behaviour?.surface === 'wet' ? 'wet paint keeps moving on its own' : brush.behaviour?.surface === 'thick' ? 'thick paint keeps its relief where it was laid' : `${brush.marks!.kind} marks do not move away`);
+    delete brush.shy;
+  }
+  if (brush.gravity && brush.marks?.kind !== undefined && brush.marks.kind !== 'continuous') {
+    drop('gravity', `${brush.marks.kind} marks lay no gravity wells`);
+    delete brush.gravity;
   }
   if (brush.iridescence && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter')) {
     drop('iridescence', brush.marks.kind === 'antimatter' ? 'antimatter marks detonate paint, not film' : 'object marks are stickers, not film');
     delete brush.iridescence;
+  }
+  if (brush.glitter && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter')) {
+    drop('glitter', brush.marks.kind === 'antimatter' ? 'antimatter marks detonate paint, not glitter' : 'object marks are stickers, not glitter');
+    delete brush.glitter;
+  }
+  if (brush.puff && brush.kind !== 'tool' && resolveEngine(brush) !== 'impasto') {
+    drop('puff', 'puff paint is thick paint: set behaviour.surface to "thick" (continuous marks, a round or flat tip)');
+    delete brush.puff;
   }
   if (brush.culture && brush.marks?.kind === 'objects') {
     drop('culture', 'object marks are stickers, not living ink');
@@ -268,7 +345,7 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
       ? 'it needs a source (a grain pattern or source:<id>)'
       : brush.tip.shape === 'bristle'
         ? 'bristle tips lay their own marks'
-        : marks === 'particles' || marks === 'objects' || marks === 'antimatter' || marks === 'scraper' || marks === 'vortex'
+        : marks === 'particles' || marks === 'objects' || marks === 'antimatter' || marks === 'scraper' || marks === 'vortex' || marks === 'portal'
           ? `${marks} marks are not dabs`
           : surface === 'wet' || surface === 'thick'
             ? `${surface} paint lays its own texture`
@@ -310,12 +387,12 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
     if (b.exchange && kind === 'tool' && !wetTool) {
       drop('behaviour.exchange', `the ${brush.tool} does not pick paint up`);
       delete b.exchange;
-    } else if (b.exchange && (brush.marks?.kind === 'particles' || brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'scraper' || brush.marks?.kind === 'vortex' || brush.tip.shape === 'bristle')) {
-      drop('behaviour.exchange', 'particle, object, antimatter, scraper, vortex and bristle marks do not pick paint up');
+    } else if (b.exchange && (brush.marks?.kind === 'particles' || brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'scraper' || brush.marks?.kind === 'vortex' || brush.marks?.kind === 'portal' || brush.tip.shape === 'bristle')) {
+      drop('behaviour.exchange', 'particle, object, antimatter, scraper, vortex, portal and bristle marks do not pick paint up');
       delete b.exchange;
     }
   }
-  if (brush.livePatterns && (kind !== 'mark' || brush.behaviour?.surface !== 'wet' || brush.marks?.kind === 'particles' || brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'scraper' || brush.marks?.kind === 'vortex' || brush.tip.shape === 'bristle')) {
+  if (brush.livePatterns && (kind !== 'mark' || brush.behaviour?.surface !== 'wet' || brush.marks?.kind === 'particles' || brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'scraper' || brush.marks?.kind === 'vortex' || brush.marks?.kind === 'portal' || brush.tip.shape === 'bristle')) {
     drop('livePatterns', 'only wet paint brushes grow live patterns (set behaviour.surface to wet)');
     delete brush.livePatterns;
   }

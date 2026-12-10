@@ -1,6 +1,9 @@
 import { findVideoSequenceCycle, formatVideoSeconds, sortedVideoClips, VIDEO_TIME_EPSILON, videoAssetMap, videoClipBefore, videoClipEnd, videoClipHandles, videoClipSourceRange, videoProjectDuration, videoSequenceDuration, videoSequenceMap } from './timeline.js';
-import { VIDEO_CLIP_ANIMATION_DURATION, videoClipAnimationProperties } from './clip-animation.js';
+import { VIDEO_CLIP_ANIMATION_DURATION, videoClipAnimationProperties, videoClipExitTiming } from './clip-animation.js';
+import { videoClipStretched, videoClipStretchTiming } from './elastic.js';
 import { VIDEO_TRANSFORM_PROPERTIES, videoKeysOf } from './keyframes.js';
+import { videoInputEventsOutOfRange } from './events.js';
+import { videoLayoutBindingProblem, videoLayoutBindingTrack } from './layout.js';
 import type { VideoClip, VideoProject, VideoTrack } from './types.js';
 
 /** A clip's keyframed properties (`opacity`, `volume`, `x`…) with their keys. */
@@ -28,13 +31,18 @@ export const VIDEO_ISSUE_CODES = [
 	'fades-too-long',
 	'animations-too-long',
 	'animation-keyed',
+	'stretch-compressed',
+	'exit-time-clamped',
 	'keyframes-outside-clip',
 	'camera-stale',
 	'unknown-duration',
+	'events-out-of-range',
 	'unused-asset',
 	'unused-sequence',
 	'marker-past-end',
 	'missing-target-track',
+	'layout-unknown-binding',
+	'layout-camera-under-screen',
 	'empty'
 ] as const;
 export type VideoIssueCode = (typeof VIDEO_ISSUE_CODES)[number];
@@ -50,10 +58,12 @@ export interface VideoIssue {
 	clip?: string;
 	asset?: string;
 	marker?: string;
+	/** The layout range it is about (#556). */
+	layout?: string;
 }
 
 /** A stable key for an issue (code and what it is about), to tell new problems from old ones. */
-export const videoIssueKey = (i: VideoIssue): string => [i.code, i.sequence ?? '', i.track ?? '', i.clip ?? '', i.asset ?? '', i.marker ?? ''].join('|');
+export const videoIssueKey = (i: VideoIssue): string => [i.code, i.sequence ?? '', i.track ?? '', i.clip ?? '', i.asset ?? '', i.marker ?? '', i.layout ?? ''].join('|');
 
 /**
  * Everything wrong with a project, errors first: clips pointing at missing media or sitting on the
@@ -72,6 +82,20 @@ export function checkVideoProject(project: VideoProject): VideoIssue[] {
 	for (const asset of project.assets)
 		if ((asset.kind === 'video' || asset.kind === 'audio') && asset.duration === undefined)
 			issues.push({ code: 'unknown-duration', severity: 'warning', asset: asset.id, message: `Asset "${asset.id}" has no duration, so clips of it cannot be checked against its length; set "duration" in ms.` });
+	for (const asset of project.assets) {
+		const { pastEnd, outside } = videoInputEventsOutOfRange(asset);
+		const what = [
+			pastEnd ? `${pastEnd} input event${pastEnd > 1 ? 's' : ''} after its ${formatVideoSeconds(asset.duration!)} end (never played)` : '',
+			outside ? `${outside} pointer position${outside > 1 ? 's' : ''} outside its ${asset.width ?? '?'} × ${asset.height ?? '?'} picture` : ''
+		].filter(Boolean);
+		if (what.length)
+			issues.push({
+				code: 'events-out-of-range',
+				severity: 'warning',
+				asset: asset.id,
+				message: `Asset "${asset.id}" has ${what.join(' and ')}; check the events are in ms and pixels of this source, then set them again with set_video_asset_events (which drops events past the end) or correct the asset's duration or size.`
+			});
+	}
 	const checkTrack = (track: VideoTrack, sequence?: string) => {
 		const clips = sortedVideoClips(track);
 		const where = sequence ? ` in sequence "${sequence}"` : '';
@@ -132,7 +156,14 @@ export function checkVideoProject(project: VideoProject): VideoIssue[] {
 						message: `Clip "${clip.id}"'s camera moves were baked for ${Math.round(last)} ms but the clip is ${Math.round(clip.duration)} ms, so ${last < clip.duration ? 'the camera stops early' : 'the end of the move is cut off'}; set the move again (set_clip_camera_move) to re-bake it.`
 					});
 			}
-			for (const { property, keys } of videoClipKeyframes(clip)) {
+			// An elastic clip (#650) plays its keys moved to its length.
+			const stretchTiming = videoClipStretchTiming(clip);
+			if (stretchTiming?.compressed)
+				issues.push({ code: 'stretch-compressed', severity: 'warning', ...at, message: `Clip "${clip.id}" is ${Math.round(clip.duration)} ms, shorter than its protected intro and outro together (${Math.round(stretchTiming.intro)} + ${Math.round(stretchTiming.outro)} ms), so both play ${Math.round(stretchTiming.protectedSpeed * 100) / 100}× as fast; lengthen the clip to at least ${Math.ceil(stretchTiming.intro + stretchTiming.outro)} ms or protect less (set_video_clip_stretch).` });
+			const exit = videoClipExitTiming(clip);
+			if (exit && !exit.pinned && clip.animateOut?.at !== undefined && Math.abs(exit.start - clip.animateOut.at) > VIDEO_TIME_EPSILON)
+				issues.push({ code: 'exit-time-clamped', severity: 'note', ...at, message: `Clip "${clip.id}"'s exit is set to start at ${Math.round(clip.animateOut.at)} ms but starts at ${Math.round(exit.start)} ms, so it ${exit.start > clip.animateOut.at ? 'follows the entrance' : 'ends by the clip\'s end'}; set another exit time (set_video_clip_exit_time) or pin it to the out point (clear_video_clip_exit_time).` });
+			for (const { property, keys } of videoClipKeyframes(videoClipStretched(clip))) {
 				const outside = keys.filter((k) => k.t < -VIDEO_TIME_EPSILON || k.t > clip.duration + VIDEO_TIME_EPSILON);
 				if (outside.length)
 					issues.push({
@@ -141,6 +172,12 @@ export function checkVideoProject(project: VideoProject): VideoIssue[] {
 						...at,
 						message: `Clip "${clip.id}" has ${property} key${outside.length > 1 ? 's' : ''} at ${outside.map((k) => `${Math.round(k.t)} ms`).join(', ')}, outside the clip (0–${Math.round(clip.duration)} ms in clip time), so ${outside.length > 1 ? 'they never play' : 'it never plays'} directly; move ${outside.length > 1 ? 'them' : 'it'} inside or remove ${outside.length > 1 ? 'them' : 'it'} (set_video_keyframes).`
 					});
+			}
+			if (clip.transition?.luma?.map === 'image' && clip.transition.luma.asset) {
+				// The image a luma-map transition (#654) reveals through.
+				const id = clip.transition.luma.asset;
+				used.add(id);
+				if (!assets.has(id)) issues.push({ code: 'missing-asset', severity: 'error', ...at, asset: id, message: `The luma-map transition into "${clip.id}" reads asset "${id}", which is not in the project; add the image or pick a procedural map (set_video_transition).` });
 			}
 			if (clip.transition) {
 				const d = clip.transition.duration;
@@ -178,6 +215,17 @@ export function checkVideoProject(project: VideoProject): VideoIssue[] {
 	const end = videoProjectDuration(project);
 	for (const marker of project.markers ?? [])
 		if (marker.time > end + VIDEO_TIME_EPSILON) issues.push({ code: 'marker-past-end', severity: 'note', marker: marker.id, message: `Marker "${marker.id}" at ${formatVideoSeconds(marker.time)} is past the end (${formatVideoSeconds(end)}).` });
+	for (const range of project.layouts ?? []) {
+		for (const role of ['screen', 'camera'] as const) {
+			const problem = videoLayoutBindingProblem(project, range[role], role);
+			if (problem) issues.push({ code: 'layout-unknown-binding', severity: 'warning', layout: range.id, message: `Layout range "${range.id}" cannot place its ${role}, so it leaves that picture as it is: ${problem}` });
+		}
+		if (range.type !== 'camera-overlay') continue;
+		const screen = videoLayoutBindingTrack(project, range.screen);
+		const camera = videoLayoutBindingTrack(project, range.camera);
+		if (screen && camera && screen !== camera && project.tracks.indexOf(camera) > project.tracks.indexOf(screen))
+			issues.push({ code: 'layout-camera-under-screen', severity: 'warning', layout: range.id, track: camera.id, message: `Layout range "${range.id}" puts the camera in a bubble over the screen, but camera track "${camera.id}" is below screen track "${screen.id}", so the screen covers it; move "${camera.id}" above "${screen.id}" (move_video_track).` });
+	}
 	if (!project.tracks.some((t) => t.clips.length)) issues.push({ code: 'empty', severity: 'note', message: 'The project has no clips yet; add assets and then clips.' });
 	const rank = { error: 0, warning: 1, note: 2 } as const;
 	return issues.sort((a, b) => rank[a.severity] - rank[b.severity]);

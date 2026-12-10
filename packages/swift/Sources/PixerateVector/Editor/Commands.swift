@@ -20,7 +20,7 @@ private let ENABLED_FOR: Set<String> = [
     "vector.detachInstance", "vector.frameSelection", "vector.setResizing", "vector.setConnector", "vector.setMeshGradient", "vector.setFreeformGradient",
     "vector.releaseSymmetry", "vector.addBrushstroke", "vector.attachToPerspective", "vector.setLens", "vector.removeLens", "vector.setWidthProfile",
     "vector.outlineStroke", "vector.distort", "vector.skew", "vector.envelope", "vector.transform", "vector.delete", "vector.addEffect",
-    "vector.expandAppearance", "vector.group", "vector.ungroup", "vector.removeRedundantPoints",
+    "vector.expandAppearance", "vector.group", "vector.ungroup", "vector.removeRedundantPoints", "vector.makePattern", "vector.setPattern",
 ]
 
 /**
@@ -1030,6 +1030,81 @@ private func shadingResult(_ c: VectorEditorController, _ id: String) throws -> 
 }
 
 private func vectorShadingRuns(_ r: inout [String: VectorCommandRun]) {
+    // Colours (#573)
+
+    r["vector.listColors"] = { c, params in
+        ["colors": .array(try c.listColors(ids: VectorParams(params).strings("ids")).map { $0.toJSON() })]
+    }
+    r["vector.recolor"] = { c, params in
+        let p = VectorParams(params)
+        let map = (params["map"]?.arrayValue ?? []).map { VectorRecolorEntry(from: $0["from"]?.stringValue ?? "", to: $0["to"]?.stringValue ?? "") }
+        return try c.recolor(map, preserve: p.str("preserve"), tolerance: p.num("tolerance"), ids: p.strings("ids")).toJSON()
+    }
+    r["vector.reduceColors"] = { c, params in
+        let p = VectorParams(params)
+        return try c.reduceColors(p.num("count") ?? .nan, ids: p.strings("ids")).toJSON()
+    }
+
+    r["vector.listGlobalColors"] = { c, _ in ["globalColors": .array(c.listGlobalColors().map { $0.toJSON() })] }
+    r["vector.addGlobalColor"] = { c, params in
+        let p = VectorParams(params)
+        let (g, uses) = try c.addGlobalColor(name: p.str("name") ?? "", color: p.str("color") ?? "")
+        var o = g.toJSON().objectValue!
+        o["uses"] = .number(Double(uses))
+        return .object(o)
+    }
+    r["vector.setGlobalColor"] = { c, params in
+        let p = VectorParams(params)
+        let (g, changed, uses) = try c.setGlobalColor(p.str("id") ?? "", color: p.str("color"), name: p.str("name"))
+        var o = g.toJSON().objectValue!
+        o["changed"] = idList(changed)
+        o["uses"] = .number(Double(uses))
+        return .object(o)
+    }
+    r["vector.removeGlobalColor"] = { c, params in
+        let id = VectorParams(params).str("id") ?? ""
+        try c.removeGlobalColor(id)
+        return ["id": .string(id)]
+    }
+
+    // Patterns (#568)
+
+    r["vector.listPatterns"] = { c, _ in ["patterns": .array(c.listPatterns().map { $0.toJSON() })] }
+    r["vector.makePattern"] = { c, params in
+        let p = VectorParams(params)
+        let fillIds = p.strings("fill") ?? []
+        let motif = try targetIds(c, p)
+        for id in fillIds where c.getNode(id) == nil { throw fail("There is no node \"\(id)\" to fill.") }
+        if let overlap = fillIds.first(where: { motif.contains($0) }) { throw fail("\"\(overlap)\" can't be both in the motif and filled by it.") }
+        // With `fill`, both changes merge into one undo step.
+        let merge = fillIds.isEmpty ? nil : "make-pattern-\(Int(Date().timeIntervalSince1970 * 1000))"
+        let trimmed = p.str("name")?.jsTrimmed ?? ""
+        let made = try c.makeSymbol(ids: motif, name: trimmed.isEmpty ? "Pattern \(c.getSymbols().count + 1)" : trimmed, place: false, label: "Make Pattern", merge: merge)
+        try check(made.result)
+        var filled: [String] = []
+        if !fillIds.isEmpty {
+            let f = try c.setPattern(JSONObject([("symbolId", .string(made.symbolId!))]), ids: fillIds, merge: merge)
+            c.endMergedEdit()
+            try check(f.result)
+            filled = f.ids ?? []
+        }
+        return .object(JSONObject([("symbolId", .string(made.symbolId!)), ("filled", idList(filled))]))
+    }
+    r["vector.setPattern"] = { c, params in
+        var settings = params
+        remove(&settings, "ids")
+        remove(&settings, "role")
+        let p = VectorParams(params)
+        let r = try c.setPattern(settings, ids: p.strings("ids"), role: p.str("role"))
+        if !r.result.ok { throw fail(r.result.message ?? "The command failed.") }
+        return .object(JSONObject([("pattern", .object(r.pattern!)), ("ids", idList(r.ids!))]))
+    }
+    r["vector.expandPattern"] = { c, params in
+        let r = try c.expandPattern(VectorParams(params).str("id") ?? "")
+        if !r.result.ok { throw fail(r.result.message ?? "The command failed.") }
+        return .object(JSONObject([("groupId", .string(r.groupId!)), ("instances", .number(Double(r.instances!)))]))
+    }
+
     r["vector.getShading"] = { c, params in try shadingResult(c, VectorParams(params).str("id") ?? "") }
     r["vector.setMeshGradient"] = { c, params in
         let p = VectorParams(params)

@@ -20,6 +20,7 @@ import type { PaintEffectSource, PaintPaperEffect } from './effects';
 import type { PaintAuthoredEffect } from './authored-effects';
 import type { HeatField } from './heat';
 import type { LayerCulture } from '../paint/culture';
+import type { GroundSowing } from './ground-life';
 import type { PaintAgeSettings } from './age';
 import type { PaintSurface } from './surface';
 
@@ -87,6 +88,20 @@ export interface PaintDocumentState {
   ferroSettings?: Readonly<Record<string, FerroSettings>>;
   /** Dipole magnets placed on the canvas (document pixel coordinates). */
   magnets?: PaintMagnet[];
+  /** Portals painted with the portal brush (#1011): a stroke into one also paints out of the others. */
+  portals?: import('./portals').PaintPortal[];
+  /** Echo paint (#838): the echo clock and the echoes waiting on it (missing: none pending). */
+  echoes?: import('./echo').EchoState;
+  /** Gravity paint (#840): wells that pull wet paint on their layers (missing: none). */
+  gravityWells?: import('./gravity').GravityWell[];
+  /** Undead paint (#834): the undead clock and the undead strokes it watches (missing: none laid yet). */
+  undead?: import('./undead').UndeadState;
+  /** Shy paint (#839): the shy strokes it watches and how far each has fled (missing: none laid yet). */
+  shy?: import('./shy').ShyState;
+  /** Infection paint (#831): the infection clock and the outbreaks it watches (missing: none started yet). */
+  infection?: import('./infection').InfectionState;
+  /** Elastic paint (#832): the elastic clock and the springy strokes it moves (missing: none laid yet). */
+  elastic?: import('./elastic').ElasticState;
   /** Thick paint: each layer's height and material channels (layers without relief are missing). */
   thick?: Readonly<Record<string, ThickChannels>>;
   /** Biopaint (`culture`): per-layer living mycelial colony state (`tick`, `nextId`, `tips`, `occupancy`, `segmentsTotal`, `status`). */
@@ -95,6 +110,15 @@ export interface PaintDocumentState {
   growWhileClosed?: boolean;
   /** Timestamp (ms) when cultures were last grown or saved. */
   lastGrownAt?: number;
+  /**
+   * Ground memory (#965): per pixel layer, the paint taken off it that a surface with `memory`
+   * remembers and brings back as ground time passes (layer pixels, straight alpha).
+   */
+  groundMemory?: Readonly<Record<string, TiledSurface>>;
+  /** Timestamp (ms) when ground time last passed or the painting was saved, for `whileClosed` memory or life. */
+  groundTimeAt?: number;
+  /** Living grounds (#965): spores a surface with `life` has sown, and the spore debt it carries (thousandths). */
+  groundLife?: Readonly<GroundSowing>;
   /** Effect layers: the provider effect each one is drawn from (layers that are gone are ignored). */
   effectLayers?: Readonly<Record<string, PaintEffectSource>>;
   /** Effect paper: a provider generator drawn over the paper, under the paint. */

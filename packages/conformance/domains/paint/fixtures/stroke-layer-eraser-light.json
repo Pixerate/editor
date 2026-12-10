@@ -65,6 +65,7 @@
           },
           "dabs": 46,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -103,6 +104,7 @@
           },
           "dabs": 110,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s2"
         }
       }
@@ -141,6 +143,7 @@
           },
           "dabs": 12,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s3"
         },
         "pixels": {
@@ -199,6 +202,7 @@
               "layerId": "@1",
               "live": true,
               "points": 3,
+              "portalExits": 0,
               "seed": 11
             },
             {
@@ -216,6 +220,7 @@
               "layerId": "@1",
               "live": true,
               "points": 3,
+              "portalExits": 0,
               "seed": 12
             },
             {
@@ -233,6 +238,7 @@
               "layerId": "@1",
               "live": true,
               "points": 3,
+              "portalExits": 0,
               "seed": 13
             }
           ],
@@ -288,6 +294,7 @@
                 "y": 38
               }
             ],
+            "portalExits": 0,
             "seed": 13
           }
         },
@@ -336,6 +343,7 @@
             "layerId": "@1",
             "live": true,
             "points": 3,
+            "portalExits": 0,
             "seed": 5
           }
         },

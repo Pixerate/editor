@@ -26,7 +26,8 @@ import { dabRect, rasterizeDab } from '../paint/brush';
 import { exchangeRates, PaintExchange, type MixerLoad, type RgbTriple } from '../paint/exchange';
 import { pigmentOf, PIGMENT_UNIT } from '../paint/wet/film';
 import type { WetFlowField } from '../paint/wet/world';
-import { DEFAULT_FLOW, flowField, magnetField, normalizeFlow, normalizeTerrain, terrainField, withTerrain, type WetFlowSpec, type WetMagnetPull, type WetTerrainSpec } from '../paint/wet/flow';
+import { DEFAULT_FLOW, flowField, gravityField, magnetField, normalizeFlow, normalizeTerrain, terrainField, withTerrain, withTerrainHeight, type WetFlowSpec, type WetGravityPull, type WetMagnetPull, type WetTerrainSpec } from '../paint/wet/flow';
+import { tiltAccel } from '../paint/wet/model';
 import { WetMedium } from '../paint/wet/medium';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
@@ -44,7 +45,7 @@ import {
 } from '../paint/live-patterns';
 import { TILE, TiledSurface, translateSurface, type RasterRect } from '../raster/surface';
 import { brushVortex, type PaintBrush, type WetMediumKind } from './brushes';
-import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
+import { CopyGate, IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
 import { grainCatch, grainDepthAt, hexToRgb8, PaperGrain, PaperRegionField, type PaperGrain as PaperGrainType, type PaperSettings } from './paper';
 import type { FilmBuffer } from './thick';
 import {
@@ -71,7 +72,11 @@ function union(a: RasterRect | null, b: RasterRect): RasterRect {
 }
 
 /** The paper as the wet simulation reads it. */
-export function wetPaperInput(paper: PaperSettings): WetPaperInput {
+/**
+ * The paper as the wet simulation reads it, with a surface terrain's height (#962) added to the
+ * paper's grain height when there is one (on a `width` × `height` canvas).
+ */
+export function wetPaperInput(paper: PaperSettings, terrain: { spec: WetTerrainSpec | null; width: number; height: number } | null = null): WetPaperInput {
   const grain = new PaperGrain(paper, 'wet');
   const flat = grain.flat;
   // Paper regions that change a wet property (roughness only counts where the paper has grain).
@@ -82,7 +87,7 @@ export function wetPaperInput(paper: PaperSettings): WetPaperInput {
     permeability: paper.permeability,
     roughness: flat ? 0 : paper.roughness,
     color: hexToRgb8(paper.color),
-    heightAt: flat ? () => 0.5 : (x, y) => grain.at(x, y),
+    heightAt: terrain ? withTerrainHeight(flat ? () => 0.5 : (x, y) => grain.at(x, y), terrain.spec, terrain.width, terrain.height) : flat ? () => 0.5 : (x, y) => grain.at(x, y),
     ...(field
       ? {
           propertiesAt: (x: number, y: number) => {
@@ -192,6 +197,7 @@ export class WetStrokeDriver {
       last: null,
     }));
     this.copies = copies;
+    this.gate = new CopyGate(copies);
     this.depth = init.grain && !init.grain.flat ? Math.min(1, Math.max(0, init.paperDepth * brush.grain)) : 0;
     this.grainResponse = init.grain && !init.grain.flat ? brush.grain : 0;
     this.depthAt = this.grainResponse > 0 ? (init.grain?.depthAt ?? null) : null;
@@ -204,6 +210,13 @@ export class WetStrokeDriver {
   private readonly sample: PaintGradientSample = { rgb: [0, 0, 0], alpha: 1 };
 
   private readonly copies: readonly StrokeCopy[];
+  /** Counts the points as they are applied (they may wait in the queue), so a portal exit opens at its own sample (#1011). */
+  private readonly gate: CopyGate;
+
+  /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
+  openCopy(index: number, from: number): void {
+    this.gate.open(index, from);
+  }
 
   /** What copy 0's brush carries after the dabs so far. */
   get load(): MixerLoad | null {
@@ -251,7 +264,9 @@ export class WetStrokeDriver {
       this.lastRaw = raw;
       const p = this.smoother.push(raw);
       this.lastFed = p;
+      const k = this.gate.samples++;
       this.copies.forEach((c, i) => {
+        if (!this.gate.paints(i, k)) return;
         const dabs: PenDab[] = [];
         this.states[i].walker.push(c.map(p), dabs);
         this.applyDabs(i, dabs, rects);
@@ -262,6 +277,7 @@ export class WetStrokeDriver {
       const raw = this.lastRaw;
       const fed = this.lastFed;
       this.copies.forEach((c, i) => {
+        if (!this.gate.started(i)) return;
         const dabs: PenDab[] = [];
         if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.states[i].walker.push(c.map({ ...raw, pressure: fed.pressure }), dabs);
         this.states[i].walker.finish(dabs);
@@ -476,10 +492,10 @@ export class WetStrokeDriver {
           const field = new Float32Array(ec.length * 3);
           effectDabField(effect, rect, ec, this.centre, this.paint, field, COVERAGE_STEPS, d);
           this.medium.deposit(rect, ec, Math.min(1, total) * k, this.paint, null, field);
-          if (brush.iridescence && this.init.film) this.init.film.deposit(rect, ec, Math.min(1, total) * k, brush.iridescence, d.pressure);
+          this.init.film?.depositFor(brush, rect, ec, Math.min(1, total) * k, d.pressure);
         } else if (total > 0 && flow > 0) {
           this.medium.deposit(rect, cov, Math.min(1, total) * k * flow, this.paint, null);
-          if (brush.iridescence && this.init.film) this.init.film.deposit(rect, cov, Math.min(1, total) * k * flow, brush.iridescence, d.pressure);
+          this.init.film?.depositFor(brush, rect, cov, Math.min(1, total) * k * flow, d.pressure);
         } else world.paint(laneId, rect, cov, this.medium.options.water * k, null);
         ex.drain();
         if (wet.rewet > 0) world.rewet(laneId, rect, cov, wet.rewet * k * 0.15, this.init.paperColor);
@@ -772,7 +788,7 @@ export class PaintWetLayers {
   }
 
   private makeWorld(width: number, height: number, paper: PaperSettings): WetWorld {
-    const world = new WetWorld(width, height, wetPaperInput(paper), { kernel: this.options.kernel, threads: this.options.threads });
+    const world = new WetWorld(width, height, wetPaperInput(paper, { spec: this.surfaceTerrain, width, height }), { kernel: this.options.kernel, threads: this.options.threads });
     world.clock = this.clockBase;
     world.setTilt(this.effectiveTilt());
     world.gpuMinTiles = this.gpuMinTiles;
@@ -825,6 +841,7 @@ export class PaintWetLayers {
     this.world.restore(moved);
     // The surface's current is laid out on the canvas (its centre is the canvas centre).
     if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
+    if (this.surfaceClock || this.surfaceWater) this.applySurfaceParams();
     for (const id of this.world.laneIds()) this.patterns.set(id, this.world.livePatternField(id));
   }
 
@@ -907,8 +924,8 @@ export class PaintWetLayers {
     if (!w.hasLane(layerId)) {
       const base = this.host.layerSurface(layerId) ?? new TiledSurface(4, new Map(), 0);
       const s = this.settingsOf(layerId, medium);
-      w.ensureLane(layerId, { params: s.params, base, light: this.host.layerLight(layerId), ghost: s.ghost, livePatterns: lp });
-      if (s.flow.kind !== 'none' || this.surfaceFlow || this.groundShaped()) this.applyFlow(layerId);
+      w.ensureLane(layerId, { params: this.laneParams(s.params), base, light: this.host.layerLight(layerId), ghost: s.ghost, livePatterns: lp });
+      if (s.flow.kind !== 'none' || this.surfaceFlow || this.shaped(layerId)) this.applyFlow(layerId);
     }
     return w;
   }
@@ -931,7 +948,7 @@ export class PaintWetLayers {
   /** Runs every lane without its own flow map on the surface's current (or none); with a terrain, every lane. */
   private applySurfaceFlow(): void {
     if (!this.world) return;
-    for (const id of this.world.laneIds()) if (this.groundShaped() || this.settingsOf(id).flow.kind === 'none') this.applyFlow(id);
+    for (const id of this.world.laneIds()) if (this.shaped(id) || this.settingsOf(id).flow.kind === 'none') this.applyFlow(id);
   }
 
   /**
@@ -945,8 +962,17 @@ export class PaintWetLayers {
     const next = spec ? normalizeTerrain(spec) : null;
     if (JSON.stringify(next) === JSON.stringify(this.surfaceTerrain)) return false;
     this.surfaceTerrain = next;
-    if (this.world) for (const id of this.world.laneIds()) this.applyFlow(id);
+    if (this.world) {
+      // The terrain shapes the paper the water runs on as well as pushing it.
+      this.world.setPaper(this.paperInput(this.world));
+      for (const id of this.world.laneIds()) this.applyFlow(id);
+    }
     return true;
+  }
+
+  /** The host's paper as `world` reads it, with the surface terrain's height. */
+  private paperInput(world: WetWorld): WetPaperInput {
+    return wetPaperInput(this.host.paper(), { spec: this.surfaceTerrain, width: world.width, height: world.height });
   }
 
   /**
@@ -964,9 +990,91 @@ export class PaintWetLayers {
     return true;
   }
 
+  /**
+   * The surface's clock (#965): how fast wet time runs on this ground (`rate`, 0.25..4) and how
+   * thirstily it drinks the water (`drink`, 0..1, added to every lane's evaporation). `null` when the
+   * surface sets none.
+   */
+  surfaceClock: { rate: number; drink: number } | null = null;
+
+  /** Sets the surface's clock and gives every lane its drink. Returns whether it changed. */
+  setSurfaceClock(spec: { rate: number; drink: number } | null): boolean {
+    const next = spec && (spec.rate !== 1 || spec.drink !== 0) ? { rate: spec.rate, drink: spec.drink } : null;
+    if (JSON.stringify(next) === JSON.stringify(this.surfaceClock)) return false;
+    this.surfaceClock = next;
+    this.applySurfaceParams();
+    return true;
+  }
+
+  /** Wet steps per second of wall time on this ground: `speed` times the surface clock's rate. */
+  stepRate(): number {
+    return this.speed * (this.surfaceClock?.rate ?? 1);
+  }
+
+  /** A lane's params as the world runs them: its own, with the surface's drink added to evaporation. */
+  private laneParams(params: WetParams): WetParams {
+    const water = this.surfaceWater;
+    const drink = this.surfaceClock?.drink ?? 0;
+    if (!water && !(drink > 0)) return params;
+    const viscosity = water ? Math.min(params.viscosity, water.viscosity) : params.viscosity;
+    const evaporation = Math.min(1, (water ? Math.min(params.evaporation, water.evaporation) : params.evaporation) + drink);
+    return { ...params, viscosity, evaporation };
+  }
+
+  /**
+   * The surface's water (#962): caps on every lane's viscosity and evaporation, so the ground's
+   * current, terrain or tilt has thin, slow-drying water to move. `null` when the surface sets none.
+   */
+  surfaceWater: { viscosity: number; evaporation: number } | null = null;
+
+  /** Sets the surface's water caps and gives every lane its params. Returns whether it changed. */
+  setSurfaceWater(spec: { viscosity: number; evaporation: number } | null): boolean {
+    const next = spec && (spec.viscosity < 1 || spec.evaporation < 1) ? { viscosity: spec.viscosity, evaporation: spec.evaporation } : null;
+    if (JSON.stringify(next) === JSON.stringify(this.surfaceWater)) return false;
+    this.surfaceWater = next;
+    this.applySurfaceParams();
+    return true;
+  }
+
+
+  private applySurfaceParams(): void {
+    if (!this.world) return;
+    for (const id of this.world.laneIds()) this.world.setParams(id, this.laneParams(this.settingsOf(id).params));
+  }
+
   /** Whether the ground itself moves wet paint on every lane (a terrain or magnetism). */
   private groundShaped(): boolean {
     return Boolean(this.surfaceTerrain || this.surfaceMagnets);
+  }
+
+  /** Whether something besides the flow map moves this lane's paint: the ground, or a gravity well on it. */
+  private shaped(layerId: string): boolean {
+    return this.groundShaped() || this.gravityWells.has(layerId);
+  }
+
+  /** Gravity wells (#840) by layer, as the water feels them. */
+  gravityWells = new Map<string, WetGravityPull[]>();
+
+  /** Every layer that has had a gravity well, whose flow map a restored snapshot may hold stale. */
+  private wellLanes = new Set<string>();
+
+  /** Sets the gravity wells by layer and runs the lanes whose wells changed on them. Returns whether any changed. */
+  setGravityWells(byLayer: ReadonlyMap<string, readonly WetGravityPull[]>): boolean {
+    const changed = new Set<string>();
+    for (const id of new Set([...this.gravityWells.keys(), ...byLayer.keys()])) {
+      if (JSON.stringify(this.gravityWells.get(id) ?? null) !== JSON.stringify(byLayer.get(id) ?? null)) changed.add(id);
+    }
+    if (!changed.size) return false;
+    for (const id of changed) this.wellLanes.add(id);
+    this.gravityWells = new Map([...byLayer].filter(([, list]) => list.length > 0).map(([id, list]) => [id, list.map((w) => ({ ...w, points: w.points.map((p) => ({ x: p.x, y: p.y })) }))]));
+    if (this.world) for (const id of changed) if (this.world.hasLane(id)) this.applyFlow(id);
+    return true;
+  }
+
+  /** Runs the lanes again whose wells cancel the tilt, after the tilt changed. */
+  private tiltChangedForWells(): void {
+    if (!this.world) return;
+    for (const [id, list] of this.gravityWells) if (list.some((w) => w.override > 0) && this.world.hasLane(id)) this.applyFlow(id);
   }
 
   /** The ground's own pull on wet paint: the terrain's downhill plus the magnets', or `null`. */
@@ -982,7 +1090,10 @@ export class PaintWetLayers {
     const spec = s.flow.kind !== 'none' ? s.flow : this.surfaceFlow;
     const { width, height } = this.host.canvas();
     const field = spec ? flowField(spec, width, height) : null;
-    const terrain = this.groundField(width, height);
+    const ground = this.groundField(width, height);
+    const wells = this.gravityWells.get(layerId);
+    const pull = wells ? gravityField(wells, tiltAccel(this.effectiveTilt())) : null;
+    const terrain = pull ? (ground ? withTerrain(ground, 1, pull) : pull) : ground;
     if (terrain) this.world?.setFlow(layerId, withTerrain(field, spec ? spec.strength : 0, terrain), 1);
     else this.world?.setFlow(layerId, field, spec ? spec.strength : s.flow.strength);
   }
@@ -990,7 +1101,7 @@ export class PaintWetLayers {
   setParams(layerId: string, update: Partial<WetParams>): WetParams {
     const s = this.settingsOf(layerId);
     s.params = normalizeWetParams(update, s.params);
-    if (this.world?.hasLane(layerId)) this.world.setParams(layerId, s.params);
+    if (this.world?.hasLane(layerId)) this.world.setParams(layerId, this.laneParams(s.params));
     return { ...s.params };
   }
 
@@ -1072,6 +1183,7 @@ export class PaintWetLayers {
   setTilt(update: Partial<WetTilt>): WetTilt {
     this.tilt = normalizeTilt(update, this.tilt);
     this.world?.setTilt(this.effectiveTilt());
+    this.tiltChangedForWells();
     return { ...this.tilt };
   }
 
@@ -1087,6 +1199,7 @@ export class PaintWetLayers {
     if (next.angle === this.tiltBias.angle && next.direction === this.tiltBias.direction) return false;
     this.tiltBias = next;
     this.world?.setTilt(this.effectiveTilt());
+    this.tiltChangedForWells();
     return true;
   }
 
@@ -1097,7 +1210,7 @@ export class PaintWetLayers {
 
   /** The paper changed. */
   paperChanged(): void {
-    this.world?.setPaper(wetPaperInput(this.host.paper()));
+    this.world?.setPaper(this.paperInput(this.world));
   }
 
   /** A layer as tools describe it. */
@@ -1237,7 +1350,7 @@ export class PaintWetLayers {
     const lead = w.gpuActive && !this.driver;
     w.gpuLeadMode = lead;
     const most = lead ? Math.max(maxSteps, GPU_LEAD) : maxSteps;
-    this.stepsOwed = Math.min(most * 4, this.stepsOwed + ((now - last) / 1000) * this.speed);
+    this.stepsOwed = Math.min(most * 4, this.stepsOwed + ((now - last) / 1000) * this.stepRate());
     const n = Math.min(most, Math.floor(this.stepsOwed));
     this.leadAt = now;
     if (n < 1) {
@@ -1275,7 +1388,7 @@ export class PaintWetLayers {
   private leadFrame(now: number): void {
     const w = this.world;
     if (!w || this.displaying || this.driver || !w.gpuLeading) return;
-    const k = Math.max(1, Math.round(((now - this.leadAt) / 1000) * this.speed));
+    const k = Math.max(1, Math.round(((now - this.leadAt) / 1000) * this.stepRate()));
     if (!w.gpuLead(k)) return;
     this.leadAt = now;
     const shading = this.syncDisplaysGpu(0, true).then(() => this.host.changed());
@@ -1461,6 +1574,9 @@ export class PaintWetLayers {
       // A snapshot holds the world's tilt and flow maps when it was taken; the surface's may have changed since.
       if (this.tiltBias.angle !== 0) w.setTilt(this.effectiveTilt());
       if (this.surfaceFlow || this.groundShaped()) this.applySurfaceFlow();
+      // So may the gravity wells (#840): run every lane that has had one on the wells as they are now.
+      for (const id of this.wellLanes) if (w.hasLane(id)) this.applyFlow(id);
+      if (this.surfaceClock || this.surfaceWater) this.applySurfaceParams();
       for (const id of w.laneIds()) {
         const f = w.livePatternField(id);
         this.patterns.set(id, f);

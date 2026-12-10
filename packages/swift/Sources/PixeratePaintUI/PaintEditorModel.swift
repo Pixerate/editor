@@ -547,12 +547,16 @@ public final class PaintEditorModel {
 
     /// Runs the growth a `growWhileClosed` document missed while it was closed (one undo step), as React and Svelte do when the canvas mounts.
     public func catchUpCultures() {
-        attempt { _ = try controller.catchUpCultures() }
+        attempt {
+            _ = try controller.catchUpCultures()
+            _ = try controller.catchUpGroundTime()
+        }
     }
 
     /// `catchUpCultures` after the document is replaced: a refusal (the editor is busy) is skipped, not shown, like `startCultureCatchUp` in TS.
     private func catchUpCulturesQuietly() {
         _ = try? controller.catchUpCultures()
+        _ = try? controller.catchUpGroundTime()
     }
 
     /// Sets document-level biopaint options (`set_culture_options`).
@@ -610,6 +614,12 @@ public final class PaintEditorModel {
     public func surfaceValue(_ path: String) -> Double { track(); return readPath(controller.doc.surface?.rules["settings"]?.objectValue ?? JSONObject(), path) }
     /// Sets a surface slider (one undo step: call it when the drag ends).
     public func setSurfaceValue(_ path: String, _ value: Double) { attempt { try controller.setSurfaceValue(path, value) } }
+    /// Whether the surface remembers paint taken off it (#965): the panel shows the ground-time button.
+    public var groundRemembers: Bool { track(); return controller.groundMemorySettings() != nil }
+    /// Whether the surface is alive (#965): it sows and grows mycelium through the paint as ground time passes.
+    public var groundLives: Bool { track(); return controller.groundLifeSettings() != nil }
+    /// Lets `hours` of ground time pass (the panel's "Let an hour pass", one undo step).
+    public func letGroundTimePass(hours: Double = 1) { attempt { _ = try controller.advanceGroundTime(hours) } }
 
     // MARK: - Light (thick paint, metallic paper)
 
@@ -698,6 +708,145 @@ public final class PaintEditorModel {
     }
     /// Whether a library brush is specialty paint (`isSpecialtyBrush`), for the picker's Specialty group.
     public func isSpecialtyBrush(_ id: String) -> Bool { controller.getBrushSpec(id).map { !brushSpecialties($0).isEmpty } ?? false }
+
+    // MARK: - Portals (#1011)
+
+    /// Portals painted with the portal brush (`list_portals`).
+    public var portals: [PaintPortal] { track(); return controller.listPortals() }
+    /// Removes portals by id (one undo step).
+    public func removePortals(_ ids: [String]) {
+        attempt { _ = try controller.removePortals(ids) }
+    }
+    /// Removes every portal (one undo step).
+    public func clearPortals() {
+        attempt { _ = try controller.clearPortals() }
+    }
+
+    // MARK: - Shy paint (#839)
+
+    /// The shy strokes the painting watches (`list_shy`); nil before any was laid.
+    public var shy: ShyState? { track(); return controller.shyState }
+    /// Calms shy strokes, these ids or all, so later strokes no longer move them (one undo step).
+    public func calmShy(_ ids: [String]? = nil) {
+        attempt { _ = try controller.calmShy(ids: ids) }
+    }
+
+    // MARK: - Undead paint (#834)
+
+    /// The undead strokes the painting watches (`list_undead`); nil before any was laid.
+    public var undead: UndeadState? { track(); return controller.undeadState }
+    /// Moves the undead clock on (not an undo step); `runEchoClock` also runs it live.
+    public func advanceUndead(seconds: Double = 1) {
+        attempt { _ = try controller.advanceUndead(seconds: seconds) }
+    }
+    /// Seals undead strokes, these ids or all (one undo step).
+    public func sealUndead(_ ids: [String]? = nil) {
+        attempt { _ = try controller.sealUndead(ids: ids) }
+    }
+
+    // MARK: - Infection paint (#831)
+
+    /// The outbreaks the painting watches (`list_infections`).
+    public var infections: [InfectionSummary] { track(); return controller.infectionSummaries() }
+    /// Moves the infection clock on (not an undo step); `runEchoClock` also runs it live.
+    public func advanceInfection(seconds: Double = 1) {
+        attempt { _ = try controller.advanceInfection(seconds: seconds) }
+    }
+    /// Cures outbreaks, these ids or all (one undo step).
+    public func cureInfection(_ ids: [String]? = nil) {
+        attempt { _ = try controller.cureInfection(ids: ids) }
+    }
+
+    // MARK: - Colourshift (#862)
+
+    /// Paints with the film `solve_colourshift` found for these colours: picks a chameleon brush first when the
+    /// active brush has no iridescence, sets its film (uniform thickness) and the base colour. One brush change.
+    public func applyColourshift(face: String, grazing: String, base: String = "#111111") {
+        attempt {
+            let s = try solveColourshift(face, grazing, base)
+            let film = s["iridescence"]?.objectValue ?? [:]
+            if controller.brush.iridescence == nil { _ = try controller.setBrushFacets([:], id: "chameleon-magenta-green") }
+            _ = try controller.setBrushFacets(["iridescence": .object(["thickness": film["thickness"] ?? .null, "ior": film["ior"] ?? .null, "pressureToThickness": 0])])
+            _ = try controller.setColor(base)
+        }
+    }
+
+    // MARK: - Elastic paint (#832)
+
+    /// The elastic strokes still springy (`list_elastic`).
+    public var elasticStrokes: [ElasticSummary] { track(); return controller.elasticSummaries() }
+    /// Picks an elastic brush, adding a stroke layer to paint it on when the active layer is not one.
+    public func selectElasticBrush(_ id: String = "rubber-band") {
+        attempt {
+            if liveStrokes == nil { _ = try controller.addLayer(name: "Elastic", type: "strokes") }
+            _ = try controller.setBrushFacets([:], id: id)
+        }
+    }
+    /// Moves the elastic clock on (not an undo step); `runEchoClock` also runs it live.
+    public func advanceElastic(seconds: Double = 1) {
+        attempt { _ = try controller.advanceElastic(seconds: seconds) }
+    }
+    /// Plucks an elastic stroke at the middle of its path, 20 px up (one undo step).
+    public func pluckElastic(_ id: String) {
+        guard let e = controller.elasticSummaries().first(where: { $0.id == id }), !e.path.isEmpty else { return }
+        let p = e.path[e.path.count / 2]
+        attempt { _ = try controller.pluckElastic(id: id, x: p.x, y: p.y, dx: 0, dy: -20) }
+    }
+    /// Cures elastic strokes, these ids or all (one undo step).
+    public func cureElastic(_ ids: [String]? = nil) {
+        attempt { _ = try controller.cureElastic(ids: ids) }
+    }
+
+    // MARK: - Gravity wells (#840)
+
+    /// The gravity wells strokes with a gravity brush laid (`list_gravity_wells`).
+    public var gravityWells: [GravityWell] { track(); return controller.listGravityWells() }
+    /// Flips a well between attract and repel (one undo step).
+    public func toggleGravitySign(_ id: String) {
+        guard let w = controller.listGravityWells().first(where: { $0.id == id }) else { return }
+        attempt { _ = try controller.updateGravityWell(id, sign: w.sign == "repel" ? "attract" : "repel") }
+    }
+    /// Removes gravity wells by id (one undo step).
+    public func removeGravityWells(_ ids: [String]) {
+        attempt { _ = try controller.removeGravityWells(ids) }
+    }
+
+    // MARK: - Echoes (#838)
+
+    /// The echo clock and the echoes waiting on it (`list_echoes`); nil before any echo brush painted.
+    public var echoes: EchoState? { track(); return controller.doc.echoes }
+    /// Moves the echo clock on by `seconds` and paints the echoes that fall due (not an undo step).
+    public func advanceEchoes(seconds: Double = 1) {
+        attempt { _ = try controller.advanceEchoes(seconds: seconds) }
+    }
+    /// Silences waiting echoes, all or one stroke's (one undo step).
+    public func silenceEchoes(strokeId: String? = nil) {
+        attempt { _ = try controller.silenceEchoes(strokeId: strokeId) }
+    }
+    /// Whether the echo clock runs in real time (`runEchoClock`).
+    public var echoClockRunning = true
+
+    /**
+     * Runs the echo clock in real time (`playEchoes`) every `frameInterval` seconds (default 30
+     * times a second) until the task is cancelled (the editor view runs it): due echoes paint while
+     * `echoClockRunning` is on, waiting during strokes.
+     */
+    public func runEchoClock(frameInterval: Double = 1.0 / 30.0) async {
+        let sleepNs = UInt64(Swift.min(1, Swift.max(1.0 / 120.0, frameInterval)) * 1_000_000_000)
+        func nowMs() -> Double { Date().timeIntervalSinceReferenceDate * 1000 }
+        var player = controller.playEchoes(now: nowMs())
+        var running = echoClockRunning
+        while !Task.isCancelled {
+            if echoClockRunning != running {
+                running = echoClockRunning
+                // A paused clock does not catch up the time it was paused.
+                player = controller.playEchoes(now: nowMs())
+            }
+            if running && (controller.hasPendingEchoes || controller.hasRisingUndead || controller.hasSpreadingInfection || controller.hasMovingElastic) { player.tick(now: nowMs()) }
+            try? await Task.sleep(nanoseconds: sleepNs)
+        }
+        player.stop()
+    }
 
     // MARK: - Ferrofluid & Magnets
 

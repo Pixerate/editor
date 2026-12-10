@@ -24,6 +24,7 @@ import { rasterizeStampDab, sprayDroplets, stampDabRect, stampSampler, type Stam
 import type { StickerArtLookup } from './sticker-art';
 import { grainCatch, grainDepthAt, type PaperGrain } from './paper';
 import type { FilmBuffer } from './thick';
+import type { PuffBuffer } from './puff';
 import { TipGrain } from './tip-grain';
 
 /** One pen sample in document pixels. Every channel but x and y is optional. */
@@ -112,9 +113,44 @@ export type Linear2 = readonly [number, number, number, number];
 export interface StrokeCopy {
   map(p: PenPoint): PenPoint;
   linear: Linear2;
+  /**
+   * The raw sample index the copy starts painting at (portal exits, #1011): missing means 0,
+   * `Infinity` a copy that is closed until the engine's `openCopy` opens it.
+   */
+  from?: number;
 }
 
 export const IDENTITY_COPY: StrokeCopy = { map: (p) => p, linear: [1, 0, 0, 1] };
+
+/**
+ * When each copy of a stroke starts painting (#1011). Engines count the raw samples they apply
+ * themselves (a wet stroke applies queued points later) and skip a copy before its start; a copy
+ * that has not started also gets no catch-up sample when the stroke finishes.
+ */
+export class CopyGate {
+  private readonly starts: number[];
+  /** Raw samples applied so far. */
+  samples = 0;
+
+  constructor(copies: readonly StrokeCopy[]) {
+    this.starts = copies.map((c) => c.from ?? 0);
+  }
+
+  /** Opens copy `i` at raw sample `from` (an earlier start stays). */
+  open(i: number, from: number): void {
+    if (i >= 0 && i < this.starts.length && from < this.starts[i]) this.starts[i] = from;
+  }
+
+  /** Whether copy `i` paints raw sample `sample`. */
+  paints(i: number, sample: number): boolean {
+    return sample >= this.starts[i];
+  }
+
+  /** Whether copy `i` has had a sample (it takes the catch-up sample at the end). */
+  started(i: number): boolean {
+    return this.samples > this.starts[i];
+  }
+}
 
 /** A dab with the pen state it was made at (the shared `Dab` plus pressure for the grain). */
 export interface PenDab extends Dab {
@@ -381,6 +417,8 @@ export interface DryStrokeOptions {
   stampArt?: StickerArtLookup;
   /** Thin-film iridescence channel for dry brushes with `iridescence` (or eraser). */
   film?: FilmBuffer | null;
+  /** Unpuffed puff paint the eraser takes away with the paint. */
+  puff?: PuffBuffer | null;
 }
 
 /**
@@ -393,6 +431,7 @@ export class DryStroke {
   private readonly smoother: PenSmoother;
   private readonly walkers: PenDabWalker[];
   private readonly copies: readonly StrokeCopy[];
+  private readonly gate: CopyGate;
   private readonly depth: number;
   /** The brush's grain response, for paper regions that change the grain depth (0 on smooth paper). */
   private readonly grainResponse: number;
@@ -413,10 +452,16 @@ export class DryStroke {
     this.tipGrain = TipGrain.create(brush.tipGrain, options.stampArt);
     this.smoother = new PenSmoother(brush.tip.smoothing, brush.pressureSmoothing);
     this.copies = options.copies?.length ? options.copies : [IDENTITY_COPY];
+    this.gate = new CopyGate(this.copies);
     this.walkers = this.copies.map((c, i) => new PenDabWalker(brush, ((options.seed ?? 0) + i * 7919) | 0, c.linear));
     this.depth = options.grain && !options.grain.flat ? Math.min(1, Math.max(0, options.paperDepth * brush.grain)) : 0;
     this.grainResponse = options.grain && !options.grain.flat ? brush.grain : 0;
     this.depthAt = this.grainResponse > 0 ? (options.grain?.depthAt ?? null) : null;
+  }
+
+  /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
+  openCopy(index: number, from: number): void {
+    this.gate.open(index, from);
   }
 
   /** Feeds raw pen samples; returns the document rectangles the new dabs touched. */
@@ -426,7 +471,10 @@ export class DryStroke {
       this.lastRaw = raw;
       const p = this.smoother.push(raw);
       this.lastFed = p;
-      this.copies.forEach((c, i) => this.walkers[i].push(c.map(p), dabs));
+      const k = this.gate.samples++;
+      this.copies.forEach((c, i) => {
+        if (this.gate.paints(i, k)) this.walkers[i].push(c.map(p), dabs);
+      });
     }
     return this.paint(dabs);
   }
@@ -436,7 +484,9 @@ export class DryStroke {
     const dabs: PenDab[] = [];
     const raw = this.lastRaw;
     const fed = this.lastFed;
-    if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.copies.forEach((c, i) => this.walkers[i].push(c.map({ ...raw, pressure: fed.pressure }), dabs));
+    if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.copies.forEach((c, i) => {
+      if (this.gate.started(i)) this.walkers[i].push(c.map({ ...raw, pressure: fed.pressure }), dabs);
+    });
     for (const w of this.walkers) w.finish(dabs);
     return this.paint(dabs);
   }
@@ -488,8 +538,9 @@ export class DryStroke {
     this.coverage.accumulate(rect, vals, m.opacity, null, field, limits);
     if (this.options.film) {
       if (this.brush.engine === 'eraser') this.options.film.erase(rect, vals, m.opacity * this.brush.tip.opacity);
-      else if (this.brush.iridescence) this.options.film.deposit(rect, vals, m.opacity * this.brush.tip.opacity, this.brush.iridescence, d.pressure);
+      else this.options.film.depositFor(this.brush, rect, vals, m.opacity * this.brush.tip.opacity, d.pressure);
     }
+    if (this.options.puff && this.brush.engine === 'eraser') this.options.puff.erase(rect, vals, m.opacity * this.brush.tip.opacity);
     rects.push(rect);
     this.dabCount++;
   }

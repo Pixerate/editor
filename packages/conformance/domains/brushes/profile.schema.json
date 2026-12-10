@@ -67,7 +67,8 @@
           "objects",
           "antimatter",
           "scraper",
-          "vortex"
+          "vortex",
+          "portal"
         ]
       },
       "description": "Marks kinds it renders."
@@ -213,6 +214,78 @@
         "none"
       ],
       "description": "Biopaint living ink (culture); missing: none."
+    },
+    "echo": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Echo paint, strokes that repeat themselves (echo); missing: none."
+    },
+    "gravity": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Gravity paint, strokes that lay gravity wells (gravity); missing: none."
+    },
+    "undead": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Undead paint, strokes that seep back after they are erased or covered (undead); missing: none."
+    },
+    "shy": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Shy paint, strokes that move away from later strokes (shy); missing: none."
+    },
+    "weathering": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Weathering paint, strokes that go where the surface under them lets them (weathering); missing: none."
+    },
+    "elastic": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Elastic paint, strokes that stay springy on a stroke layer until cured (elastic); missing: none."
+    },
+    "infection": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Infection paint, strokes that spread through other paint on their layer (infection); missing: none."
+    },
+    "time": {
+      "type": "string",
+      "enum": [
+        "full",
+        "ignored",
+        "none"
+      ],
+      "description": "Time paint, an eraser that brings back earlier states of the layer (time); missing: none."
     }
   },
   "required": [

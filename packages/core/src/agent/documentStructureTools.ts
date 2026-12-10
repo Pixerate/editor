@@ -5,6 +5,13 @@ import { TextSelection } from '@tiptap/pm/state';
 import { getBookmarks } from '../extensions/document-structure/bookmarks.js';
 import { getCrossReferenceTargets, type CrossReferenceTarget } from '../extensions/document-structure/cross-reference.js';
 import { getFootnotes } from '../extensions/document-structure/footnotes.js';
+import {
+	CAPTION_REFERENCE_FORMATS,
+	captionNumberingOf,
+	getCaptions,
+	listOfCaptionsTitle,
+	type CaptionInfo
+} from '../extensions/document-structure/captions.js';
 import type { AgentTool } from '../tools/registry.js';
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -23,13 +30,13 @@ const TOC_LEVEL = (what: string, fallback: number) =>
 
 type Range = { from: number; to: number };
 
-function checkPosition(editor: Editor, at: number) {
+export function checkPosition(editor: Editor, at: number) {
 	const size = editor.state.doc.content.size;
 	if (at > size) throw new Error(`Position ${at} is outside the document (size ${size}).`);
 }
 
 /** Throws unless `at` is inside a block that holds text (where an inline node can go). */
-function checkInline(editor: Editor, at: number, what: string) {
+export function checkInline(editor: Editor, at: number, what: string) {
 	checkPosition(editor, at);
 	if (!editor.state.doc.resolve(at).parent.inlineContent) {
 		throw new Error(
@@ -43,7 +50,7 @@ function checkInline(editor: Editor, at: number, what: string) {
  * person's selection back where it was (mapped through the change). Returns false when the
  * command refused.
  */
-function runAt(editor: Editor, range: Range | null, command: (chain: ChainedCommands) => ChainedCommands): boolean {
+export function runAt(editor: Editor, range: Range | null, command: (chain: ChainedCommands) => ChainedCommands): boolean {
 	const { from, to } = editor.state.selection;
 	let chain = editor.chain().command(({ tr }) => {
 		closeHistory(tr);
@@ -63,7 +70,7 @@ function listFootnotes(doc: ProsemirrorNode) {
 	return getFootnotes(doc).map((f) => ({ id: f.id, number: f.number, text: f.text, referencePos: f.referencePos }));
 }
 
-function knownIds(ids: string[], what: string) {
+export function knownIds(ids: string[], what: string) {
 	return ids.length ? `Known ${what} ids: ${ids.slice(0, 20).join(', ')}${ids.length > 20 ? ', ...' : ''}.` : `The document has no ${what}s.`;
 }
 
@@ -88,8 +95,36 @@ function checkLevels(minLevel: number, maxLevel: number) {
 }
 
 function targetInfo(t: CrossReferenceTarget) {
-	return { type: t.type, id: t.id, name: t.name, text: t.text, ...(t.level !== undefined ? { level: t.level } : {}) };
+	return {
+		type: t.type,
+		id: t.id,
+		name: t.name,
+		text: t.text,
+		...(t.level !== undefined ? { level: t.level } : {}),
+		...(t.caption ? { label: t.caption.label, number: t.caption.number, captionText: t.caption.text } : {})
+	};
 }
+
+function captionInfo(c: CaptionInfo) {
+	return { id: c.id, label: c.label, number: c.number, text: c.text, pos: c.pos, ...(c.deleted ? { deleted: true } : {}) };
+}
+
+function listsOfCaptions(doc: ProsemirrorNode) {
+	const found: Array<{ pos: number; label: string; title: string; entries: Array<{ id: string; number: string; text: string }> }> = [];
+	doc.descendants((node, pos) => {
+		if (node.type.name !== 'listOfCaptions') return !node.isTextblock;
+		found.push({ pos, label: node.attrs.label, title: node.attrs.title ?? listOfCaptionsTitle(node.attrs.label), entries: node.attrs.entries ?? [] });
+		return false;
+	});
+	return found;
+}
+
+const CAPTION_LABEL = {
+	type: 'string',
+	minLength: 1,
+	maxLength: 40,
+	description: 'Caption label, e.g. "Figure", "Table", "Equation" or your own (each label is numbered separately). Default "Figure".'
+} as const;
 
 /**
  * Footnote, bookmark, cross-reference and table-of-contents tools for a rich-text editor whose
@@ -106,7 +141,23 @@ export function createDocumentStructureTools(
 		footnotes: () => !!editor().schema.nodes.footnoteReference && !!editor().schema.nodes.footnote,
 		bookmarks: () => !!editor().schema.marks.bookmark,
 		crossReferences: () => !!editor().schema.nodes.crossReference,
-		toc: () => !!editor().schema.nodes.tableOfContents
+		toc: () => !!editor().schema.nodes.tableOfContents,
+		captions: () => !!editor().schema.nodes.caption,
+		listOfCaptions: () => !!editor().schema.nodes.listOfCaptions
+	};
+	const numbering = () => captionNumberingOf(editor().extensionManager.extensions);
+	const captions = () => getCaptions(editor().state.doc, numbering());
+	const findCaption = (id: string) => {
+		const all = captions();
+		const found = all.find((c) => c.id === id);
+		if (!found) throw new Error(`No caption with id "${id}". ${knownIds(all.map((c) => c.id), 'caption')} Call list_captions.`);
+		return found;
+	};
+	const checkLabel = (label: unknown) => {
+		const text = typeof label === 'string' ? label.trim() : '';
+		if (!text) throw new Error('"label" must not be empty; use "Figure", "Table", "Equation" or your own label.');
+		if (/[^\p{L}\p{N} _-]/u.test(text)) throw new Error(`"label" may only hold letters, digits, spaces, "_" and "-"; got "${text}".`);
+		return text;
 	};
 	const headingTypes = () =>
 		(editor().extensionManager.extensions.find((e) => e.name === 'crossReference')?.options?.headingTypes as string[] | undefined) ?? [
@@ -279,7 +330,7 @@ export function createDocumentStructureTools(
 		name: 'list_cross_reference_targets',
 		title: 'List cross-reference targets',
 		description:
-			'Lists what a cross-reference can point to: headings (`type: "heading"`, with `level`) and bookmarks (`type: "bookmark"`), each with `id`, `name` and current `text`, plus the cross-references already in the document (`pos`, `targetType`, `targetId`, `text`, `broken`). Call before insert_cross_reference.',
+			'Lists what a cross-reference can point to: headings (`type: "heading"`, with `level`), bookmarks (`type: "bookmark"`) and captions (`type: "caption"`, with `label`, `number` and `captionText`), each with `id`, `name` and current `text`, plus the cross-references already in the document (`pos`, `targetType`, `targetId`, `text`, `broken`). Call before insert_cross_reference.',
 		inputSchema: { type: 'object', properties: {}, additionalProperties: false },
 		annotations: { title: 'List cross-reference targets', ...READ },
 		handler: () => {
@@ -290,7 +341,7 @@ export function createDocumentStructureTools(
 					references.push({ pos, targetType: node.attrs.targetType, targetId: node.attrs.targetId, text: node.attrs.label ?? '', broken: !!node.attrs.broken });
 				}
 			});
-			return { targets: getCrossReferenceTargets(doc, headingTypes()).map(targetInfo), references };
+			return { targets: getCrossReferenceTargets(doc, headingTypes(), numbering()).map(targetInfo), references };
 		}
 	};
 
@@ -298,7 +349,7 @@ export function createDocumentStructureTools(
 		name: 'insert_cross_reference',
 		title: 'Insert a cross-reference',
 		description:
-			'Inserts a live reference to a heading or bookmark at `at` (or the cursor), as one undo step. It shows the target\'s current text and follows renames. Returns the reference (`pos`, `targetType`, `targetId`, `text`).',
+			'Inserts a live reference to a heading, bookmark or caption at `at` (or the cursor), as one undo step. It shows the heading\'s or bookmark\'s current text, or the caption\'s "Figure 3" (see `format`), and follows renames and renumbering. Returns the reference (`pos`, `targetType`, `targetId`, `text`).',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -306,29 +357,37 @@ export function createDocumentStructureTools(
 				targetId: { type: 'string', minLength: 1, description: 'Target id from list_cross_reference_targets.' },
 				targetType: {
 					type: 'string',
-					enum: ['heading', 'bookmark'],
-					description: 'The target kind; only needed when a heading and a bookmark share the id (default: whichever has it).'
+					enum: ['heading', 'bookmark', 'caption'],
+					description: 'The target kind; only needed when two targets share the id (default: whichever has it).'
+				},
+				format: {
+					type: 'string',
+					enum: [...CAPTION_REFERENCE_FORMATS],
+					description: 'Captions only: "labelNumber" shows "Figure 3" (default), "number" shows "3", "text" shows the caption\'s text.'
 				}
 			},
 			required: ['targetId'],
 			additionalProperties: false
 		},
 		annotations: { title: 'Insert a cross-reference', ...WRITE },
-		handler: ({ at, targetId, targetType }) => {
+		handler: ({ at, targetId, targetType, format }) => {
 			const ed = editor();
-			const targets = getCrossReferenceTargets(ed.state.doc, headingTypes());
+			const targets = getCrossReferenceTargets(ed.state.doc, headingTypes(), numbering());
 			const target = targets.find((t) => t.id === targetId && (!targetType || t.type === targetType));
 			if (!target) {
 				if (!ed.schema.marks.bookmark && targetType === 'bookmark') throw new Error('This document has no bookmarks extension; reference a heading instead.');
-				throw new Error(`No ${targetType ?? 'heading or bookmark'} with id "${targetId}". ${knownIds(targets.map((t) => t.id), 'target')} Call list_cross_reference_targets.`);
+				if (!ed.schema.nodes.caption && targetType === 'caption') throw new Error('This document has no captions extension; reference a heading instead.');
+				throw new Error(`No ${targetType ?? (ed.schema.nodes.caption ? 'heading, bookmark or caption' : 'heading or bookmark')} with id "${targetId}". ${knownIds(targets.map((t) => t.id), 'target')} Call list_cross_reference_targets.`);
 			}
 			const pos: number = at ?? ed.state.selection.from;
 			checkInline(ed, pos, 'cross-reference');
-			if (!runAt(ed, { from: pos, to: pos }, (c) => c.insertCrossReference({ targetType: target.type, targetId: target.id }))) {
+			if (format !== undefined && target.type !== 'caption') throw new Error(`"format" only applies to captions; "${targetId}" is a ${target.type}. Leave it out.`);
+			if (!runAt(ed, { from: pos, to: pos }, (c) => c.insertCrossReference({ targetType: target.type, targetId: target.id, ...(format ? { format } : {}) }))) {
 				throw new Error(`Couldn't insert a cross-reference at ${pos}.`);
 			}
 			changed([{ from: pos, to: pos + 1 }]);
-			return { reference: { pos, targetType: target.type, targetId: target.id, text: target.text } };
+			const inserted = ed.state.doc.nodeAt(pos);
+			return { reference: { pos, targetType: target.type, targetId: target.id, text: inserted?.attrs.label ?? target.text } };
 		}
 	};
 
@@ -414,18 +473,163 @@ export function createDocumentStructureTools(
 		}
 	};
 
+	// ---- Captions ---------------------------------------------------------------------------
+
+	const listCaptionsTool: AgentTool = {
+		name: 'list_captions',
+		title: 'List captions',
+		description:
+			'Lists the numbered captions in document order: `id`, `label` ("Figure", "Table", ...), `number` ("3", or "2-3" when numbered by chapter), their own `text` and block `pos` (`deleted: true` for captions deleted under tracked changes, which are not numbered), plus the lists of figures (`pos`, `label`, `title`, `entries`). Numbers update by themselves. Call before insert_cross_reference to a caption or update_caption.',
+		inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+		annotations: { title: 'List captions', ...READ },
+		handler: () => ({ captions: captions().map(captionInfo), listsOfCaptions: has.listOfCaptions() ? listsOfCaptions(editor().state.doc) : [] })
+	};
+
+	const addCaption: AgentTool = {
+		name: 'add_caption',
+		title: 'Add a caption',
+		description:
+			'Adds a numbered caption to the image, chart, table or other block at `at`, as one undo step: below it by default, above a table. The label and number ("Figure 3: ") are shown before `text` and renumber by themselves. Returns the caption (`id`, `label`, `number`, `text`, `pos`); pass its `id` to insert_cross_reference to refer to it.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				at: { type: 'integer', minimum: 0, description: 'Position of the block to caption, or any position inside it (from get_text `blocks` or find_text). Default: the cursor.' },
+				label: CAPTION_LABEL,
+				text: { type: 'string', maxLength: 2000, description: 'The caption\'s own text, without "Figure 3: " (e.g. "Revenue by region, 2024"). Default: empty.' },
+				placement: { type: 'string', enum: ['above', 'below'], description: 'Where the caption goes: "below" (default for figures and charts) or "above" (default for tables).' }
+			},
+			additionalProperties: false
+		},
+		annotations: { title: 'Add a caption', ...WRITE },
+		handler: ({ at, label, text, placement }) => {
+			const ed = editor();
+			const pos: number = at ?? ed.state.selection.from;
+			checkPosition(ed, pos);
+			const captionLabel = label === undefined ? 'Figure' : checkLabel(label);
+			const before = new Set(captions().map((c) => c.id));
+			if (!runAt(ed, null, (c) => c.insertCaption({ label: captionLabel, ...(text ? { text } : {}), ...(placement ? { placement } : {}), pos }))) {
+				throw new Error(`Couldn't add a caption at ${pos}. Use the position of a block (get_text {blocks: true}).`);
+			}
+			const added = captions().find((c) => !before.has(c.id));
+			if (!added) throw new Error('The caption was not added.');
+			changed([{ from: added.pos, to: added.pos + (ed.state.doc.nodeAt(added.pos)?.nodeSize ?? 1) }]);
+			return { caption: captionInfo(added) };
+		}
+	};
+
+	const updateCaption: AgentTool = {
+		name: 'update_caption',
+		title: 'Change a caption',
+		description:
+			'Changes the caption `id`\'s own `text` and / or its `label` (which moves it to that label\'s numbering), as one undo step. Cross-references and lists of figures follow. Returns the caption with its new number.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				id: { type: 'string', minLength: 1, description: 'Caption id from list_captions or add_caption.' },
+				text: { type: 'string', maxLength: 2000, description: 'New caption text, without "Figure 3: ".' },
+				label: CAPTION_LABEL
+			},
+			required: ['id'],
+			additionalProperties: false
+		},
+		annotations: { title: 'Change a caption', ...WRITE_IDEMPOTENT },
+		handler: ({ id, text, label }) => {
+			const ed = editor();
+			const caption = findCaption(id);
+			if (text === undefined && label === undefined) throw new Error('Pass "text" and / or "label".');
+			const newLabel = label === undefined ? undefined : checkLabel(label);
+			runAt(ed, null, (c) =>
+				c.command(({ tr }) => {
+					const node = tr.doc.nodeAt(caption.pos)!;
+					if (newLabel !== undefined) tr.setNodeMarkup(caption.pos, undefined, { ...node.attrs, label: newLabel });
+					if (text !== undefined) {
+						const start = caption.pos + 1;
+						tr.replaceWith(start, start + node.content.size, text ? ed.schema.text(text) : []);
+					}
+					return true;
+				})
+			);
+			const next = captions().find((c) => c.id === id)!;
+			changed([{ from: next.pos, to: next.pos + (ed.state.doc.nodeAt(next.pos)?.nodeSize ?? 1) }]);
+			return { caption: captionInfo(next) };
+		}
+	};
+
+	const removeCaption: AgentTool = {
+		name: 'remove_caption',
+		title: 'Remove a caption',
+		description:
+			'Removes the caption `id`, as one undo step. Later captions with its label renumber; cross-references to it show as broken ("Error! Reference source not found."). Returns `removed` and how many cross-references broke.',
+		inputSchema: {
+			type: 'object',
+			properties: { id: { type: 'string', minLength: 1, description: 'Caption id from list_captions.' } },
+			required: ['id'],
+			additionalProperties: false
+		},
+		annotations: { title: 'Remove a caption', ...REMOVE },
+		handler: ({ id }) => {
+			const ed = editor();
+			const caption = findCaption(id);
+			runAt(ed, null, (c) =>
+				c.command(({ tr }) => {
+					tr.delete(caption.pos, caption.pos + tr.doc.nodeAt(caption.pos)!.nodeSize);
+					return true;
+				})
+			);
+			let broken = 0;
+			ed.state.doc.descendants((node) => {
+				if (node.type.name === 'crossReference' && node.attrs.targetType === 'caption' && node.attrs.targetId === id) broken++;
+			});
+			return { removed: captionInfo(caption), brokenCrossReferences: broken };
+		}
+	};
+
+	const insertListOfCaptions: AgentTool = {
+		name: 'insert_list_of_captions',
+		title: 'Insert a list of figures',
+		description:
+			'Inserts a linked list of one label\'s captions (a list of figures, of tables, ...) at `at` (or the cursor; a position inside a paragraph splits it), as one undo step. It keeps itself up to date. Returns it (`pos`, `label`, `title`, `entries`).',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				at: { type: 'integer', minimum: 0, description: 'Document position (default: the cursor). Usually after the table of contents.' },
+				label: { ...CAPTION_LABEL, description: 'Which captions to list: "Figure" (default), "Table", "Equation" or your own label.' },
+				title: { type: 'string', maxLength: 200, description: 'Title shown above the list (default "List of Figures", "List of Tables", ...).' }
+			},
+			additionalProperties: false
+		},
+		annotations: { title: 'Insert a list of figures', ...WRITE },
+		handler: ({ at, label, title }) => {
+			const ed = editor();
+			const captionLabel = label === undefined ? 'Figure' : checkLabel(label);
+			const pos: number = at ?? ed.state.selection.from;
+			checkPosition(ed, pos);
+			const index = listsOfCaptions(ed.state.doc).filter((l) => l.pos < pos).length;
+			const range = TextSelection.near(ed.state.doc.resolve(pos));
+			if (!runAt(ed, { from: range.from, to: range.to }, (c) => c.insertListOfCaptions({ label: captionLabel, ...(title !== undefined ? { title } : {}) }))) {
+				throw new Error(`Couldn't insert a list of figures at ${pos}.`);
+			}
+			const list = listsOfCaptions(ed.state.doc)[index];
+			changed([{ from: list.pos, to: list.pos + 1 }]);
+			return { listOfCaptions: list };
+		}
+	};
+
 	return {
 		read: () => [
 			...(has.footnotes() ? [listFootnotesTool] : []),
 			...(has.bookmarks() ? [listBookmarksTool] : []),
 			...(has.crossReferences() ? [listTargets] : []),
-			...(has.toc() ? [listTocs] : [])
+			...(has.toc() ? [listTocs] : []),
+			...(has.captions() ? [listCaptionsTool] : [])
 		],
 		write: () => [
 			...(has.footnotes() ? [insertFootnote, updateFootnote, removeFootnote] : []),
 			...(has.bookmarks() ? [addBookmark, removeBookmark] : []),
 			...(has.crossReferences() ? [insertCrossReference] : []),
-			...(has.toc() ? [insertToc, updateToc] : [])
+			...(has.toc() ? [insertToc, updateToc] : []),
+			...(has.captions() ? [addCaption, updateCaption, removeCaption] : []),
+			...(has.listOfCaptions() ? [insertListOfCaptions] : [])
 		]
 	};
 }

@@ -69,6 +69,7 @@ function paintColors(p: VectorPaint | undefined): string[] {
 	if (p && typeof p === 'object') {
 		if (p.type === 'mesh') return p.colors;
 		if (p.type === 'freeform') return p.points.map((q) => q.color);
+		if (p.type === 'pattern') return [];
 		return p.stops.map((s) => s.color);
 	}
 	return [];

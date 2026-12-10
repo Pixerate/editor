@@ -106,12 +106,32 @@ public final class PaintDocumentState {
     public var ferroSettings: OrderedMap<String, FerroSettings>?
     /// Magnets placed on the canvas that pull liquid ferrofluid into Rosensweig relief spikes.
     public var magnets: [PaintMagnet]?
+    /// Portals painted with the portal brush (#1011): a stroke into one comes out of the others.
+    public var portals: [PaintPortal]?
+    /// Echo paint (#838): the echo clock and the echoes waiting on it (nil: none scheduled yet).
+    public var echoes: EchoState?
+    /// Gravity paint (#840): the wells strokes with a gravity brush laid (nil: none).
+    public var gravityWells: [GravityWell]?
+    /// Undead paint (#834): the undead clock and the undead strokes it watches.
+    public var undead: UndeadState?
+    /// Shy paint (#839): the shy strokes it watches and how far each has fled.
+    public var shy: ShyState?
+    /// Infection paint (#831): the infection clock and the outbreaks it watches.
+    public var infection: InfectionState?
+    /// Elastic paint (#832): the elastic clock and the springy strokes it moves.
+    public var elastic: ElasticState?
     /// Biopaint (`culture`): each layer's living mycelial colony and thread occupancy channel.
     public var cultures: OrderedMap<String, LayerCultureState>?
     /// Whether living cultures catch up elapsed growth when a saved painting is reopened.
     public var growWhileClosed: Bool?
     /// Epoch milliseconds when cultures last grew (recorded on save when `growWhileClosed` is true).
     public var lastGrownAt: Double?
+    /// Ground memory (#965): per pixel layer, the paint taken off it that a surface with `memory` remembers.
+    public var groundMemory: OrderedMap<String, TiledSurface>?
+    /// Epoch milliseconds when ground time last passed or the painting was saved, for `memory.whileClosed`.
+    public var groundTimeAt: Double?
+    /// Living grounds (#965): spores a surface with `life` has sown, and the spore debt it carries.
+    public var groundLife: GroundSowing?
     /// Where this document's (0, 0) is in the coordinates of the canvas it grew from (missing = 0, 0).
     public var origin: LayerOffset?
     /// Effect layers: the provider effect each is drawn from (layer id → effect).
@@ -161,9 +181,19 @@ public final class PaintDocumentState {
         d.ferro = ferro
         d.ferroSettings = ferroSettings
         d.magnets = magnets
+        d.portals = portals
+        d.echoes = echoes
+        d.gravityWells = gravityWells
+        d.undead = undead
+        d.shy = shy
+        d.infection = infection
+        d.elastic = elastic
         d.cultures = cultures
         d.growWhileClosed = growWhileClosed
         d.lastGrownAt = lastGrownAt
+        d.groundMemory = groundMemory
+        d.groundTimeAt = groundTimeAt
+        d.groundLife = groundLife
         d.origin = origin
         d.effectLayers = effectLayers
         d.paperEffect = paperEffect

@@ -102,17 +102,17 @@ private let FIELD_SURFACES: [SurfacePreset] = [
     SurfacePreset(
         id: "slanted-easel", name: "Slanted easel", family: "field", tier: 2, paper: "cold-pressed",
         description: "Watercolour paper on an easel slanted 20° towards you: wet washes run down towards the bottom edge, and a tablet’s own tilt adds to the slant.",
-        settings: ["tilt": ["angle": 20, "direction": 0]]
+        settings: ["tilt": ["angle": 20, "direction": 0], "water": ["viscosity": 0.08, "evaporation": 0.15]]
     ),
     SurfacePreset(
         id: "whirlpool-basin", name: "Whirlpool basin", family: "field", tier: 2, paper: "smooth",
         description: "A shallow basin with a slow whirlpool in it: wet paint on every layer is carried round the centre of the canvas while it is wet.",
-        settings: ["flow": ["kind": "swirl", "strength": 0.6, "clockwise": true]]
+        settings: ["flow": ["kind": "swirl", "strength": 0.6, "clockwise": true], "water": ["viscosity": 0.08, "evaporation": 0.15]]
     ),
     SurfacePreset(
         id: "rolling-hills", name: "Rolling hills", family: "field", tier: 2, paper: "rough-watercolor",
         description: "Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.",
-        settings: ["terrain": ["kind": "hills", "depth": 0.7, "scale": 96, "seed": 3]]
+        settings: ["terrain": ["kind": "hills", "depth": 0.7, "scale": 96, "seed": 3], "water": ["viscosity": 0.08, "evaporation": 0.15]]
     ),
     SurfacePreset(
         id: "lodestone-board", name: "Lodestone board", family: "field", tier: 2, paper: "cold-pressed",
@@ -121,6 +121,40 @@ private let FIELD_SURFACES: [SurfacePreset] = [
             "magnets": [["u": 0.3, "v": 0.5, "strength": 1, "radius": 120], ["u": 0.7, "v": 0.5, "strength": -1, "radius": 120]],
             "magnetism": ["strength": 0.8],
         ]
+    ),
+]
+
+/// Surfaces that act on the paint as time passes (#965).
+private let TIME_SURFACES: [SurfacePreset] = [
+    SurfacePreset(
+        id: "thirsty-blotter", name: "Thirsty blotter", family: "time", tier: 4, paper: "cold-pressed",
+        description: "A blotter that drinks the water out of wet paint: washes dry fast where they land and barely spread.",
+        settings: ["paper": ["color": "#efe8f2"], "clock": ["drink": 0.4]]
+    ),
+    SurfacePreset(
+        id: "honey-board", name: "Honey board", family: "time", tier: 4, paper: "hot-pressed",
+        description: "Time runs slowly on this ground: wet paint flows and dries at a quarter of its usual pace, so there is long to work into it.",
+        settings: ["paper": ["color": "#f6ecd2"], "clock": ["rate": 0.25]]
+    ),
+    SurfacePreset(
+        id: "quickening-ground", name: "Quickening ground", family: "time", tier: 4, paper: "rough-watercolor",
+        description: "Time runs fast on this ground: wet paint blooms, runs and dries at three times its usual pace.",
+        settings: ["clock": ["rate": 3]]
+    ),
+    SurfacePreset(
+        id: "healing-gesso", name: "Healing gesso", family: "time", tier: 4, paper: "gesso",
+        description: "A ground that heals: paint scraped or erased off it creeps back over the next ground hours, until the scar is gone.",
+        settings: ["memory": ["halfLife": 1, "show": 1]]
+    ),
+    SurfacePreset(
+        id: "palimpsest-vellum", name: "Palimpsest vellum", family: "time", tier: 4, paper: "hot-pressed",
+        description: "Vellum that remembers: erased strokes surface again as faint ghosts beneath the new work, as they do while the painting is closed.",
+        settings: ["paper": ["color": "#f1e6cf"], "memory": ["halfLife": 6, "show": 0.35, "whileClosed": true]]
+    ),
+    SurfacePreset(
+        id: "mould-linen", name: "Mould linen", family: "time", tier: 4, paper: "fine-linen",
+        description: "A living ground: mould rises out of the linen as ground hours pass and threads through the paint, eating and carrying its colour, as it does while the painting is closed.",
+        settings: ["life": ["spores": 2, "growth": 120, "size": 16, "color": "#5d6b3c", "appetite": 0.8, "digest": 0.2, "whileClosed": true]]
     ),
 ]
 
@@ -135,6 +169,16 @@ private let RULE_SURFACES: [SurfacePreset] = [
         id: "hall-of-mirrors", name: "Hall of mirrors", family: "rule", tier: 3, paper: "smooth",
         description: "A mirrored board: every stroke is painted four times, reflected across both centre lines, with or without the symmetry guide.",
         settings: ["mirrors": ["mode": "dual", "rotation": 0]]
+    ),
+    SurfacePreset(
+        id: "waxed-board", name: "Waxed board", family: "rule", tier: 3, paper: "smooth",
+        description: "A board rubbed with wax: full-strength paint takes, but thin strokes, soft edges and glazes bead up into droplets and lift between them.",
+        settings: ["deposit": ["pattern": "even", "repel": 0.6, "bead": 4]]
+    ),
+    SurfacePreset(
+        id: "patchy-gesso", name: "Patchy gesso", family: "rule", tier: 3, paper: "gesso",
+        description: "Unevenly primed gesso that takes paint in patches: every stroke goes on thick in places and thin in others.",
+        settings: ["deposit": ["pattern": "noise", "low": 0.25, "scale": 48]]
     ),
 ]
 
@@ -177,7 +221,7 @@ public func surfaceHeatSources(_ surface: PaintSurface?) -> [HeatSource] {
 }
 
 /// The built-in surface catalog, in tier order.
-public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface) + FIELD_SURFACES + RULE_SURFACES
+public let SURFACE_LIBRARY: [SurfacePreset] = PAPER_LIBRARY.map(groundedSurface) + FIELD_SURFACES + RULE_SURFACES + TIME_SURFACES
 
 /// One group of the surface catalog: its `id`, display `label`, `tier` and the families it holds.
 public struct SurfaceGroup: Equatable, Sendable {
@@ -382,6 +426,26 @@ extension PaintEditorController {
             }
             settings["magnetism"] = ["strength": .number(strength)]
         }
+        if let k = merged("clock") {
+            func shown(_ v: JSONValue) -> String { v.numberValue.map(jsText) ?? jsTemplate(v) }
+            let r = k["rate"] ?? .number(1), d = k["drink"] ?? .number(0)
+            guard let rate = r.finite, rate >= 0.25, rate <= 4 else { throw PaintEditorError("clock: rate \(shown(r)) is out of range; use 0.25..4.") }
+            guard let drink = d.finite, drink >= 0, drink <= 1 else { throw PaintEditorError("clock: drink \(shown(d)) is out of range; use 0..1.") }
+            settings["clock"] = ["rate": .number(rate), "drink": .number(drink)]
+        }
+        if let w = merged("water") {
+            func shown(_ v: JSONValue) -> String { v.numberValue.map(jsText) ?? jsTemplate(v) }
+            let vv = w["viscosity"] ?? .number(1), ev = w["evaporation"] ?? .number(1)
+            guard let viscosity = vv.finite, viscosity >= 0, viscosity <= 1 else { throw PaintEditorError("water: viscosity \(shown(vv)) is out of range; use 0..1.") }
+            guard let evaporation = ev.finite, evaporation >= 0, evaporation <= 1 else { throw PaintEditorError("water: evaporation \(shown(ev)) is out of range; use 0..1.") }
+            settings["water"] = ["viscosity": .number(viscosity), "evaporation": .number(evaporation)]
+        }
+        if let m = merged("memory") {
+            settings["memory"] = try normalizeGroundMemory(m).json
+        }
+        if let l = merged("life") {
+            settings["life"] = try normalizeGroundLife(l).json
+        }
         if let w = merged("warp") {
             settings["warp"] = try normalizeSurfaceWarp(w).json
         }
@@ -396,6 +460,9 @@ extension PaintEditorController {
             mirrors["center"] = nil
             if mode != "off" { settings["mirrors"] = .object(mirrors) }
         }
+        if let dep = merged("deposit") {
+            settings["deposit"] = try normalizeSurfaceDeposit(dep).json
+        }
 
         // What the previous surface set and this one doesn't goes back to its default.
         let previous = doc.surface?.rules["settings"]?.objectValue ?? JSONObject()
@@ -408,6 +475,11 @@ extension PaintEditorController {
         if !settings.isEmpty { rules["settings"] = .object(settings) }
         let surface = PaintSurface(id: preset.id, name: display, family: preset.family, tier: preset.tier, rules: rules)
         var next = doc.with { $0.paper = paper; $0.surface = surface }
+        // A ground that no longer remembers forgets what it held.
+        if settings["memory"] == nil && next.groundMemory != nil { next = next.with { $0.groundMemory = nil } }
+        // A ground no longer alive stops sowing; colonies it sowed stay, as cultures.
+        if settings["life"] == nil && next.groundLife != nil { next = next.with { $0.groundLife = nil } }
+        if settings["memory"] == nil && settings["life"] == nil && next.groundTimeAt != nil { next = next.with { $0.groundTimeAt = nil } }
         if let magnets {
             let ferro = advectDocumentFerro(next, magnets, steps: 4)
             next = withPaintEvent(next.with { d in
@@ -455,7 +527,7 @@ extension PaintEditorController {
         let parts = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         let kind = parts.first ?? ""
         let rest = Array(parts.dropFirst())
-        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "warp", "mirrors"].contains(kind), settings[kind] != nil,
+        guard let surface = doc.surface, !kind.isEmpty, !rest.isEmpty, ["uvLight", "age", "symmetry", "paper", "tilt", "flow", "terrain", "magnetism", "clock", "water", "memory", "life", "warp", "mirrors", "deposit"].contains(kind), settings[kind] != nil,
               !rest.contains(where: { ["__proto__", "constructor", "prototype"].contains($0) }) else {
             throw PaintEditorError("The surface \(doc.surface.map { "\"\($0.id)\"" } ?? "(the paper alone)") doesn't set \"\(path)\"; use one of its surfaceSliders paths.")
         }

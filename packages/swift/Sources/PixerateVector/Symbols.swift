@@ -48,6 +48,49 @@ public func vectorSymbolUses(_ symbols: [VectorSymbol], _ symbolId: String, _ ta
     return walk(symbolId, 0)
 }
 
+/// The path with each of its paints (fill, stroke and every layer) passed through `f`; the same
+/// node when none changed (`mapVectorPathPaints`).
+public func mapVectorPathPaints(_ n: VectorNode, _ f: (JSONValue?) -> JSONValue?) -> VectorNode {
+    var out = n
+    var changed = false
+    for key in ["fill", "stroke"] {
+        let p = f(n[key])
+        if p != n[key] {
+            out[key] = p
+            changed = true
+        }
+    }
+    for key in ["fills", "strokes"] {
+        guard let layers = n[key]?.arrayValue else { continue }
+        var layerChanged = false
+        let next: [JSONValue] = layers.map { l in
+            guard var o = l.objectValue else { return l }
+            let p = f(o["paint"])
+            if p == o["paint"] { return l }
+            layerChanged = true
+            o["paint"] = p
+            return .object(o)
+        }
+        if layerChanged {
+            out[key] = .array(next)
+            changed = true
+        }
+    }
+    return changed ? out : n
+}
+
+private func hasPatterns(_ nodes: [VectorNode]) -> Bool {
+    var found = false
+    visitAll(nodes) { n in
+        if !n.isPath || found { return }
+        _ = mapVectorPathPaints(n) { p in
+            if isVectorPattern(p) { found = true }
+            return p
+        }
+    }
+    return found
+}
+
 private func hasInstances(_ nodes: [VectorNode]) -> Bool {
     var found = false
     visitAll(nodes) { if $0.isInstance { found = true } }
@@ -59,7 +102,7 @@ private func hasInstances(_ nodes: [VectorNode]) -> Bool {
 /// that would draw its own symbol, gets no art.
 public func resolveVectorSymbols(_ doc: VectorDocument) -> VectorDocument {
     let symbols = doc.symbols ?? []
-    if symbols.isEmpty && !hasInstances(doc.nodes) { return doc }
+    if symbols.isEmpty && !hasInstances(doc.nodes) && !hasPatterns(doc.nodes) { return doc }
     // Symbols first: their own instances resolve to the (resolved) art of the symbols they use.
     var resolved: [String: VectorSymbol] = [:]
     var byId: [String: VectorSymbol] = [:]
@@ -93,6 +136,21 @@ public func resolveVectorSymbols(_ doc: VectorDocument) -> VectorDocument {
             next.children = children
             return next
         }
+        if n.isPath {
+            // Patterns carry their symbol's art too (#568).
+            return mapVectorPathPaints(n) { p in
+                guard isVectorPattern(p), let o = p?.objectValue else { return p }
+                let symbolId = o["symbolId"]?.stringValue ?? ""
+                let sym = symbolOf(symbolId)
+                var art = Optional<JSONValue>.none
+                if let sym, !resolving.contains(symbolId) { art = .array(sym.nodes.map { $0.toJSON() }) }
+                if o["art"] == art { return p }
+                guard let art else { return .object(stripVectorPatternArt(o)) }
+                var next = o
+                next["art"] = art
+                return .object(next)
+            }
+        }
         return n
     }
     func resolveList(_ list: [VectorNode]) -> [VectorNode] { list.map(resolveNode) }
@@ -113,6 +171,7 @@ public func stripVectorSymbolArt(_ doc: VectorDocument) -> VectorDocument {
             var c = n
             if n.isInstance && truthy(n["art"]) { c["art"] = Optional<JSONValue>.none }
             if n.isGroup { c.children = strip(n.children) }
+            if n.isPath { c = mapVectorPathPaints(n) { p in isVectorPattern(p) ? p?.objectValue.map { .object(stripVectorPatternArt($0)) } ?? p : p } }
             return c
         }
     }

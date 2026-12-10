@@ -15,6 +15,11 @@
  * them for free: `watercolor` (transparent washes, multiplied per wavelength), `tint` (the source's
  * colour on the backdrop's lightness, gently at the extremes), `highlight` (light added with a
  * soft shoulder) and `shadow` (light taken away, with ambient fill). See `painterlyRgb`.
+ *
+ * Plus two compositing modes for the image editor only (`IMAGE_BLEND_MODES`; the paint editor,
+ * brushes and their conformance contracts keep `BLEND_MODES`): `hypotenuse`, `√(Cb² + Cs²)`, and
+ * `geometric`, which compositing apps ship under that name although its formula is the harmonic
+ * mean `2·Cb·Cs / (Cb + Cs)` (0 where `Cb + Cs = 0`).
  */
 
 import { createPigment, lerpPigmentInto, reflectanceToRgb, rgbToReflectance, setPigmentColor, type Pigment } from './pigment';
@@ -50,7 +55,9 @@ export type BlendMode =
   | 'watercolor'
   | 'tint'
   | 'highlight'
-  | 'shadow';
+  | 'shadow'
+  | 'hypotenuse'
+  | 'geometric';
 
 export interface BlendModeInfo {
   id: BlendMode;
@@ -61,8 +68,10 @@ export interface BlendModeInfo {
   painterly?: boolean;
   /** The nearest standard (Photoshop) mode, for formats that lack this one (PSD). Missing: it is standard. */
   standard?: BlendMode;
-  /** One sentence on what the mode does (painterly and pigment modes). */
+  /** One sentence on what the mode does (painterly, pigment and image-only modes). */
   description?: string;
+  /** True for modes only the image editor offers (`hypotenuse`, `geometric`); not in {@link BLEND_MODES}. */
+  imageOnly?: boolean;
 }
 
 /** Every blend mode, in Photoshop's menu order. */
@@ -137,10 +146,48 @@ export const BLEND_MODES: readonly BlendModeInfo[] = [
   },
 ];
 
-const BLEND_INFO = new Map<string, BlendModeInfo>(BLEND_MODES.map((m) => [m.id, m]));
+/**
+ * Modes only the image editor offers, after {@link BLEND_MODES} in its menus. The paint editor,
+ * brushes and their conformance contracts (and the Swift port) list {@link BLEND_MODES} only.
+ */
+export const IMAGE_ONLY_BLEND_MODES: readonly BlendModeInfo[] = [
+  {
+    id: 'hypotenuse',
+    label: 'Hypotenuse',
+    canvas: null,
+    imageOnly: true,
+    standard: 'screen',
+    description: 'Adds the layer like light by length, √(below² + layer²): brighter than Lighten, softer than Add, and never brighter than both together.',
+  },
+  {
+    id: 'geometric',
+    label: 'Geometric',
+    canvas: null,
+    imageOnly: true,
+    standard: 'darken',
+    description: 'The harmonic mean 2·below·layer / (below + layer), called geometric in compositing apps: equal colours stay put, and black on either side gives black.',
+  },
+];
 
+/** Every blend mode the image editor offers: {@link BLEND_MODES}, then {@link IMAGE_ONLY_BLEND_MODES}. */
+export const IMAGE_BLEND_MODES: readonly BlendModeInfo[] = [...BLEND_MODES, ...IMAGE_ONLY_BLEND_MODES];
+
+const BLEND_INFO = new Map<string, BlendModeInfo>(IMAGE_BLEND_MODES.map((m) => [m.id, m]));
+const SHARED_IDS = new Set<string>(BLEND_MODES.map((m) => m.id));
+
+/** Whether `value` is one of {@link BLEND_MODES} (the shared set: paint, brushes, effects). */
 export function isBlendMode(value: unknown): value is BlendMode {
+  return typeof value === 'string' && SHARED_IDS.has(value);
+}
+
+/** Whether `value` is one of {@link IMAGE_BLEND_MODES} (the shared set plus `hypotenuse` and `geometric`). */
+export function isImageBlendMode(value: unknown): value is BlendMode {
   return typeof value === 'string' && BLEND_INFO.has(value);
+}
+
+/** A stored image-editor blend mode, or `normal` for a missing / unknown value. */
+export function normalizeImageBlendMode(value: unknown): BlendMode {
+  return isImageBlendMode(value) ? value : 'normal';
 }
 
 /** The painterly modes, in menu order. */
@@ -154,7 +201,8 @@ export function isPainterlyBlendMode(mode: unknown): boolean {
 /**
  * The nearest standard (Photoshop) mode: the mode itself when it is standard, `normal` for
  * `pigment`, and each painterly mode's closest relative (watercolour and shadow → multiply,
- * tint → color, highlight → screen). For writing formats that lack our modes, such as PSD.
+ * tint → color, highlight → screen), and for the image-only modes hypotenuse → screen and
+ * geometric → darken. For writing formats that lack our modes, such as PSD.
  */
 export function standardBlendMode(mode: BlendMode): BlendMode {
   return BLEND_INFO.get(mode)?.standard ?? mode;
@@ -278,6 +326,13 @@ export function blendChannel(mode: BlendMode, cb: number, cs: number): number {
       return highlight(cb, cs);
     case 'shadow':
       return shadow(cb, cs);
+    case 'hypotenuse':
+      return Math.min(1, Math.sqrt(cb * cb + cs * cs));
+    case 'geometric': {
+      // The harmonic mean (compositing apps call it geometric); 0 where both are 0.
+      const sum = cb + cs;
+      return sum > 0 ? (2 * cb * cs) / sum : 0;
+    }
     default:
       return cs;
   }

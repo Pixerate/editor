@@ -81,9 +81,18 @@ function paragraphsFromText(schema: Schema, text: string): ProsemirrorNode[] {
   );
 }
 
+/** Text of a block, with inline atoms (citations, cross-references) as they read. */
+function blockText(node: ProsemirrorNode): string {
+  return node.textBetween(0, node.content.size, "", (leaf) => {
+    if (Array.isArray(leaf.attrs?.runs)) return leaf.attrs.runs.map((r: { text: string }) => r.text).join("");
+    if (typeof leaf.attrs?.label === "string") return leaf.attrs.label;
+    return leaf.type.spec.leafText?.(leaf) ?? "";
+  });
+}
+
 function footnoteText(node: ProsemirrorNode): string {
   const parts: string[] = [];
-  node.forEach((child) => parts.push(child.textContent));
+  node.forEach((child) => parts.push(blockText(child)));
   return parts.join("\n\n");
 }
 
@@ -463,7 +472,11 @@ export const Footnotes = Node.create({
   draggable: false,
 
   parseHTML() {
-    return [{ tag: 'section[data-type="footnotes"]', contentElement: "ol", priority: 60 }];
+    return [
+      { tag: 'section[data-type="footnotes"]', contentElement: "ol", priority: 60 },
+      // Sanitized imports (DOCX) drop `section`, so they mark the list itself.
+      { tag: 'ol[data-type="footnotes"]', priority: 60 },
+    ];
   },
 
   renderHTML({ HTMLAttributes }) {

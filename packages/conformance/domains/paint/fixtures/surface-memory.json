@@ -1,0 +1,857 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "surface-memory",
+  "description": "A ground that remembers (#965): paint an eraser or a clear takes off a pixel layer is remembered and comes back under the paint as ground time passes, at the clock's rate; healing gesso brings all of it back, palimpsest vellum a ghost; forgetting and another surface drop the memory, undo brings it back, and a surface without memory refuses ground time.",
+  "setup": {
+    "width": 64,
+    "height": 64
+  },
+  "steps": [
+    {
+      "tool": "get_ground_memory",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "layers": [],
+          "memory": null,
+          "pendingHours": 0,
+          "rate": 1,
+          "remembers": false
+        }
+      }
+    },
+    {
+      "tool": "advance_ground_time",
+      "arguments": {
+        "hours": 1
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "The surface (the paper alone) neither remembers paint nor lives; choose one that does (healing-gesso, palimpsest-vellum, mould-linen) or set_surface with memory or life first."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "healing-gesso",
+        "memory": {
+          "halfLife": 2
+        }
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#f6f4ef",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "time",
+            "id": "healing-gesso",
+            "name": "Healing gesso",
+            "settings": {
+              "memory": {
+                "halfLife": 2,
+                "show": 1,
+                "whileClosed": false
+              }
+            },
+            "tier": 4
+          }
+        }
+      }
+    },
+    {
+      "tool": "fill_layer",
+      "arguments": {
+        "color": "#c03020"
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 64,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "layerId": "@1"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "eraser-hard",
+        "seed": 3,
+        "points": [
+          {
+            "x": 8,
+            "y": 20,
+            "pressure": 1
+          },
+          {
+            "x": 56,
+            "y": 44,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 48,
+            "width": 71,
+            "x": -4,
+            "y": 8
+          },
+          "dabs": 56,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "get_ground_memory",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "layers": [
+            {
+              "bounds": {
+                "height": 43,
+                "width": 64,
+                "x": 0,
+                "y": 10
+              },
+              "layerId": "@1",
+              "pixels": 1319
+            }
+          ],
+          "memory": {
+            "halfLife": 2,
+            "show": 1,
+            "whileClosed": false
+          },
+          "pendingHours": 0,
+          "rate": 1,
+          "remembers": true
+        }
+      }
+    },
+    {
+      "tool": "advance_ground_time",
+      "arguments": {
+        "hours": 2
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "groundHours": 2,
+          "hours": 2,
+          "layers": [
+            {
+              "layerId": "@1",
+              "remembered": 1309,
+              "restored": 1319
+            }
+          ],
+          "life": null,
+          "restored": 1319,
+          "share": 0.5
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:ve-izw3pprfqr"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "groundMemory": {
+              "@1": {
+                "pixels": "pixerate-asset:r2-pbuu1qrz8r",
+                "rect": {
+                  "height": 42,
+                  "width": 64,
+                  "x": 0,
+                  "y": 11
+                }
+              }
+            },
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "paintEvents": [
+              {
+                "at": 0,
+                "data": {
+                  "blend": "normal",
+                  "color": "#c03020",
+                  "grain": 0,
+                  "opacity": 1,
+                  "pressure": 0.5
+                },
+                "kind": "fill",
+                "layerId": "@1"
+              }
+            ],
+            "paper": {
+              "absorption": 0.2,
+              "color": "#f6f4ef",
+              "depth": 0.35,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "panel",
+              "name": "Gesso panel",
+              "pattern": "gesso",
+              "permeability": 0.15,
+              "preset": "gesso",
+              "roughness": 0.4,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "grain": 0.3
+                  },
+                  "dynamics": {
+                    "minSize": 0.5
+                  },
+                  "id": "eraser-hard",
+                  "kind": "tool",
+                  "name": "Hard eraser",
+                  "tip": {
+                    "hardness": 0.9,
+                    "shape": "round",
+                    "size": 16,
+                    "spacing": 0.06
+                  },
+                  "tool": "eraser"
+                },
+                "color": "#1f2937",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 8,
+                    "y": 20
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 56,
+                    "y": 44
+                  }
+                ],
+                "seed": 3
+              }
+            ],
+            "surface": {
+              "family": "time",
+              "id": "healing-gesso",
+              "name": "Healing gesso",
+              "settings": {
+                "memory": {
+                  "halfLife": 2,
+                  "show": 1,
+                  "whileClosed": false
+                }
+              },
+              "tier": 4
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unlogged": {
+              "@1": "Ground time"
+            },
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "advance_ground_time",
+      "arguments": {
+        "hours": 0
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be > 0.",
+                "path": "/hours"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__advance_ground_time\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Ground time",
+          "nextUndo": "Hard eraser stroke",
+          "undone": "Ground time"
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "palimpsest-vellum",
+        "clock": {
+          "rate": 2
+        },
+        "memory": {
+          "whileClosed": false
+        }
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.55,
+            "color": "#f1e6cf",
+            "depth": 0.25,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "watercolor",
+            "name": "Hot pressed watercolour",
+            "pattern": "hot-pressed",
+            "permeability": 0.4,
+            "preset": "hot-pressed",
+            "roughness": 0.25,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "time",
+            "id": "palimpsest-vellum",
+            "name": "Palimpsest vellum",
+            "settings": {
+              "clock": {
+                "drink": 0,
+                "rate": 2
+              },
+              "memory": {
+                "halfLife": 6,
+                "show": 0.35,
+                "whileClosed": false
+              },
+              "paper": {
+                "color": "#f1e6cf"
+              }
+            },
+            "tier": 4
+          }
+        }
+      }
+    },
+    {
+      "tool": "clear_layer",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 64,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "layerId": "@1"
+        }
+      }
+    },
+    {
+      "tool": "advance_ground_time",
+      "arguments": {
+        "hours": 12
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "groundHours": 24,
+          "hours": 12,
+          "layers": [
+            {
+              "layerId": "@1",
+              "remembered": 4096,
+              "restored": 4096
+            }
+          ],
+          "life": null,
+          "restored": 4096,
+          "share": 0.9375
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:x6-cpkr440gx4"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "groundMemory": {
+              "@1": {
+                "pixels": "pixerate-asset:me-5djyg0zcue",
+                "rect": {
+                  "height": 64,
+                  "width": 64,
+                  "x": 0,
+                  "y": 0
+                }
+              }
+            },
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "paintEvents": [
+              {
+                "at": 0,
+                "data": {
+                  "blend": "normal",
+                  "color": "#c03020",
+                  "grain": 0,
+                  "opacity": 1,
+                  "pressure": 0.5
+                },
+                "kind": "fill",
+                "layerId": "@1"
+              },
+              {
+                "at": 1,
+                "kind": "clear",
+                "layerId": "@1"
+              }
+            ],
+            "paper": {
+              "absorption": 0.55,
+              "color": "#f1e6cf",
+              "depth": 0.25,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Hot pressed watercolour",
+              "pattern": "hot-pressed",
+              "permeability": 0.4,
+              "preset": "hot-pressed",
+              "roughness": 0.25,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "grain": 0.3
+                  },
+                  "dynamics": {
+                    "minSize": 0.5
+                  },
+                  "id": "eraser-hard",
+                  "kind": "tool",
+                  "name": "Hard eraser",
+                  "tip": {
+                    "hardness": 0.9,
+                    "shape": "round",
+                    "size": 16,
+                    "spacing": 0.06
+                  },
+                  "tool": "eraser"
+                },
+                "color": "#1f2937",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 8,
+                    "y": 20
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 56,
+                    "y": 44
+                  }
+                ],
+                "seed": 3
+              }
+            ],
+            "surface": {
+              "family": "time",
+              "id": "palimpsest-vellum",
+              "name": "Palimpsest vellum",
+              "settings": {
+                "clock": {
+                  "drink": 0,
+                  "rate": 2
+                },
+                "memory": {
+                  "halfLife": 6,
+                  "show": 0.35,
+                  "whileClosed": false
+                },
+                "paper": {
+                  "color": "#f1e6cf"
+                }
+              },
+              "tier": 4
+            },
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unlogged": {
+              "@1": "Ground time"
+            },
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        }
+      }
+    },
+    {
+      "tool": "get_ground_memory",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "layers": [
+            {
+              "bounds": {
+                "height": 64,
+                "width": 64,
+                "x": 0,
+                "y": 0
+              },
+              "layerId": "@1",
+              "pixels": 4096
+            }
+          ],
+          "memory": {
+            "halfLife": 6,
+            "show": 0.35,
+            "whileClosed": false
+          },
+          "pendingHours": 0,
+          "rate": 2,
+          "remembers": true
+        }
+      }
+    },
+    {
+      "tool": "catch_up_ground_time",
+      "arguments": {},
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "tool": "forget_ground_memory",
+      "arguments": {
+        "layerId": "nope"
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Layer \"nope\" not found; use a pixel layer id from list_layers."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "forget_ground_memory",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "forgotten": 4096,
+          "layers": [
+            "@1"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "get_ground_memory",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "layers": [],
+          "memory": {
+            "halfLife": 6,
+            "show": 0.35,
+            "whileClosed": false
+          },
+          "pendingHours": 0,
+          "rate": 2,
+          "remembers": true
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "gesso"
+      },
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.2,
+            "color": "#f6f4ef",
+            "depth": 0.35,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "panel",
+            "name": "Gesso panel",
+            "pattern": "gesso",
+            "permeability": 0.15,
+            "preset": "gesso",
+            "roughness": 0.4,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0.5,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "gesso",
+            "name": "Gesso panel",
+            "tier": 1
+          }
+        }
+      }
+    },
+    {
+      "tool": "get_ground_memory",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "layers": [],
+          "memory": null,
+          "pendingHours": 0,
+          "rate": 1,
+          "remembers": false
+        }
+      }
+    }
+  ]
+}

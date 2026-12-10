@@ -2,7 +2,8 @@
  * The paint tools' view model, shared by the React and Svelte editors: the brush options bar's
  * controls, Photoshop's shortcuts (B, Shift+B, E, V, S, J, Shift+J, O, Shift+O, [ ], Shift+[ ],
  * number keys, D, X) and a pointer gesture that turns pointer events into strokes (Brush, Mixer
- * Brush, Eraser and the retouching tools; Alt-click sets the clone source) or layer moves (Move).
+ * Brush, Eraser and the retouching tools; Alt-click sets the clone source), the Wire / Scratch
+ * tool's path (clicks and drags add points; Enter applies, Escape clears) or layer moves (Move).
  */
 
 import type { ControlSpec } from '../controls';
@@ -12,6 +13,7 @@ import { shapeGeometryBounds } from './shape';
 import { userErrorMessage } from './ops';
 import { handleMaskViewKey } from '../selection/gesture';
 import { MAX_BRUSH_SIZE, type BrushSettings, type MixerSettings, type RetouchSettings } from '../../paint';
+import { DEFAULT_WIRE_REMOVAL, WIRE_REMOVAL_LIMITS, type WireBlendMode } from '../wire-removal';
 
 const plain = { kind: 'plain' } as const;
 
@@ -46,6 +48,7 @@ export const PAINT_TOOLS = [
   { id: 'clone', label: 'Clone', shortcut: 'S' },
   { id: 'heal', label: 'Heal', shortcut: 'Shift+J' },
   { id: 'spot-heal', label: 'Spot Heal', shortcut: 'J' },
+  { id: 'wire', label: 'Wire / Scratch', shortcut: '' },
   { id: 'smudge', label: 'Smudge', shortcut: '' },
   { id: 'dodge', label: 'Dodge', shortcut: 'O' },
   { id: 'burn', label: 'Burn', shortcut: 'Shift+O' },
@@ -62,6 +65,38 @@ export const isPaintTool = (tool: string): tool is PaintTool => PAINT_TOOLS.some
 /** The paint tools that retouch (their options show instead of the brush colours). */
 export const isRetouchPaintTool = (tool: string): boolean =>
   tool === 'clone' || tool === 'heal' || tool === 'spot-heal' || tool === 'smudge' || tool === 'dodge' || tool === 'burn' || tool === 'sponge' || tool === 'blur' || tool === 'sharpen' || tool === 'history';
+
+/** The Wire / Scratch tool's sliders: corridor width and sampling distance in px, grain amount and threshold. */
+export const WIRE_OPTION_CONTROLS: readonly (ControlSpec & { id: 'width' | 'distance' | 'noise' | 'noiseThreshold' })[] = [
+  { id: 'width', label: 'Width', section: 'layer', min: WIRE_REMOVAL_LIMITS.width.min, max: 32, step: 0.5, default: DEFAULT_WIRE_REMOVAL.width, decimals: 1, track: plain, unit: 'px' },
+  { id: 'distance', label: 'Sample distance', section: 'layer', min: WIRE_REMOVAL_LIMITS.distance.min, max: 32, step: 1, default: DEFAULT_WIRE_REMOVAL.distance, decimals: 0, track: plain, unit: 'px' },
+  { id: 'noise', label: 'Grain', section: 'layer', min: WIRE_REMOVAL_LIMITS.noise.min, max: WIRE_REMOVAL_LIMITS.noise.max, step: 0.05, default: DEFAULT_WIRE_REMOVAL.noise, decimals: 0, track: plain, displayScale: 100, unit: '%' },
+  { id: 'noiseThreshold', label: 'Grain threshold', section: 'layer', min: WIRE_REMOVAL_LIMITS.noiseThreshold.min, max: 16, step: 0.5, default: DEFAULT_WIRE_REMOVAL.noiseThreshold, decimals: 1, track: plain, unit: '' },
+];
+
+/** The Wire / Scratch tool's blend modes, for its toggle. */
+export const WIRE_BLEND_OPTIONS: readonly { id: WireBlendMode; label: string; title: string }[] = [
+  { id: 'cross-fade', label: 'Cross-fade', title: 'Blend from one side to the other: smooth areas, skies and gradients' },
+  { id: 'edge-blend', label: 'Edge blend', title: 'Continue each side up to the middle: a wire along an edge or horizon' },
+];
+
+/** What the Wire / Scratch options bar says about the path drawn so far. */
+export function wirePathLabel(controller: ImageEditorController): string {
+  const n = controller.getWirePath().length;
+  return n === 0 ? 'Click along the wire, or drag over it' : n === 1 ? '1 point: click the next one' : `${n} points: Enter applies, Esc clears`;
+}
+
+/** Applies the pending wire path; returns an error message instead of throwing (for buttons and keys). */
+export function applyWirePath(controller: ImageEditorController): string | null {
+  try {
+    controller.applyWirePath();
+    return null;
+  } catch (err) {
+    const message = userErrorMessage(err);
+    controller._setWireError(message);
+    return message;
+  }
+}
 
 /** Retouch sliders: dodge / burn exposure and smudge strength (shown in %). */
 export const RETOUCH_OPTION_CONTROLS: readonly (ControlSpec & { id: 'exposure' | 'strength' | 'historySteps'; tools: readonly PaintTool[] })[] = [
@@ -203,6 +238,22 @@ export function handlePaintShortcut(controller: ImageEditorController, e: Shortc
   const brush = controller.getState().paint.brush;
   const set = (b: Partial<BrushSettings>) => controller.setPaintOptions({ brush: b });
   const key = e.key;
+  if (controller.getState().activeTool === 'wire' && !e.shiftKey) {
+    // The Wire / Scratch path: Enter applies it, Escape clears it, Backspace removes the last corner.
+    const n = controller.getWirePath().length;
+    if (key === 'Enter' && n > 0) {
+      applyWirePath(controller);
+      return true;
+    }
+    if (key === 'Escape' && n > 0) {
+      controller.setWirePath(null);
+      return true;
+    }
+    if (key === 'Backspace' && n > 0) {
+      controller.setWirePath({ removeLast: true });
+      return true;
+    }
+  }
   if (handleMaskViewKey(controller, e)) return true;
   switch (key.toLowerCase()) {
     case 'q':
@@ -276,13 +327,15 @@ export { pointerPressure } from '../../paint/pointer';
 export class PaintGesture {
   private stroke: PaintStrokeSession | null = null;
   private move: { id: string; start: ImagePoint; origin: { x: number; y: number }; moved: boolean } | null = null;
+  /** The Wire / Scratch tool is pressed: moves add points to its path. */
+  private wire = false;
   /** The last refusal (e.g. "layer is locked"), for the editor to show. */
   error: string | null = null;
 
   constructor(private readonly controller: ImageEditorController) {}
 
   get active(): boolean {
-    return Boolean(this.stroke || this.move);
+    return Boolean(this.stroke || this.move || this.wire);
   }
 
   down(sample: PaintPointerSample): string | null {
@@ -306,8 +359,14 @@ export class PaintGesture {
         this.controller.setCloneSource({ x: sample.x, y: sample.y });
         return null;
       }
+      if (tool === 'wire') {
+        // Each press adds a corner; dragging adds the points it passes (see `moveTo`).
+        this.controller.addWirePoint({ x: sample.x, y: sample.y });
+        this.wire = true;
+        return null;
+      }
       if (isPaintTool(tool)) {
-        this.stroke = this.controller.beginStroke({ tool });
+        this.stroke = this.controller.beginStroke({ tool: tool as Exclude<PaintTool, 'move' | 'wire'> });
         this.stroke.push([{ x: sample.x, y: sample.y, pressure: sample.pressure }]);
         return null;
       }
@@ -324,6 +383,10 @@ export class PaintGesture {
     if (!samples.length) return;
     if (this.stroke) {
       this.stroke.push(samples);
+      return;
+    }
+    if (this.wire) {
+      for (const p of samples) this.controller.addWirePoint({ x: p.x, y: p.y }, 2);
       return;
     }
     const m = this.move;
@@ -352,11 +415,13 @@ export class PaintGesture {
     }
     this.stroke = null;
     this.move = null;
+    this.wire = false;
   }
 
   cancel(): void {
     this.stroke?.cancel();
     this.stroke = null;
     this.move = null;
+    this.wire = false;
   }
 }

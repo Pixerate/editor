@@ -576,7 +576,7 @@
             "additionalProperties": false
           },
           "marks": {
-            "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+            "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
             "oneOf": [
               {
                 "type": "object",
@@ -970,6 +970,21 @@
                     "minimum": 0,
                     "maximum": 3,
                     "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "portal",
+                    "description": "Always \"portal\"."
                   }
                 },
                 "required": [
@@ -1407,6 +1422,54 @@
             },
             "additionalProperties": false
           },
+          "glitter": {
+            "type": "object",
+            "description": "Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer's film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How much of the surface the flakes cover, 0..1 (default 0.6)."
+              },
+              "size": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 16,
+                "description": "Flake size in pixels: 1.5 (fine), 3, 6 or 10 (chunky); other values snap to the nearest (default 3)."
+              },
+              "holographic": {
+                "type": "boolean",
+                "description": "Rainbow (holographic) flakes instead of flakes in the paint colour (default false)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "puff": {
+            "type": "object",
+            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+            "properties": {
+              "expansion": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How high it puffs, 0..1 (default 0.7)."
+              },
+              "threshold": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 0.95,
+                "description": "Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius)."
+              },
+              "foam": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+              }
+            },
+            "additionalProperties": false
+          },
           "ghost": {
             "type": "object",
             "description": "Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface \"wet\").",
@@ -1642,6 +1705,320 @@
               {
                 "type": "null",
                 "description": "Remove the culture facet."
+              }
+            ]
+          },
+          "echo": {
+            "description": "Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes. Pass null to remove the echo facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes.",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8,
+                    "description": "How many echoes follow the stroke (1..8, default 3)."
+                  },
+                  "delay": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 10,
+                    "description": "Simulated seconds between echoes (0.1..10, default 1)."
+                  },
+                  "decay": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.9,
+                    "description": "How much size and opacity each echo loses against the one before (0..0.9, default 0.3)."
+                  },
+                  "dx": {
+                    "type": "number",
+                    "minimum": -500,
+                    "maximum": 500,
+                    "description": "How far each echo moves right of the one before, in px (-500..500, default 16)."
+                  },
+                  "dy": {
+                    "type": "number",
+                    "minimum": -500,
+                    "maximum": 500,
+                    "description": "How far each echo moves down from the one before, in px (-500..500, default 16)."
+                  },
+                  "rotate": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90,
+                    "description": "How far each echo turns against the one before, in degrees clockwise about the stroke centre (-90..90, default 0)."
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 1.5,
+                    "description": "How much each echo grows against the one before, about the stroke centre (0.5..1.5, default 1)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the echo facet."
+              }
+            ]
+          },
+          "gravity": {
+            "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                "properties": {
+                  "mass": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                  },
+                  "reach": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                  },
+                  "sign": {
+                    "type": "string",
+                    "enum": [
+                      "attract",
+                      "repel"
+                    ],
+                    "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                  },
+                  "override": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the gravity facet."
+              }
+            ]
+          },
+          "undead": {
+            "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest. Pass null to remove the undead facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest.",
+                "properties": {
+                  "rise": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 60,
+                    "description": "Simulated seconds after the stroke is erased or covered before it seeps back (0.5..60, default 5)."
+                  },
+                  "fade": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.9,
+                    "description": "How much opacity each return loses against the stroke (0..0.9, default 0.25; 0 comes back at full strength)."
+                  },
+                  "lives": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 9,
+                    "description": "How many times it comes back before it rests for good (1..9, default 3; rounded)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the undead facet."
+              }
+            ]
+          },
+          "shy": {
+            "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                "properties": {
+                  "reach": {
+                    "type": "number",
+                    "minimum": 4,
+                    "maximum": 120,
+                    "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                  },
+                  "speed": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                  },
+                  "recover": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                  },
+                  "afraid": {
+                    "type": "string",
+                    "enum": [
+                      "cursor",
+                      "paint",
+                      "both"
+                    ],
+                    "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the shy facet."
+              }
+            ]
+          },
+          "infection": {
+            "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                "properties": {
+                  "rate": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 60,
+                    "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                  },
+                  "jump": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                  },
+                  "reach": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 1000,
+                    "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the infection facet."
+              }
+            ]
+          },
+          "elastic": {
+            "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                "properties": {
+                  "tension": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 1,
+                    "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                  },
+                  "damping": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 1,
+                    "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                  },
+                  "pins": {
+                    "type": "string",
+                    "enum": [
+                      "ends",
+                      "start",
+                      "none"
+                    ],
+                    "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the elastic facet."
+              }
+            ]
+          },
+          "weathering": {
+            "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                "properties": {
+                  "recess": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                  },
+                  "ridge": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                  },
+                  "metal": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the weathering facet."
+              }
+            ]
+          },
+          "time": {
+            "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.",
+                "properties": {
+                  "depth": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 50,
+                    "description": "How many undo steps back it brings the layer (1..50, default 5; rounded)."
+                  },
+                  "pressure": {
+                    "type": "boolean",
+                    "description": "Whether pressure scales the depth, so a light touch goes back less and a firm one the full depth (default true)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the time facet."
               }
             ]
           },
@@ -2438,7 +2815,7 @@
             "additionalProperties": false
           },
           "marks": {
-            "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).",
+            "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
             "oneOf": [
               {
                 "type": "object",
@@ -2832,6 +3209,21 @@
                     "minimum": 0,
                     "maximum": 3,
                     "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "portal",
+                    "description": "Always \"portal\"."
                   }
                 },
                 "required": [
@@ -3269,6 +3661,54 @@
             },
             "additionalProperties": false
           },
+          "glitter": {
+            "type": "object",
+            "description": "Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer's film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How much of the surface the flakes cover, 0..1 (default 0.6)."
+              },
+              "size": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 16,
+                "description": "Flake size in pixels: 1.5 (fine), 3, 6 or 10 (chunky); other values snap to the nearest (default 3)."
+              },
+              "holographic": {
+                "type": "boolean",
+                "description": "Rainbow (holographic) flakes instead of flakes in the paint colour (default false)."
+              }
+            },
+            "additionalProperties": false
+          },
+          "puff": {
+            "type": "object",
+            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+            "properties": {
+              "expansion": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How high it puffs, 0..1 (default 0.7)."
+              },
+              "threshold": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 0.95,
+                "description": "Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius)."
+              },
+              "foam": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+              }
+            },
+            "additionalProperties": false
+          },
           "ghost": {
             "type": "object",
             "description": "Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface \"wet\").",
@@ -3504,6 +3944,320 @@
               {
                 "type": "null",
                 "description": "Remove the culture facet."
+              }
+            ]
+          },
+          "echo": {
+            "description": "Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes. Pass null to remove the echo facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes.",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8,
+                    "description": "How many echoes follow the stroke (1..8, default 3)."
+                  },
+                  "delay": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 10,
+                    "description": "Simulated seconds between echoes (0.1..10, default 1)."
+                  },
+                  "decay": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.9,
+                    "description": "How much size and opacity each echo loses against the one before (0..0.9, default 0.3)."
+                  },
+                  "dx": {
+                    "type": "number",
+                    "minimum": -500,
+                    "maximum": 500,
+                    "description": "How far each echo moves right of the one before, in px (-500..500, default 16)."
+                  },
+                  "dy": {
+                    "type": "number",
+                    "minimum": -500,
+                    "maximum": 500,
+                    "description": "How far each echo moves down from the one before, in px (-500..500, default 16)."
+                  },
+                  "rotate": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90,
+                    "description": "How far each echo turns against the one before, in degrees clockwise about the stroke centre (-90..90, default 0)."
+                  },
+                  "scale": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 1.5,
+                    "description": "How much each echo grows against the one before, about the stroke centre (0.5..1.5, default 1)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the echo facet."
+              }
+            ]
+          },
+          "gravity": {
+            "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                "properties": {
+                  "mass": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                  },
+                  "reach": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                  },
+                  "sign": {
+                    "type": "string",
+                    "enum": [
+                      "attract",
+                      "repel"
+                    ],
+                    "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                  },
+                  "override": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the gravity facet."
+              }
+            ]
+          },
+          "undead": {
+            "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest. Pass null to remove the undead facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest.",
+                "properties": {
+                  "rise": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 60,
+                    "description": "Simulated seconds after the stroke is erased or covered before it seeps back (0.5..60, default 5)."
+                  },
+                  "fade": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.9,
+                    "description": "How much opacity each return loses against the stroke (0..0.9, default 0.25; 0 comes back at full strength)."
+                  },
+                  "lives": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 9,
+                    "description": "How many times it comes back before it rests for good (1..9, default 3; rounded)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the undead facet."
+              }
+            ]
+          },
+          "shy": {
+            "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                "properties": {
+                  "reach": {
+                    "type": "number",
+                    "minimum": 4,
+                    "maximum": 120,
+                    "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                  },
+                  "speed": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                  },
+                  "recover": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                  },
+                  "afraid": {
+                    "type": "string",
+                    "enum": [
+                      "cursor",
+                      "paint",
+                      "both"
+                    ],
+                    "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the shy facet."
+              }
+            ]
+          },
+          "infection": {
+            "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                "properties": {
+                  "rate": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 60,
+                    "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                  },
+                  "jump": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                  },
+                  "strength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                  },
+                  "reach": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 1000,
+                    "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the infection facet."
+              }
+            ]
+          },
+          "elastic": {
+            "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                "properties": {
+                  "tension": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 1,
+                    "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                  },
+                  "damping": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 1,
+                    "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                  },
+                  "pins": {
+                    "type": "string",
+                    "enum": [
+                      "ends",
+                      "start",
+                      "none"
+                    ],
+                    "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the elastic facet."
+              }
+            ]
+          },
+          "weathering": {
+            "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                "properties": {
+                  "recess": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                  },
+                  "ridge": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                  },
+                  "metal": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the weathering facet."
+              }
+            ]
+          },
+          "time": {
+            "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
+            "anyOf": [
+              {
+                "type": "object",
+                "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.",
+                "properties": {
+                  "depth": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 50,
+                    "description": "How many undo steps back it brings the layer (1..50, default 5; rounded)."
+                  },
+                  "pressure": {
+                    "type": "boolean",
+                    "description": "Whether pressure scales the depth, so a light touch goes back less and a firm one the full depth (default true)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null",
+                "description": "Remove the time facet."
               }
             ]
           },
@@ -4014,12 +4768,22 @@
                 "fluorescence",
                 "thermochromic",
                 "iridescence",
+                "glitter",
+                "puff",
                 "ghost",
                 "mutation",
                 "ferro",
                 "motion",
                 "livePatterns",
                 "culture",
+                "echo",
+                "gravity",
+                "undead",
+                "shy",
+                "time",
+                "infection",
+                "elastic",
+                "weathering",
                 "colour"
               ],
               "description": "A facet to remove."

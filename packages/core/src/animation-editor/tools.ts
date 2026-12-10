@@ -4,8 +4,8 @@ import type { AgentTool, AgentToolProvider } from '../tools/registry.js';
 import type { JsonSchema } from '../tools/schema.js';
 import { parseVectorSvg } from '../vector/svg.js';
 import type { VectorNode } from '../vector/types.js';
-import { compileMotionScene, indexMotionNodes, motionClipLayout, motionBeatAt, motionBeatTime } from './compile.js';
-import { fitMotionScene } from './fit.js';
+import { compileMotionScene, compileMotionSceneAuthored, indexMotionNodes, motionClipLayout, motionBeatAt, motionBeatTime } from './compile.js';
+import { describeMotionStretch, fitMotionScene, motionStretchEdit, MOTION_FIT_MODES } from './fit.js';
 import { toLottie } from './lottie.js';
 import { motionContactSheetSvg, motionPath } from './onion.js';
 import { motionTextLayout } from './text.js';
@@ -403,7 +403,20 @@ const EDIT_OP: JsonSchema = {
 		object({ op: { const: 'update_command', description: 'Like update_command.' }, shot: SHOT_ID, command: { anyOf: [{ type: 'integer', minimum: 0 }, { type: 'string', pattern: '^\\$(\\d+|last)[.\\[]' }], description: 'Index in the shot\'s run, or a reference to an earlier op\'s outcome such as "$0.indexes[0]".' }, set: { type: 'object', description: 'Command fields to replace.' }, remove: { type: 'array', items: { type: 'string' }, description: 'Command fields to clear.' } }, ['op', 'shot', 'command']),
 		object({ op: { const: 'move_command', description: 'Like move_command.' }, shot: SHOT_ID, command: { anyOf: [{ type: 'integer', minimum: 0 }, { type: 'string', pattern: '^\\$(\\d+|last)[.\\[]' }], description: 'Index in the shot\'s run, or a reference to an earlier op\'s outcome such as "$0.indexes[0]".' }, to: { type: 'integer', minimum: 0, description: 'New index in the run (0 = first).' } }, ['op', 'shot', 'command', 'to']),
 		object({ op: { const: 'delete_commands', description: 'Like delete_commands.' }, shot: SHOT_ID, commands: { type: 'array', items: { anyOf: [{ type: 'integer', minimum: 0 }, { type: 'string', pattern: '^\\$(\\d+|last)[.\\[]' }], description: 'An index, or a reference to an earlier op\'s outcome such as "$0.indexes[0]".' }, minItems: 1, description: 'Indexes in the shot\'s run.' } }, ['op', 'shot', 'commands']),
-		object({ op: { const: 'set_controls', description: 'Like set_controls.' }, controls: { type: 'array', items: CONTROL, description: 'Controls (empty clears).' }, presets: { type: 'array', items: PRESET, description: 'Presets (empty clears).' } }, ['op', 'controls'])
+		object({ op: { const: 'set_controls', description: 'Like set_controls.' }, controls: { type: 'array', items: CONTROL, description: 'Controls (empty clears).' }, presets: { type: 'array', items: PRESET, description: 'Presets (empty clears).' } }, ['op', 'controls']),
+		object(
+			{
+				op: { const: 'set_stretch', description: 'Like set_animation_stretch / clear_animation_stretch, in authored times.' },
+				stretch: {
+					anyOf: [
+						object({ start: MS('Where the protected intro ends, in the scene as authored,'), end: MS('Where the protected outro starts, in the scene as authored (at or after start),'), duration: { type: 'number', exclusiveMinimum: 0, description: 'The length to play at, in milliseconds (default: as authored).' } }, ['start', 'end']),
+						{ type: 'null' }
+					],
+					description: 'The elastic stretch, or null to clear it.'
+				}
+			},
+			['op', 'stretch']
+		)
 	]
 };
 
@@ -514,6 +527,7 @@ export function createAnimationEditorToolProvider(controller: AnimationEditorCon
 				loop: s.loop ?? 'none',
 				...(s.trigger ? { trigger: s.trigger } : {}),
 				...(s.target ? { target: s.target } : {}),
+				...(s.stretch ? { stretch: describeMotionStretch(s) } : {}),
 				...(includeElements ? { elements: describeMotionElements(s) } : {}),
 				shots: describeMotionShots(s),
 				...(s.clips ? { clips: Object.fromEntries(Object.entries(s.clips).map(([name, c]) => [name, { ...(c.description ? { description: c.description } : {}), commands: c.run.length, length: Math.round(motionClipLayout(s, name, '$').length) }])) } : {}),
@@ -851,22 +865,54 @@ export function createAnimationEditorToolProvider(controller: AnimationEditorCon
 		name: 'fit_animation',
 		title: 'Fit the animation to a length',
 		description:
-			'Makes the animation last a given time by setting its shots\' speed (one undo step): shots in "keep" play as they are and the others stretch or squeeze together, keeping their proportions. Returns the new length, each changed shot\'s speed and the timing. With dry_run it only reports them.',
+			'Makes the animation last a given time (one undo step). Mode "speed" sets shots\' speed: shots in "keep" play as they are and the others stretch or squeeze together, keeping their proportions. Mode "elastic" (the default once set_animation_stretch has protected an intro and outro) keeps the intro and outro at their authored pace and stretches or squeezes only the middle; below intro + outro the middle is skipped and both ends play faster by the same factor (check_animation warns: stretch-compressed). Returns the new length, the mode, each changed shot\'s speed (speed mode) or the intro / middle / outro timing (elastic mode), and the shots\' timing. With dry_run it only reports them.',
 		inputSchema: object(
 			{
 				seconds: { type: 'number', exclusiveMinimum: 0, description: 'The length to fit, in seconds.' },
-				keep: { type: 'array', items: SHOT_ID, description: 'Shots that keep their pace, e.g. a logo hold (default none).' },
+				mode: { type: 'string', enum: [...MOTION_FIT_MODES], description: 'speed (change shot speeds; refused while the scene has a stretch) or elastic (keep the stretch\'s intro and outro, change the middle). Default elastic when the scene has a stretch, else speed.' },
+				keep: { type: 'array', items: SHOT_ID, description: 'Speed mode only: shots that keep their pace, e.g. a logo hold (default none).' },
 				dry_run: { type: 'boolean', description: 'Report without changing anything (default false).' }
 			},
 			['seconds']
 		),
 		annotations: { title: 'Fit the animation to a length', ...WRITE_IDEMPOTENT },
-		handler: ({ seconds, keep, dry_run = false }) => {
-			const fit = fitMotionScene(controller.getState().scene, seconds * 1000, { keep: keep ?? [] });
-			const report = { duration: fit.duration, speeds: fit.speeds };
+		handler: ({ seconds, mode, keep, dry_run = false }) => {
+			const current = controller.getState().scene;
+			const fit = fitMotionScene(current, seconds * 1000, { keep: keep ?? [], ...(mode ? { mode } : {}) });
+			const report = fit.mode === 'elastic' ? { mode: fit.mode, duration: fit.duration, stretch: describeMotionStretch(fit.scene) } : { mode: fit.mode, duration: fit.duration, speeds: fit.speeds };
 			if (dry_run) return { dry_run: true, ...report, hint: 'Nothing was changed; call again without dry_run to fit.' };
+			if (fit.mode === 'elastic') return apply({ op: 'set_stretch', stretch: fit.scene.stretch ?? null }, 'Fit to length', () => report);
 			const edits = Object.entries(fit.speeds).map(([shot, speed]) => (speed === 1 ? { op: 'update_shot' as const, shot, remove: ['speed' as const] } : { op: 'update_shot' as const, shot, set: { speed } }));
 			return apply(edits, 'Fit to length', () => report);
+		}
+	};
+
+	const setStretch: AgentTool = {
+		name: 'set_animation_stretch',
+		title: 'Protect an intro and outro from retiming',
+		description:
+			'Marks a protected intro and outro (one undo step): the first "intro" ms and the last "outro" ms as authored keep their pace when fit_animation later retimes the scene in elastic mode, and only the middle changes. intro + outro may cover everything, which makes the point between them a hold that freezes when lengthened. Put the boundaries in holds between commands: a command across one is retimed by its ends (check_animation notes stretch-splits-command). Keeps any fitted target. Returns the stretch (authored, intro, outro, middle, played and speeds) and the timing.',
+		inputSchema: object(
+			{
+				intro: MS('How much of the start to protect, from 0'),
+				outro: MS('How much of the end to protect, back from the authored end')
+			},
+			['intro', 'outro']
+		),
+		annotations: { title: 'Protect an intro and outro from retiming', ...WRITE_IDEMPOTENT },
+		handler: ({ intro, outro }) => apply(motionStretchEdit(scene(), intro, outro), 'Set stretch', (next) => ({ stretch: describeMotionStretch(next) }))
+	};
+
+	const clearStretch: AgentTool = {
+		name: 'clear_animation_stretch',
+		title: 'Stop protecting the intro and outro',
+		description: 'Removes the elastic stretch (one undo step), so the animation plays at its authored length again and fit_animation changes shot speeds. Fails when there is none. Returns the authored length that now plays and the timing.',
+		inputSchema: object({}),
+		annotations: { title: 'Stop protecting the intro and outro', ...DESTRUCTIVE },
+		handler: () => {
+			const s = scene();
+			if (!s.stretch) throw new Error('The animation has no stretch to clear.');
+			return apply({ op: 'set_stretch', stretch: null }, 'Clear stretch', (next) => ({ authoredDuration: compileMotionSceneAuthored(next).duration }));
 		}
 	};
 
@@ -1224,7 +1270,7 @@ export function createAnimationEditorToolProvider(controller: AnimationEditorCon
 	// Shared shapes (commands, shots, easing) go in each tool's $defs once instead of inline at every use.
 	const finish = (tools: AgentTool[]) => tools.map((tool) => ({ ...tool, inputSchema: withDefs(tool.inputSchema) }));
 	const reads = finish([getAnimation, getShot, describeCommand, findElements, getTextLayout, getMotionPath, getTimingGrid, checkAnimation, renderFrame, exportFlairMotion, exportFlairEffect, exportLottie, seekAnimation]);
-	const writes = finish([setArtworkSvg, importPptx, setDrivers, setClip, copyAnimation, fitAnimation, recordTake, importFlairEffect, insertShots, updateShot, deleteShots, moveShot, addCommands, updateCommand, deleteCommands, moveCommand, setSettings, setControls, editAnimation, writeAnimation, undo, redo]);
+	const writes = finish([setArtworkSvg, importPptx, setDrivers, setClip, copyAnimation, fitAnimation, setStretch, clearStretch, recordTake, importFlairEffect, insertShots, updateShot, deleteShots, moveShot, addCommands, updateCommand, deleteCommands, moveCommand, setSettings, setControls, editAnimation, writeAnimation, undo, redo]);
 
 	return withAnimationPlayback({
 		id: options.id ?? 'animation',

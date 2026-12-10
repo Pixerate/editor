@@ -6,7 +6,7 @@
  */
 
 import type { ImageEditorController } from '../controller';
-import { BLEND_MODES } from '../blend';
+import { IMAGE_BLEND_MODES } from '../blend';
 import { blobBytes } from '../psd/ui';
 import { bytesToBase64, decodePng, isPng } from '../../raster/png';
 import { isLayerLocked, type ImageLayer, type SmartFilter, type SmartObjectLayer } from './model';
@@ -72,7 +72,7 @@ export const SMART_FILTER_MENU: ReadonlyArray<{ kind: 'develop' | 'blur'; label:
   { kind: 'blur', label: 'Blur' },
 ];
 
-const BLENDS = BLEND_MODES.filter((m) => m.id !== 'pigment').map((m) => ({ value: m.id as string, label: m.label }));
+const BLENDS = IMAGE_BLEND_MODES.filter((m) => m.id !== 'pigment').map((m) => ({ value: m.id as string, label: m.label }));
 
 /**
  * The controls of one smart filter: blend mode and opacity (Blending Options), then its own

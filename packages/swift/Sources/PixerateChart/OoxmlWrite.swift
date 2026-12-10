@@ -251,7 +251,12 @@ public func chartToOoxml(_ inputSpec: ChartSpec) -> ChartOoxmlWriteResult {
             : "The 3-D view is not written: the chart is saved flat.")
     }
 
+    if spec.facet != nil {
+        issues.append("Office has no small multiples: the chart is saved as one \(spec.type.rawValue) chart with every series in it.")
+    }
     let catLit = strLit(spec.categories)
+    // Direct labels are written as a name label on each line's last point, with no legend.
+    let direct = spec.legend.show && spec.legend.position == .direct
     var order = 0
     func serXml(_ kind: String, _ s: ChartSeries, _ index: Int) -> String {
         let ord = order
@@ -280,9 +285,15 @@ public func chartToOoxml(_ inputSpec: ChartSpec) -> ChartOoxmlWriteResult {
         }
         let labels = s.dataLabels ?? spec.dataLabels
         let code = s.format.map(chartFormatToCode)
-        if s.dataLabels != nil || (code != nil && !code!.isEmpty) {
+        // Direct labels: the series name on its last point, right of a line.
+        var last = -1
+        if direct && (kind == "line" || kind == "area") {
+            for (i, v) in s.values.enumerated() where v != nil && v!.isFinite { last = i }
+        }
+        let nameLabel = last < 0 ? "" : "<c:dLbl><c:idx val=\"\(last)\"/>\(kind == "line" ? "<c:dLblPos val=\"r\"/>" : "")<c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"1\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl>"
+        if s.dataLabels != nil || (code != nil && !code!.isEmpty) || !nameLabel.isEmpty {
             let numFmtTag = (code != nil && !code!.isEmpty) ? "<c:numFmt formatCode=\"\(esc(code!))\" sourceLinked=\"0\"/>" : ""
-            parts.append("<c:dLbls>\(numFmtTag)<c:showLegendKey val=\"0\"/><c:showVal val=\"\(labels ? 1 : 0)\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls>")
+            parts.append("<c:dLbls>\(nameLabel)\(numFmtTag)<c:showLegendKey val=\"0\"/><c:showVal val=\"\(labels ? 1 : 0)\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls>")
         }
         if !pieLike && kind != "radar" {
             for t in s.trendlines ?? [] {
@@ -435,7 +446,7 @@ public func chartToOoxml(_ inputSpec: ChartSpec) -> ChartOoxmlWriteResult {
     }
 
     let legendPos = LEGEND_OUT[spec.legend.position] ?? "r"
-    let legend = spec.legend.show ? "<c:legend><c:legendPos val=\"\(legendPos)\"/><c:overlay val=\"0\"/></c:legend>" : ""
+    let legend = spec.legend.show && !direct ? "<c:legend><c:legendPos val=\"\(legendPos)\"/><c:overlay val=\"0\"/></c:legend>" : ""
     let titleXml = !spec.title.isEmpty
         ? "<c:title>\(rich(spec.title))</c:title><c:autoTitleDeleted val=\"0\"/>"
         : "<c:autoTitleDeleted val=\"1\"/>"

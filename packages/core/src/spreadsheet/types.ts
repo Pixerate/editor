@@ -99,6 +99,39 @@ export interface CellData {
 }
 
 /** A dynamic array spilled from its anchor cell (the cell holding the formula). */
+/** How a cell border is drawn. */
+export type CellBorderStyle = 'thin' | 'medium' | 'thick' | 'dashed' | 'dotted' | 'double';
+export type CellBorderSide = 'top' | 'right' | 'bottom' | 'left';
+export interface CellBorder {
+  style: CellBorderStyle;
+  /** Hex colour (`#rrggbb`); absent draws the default border colour. */
+  color?: string;
+}
+export type CellHorizontalAlign = 'left' | 'center' | 'right';
+export type CellVerticalAlign = 'top' | 'middle' | 'bottom';
+
+/**
+ * How a cell looks (#566): font emphasis, colours, alignment, wrapping and
+ * borders. Absent fields draw the default (plain text, no fill, numbers
+ * right-aligned and text left-aligned, vertically centred, no wrap, no
+ * borders). Conditional formats draw on top of it.
+ */
+export interface CellStyle {
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  /** Text colour, `#rrggbb`. */
+  color?: string;
+  /** Background fill, `#rrggbb`. */
+  fill?: string;
+  align?: CellHorizontalAlign;
+  valign?: CellVerticalAlign;
+  /** Wrap long text onto more lines inside the row height. */
+  wrap?: boolean;
+  borders?: Partial<Record<CellBorderSide, CellBorder>>;
+}
+
 export interface SpreadsheetSpill {
   /** Anchor cell key, e.g. `A1`. */
   key: string;
@@ -115,6 +148,8 @@ export interface SpreadsheetDocument {
   columns: SpreadsheetColumn[];
   rows: SpreadsheetRow[];
   cells: Record<string, Record<string, CellData>>; // cells[rowId][colId]
+  /** Cell styles by row id then column id (`styles[rowId][colId]`); absent cells are unstyled. */
+  styles?: Record<string, Record<string, CellStyle>>;
   createdAt?: number;
   updatedAt?: number;
   table?: SpreadsheetTableSettings; // sort/filter/freeze/merge/grouping state

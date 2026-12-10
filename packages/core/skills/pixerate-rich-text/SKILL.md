@@ -150,7 +150,7 @@ the pitfalls, and uses the tools below.
 ### Document structure
 
 Present when the editor has the matching extension (`createRichTextPreset({ footnotes,
-bookmarks, crossReferences, tableOfContents })`). Ids come from the list tools and the write
+bookmarks, crossReferences, tableOfContents, captions })`). Ids come from the list tools and the write
 tools' results; positions are document positions, as above. The write tools are hidden while the
 document is read-only. Each write is one undo step and leaves the person's selection alone.
 
@@ -163,11 +163,53 @@ document is read-only. Each write is one undo step and leaves the person's selec
 | `list_bookmarks` | List named bookmarks: `id`, `name`, `text`, `from`, `to`. |
 | `add_bookmark` | Name the text `from`..`to` (from `find_text`) with `name`. An existing name moves that bookmark and keeps its id (`moved: true`), so references follow. Returns the bookmark with its `id`. |
 | `remove_bookmark` | Remove a bookmark by `bookmarkId`; the text stays. Returns `brokenCrossReferences`: references to it that now show as broken. Fix or remove those. |
-| `list_cross_reference_targets` | List what can be referenced: headings (with `level`) and bookmarks, each with `id`, `name` and `text`, plus the cross-references already in the document (`pos`, target, `text`, `broken`). Call before `insert_cross_reference`, and after big edits to find `broken` ones. |
-| `insert_cross_reference` | Insert a live reference to a heading or bookmark by `targetId` at `at` (or the cursor). It shows the target's current text and follows renames; write the words around it ("see ") with `insert_text`. `targetType` only when a heading and a bookmark share an id. Returns `pos` and `text`. |
+| `list_cross_reference_targets` | List what can be referenced: headings (with `level`), bookmarks and captions (with `label`, `number` and `captionText`), each with `id`, `name` and `text`, plus the cross-references already in the document (`pos`, target, `text`, `broken`). Call before `insert_cross_reference`, and after big edits to find `broken` ones. |
+| `insert_cross_reference` | Insert a live reference to a heading, bookmark or caption by `targetId` at `at` (or the cursor). It shows the target's current text (for a caption, by `format`: `labelNumber` "Figure 3" by default, `number` "3", or `text` the caption's text) and follows renames and renumbering; write the words around it ("see ") with `insert_text`. `targetType` only when two targets share an id. Returns `pos` and `text`. |
 | `list_tables_of_contents` | List tables of contents: `pos`, `title`, `minLevel`, `maxLevel` and their current `entries`. |
 | `insert_table_of_contents` | Insert a table of contents at `at` (usually just after the title) listing headings `minLevel` (default 1) to `maxLevel` (default 3), with a `title` (default "Contents"). It updates itself as headings change, so never edit its entries. Returns its `pos` and `entries`. |
 | `update_table_of_contents` | Change the `title`, `minLevel` or `maxLevel` of the table of contents at `pos`. Returns it with its new `entries`. |
+| `list_captions` | List numbered captions in document order: `id`, `label`, `number` (as shown, "2-3" when numbered by chapter), `text`, `pos`, `deleted` (tracked deletions are not numbered), plus the lists of figures. Call before `update_caption`, `remove_caption` or a cross-reference to a caption. |
+| `add_caption` | Caption the image, chart or table at `at` with `text` (without "Figure 3: ") and a `label` (default "Figure"; "Table", "Equation" or your own). Goes below by default, above a table; `placement` overrides. Numbers itself. Returns the caption with its `id` for `insert_cross_reference`. |
+| `update_caption` | Change a caption's `text` and / or `label` by `id`. References and lists follow. Returns the caption with its new number. |
+| `remove_caption` | Remove a caption by `id`. Later ones renumber; returns `brokenCrossReferences` to fix or remove. |
+| `insert_list_of_captions` | Insert a list of figures (or tables, by `label`) at `at`, usually after the table of contents, with an optional `title` (default "List of Figures"). It keeps itself current; never edit its entries. Returns its `pos` and `entries`. |
+
+### Citations
+
+Present when the editor has the citations extension (`createRichTextPreset({ citations })`).
+Sources are the works the document can cite, kept on the document as CSL-JSON with a citation
+key `id` ("smith2020"). Citations and the bibliography render in the document's style (`apa`
+by default, `mla`, `chicago-author-date`, `chicago-note`, `ieee`) and update by themselves: never
+type a citation or a reference entry as text. In `chicago-note` each citation is a footnote.
+Write tools are hidden while the document is read-only; each write is one undo step.
+
+| Tool | Use it to |
+| --- | --- |
+| `list_sources` | List the sources with `id`, `description`, `citedBy`, their bibliography `entry` and CSL `source` fields, and the current `style`. Call before citing, to reuse a source instead of adding it twice. |
+| `add_source` | Add a work from its published details (`type`, `title`, `author` as `{family, given}` or `{literal}`, `issued` "YYYY[-MM[-DD]]", `container-title`, `volume`, `issue`, `page`, `publisher`, `DOI`, `URL`, ...). Never invent missing details. Returns the new `id` and its `entry`. |
+| `update_source` | Change a source's fields by `id`; an empty string or list removes a field. Returns the source and its new `entry`. |
+| `remove_source` | Remove a source by `id`. Refuses while it is cited; remove those citations first. |
+| `import_sources` | Add sources from a reference manager's export: `format` `csl-json`, `bibtex` or `ris`, `data` the text. Keys already present are skipped. Returns `added`, `skipped`, `warnings`. |
+| `list_citations` | List citations in reading order (`pos`, cited `sources`, rendered `text`, `inNote`, `footnoteId`, `missing` ids) and the bibliographies with their entries. Use it to check every citation resolves. |
+| `insert_citation` | Cite one or more `sources` (`id`, optional `locator` with `label`, `prefix`, `suffix`) at `at`, right after the claim and before its full stop (a `find_text` match's `to`). `suppressAuthor` when the sentence names the author. Returns `pos` and rendered `text`; in a note style it lands in a new footnote. |
+| `convert_pandoc_citations` | Turn Pandoc citations sitting in the text as typed characters (`[@key, p. 4]`, `[see @a; @b]`, `[-@key]`, a narrative `@key`, e.g. after inserting or pasting Markdown) into live citations, in the whole document or `from`..`to`. Only known sources convert; groups naming an unknown key stay as text and come back in `unconverted` and `unknownKeys`: `add_source` or `import_sources` them, then call again. Returns each `converted` citation with its new `pos` and rendered `text`. |
+| `set_citation_style` | Switch every citation and bibliography to `style`. Moving to or from `chicago-note` moves citations into or out of footnotes. Returns the re-rendered citations. |
+| `insert_bibliography` | Insert the self-updating reference list at `at` (usually the end), with an optional `title` (default the style's: "References", "Works Cited", "Bibliography"; empty under your own heading) and `includeUncited`. Returns its `pos` and `entries`. |
+
+Markdown and Word:
+
+- **Markdown** writes Pandoc citations (`[see @smith2020, p. 4]`). Loading Markdown into an editor
+  that already has the sources reads them back as citations; a narrative `@key` becomes the
+  authors' names and a citation without the author ("Smith (2020)", written back as
+  `Smith [-@smith2020]`). Keys that are not sources stay as text and are reported. Add or import
+  the sources first, then the Markdown; for text already in the document, use
+  `convert_pandoc_citations`.
+- **Word (.docx)** export writes footnotes as Word footnotes, so `chicago-note` citations land in
+  them. Citations and the bibliography are their rendered text by default; with the export option
+  `citationFields` they are Word `CITATION` / `BIBLIOGRAPHY` fields with the sources in Word's
+  source list, showing the rendered text until Word updates the fields in its own style.
+- **Styles** are the five built-in ones. Arbitrary `.csl` style files are not supported: pick the
+  closest built-in style, or export Markdown and let Pandoc with citeproc apply a `.csl` file.
 
 ### Inline stickers
 

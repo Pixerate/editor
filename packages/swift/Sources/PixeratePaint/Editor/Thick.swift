@@ -20,13 +20,17 @@ public struct ThickChannels {
     public var height: TiledSurface
     /// Material per pixel (4 channels): R gloss, G metallic, B rim, A opacity (255 solid; 0 no material).
     public var material: TiledSurface
-    /// Thin-film iridescence per pixel (4 channels): R thickness (100..1000 nm), G IOR (1.2..2.0), B unused, A film amount.
+    /// Surface optics per pixel (4 channels): thin-film iridescence in R thickness (100..1000 nm), G IOR (1.2..2.0)
+    /// and A film amount; glitter in B (`glitterByte`: bits 0-4 flake density, 5-6 flake size, 7 holographic; 0 none).
     public var film: TiledSurface
+    /// Unpuffed puff paint per pixel (4 channels: R charge, G expansion, B threshold, A foam; see `Puff.swift`), when any.
+    public var puff: TiledSurface?
 
-    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0)) {
+    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0), puff: TiledSurface? = nil) {
         self.height = height
         self.material = material
         self.film = film
+        self.puff = puff
     }
 }
 
@@ -34,10 +38,10 @@ public func emptyThickChannels() -> ThickChannels {
     ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: emptySurface(4, 0))
 }
 
-/// Whether a layer's thick channels carry any relief or thin-film coat.
+/// Whether a layer's thick channels carry any relief, thin-film coat or unpuffed puff paint.
 public func hasThickChannels(_ ch: ThickChannels?) -> Bool {
     guard let ch else { return false }
-    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty
+    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty || !(ch.puff?.tiles.isEmpty ?? true)
 }
 
 /// Viewer tilt for thin-film iridescence and specular highlights (`-1..1` on each axis; `{ 0, 0 }` is straight-on).
@@ -113,12 +117,79 @@ public func thinFilmRgb(_ opd: Double) -> (Double, Double, Double) {
     )
 }
 
+/// How far a glitter flake tilts from flat at most (radians): wider flashes at more angles, fewer at once.
+private let FLAKE_SPREAD = (50 * Double.pi) / 180
+/// Half-width of a flake's flash (radians): the angle off the mirror direction at which it goes dark.
+private let FLAKE_LOBE = (4.5 * Double.pi) / 180
+private let FLAKE_LOBE_COS = JS.cos(FLAKE_LOBE)
+private let FLAKE_CORE_COS = JS.cos(FLAKE_LOBE * 0.3)
+/// Half-width of the broad sheen a flake shows near its flash (radians).
+private let FLAKE_SHEEN_COS = JS.cos((20 * Double.pi) / 180)
+
+private func smoothstep(_ a: Double, _ b: Double, _ x: Double) -> Double {
+    let t = Swift.max(0, Swift.min(1, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+}
+
+/// A saturated rainbow colour (linear RGB 0..1) for hue `h` (0..1, wraps).
+private func rainbowRgb(_ h: Double) -> (Double, Double, Double) {
+    func f(_ n: Double) -> Double {
+        let k = (n + h * 6).truncatingRemainder(dividingBy: 6)
+        return 1 - Swift.max(0, Swift.min(1, Swift.min(k, 4 - k)))
+    }
+    return (f(5), f(3), f(1))
+}
+
+/// A glitter flake under one pixel (`glitterFlakeAt`): its normal, own hue, room brightness and pixel cover.
+public struct GlitterFlake: Equatable, Sendable {
+    public var nx: Double
+    public var ny: Double
+    public var nz: Double
+    public var hue: Double
+    public var env: Double
+    public var cover: Double
+}
+
+/**
+ * The glitter flake under layer pixel `(x, y)`, for the film channel's glitter byte `g`, or nil
+ * when the pixel falls between flakes (`glitterFlakeAt`). Flakes sit on a staggered grid of
+ * `GLITTER_SIZES` cells; each cell's flake is present, placed and tilted by a hash of the cell
+ * alone, so a flake is the same on every tile, every render and every machine.
+ */
+public func glitterFlakeAt(_ x: Int, _ y: Int, _ g: Int) -> GlitterFlake? {
+    let dens = Double(g & 31) / 31
+    if dens <= 0 { return nil }
+    let sizeIndex = (g >> 5) & 3
+    let s = GLITTER_SIZES[sizeIndex]
+    let cy = Int(JS.floor(Double(y) / s))
+    let shift = cy & 1 != 0 ? s * 0.5 : 0
+    let cx = Int(JS.floor((Double(x) + shift) / s))
+    let salt = 0x6c1 + sizeIndex
+    if PixerateRandom.hash2(cx, cy, salt) >= dens { return nil }
+    var cover = 1.0
+    if s >= 3 {
+        // A flake is a little smaller than its cell, placed anywhere in it, so the grid doesn't show;
+        // its edge pixels are partly covered.
+        let r = s * 0.42
+        let jx = (PixerateRandom.hash2(cx, cy, salt + 1) - 0.5) * (s - 2 * r)
+        let jy = (PixerateRandom.hash2(cx, cy, salt + 2) - 0.5) * (s - 2 * r)
+        let px = Double(x) + 0.5 + shift - (Double(cx) + 0.5) * s - jx
+        let py = Double(y) + 0.5 - (Double(cy) + 0.5) * s - jy
+        cover = Swift.max(0, Swift.min(1, r + 0.5 - JS.hypot(px, py)))
+        if cover <= 0 { return nil }
+    }
+    let theta = FLAKE_SPREAD * PixerateRandom.hash2(cx, cy, salt + 3).squareRoot()
+    let phi = 2 * Double.pi * PixerateRandom.hash2(cx, cy, salt + 4)
+    let st = JS.sin(theta)
+    return GlitterFlake(nx: st * JS.cos(phi), ny: st * JS.sin(phi), nz: JS.cos(theta), hue: PixerateRandom.hash2(cx, cy, salt + 5), env: 0.45 + 1.1 * PixerateRandom.hash2(cx, cy, salt + 6), cover: cover)
+}
+
 /**
  * One tile of a thick layer lit (`lightTile`): `color` (RGBA, straight), the height, material and
  * thin-film channels of the tile, and the height of its neighbours for the slopes at the border.
  * Returns a new RGBA tile.
  */
-func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) -> [UInt8]?, _ material: [UInt8]?, _ light: PaintLighting, _ film: [UInt8]? = nil, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT) -> [UInt8] {
+func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) -> [UInt8]?, _ material: [UInt8]?, _ light: PaintLighting, _ film: [UInt8]? = nil, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ origin: (x: Int, y: Int) = (0, 0)) -> [UInt8] {
     var out = color
     let hasHeight = height != nil && light.relief > 0
     if !hasHeight && film == nil { return out }
@@ -151,7 +222,8 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
             let gx = hasHeight ? (read(x + 1, y) - read(x - 1, y)) * 0.5 : 0
             let gy = hasHeight ? (read(x, y + 1) - read(x, y - 1)) * 0.5 : 0
             let hasSlope = hasHeight && (h != 0 || gx != 0 || gy != 0)
-            if !hasSlope && fa <= 0 { continue }
+            let gb = film.map { Int($0[i + 2]) } ?? 0
+            if !hasSlope && fa <= 0 && gb == 0 { continue }
             var nx = 0.0, ny = 0.0, nz = 1.0
             if hasSlope {
                 nx = -gx * k
@@ -185,20 +257,50 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
                 // Only slopes catch a highlight: subtract what a flat surface would show.
                 spec = Swift.max(0, JS.pow(nh, shininess) - JS.pow(hz, shininess)) * (0.25 + 0.75 * gloss) * light.relief
             }
+            // Glitter: a mirror flake tilted from the paint's surface flashes where its tilt sends the light to the viewer.
+            let flake = gb != 0 ? glitterFlakeAt(origin.x + x, origin.y + y, gb) : nil
+            var flash = 0.0
+            var sheen = 0.0
+            var flakeArr: [Double]? = nil
+            if let flake {
+                var fx = flake.nx + nx * flake.nz
+                var fy = flake.ny + ny * flake.nz
+                var fz = flake.nz * nz
+                let fl = JS.hypot(fx, fy, fz)
+                fx /= fl
+                fy /= fl
+                fz /= fl
+                let fh = fx * hx + fy * hy + fz * hz
+                flash = smoothstep(FLAKE_LOBE_COS, FLAKE_CORE_COS, fh)
+                sheen = smoothstep(FLAKE_SHEEN_COS, 1, fh)
+                if gb & 128 != 0 {
+                    let rgb = rainbowRgb(flake.hue + (1 - fh) * 9)
+                    flakeArr = [rgb.0, rgb.1, rgb.2]
+                }
+            }
             let fArr: [Double]? = filmRgb.map { [$0.0, $0.1, $0.2] }
             for c in 0..<3 {
                 let a = SRGB_TO_LINEAR[Int(color[i + c])]
                 let fc = fArr?[c] ?? a
+                var v: Double
                 if hasSlope {
                     let tint = metal * a + (1 - metal)
                     let diff = fa > 0 ? a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a) : a
                     let specTint = fa > 0 ? tint * (1 - fa) + fc * fa : tint
-                    let v = diff * shade * (1 - 0.35 * metal) + spec * specTint * (1 + metal)
-                    out[i + c] = UInt8(linearToSrgb8(v))
+                    v = diff * shade * (1 - 0.35 * metal) + spec * specTint * (1 + metal)
                 } else {
-                    let v = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a)
-                    out[i + c] = UInt8(linearToSrgb8(v))
+                    v = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a)
                 }
+                if let flake {
+                    // The flake's colour: rainbow, the film's colour on a film, or the paint's own, deeper (metallic).
+                    // Holographic flakes are silver until they catch the light, then split it into a rainbow.
+                    // Each flake mirrors a different part of the room, so unlit flakes vary in brightness.
+                    let tint = flakeArr?[c] ?? fc
+                    let base = flakeArr != nil ? 0.16 + a * 0.3 + tint * 0.08 : fArr != nil ? fc : a * (0.55 + 0.35 * a)
+                    let vf = base * flake.env * (0.6 + 0.4 * shade) + sheen * sheen * tint * 1.1 + flash * (tint * 2.5 + 1.2)
+                    v += (vf - v) * flake.cover
+                }
+                out[i + c] = UInt8(linearToSrgb8(v))
             }
         }
     }
@@ -274,7 +376,7 @@ final class LitCache {
                     return carveAgeCrackHeightTile(ct, baseH, ntx, nty, offset, age!, layerCount)
                 }
                 let hd = hasHeight ? heightTileAt(tx, ty) : nil
-                let data = lightTile(cd, hd, { dx, dy in heightTileAt(tx + dx, ty + dy) }, w.material.map { expandTile($0, 4) }, light, w.film.map { expandTile($0, 4) }, viewTilt)
+                let data = lightTile(cd, hd, { dx, dy in heightTileAt(tx + dx, ty + dy) }, w.material.map { expandTile($0, 4) }, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE))
                 buf[i] = Tile(data: data, uniform: nil)
             }
         }
@@ -382,7 +484,7 @@ final class LitCache {
                     md = mBuf
                 }
                 let hd = buildHeightTile(tx, ty)
-                let data = lightTile(cd, hd, { dx, dy in buildHeightTile(tx + dx, ty + dy) }, md, light, w.film.map { expandTile($0, 4) }, viewTilt)
+                let data = lightTile(cd, hd, { dx, dy in buildHeightTile(tx + dx, ty + dy) }, md, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE))
                 buf[i] = Tile(data: data, uniform: nil)
             }
         }
@@ -460,10 +562,41 @@ public final class FilmBuffer {
                 let w = a1 > 0 ? c / a1 : 1
                 t.data[i] = JS.u8c(JS.round(Double(t.data[i]) + (rVal - Double(t.data[i])) * w))
                 t.data[i + 1] = JS.u8c(JS.round(Double(t.data[i + 1]) + (gVal - Double(t.data[i + 1])) * w))
-                t.data[i + 2] = 0
                 t.data[i + 3] = JS.u8c(JS.round(a1 * 255))
             }
         }
+    }
+
+    /**
+     * Lays glitter over `rect` with coverage `cov` scaled by `opacity` (`depositGlitter`): a pixel's
+     * flake density rises toward `glitter.amount` and takes this brush's flake size and kind once this
+     * stroke's flakes outnumber what was there. Touches only the B byte.
+     */
+    public func depositGlitter(_ rect: RasterRect, _ cov: [Float], _ opacity: Double, _ glitter: GlitterSettings) {
+        if !(opacity > 0) || glitter.amount <= 0 { return }
+        let kind = (glitterSizeIndex(glitter.size) << 5) | (glitter.holographic ? 128 : 0)
+        let off = offset
+        var p = 0
+        for yy in 0..<rect.height {
+            for xx in 0..<rect.width {
+                defer { p += 1 }
+                let wx = rect.x + xx, wy = rect.y + yy
+                let c = Swift.min(1, Double(cov[p]) * opacity * maskAt(wx, wy))
+                if !(c > 0) { continue }
+                let lx = wx - off.x, ly = wy - off.y
+                let t = tile(lx >> 8, ly >> 8)
+                let i = ((ly & 255) * TILE + (lx & 255)) * 4 + 2
+                let prev = Int(t.data[i]) & 31
+                let next = Int(JS.round(glitter.amount * Swift.min(1, c * 1.5) * 31))
+                if next > prev { t.data[i] = UInt8(kind | next) }
+            }
+        }
+    }
+
+    /// Lays what `brush` puts in this channel (iridescence, glitter or both) over `rect` (`depositFor`).
+    public func depositFor(_ brush: PaintBrush, _ rect: RasterRect, _ cov: [Float], _ opacity: Double, _ pressure: Double = 0.5) {
+        if let ir = brush.iridescence { deposit(rect, cov, opacity, pressure, ir) }
+        if let g = brush.glitter { depositGlitter(rect, cov, opacity, g) }
     }
 
     /// Erases the thin-film coat over `rect` (document pixels) with coverage `cov` and weight `opacity`.
@@ -482,13 +615,17 @@ public final class FilmBuffer {
                 if !tiles.has(key) && !base.tiles.has(key) { continue }
                 let t = tile(lx >> 8, ly >> 8)
                 let i = ((ly & 255) * TILE + (lx & 255)) * 4
-                if t.data[i + 3] == 0 { continue }
                 let a1 = JS.u8c(JS.round(Double(t.data[i + 3]) * (1 - c)))
                 t.data[i + 3] = a1
                 if a1 == 0 {
                     t.data[i] = 0
                     t.data[i + 1] = 0
-                    t.data[i + 2] = 0
+                }
+                // Glitter (B): lower the flake density, keep the flake size and kind.
+                let g = Int(t.data[i + 2])
+                if g != 0 {
+                    let dens = Int(JS.round(Double(g & 31) * (1 - c)))
+                    t.data[i + 2] = dens > 0 ? UInt8((g & ~31) | dens) : 0
                 }
             }
         }
@@ -538,13 +675,17 @@ final class ThickStrokeDriver {
     var dabCount = 0
     let initValues: ThickStrokeInit
     private let smoother: PenSmoother
-    private let states: [ThickCopyState]
+    private let gate: CopyGate
+    /// Each copy's walker and tip, built when the copy first paints (a closed portal exit costs nothing).
+    private var states: [ThickCopyState?]
+    private let makeState: (Int) -> ThickCopyState
     private let medium: TileMedium
     private let copies: [StrokeCopy]
     private let sampler: PaintGradientSampler?
     private var height = OrderedMap<TileKey, ByteTile>()
     private var material = OrderedMap<TileKey, ByteTile>()
     private let film: FilmBuffer?
+    private let puff: PuffBuffer?
     private var paintColor = [0.0, 0.0, 0.0]
     private var centre = [0.0, 0.0, 0.0]
     private var lastRaw: PenPoint?
@@ -556,15 +697,21 @@ final class ThickStrokeDriver {
         smoother = PenSmoother(b.tip.smoothing, b.pressureSmoothing)
         copies = i.copies.isEmpty ? [IDENTITY_COPY] : i.copies
         let rates = exchangeRates(b.behavior.pickup, b.behavior.mix, 1, b.behavior.mixing)
-        states = copies.enumerated().map { k, c in
+        gate = CopyGate(copies)
+        let copyList = copies
+        let make: (Int) -> ThickCopyState = { k in
             ThickCopyState(
-                walker: PenDabWalker(b, Int(Int32(truncatingIfNeeded: i.seed + k * 7919)), c.linear),
+                walker: PenDabWalker(b, Int(Int32(truncatingIfNeeded: i.seed + k * 7919)), copyList[k].linear),
                 exchange: PaintExchange(rates, i.load),
                 smudge: b.impasto.tool == "knife" ? SmudgeTip(SmudgeSettings(strength: 0.85, length: 0.6 + 0.38 * b.impasto.drag, mixing: b.behavior.mixing), b.tip.size * 1.2) : nil
             )
         }
+        states = [ThickCopyState?](repeating: nil, count: copies.count)
+        for (k, c) in copies.enumerated() where c.from == 0 { states[k] = make(k) }
+        makeState = make
         medium = TileMedium(i.target, blend: nil)
-        film = b.iridescence != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection) : nil
+        film = b.iridescence != nil || b.glitter != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection) : nil
+        puff = b.puff != nil ? PuffBuffer(i.channels.puff ?? emptyPuff(), i.target.offset) : nil
         if var g = i.paint {
             if g.map.by == "across-tip" { g.map = PaintGradientMapping(by: "distance", length: 300, repeat: "mirror") }
             sampler = PaintGradientSampler(g, seed: i.seed)
@@ -574,7 +721,17 @@ final class ThickStrokeDriver {
     }
 
     /// What copy 0 carries after the dabs so far.
-    var load: MixerLoad { states[0].exchange.load }
+    var load: MixerLoad { state(0).exchange.load }
+
+    private func state(_ k: Int) -> ThickCopyState {
+        if let st = states[k] { return st }
+        let st = makeState(k)
+        states[k] = st
+        return st
+    }
+
+    /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
+    func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
 
     /// The channels with the stroke so far.
     func channels() -> ThickChannels {
@@ -582,7 +739,7 @@ final class ThickStrokeDriver {
         var m = initValues.channels.material.tiles
         for (k, d) in height { if let t = finishTile(d.data, 1, 0) { h.set(k, t) } else { _ = h.delete(k) } }
         for (k, d) in material { if let t = finishTile(d.data, 4, 0) { m.set(k, t) } else { _ = m.delete(k) } }
-        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film)
+        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: puff?.surface() ?? initValues.channels.puff)
     }
 
     /// A tile nothing keeps: material writes past the surface range land here and are dropped (#852).
@@ -626,9 +783,11 @@ final class ThickStrokeDriver {
             lastRaw = raw
             let p = smoother.push(raw)
             lastFed = p
-            for (k, c) in copies.enumerated() {
+            let n = gate.samples
+            gate.samples += 1
+            for (k, c) in copies.enumerated() where gate.paints(k, n) {
                 var dabs: [PenDab] = []
-                states[k].walker.push(c.map(p), &dabs)
+                state(k).walker.push(c.map(p), &dabs)
                 applyDabs(k, dabs, &rects)
             }
         }
@@ -637,14 +796,14 @@ final class ThickStrokeDriver {
 
     func finish() -> [RasterRect] {
         var rects: [RasterRect] = []
-        for (k, c) in copies.enumerated() {
+        for (k, c) in copies.enumerated() where gate.started(k) {
             var dabs: [PenDab] = []
             if let raw = lastRaw, let fed = lastFed, raw.x != fed.x || raw.y != fed.y {
                 var q = raw
                 q.pressure = fed.pressure
-                states[k].walker.push(c.map(q), &dabs)
+                state(k).walker.push(c.map(q), &dabs)
             }
-            states[k].walker.finish(&dabs)
+            state(k).walker.finish(&dabs)
             applyDabs(k, dabs, &rects)
         }
         return rects
@@ -663,7 +822,7 @@ final class ThickStrokeDriver {
     private func dab(_ copy: Int, _ d: PenDab, _ rect: RasterRect) {
         let b = initValues.brush
         let im = b.impasto
-        let st = states[copy]
+        let st = state(copy)
         let n = rect.width * rect.height
         var tip = [Float](repeating: 0, count: n)
         var flat = d.dab
@@ -689,7 +848,8 @@ final class ThickStrokeDriver {
             st.smudge!.dab(medium, SmudgeDab(x: d.dab.x, y: d.dab.y, radius: d.dab.radius, opacity: k), rect, tip)
             knifeHeight(st, d, rect, tip, k, im.drag)
             paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity)
-            if let ir = b.iridescence { film?.deposit(rect, tip, k * 0.6, d.pressure, ir) }
+            film?.depositFor(b, rect, tip, k * 0.6, d.pressure)
+            if let puff, let ps = b.puff { puff.deposit(rect, tip, k * 0.6, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
             return
         }
         let thick = im.thickness * (1 - 0.8 * im.thinner)
@@ -759,7 +919,8 @@ final class ThickStrokeDriver {
             }
         }
         paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity)
-        if let ir = b.iridescence { film?.deposit(rect, tip, k, d.pressure, ir) }
+        film?.depositFor(b, rect, tip, k, d.pressure)
+        if let puff, let ps = b.puff { puff.deposit(rect, tip, k, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
     }
 
     /// The knife: flattens the relief under it and carries some of it along.
@@ -830,9 +991,9 @@ func reliefInfo(_ ch: ThickChannels) -> (bounds: RasterRect?, maxHeight: Int, ti
     )
 }
 
-/// Channels → saved form (`{ rect, height, material, film? }`, PNG data URLs), or nil when there is no relief or film.
+/// Channels → saved form (`{ rect, height, material, film?, puff? }`, PNG data URLs), or nil when there is no relief, film or puff.
 func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
-    guard let b = unionRectOpt(ch.height.bounds, ch.film.bounds) else { return nil }
+    guard let b = unionRectOpt(unionRectOpt(ch.height.bounds, ch.film.bounds), ch.puff?.bounds) else { return nil }
     var out: JSONObject = [
         "rect": b.json,
         "height": .string(pngDataUrl(b.width, b.height, readRegion(ch.height, b), 1)),
@@ -840,6 +1001,9 @@ func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
     ]
     if ch.film.bounds != nil {
         out["film"] = .string(pngDataUrl(b.width, b.height, readRegion(ch.film, b), 4))
+    }
+    if let puff = ch.puff, puff.bounds != nil {
+        out["puff"] = .string(pngDataUrl(b.width, b.height, readRegion(puff, b), 4))
     }
     return .object(out)
 }
@@ -950,10 +1114,17 @@ func thickFromJSON(_ raw: JSONValue) throws -> ThickChannels {
         let f = try decode(filmUrl, false)
         film = try surfaceAtSavedRect(r["rect"], width: f.width, height: f.height, data: f.data, channels: 4)
     }
+    var puff: TiledSurface? = nil
+    if let puffUrl = r["puff"]?.stringValue {
+        let p = try decode(puffUrl, false)
+        let surface = try surfaceAtSavedRect(r["rect"], width: p.width, height: p.height, data: p.data, channels: 4)
+        if !surface.tiles.isEmpty { puff = surface }
+    }
     return ThickChannels(
         height: try surfaceAtSavedRect(r["rect"], width: h.width, height: h.height, data: hd, channels: 1),
         material: try surfaceAtSavedRect(r["rect"], width: m.width, height: m.height, data: m.data, channels: 4),
-        film: film
+        film: film,
+        puff: puff
     )
 }
 

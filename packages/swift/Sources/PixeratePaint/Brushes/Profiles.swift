@@ -35,6 +35,22 @@ public struct BrushHostProfile: Sendable {
     public var ferro: String? = nil
     /// Biopaint mycelial ink (`culture`); nil: `none`.
     public var culture: String? = nil
+    /// Echo paint, strokes that repeat themselves (`echo`); nil: `none`.
+    public var echo: String? = nil
+    /// Gravity paint, strokes that lay gravity wells (`gravity`); nil: `none`.
+    public var gravity: String? = nil
+    /// Undead paint, strokes that seep back after they are erased or covered (`undead`); nil: `none`.
+    public var undead: String? = nil
+    /// Shy paint, strokes that move away from later strokes (`shy`); nil: `none`.
+    public var shy: String? = nil
+    /// Time paint, an eraser that brings back earlier states (`time`); nil: `none`.
+    public var time: String? = nil
+    /// Infection paint, strokes that spread through other paint (`infection`); nil: `none`.
+    public var infection: String? = nil
+    /// Elastic paint, strokes that stay springy on a stroke layer (`elastic`); nil: `none`.
+    public var elastic: String? = nil
+    /// Weathering paint, strokes that go where the surface lets them (`weathering`); nil: `none`.
+    public var weathering: String? = nil
 
     /// Public so hosts outside the module can build one (#747).
     public init(
@@ -58,7 +74,15 @@ public struct BrushHostProfile: Sendable {
         livePatterns: String? = nil,
         iridescence: String? = nil,
         ferro: String? = nil,
-        culture: String? = nil
+        culture: String? = nil,
+        echo: String? = nil,
+        gravity: String? = nil,
+        undead: String? = nil,
+        shy: String? = nil,
+        time: String? = nil,
+        infection: String? = nil,
+        elastic: String? = nil,
+        weathering: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -81,15 +105,23 @@ public struct BrushHostProfile: Sendable {
         self.iridescence = iridescence
         self.ferro = ferro
         self.culture = culture
+        self.echo = echo
+        self.gravity = gravity
+        self.undead = undead
+        self.shy = shy
+        self.time = time
+        self.infection = infection
+        self.elastic = elastic
+        self.weathering = weathering
     }
 }
 
 private let ALL_COLOURS = ["solid", "dual", "gradient", "effect"]
 private let ELLIPSES = ["round", "flat", "chisel"]
 public let BRUSH_TIP_SHAPES = ["round", "flat", "chisel", "bristle", "stamp"]
-public let BRUSH_MARKS_KINDS = ["continuous", "scatter", "particles", "objects", "antimatter", "scraper", "vortex"]
+public let BRUSH_MARKS_KINDS = ["continuous", "scatter", "particles", "objects", "antimatter", "scraper", "vortex", "portal"]
 
-public let PAINT_PROFILE = BrushHostProfile(id: "paint", name: "Paint editor", kinds: ["mark", "tool"], tools: BRUSH_TOOLS, tipShapes: BRUSH_TIP_SHAPES, marks: BRUSH_MARKS_KINDS, surfaces: ["dry", "wet", "thick"], exchange: "full", reservoir: "full", grain: "full", light: "full", motion: "full", colours: ALL_COLOURS, velocity: "full", tilt: "full", tipGrain: "full", dabCount: "full", livePatterns: "full", iridescence: "full", ferro: "full", culture: "full")
+public let PAINT_PROFILE = BrushHostProfile(id: "paint", name: "Paint editor", kinds: ["mark", "tool"], tools: BRUSH_TOOLS, tipShapes: BRUSH_TIP_SHAPES, marks: BRUSH_MARKS_KINDS, surfaces: ["dry", "wet", "thick"], exchange: "full", reservoir: "full", grain: "full", light: "full", motion: "full", colours: ALL_COLOURS, velocity: "full", tilt: "full", tipGrain: "full", dabCount: "full", livePatterns: "full", iridescence: "full", ferro: "full", culture: "full", echo: "full", gravity: "full", undead: "full", shy: "full", time: "full", infection: "full", elastic: "full", weathering: "full")
 public let IMAGE_PROFILE = BrushHostProfile(id: "image", name: "Image editor", kinds: ["mark", "tool"], tools: ["eraser"], tipShapes: ELLIPSES, marks: ["continuous"], surfaces: ["dry"], exchange: "ignored", reservoir: "full", grain: "ignored", light: "none", motion: "none", colours: ["solid", "dual", "gradient"], velocity: "ignored", tilt: "ignored", tipGrain: "ignored", dabCount: "ignored", iridescence: "none")
 public let CANVAS_PROFILE = BrushHostProfile(id: "canvas", name: "Canvas", kinds: ["mark"], tools: [], tipShapes: ELLIPSES, marks: ["continuous"], surfaces: ["dry"], exchange: "ignored", reservoir: "none", grain: "full", light: "none", motion: "none", colours: ["solid", "dual", "gradient"], velocity: "ignored", tilt: "full", tipGrain: "ignored", dabCount: "ignored", iridescence: "none")
 /// Vector brushstrokes: as canvas, plus wet paint, the Mixer Brush, smudge and blender (#519); light paints as plain colour.
@@ -164,10 +196,22 @@ public func checkBrush(_ brush: Brush, _ profile: BrushHostProfile) -> BrushChec
     feature(smartInks, nonZero(brush.path("fluorescence.amount")), "fluorescence", "UV-fluorescent ink", "Remove fluorescence (or set fluorescence.amount to 0).")
     feature(smartInks, brush.path("thermochromic.hotColor")?.stringValue != nil, "thermochromic", "thermochromic ink", "Remove thermochromic.")
     feature(profile.iridescence ?? "none", brush["iridescence"] != nil, "iridescence", "thin-film iridescence", "Remove iridescence.")
+    // Glitter lives in the same per-layer film channel as iridescence, so a host that lays film lays glitter.
+    feature(profile.iridescence ?? "none", brush["glitter"] != nil, "glitter", "glitter flakes", "Remove glitter.")
+    // Puff paint puffs in the paint editor's heat field, which only the paint host has.
+    feature(smartInks, brush["puff"] != nil, "puff", "puff paint", "Remove puff.")
     feature(profile.surfaces.contains("wet") && profile.light == "full" ? "full" : "none", brush["ghost"] != nil, "ghost", "ghost paint (fading wet colour)", "Remove ghost.")
     feature(profile.id == "paint" ? "full" : "none", brush["mutation"] != nil, "mutation", "mutation paint (agent-answered strokes)", "Remove mutation.")
     feature(profile.ferro ?? "none", nonZero(brush.path("ferro.amount")), "ferro", "ferrofluid spikes and magnets", "Remove ferro (or set ferro.amount to 0).")
     feature(profile.culture ?? "none", brush["culture"] != nil, "culture", "biopaint (mycelial ink)", "Remove culture.")
+    feature(profile.echo ?? "none", brush["echo"] != nil, "echo", "echo paint", "Remove echo.")
+    feature(profile.gravity ?? "none", brush["gravity"] != nil, "gravity", "gravity paint (wells that pull wet paint)", "Remove gravity.")
+    feature(profile.undead ?? "none", brush["undead"] != nil, "undead", "undead paint (strokes that come back)", "Remove undead.")
+    feature(profile.shy ?? "none", brush["shy"] != nil, "shy", "shy paint (strokes that move away)", "Remove shy.")
+    feature(profile.weathering ?? "none", brush["weathering"] != nil, "weathering", "weathering paint (paint that goes where the surface lets it)", "Remove weathering.")
+    feature(profile.elastic ?? "none", brush["elastic"] != nil, "elastic", "elastic paint (strokes that stay springy)", "Remove elastic.")
+    feature(profile.infection ?? "none", brush["infection"] != nil, "infection", "infection paint (strokes that spread through other paint)", "Remove infection.")
+    feature(profile.time ?? "none", brush["time"] != nil, "time", "time paint (an eraser that brings back earlier states)", "Remove time.")
     if let m = brush["motion"]?.objectValue {
         feature(profile.motion, m["live"] == .bool(true) || nonZero(m["waveSpeed"]) || m["fps"] != nil, "motion", "animation", "Remove motion.")
     }
@@ -234,8 +278,18 @@ public func degrade(_ brush: Brush, _ profile: BrushHostProfile, ignored: Bool =
         case "fluorescence": b["fluorescence"] = nil
         case "thermochromic": b["thermochromic"] = nil
         case "iridescence": b["iridescence"] = nil
+        case "glitter": b["glitter"] = nil
+        case "puff": b["puff"] = nil
         case "ferro": b["ferro"] = nil
         case "culture": b["culture"] = nil
+        case "echo": b["echo"] = nil
+        case "gravity": b["gravity"] = nil
+        case "undead": b["undead"] = nil
+        case "shy": b["shy"] = nil
+        case "time": b["time"] = nil
+        case "infection": b["infection"] = nil
+        case "elastic": b["elastic"] = nil
+        case "weathering": b["weathering"] = nil
         case "motion": b["motion"] = nil
         case "dynamics.velocity": edit("dynamics") { o in o["velocitySize"] = nil; o["velocityOpacity"] = nil }
         case "dynamics.tilt": edit("dynamics") { o in o["tiltSize"] = nil; o["tiltRoundness"] = nil; o["tiltOpacity"] = nil }

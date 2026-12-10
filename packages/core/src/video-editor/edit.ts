@@ -1,6 +1,10 @@
+import { parseVideoFrameStyle } from './frame-style.js';
+import { parseVideoMotionBlur } from './motion-blur.js';
+import { parseVideoKeystrokeStyle } from './keystrokes.js';
+import { parseVideoCaptionStyle } from './captions.js';
 import { checkVideoProject, videoIssueKey, type VideoIssue } from './check.js';
 import { isVideoKeyframes, retimeVideoAnimatable, sortVideoKeys, splitVideoAnimatable, VIDEO_KEYFRAME_LIMITS, VIDEO_KEYFRAME_PROPERTIES, VIDEO_TRANSFORM_PROPERTIES, videoValueAt, type VideoAnimatable, type VideoKey, type VideoKeyframeProperty } from './keyframes.js';
-import { parseVideoAnimatable, parseVideoAsset, parseVideoClip, parseVideoMarker, parseVideoProject, parseVideoTimeRemap, parseVideoTransition } from './parse.js';
+import { parseVideoAnimatable, parseVideoAsset, parseVideoClip, parseVideoLayoutRange, parseVideoMarker, parseVideoProject, parseVideoTimeRemap, parseVideoTransition } from './parse.js';
 import { checkVideoTimeRemap, videoTimeRemapSpan } from './remap.js';
 import {
 	allVideoClipIds,
@@ -24,12 +28,14 @@ import {
 	videoSequenceMap,
 	videoTrackSyncLocked
 } from './timeline.js';
-import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition } from './types.js';
+import { VIDEO_PLACEMENT_MODES, type VideoAsset, type VideoClip, type VideoFrameStyle, type VideoMotionBlur, type VideoCaptionStyle, type VideoKeystrokeStyle, type VideoMarker, type VideoMediaClip, type VideoPlacementMode, type VideoProject, type VideoTrack, type VideoTrackKind, type VideoTransition, type VideoLayoutRange } from './types.js';
 import { namedWithSuggestion } from '../animation-editor/issues.js';
+import { videoLayoutRangeProblem } from './layout.js';
+import { videoClipStretched } from './elastic.js';
 
-type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string };
-type TrackFields = { name?: string; muted?: boolean; hidden?: boolean; locked?: boolean; syncLocked?: boolean; volume?: number };
-const TRACK_FIELD_KEYS = ['name', 'muted', 'hidden', 'locked', 'syncLocked', 'volume'];
+type Settings = { name?: string; width?: number; height?: number; fps?: number; background?: string; frame?: VideoFrameStyle | null; motionBlur?: VideoMotionBlur | null };
+type TrackFields = { name?: string; muted?: boolean; hidden?: boolean; locked?: boolean; syncLocked?: boolean; volume?: number; keystrokes?: VideoKeystrokeStyle; captions?: VideoCaptionStyle };
+const TRACK_FIELD_KEYS = ['name', 'muted', 'hidden', 'locked', 'syncLocked', 'volume', 'keystrokes', 'captions'];
 /** A clip to add: `id` and `start` are optional (default: a fresh id, the end of the track). */
 export type NewVideoClip = { [K in VideoClip['type']]: Omit<Extract<VideoClip, { type: K }>, 'id' | 'start' | 'duration'> & { id?: string; start?: number; duration?: number } }[VideoClip['type']];
 
@@ -68,6 +74,9 @@ export type VideoEdit =
 	| { op: 'add_marker'; marker: Omit<VideoMarker, 'id'> & { id?: string } }
 	| { op: 'update_marker'; marker: string; set?: Partial<Omit<VideoMarker, 'id'>>; remove?: string[] }
 	| { op: 'remove_marker'; marker: string }
+	/** Adds a layout range, or replaces the one with its id (#556); see `videoSetLayoutRangeEdit`, which builds it from a patch. */
+	| { op: 'set_layout_range'; range: VideoLayoutRange }
+	| { op: 'remove_layout_range'; range: string }
 	| { op: 'replace_project'; project: VideoProject };
 
 export type VideoEditOp = VideoEdit['op'];
@@ -99,6 +108,8 @@ export const VIDEO_EDIT_OPS: readonly VideoEditOp[] = [
 	'add_marker',
 	'update_marker',
 	'remove_marker',
+	'set_layout_range',
+	'remove_layout_range',
 	'replace_project'
 ];
 
@@ -110,6 +121,8 @@ export interface VideoEditOutcome {
 	track?: string;
 	asset?: string;
 	marker?: string;
+	/** For layout ops: the range's id. */
+	layout?: string;
 	/** Clips the op made by cutting others (the right-hand parts). */
 	created?: string[];
 	/** Clips it deleted to make room (overwrite, lift, extract). */
@@ -184,7 +197,26 @@ function retimeClipKeys(clip: VideoClip, fn: (v: VideoAnimatable) => VideoAnimat
 	}
 }
 
-const OPTIONAL_CLIP_FIELDS = ['name', 'effects', 'mask', 'camera', 'scope', 'targetTrack', 'values', 'provider', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'transition', 'in', 'speed', 'timeRemap', 'volume', 'muted', 'color', 'fontSize', 'fontFamily', 'fontWeight', 'background'];
+/**
+ * Moves a clip's head `delta` later: its keys and a hand-set exit time move back by `delta`, so
+ * they stay on the same moments of the timeline (#650). An elastic clip's keys stay put instead:
+ * its template refits to the new length, intro first.
+ */
+function shiftHeadKeys(clip: VideoClip, delta: number) {
+	if (clip.stretch) return;
+	retimeClipKeys(clip, (v) => retimeVideoAnimatable(v, -delta));
+	if (clip.animateOut?.at !== undefined) clip.animateOut = { ...clip.animateOut, at: Math.max(0, clip.animateOut.at - delta) };
+}
+
+/** Writes an elastic clip's stretch into its keys at its current length and drops the stretch, so a cut splits what plays. */
+function bakeStretch(clip: VideoClip): VideoClip {
+	if (!clip.stretch) return clip;
+	const baked: VideoClip = videoClipStretched(clip);
+	delete baked.stretch;
+	return baked;
+}
+
+const OPTIONAL_CLIP_FIELDS = ['name', 'effects', 'mask', 'camera', 'scope', 'targetTrack', 'values', 'provider', 'opacity', 'transform', 'fit', 'blend', 'grade', 'animateIn', 'animateOut', 'fadeIn', 'fadeOut', 'fadeInCurve', 'fadeOutCurve', 'transition', 'in', 'speed', 'timeRemap', 'volume', 'muted', 'color', 'fontSize', 'fontFamily', 'fontWeight', 'background', 'cursor', 'anchor', 'margin', 'keystroke', 'caption', 'regions', 'motionBlur', 'stretch', 'reference'];
 
 /** Times the new range and nudge ops require, checked before anything changes. */
 const TIME_FIELDS: Partial<Record<VideoEditOp, string[]>> = { slip_clip: ['delta'], roll_edit: ['delta'], slide_clip: ['delta'], lift_range: ['from', 'to'], extract_range: ['from', 'to'], split_at: ['at'] };
@@ -305,18 +337,26 @@ class Editor {
 	/** Moves a clip's head `delta` later in time (start, in point and keys); the caller sets start and duration. */
 	trimHead(clip: VideoClip, delta: number) {
 		if (!isRamped(clip)) this.moveIn(clip, delta);
-		// Keys stay on the picture they were set on, so they move by the trim.
-		retimeClipKeys(clip, (v) => retimeVideoAnimatable(v, -delta));
+		// Keys stay on the picture they were set on, so they move by the trim (an elastic clip's refit instead).
+		shiftHeadKeys(clip, delta);
 	}
 
 	/** Cuts `clip` at `at` (inside it): the left part keeps the id, the right part is returned. */
 	cut(track: VideoTrack, clip: VideoClip, at: number, id?: string): VideoClip {
+		// An elastic clip is cut as it plays: its stretch is written into its keys first (#650).
+		if (clip.stretch) {
+			const baked = bakeStretch(clip);
+			for (const k of Object.keys(clip)) delete (clip as unknown as Record<string, unknown>)[k];
+			Object.assign(clip, baked);
+		}
 		const end = videoClipEnd(clip);
 		const right: any = { ...structuredClone(clip), id: id ?? freshId(`${clip.id}-`, this.ids()), start: at, duration: end - at };
 		delete right.transition;
 		delete right.fadeIn;
 		delete right.fadeInCurve;
 		delete right.animateIn;
+		// A hand-set exit time stays on its moment of the timeline.
+		if (right.animateOut?.at !== undefined) right.animateOut = { ...right.animateOut, at: Math.max(0, right.animateOut.at - (at - clip.start)) };
 		// Each part keeps the keys on its side, with a key at the cut so both play as the whole did.
 		const leftValues = clipAnimatables(clip);
 		clipAnimatables(right).forEach((r, i) => {
@@ -436,7 +476,19 @@ class Editor {
 			case 'set_settings': {
 				const { op: _op, ...settings } = e;
 				for (const [k, v] of Object.entries(settings)) {
-					if (!['name', 'width', 'height', 'fps', 'background'].includes(k)) refuse(`"${k}" is not a setting; use name, width, height, fps or background.`);
+					if (!['name', 'width', 'height', 'fps', 'background', 'frame', 'motionBlur'].includes(k)) refuse(`"${k}" is not a setting; use name, width, height, fps, background, frame or motionBlur.`);
+					if (k === 'frame') {
+						// null takes the frame style off.
+						if (v === null) delete this.p.frame;
+						else if (v !== undefined) this.p.frame = parseVideoFrameStyle(v, 'frame');
+						continue;
+					}
+					if (k === 'motionBlur') {
+						// null takes motion blur off (clips' own amounts stay).
+						if (v === null) delete this.p.motionBlur;
+						else if (v !== undefined) this.p.motionBlur = parseVideoMotionBlur(v, 'motionBlur');
+						continue;
+					}
 					if (v !== undefined) (this.p as any)[k] = v;
 				}
 				return this.outcomes.push({ op: e.op });
@@ -461,6 +513,8 @@ class Editor {
 				const asset = this.asset(e.asset);
 				const users = allVideoTracks(this.p).flatMap(({ track: t }) => t.clips.filter((c) => c.type === 'media' && c.asset === asset.id).map((c) => c.id));
 				if (users.length) refuse(`Asset "${asset.id}" is used by clip${users.length > 1 ? 's' : ''} ${users.map((u) => `"${u}"`).join(', ')}; delete ${users.length > 1 ? 'them' : 'it'} first.`);
+				const maps = allVideoTracks(this.p).flatMap(({ track: t }) => t.clips.filter((c) => c.transition?.luma?.map === 'image' && c.transition.luma.asset === asset.id).map((c) => c.id));
+				if (maps.length) refuse(`Asset "${asset.id}" is the luma map of the transition${maps.length > 1 ? 's' : ''} into ${maps.map((u) => `"${u}"`).join(', ')}; change or remove ${maps.length > 1 ? 'them' : 'it'} (set_video_transition) first.`);
 				this.p.assets = this.p.assets.filter((a) => a !== asset);
 				return this.outcomes.push({ op: e.op, asset: asset.id });
 			}
@@ -470,6 +524,14 @@ class Editor {
 				const id = e.track.id ?? freshId(e.track.kind === 'video' ? 'v' : 'a', ids);
 				const n = this.p.tracks.filter((t) => t.kind === e.track.kind).length + 1;
 				const track: VideoTrack = { name: `${e.track.kind === 'video' ? 'Video' : 'Audio'} ${n}`, ...e.track, id, clips: [] };
+				if (track.keystrokes !== undefined) {
+					if (track.kind !== 'video') refuse('Keystroke overlays are pictures: only a video track can hold them.');
+					track.keystrokes = parseVideoKeystrokeStyle(track.keystrokes, 'track.keystrokes');
+				}
+				if (track.captions !== undefined) {
+					if (track.kind !== 'video') refuse('Captions are pictures: only a video track can hold them.');
+					track.captions = parseVideoCaptionStyle(track.captions, 'track.captions');
+				}
 				// By default a video track goes above the other video tracks, an audio track below everything.
 				const at = e.at ?? (e.track.kind === 'video' ? 0 : this.p.tracks.length);
 				if (at > this.p.tracks.length) refuse(`"at" is ${at} but there are only ${this.p.tracks.length} tracks; use 0–${this.p.tracks.length}.`);
@@ -479,7 +541,9 @@ class Editor {
 			case 'update_track': {
 				const track = this.track(e.track);
 				for (const k of Object.keys(e.set ?? {})) if (!TRACK_FIELD_KEYS.includes(k)) refuse(`"${k}" cannot be set on a track; use ${TRACK_FIELD_KEYS.join(', ')}.`);
-				Object.assign(track, e.set);
+				if (e.set?.keystrokes !== undefined && track.kind !== 'video') refuse('Keystroke overlays are pictures: only a video track can hold them.');
+				if (e.set?.captions !== undefined && track.kind !== 'video') refuse('Captions are pictures: only a video track can hold them.');
+				Object.assign(track, e.set, e.set?.keystrokes !== undefined ? { keystrokes: parseVideoKeystrokeStyle(e.set.keystrokes, 'set.keystrokes') } : {}, e.set?.captions !== undefined ? { captions: parseVideoCaptionStyle(e.set.captions, 'set.captions') } : {});
 				for (const k of e.remove ?? []) delete (track as any)[k];
 				return this.outcomes.push({ op: e.op, track: track.id });
 			}
@@ -559,8 +623,8 @@ class Editor {
 						clip.in = Math.max(0, sourceIn);
 						if (clip.in === 0) delete clip.in;
 					}
-					// Keys stay on the picture they were set on, so they move by the trim.
-					retimeClipKeys(clip, (v) => retimeVideoAnimatable(v, -delta));
+					// Keys stay on the picture they were set on, so they move by the trim (an elastic clip's refit instead).
+					shiftHeadKeys(clip, delta);
 					if (e.ripple) {
 						// Ripple at the edit point: the head comes out (or goes in) there, on every sync-locked track.
 						const tracks = this.rippleTracks([track]);
@@ -726,7 +790,13 @@ class Editor {
 				const { track, clip } = this.clip(e.clip);
 				this.unlocked(track);
 				if (e.transition === null) delete clip.transition;
-				else clip.transition = parseVideoTransition(e.transition, 'transition');
+				else {
+					const transition = parseVideoTransition(e.transition, 'transition')!;
+					// An image luma map (#654) must be a still in the project.
+					const map = transition.luma?.map === 'image' ? transition.luma.asset! : null;
+					if (map !== null && this.asset(map).kind !== 'image') refuse(`Asset "${map}" is a ${this.asset(map).kind}; a luma map's asset must be an image (a grey ramp or matte).`);
+					clip.transition = transition;
+				}
 				return this.outcomes.push({ op: e.op, clip: clip.id, track: track.id });
 			}
 			case 'slip_clip': {
@@ -895,6 +965,22 @@ class Editor {
 				this.p.markers = markers.filter((m) => m.id !== e.marker);
 				if (!this.p.markers.length) delete this.p.markers;
 				return this.outcomes.push({ op: e.op, marker: e.marker });
+			}
+			case 'set_layout_range': {
+				const range = parseVideoLayoutRange(e.range, 'range');
+				const problem = videoLayoutRangeProblem(this.p, range);
+				if (problem) refuse(problem);
+				const layouts = (this.p.layouts ?? []).filter((r) => r.id !== range.id);
+				layouts.push(range);
+				this.p.layouts = layouts.sort((a, b) => a.start - b.start);
+				return this.outcomes.push({ op: e.op, layout: range.id });
+			}
+			case 'remove_layout_range': {
+				const layouts = this.p.layouts ?? [];
+				if (!layouts.some((r) => r.id === e.range)) refuse(`There is no layout range ${namedWithSuggestion(String(e.range), layouts.map((r) => r.id))}.`);
+				this.p.layouts = layouts.filter((r) => r.id !== e.range);
+				if (!this.p.layouts.length) delete this.p.layouts;
+				return this.outcomes.push({ op: e.op, layout: e.range });
 			}
 			case 'replace_project': {
 				this.p = parseVideoProject(e.project);

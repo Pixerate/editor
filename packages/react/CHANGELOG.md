@@ -1,5 +1,329 @@
 # @pixerate/editor-react
 
+## 0.243.2
+
+### Patch Changes
+
+- 7f246c3: Puff paint: a `puff` brush facet for thick paint (`expansion`, `threshold`, `foam`) lays paint that swells into a raised, matte, slightly paler and bubbly bead where the canvas heat passes its threshold, like fabric puff paint under a heat gun. Strokes lay an unpuffed charge in a new optional puff channel of the layer's thick paint (saved, moved, warped and erased with it); `paint_heat` and `advance_heat` puff it once, for good, baking it into the relief, and return `puffed` (layer, bounds, pixels). New presets `puff-paint`, `foamy-puff` and `quick-puff`; a Puff paint specialty kind with brush editor controls and a heat guide; thumbnails show puff brushes puffed; hosts without the paint editor's heat refuse it. The Swift port matches the TypeScript pixels.
+- Updated dependencies [7f246c3]
+  - @pixerate/editor@0.401.0
+
+## 0.243.1
+
+### Patch Changes
+
+- 596aaa8: Glitter paint: a `glitter` brush facet (`amount`, `size` 1.5 / 3 / 6 / 10 px, `holographic`) lays mirror flakes in the paint that flash one by one as the light or view tilt moves. Flakes live in the layer's film channel, so they save, undo, move and warp with it, and each flake's place and tilt come from a hash of its cell, so every render matches. Holographic flakes flash in rainbow colours, and flakes on a thin film take its colours. New presets `fine-glitter`, `gold-glitter`, `holographic-glitter` and `colourshift-flake`; a Glitter specialty kind with brush editor controls and a Tilt view guide; agents set it through `set_brush` / `create_brush`, and `check_brush` refuses it on hosts that lay no film. The Specialty panel's tilt section is now titled "Iridescence, glitter & view tilt".
+- Updated dependencies [596aaa8]
+  - @pixerate/editor@0.400.0
+
+## 0.243.0
+
+### Minor Changes
+
+- 15febdb: Image editor: over-to-additive layer mixing, two energy blend modes, alpha-correct pass-through groups and one aspect-crop solver (#652).
+
+  - **`additiveMix`** (0..1, default 1) on any pixel, shape, type, smart object, annotation or isolated group layer blends between the normal composite (1) and adding the layer's light to what is below (0) in one pass, for glows and light wraps. The 8-, 16- and 32-bit compositors agree (`blendTile`'s new `additiveMix` argument, `additiveMixPixel`). It is saved only below 1, refused with the reason on adjustment layers, pass-through groups, pigment layers and layers with layer effects (`additiveMixRefusal`), and written to PSD as an ordinary composite with a warning. `set_layer_properties` takes `additiveMix` (one undo step) and `list_layers` reports it while below 1. The React and Svelte `<LayersPanel>` have an Over / Add slider.
+  - **`hypotenuse`** (`√(Cb² + Cs²)`) and **`geometric`** (the harmonic mean `2·Cb·Cs / (Cb + Cs)`, 0 where both are 0, under the name compositing apps use) are image-only blend modes: `IMAGE_BLEND_MODES` (with `isImageBlendMode`, `normalizeImageBlendMode`, `IMAGE_ONLY_BLEND_MODES`) lists them after `BLEND_MODES`, which the paint editor, brushes, layer effects and their conformance contracts keep unchanged. Layers, adjustment layers and smart filters accept them; PSD export writes them as Screen and Darken with a warning.
+  - **Pass-through group opacity** now mixes in premultiplied alpha where the group changes a pixel's alpha, so content over transparency keeps its colour instead of darkening toward black (red at half opacity was dark red). Pixels whose alpha the group leaves alone mix exactly as before. The Swift raster compositors (`PixerateRaster`) match.
+  - The crop panel's aspect presets and the `aspect-ratio` house-style check now use `solveAspectCrop`, the solver behind `crop_to_aspect`, which also refuses a single edge that leaves no room for the box.
+
+  Adjustment layers (curves, levels, colour adjustments) already run on straight-alpha pixels, so an anti-aliased edge gets exactly the opaque result; tests now hold that at 8, 16 and 32 bits, and no pre-divide option is needed.
+
+### Patch Changes
+
+- Updated dependencies [15febdb]
+  - @pixerate/editor@0.399.0
+
+## 0.242.0
+
+### Minor Changes
+
+- 5988b16: Image editor: procedural wire and scratch removal (#651). `removeWireOrScratch` (and the pure `removeWireOrScratchPixels`) rebuilds a corridor along a polyline from perpendicular samples on both sides, keeping gradients (`cross-fade`) or the edge the line runs along (`edge-blend`), and puts back the surrounding grain above a threshold. Deterministic, selection-limited, one undo step. New `remove_wire_or_scratch` agent tool returning the layer, the changed bounds and the number of changed pixels, and a Wire / Scratch tool in the Retouch group of the React and Svelte editors (click or drag the path, then Apply or Enter; width, sample distance, blend and grain in `<BrushOptionsBar>`).
+
+### Patch Changes
+
+- Updated dependencies [5988b16]
+  - @pixerate/editor@0.398.0
+
+## 0.241.0
+
+### Minor Changes
+
+- 0c15568: Elastic intro / outro retiming and exit-pinned title clips (#650). A motion scene's `stretch` and a title, effect, colour or adjustment clip's `stretch` protect an intro and an outro that keep their pace while only the middle stretches or shrinks when the scene is fitted (`fit_animation` `mode: "elastic"`) or the clip trimmed; below `intro + outro` the middle is skipped and both squeeze in proportion. A clip's exit is pinned to its out point unless `animateOut.at` sets it by hand, and a text clip's `reference` frame size scales its type size and margin by `min(vw / w, vh / h)`. New agent tools `set_animation_stretch`, `clear_animation_stretch`, `set_video_clip_stretch`, `clear_video_clip_stretch`, `set_video_clip_exit_time` and `clear_video_clip_exit_time`; inspector controls in `SceneSettings` and `ClipInspector` for React and Svelte.
+
+### Patch Changes
+
+- Updated dependencies [0c15568]
+  - @pixerate/editor@0.397.0
+
+## 0.240.0
+
+### Minor Changes
+
+- b4fe5a7: Word footnotes, Word citation fields, Markdown citation import and a citation picker (#1036).
+
+  - **DOCX export** writes footnotes as Word footnotes (`w:footnoteReference` plus `word/footnotes.xml` with its separators), so Chicago-note citations land in them instead of a flattened list. `report.written` counts `footnotes` and `citationFields`.
+  - **`citationFields: true`** writes citations as Word `CITATION` fields in citation content controls and bibliographies as a `BIBLIOGRAPHY` field, with the sources in Word's source list (`customXml`). The rendered text stays as each field's result.
+  - **DOCX import** reads footnotes and endnotes back as footnote nodes by default (`notes: "list"` keeps the old list after a rule). `Footnotes` also parses `ol[data-type="footnotes"]`.
+  - **Markdown import** reads Pandoc citations (`[@key]`, `[@key, p. 12]`, `[see @a; @b]`, `[-@key]`, narrative `@key`) of known sources back into citations, in the editor's Markdown parser and in `markdownToTipTapHtml` (`citationSources`, `onCitations`). Unknown keys stay as text and are reported (`editor.storage.citation.markdownImport`). New `findPandocCitations`, `findDocumentPandocCitations`, `applyPandocCitations`, the `convertPandocCitations` command and the `convert_pandoc_citations` agent tool.
+  - **UI**: `CitationSourcesPanel` (list, add, edit, import and remove sources; switch the style) and `CitationPicker` (search, locator, prefix, suffix, leave out the author, preview, insert) in React and Svelte, with `useCitationSources` / `createCitationSources` over the core `createCitationSourcesStore` and form helpers. The `citation` slash item passes `suppressAuthor`.
+
+- 21fd3c3: Luma-map wipe transitions (#654). A new `luma-map` transition type reveals the incoming clip through a grey map as a threshold sweeps it: seeded fractal noise, a linear ramp, a radial or diamond distance, a clock angle, or an image asset's brightness (`transition.luma`), with `invert`, a soft edge (`softness`) and an optional coloured border band ahead of the edge (`borderWidth`, `borderSoftness`, `borderColor`). Presets `noise-dissolve`, `soft-wipe`, `ink-bleed` and `radial-border-wipe` (`VIDEO_LUMA_PRESETS`, `videoLumaPreset`). The canvas preview, SVG frames and the ffmpeg export draw the same map and ramps; an image map's asset is checked and cannot be removed while a transition uses it. Agents set it with `set_video_transition` (`preset`, `luma`; the result includes the resolved map) and read the looks with the new `list_video_transition_presets` tool. React and Svelte `ClipInspector` get luma controls (look, map, map image, seed, angle, softness, border and colour, invert); `videoTransitionWithType` and `videoLumaTransitionWith` are the shared helpers.
+- 1fea730: Motion blur from transform velocity (#560). `project.motionBlur` (`{ amount, samples, shutterAngle }`) and a clip's own `motionBlur` amount smear moving pictures along the path their transform takes while the shutter is open: keyframes, entrances, camera moves, auto-zooms, layout transitions and pushes all count, still pictures stay sharp, and a cut does not smear. `videoFrameAt` puts the streak on each moving layer (`VideoLayer.motionBlur`); the canvas preview and SVG frames draw the same averaged copies, and `renderVideoFrameExact` includes it. Camera moves now keep their own blur (`camera.blur` / `blurAngle`) instead of dropping it. The plain ffmpeg export leaves motion blur out and says so in its notes. Agents use the new `set_video_motion_blur` and `get_video_motion_blur` tools (and `motionBlur` in `set_settings` and `update_clip`); React and Svelte get a `VideoMotionBlurPanel` in `VideoEditor` and a clip amount in `ClipInspector`.
+
+### Patch Changes
+
+- Updated dependencies [b4fe5a7]
+- Updated dependencies [21fd3c3]
+- Updated dependencies [1fea730]
+  - @pixerate/editor@0.396.0
+
+## 0.239.0
+
+### Minor Changes
+
+- b2ec7c8: A layout track for screen and camera (#556). `project.layouts` lists ranges over time, each `screen-only`, `camera-overlay`, `split` or `camera-full`. A range binds a screen and a camera: a top-level video track, or a picture clip on one. A camera bubble has an anchor, margin, size, a circle or rounded shape and an aspect, and can shrink while the screen is zoomed by its auto-zoom keys. A split goes side by side or stacked, with a ratio and a flip. Ranges cannot overlap. Each one can switch in with a spring-eased `transition`, centred on its start, from the previous range, or from the tracks as placed after a gap. `videoFrameAt` applies the layout through a pure resolver (`videoLayoutAt`), so the canvas preview and SVG frames place, mask and hide the pictures alike. The ffmpeg export places each steady stretch with crop, scale, a rounded alpha and timed overlays; it cuts transitions and leaves out the shrink, and says so in `notes`. `check_video_project` warns about an unknown binding and a camera under its screen. Agents use the new `set_video_layout_range`, `list_video_layouts` and `remove_video_layout_range` tools, and `edit_video` gains the `set_layout_range` and `remove_layout_range` ops. Layout ranges stay at their timeline times through ripples and extracts. React and Svelte get `VideoLayoutPanel`, with quick presets for the range at the playhead, shown in `VideoEditor` with two video tracks or layout ranges.
+
+### Patch Changes
+
+- Updated dependencies [b2ec7c8]
+  - @pixerate/editor@0.395.0
+
+## 0.238.0
+
+### Minor Changes
+
+- 4c37a3e: Styled caption tracks with SubRip and WebVTT export (#557). `generate_video_captions` turns the transcripts of a track's media into captions on a caption track, following every trim, speed change, speed ramp and cut. Lines break at a maximum length, number of lines, duration, pauses and speaker changes, and two-line captions are balanced. The track keeps the style, the source track and a signature of what it was generated from, so `videoCaptionsStale` and `export_video_captions` report when a later transcript or cut change needs a regeneration. Regenerating replaces the track's captions as one undo step. The style covers font, size, colours, a background box, anchor and margin, a word-by-word `reveal` with `wordEntrance` (appear, fade, slide) and `lineGrowth` (whole, left, centre), and optional speaker labels. The canvas preview, SVG frames and ffmpeg export burn the captions in; ffmpeg keeps a word reveal where drawtext can place it and otherwise exports a line at a time with a note. `exportVideoCaptions` writes SubRip or WebVTT in timeline time, naming speakers with VTT voice tags. Transcript words gain an optional `speaker`, and assets gain a `speakers` table. WebVTT voice tags and WhisperX speakers are read on import. Missing word times are now interpolated by character length between known anchors in a cue or segment, replacing the even spread, so imported SRT and VTT word timings change slightly. Agents use the new `generate_video_captions`, `set_video_caption_style`, `edit_video_caption` and `export_video_captions` tools, and `set_video_transcript` takes speakers. React and Svelte get `VideoCaptionPanel`, shown in `VideoEditor` when the media has a transcript.
+
+### Patch Changes
+
+- Updated dependencies [4c37a3e]
+  - @pixerate/editor@0.394.0
+
+## 0.237.0
+
+### Minor Changes
+
+- 3ab5596: Keystroke overlays and region masks for screen recordings (#561). The shortcuts pressed in a screen recording, read from its asset's key events through the clip's trim, speed and ramp, become title clips such as `⇧⌘P` or `⌘Z ×3` on a keystroke track that keeps their style. Typing is left out unless letters are shown, hidden combos are dropped and repeats merge. Regenerating replaces only that clip's earlier overlays, as one undo step. Text clips gain an `anchor` (a side or corner) and a `margin`, drawn the same by canvas, SVG and ffmpeg. A media clip's `regions` blur or pixelate part of its picture (`sensitive`) or dim everything outside it (`highlight`), with static or keyframed bounds in source time and pixels, so they follow trims, speed changes and zooms. The canvas preview and SVG frames draw them inside the layer's picture, and the ffmpeg export uses crop, boxblur or a pixelating scale, overlay and drawbox. Agents use the new `generate_video_keystroke_overlays`, `set_video_keystroke_style`, `add_video_region_mask`, `update_video_region_mask` and `remove_video_region_mask` tools; React and Svelte get `VideoKeystrokePanel` and `VideoRegionMaskPanel`, shown in `VideoEditor`.
+
+### Patch Changes
+
+- Updated dependencies [3ab5596]
+  - @pixerate/editor@0.393.0
+
+## 0.236.0
+
+### Minor Changes
+
+- 12c72e3: Automatic zooms from click events (#553). `planVideoAutoZooms` turns a screen recording clip's clicks into zooms: a window from a lead-in before each click to a hold after, close windows merged into one zoom that pans between clicks, clicks too near the clip's end skipped, a 1-4× zoom centred on the click (or the spring-smoothed pointer path with `follow`) and kept inside the picture, with spring eases in and out. The zooms are written as the clip's scale, x and y keyframes and proposed as an edit plan that applies as one undo step; clips that already key those are refused. New agent tool `plan_video_auto_zooms` (with per-zoom `overrides`), a new workflow skill `pixerate-video-screen-demo` (events, dead time, zooms, frame style, export), and `VideoAutoZoomPanel` in React and Svelte, shown in `VideoEditor` when the selected clip's asset has input events.
+- 043de50: Cursor layer from pointer events (#558). A media clip's `cursor` style draws a cursor over a screen recording from its asset's pointer events: a spring-smoothed path (none, light, medium or smooth, with per-range overrides) pinned to the raw position through every press so clicks land exactly where they happened, shake removal, size, built-in vector sprites, hiding when idle, a glide back to the start before the clip ends, ripple or circle click effects and an optional tilt. The canvas preview and SVG frames draw it over the clip's picture with its transform, so zooms enlarge it; the ffmpeg filter export notes that it is left out. Agents use the new `set_video_cursor_style` and `preview_video_cursor_path` tools; React and Svelte get a `VideoCursorPanel`, shown in `VideoEditor` for a clip whose asset has pointer events.
+- fdc7651: Video assets can carry the input events of a screen recording (#552). `VideoAsset.events` holds pointer moves, button presses and releases, and key presses, timed in source ms with positions in source pixels. `parseVideoInputEvents` and `normalizeVideoInputEvents` check the events and tidy them: they are sorted, exact repeats are dropped, and events past the asset's end are dropped. `videoInputClicks` pairs presses with releases into clicks. `videoClipInputEvents` and `videoTrackInputEvents` map events through a clip's in point, speed and speed ramp onto the timeline, and leave out events the edit cuts. `checkVideoProject` reports `events-out-of-range` for events past an asset's duration or positions outside its size. Two new agent tools work with the events: `set_video_asset_events` attaches them in one undo step and returns the counts per kind, and the read-only `get_video_asset_events` reads them by asset, clip or track, windowed by time and kind. `update_video_asset` can now clear them with `remove: ["events"]`. In React and Svelte, `<VideoTimeline>` draws a thin event lane (`data-video-event-lane`) on clips whose asset has events, with a tick for each click and key press.
+- 69178c5: Speed up dead time instead of cutting it (#554). `planVideoSpeedUps` finds stretches of a clip's source from silence (measured sound), pauses between transcript words, typing bursts (key presses closer than `gapMs`, long and fast enough) or an idle pointer (no clicks, keys or pointer moves), one source or several, keeps a normal-speed margin next to the action, and plays each stretch at `factor`× the clip's speed through a speed ramp with short glides in and out. With `muteAbove` it dips the clip's volume where it plays faster. It reports the time each stretch and the whole clip saves, and proposes the ramp as an edit plan applied as one undo step. Clips whose transform, opacity or volume is keyed are refused (keys are in clip time and would drift: speed up before zooming), and so is an existing speed ramp unless `replaceRamp` rebuilds it. New agent tool `plan_video_speed_ups` (with `include` to keep only some ranges); the `pixerate-video-screen-demo` workflow skill uses it for dead time. `VideoSpeedUpPanel` in React and Svelte (source, factor, min length, Find, Apply per range and Apply all), shown in `VideoEditor` for a video or audio clip, with the found stretches marked on the clip in `VideoTimeline` (new `highlights` prop).
+
+### Patch Changes
+
+- Updated dependencies [cfe444b]
+- Updated dependencies [12c72e3]
+- Updated dependencies [043de50]
+- Updated dependencies [fdc7651]
+- Updated dependencies [69178c5]
+  - @pixerate/editor@0.392.0
+
+## 0.235.0
+
+### Minor Changes
+
+- 78f1673: Frame styles for video projects (#555). `project.frame` sets the output aspect (a preset such as 9:16 or an exact size) and frames the composition inside it with padding, rounded corners, a soft shadow, an inset border and a colour, gradient or blurred image background. The canvas preview, SVG frames and the ffmpeg export draw it the same way. Agents use the new `set_video_frame_style` and `list_video_aspect_presets` tools; React and Svelte get a `VideoFrameStylePanel`, shown in `VideoEditor`.
+- 9dff8de: Spring and other eases on video clip entrances and exits (`animateIn.ease` / `animateOut.ease`, driving the movement while the fade keeps its own curve) and on camera moves in (`camera.ease`, `set_clip_camera_move` `ease`: retimes the baked move along its path, overshooting the way it arrived). New `VideoEasePicker` in React and Svelte, with a curve preview, in the clip inspector and camera moves panel; core helpers `videoEaseCurvePath`, `VIDEO_EASE_CHOICES`, `videoClipAnimationEase` and `videoEaseSchema` (#551).
+
+### Patch Changes
+
+- Updated dependencies [78f1673]
+- Updated dependencies [9dff8de]
+  - @pixerate/editor@0.391.0
+
+## 0.234.0
+
+### Minor Changes
+
+- ddb3ab4: Open and save Excel workbooks (#571). `importXlsxWorkbook` / `importXlsxIntoSpreadsheet` read every sheet's values, formulas (shared and array formulas, `_xlfn.` functions), number formats and dates, cell styles (theme and indexed colours, fills, borders, alignment, wrap), merges, defined names, column widths, row heights, hidden rows and columns and frozen panes, as one undo step, with a `dropped` report of everything left out (conditional formatting, data validation, charts, comments, tables, ...) and of formulas that fail here but had a value in Excel. `exportXlsxWorkbook` / `exportSpreadsheetToXlsx` write the same set with cached values, array ranges and `fullCalcOnLoad`. `.xlsx` is registered with the spreadsheet import adapters. Agents get `createSpreadsheetFileToolProvider` (`list_open_files`, `import_xlsx_file`, `export_xlsx_file`); `SpreadsheetController.getSheetSpills` lists a sheet's dynamic arrays with their values. React `useSpreadsheetEditor` and Svelte `createReactiveSpreadsheet` gain `importXlsx` and `exportXlsx`.
+
+### Patch Changes
+
+- Updated dependencies [ddb3ab4]
+  - @pixerate/editor@0.386.0
+
+## 0.233.0
+
+### Minor Changes
+
+- 6306529: Spreadsheet cell styles (#566): bold, italic, underline, strikethrough, text and fill colour, horizontal and vertical alignment, wrap and borders per cell, stored in `document.styles`. The controller gains `setRangeStyle`, `toggleRangeStyle`, `setRangeBorders`, `clearRangeStyle` and readers, each one undo step; styles move with their cells through sort, transpose, autofill and row or column edits, and travel through copy and paste (HTML in and out, with values-only and formats-only paste). Agents get `set_range_style`, `set_range_borders` and `clear_range_style`, `get_range` reports `styles`, and `spreadsheet.toggleBold` / `toggleItalic` / `toggleUnderline` / `toggleWrap` / `clearFormatting` commands act on the selection. React and Svelte render the styles and add `<SpreadsheetFormatToolbar />` (`showFormatToolbar` on the editor) with Ctrl/Cmd+B/I/U.
+
+### Patch Changes
+
+- Updated dependencies [6306529]
+  - @pixerate/editor@0.385.0
+
+## 0.232.0
+
+### Minor Changes
+
+- 9e12639: Charts can be drawn as small multiples (#567): `facet: { by, columns, sharedY }` splits a bar, line or area chart into a grid of matching panels, one per series (titled in its colour, no legend) or one per category (every series in each, with the legend). Panels fit the width (at least 140 px each) or take a number per row, share one value range unless `sharedY` is false, and label categories along the bottom row only. Layout warns `panels-small` when panels get too small and `facets-skipped` when the chart cannot be split. New agent tools `set_chart_facets` and `remove_chart_facets`, a Panels control in the React, Svelte and SwiftUI inspectors, and Office export notes that it saves one chart. Dragging values is off inside panels.
+
+### Patch Changes
+
+- Updated dependencies [9e12639]
+  - @pixerate/editor@0.384.0
+
+## 0.231.0
+
+### Minor Changes
+
+- 844e91f: Charts: a `direct` legend position names each line or area series at the end of its line, in its colour, instead of a legend. Close line ends are pushed apart, and charts that cannot take them (bars, horizontal, a secondary axis, trendlines, a reversed category axis, or names wider than 30% of the chart) draw the legend at the top with a `legend-moved` warning that says why. Office export writes a series-name label on each line's last point with no legend, and import reads that back as `direct`. The React, Svelte and SwiftUI inspectors list the new position (#572).
+
+### Patch Changes
+
+- Updated dependencies [844e91f]
+  - @pixerate/editor@0.383.0
+
+## 0.230.0
+
+### Minor Changes
+
+- 936e636: Weathering paint (#861, surface-aware deposit): a new `weathering` brush facet (`recess`, `ridge`, `metal`) lays paint where the surface under it lets it, read from the layer's thick paint: washes settle in hollows, dry-brushing catches raised edges, rust blooms on metal. Presets `grime-wash`, `dry-brush-edge` and `rust-bloom`; `paint_stroke` reports `weathering.kept`. The brush editor shows the controls in React, Svelte and Swift.
+
+### Patch Changes
+
+- Updated dependencies [936e636]
+  - @pixerate/editor@0.382.0
+
+## 0.229.0
+
+### Minor Changes
+
+- 24f9ffb: Elastic paint (#832): strokes that stay springy after the pen lifts. A brush with the new `elastic` facet (`tension`, `damping`, `pins`; presets `rubber-band` and `slack-line`) paints on a stroke layer. As the elastic clock runs, the stroke pulls toward straight between its pins and settles, and is redrawn along its new path. Agent tools `list_elastic`, `pluck_elastic`, `advance_elastic` and `cure_elastic`, and an `<ElasticPanel>` in React and Svelte (`PaintElasticPanel` in Swift).
+
+### Patch Changes
+
+- Updated dependencies [24f9ffb]
+  - @pixerate/editor@0.381.0
+
+## 0.228.0
+
+### Minor Changes
+
+- 78a4fdf: Colourshift paint (#862): choose a thin-film iridescent paint by the colours it should show. `solve_colourshift` finds the film thickness and refractive index whose face-on and grazing colours over a base come closest to a pair, and returns the colours it really shows and whether they are close. Adds the `chameleon-magenta-green`, `chameleon-copper-teal` and `chameleon-blue-gold` presets and a colour-pair `<ColourshiftPanel>` in React and Svelte (and `PaintColourshiftPanel` in Swift).
+
+### Patch Changes
+
+- Updated dependencies [78a4fdf]
+  - @pixerate/editor@0.380.0
+
+## 0.227.0
+
+### Minor Changes
+
+- 03079a5: Infection paint (#831): a new `infection` brush facet (`rate`, `jump`, `strength`, `reach`) makes a stroke start an outbreak. As the infection clock runs, the outbreak spreads from the stroke's path only through paint already on its layer, crossing gaps up to twice `jump`, and shifts each pixel it reaches toward the stroke's colour. Bare canvas stops it. Distances are integer chamfer distances, so every implementation reaches the same pixels. Presets `contagion` and `blight`. New agent tools `list_infections`, `advance_infection` (not an undo step) and `cure_infection` (one undo step). React and Svelte `<InfectionPanel>` and Swift `PaintInfectionPanel` sit in the specialty panel and run the clock live. Ported to Swift.
+
+### Patch Changes
+
+- Updated dependencies [03079a5]
+  - @pixerate/editor@0.379.0
+
+## 0.226.0
+
+### Minor Changes
+
+- d0264a3: Time paint (#829): a new `time` facet on the eraser tool (`depth` 1..50 undo steps, `pressure`) makes it a local undo. Where it passes, the layer comes back to how it was that many undo steps ago, weighted by the eraser's own coverage, in one undo step. It reaches only as far as the undo history. Presets `time-eraser` and `rewind`. `paint_stroke` and `stroke_path` report `time` (`depth`, `reached`, `before`). Wet layers and stroke layers are refused. React and Svelte `<BrushEditor>` show the time controls for erasers. Ported to Swift.
+
+### Patch Changes
+
+- Updated dependencies [d0264a3]
+  - @pixerate/editor@0.378.0
+
+## 0.225.0
+
+### Minor Changes
+
+- 82ea86c: Shy paint (#839): a new `shy` brush facet (`reach`, `speed`, `recover`, `afraid`) makes a stroke move away from later strokes. When a stroke's pen path (`cursor`) or its paint on the same layer (`paint`) comes within `reach`, the shy stroke's paint moves away by whole pixels in that stroke's undo step, the nearer the further, and the canvas edge holds it. With `recover` it creeps home when left alone. Presets `wallflower` and `skittish`. `paint_stroke` and `stroke_path` report `shyMoves`; new agent tools `list_shy` and `calm_shy`. React and Svelte `<ShyPanel>` and Swift `PaintShyPanel` sit in the specialty panel. Ported to Swift.
+
+### Patch Changes
+
+- Updated dependencies [82ea86c]
+  - @pixerate/editor@0.377.0
+
+## 0.224.0
+
+### Minor Changes
+
+- 3b3b96b: Undead paint (#834): a new `undead` brush facet (`rise`, `fade`, `lives`) makes a stroke come back after it is erased or painted over: it seeps back through whatever covered it after `rise` simulated seconds, fainter each time, until its lives run out or it is sealed. Presets `grave-ink` and `revenant`. The painting watches its undead strokes (saved with it); undoing the erase cancels the return. New agent tools `list_undead`, `advance_undead` and `seal_undead`; `PaintEditorController.playUndead()` runs the undead clock live. React and Svelte `<UndeadPanel>` and Swift `PaintUndeadPanel` sit in the specialty panel. Ported to Swift.
+
+### Patch Changes
+
+- Updated dependencies [3b3b96b]
+  - @pixerate/editor@0.376.0
+
+## 0.223.0
+
+### Minor Changes
+
+- de4c4c7: Gravity paint (#840): a new `gravity` brush facet (`mass`, `reach`, `sign` attract or repel, `override`) makes a stroke lay a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away, as wet time runs, and can cancel the canvas tilt within its reach. Presets `gravity-well` and `antigravity-well` (clear tips that lay only a well) and `heavy-wash`. Wells are saved with the painting and are undo steps; new agent tools `list_gravity_wells`, `update_gravity_well` and `remove_gravity_wells`, and `paint_stroke` / `stroke_path` return the well they laid. React and Svelte `<GravityPanel>` and Swift `PaintGravityPanel` sit in the specialty panel. Ported to Swift.
+
+### Patch Changes
+
+- Updated dependencies [de4c4c7]
+  - @pixerate/editor@0.375.0
+
+## 0.222.0
+
+### Minor Changes
+
+- c9e0872: Echo paint (#838): a new `echo` brush facet (`count`, `delay`, `decay` and a drift of `dx`, `dy`, `rotate`, `scale`) makes a stroke repeat itself as simulated time passes, each echo smaller, fainter and moved further. Presets `echo-ink` and `afterimage`. The stroke schedules its echoes on the painting's echo clock in the same undo step; new agent tools `list_echoes`, `advance_echoes` and `silence_echoes`, and `paint_stroke` / `stroke_path` return the echoes they scheduled. `PaintEditorController.playEchoes()` runs the clock live; React and Svelte `<EchoesPanel>` and Swift `PaintEchoesPanel` sit in the specialty panel. Ported to Swift.
+
+### Patch Changes
+
+- Updated dependencies [c9e0872]
+  - @pixerate/editor@0.374.0
+
+## 0.221.0
+
+### Minor Changes
+
+- cc3770b: Portal paint (#1011): the `portal-paint` brush (`marks.kind: 'portal'`) lays no paint but makes a portal from its stroke, at most 6 per painting. With two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts (one hop). Exits are recorded with the stroke (`portalExits`), so undo, save, load and replay keep them. New agent tools `list_portals`, `remove_portals` and `clear_portals`; `paint_stroke` and `stroke_path` return the new `portal` or the `portalExits` a stroke opened, and `list_strokes` counts them. React and Svelte get a `PortalsPanel` in the specialty panel and portal outlines on the canvas. Ported to Swift.
+
+### Patch Changes
+
+- Updated dependencies [cc3770b]
+  - @pixerate/editor@0.373.0
+
+## 0.220.1
+
+### Patch Changes
+
+- 8249deb: Accept React Flow 13 (`@xyflow/react` `^12.0.0 || ^13.0.0`) and Svelte Flow 2 (`@xyflow/svelte` `^1.6.0 || ^2.0.0`) as optional peers. With React Flow 13, `onNodesChange` receives a `NodeChangeset`: pass `changeset.toArray()` to `snapPositionChanges`, `snapResizeChanges` and `noteChanges`, and apply the result with `new NodeChangeset(changes).applyTo(nodes)`.
+
+## 0.220.0
+
+### Minor Changes
+
+- b1533c5: Living grounds (#965): a surface with `life` sows mycelium spores into the lowest paint layer as ground time passes, on paint where it finds some, and grows them through the paint like biopaint, also while the painting is closed. New `mould-linen` surface, `get_ground_life` tool, `life` on `set_surface` and in `advance_ground_time` results, life sliders, and the surface panels' "Let an hour pass" button on living grounds. Ported to Swift.
+
+### Patch Changes
+
+- Updated dependencies [b1533c5]
+  - @pixerate/editor@0.368.0
+
+## 0.219.0
+
+### Minor Changes
+
+- 0c53133: Paint surfaces can remember (#965): with `memory`, paint an eraser, a clear or a smudge takes off a pixel layer is remembered and comes back under the paint as ground time passes (`halfLife` ground hours, at the clock's rate), all of it (`show` 1, healing) or a ghost (a palimpsest), and with `whileClosed` also while the painting is closed: saving records the time and opening a canvas catches up. New time surfaces `healing-gesso` and `palimpsest-vellum`, Healing half-life and Remembered surface sliders, a "Let an hour pass" button in the surface panel, and the `get_ground_memory`, `advance_ground_time`, `catch_up_ground_time` and `forget_ground_memory` agent tools.
+
+### Patch Changes
+
+- Updated dependencies [0c53133]
+  - @pixerate/editor@0.367.0
+
 ## 0.218.0
 
 ### Minor Changes

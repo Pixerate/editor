@@ -1,14 +1,21 @@
-import { videoClipAnimated } from './clip-animation.js';
+import { resolveVideoFrameStyle, type VideoResolvedFrameStyle } from './frame-style.js';
+import { videoClipAsPlayed, videoClipStretchTime } from './elastic.js';
+import { videoLayerCursor, type VideoLayerCursor } from './cursor.js';
 import { videoClipSourceTime, videoClipSpeedAt } from './remap.js';
 import { normalizeVideoGrade } from './grade.js';
 import { videoLayerMask, type VideoLayerMask } from './mask.js';
+import { applyVideoMotionBlur, type VideoLayerMotionBlur } from './motion-blur.js';
+import { videoLayoutAt, videoLayoutMapRect, videoLayoutMask, type VideoLayoutMoment, type VideoLayoutRole } from './layout.js';
+import { videoLayerRegions, videoRegionSourceSize, type VideoLayerRegion } from './regions.js';
 import { videoValueAt } from './keyframes.js';
+import { videoCaptionRevealWords, type VideoTextWord } from './captions.js';
 import { sortedVideoClips, videoAssetMap, videoClipAfter, videoClipBefore, videoClipEnd, videoClipSpeed, videoAssetHasSound, videoSequenceMap } from './timeline.js';
 import { videoTransitionAudioCurve } from './types.js';
+import { resolveVideoLuma, type VideoLayerLuma } from './luma.js';
 import type { EffectValue } from '../effects/types.js';
 import { isVideoKeyframes } from './keyframes.js';
 import type { VideoEffectValues } from './types.js';
-import type { VideoAsset, VideoBlendMode, VideoGrade, VideoClip, VideoFadeCurve, VideoFit, VideoProject, VideoSequence, VideoTransition, VideoTextClip, VideoTrack, VideoWipeDirection } from './types.js';
+import type { VideoAsset, VideoBlendMode, VideoCaptionLineGrowth, VideoGrade, VideoClip, VideoFadeCurve, VideoFit, VideoProject, VideoSequence, VideoTransition, VideoTextAnchor, VideoTextClip, VideoTrack, VideoWipeDirection } from './types.js';
 
 /** A rectangle in frame pixels. */
 export interface VideoRect {
@@ -53,8 +60,23 @@ export interface VideoLayer {
 	wipe?: { direction: VideoWipeDirection; progress: number };
 	/** For an iris: only a circle on the frame's centre shows, its radius `progress` (0–1) of the way to the frame's corners. */
 	iris?: { progress: number };
+	/** For a luma-map transition (#654): the incoming picture, or the border colour under it, masked through the map in frame pixels. */
+	luma?: VideoLayerLuma;
 	/** For text: what to draw. */
-	text?: { text: string; color: string; fontSize: number; fontFamily: string; fontWeight: number; background?: string };
+	text?: {
+		text: string;
+		color: string;
+		fontSize: number;
+		fontFamily: string;
+		fontWeight: number;
+		background?: string;
+		anchor?: VideoTextAnchor;
+		margin?: number;
+		/** A caption revealed word by word (#557): each word of `text` with how far it has come in; the renderers place them one by one. */
+		words?: VideoTextWord[];
+		/** Where a line being revealed sits: at its final place (`whole`), growing from its left edge, or centred as it grows. */
+		growth?: VideoCaptionLineGrowth;
+	};
 	/** For colour clips and dips. */
 	color?: string;
 	/** How it mixes with the layers beneath (absent = normal). */
@@ -77,6 +99,28 @@ export interface VideoLayer {
 	 * clip's layer (`from`, drawn in its place) to this one, `progress` (0–1) and `time` ms through it.
 	 */
 	transitionEffect?: { effect: string; name?: string; values: Record<string, EffectValue>; progress: number; time: number; from: VideoLayer | null };
+	/**
+	 * For a media clip with a cursor style (#558): the cursor drawn over its picture, in source
+	 * pixels, placed through `rect` and turned with `rotation` (see `videoCursorDrawing`).
+	 */
+	cursor?: VideoLayerCursor;
+	/**
+	 * For a media clip with region masks (#561): the ones showing now, in frame pixels before
+	 * `rotation`. Drawn into the picture (inside its grade, mask and opacity): sensitive regions
+	 * blurred or pixelated, everything outside highlight regions dimmed.
+	 */
+	regions?: VideoLayerRegion[];
+	/**
+	 * For a clip a layout range places (#556): the range, the role the clip plays in it and, while
+	 * the layout is moving in, how far through (0–1). `rect` and `mask` are already the layout's.
+	 */
+	layout?: { range: string; role: VideoLayoutRole; transition?: number };
+	/**
+	 * Motion blur (#560) on a moving picture when it has an amount (`VideoProject.motionBlur`, a
+	 * clip's `motionBlur`): the renderers draw `samples` copies evenly from `from` to `to` and
+	 * average them (see `videoMotionBlurCopies`). Absent when it is still or blur is off.
+	 */
+	motionBlur?: VideoLayerMotionBlur;
 }
 
 /** One provider effect on a layer at a moment. */
@@ -116,9 +160,12 @@ export interface VideoAudioSource {
 
 export interface VideoFrame {
 	time: number;
+	/** The composition's size (the project's): layers are placed in it. With `style`, the output is `style.width` × `style.height`. */
 	width: number;
 	height: number;
 	background: string;
+	/** The project's frame style, worked out: the output size and where the composition is drawn (absent when it has none). */
+	style?: VideoResolvedFrameStyle;
 	layers: VideoLayer[];
 	audio: VideoAudioSource[];
 }
@@ -150,7 +197,16 @@ export function placeVideoRect(frame: { width: number; height: number }, size: {
 
 /** A title's text and style with the defaults filled in. */
 export function videoTextStyle(clip: VideoTextClip): NonNullable<VideoLayer['text']> {
-	return { text: clip.text, color: clip.color ?? '#ffffff', fontSize: clip.fontSize ?? 64, fontFamily: clip.fontFamily ?? 'sans-serif', fontWeight: clip.fontWeight ?? 700, ...(clip.background ? { background: clip.background } : {}) };
+	return {
+		text: clip.text,
+		color: clip.color ?? '#ffffff',
+		fontSize: clip.fontSize ?? 64,
+		fontFamily: clip.fontFamily ?? 'sans-serif',
+		fontWeight: clip.fontWeight ?? 700,
+		...(clip.background ? { background: clip.background } : {}),
+		...(clip.anchor && clip.anchor !== 'center' ? { anchor: clip.anchor } : {}),
+		...(clip.margin ? { margin: clip.margin } : {})
+	};
 }
 
 /**
@@ -236,11 +292,16 @@ const sourceTimeAt = (clip: VideoClip, time: number) => (clip.type === 'media' ?
  * and the moment of source each shows, and the sounds with their gain. A pure function of the
  * project and the time, so previews, exporters and agents all agree on every frame. A compound
  * clip is one layer holding its sequence's frame (`layers`), and its sounds are mixed in with the
- * compound's volume, fades and transitions.
+ * compound's volume, fades and transitions. Moving pictures get their motion blur
+ * (`VideoLayer.motionBlur`) unless `options.motionBlur` is false.
  */
-export function videoFrameAt(project: VideoProject, time: number): VideoFrame {
-	const { layers, audio } = tracksAt(project, project.tracks, time, { assets: videoAssetMap(project), sequences: videoSequenceMap(project), within: [], prefix: '' });
-	return { time, width: project.width, height: project.height, background: project.background ?? '#000000', layers, audio };
+export function videoFrameAt(project: VideoProject, time: number, options: { motionBlur?: boolean } = {}): VideoFrame {
+	const layout = videoLayoutAt(project, time);
+	const { layers, audio } = tracksAt(project, project.tracks, time, { assets: videoAssetMap(project), sequences: videoSequenceMap(project), within: [], prefix: '', layout });
+	const style = resolveVideoFrameStyle(project);
+	const frame: VideoFrame = { time, width: project.width, height: project.height, background: project.background ?? '#000000', ...(style ? { style } : {}), layers, audio };
+	// Motion blur (#560) samples the frame half a shutter either side; those samples are not blurred themselves.
+	return options.motionBlur === false ? frame : applyVideoMotionBlur(project, frame, (t) => videoFrameAt(project, t, { motionBlur: false }));
 }
 
 interface Scope {
@@ -250,6 +311,8 @@ interface Scope {
 	within: string[];
 	/** Prepended to clip ids: the compound clips around, `a/b/`. */
 	prefix: string;
+	/** The layout at this moment, for the project's own tracks only (#556). */
+	layout?: VideoLayoutMoment | null;
 }
 
 /** The layers and sounds of `tracks` at `time` (in their own timeline). */
@@ -282,7 +345,7 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				const seq = scope.sequences.get(clip.sequence);
 				// A missing sequence, or one that would contain itself, plays nothing (checkVideoProject reports both).
 				if (!seq || scope.within.includes(seq.id)) continue;
-				nested = tracksAt(project, seq.tracks, sourceTime, { ...scope, within: [...scope.within, seq.id], prefix: `${prefix}${clip.id}/` });
+				nested = tracksAt(project, seq.tracks, sourceTime, { ...scope, within: [...scope.within, seq.id], prefix: `${prefix}${clip.id}/`, layout: null });
 			}
 			const audible = videoAssetHasSound(asset);
 			if (audible && clip.type === 'media' && !clip.muted && !track.muted) {
@@ -298,12 +361,16 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			// An adjustment clip with nothing to apply changes nothing.
 			if (clip.type === 'adjustment' && !normalizeVideoGrade(clip.grade) && !clip.mask && !(clip.effects ?? []).some((e) => e.enabled !== false)) continue;
 			if (nested && !nested.layers.length) continue;
-			// Entrance and exit animations are keyframes on the picture's opacity and transform.
-			const shown = videoClipAnimated(clip, project);
+			// Entrance and exit animations are keyframes on the picture's opacity and transform; an
+			// elastic stretch and a reference frame size are applied first (#650).
+			const shown = videoClipAsPlayed(clip, project);
+			// A stretched provider effect runs on its authored time.
+			const effectTime = videoClipStretchTime(clip, clipTime);
 			let opacity = videoValueAt(shown.opacity, clipTime, 1) * fade;
 			let wipe: VideoLayer['wipe'];
 			let dip: { color: string; opacity: number } | null = null;
 			let iris: VideoLayer['iris'];
+			let luma: VideoLayerLuma | undefined;
 			let effectIn: Active['incoming'];
 			// Push and slide move whole pictures by a frame, eased in and out.
 			let shift = 0;
@@ -312,6 +379,11 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				if (incoming.type === 'crossfade') opacity *= incoming.progress;
 				else if (incoming.type === 'wipe') wipe = { direction: incoming.transition.direction ?? 'right', progress: incoming.progress };
 				else if (incoming.type === 'iris') iris = { progress: incoming.progress };
+				else if (incoming.type === 'luma-map') {
+					const map = resolveVideoLuma(incoming.transition.luma);
+					const src = map.map === 'image' ? assets.get(map.asset ?? '')?.src : undefined;
+					luma = { part: 'reveal', progress: incoming.progress, luma: map, ...(src ? { src } : {}) };
+				}
 				else if (incoming.type === 'effect') effectIn = incoming;
 				else if (incoming.type === 'push' || incoming.type === 'slide') {
 					shiftDirection = incoming.transition.direction ?? 'right';
@@ -329,21 +401,41 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 			const placed = placeVideoRect(project, size, clip.type === 'text' ? 'fill' : fit, shown.transform, clipTime);
 			const across = shiftDirection === 'left' || shiftDirection === 'right';
 			const sign = shiftDirection === 'left' || shiftDirection === 'up' ? -1 : 1;
-			const rect = shift ? { ...placed, ...(across ? { x: placed.x + sign * shift * project.width } : { y: placed.y + sign * shift * project.height }) } : placed;
+			const shifted = shift ? { ...placed, ...(across ? { x: placed.x + sign * shift * project.width } : { y: placed.y + sign * shift * project.height }) } : placed;
+			// A layout range (#556) moves the picture as placed (zooms and all) into its slot and cuts it to the slot.
+			const laid = scope.layout && clip.type !== 'adjustment' ? scope.layout.place(track.id, clip.id, placeVideoRect(project, size, clip.type === 'text' ? 'fill' : fit)) : null;
+			if (laid && laid.opacity <= 0) continue;
+			const rect = laid ? videoLayoutMapRect(laid, shifted) : shifted;
+			if (laid) opacity *= laid.opacity;
 			const layer: VideoLayer = { clip: prefix + clip.id, track: track.id, type: clip.type, opacity: clamp01(opacity), rect, rotation: videoValueAt(shown.transform?.rotation, clipTime, 0) };
+			if (laid) layer.layout = { range: laid.range, role: laid.role, ...(laid.transition !== undefined ? { transition: laid.transition } : {}) };
 			if (wipe) layer.wipe = wipe;
 			if (iris) layer.iris = iris;
+			if (luma) layer.luma = luma;
 			if (clip.blend && clip.blend !== 'normal') layer.blend = clip.blend;
 			const grade = normalizeVideoGrade(clip.grade);
 			if (grade) layer.grade = grade;
 			if (clip.type === 'media') Object.assign(layer, { asset: asset!.id, assetKind: asset!.kind, src: asset!.src, sourceTime });
+			if (clip.type === 'media' && clip.regions?.length) {
+				const regions = videoLayerRegions(clip.regions, sourceTime, rect, videoRegionSourceSize(asset, project));
+				if (regions.length) layer.regions = regions;
+			}
+			if (clip.type === 'media' && clip.cursor) {
+				const cursor = videoLayerCursor(clip, asset, time, project);
+				if (cursor) layer.cursor = cursor;
+			}
 			if (clip.type === 'sequence') Object.assign(layer, { sequence: clip.sequence, sourceTime, layers: nested!.layers });
-			if (clip.type === 'text') layer.text = videoTextStyle(clip);
+			if (clip.type === 'text') {
+				layer.text = videoTextStyle(shown as VideoTextClip);
+				// A caption on a caption track revealed word by word (#557).
+				const words = clip.caption && track.captions ? videoCaptionRevealWords(clip, track.captions, clipTime) : null;
+				if (words) Object.assign(layer.text, { words, growth: track.captions?.lineGrowth ?? 'whole' });
+			}
 			if (clip.type === 'color') layer.color = clip.color;
-			if (clip.type === 'effect') layer.generator = { effect: clip.effect, ...(clip.name ? { name: clip.name } : {}), values: videoEffectValuesAt(clip.values, clipTime), time: Math.max(0, clipTime) };
-			const effects = (clip.effects ?? [])
+			if (shown.type === 'effect') layer.generator = { effect: shown.effect, ...(shown.name ? { name: shown.name } : {}), values: videoEffectValuesAt(shown.values, clipTime), time: Math.max(0, effectTime) };
+			const effects = (shown.effects ?? [])
 				.filter((e) => e.enabled !== false)
-				.map((e): VideoLayerEffect => ({ id: e.id, effect: e.effect, ...(e.name ? { name: e.name } : {}), opacity: clamp01(videoValueAt(e.opacity, clipTime, 1)), values: videoEffectValuesAt(e.values, clipTime), time: clipTime }))
+				.map((e): VideoLayerEffect => ({ id: e.id, effect: e.effect, ...(e.name ? { name: e.name } : {}), opacity: clamp01(videoValueAt(e.opacity, clipTime, 1)), values: videoEffectValuesAt(e.values, clipTime), time: effectTime }))
 				.filter((e) => e.opacity > 0);
 			if (effects.length) layer.effects = effects;
 			if (clip.type === 'adjustment') {
@@ -354,7 +446,7 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				layer.adjustment = { scope: adjScope, ...(clip.targetTrack ? { track: clip.targetTrack } : {}) };
 				if (clip.mask) layer.mask = videoLayerMask(clip.mask, layer.rect);
 				// The unadjusted pictures stay beneath where the adjusted copy does not cover them fully.
-				const keepBase = layer.opacity < 1 || !!layer.blend || !!layer.mask || !!layer.wipe || !!layer.iris;
+				const keepBase = layer.opacity < 1 || !!layer.blend || !!layer.mask || !!layer.wipe || !!layer.iris || !!layer.luma;
 				if (layer.opacity <= 0) continue;
 				if (adjScope === 'underneath') {
 					if (!layers.length) continue;
@@ -363,7 +455,10 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				} else deferred.push({ layer, keepBase });
 				continue;
 			}
-			if (clip.mask) layer.mask = videoLayerMask(clip.mask, layer.rect);
+			// The layout's slot replaces the clip's own mask while it cuts the picture.
+			const slot = laid ? videoLayoutMask(laid, project) : null;
+			if (slot) layer.mask = slot;
+			else if (clip.mask) layer.mask = videoLayerMask(clip.mask, layer.rect);
 			if (effectIn) {
 				// The outgoing clip's layer is drawn by the transition instead of on its own.
 				const before = videoClipBefore(track, clip);
@@ -372,6 +467,9 @@ function tracksAt(project: VideoProject, tracks: readonly VideoTrack[], time: nu
 				const t = effectIn.transition;
 				layer.transitionEffect = { effect: t.effect!.effect, ...(t.effect!.name ? { name: t.effect!.name } : {}), values: videoEffectValuesAt(t.effect!.values, 0), progress: effectIn.progress, time: effectIn.progress * t.duration, from };
 			}
+			// A luma-map border (#654): the colour over the frame, masked to the band ahead of the edge, under the incoming clip.
+			if (luma && luma.luma.borderWidth > 0 && luma.progress > 0 && luma.progress < 1)
+				layers.push({ clip: `transition:${prefix}${clip.id}`, track: track.id, type: 'color', color: luma.luma.borderColor, opacity: 1, rect: { x: 0, y: 0, width: project.width, height: project.height }, rotation: 0, luma: { ...luma, part: 'border' } });
 			if (layer.opacity > 0) layers.push(layer);
 			if (dip && dip.opacity > 0) layers.push({ clip: `transition:${prefix}${incoming ? clip.id : outgoing!.next.id}`, track: track.id, type: 'color', color: dip.color, opacity: clamp01(dip.opacity), rect: { x: 0, y: 0, width: project.width, height: project.height }, rotation: 0 });
 		}

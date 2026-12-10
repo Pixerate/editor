@@ -10461,6 +10461,444 @@
     "readOnly": false
   },
   {
+    "id": "vector.listColors",
+    "label": "List Colors",
+    "group": "Vector",
+    "keywords": [
+      "colors",
+      "colours",
+      "palette",
+      "swatches",
+      "inventory",
+      "recolor"
+    ],
+    "description": "Lists every colour the artwork uses: fills, strokes, gradient stops, mesh and freeform points, brush paint, text runs, lens tints, frame fills, instance overrides, effect and filter colours, and the background. Returns { colors: [{ hex, uses, nodeIds, roles }] }, most used first; hex is lowercase #rrggbb (#rrggbbaa when not opaque). Pass a hex to vector.recolor.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Limit to these nodes and everything inside them (default: the whole document and its background; not the selection)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": false,
+    "readOnly": true
+  },
+  {
+    "id": "vector.recolor",
+    "label": "Recolor Artwork…",
+    "group": "Vector",
+    "keywords": [
+      "recolor",
+      "recolour",
+      "replace color",
+      "swap colours",
+      "palette",
+      "theme",
+      "variant"
+    ],
+    "description": "Replaces colours everywhere they are used (fills, strokes, gradient stops, mesh and freeform points, text, effects, filters, the background) as one undo step. Each map entry turns `from` into `to`; `preserve` keeps each colour's tint, lightness or hue, and `tolerance` also catches near shades. Locked nodes are left alone. Returns { changed (node ids), replaced: [{ from, to, uses }], locked }. Fails, changing nothing, when no colour matches: call vector.listColors first.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "map": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The colours to replace, each { from, to }.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "A colour in use, as vector.listColors returns it (e.g. \"#e63946\")."
+              },
+              "to": {
+                "type": "string",
+                "description": "Its new colour: hex (\"#1d3557\", or \"#1d355780\" with alpha) or rgb()."
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "preserve": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "tint",
+            "lightness",
+            "hue"
+          ],
+          "description": "\"exact\" (default): matched colours become `to`. \"tint\": shift them by the step from `from` to `to`, so lighter and darker variants stay lighter and darker. \"lightness\": take `to`'s hue and chroma, keep each colour's lightness. \"hue\": take `to`'s hue only."
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "OKLab distance within which a colour counts as `from` (default 0: that colour only; 0.05 catches near-identical shades, 0.15 a whole family)."
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Limit to these nodes and everything inside them (default: the whole document and its background; not the selection)."
+        }
+      },
+      "required": [
+        "map"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.reduceColors",
+    "label": "Reduce Colors…",
+    "group": "Vector",
+    "keywords": [
+      "limit colors",
+      "reduce colours",
+      "simplify palette",
+      "fewer colors",
+      "posterize"
+    ],
+    "description": "Reduces the artwork to at most `count` colours as one undo step: the closest colours (OKLab) merge into the most used of them. Returns { changed, replaced: [{ from, to, uses }], locked, colors } where colors is how many remain. Fails when there are already `count` or fewer.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most colours to keep."
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Limit to these nodes and everything inside them (default: the whole document and its background; not the selection)."
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.listGlobalColors",
+    "label": "List Global Colors",
+    "group": "Vector",
+    "keywords": [
+      "global colors",
+      "swatches",
+      "brand colours",
+      "named colors",
+      "palette"
+    ],
+    "description": "Lists the document's global colours: named colours whose uses are every stored colour equal to them. Returns { globalColors: [{ id, name, color, uses, nodeIds }] }. Pass an id to vector.setGlobalColor to change every use at once.",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false,
+    "readOnly": true
+  },
+  {
+    "id": "vector.addGlobalColor",
+    "label": "Add Global Color…",
+    "group": "Vector",
+    "keywords": [
+      "global color",
+      "swatch",
+      "brand colour",
+      "named color",
+      "link colour"
+    ],
+    "description": "Adds a named global colour. Every fill, stroke, gradient stop and other stored colour equal to it (now or later) is one of its uses, so vector.setGlobalColor changes them all. Returns { id, name, color, uses }. Fails for a taken name or a colour another global colour has.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name, e.g. \"Brand blue\". Must be unique in the document."
+        },
+        "color": {
+          "type": "string",
+          "description": "The colour: hex (\"#1d3557\", \"#1d355780\" with alpha) or rgb(). Usually one vector.listColors returns."
+        }
+      },
+      "required": [
+        "name",
+        "color"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.setGlobalColor",
+    "label": "Edit Global Color…",
+    "group": "Vector",
+    "keywords": [
+      "global color",
+      "swatch",
+      "brand colour",
+      "change colour everywhere",
+      "rename swatch"
+    ],
+    "description": "Changes a global colour's colour and / or name as one undo step. A new colour goes to every use, on locked nodes too (translucent uses keep their alpha). Returns { id, name, color, changed (node ids), uses }. Fails for an unknown id or a colour another global colour has.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The global colour, as vector.listGlobalColors returns it (e.g. \"gc1\")."
+        },
+        "color": {
+          "type": "string",
+          "description": "Its new colour: hex or rgb(). Omit to keep it."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Its new name. Omit to keep it."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.removeGlobalColor",
+    "label": "Remove Global Color",
+    "group": "Vector",
+    "keywords": [
+      "global color",
+      "swatch",
+      "unlink colour",
+      "delete swatch"
+    ],
+    "description": "Removes a global colour. Its uses keep their colour but are no longer linked. Returns { id }.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The global colour, as vector.listGlobalColors returns it."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.listPatterns",
+    "label": "List Patterns",
+    "group": "Vector",
+    "keywords": [
+      "pattern",
+      "patterns",
+      "tile",
+      "repeat",
+      "texture"
+    ],
+    "description": "Lists every pattern fill and stroke: { patterns: [{ nodeId, role (\"fill\" or \"stroke\"), layer (index in a paint stack, or null), pattern (symbolId and tiling settings), symbolName }] }. The motif is the symbol: edit it (vector.editSymbol) to change every use.",
+    "params": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "undoable": false,
+    "readOnly": true
+  },
+  {
+    "id": "vector.makePattern",
+    "label": "Make Pattern",
+    "group": "Vector",
+    "keywords": [
+      "pattern",
+      "make pattern",
+      "motif",
+      "tile",
+      "swatch"
+    ],
+    "description": "Turns objects that share a parent (`ids`, default the selection) into a pattern motif: a new symbol whose registration point is their centre. The objects leave the artboard. With `fill`, also fills those shapes with the pattern. One undo step. Returns { symbolId, filled (ids) }; pass symbolId to vector.setPattern.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Objects to make the motif from (default: the selection)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Symbol name (default \"Pattern n\")."
+        },
+        "fill": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Shapes to fill with the new pattern straight away (grid tiling, size to art). Default: none."
+        }
+      },
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.setPattern",
+    "label": "Pattern Fill…",
+    "group": "Vector",
+    "keywords": [
+      "pattern",
+      "pattern fill",
+      "pattern stroke",
+      "tile",
+      "repeat",
+      "brick",
+      "hex",
+      "texture"
+    ],
+    "description": "Fills (or strokes, with role \"stroke\") the shapes in `ids` (default the selection; groups pass it on) with a live pattern of symbol `symbolId`, tiled on a grid, brick or hex layout, scaled, rotated and offset. Editing the symbol updates every use. One undo step. Returns { pattern, ids (the paths painted) }.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "symbolId": {
+          "type": "string",
+          "description": "The motif: a symbol id from vector.listSymbols or vector.makePattern."
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Node ids (default: the selection)."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "fill",
+            "stroke"
+          ],
+          "description": "Which paint gets the pattern (default \"fill\")."
+        },
+        "tile": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "brick",
+            "hex"
+          ],
+          "description": "How copies are laid: \"grid\" (default), \"brick\" (every other row shifted by `offset`) or \"hex\" (rows ¾ of a cell apart, every other one shifted half a cell)."
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cell width in the symbol's units (default: the art's width, \"size tile to art\")."
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cell height in the symbol's units (default: the art's height)."
+        },
+        "spacingX": {
+          "type": "number",
+          "description": "Extra gap between cells across, symbol units (default 0; negative overlaps)."
+        },
+        "spacingY": {
+          "type": "number",
+          "description": "Extra gap between rows, symbol units (default 0)."
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Brick tiles: how far every other row shifts, as a fraction of the cell width (default 0.5)."
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "description": "Size of the motif on the shape (default 1)."
+        },
+        "angle": {
+          "type": "number",
+          "description": "Rotation of the whole pattern, degrees clockwise (default 0)."
+        },
+        "x": {
+          "type": "number",
+          "description": "Where a cell's origin (the symbol's registration point) sits, in the shape's own units (default 0). Move it to shift the pattern."
+        },
+        "y": {
+          "type": "number",
+          "description": "As x, down (default 0)."
+        }
+      },
+      "required": [
+        "symbolId"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
+    "id": "vector.expandPattern",
+    "label": "Expand Pattern",
+    "group": "Vector",
+    "keywords": [
+      "pattern",
+      "expand",
+      "flatten pattern",
+      "release pattern"
+    ],
+    "description": "Replaces a shape's pattern fill with what it draws: a clipping group of the shape's outline and one instance of the symbol per copy (strokes kept on top). One undo step. Returns { groupId, instances }. Fails past 4000 copies: scale the pattern up first.",
+    "params": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The shape with the pattern fill (vector.listPatterns)."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "undoable": true,
+    "readOnly": false
+  },
+  {
     "id": "vector.traceImage",
     "label": "Image Trace…",
     "group": "Vector",

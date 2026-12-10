@@ -207,6 +207,56 @@ export function terrainField(spec: WetTerrainSpec, width: number, height: number
   }
 }
 
+/**
+ * How far a terrain at depth 1 raises or lowers the paper height wet paint reads, from its lowest
+ * to its highest point (#962): ridges and hilltops block the water and drink less, hollows let it
+ * soak in, so pigment settles in the valleys as well as running into them.
+ */
+export const TERRAIN_HEIGHT_GAIN = 0.6;
+
+/**
+ * A terrain's height, 0 (lowest) .. 1 (highest), whose downhill is `terrainField`'s push: the
+ * squared distance from the centre for `basin` (1 from the middle of each edge outwards), its
+ * opposite for `dome`, `0.5 + 0.5·sin` across `ridges`, the value noise for `hills`. `null` when flat.
+ */
+export function terrainHeight(spec: WetTerrainSpec, width: number, height: number): ((x: number, y: number) => number) | null {
+  if (spec.depth === 0) return null;
+  const cx = width / 2;
+  const cy = height / 2;
+  const r0 = Math.max(width, height) / 2;
+  const bowl = (x: number, y: number) => {
+    const dx = (x - cx) / r0;
+    const dy = (y - cy) / r0;
+    return Math.min(1, dx * dx + dy * dy);
+  };
+  switch (spec.kind) {
+    case 'basin':
+      return bowl;
+    case 'dome':
+      return (x, y) => 1 - bowl(x, y);
+    case 'ridges': {
+      const [s, c] = dsincos((spec.angle * Math.PI) / 180);
+      const dx = -s;
+      const dy = c;
+      const w = (2 * Math.PI) / spec.scale;
+      return (x, y) => {
+        const [sin] = dsincos((x * dx + y * dy) * w);
+        return 0.5 + 0.5 * sin;
+      };
+    }
+    case 'hills':
+      return (x, y) => valueNoise(x / spec.scale, y / spec.scale, spec.seed);
+  }
+}
+
+/** `paperHeight` with a terrain's height added (`TERRAIN_HEIGHT_GAIN × depth` from lowest to highest); unchanged when flat. */
+export function withTerrainHeight(paperHeight: (x: number, y: number) => number, spec: WetTerrainSpec | null, width: number, height: number): (x: number, y: number) => number {
+  const t = spec ? terrainHeight(spec, width, height) : null;
+  if (!t) return paperHeight;
+  const k = TERRAIN_HEIGHT_GAIN * spec!.depth;
+  return (x, y) => paperHeight(x, y) + k * (t(x, y) - 0.5);
+}
+
 /** A flow field times `strength` with a terrain's push added (one field the world runs at strength 1). */
 /** A magnet as wet paint feels it (#963): its position, polarity strength (-1..1) and radius (px). */
 export interface WetMagnetPull {
@@ -238,6 +288,83 @@ export function magnetField(magnets: readonly WetMagnetPull[], magnetism: number
       vy += dy * f;
     }
     return [vx, vy];
+  };
+}
+
+/**
+ * A gravity well as wet paint feels it (#840): a drawn path (px), its signed pull (`mass` -1..1, below
+ * 0 pushes paint away), how far it reaches (px) and how much of the tilt it cancels within its reach
+ * (`override` 0..1).
+ */
+export interface WetGravityPull {
+  points: ReadonlyArray<{ x: number; y: number }>;
+  mass: number;
+  reach: number;
+  override: number;
+}
+
+/**
+ * The pull of gravity wells on wet paint (#840): towards the nearest point of each well's path (away
+ * for a negative mass), `2 · FLOW_ACCEL · |mass|` at the path falling to nothing at `reach` px, like a
+ * magnet's. Within a well's reach the tilt (`tilt`, the kernel's acceleration in cells per step²) is
+ * cancelled by up to `override` times the same falloff, the strongest well's share. `null` when no
+ * well pulls or cancels anything.
+ */
+export function gravityField(wells: readonly WetGravityPull[], tilt: readonly [number, number]): WetFlowField | null {
+  const list = wells
+    .filter((w) => w.points.length > 0 && w.reach > 0 && (w.mass !== 0 || w.override > 0))
+    .map((w) => {
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (const p of w.points) {
+        x0 = Math.min(x0, p.x);
+        y0 = Math.min(y0, p.y);
+        x1 = Math.max(x1, p.x);
+        y1 = Math.max(y1, p.y);
+      }
+      return { points: w.points, k: 2 * FLOW_ACCEL * w.mass, reach: w.reach, override: w.override, x0: x0 - w.reach, y0: y0 - w.reach, x1: x1 + w.reach, y1: y1 + w.reach };
+    });
+  if (!list.length) return null;
+  return (x, y) => {
+    let vx = 0;
+    let vy = 0;
+    let cancel = 0;
+    for (const w of list) {
+      if (x < w.x0 || x > w.x1 || y < w.y0 || y > w.y1) continue;
+      // The nearest point of the path.
+      const pts = w.points;
+      let best = Infinity;
+      let qx = pts[0]!.x;
+      let qy = pts[0]!.y;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i]!;
+        const b = pts[i + 1 < pts.length ? i + 1 : i]!;
+        const ex = b.x - a.x;
+        const ey = b.y - a.y;
+        const len2 = ex * ex + ey * ey;
+        let t = len2 > 0 ? ((x - a.x) * ex + (y - a.y) * ey) / len2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const px = a.x + t * ex;
+        const py = a.y + t * ey;
+        const d2 = (px - x) * (px - x) + (py - y) * (py - y);
+        if (d2 < best) {
+          best = d2;
+          qx = px;
+          qy = py;
+        }
+      }
+      const d = Math.sqrt(best);
+      if (d >= w.reach) continue;
+      const u = 1 - d / w.reach;
+      if (w.override * u > cancel) cancel = w.override * u;
+      if (d < 0.5 || w.k === 0) continue;
+      const f = (w.k * u * u) / d;
+      vx += (qx - x) * f;
+      vy += (qy - y) * f;
+    }
+    return [vx - tilt[0] * cancel, vy - tilt[1] * cancel];
   };
 }
 

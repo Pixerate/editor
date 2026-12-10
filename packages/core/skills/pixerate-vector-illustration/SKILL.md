@@ -56,7 +56,11 @@ with `run_command`, or several as one undo step with `run_commands` and `atomic:
 6. **Shadows and glows.** `vector.addFilter` `dropShadow` (`offsetX` 0 and `offsetY` positive for
    light from above), `outerGlow` for light sources, `layerBlur` for depth of field.
    **Check:** `vector.list` `filters` show one light direction across the design.
-7. **Finish and export.** Review the stack, then `vector.exportSvg` (or `vector.exportFrameSvg`
+7. **Palette pass.** `vector.listColors` for the colours in use; merge near duplicates with
+   `vector.reduceColors` (or `vector.recolor` with a `tolerance`), and make variants (night,
+   autumn) with `vector.recolor` `preserve: "tint"` so shading keeps its depth.
+   **Check:** the list has the planned palette and nothing close to a duplicate.
+8. **Finish and export.** Review the stack, then `vector.exportSvg` (or `vector.exportFrameSvg`
    per artboard). Expand live effects (`vector.expandAppearance`, `vector.expandBlend`) only for
    targets that need plain SVG.
 
@@ -68,11 +72,15 @@ with `run_command`, or several as one undo step with `run_commands` and `atomic:
 | Sky or ground fading | Linear gradient, two or three stops |
 | Organic shading (fabric, a face) | Mesh or freeform gradient |
 | A highlight or texture over a colour | `vector.addFill` stacked on the same path, screen or overlay |
+| A repeating texture or background (dots, stripes, scales, leaves) | `vector.makePattern` from one motif, then `vector.setPattern` for tile, spacing, scale and angle; `vector.expandPattern` only when single copies must change |
 | An outline around an outline | `vector.addStroke` stacked, each with its own `strokeAlign` |
 | Art visible only inside a shape | `vector.makeClippingMask` (the frame on top) |
 | A fade-out or reflection | `vector.makeOpacityMask` with a white-to-black gradient |
 | Even steps between two shapes | `vector.blend` |
 | Card or object lifted off the page | `vector.addFilter` `dropShadow`, subtle |
+| The same scene at night or in another season | `vector.recolor` with `preserve: "tint"`, one entry per palette colour |
+| A palette you will tune later | `vector.addGlobalColor` per palette colour, then `vector.setGlobalColor` |
+| A limited palette (print, poster) | `vector.reduceColors` with the ink count |
 
 ## Recipes
 
@@ -110,3 +118,6 @@ opacity: 0.2, offsetX: 0, offsetY: 4, blur: 8 } }` on the object.
 - `vector.blend`, `vector.makeSymbol`, `vector.placeSymbol`: transitions and repeats
 - `vector.addFilter`, `vector.updateFilter`: shadows, glows and blur
 - `vector.expandAppearance`, `vector.expandBlend`, `vector.exportSvg`, `vector.exportFrameSvg`: finish and export
+- `vector.listColors`, `vector.recolor`, `vector.reduceColors`: palette checks and colour variants
+- `vector.addGlobalColor`, `vector.setGlobalColor`: a named palette to tune in one step
+- `vector.makePattern`, `vector.setPattern`, `vector.expandPattern`: repeating textures and backgrounds

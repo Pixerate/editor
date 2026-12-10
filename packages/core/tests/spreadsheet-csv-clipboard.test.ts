@@ -127,7 +127,7 @@ describe('spreadsheet clipboard', () => {
 
   it('prefers the custom format, then HTML, then TSV', () => {
     const full = createSpreadsheetClipboardData([[{ raw: '=B2', value: 1 }]], { row: 0, col: 0 });
-    expect(readSpreadsheetClipboard(full)).toEqual({ format: 'internal', rows: [['=B2']], origin: { row: 0, col: 0 } });
+    expect(readSpreadsheetClipboard(full)).toEqual({ format: 'internal', rows: [['=B2']], origin: { row: 0, col: 0 }, styles: [[undefined]] });
     expect(readSpreadsheetClipboard({ 'text/html': full['text/html'], 'text/plain': 'ignored' })).toEqual({
       format: 'html',
       rows: [['1']]

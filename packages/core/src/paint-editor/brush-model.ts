@@ -25,6 +25,14 @@ import {
   type CultureSettings,
   type CultureSpecies,
 } from '../paint/culture';
+import { DEFAULT_ECHO, normalizeEcho, type EchoSettings } from './echo';
+import { DEFAULT_GRAVITY, normalizeGravity, type GravitySettings } from './gravity';
+import { DEFAULT_UNDEAD, normalizeUndead, type UndeadSettings } from './undead';
+import { DEFAULT_INFECTION, normalizeInfection, type InfectionSettings } from './infection';
+import { DEFAULT_SHY, normalizeShy, type ShySettings } from './shy';
+import { DEFAULT_ELASTIC, normalizeElastic, type ElasticSettings } from './elastic';
+import { DEFAULT_WEATHERING, normalizeWeathering, type WeatheringSettings } from './weathering';
+import { DEFAULT_TIME, normalizeTime, type TimeSettings } from './time';
 import {
   DEFAULT_ANTIMATTER,
   DEFAULT_BRISTLE,
@@ -80,9 +88,9 @@ export { CULTURE_SPECIES, DEFAULT_CULTURE, normalizeCulture, type CultureSetting
  * `antimatter` (animated blasts that invert, scorch and destroy paint across every visible layer) or
  * `vortex` (winds surrounding paint into a vortex around the drawn shape).
  */
-export type PaintBrushEngine = 'dab' | 'eraser' | 'mixer' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex';
+export type PaintBrushEngine = 'dab' | 'eraser' | 'mixer' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'portal';
 
-export const PAINT_BRUSH_ENGINES: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex'];
+export const PAINT_BRUSH_ENGINES: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'portal'];
 
 export type PaintBrushCategory = 'pencil' | 'pastel' | 'charcoal' | 'airbrush' | 'marker' | 'ink' | 'paint' | 'eraser' | 'blender' | 'smudge' | 'mixer' | 'watercolor' | 'wet-tool' | 'oil' | 'impasto' | 'procedural' | 'bristle' | 'sticker' | 'light' | 'custom';
 
@@ -332,6 +340,70 @@ function readIridescence(raw: unknown, base: IridescenceSettings | null): Irides
     pressureToThickness: unit(r.pressureToThickness, b.pressureToThickness),
     ior: range(r.ior, 1.2, 2.0, b.ior),
   };
+}
+
+/**
+ * Glitter: small mirror flakes laid in the paint, each tilted a little from flat at random, that
+ * flash where a flake's tilt lines up the light with the viewer (see `doc.thick`'s film channel).
+ */
+export interface GlitterSettings {
+  /** How much of the surface the flakes cover (0..1, default 0.6). */
+  amount: number;
+  /** Flake size in document pixels: 1.5, 3, 6 or 10 (default 3; other values snap to the nearest). */
+  size: number;
+  /** Rainbow (diffraction) flakes instead of flakes in the paint's colour (default false). */
+  holographic: boolean;
+}
+
+export const DEFAULT_GLITTER: Readonly<GlitterSettings> = { amount: 0.6, size: 3, holographic: false };
+
+/** The flake sizes the film channel can store, in document pixels. */
+export const GLITTER_SIZES: readonly number[] = [1.5, 3, 6, 10];
+
+/** The index in `GLITTER_SIZES` nearest to `size`. */
+export function glitterSizeIndex(size: number): number {
+  let best = 0;
+  for (let i = 1; i < GLITTER_SIZES.length; i++) if (Math.abs(GLITTER_SIZES[i] - size) < Math.abs(GLITTER_SIZES[best] - size)) best = i;
+  return best;
+}
+
+const withGlitter = (g: GlitterSettings | null): { glitter?: GlitterSettings } => (g ? { glitter: g } : {});
+
+function readGlitter(raw: unknown, base: GlitterSettings | null): GlitterSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<GlitterSettings>;
+  const b = base ?? DEFAULT_GLITTER;
+  return {
+    amount: unit(r.amount, b.amount),
+    size: GLITTER_SIZES[glitterSizeIndex(range(r.size, 1, 16, b.size))],
+    holographic: typeof r.holographic === 'boolean' ? r.holographic : b.holographic,
+  };
+}
+
+/**
+ * Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat passes
+ * its threshold (see `puff.ts`).
+ */
+export interface PuffSettings {
+  /** How high it puffs (0..1, default 0.7). */
+  expansion: number;
+  /** Temperature 0.05..0.95 at which it puffs (default 0.5). */
+  threshold: number;
+  /** How bubbly the puffed surface is (0..1, default 0.5). */
+  foam: number;
+}
+
+export const DEFAULT_PUFF: Readonly<PuffSettings> = { expansion: 0.7, threshold: 0.5, foam: 0.5 };
+
+const withPuff = (p: PuffSettings | null): { puff?: PuffSettings } => (p ? { puff: p } : {});
+
+function readPuff(raw: unknown, base: PuffSettings | null): PuffSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<PuffSettings>;
+  const b = base ?? DEFAULT_PUFF;
+  return { expansion: unit(r.expansion, b.expansion), threshold: range(r.threshold, 0.05, 0.95, b.threshold), foam: unit(r.foam, b.foam) };
 }
 
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
@@ -598,6 +670,10 @@ export interface PaintBrush {
   thermochromic: ThermochromicSettings;
   /** Thin-film iridescence: structural colour film laid over the paint (missing: none). */
   iridescence?: IridescenceSettings;
+  /** Glitter: mirror flakes that flash with the light and view tilt (missing: none). */
+  glitter?: GlitterSettings;
+  /** Puff paint: swells into a raised matte foam where heated (missing: none). */
+  puff?: PuffSettings;
   /** Wet engine: ghost paint settings (missing when not a ghost brush). */
   ghost?: GhostSettings;
   /** Mutation paint settings (missing when not a mutation brush). */
@@ -618,6 +694,22 @@ export interface PaintBrush {
   livePatterns?: LivePatternsSettings;
   /** Biopaint: living mycelial ink seeded along the stroke (missing: none). */
   culture?: CultureSettings;
+  /** Echo paint (#838): the stroke repeats after a delay, fainter each time (missing: none). */
+  echo?: EchoSettings;
+  /** Gravity paint (#840): the stroke lays a gravity well that pulls wet paint (missing: none). */
+  gravity?: GravitySettings;
+  /** Undead paint (#834): erased or covered, the stroke seeps back (missing: none). */
+  undead?: UndeadSettings;
+  /** Infection paint (#831): the stroke starts an outbreak that spreads through other paint (missing: none). */
+  infection?: InfectionSettings;
+  /** Elastic paint (#832): the stroke stays springy on a stroke layer until cured (missing: none). */
+  elastic?: ElasticSettings;
+  /** Weathering paint (#861): the paint goes where the surface under it lets it (missing: none). */
+  weathering?: WeatheringSettings;
+  /** Shy paint (#839): later strokes that come near make the stroke move away (missing: none). */
+  shy?: ShySettings;
+  /** Time paint (#829): the eraser brings back an earlier state of the layer instead (missing: none). */
+  time?: TimeSettings;
   /**
    * The brush's own gradient paint (`@pixerate/editor/paint` `PaintGradientSource`), used instead
    * of the editor's paint; `null` (default): the editor's paint. Stops may be `paint` / `secondary`
@@ -686,6 +778,65 @@ function countAndFlip(raw: Partial<BrushDynamics>, base: BrushDynamics): Pick<Br
 const withTipGrain = (g: TipGrainSettings | null): { tipGrain?: TipGrainSettings } => (g ? { tipGrain: g } : {});
 const withLivePatterns = (lp: LivePatternsSettings | null): { livePatterns?: LivePatternsSettings } => (lp ? { livePatterns: lp } : {});
 const withCulture = (c: CultureSettings | null): { culture?: CultureSettings } => (c ? { culture: c } : {});
+const withEcho = (e: EchoSettings | null): { echo?: EchoSettings } => (e ? { echo: e } : {});
+const withGravity = (g: GravitySettings | null): { gravity?: GravitySettings } => (g ? { gravity: g } : {});
+const withUndead = (u: UndeadSettings | null): { undead?: UndeadSettings } => (u ? { undead: u } : {});
+const withInfection = (i: InfectionSettings | null): { infection?: InfectionSettings } => (i ? { infection: i } : {});
+
+const withWeathering = (w: WeatheringSettings | null): { weathering?: WeatheringSettings } => (w ? { weathering: w } : {});
+
+function readWeathering(raw: unknown, base: WeatheringSettings | null): WeatheringSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeWeathering(raw, base ?? DEFAULT_WEATHERING);
+}
+
+const withElastic = (e: ElasticSettings | null): { elastic?: ElasticSettings } => (e ? { elastic: e } : {});
+
+function readElastic(raw: unknown, base: ElasticSettings | null): ElasticSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeElastic(raw, base ?? DEFAULT_ELASTIC);
+}
+
+function readInfection(raw: unknown, base: InfectionSettings | null): InfectionSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeInfection(raw, base ?? DEFAULT_INFECTION);
+}
+
+const withShy = (s: ShySettings | null): { shy?: ShySettings } => (s ? { shy: s } : {});
+const withTime = (t: TimeSettings | null): { time?: TimeSettings } => (t ? { time: t } : {});
+
+function readTime(raw: unknown, base: TimeSettings | null): TimeSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeTime(raw, base ?? DEFAULT_TIME);
+}
+
+function readShy(raw: unknown, base: ShySettings | null): ShySettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeShy(raw, base ?? DEFAULT_SHY);
+}
+
+function readUndead(raw: unknown, base: UndeadSettings | null): UndeadSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeUndead(raw, base ?? DEFAULT_UNDEAD);
+}
+
+function readGravity(raw: unknown, base: GravitySettings | null): GravitySettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeGravity(raw, base ?? DEFAULT_GRAVITY);
+}
+
+function readEcho(raw: unknown, base: EchoSettings | null): EchoSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  return normalizeEcho(raw, base ?? DEFAULT_ECHO);
+}
 
 function readLivePatterns(raw: unknown, base: LivePatternsSettings | null): LivePatternsSettings | null {
   if (raw === null) return null;
@@ -744,7 +895,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -758,11 +909,31 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   livePatterns?: LivePatternsInput | null;
   /** Biopaint culture settings (`null` removes it). */
   culture?: Partial<CultureSettings> | null;
+  /** Echo paint settings (`null` removes it). */
+  echo?: Partial<EchoSettings> | null;
+  /** Gravity paint settings (`null` removes it). */
+  gravity?: Partial<GravitySettings> | null;
+  /** Undead paint settings (`null` removes it). */
+  undead?: Partial<UndeadSettings> | null;
+  /** Shy paint settings (`null` removes it). */
+  shy?: Partial<ShySettings> | null;
+  /** Infection paint settings (`null` removes it). */
+  infection?: Partial<InfectionSettings> | null;
+  /** Elastic paint settings (`null` removes it). */
+  elastic?: Partial<ElasticSettings> | null;
+  /** Weathering paint settings (`null` removes it). */
+  weathering?: Partial<WeatheringSettings> | null;
+  /** Time paint settings (`null` removes it). */
+  time?: Partial<TimeSettings> | null;
   light?: Partial<LightSettings>;
   fluorescence?: Partial<FluorescenceSettings> | number;
   thermochromic?: Partial<ThermochromicSettings>;
   /** Thin-film iridescence (`null` removes it). */
   iridescence?: Partial<IridescenceSettings> | null;
+  /** Glitter flakes (`null` removes them). */
+  glitter?: Partial<GlitterSettings> | null;
+  /** Puff paint (`null` removes it). */
+  puff?: Partial<PuffSettings> | null;
   ferro?: number | Partial<FerroSettings>;
   scraper?: Partial<ScraperSettings>;
   /** A gradient (or `null` for the editor's paint); a plain colour source clears it. */
@@ -807,7 +978,7 @@ export function usesPaintExchange(brush: PaintBrush, gradient = brush.paint !== 
 
 /** Whether strokes of a brush paint colour, so gradient paint applies (not erasers, scrapers, blenders, smudges, the palette knife, colourless vortices or the wet tools other than paint). */
 export function brushTakesPaint(brush: Pick<PaintBrush, 'engine' | 'loadsColor' | 'wet' | 'vortex'>): boolean {
-  if (brush.engine === 'eraser' || brush.engine === 'scraper' || brush.engine === 'blender' || brush.engine === 'smudge') return false;
+  if (brush.engine === 'eraser' || brush.engine === 'scraper' || brush.engine === 'portal' || brush.engine === 'blender' || brush.engine === 'smudge') return false;
   if (brush.engine === 'impasto') return brush.loadsColor;
   if (brush.engine === 'vortex') return (brush.vortex?.ink ?? 0) > 0;
   if (brush.engine === 'wet') return brush.wet.tool === 'paint' || (brush.wet.tool === 'vortex' && (brush.vortex?.ink ?? 0) > 0);
@@ -948,6 +1119,8 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     fluorescence: normalizeFluorescence(raw.fluorescence ?? {}, b.fluorescence ?? DEFAULT_FLUORESCENCE),
     thermochromic: normalizeThermochromic(raw.thermochromic ?? {}, b.thermochromic ?? DEFAULT_THERMOCHROMIC),
     ...withIridescence(readIridescence(raw.iridescence, b.iridescence ?? null)),
+    ...withGlitter(readGlitter(raw.glitter, b.glitter ?? null)),
+    ...withPuff(readPuff(raw.puff, b.puff ?? null)),
     ...(ghost ? { ghost } : {}),
     ...(mutation ? { mutation } : {}),
     ferro: normalizeFerro(raw.ferro, b.ferro ?? DEFAULT_FERRO),
@@ -956,6 +1129,14 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withTipGrain(readTipGrain(raw.tipGrain, b.tipGrain ?? null)),
     ...withLivePatterns(readLivePatterns(raw.livePatterns, b.livePatterns ?? null)),
     ...withCulture(canMutate || engine === 'mixer' ? readCulture(raw.culture, b.culture ?? null) : null),
+    ...withEcho(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readEcho(raw.echo, b.echo ?? null) : null),
+    ...withGravity(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'bristle' || (engine === 'wet' && wet.tool === 'paint') ? readGravity(raw.gravity, b.gravity ?? null) : null),
+    ...withUndead(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readUndead(raw.undead, b.undead ?? null) : null),
+    ...withInfection(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readInfection(raw.infection, b.infection ?? null) : null),
+    ...withShy(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readShy(raw.shy, b.shy ?? null) : null),
+    ...withElastic(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readElastic(raw.elastic, b.elastic ?? null) : null),
+    ...withWeathering(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readWeathering(raw.weathering, b.weathering ?? null) : null),
+    ...withTime(engine === 'eraser' ? readTime(raw.time, b.time ?? null) : null),
     paint,
     ...(raw.builtin ? { builtin: true } : {}),
   };

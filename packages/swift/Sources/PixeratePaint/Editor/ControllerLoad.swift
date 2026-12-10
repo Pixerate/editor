@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -343,6 +343,30 @@ extension PaintEditorController {
             }
             if !ferro.isEmpty { state = state.with { $0.ferro = ferro; $0.ferroSettings = settings } }
         }
+        if let raw = ext["echoes"] {
+            if let echoes = echoStateFromJSON(raw) { state = state.with { $0.echoes = echoes } }
+            else { problems.append("The pending echoes could not be read; the painting loads without them.") }
+        }
+        if let raw = ext["shy"] {
+            if let shy = shyStateFromJSON(raw) { state = state.with { $0.shy = shy } }
+        }
+        if let raw = ext["infection"] {
+            if let infection = infectionStateFromJSON(raw) { state = state.with { $0.infection = infection } }
+        }
+        if let raw = ext["elastic"] {
+            if let elastic = elasticStateFromJSON(raw) { state = state.with { $0.elastic = elastic } }
+        }
+        if let raw = ext["undead"] {
+            if let undead = undeadStateFromJSON(raw) { state = state.with { $0.undead = undead } }
+        }
+        if let raw = ext["gravityWells"] {
+            let wells = gravityWellsFromJSON(raw)
+            if !wells.isEmpty { state = state.with { $0.gravityWells = wells } }
+        }
+        if let raw = ext["portals"] {
+            let portals = portalsFromJSON(raw)
+            if !portals.isEmpty { state = state.with { $0.portals = portals } }
+        }
         if let raw = ext["magnets"] {
             let magnets = magnetsFromJSON(raw)
             if !magnets.isEmpty { state = state.with { $0.magnets = magnets } }
@@ -356,6 +380,26 @@ extension PaintEditorController {
                     s.growWhileClosed = c.growWhileClosed
                     s.lastGrownAt = c.lastGrownAt
                 }
+            }
+        }
+        if let raw = ext["groundMemory"]?.objectValue {
+            var memory = OrderedMap<String, TiledSurface>()
+            for (id, v) in raw where findLayer(state.layers, id)?.layer.isPixel == true {
+                do {
+                    memory.set(id, try groundMemoryFromJSON(v))
+                } catch {
+                    problems.append("The ground memory of layer \"\(id)\" could not be read (\(errorMessage(error))); it loads without it.")
+                }
+            }
+            if !memory.isEmpty { state = state.with { $0.groundMemory = memory } }
+        }
+        if let at = ext["groundTimeAt"]?.numberValue, at.isFinite { state = state.with { $0.groundTimeAt = JS.round(at) } }
+        if let g = ext["groundLife"] {
+            if let o = g.objectValue, let sown = o["sown"]?.numberValue, sown >= 0, sown == sown.rounded(),
+               let carry = o["carry"]?.numberValue, carry >= 0, carry < 1000, carry == carry.rounded() {
+                state = state.with { $0.groundLife = GroundSowing(sown: Int(sown), carry: Int(carry)) }
+            } else if g.objectValue != nil {
+                problems.append("The ground's sowing record could not be read; the ground sows afresh.")
             }
         }
         if let raw = ext["strokeTails"]?.objectValue {

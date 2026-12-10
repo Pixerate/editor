@@ -11,7 +11,7 @@
 import { createEffectToolProvider, type AppliedEffectInfo, type EffectChangeResult, type EffectTargetEffects } from '../effects/tools.js';
 import type { EffectValue } from '../effects/types.js';
 import type { AgentTool, AgentToolProvider } from '../tools/registry.js';
-import { BLEND_MODES } from './blend';
+import { IMAGE_BLEND_MODES } from './blend';
 import { withImagePlayback } from './playback';
 import type { ImageEditorController } from './controller';
 import { findLayer, flattenLayers, MAX_EFFECT_ANIMATION_MS, type ImageLayer } from './layers/model';
@@ -30,7 +30,7 @@ export interface ImageEffectsToolProviderOptions {
   playbackSurface?: string;
 }
 
-const FILTER_BLEND_SCHEMA = { type: 'string', enum: BLEND_MODES.map((m) => m.id).filter((b) => b !== 'pigment'), description: 'How the effect\'s result blends with the layer below it in the stack (default normal).' } as const;
+const FILTER_BLEND_SCHEMA = { type: 'string', enum: IMAGE_BLEND_MODES.map((m) => m.id).filter((b) => b !== 'pigment'), description: 'How the effect\'s result blends with the layer below it in the stack (default normal).' } as const;
 
 const ANIMATE_SCHEMA = {
   type: 'object',
@@ -141,7 +141,7 @@ export function createImageEffectsToolProvider(controller: ImageEditorController
             aboveId: { type: 'string', minLength: 1, description: 'Put it directly above this layer (default: above the active layer, else on top).' },
             belowId: { type: 'string', minLength: 1, description: 'Put it directly below this layer.' },
             opacity: { type: 'number', minimum: 0, maximum: 1, description: 'Layer opacity 0–1 (default 1).' },
-            blend: { type: 'string', enum: BLEND_MODES.map((m) => m.id).filter((b) => b !== 'pigment'), description: 'Layer blend mode (default normal); screen or add for light effects, multiply for textures.' },
+            blend: { type: 'string', enum: IMAGE_BLEND_MODES.map((m) => m.id).filter((b) => b !== 'pigment'), description: 'Layer blend mode (default normal); screen or add for light effects, multiply for textures.' },
             clipped: { type: 'boolean', description: 'Clip it to the layer directly below (a clipping mask), so it only shows over that layer\'s pixels (default false). Refused when nothing is below it in its group or the stack.' }
           },
           required: ['effect'],

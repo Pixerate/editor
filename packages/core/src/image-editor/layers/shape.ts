@@ -14,7 +14,7 @@
 
 import type { Annotation, CropBox } from '../types';
 import type { BlendMode } from '../blend';
-import { isBlendMode } from '../blend';
+import { isImageBlendMode } from '../blend';
 import {
   emptySurface,
   finishTile,
@@ -905,7 +905,7 @@ export function shapeFromAnnotation(a: Annotation): Pick<ShapeLayer, 'components
 /** The blend a migrated layer draws with: the annotation's own unless the layer set one. */
 export function annotationBlend(a: Annotation, layerBlend: string): BlendMode {
   if (layerBlend !== 'normal') return layerBlend as BlendMode;
-  return a.blend && isBlendMode(a.blend) ? a.blend : 'normal';
+  return a.blend && isImageBlendMode(a.blend) ? a.blend : 'normal';
 }
 
 /** The annotation a migrated shape layer still is (its blend read from the layer). */

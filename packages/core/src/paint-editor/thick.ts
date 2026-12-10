@@ -22,9 +22,9 @@ import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSourc
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
 import { TILE, TiledSurface, finishTile, readRegion, surfaceFromSavedPixels, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
 import { decodePng, parseDataUrl, pngDataUrl } from '../raster/png';
-import type { IridescenceSettings } from './brush-model';
+import { GLITTER_SIZES, glitterSizeIndex, type GlitterSettings, type IridescenceSettings } from './brush-model';
 import type { PaintBrush } from './brushes';
-import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
+import { CopyGate, IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
 import {
   FERRO_CARRIER_RGB,
   FERRO_DEFAULT_GLOSS,
@@ -35,6 +35,7 @@ import {
   type FerroLayerInput,
 } from './ferro';
 import { hash2 } from './noise';
+import { emptyPuff, PuffBuffer } from './puff';
 import { ageKey, carveAgeCrackHeightTile, isAgeActive, type PaintAgeSettings } from './age';
 
 /**
@@ -94,8 +95,14 @@ export interface ThickChannels {
   height: TiledSurface;
   /** Material per pixel (4 channels): R gloss, G metallic, B rim (light paint), A opacity for clarity (255 solid; 0 no material, read as solid). */
   material: TiledSurface;
-  /** Thin-film iridescence per pixel (4 channels): R thickness (0..255 → 100..1000 nm), G refractive index (0..255 → 1.2..2.0), B 0, A film coverage (0..255). */
+  /**
+   * Surface optics per pixel (4 channels): thin-film iridescence in R thickness (0..255 → 100..1000 nm),
+   * G refractive index (0..255 → 1.2..2.0) and A film coverage (0..255); glitter in B (`glitterByte`:
+   * bits 0-4 flake density, 5-6 flake size, 7 holographic; 0 none).
+   */
   film: TiledSurface;
+  /** Unpuffed puff paint per pixel (4 channels: R charge, G expansion, B threshold, A foam; see `puff.ts`), when any. */
+  puff?: TiledSurface;
 }
 
 export function emptyThickChannels(): ThickChannels {
@@ -103,7 +110,7 @@ export function emptyThickChannels(): ThickChannels {
 }
 
 export function hasThickChannels(ch: ThickChannels | undefined): boolean {
-  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0));
+  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0));
 }
 
 /** Height in pixels of the full 0..255 range, for the slopes. */
@@ -140,6 +147,65 @@ export function thinFilmRgb(opd: number): [number, number, number] {
   ];
 }
 
+/** How far a glitter flake tilts from flat at most (radians): wider flashes at more angles, fewer at once. */
+const FLAKE_SPREAD = (50 * Math.PI) / 180;
+/** Half-width of a flake's flash (radians): the angle off the mirror direction at which it goes dark. */
+const FLAKE_LOBE = (4.5 * Math.PI) / 180;
+const FLAKE_LOBE_COS = Math.cos(FLAKE_LOBE);
+const FLAKE_CORE_COS = Math.cos(FLAKE_LOBE * 0.3);
+/** Half-width of the broad sheen a flake shows near its flash (radians). */
+const FLAKE_SHEEN_COS = Math.cos((20 * Math.PI) / 180);
+
+const smoothstep = (a: number, b: number, x: number): number => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** A saturated rainbow colour (linear RGB 0..1) for hue `h` (0..1, wraps). */
+function rainbowRgb(h: number): [number, number, number] {
+  const f = (n: number): number => {
+    const k = (n + h * 6) % 6;
+    return 1 - Math.max(0, Math.min(1, Math.min(k, 4 - k)));
+  };
+  return [f(5), f(3), f(1)];
+}
+
+/**
+ * The glitter flake under layer pixel `(x, y)`, for the film channel's glitter byte `g`, or null
+ * when the pixel falls between flakes. Flakes sit on a staggered grid of `GLITTER_SIZES` cells; each
+ * cell's flake is present, placed, and tilted by a hash of the cell alone, so a flake is the same
+ * on every tile, every render and every machine, and only the density decides which cells have one.
+ * Returns the flake normal, a value in 0..1 for its own hue, how bright it mirrors the room
+ * (`env`, 0.45..1.55) and how much of the pixel it covers (0..1).
+ */
+export function glitterFlakeAt(x: number, y: number, g: number): { nx: number; ny: number; nz: number; hue: number; env: number; cover: number } | null {
+  const dens = (g & 31) / 31;
+  if (dens <= 0) return null;
+  const sizeIndex = (g >> 5) & 3;
+  const s = GLITTER_SIZES[sizeIndex];
+  const cy = Math.floor(y / s);
+  const shift = cy & 1 ? s * 0.5 : 0;
+  const cx = Math.floor((x + shift) / s);
+  const salt = 0x6c1 + sizeIndex;
+  if (hash2(cx, cy, salt) >= dens) return null;
+  let cover = 1;
+  if (s >= 3) {
+    // A flake is a little smaller than its cell, placed anywhere in it, so the grid doesn't show;
+    // its edge pixels are partly covered.
+    const r = s * 0.42;
+    const jx = (hash2(cx, cy, salt + 1) - 0.5) * (s - 2 * r);
+    const jy = (hash2(cx, cy, salt + 2) - 0.5) * (s - 2 * r);
+    const px = x + 0.5 + shift - (cx + 0.5) * s - jx;
+    const py = y + 0.5 - (cy + 0.5) * s - jy;
+    cover = Math.max(0, Math.min(1, r + 0.5 - Math.hypot(px, py)));
+    if (cover <= 0) return null;
+  }
+  const theta = FLAKE_SPREAD * Math.sqrt(hash2(cx, cy, salt + 3));
+  const phi = 2 * Math.PI * hash2(cx, cy, salt + 4);
+  const st = Math.sin(theta);
+  return { nx: st * Math.cos(phi), ny: st * Math.sin(phi), nz: Math.cos(theta), hue: hash2(cx, cy, salt + 5), env: 0.45 + 1.1 * hash2(cx, cy, salt + 6), cover };
+}
+
 export function lightingKey(l: PaintLighting): string {
   return `${l.azimuth.toFixed(2)}|${l.elevation.toFixed(2)}|${l.relief.toFixed(3)}`;
 }
@@ -157,6 +223,7 @@ export function lightTile(
   light: PaintLighting,
   film: Uint8ClampedArray | null = null,
   viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT,
+  origin: { x: number; y: number } = { x: 0, y: 0 },
 ): Uint8ClampedArray {
   const out = new Uint8ClampedArray(color);
   const hasRelief = Boolean(height && light.relief > 0);
@@ -189,7 +256,8 @@ export function lightTile(
       const gx = hasRelief ? (read(x + 1, y) - read(x - 1, y)) * 0.5 : 0;
       const gy = hasRelief ? (read(x, y + 1) - read(x, y - 1)) * 0.5 : 0;
       const hasSlope = hasRelief && (h !== 0 || gx !== 0 || gy !== 0);
-      if (!hasSlope && fa <= 0) continue;
+      const gb = film ? film[i + 2] : 0;
+      if (!hasSlope && fa <= 0 && gb === 0) continue;
       let nx = 0;
       let ny = 0;
       let nz = 1;
@@ -225,19 +293,46 @@ export function lightTile(
         const opd = 2 * ior * d * cosThetaT;
         filmRgb = thinFilmRgb(opd);
       }
+      // Glitter: a mirror flake tilted from the paint's surface flashes where its tilt sends the light to the viewer.
+      const flake = gb ? glitterFlakeAt(origin.x + x, origin.y + y, gb) : null;
+      let flash = 0;
+      let sheen = 0;
+      let flakeRgb: [number, number, number] | null = null;
+      if (flake) {
+        let fx = flake.nx + nx * flake.nz;
+        let fy = flake.ny + ny * flake.nz;
+        let fz = flake.nz * nz;
+        const fl = Math.hypot(fx, fy, fz);
+        fx /= fl;
+        fy /= fl;
+        fz /= fl;
+        const fh = fx * hx + fy * hy + fz * hz;
+        flash = smoothstep(FLAKE_LOBE_COS, FLAKE_CORE_COS, fh);
+        sheen = smoothstep(FLAKE_SHEEN_COS, 1, fh);
+        if (gb & 128) flakeRgb = rainbowRgb(flake.hue + (1 - fh) * 9);
+      }
       for (let c = 0; c < 3; c++) {
         const a = SRGB_TO_LINEAR[color[i + c]];
         const fc = filmRgb ? filmRgb[c] : a;
+        let v: number;
         if (hasSlope) {
           const tint = metal * a + (1 - metal);
           const diff = fa > 0 ? a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a) : a;
           const specTint = fa > 0 ? tint * (1 - fa) + fc * fa : tint;
-          const v = diff * shade * (1 - 0.35 * metal) + spec * specTint * (1 + metal);
-          out[i + c] = linearToSrgb8(v);
+          v = diff * shade * (1 - 0.35 * metal) + spec * specTint * (1 + metal);
         } else {
-          const v = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a);
-          out[i + c] = linearToSrgb8(v);
+          v = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a);
         }
+        if (flake) {
+          // The flake's colour: rainbow, the film's colour on a film, or the paint's own, deeper (metallic).
+          // Holographic flakes are silver until they catch the light, then split it into a rainbow.
+          // Each flake mirrors a different part of the room, so unlit flakes vary in brightness.
+          const tint = flakeRgb ? flakeRgb[c] : fc;
+          const base = flakeRgb ? 0.16 + a * 0.3 + tint * 0.08 : filmRgb ? fc : a * (0.55 + 0.35 * a);
+          const vf = base * flake.env * (0.6 + 0.4 * shade) + sheen * sheen * tint * 1.1 + flash * (tint * 2.5 + 1.2);
+          v += (vf - v) * flake.cover;
+        }
+        out[i + c] = linearToSrgb8(v);
       }
     }
   }
@@ -321,6 +416,7 @@ export class LitCache {
         light,
         fd,
         viewTilt,
+        { x: tx * TILE, y: ty * TILE },
       );
       const lit: Tile = { data, uniform: null };
       this.tiles.set(key, { inputs, tile: lit });
@@ -420,7 +516,7 @@ export class LitCache {
       };
 
       const hd = buildHeightTile(tx, ty);
-      const data = lightTile(cd, hd, (dx, dy) => buildHeightTile(tx + dx, ty + dy), md, light, film ? expand(film, 4) : null, viewTilt);
+      const data = lightTile(cd, hd, (dx, dy) => buildHeightTile(tx + dx, ty + dy), md, light, film ? expand(film, 4) : null, viewTilt, { x: tx * TILE, y: ty * TILE });
       const lit: Tile = { data, uniform: null };
       this.tiles.set(key, { inputs, tile: lit });
       out.set(key, lit);
@@ -495,10 +591,42 @@ export class FilmBuffer {
         const w = nextA > 0 ? c / nextA : 1;
         t[i] = Math.round(t[i] + (rByte - t[i]) * w);
         t[i + 1] = Math.round(t[i + 1] + (gByte - t[i + 1]) * w);
-        t[i + 2] = 0;
         t[i + 3] = Math.round(nextA * 255);
       }
     }
+  }
+
+  /**
+   * Lays glitter over `rect` with per-pixel `coverage` (0..1) scaled by `strength` (0..1): a pixel's
+   * flake density rises toward `glitter.amount` and takes this brush's flake size and kind once this
+   * stroke's flakes outnumber what was there.
+   */
+  depositGlitter(rect: RasterRect, coverage: ArrayLike<number>, strength: number, glitter: GlitterSettings): void {
+    if (strength <= 0 || glitter.amount <= 0) return;
+    const kind = (glitterSizeIndex(glitter.size) << 5) | (glitter.holographic ? 128 : 0);
+    const ox = this.offset.x;
+    const oy = this.offset.y;
+    for (let yy = 0, p = 0; yy < rect.height; yy++) {
+      for (let xx = 0; xx < rect.width; xx++, p++) {
+        const wx = rect.x + xx;
+        const wy = rect.y + yy;
+        const c = Math.min(1, coverage[p] * strength * this.maskAt(wx, wy));
+        if (c <= 0) continue;
+        const lx = wx - ox;
+        const ly = wy - oy;
+        const t = this.tile(Math.floor(lx / TILE), Math.floor(ly / TILE));
+        const i = ((ly & 255) * TILE + (lx & 255)) * 4 + 2;
+        const prev = t[i] & 31;
+        const next = Math.round(glitter.amount * Math.min(1, c * 1.5) * 31);
+        if (next > prev) t[i] = kind | next;
+      }
+    }
+  }
+
+  /** Lays what `brush` puts in this channel (iridescence, glitter or both) over `rect`. */
+  depositFor(brush: { iridescence?: IridescenceSettings; glitter?: GlitterSettings }, rect: RasterRect, coverage: ArrayLike<number>, strength: number, pressure = 0.5): void {
+    if (brush.iridescence) this.deposit(rect, coverage, strength, brush.iridescence, pressure);
+    if (brush.glitter) this.depositGlitter(rect, coverage, strength, brush.glitter);
   }
 
   /** Stamps a soft disc of thin-film iridescence at `(cx, cy)` (document pixels) with `radius` and `alpha` (0..1). */
@@ -546,10 +674,14 @@ export class FilmBuffer {
         if (a <= 0) {
           t[i] = 0;
           t[i + 1] = 0;
-          t[i + 2] = 0;
           t[i + 3] = 0;
         } else {
           t[i + 3] = a;
+        }
+        const g = t[i + 2];
+        if (g) {
+          const dens = Math.round((g & 31) * (1 - c));
+          t[i + 2] = dens > 0 ? (g & ~31) | dens : 0;
         }
       }
     }
@@ -596,11 +728,12 @@ interface CopyState {
 export class ThickStrokeDriver {
   dabCount = 0;
   private readonly smoother: PenSmoother;
-  private readonly states: CopyState[];
+  private readonly states: (CopyState | null)[];
   private readonly medium: TileMedium;
   private readonly height = new Map<TileKey, Uint8ClampedArray>();
   private readonly material = new Map<TileKey, Uint8ClampedArray>();
   private readonly film: FilmBuffer | null;
+  private readonly puff: PuffBuffer | null;
   private readonly paint: RgbTriple = [0, 0, 0];
   private readonly centre: RgbTriple = [0, 0, 0];
   private tip = new Float32Array(0);
@@ -614,26 +747,42 @@ export class ThickStrokeDriver {
     const copies = init.copies.length ? init.copies : [IDENTITY_COPY];
     this.copies = copies;
     const rates = exchangeRates(b.behavior.pickup, b.behavior.mix, 1, b.behavior.mixing);
-    this.states = copies.map((c, i) => ({
-      walker: new PenDabWalker(b, (init.seed + i * 7919) | 0, c.linear),
+    this.gate = new CopyGate(copies);
+    this.makeState = (i) => ({
+      walker: new PenDabWalker(b, (init.seed + i * 7919) | 0, copies[i].linear),
       exchange: new PaintExchange(rates, init.load),
       smudge: b.impasto.tool === 'knife' ? new SmudgeTip({ strength: 0.85, length: 0.6 + 0.38 * b.impasto.drag, mixing: b.behavior.mixing }, b.tip.size * 1.2) : null,
       carried: null,
       amount: 1,
-    }));
+    });
+    // A closed portal exit (#1011) builds its state, smudge patch included, when it opens.
+    this.states = copies.map((c, i) => ((c.from ?? 0) === 0 ? this.makeState(i) : null));
     this.medium = new TileMedium(init.target, {});
-    this.film = b.iridescence ? new FilmBuffer(init.channels.film, init.target.offset) : null;
+    this.film = b.iridescence || b.glitter ? new FilmBuffer(init.channels.film, init.target.offset) : null;
+    this.puff = b.puff ? new PuffBuffer(init.channels.puff ?? emptyPuff(), init.target.offset) : null;
     // Across the tip makes no sense for a loaded impasto tip: the colour follows the dab instead.
     this.sampler = init.paint ? new PaintGradientSampler(init.paint.map.by === 'across-tip' ? { ...init.paint, map: { by: 'distance', length: 300, repeat: 'mirror' } } : init.paint, init.seed) : null;
   }
 
   private readonly copies: readonly StrokeCopy[];
+  private readonly gate: CopyGate;
+  private readonly makeState: (i: number) => CopyState;
   private readonly sampler: PaintGradientSampler | null;
   private readonly sample: PaintGradientSample = { rgb: [0, 0, 0], alpha: 1 };
 
   /** What copy 0 carries after the dabs so far. */
   get load(): MixerLoad {
-    return this.states[0].exchange.load;
+    return this.state(0).exchange.load;
+  }
+
+  /** Copy `i`'s state, built on first use. */
+  private state(i: number): CopyState {
+    return (this.states[i] ??= this.makeState(i));
+  }
+
+  /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
+  openCopy(index: number, from: number): void {
+    this.gate.open(index, from);
   }
 
   /** The channels with the stroke so far (new objects whenever they changed). */
@@ -655,6 +804,7 @@ export class ThickStrokeDriver {
       height: new TiledSurface(1, h, 0),
       material: new TiledSurface(4, m, 0),
       film: this.film ? this.film.surface() : this.init.channels.film,
+      ...(this.puff ? { puff: this.puff.surface() } : this.init.channels.puff ? { puff: this.init.channels.puff } : {}),
     };
   }
 
@@ -701,9 +851,11 @@ export class ThickStrokeDriver {
       this.lastRaw = raw;
       const p = this.smoother.push(raw);
       this.lastFed = p;
+      const k = this.gate.samples++;
       this.copies.forEach((c, i) => {
+        if (!this.gate.paints(i, k)) return;
         const dabs: PenDab[] = [];
-        this.states[i].walker.push(c.map(p), dabs);
+        this.state(i).walker.push(c.map(p), dabs);
         this.applyDabs(i, dabs, rects);
       });
     }
@@ -715,9 +867,10 @@ export class ThickStrokeDriver {
     const raw = this.lastRaw;
     const fed = this.lastFed;
     this.copies.forEach((c, i) => {
+      if (!this.gate.started(i)) return;
       const dabs: PenDab[] = [];
-      if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.states[i].walker.push(c.map({ ...raw, pressure: fed.pressure }), dabs);
-      this.states[i].walker.finish(dabs);
+      if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.state(i).walker.push(c.map({ ...raw, pressure: fed.pressure }), dabs);
+      this.state(i).walker.finish(dabs);
       this.applyDabs(i, dabs, rects);
     });
     return rects;
@@ -737,7 +890,7 @@ export class ThickStrokeDriver {
   private dab(copy: number, d: PenDab, rect: RasterRect): void {
     const b = this.init.brush;
     const im = b.impasto;
-    const st = this.states[copy];
+    const st = this.state(copy);
     const n = rect.width * rect.height;
     if (this.tip.length < n) this.tip = new Float32Array(n);
     const tip = this.tip.subarray(0, n);
@@ -763,7 +916,8 @@ export class ThickStrokeDriver {
       st.smudge!.dab(this.medium, { x: d.x, y: d.y, radius: d.radius, opacity: k }, rect, tip);
       this.knifeHeight(st, d, rect, tip, k, im.drag);
       this.paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity);
-      if (this.film && b.iridescence) this.film.deposit(rect, tip, k * 0.6, b.iridescence, d.pressure);
+      this.film?.depositFor(b, rect, tip, k * 0.6, d.pressure);
+      if (this.puff && b.puff) this.puff.deposit(rect, tip, k * 0.6, b.puff, d);
       return;
     }
     const thick = im.thickness * (1 - 0.8 * im.thinner);
@@ -838,7 +992,8 @@ export class ThickStrokeDriver {
       }
     }
     this.paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity);
-    if (this.film && b.iridescence) this.film.deposit(rect, tip, k, b.iridescence, d.pressure);
+    this.film?.depositFor(b, rect, tip, k, d.pressure);
+    if (this.puff && b.puff) this.puff.deposit(rect, tip, k, b.puff, d);
   }
 
   /** The knife: flattens the relief under it and carries some of it along (a patch, like a smudge). */
@@ -925,11 +1080,13 @@ export interface SavedThickChannels {
   material: string;
   /** RGBA PNG of the thin-film iridescence (R thickness, G refractive index, A coverage), when any. */
   film?: string;
+  /** RGBA PNG of the unpuffed puff paint (R charge, G expansion, B threshold, A foam), when any. */
+  puff?: string;
 }
 
-/** Channels → saved form (`null` when there is neither relief nor film). */
+/** Channels → saved form (`null` when there is no relief, film or puff). */
 export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
-  const b = unionRects(ch.height.bounds, ch.film.bounds);
+  const b = unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null);
   if (!b) return null;
   const out: SavedThickChannels = {
     rect: { ...b },
@@ -937,6 +1094,7 @@ export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
     material: pngDataUrl(b.width, b.height, readRegion(ch.material, b), 4),
   };
   if (ch.film.bounds) out.film = pngDataUrl(b.width, b.height, readRegion(ch.film, b), 4);
+  if (ch.puff?.bounds) out.puff = pngDataUrl(b.width, b.height, readRegion(ch.puff, b), 4);
   return out;
 }
 
@@ -959,9 +1117,14 @@ export function thickFromJSON(raw: unknown): ThickChannels {
           return surfaceFromSavedPixels({ width: f.width, height: f.height, data: f.data }, 4, r.rect.x, r.rect.y);
         })()
       : new TiledSurface(4, new Map(), 0);
+  const puff = typeof r.puff === 'string' ? (() => {
+    const p = decode(r.puff, false);
+    return surfaceFromSavedPixels({ width: p.width, height: p.height, data: p.data }, 4, r.rect.x, r.rect.y);
+  })() : null;
   return {
     height: surfaceFromSavedPixels({ width: h.width, height: h.height, data: hd }, 1, r.rect.x, r.rect.y),
     material: surfaceFromSavedPixels({ width: m.width, height: m.height, data: m.data }, 4, r.rect.x, r.rect.y),
     film,
+    ...(puff && puff.tiles.size ? { puff } : {}),
   };
 }

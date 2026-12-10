@@ -35,7 +35,8 @@ export interface UseCanvasAnimationOptions<TNode extends CanvasNode = CanvasNode
  *
  * Render `displayNodes` (the nodes evaluated at the playhead) in React Flow and pass its edits
  * back through `applyDisplayChanges`:
- * `onNodesChange={(c) => animation.applyDisplayChanges(applyNodeChanges(c, animation.displayNodes))}`.
+ * `onNodesChange={(set) => animation.applyDisplayChanges(set.applyTo(animation.displayNodes))}`
+ * (React Flow 12: `applyNodeChanges(c, animation.displayNodes)`).
  * Animated properties are then keyed at the playhead instead of being overwritten.
  */
 export function useCanvasAnimation<TNode extends CanvasNode = CanvasNode>(options: UseCanvasAnimationOptions<TNode>) {

@@ -334,10 +334,12 @@ export function motionRulerTicks(duration: number, width: number, minGap = 56): 
 
 /**
  * The edits that fit a scene to `ms` (`fitMotionScene`): one `update_shot` per shot whose speed
- * changes, so applied together they are one undo step. Throws with the reason when it can't fit.
+ * changes (or, for an elastic fit, one `set_stretch`), so applied together they are one undo step. Throws with the reason when it can't fit.
  */
 export function fitMotionSceneEdits(scene: MotionScene, ms: number, options: MotionFitOptions = {}): MotionEdit[] {
 	const fit = fitMotionScene(scene, ms, options);
+	// An elastic fit changes only the stretch's duration.
+	if (fit.mode === 'elastic') return fit.scene.stretch?.duration === scene.stretch?.duration ? [] : [{ op: 'set_stretch', stretch: fit.scene.stretch ?? null }];
 	return fit.scene.shots.flatMap((shot, i): MotionEdit[] => {
 		const before = scene.shots[i].speed;
 		if (before === shot.speed) return [];

@@ -648,6 +648,20 @@ const SUBJECT_CONTRACTIONS = new Set([
 ]);
 const SO_EXCLUDED_BEFORE = new Set(['and', 'or', 'but', 'so', 'yet', 'for', 'even', 'just', 'more', 'less', 'all', 'ever']);
 const SO_EXCLUDED_AFTER = new Set(['that', 'much', 'many', 'few', 'little', 'such']);
+/** A modal after "so" usually means "so that" ("I left early so I could catch the train"): no comma. */
+const SO_PURPOSE_MODALS = new Set([
+	'could', 'would', 'can', 'will', 'might', 'may', 'should', 'shall',
+	"couldn't", "wouldn't", "can't", 'cannot', "won't", "shouldn't", "mightn't"
+]);
+/**
+ * Words after a participle that make it modify the noun before it ("the families affected by
+ * the fire", "the forms provided online"), not the verb of a new clause.
+ */
+const PARTICIPLE_MODIFIER_FOLLOWERS = new Set([
+	'by', 'in', 'on', 'to', 'at', 'for', 'with', 'from', 'into', 'onto', 'under', 'over', 'through',
+	'during', 'via', 'inside', 'outside', 'online', 'offline', 'here', 'there', 'below', 'above',
+	'earlier', 'later', 'yesterday', 'today', 'elsewhere', 'abroad', 'overseas'
+]);
 const YET_EXCLUDED_BEFORE = new Set(['and', 'or', 'but', 'so', 'yet', 'for', 'not', 'as', 'just']);
 const FOR_EXCLUDED_BEFORE = new Set([
 	'and', 'or', 'but', 'so', 'yet', 'for',
@@ -656,6 +670,9 @@ const FOR_EXCLUDED_BEFORE = new Set([
 	'care', 'cared', 'caring', 'thank', 'thanked', 'thanking', 'apologize', 'apologized',
 	'sorry', 'ready', 'good', 'bad', 'hard', 'easy', 'late', 'early', 'time', 'reason', 'need', 'plan', 'room', 'space'
 ]);
+
+const isAdverbToken = (text: string, tag: TextMechanicsWordClass): boolean =>
+	tag === 'adverb' || (text.length > 3 && text.toLowerCase().endsWith('ly'));
 
 function isClauseBreak(c: number): boolean {
 	return c === NEWLINE || c === 0x2e || c === 0x3f || c === 0x21 || c === 0x3b || c === 0x3a || c === 0x2c;
@@ -737,8 +754,10 @@ function commaBeforeConjunction(
 	if (firstVerbIndex === -1) return null;
 
 	if (firstVerbIndex > 0) {
-		const prevToken = clause2Text.slice(clause2[firstVerbIndex - 1].from, clause2[firstVerbIndex - 1].to).toLowerCase();
-		if (conj.lower === 'for' && prevToken === 'to') return null;
+		// "to quickly get started": an infinitive, not a new clause's verb (the adverbs in between are stepped over)
+		let j = firstVerbIndex - 1;
+		while (j > 0 && isAdverbToken(clause2Text.slice(clause2[j].from, clause2[j].to), clause2[j].tag)) j--;
+		if (clause2Text.slice(clause2[j].from, clause2[j].to).toLowerCase() === 'to') return null;
 		for (let i = 1; i < firstVerbIndex; i++) {
 			const midText = clause2Text.slice(clause2[i].from, clause2[i].to).toLowerCase();
 			if (RELATIVE_PRONOUNS.has(midText)) return null;
@@ -748,7 +767,29 @@ function commaBeforeConjunction(
 		}
 	}
 
-	const isVerbCompletion = contractedVerbOnly ? clause2.length === 2 : firstVerbIndex === clause2.length - 1;
+	if (conj.lower === 'so') {
+		// "so I could leave": "so that", a purpose clause, not a result
+		for (let i = 0; i <= firstVerbIndex; i++) {
+			const token = clause2Text.slice(clause2[i].from, clause2[i].to).toLowerCase().replace(/’/g, "'");
+			if (SO_PURPOSE_MODALS.has(token) || token.endsWith("'d") || token.endsWith("'ll")) return null;
+		}
+	}
+
+	let isVerbCompletion = contractedVerbOnly ? clause2.length === 2 : firstVerbIndex === clause2.length - 1;
+	// "the families affected by the fire": a participle straight after a determiner and noun may
+	// modify the noun, so it only counts as the clause's verb once the next word shows it isn't
+	// followed by a preposition or adverb ("the team missed the train").
+	const verbText = clause2Text.slice(clause2[firstVerbIndex].from, clause2[firstVerbIndex].to).toLowerCase();
+	if (!contractedVerbOnly && clause2[0].tag === 'determiner' && firstVerbIndex >= 2 && looksLikePastParticiple(verbText)) {
+		if (firstVerbIndex + 1 < clause2.length) {
+			const next = clause2[firstVerbIndex + 1];
+			const nextText = clause2Text.slice(next.from, next.to).toLowerCase();
+			if (PARTICIPLE_MODIFIER_FOLLOWERS.has(nextText) || next.tag === 'preposition' || next.tag === 'adverb' || next.tag === 'conjunction') return null;
+			isVerbCompletion = firstVerbIndex === clause2.length - 2;
+		} else {
+			isVerbCompletion = false;
+		}
+	}
 	if (conj.lower === 'and' || conj.lower === 'or') {
 		if (clause1.length < 5 && clause2.length < 5) return null;
 		const shouldFire = clause1.length >= 5 ? isVerbCompletion : clause2.length === 5;
@@ -834,8 +875,15 @@ const NO_FOLLOWERS: ReadonlySet<string> = new Set([
 	'thanks', 'thank', 'sorry', 'actually', 'really', 'of'
 ]);
 
+/** What may follow an opening "Yes" for a comma: "Yes votes won" opens with a noun phrase. */
+const YES_FOLLOWERS: ReadonlySet<string> = new Set([
+	...OPENING_SUBJECT_FOLLOWERS,
+	'thanks', 'thank', 'please', 'sorry', 'actually', 'really', 'of', 'indeed', 'absolutely',
+	'definitely', 'exactly', 'sure', "let's", 'lets', 'sir', "ma'am", 'madam'
+]);
+
 const OH_EXCLUDED_FOLLOWERS: ReadonlySet<string> = new Set([
-	'my', 'dear', 'god', 'gosh', 'boy', 'lord', 'hell', 'man'
+	'my', 'dear', 'god', 'gosh', 'boy', 'lord', 'hell', 'man', 'no'
 ]);
 
 const OK_FOLLOWERS: ReadonlySet<string> = new Set([
@@ -909,9 +957,13 @@ const NON_NAME_OPENERS: ReadonlySet<string> = new Set([
 /**
  * What may follow a sentence-opening name to make it direct address ("Sam, please wait").
  * Pronouns are left out: "People we met" and "Things I like" open with a noun and a reduced
- * relative clause, which a word tagger cannot tell from "John I think".
+ * relative clause, which a word tagger cannot tell from "John I think". "thanks" and "thank" are
+ * left out too: "Sam thanks you" and "Management thanks everyone" are statements.
  */
-const START_VOCATIVE_FOLLOWERS: ReadonlySet<string> = new Set(['please', 'thanks', 'thank', 'sorry', 'hi', 'hello', 'hey']);
+const START_VOCATIVE_FOLLOWERS: ReadonlySet<string> = new Set(['please', 'sorry', 'hi', 'hello', 'hey']);
+
+/** Capitalised words after a greeting or closing that are not people ("Hello World", "Welcome Home"). */
+const NON_ADDRESS_WORDS: ReadonlySet<string> = new Set(['world', 'home', 'back', 'aboard']);
 
 /** Days and months: capitalised nouns that are not people ("Good luck Monday"). */
 const CALENDAR_WORDS: ReadonlySet<string> = new Set([
@@ -931,8 +983,36 @@ function isCapitalizedName(word: string, tag: TextMechanicsWordClass | undefined
  * tagged as something else: taggers often leave names untagged ("Hey Alex" is `other` to NLTagger).
  */
 function isAddressedName(word: string, tag: TextMechanicsWordClass | undefined): boolean {
-	return (tag === undefined || tag === 'other' || tag === 'noun') && isCapitalizedName(word, 'noun') && !CALENDAR_WORDS.has(word.toLowerCase());
+	return (
+		(tag === undefined || tag === 'other' || tag === 'noun') &&
+		isCapitalizedName(word, 'noun') &&
+		!CALENDAR_WORDS.has(word.toLowerCase()) &&
+		!NON_ADDRESS_WORDS.has(word.toLowerCase())
+	);
 }
+
+/** Auxiliaries and copulas that make the capitalised word before them a subject, whatever the tagger says. */
+const ADDRESS_AUXILIARIES: ReadonlySet<string> = new Set([
+	'is', 'are', 'was', 'were', 'has', 'have', 'had', 'does', 'do', 'did',
+	'will', 'would', 'can', 'could', 'should', 'shall', 'may', 'might', 'must',
+]);
+
+/**
+ * A greeting or closing and a capitalised word are direct address only when the word after them
+ * carries on the sentence. A word in Title Case ("Good Luck Charms", "Hello World Tour") or a verb
+ * ("Hey Jude is a song") makes them a title or a subject, so the comma waits for that next word.
+ */
+function continuesAfterAddress(word: string, tag: TextMechanicsWordClass | undefined): boolean {
+	if (tag === 'verb') return false;
+	const lower = word.toLowerCase().replace(/’/g, "'");
+	// Taggers differ on "is" after a name ("Hey Jude is"), so auxiliaries count as verbs by name
+	if (ADDRESS_AUXILIARIES.has(lower)) return false;
+	const first = Array.from(word)[0] ?? '';
+	return !(/^\p{Lu}$/u.test(first) && lower !== 'i' && !lower.startsWith("i'"));
+}
+
+/** The word at `at` is in a heading, where "# Hello World" is a title, not a greeting. */
+const isInHeading = (source: Source, at: number): boolean => blockAt(source.map, at)?.kind === 'heading';
 
 /** A comma after a sentence-opening interjection, conjunctive adverb, or direct address. */
 function openingComma(source: Source, word: string, start: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
@@ -941,12 +1021,13 @@ function openingComma(source: Source, word: string, start: number, tagger: TextM
 	if (!prev || !isProse(source, prev.from, prev.to)) return null;
 	const prevLower = prev.text.toLowerCase();
 	const wordLower = word.toLowerCase();
+	const wordKey = wordLower.replace(/’/g, "'");
 	const wordTag = tagAt(tagger, prev.line, start - (prev.from - prev.offsetInLine));
 
 	// 1. Single-word sentence-opening interjections, conjunctive adverbs, and start-of-sentence names
 	if (startsSentence(source, prev.from)) {
 		if (prevLower === 'yes') {
-			if (wordLower !== 'and' && wordLower !== 'or') {
+			if (YES_FOLLOWERS.has(wordKey)) {
 				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
 			}
 		} else if (prevLower === 'no') {
@@ -970,7 +1051,14 @@ function openingComma(source: Source, word: string, start: number, tagger: TextM
 				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
 			}
 		} else if (prevLower === 'however') {
-			if (wordTag !== 'adjective' && !HOWEVER_DEGREE_WORDS.has(wordLower)) {
+			// "However you look at it", "However strongly you feel": "in whatever way", no comma
+			if (
+				wordTag !== 'adjective' &&
+				wordTag !== 'pronoun' &&
+				!HOWEVER_DEGREE_WORDS.has(wordLower) &&
+				!OPENING_SUBJECT_FOLLOWERS.has(wordKey) &&
+				!wordLower.endsWith('ly')
+			) {
 				return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
 			}
 		} else if (prevLower === 'instead') {
@@ -1022,15 +1110,23 @@ function openingComma(source: Source, word: string, start: number, tagger: TextM
 			}
 		}
 
-		// 3. Direct address after a sentence-opening two-word closing/greeting ("Thank you John", "Good morning Sam")
-		if (VOCATIVE_TWO_WORD_OPENERS.has(two) && startsSentence(source, prev2.from) && isAddressedName(word, wordTag)) {
-			return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
+		// 3. Direct address after a sentence-opening closing or greeting ("Thanks John for", "Good morning
+		// Sam how"), decided once the word after the name is typed; not "Please welcome Sam", not in headings
+		const prevTag = tagAt(tagger, prev.line, prev.offsetInLine);
+		if (isAddressedName(prev.text, prevTag) && continuesAfterAddress(word, wordTag) && !isInHeading(source, prev2.from)) {
+			if (VOCATIVE_SINGLE_OPENERS.has(prev2.text.toLowerCase()) && startsSentence(source, prev2.from)) {
+				return { from: prev2.to, to: prev2.to, replacement: ',', checks: ['opening-comma'] };
+			}
+			const prev3 = previousWord(text, prev2.from, prev2.text);
+			if (
+				prev3 &&
+				isProse(source, prev3.from, prev3.to) &&
+				VOCATIVE_TWO_WORD_OPENERS.has(`${prev3.text.toLowerCase()} ${prev2.text.toLowerCase()}`) &&
+				startsSentence(source, prev3.from)
+			) {
+				return { from: prev2.to, to: prev2.to, replacement: ',', checks: ['opening-comma'] };
+			}
 		}
-	}
-
-	// 4. Direct address after a sentence-opening closing word ("Thanks John", "Sorry Sam"), not "Please welcome Sam"
-	if (VOCATIVE_SINGLE_OPENERS.has(prevLower) && startsSentence(source, prev.from) && isAddressedName(word, wordTag)) {
-		return { from: prev.to, to: prev.to, replacement: ',', checks: ['opening-comma'] };
 	}
 
 	return null;
@@ -1039,12 +1135,16 @@ function openingComma(source: Source, word: string, start: number, tagger: TextM
 /** A comma after a sentence-opening greeting before a name ("Hi, Sam"). */
 function greetingComma(source: Source, word: string, start: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
 	const { text } = source;
-	const prev = previousWord(text, start, word);
-	if (!prev || !isProse(source, prev.from, prev.to) || !startsSentence(source, prev.from)) return null;
-	if (!GREETING_WORDS.has(prev.text.toLowerCase())) return null;
-	const wordTag = tagAt(tagger, prev.line, start - (prev.from - prev.offsetInLine));
-	if (!isAddressedName(word, wordTag)) return null;
-	return { from: prev.to, to: prev.to, replacement: ',', checks: ['greeting-comma'] };
+	// Decided at the word after the name: "Hi Sam how" is address, "Hey Jude is a song" a title
+	const name = previousWord(text, start, word);
+	if (!name || !isProse(source, name.from, name.to)) return null;
+	const greeting = previousWord(text, name.from, name.text);
+	if (!greeting || !isProse(source, greeting.from, greeting.to) || !startsSentence(source, greeting.from)) return null;
+	if (!GREETING_WORDS.has(greeting.text.toLowerCase()) || isInHeading(source, greeting.from)) return null;
+	const nameTag = tagAt(tagger, name.line, name.offsetInLine);
+	const wordTag = tagAt(tagger, name.line, start - (name.from - name.offsetInLine));
+	if (!isAddressedName(name.text, nameTag) || !continuesAfterAddress(word, wordTag)) return null;
+	return { from: greeting.to, to: greeting.to, replacement: ',', checks: ['greeting-comma'] };
 }
 
 function closingSentenceStart(source: Source, lineStart: number, lineEnd: number): number {

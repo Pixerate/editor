@@ -1,0 +1,708 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "recolor",
+  "description": "The colour inventory, recolouring with each preserve mode and a tolerance, palette reduction, and the errors they explain.",
+  "setup": {
+    "width": 300,
+    "height": 200
+  },
+  "steps": [
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addShape",
+        "params": {
+          "kind": "rect",
+          "x": 10,
+          "y": 10,
+          "width": 40,
+          "height": 40,
+          "fill": "#ef4444",
+          "stroke": "#111827"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addShape",
+          "ok": true,
+          "result": {
+            "id": "n1"
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addShape",
+        "params": {
+          "kind": "ellipse",
+          "x": 60,
+          "y": 10,
+          "width": 40,
+          "height": 40,
+          "fill": "#ee4545"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addShape",
+          "ok": true,
+          "result": {
+            "id": "n2"
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addShape",
+        "params": {
+          "kind": "rect",
+          "x": 110,
+          "y": 10,
+          "width": 40,
+          "height": 40,
+          "fill": "#3b82f6"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addShape",
+          "ok": true,
+          "result": {
+            "id": "n3"
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.addShape",
+        "params": {
+          "kind": "rect",
+          "x": 160,
+          "y": 10,
+          "width": 40,
+          "height": 40,
+          "fill": "#93c5fd"
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.addShape",
+          "ok": true,
+          "result": {
+            "id": "n4"
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.listColors"
+      },
+      "expect": {
+        "result": {
+          "id": "vector.listColors",
+          "ok": true,
+          "result": {
+            "colors": [
+              {
+                "hex": "#18181b",
+                "nodeIds": [
+                  "n2",
+                  "n3",
+                  "n4"
+                ],
+                "roles": [
+                  "stroke"
+                ],
+                "uses": 3
+              },
+              {
+                "hex": "#111827",
+                "nodeIds": [
+                  "n1"
+                ],
+                "roles": [
+                  "stroke"
+                ],
+                "uses": 1
+              },
+              {
+                "hex": "#3b82f6",
+                "nodeIds": [
+                  "n3"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              },
+              {
+                "hex": "#93c5fd",
+                "nodeIds": [
+                  "n4"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              },
+              {
+                "hex": "#ee4545",
+                "nodeIds": [
+                  "n2"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              },
+              {
+                "hex": "#ef4444",
+                "nodeIds": [
+                  "n1"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.listColors",
+        "params": {
+          "ids": [
+            "n3",
+            "n4"
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.listColors",
+          "ok": true,
+          "result": {
+            "colors": [
+              {
+                "hex": "#18181b",
+                "nodeIds": [
+                  "n3",
+                  "n4"
+                ],
+                "roles": [
+                  "stroke"
+                ],
+                "uses": 2
+              },
+              {
+                "hex": "#3b82f6",
+                "nodeIds": [
+                  "n3"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              },
+              {
+                "hex": "#93c5fd",
+                "nodeIds": [
+                  "n4"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.recolor",
+        "params": {
+          "map": [
+            {
+              "from": "#3b82f6",
+              "to": "#16a34a"
+            }
+          ],
+          "preserve": "tint",
+          "tolerance": 0.3
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.recolor",
+          "ok": true,
+          "result": {
+            "changed": [
+              "n3",
+              "n4"
+            ],
+            "locked": [],
+            "replaced": [
+              {
+                "from": "#3b82f6",
+                "to": "#16a34a",
+                "uses": 1
+              },
+              {
+                "from": "#93c5fd",
+                "to": "#95db00",
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.recolor",
+        "params": {
+          "map": [
+            {
+              "from": "#111827",
+              "to": "#1f2937"
+            }
+          ],
+          "preserve": "lightness",
+          "ids": [
+            "n1"
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.recolor",
+          "ok": true,
+          "result": {
+            "changed": [
+              "n1"
+            ],
+            "locked": [],
+            "replaced": [
+              {
+                "from": "#111827",
+                "to": "#0f1926",
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.recolor",
+        "params": {
+          "map": [
+            {
+              "from": "#16a34a",
+              "to": "#7c3aed"
+            }
+          ],
+          "preserve": "hue",
+          "tolerance": 0.2
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.recolor",
+          "ok": true,
+          "result": {
+            "changed": [
+              "n3"
+            ],
+            "locked": [],
+            "replaced": [
+              {
+                "from": "#16a34a",
+                "to": "#8e70e4",
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.reduceColors",
+        "params": {
+          "count": 3
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.reduceColors",
+          "ok": true,
+          "result": {
+            "changed": [
+              "n1",
+              "n2"
+            ],
+            "colors": 3,
+            "locked": [],
+            "replaced": [
+              {
+                "from": "#ef4444",
+                "to": "#8e70e4",
+                "uses": 1
+              },
+              {
+                "from": "#0f1926",
+                "to": "#18181b",
+                "uses": 1
+              },
+              {
+                "from": "#ee4545",
+                "to": "#8e70e4",
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.recolor",
+        "params": {
+          "map": [
+            {
+              "from": "#95db00",
+              "to": "#0ea5e9"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "id": "vector.recolor",
+          "ok": true,
+          "result": {
+            "changed": [
+              "n4"
+            ],
+            "locked": [],
+            "replaced": [
+              {
+                "from": "#95db00",
+                "to": "#0ea5e9",
+                "uses": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.recolor",
+        "params": {
+          "map": [
+            {
+              "from": "#000001",
+              "to": "#ffffff"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "No colour in the artwork matches #000001; vector.listColors lists the colours in use."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.recolor",
+        "params": {
+          "map": [
+            {
+              "from": "#0ea5e9",
+              "to": "nope"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "map[0].to \"nope\" is not a colour; use hex such as \"#1f4e79\" or rgb()."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.reduceColors",
+        "params": {
+          "count": 9
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "failed",
+            "message": "The artwork already uses 3 colours, no more than 9."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "run_command",
+      "arguments": {
+        "id": "vector.listColors"
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "id": "vector.listColors",
+          "ok": true,
+          "result": {
+            "colors": [
+              {
+                "hex": "#18181b",
+                "nodeIds": [
+                  "n1",
+                  "n2",
+                  "n3",
+                  "n4"
+                ],
+                "roles": [
+                  "stroke"
+                ],
+                "uses": 4
+              },
+              {
+                "hex": "#8e70e4",
+                "nodeIds": [
+                  "n1",
+                  "n2",
+                  "n3"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 3
+              },
+              {
+                "hex": "#0ea5e9",
+                "nodeIds": [
+                  "n4"
+                ],
+                "roles": [
+                  "fill"
+                ],
+                "uses": 1
+              }
+            ]
+          }
+        },
+        "document": {
+          "document": {
+            "height": 200,
+            "nodes": [
+              {
+                "fill": "#8e70e4",
+                "id": "n1",
+                "name": "Rectangle",
+                "stroke": "#18181b",
+                "strokeWidth": 2,
+                "subpaths": [
+                  {
+                    "anchors": [
+                      {
+                        "x": 10,
+                        "y": 10
+                      },
+                      {
+                        "x": 50,
+                        "y": 10
+                      },
+                      {
+                        "x": 50,
+                        "y": 50
+                      },
+                      {
+                        "x": 10,
+                        "y": 50
+                      }
+                    ],
+                    "closed": true
+                  }
+                ],
+                "type": "path"
+              },
+              {
+                "fill": "#8e70e4",
+                "id": "n2",
+                "name": "Ellipse",
+                "stroke": "#18181b",
+                "strokeWidth": 2,
+                "subpaths": [
+                  {
+                    "anchors": [
+                      {
+                        "in": {
+                          "x": 68.95430500338412,
+                          "y": 10
+                        },
+                        "out": {
+                          "x": 91.04569499661588,
+                          "y": 10
+                        },
+                        "type": "symmetric",
+                        "x": 80,
+                        "y": 10
+                      },
+                      {
+                        "in": {
+                          "x": 100,
+                          "y": 18.95430500338413
+                        },
+                        "out": {
+                          "x": 100,
+                          "y": 41.04569499661587
+                        },
+                        "type": "symmetric",
+                        "x": 100,
+                        "y": 30
+                      },
+                      {
+                        "in": {
+                          "x": 91.04569499661588,
+                          "y": 50
+                        },
+                        "out": {
+                          "x": 68.95430500338412,
+                          "y": 50
+                        },
+                        "type": "symmetric",
+                        "x": 80,
+                        "y": 50
+                      },
+                      {
+                        "in": {
+                          "x": 60,
+                          "y": 41.04569499661587
+                        },
+                        "out": {
+                          "x": 60,
+                          "y": 18.95430500338413
+                        },
+                        "type": "symmetric",
+                        "x": 60,
+                        "y": 30
+                      }
+                    ],
+                    "closed": true
+                  }
+                ],
+                "type": "path"
+              },
+              {
+                "fill": "#8e70e4",
+                "id": "n3",
+                "name": "Rectangle",
+                "stroke": "#18181b",
+                "strokeWidth": 2,
+                "subpaths": [
+                  {
+                    "anchors": [
+                      {
+                        "x": 110,
+                        "y": 10
+                      },
+                      {
+                        "x": 150,
+                        "y": 10
+                      },
+                      {
+                        "x": 150,
+                        "y": 50
+                      },
+                      {
+                        "x": 110,
+                        "y": 50
+                      }
+                    ],
+                    "closed": true
+                  }
+                ],
+                "type": "path"
+              },
+              {
+                "fill": "#0ea5e9",
+                "id": "n4",
+                "name": "Rectangle",
+                "stroke": "#18181b",
+                "strokeWidth": 2,
+                "subpaths": [
+                  {
+                    "anchors": [
+                      {
+                        "x": 160,
+                        "y": 10
+                      },
+                      {
+                        "x": 200,
+                        "y": 10
+                      },
+                      {
+                        "x": 200,
+                        "y": 50
+                      },
+                      {
+                        "x": 160,
+                        "y": 50
+                      }
+                    ],
+                    "closed": true
+                  }
+                ],
+                "type": "path"
+              }
+            ],
+            "width": 300
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "vector"
+        }
+      }
+    }
+  ]
+}

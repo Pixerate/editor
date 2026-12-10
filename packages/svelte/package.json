@@ -1,6 +1,6 @@
 {
   "name": "@pixerate/editor-svelte",
-  "version": "0.233.4",
+  "version": "0.258.3",
   "description": "Svelte bindings and prompt/rich-text components for @pixerate/editor",
   "author": "Pixerate",
   "license": "MIT",
@@ -197,7 +197,7 @@
     "@tiptap/extension-bubble-menu": "^3.35.0",
     "@tiptap/pm": "^3.35.0",
     "@tiptap/starter-kit": "^3.35.0",
-    "@xyflow/svelte": "^1.6.0",
+    "@xyflow/svelte": "^1.6.0 || ^2.0.0",
     "svelte": "^5.59.2"
   },
   "peerDependenciesMeta": {

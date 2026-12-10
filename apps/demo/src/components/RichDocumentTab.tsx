@@ -4,6 +4,8 @@ import {
   EditorContent,
   BubbleMenu,
   OutlinePanel,
+  CitationSourcesPanel,
+  CitationPicker,
   useFileImport,
   useAgentToolProvider,
   FindReplaceBar,
@@ -123,6 +125,7 @@ const RichDocumentDemo: React.FC = () => {
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [bookmarkName, setBookmarkName] = useState("");
   const [crossRefTarget, setCrossRefTarget] = useState("");
+  const [citing, setCiting] = useState(false);
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const commentStore = useMemo(
@@ -155,6 +158,7 @@ const RichDocumentDemo: React.FC = () => {
       footnotes: true,
       bookmarks: true,
       crossReferences: true,
+      citations: true,
       findReplace: true,
       paragraphStyles: true,
       chart: { nodeView: CHART_NODE_VIEW },
@@ -500,6 +504,24 @@ const RichDocumentDemo: React.FC = () => {
             itemClassName="w-full truncate rounded px-2 py-1 text-left hover:bg-slate-800"
             activeItemClassName="bg-rose-500/15 text-rose-300 font-semibold"
           />
+          <CitationSourcesPanel
+            editor={editor}
+            title={
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Sources
+              </span>
+            }
+            className="flex flex-col gap-1 text-xs text-slate-300"
+          />
+          <div className="text-xs text-slate-300">
+            {citing ? (
+              <CitationPicker editor={editor} onInsert={() => setCiting(false)} onCancel={() => setCiting(false)} />
+            ) : (
+              <button type="button" className="rounded px-2 py-1 hover:bg-slate-800" onClick={() => setCiting(true)}>
+                Cite a source…
+              </button>
+            )}
+          </div>
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
               Autocorrections

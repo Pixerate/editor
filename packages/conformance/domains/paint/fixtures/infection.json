@@ -1,0 +1,486 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "infection",
+  "description": "Infection paint (#831): a contagion stroke on the end of a dark bar starts an outbreak; as the infection clock runs, its front moves along the bar by chamfer distance and turns the paint green, but bare canvas keeps a separate block safe; a blight outbreak jumps a narrow gap; cure_infection stops one as an undo step; bad ids and clock steps fail usefully.",
+  "setup": {
+    "width": 96,
+    "height": 64
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "marker",
+        "color": "#0f172a",
+        "seed": 1,
+        "brush": {
+          "tip": {
+            "size": 6
+          }
+        },
+        "points": [
+          {
+            "x": 8,
+            "y": 20,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 20,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 12,
+            "width": 92,
+            "x": 2,
+            "y": 14
+          },
+          "dabs": 161,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "marker",
+        "color": "#0f172a",
+        "seed": 2,
+        "brush": {
+          "tip": {
+            "size": 6
+          }
+        },
+        "points": [
+          {
+            "x": 40,
+            "y": 34,
+            "pressure": 1
+          },
+          {
+            "x": 56,
+            "y": 34,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 12,
+            "width": 28,
+            "x": 34,
+            "y": 28
+          },
+          "dabs": 33,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "marker",
+        "color": "#7c2d12",
+        "seed": 3,
+        "brush": {
+          "tip": {
+            "size": 6
+          }
+        },
+        "points": [
+          {
+            "x": 8,
+            "y": 50,
+            "pressure": 1
+          },
+          {
+            "x": 40,
+            "y": 50,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 12,
+            "width": 44,
+            "x": 2,
+            "y": 44
+          },
+          "dabs": 65,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "marker",
+        "color": "#7c2d12",
+        "seed": 4,
+        "brush": {
+          "tip": {
+            "size": 6
+          }
+        },
+        "points": [
+          {
+            "x": 50,
+            "y": 50,
+            "pressure": 1
+          },
+          {
+            "x": 88,
+            "y": 50,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 12,
+            "width": 50,
+            "x": 44,
+            "y": 44
+          },
+          "dabs": 77,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s4"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "contagion",
+        "color": "#16a34a",
+        "seed": 5,
+        "points": [
+          {
+            "x": 10,
+            "y": 20,
+            "pressure": 1
+          },
+          {
+            "x": 14,
+            "y": 20,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 16,
+            "width": 20,
+            "x": 2,
+            "y": 12
+          },
+          "dabs": 7,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s5"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "blight",
+        "color": "#e7e5e4",
+        "seed": 6,
+        "points": [
+          {
+            "x": 12,
+            "y": 50,
+            "pressure": 1
+          },
+          {
+            "x": 16,
+            "y": 50,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 22,
+            "width": 25,
+            "x": 1,
+            "y": 39
+          },
+          "dabs": 3,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s6"
+        }
+      }
+    },
+    {
+      "tool": "list_infections",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 0,
+          "infections": [
+            {
+              "colour": "#16a34a",
+              "id": "i1",
+              "infected": 0,
+              "layerId": "@1",
+              "rate": 12,
+              "reach": 300,
+              "reached": 0,
+              "state": "spreading",
+              "strokeId": "s5"
+            },
+            {
+              "colour": "#e7e5e4",
+              "id": "i2",
+              "infected": 0,
+              "layerId": "@1",
+              "rate": 4,
+              "reach": 160,
+              "reached": 0,
+              "state": "spreading",
+              "strokeId": "s6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_infection",
+      "arguments": {
+        "seconds": 3
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 36,
+            "width": 46,
+            "x": 5,
+            "y": 17
+          },
+          "clock": 3,
+          "seconds": 3,
+          "skipped": [],
+          "spread": [
+            {
+              "bounds": {
+                "height": 6,
+                "width": 46,
+                "x": 5,
+                "y": 17
+              },
+              "id": "i1",
+              "infected": 304,
+              "reached": 36,
+              "strokeId": "s5"
+            },
+            {
+              "bounds": {
+                "height": 6,
+                "width": 24,
+                "x": 5,
+                "y": 47
+              },
+              "id": "i2",
+              "infected": 267,
+              "reached": 12,
+              "strokeId": "s6"
+            }
+          ],
+          "spreading": 2
+        },
+        "pixels": {
+          "file": "png/infection.8.png",
+          "width": 96,
+          "height": 64,
+          "sha256": "cd864ce55813a3cb504001093dc6c6d6d17287ada8e3d1b29cfcabdc65a81c50",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "cure_infection",
+      "arguments": {
+        "ids": [
+          "i9"
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown infection id \"i9\". Call list_infections for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "cure_infection",
+      "arguments": {
+        "ids": [
+          "i1"
+        ]
+      },
+      "expect": {
+        "result": {
+          "cured": [
+            "i1"
+          ],
+          "remaining": 1
+        }
+      }
+    },
+    {
+      "tool": "advance_infection",
+      "arguments": {
+        "seconds": 10
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 38,
+            "width": 59,
+            "x": 10,
+            "y": 15
+          },
+          "clock": 13,
+          "seconds": 10,
+          "skipped": [],
+          "spread": [
+            {
+              "bounds": {
+                "height": 38,
+                "width": 59,
+                "x": 10,
+                "y": 15
+              },
+              "id": "i2",
+              "infected": 607,
+              "reached": 52,
+              "strokeId": "s6"
+            }
+          ],
+          "spreading": 1
+        },
+        "pixels": {
+          "file": "png/infection.11.png",
+          "width": 96,
+          "height": 64,
+          "sha256": "b725eecfc62c00f1414dee5822d9ddc947b11c8bc58d88d75d23e6cb652cf15a",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_infections",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 13,
+          "infections": [
+            {
+              "colour": "#e7e5e4",
+              "id": "i2",
+              "infected": 874,
+              "layerId": "@1",
+              "rate": 4,
+              "reach": 160,
+              "reached": 52,
+              "state": "spreading",
+              "strokeId": "s6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_infection",
+      "arguments": {
+        "seconds": 500
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 120.",
+                "path": "/seconds"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__advance_infection\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Cure infection",
+          "nextUndo": "Blight stroke",
+          "undone": "Cure infection"
+        }
+      }
+    },
+    {
+      "tool": "list_infections",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 3,
+          "infections": [
+            {
+              "colour": "#16a34a",
+              "id": "i1",
+              "infected": 304,
+              "layerId": "@1",
+              "rate": 12,
+              "reach": 300,
+              "reached": 36,
+              "state": "spreading",
+              "strokeId": "s5"
+            },
+            {
+              "colour": "#e7e5e4",
+              "id": "i2",
+              "infected": 267,
+              "layerId": "@1",
+              "rate": 4,
+              "reach": 160,
+              "reached": 12,
+              "state": "spreading",
+              "strokeId": "s6"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

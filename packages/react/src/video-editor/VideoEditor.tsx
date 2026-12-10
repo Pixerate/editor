@@ -1,9 +1,19 @@
-import React, { useEffect } from 'react';
-import type { VideoEditorController, VideoEditorOptions } from '@pixerate/editor/video-editor';
+import React, { useEffect, useState } from 'react';
+import type { VideoClipHighlight, VideoEditorController, VideoEditorOptions } from '@pixerate/editor/video-editor';
 import type { EffectProvider } from '@pixerate/editor/effects';
 import { useEffects } from '../effects';
 import { VideoEffectsPanel } from './VideoEffectsPanel';
 import { ClipInspector } from './ClipInspector';
+import { VideoFrameStylePanel } from './VideoFrameStylePanel';
+import { VideoMotionBlurPanel } from './VideoMotionBlurPanel';
+import { VideoAutoZoomPanel } from './VideoAutoZoomPanel';
+import { VideoCursorPanel } from './VideoCursorPanel';
+import { VideoKeystrokePanel } from './VideoKeystrokePanel';
+import { VideoCaptionPanel } from './VideoCaptionPanel';
+import { VideoLayoutPanel } from './VideoLayoutPanel';
+import { VideoRegionMaskPanel } from './VideoRegionMaskPanel';
+import { VideoSpeedUpPanel } from './VideoSpeedUpPanel';
+import { videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents, videoCaptionSourceTracks, videoCaptionTracks, videoProjectCanHaveLayouts } from '@pixerate/editor/video-editor';
 import { MediaBin } from './MediaBin';
 import { TranscriptPanel } from './TranscriptPanel';
 import { TranscriptEditor } from './TranscriptEditor';
@@ -66,6 +76,7 @@ export interface VideoEditorProps {
 export function VideoEditor({ controller: given, options, editable = true, pxPerSecond, onPxPerSecondChange, resolution, showIssues = true, showTranscript = true, transcriptMode = 'panel', showScopes = false, effects, showEffects, className = '', playback, onPlaybackReveal }: VideoEditorProps) {
   const { controller, state } = useVideoEditor(given ?? options ?? {});
   useEffects(controller, effects);
+  const [highlights, setHighlights] = useState<VideoClipHighlight[]>([]);
   const effectsShown = showEffects ?? !!(state.effectsProvider || state.project.tracks.some((t) => t.clips.some((c) => c.type === 'effect' || c.type === 'adjustment' || c.effects?.length || c.transition?.type === 'effect')));
   useEffect(() => {
     if (editable) return;
@@ -96,10 +107,60 @@ export function VideoEditor({ controller: given, options, editable = true, pxPer
           <div className="flex min-w-0 flex-col gap-3">
             <ClipInspector controller={controller} className="min-w-0" />
             {effectsShown && <VideoEffectsPanel controller={controller} className="min-w-0" />}
+            {state.selection.length === 1 && videoClipCanSpeedUp(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-speed-up-section="">
+                <summary className="cursor-pointer text-xs font-medium">Speed up dead time</summary>
+                <VideoSpeedUpPanel controller={controller} clip={state.selection[0]} onHighlightsChange={setHighlights} className="mt-2" />
+              </details>
+            )}
+            {state.selection.length === 1 && videoClipHasInputEvents(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-auto-zoom-section="" open>
+                <summary className="cursor-pointer text-xs font-medium">Zoom on clicks</summary>
+                <VideoAutoZoomPanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
+            {state.selection.length === 1 && videoClipCanHaveCursor(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-cursor-section="">
+                <summary className="cursor-pointer text-xs font-medium">Cursor</summary>
+                <VideoCursorPanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
+            {state.selection.length === 1 && videoClipHasKeyEvents(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-keystrokes-section="">
+                <summary className="cursor-pointer text-xs font-medium">Keystrokes</summary>
+                <VideoKeystrokePanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
+            {state.selection.length === 1 && videoClipCanHaveRegions(state.project, state.selection[0]) && (
+              <details className="rounded-md border border-border p-2" data-regions-section="">
+                <summary className="cursor-pointer text-xs font-medium">Hide and highlight</summary>
+                <VideoRegionMaskPanel controller={controller} clip={state.selection[0]} className="mt-2" />
+              </details>
+            )}
+            {(videoCaptionSourceTracks(state.project).length > 0 || videoCaptionTracks(state.project).length > 0) && (
+              <details className="rounded-md border border-border p-2" data-captions-section="">
+                <summary className="cursor-pointer text-xs font-medium">Captions</summary>
+                <VideoCaptionPanel controller={controller} className="mt-2" />
+              </details>
+            )}
+            {videoProjectCanHaveLayouts(state.project) && (
+              <details className="rounded-md border border-border p-2" data-layout-section="">
+                <summary className="cursor-pointer text-xs font-medium">Screen and camera layout</summary>
+                <VideoLayoutPanel controller={controller} className="mt-2" />
+              </details>
+            )}
+            <details className="rounded-md border border-border p-2" data-frame-style-section="">
+              <summary className="cursor-pointer text-xs font-medium">Frame style</summary>
+              <VideoFrameStylePanel controller={controller} className="mt-2" />
+            </details>
+            <details className="rounded-md border border-border p-2" data-motion-blur-section="">
+              <summary className="cursor-pointer text-xs font-medium">Motion blur</summary>
+              <VideoMotionBlurPanel controller={controller} className="mt-2" />
+            </details>
           </div>
         )}
       </div>
-      <VideoTimeline controller={controller} editable={editable} pxPerSecond={pxPerSecond} onPxPerSecondChange={onPxPerSecondChange} playback={playback} onPlaybackReveal={onPlaybackReveal} />
+      <VideoTimeline controller={controller} editable={editable} highlights={highlights} pxPerSecond={pxPerSecond} onPxPerSecondChange={onPxPerSecondChange} playback={playback} onPlaybackReveal={onPlaybackReveal} />
       <EditPlanPreview controller={controller} editable={editable} />
       {showTranscript && (transcriptMode === 'editor' ? <TranscriptEditor controller={controller} editable={editable} /> : <TranscriptPanel controller={controller} editable={editable} />)}
       {issueList}

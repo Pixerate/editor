@@ -1,0 +1,758 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "portals",
+  "description": "Portal paint (#1011): two portals painted with the portal brush (one drawn down, one across); a dry stroke into the first comes out of the second turned by the difference in their angles, a wet stroke likewise; the exits are recorded, so a replay paints them after the portals are gone; portals are listed, removed (every id checked first) and cleared, as undo steps.",
+  "setup": {
+    "width": 64,
+    "height": 64
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "portal-paint",
+        "brush": {
+          "tip": {
+            "size": 8
+          }
+        },
+        "points": [
+          {
+            "x": 16,
+            "y": 6,
+            "pressure": 1
+          },
+          {
+            "x": 16,
+            "y": 26,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": null,
+          "dabs": 0,
+          "layerId": "@1",
+          "portal": {
+            "angle": 90,
+            "bounds": {
+              "height": 28,
+              "width": 8,
+              "x": 12,
+              "y": 2
+            },
+            "center": {
+              "x": 16,
+              "y": 16
+            },
+            "id": "p1",
+            "width": 8
+          },
+          "strokeId": null
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "portal-paint",
+        "brush": {
+          "tip": {
+            "size": 8
+          }
+        },
+        "points": [
+          {
+            "x": 36,
+            "y": 46,
+            "pressure": 1
+          },
+          {
+            "x": 56,
+            "y": 46,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": null,
+          "dabs": 0,
+          "layerId": "@1",
+          "portal": {
+            "angle": 0,
+            "bounds": {
+              "height": 8,
+              "width": 28,
+              "x": 32,
+              "y": 42
+            },
+            "center": {
+              "x": 46,
+              "y": 46
+            },
+            "id": "p2",
+            "width": 8
+          },
+          "strokeId": null
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "color": "#202020",
+        "seed": 1,
+        "points": [
+          {
+            "x": 4,
+            "y": 30,
+            "pressure": 1
+          },
+          {
+            "x": 8,
+            "y": 16,
+            "pressure": 1
+          },
+          {
+            "x": 14,
+            "y": 16,
+            "pressure": 1
+          },
+          {
+            "x": 20,
+            "y": 16,
+            "pressure": 1
+          },
+          {
+            "x": 26,
+            "y": 16,
+            "pressure": 1
+          },
+          {
+            "x": 30,
+            "y": 16,
+            "pressure": 1
+          }
+        ]
+      },
+      "document": true,
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 46,
+            "width": 55,
+            "x": -1,
+            "y": 11
+          },
+          "dabs": 108,
+          "layerId": "@1",
+          "portalExits": [
+            {
+              "bounds": {
+                "height": 22,
+                "width": 6,
+                "x": 43,
+                "y": 29
+              },
+              "enteredPortalId": "p1",
+              "exitPortalId": "p2",
+              "from": 2
+            }
+          ],
+          "strokeId": "s1"
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:yi-1ej0zlq7taz"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 12
+              }
+            ],
+            "paper": {
+              "absorption": 0.7,
+              "color": "#f7f3ea",
+              "depth": 0.5,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Cold pressed watercolour",
+              "pattern": "cold-pressed",
+              "permeability": 0.5,
+              "preset": "cold-pressed",
+              "roughness": 0.6,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "portals": [
+              {
+                "angle": 90,
+                "center": {
+                  "x": 16,
+                  "y": 16
+                },
+                "id": "p1",
+                "points": [
+                  {
+                    "x": 16,
+                    "y": 6
+                  },
+                  {
+                    "x": 16,
+                    "y": 26
+                  }
+                ],
+                "width": 8
+              },
+              {
+                "angle": 0,
+                "center": {
+                  "x": 46,
+                  "y": 46
+                },
+                "id": "p2",
+                "points": [
+                  {
+                    "x": 36,
+                    "y": 46
+                  },
+                  {
+                    "x": 56,
+                    "y": 46
+                  }
+                ],
+                "width": 8
+              }
+            ],
+            "strokeTails": {
+              "@1": {
+                "base": null,
+                "ids": [
+                  "s1"
+                ]
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#202020",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 4,
+                    "y": 30
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 8,
+                    "y": 16
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 14,
+                    "y": 16
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 20,
+                    "y": 16
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 26,
+                    "y": 16
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 30,
+                    "y": 16
+                  }
+                ],
+                "portalExits": [
+                  {
+                    "from": 2,
+                    "map": [
+                      0,
+                      1,
+                      -1,
+                      0,
+                      30,
+                      62
+                    ],
+                    "slot": 1
+                  }
+                ],
+                "seed": 1
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        },
+        "pixels": {
+          "file": "png/portals.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "75727cc49231a44227907aefc3b83aae7569c90cfefbcd183c4d9d53dd873bd4",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "watercolor-round",
+        "brush": {
+          "tip": {
+            "size": 6
+          }
+        },
+        "color": "#2050c0",
+        "seed": 2,
+        "points": [
+          {
+            "x": 6,
+            "y": 10,
+            "pressure": 1
+          },
+          {
+            "x": 12,
+            "y": 10,
+            "pressure": 1
+          },
+          {
+            "x": 18,
+            "y": 10,
+            "pressure": 1
+          },
+          {
+            "x": 24,
+            "y": 10,
+            "pressure": 1
+          },
+          {
+            "x": 28,
+            "y": 10,
+            "pressure": 1
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 54,
+            "width": 46,
+            "x": 0,
+            "y": 4
+          },
+          "dabs": 56,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#2050c0"
+          },
+          "portalExits": [
+            {
+              "bounds": {
+                "height": 24,
+                "width": 8,
+                "x": 36,
+                "y": 30
+              },
+              "enteredPortalId": "p1",
+              "exitPortalId": "p2",
+              "from": 1
+            }
+          ],
+          "strokeId": "s2",
+          "wet": true
+        },
+        "pixels": {
+          "file": "png/portals.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "7632e48f705a389ca5b6674f8233840ab78aa116e0120f72e8942047ea65b052",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_portals",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "portals": [
+            {
+              "angle": 90,
+              "bounds": {
+                "height": 28,
+                "width": 8,
+                "x": 12,
+                "y": 2
+              },
+              "center": {
+                "x": 16,
+                "y": 16
+              },
+              "id": "p1",
+              "points": [
+                {
+                  "x": 16,
+                  "y": 6
+                },
+                {
+                  "x": 16,
+                  "y": 26
+                }
+              ],
+              "width": 8
+            },
+            {
+              "angle": 0,
+              "bounds": {
+                "height": 8,
+                "width": 28,
+                "x": 32,
+                "y": 42
+              },
+              "center": {
+                "x": 46,
+                "y": 46
+              },
+              "id": "p2",
+              "points": [
+                {
+                  "x": 36,
+                  "y": 46
+                },
+                {
+                  "x": 56,
+                  "y": 46
+                }
+              ],
+              "width": 8
+            }
+          ],
+          "remaining": 4
+        }
+      }
+    },
+    {
+      "tool": "list_strokes",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "strokes": [
+            {
+              "bounds": {
+                "height": 18,
+                "width": 30,
+                "x": 2,
+                "y": 14
+              },
+              "brushId": "ink-pen",
+              "brushName": "Ink pen",
+              "color": "#202020",
+              "copies": 0,
+              "id": "s1",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 6,
+              "portalExits": 1,
+              "seed": 1
+            },
+            {
+              "bounds": {
+                "height": 6,
+                "width": 28,
+                "x": 3,
+                "y": 7
+              },
+              "brushId": "watercolor-round",
+              "brushName": "Watercolour round",
+              "color": "#2050c0",
+              "copies": 0,
+              "id": "s2",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 5,
+              "portalExits": 1,
+              "seed": 2
+            }
+          ],
+          "total": 2
+        }
+      }
+    },
+    {
+      "tool": "remove_portals",
+      "arguments": {
+        "ids": [
+          "p1",
+          "p9"
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown portal \"p9\". Call list_portals for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "remove_portals",
+      "arguments": {
+        "ids": [
+          "p2"
+        ]
+      },
+      "expect": {
+        "result": {
+          "portals": [
+            {
+              "angle": 90,
+              "bounds": {
+                "height": 28,
+                "width": 8,
+                "x": 12,
+                "y": 2
+              },
+              "center": {
+                "x": 16,
+                "y": 16
+              },
+              "id": "p1",
+              "points": [
+                {
+                  "x": 16,
+                  "y": 6
+                },
+                {
+                  "x": 16,
+                  "y": 26
+                }
+              ],
+              "width": 8
+            }
+          ],
+          "removed": [
+            "p2"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "replay_strokes",
+      "arguments": {
+        "strokeIds": [
+          "s1"
+        ],
+        "dy": 30
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 46,
+            "width": 55,
+            "x": -1,
+            "y": 41
+          },
+          "layerIds": [
+            "@1"
+          ],
+          "strokeIds": [
+            "s3"
+          ]
+        },
+        "pixels": {
+          "file": "png/portals.9.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "1c8d8d31da2b469c7515364d0e3ae2bfedc84be66496fec8e1d41d0096d8b7d3",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "clear_portals",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "removed": 1
+        }
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "nextRedo": "Clear portals",
+          "nextUndo": "Replay stroke",
+          "undone": "Clear portals"
+        }
+      }
+    },
+    {
+      "tool": "list_portals",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "portals": [
+            {
+              "angle": 90,
+              "bounds": {
+                "height": 28,
+                "width": 8,
+                "x": 12,
+                "y": 2
+              },
+              "center": {
+                "x": 16,
+                "y": 16
+              },
+              "id": "p1",
+              "points": [
+                {
+                  "x": 16,
+                  "y": 6
+                },
+                {
+                  "x": 16,
+                  "y": 26
+                }
+              ],
+              "width": 8
+            }
+          ],
+          "remaining": 5
+        }
+      }
+    }
+  ]
+}

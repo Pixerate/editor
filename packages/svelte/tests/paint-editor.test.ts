@@ -270,7 +270,7 @@ describe('Svelte paint editor', () => {
   it('the surface panel puts the painting on a surface and tunes what it sets (#966)', () => {
     const c = new PaintEditorController({ width: 32, height: 32 });
     show(SurfacePanel, { controller: c });
-    expect([...target.querySelector('[aria-label="Strange grounds surfaces"]')!.querySelectorAll('[role="option"]')].map((b) => b.textContent?.trim())).toEqual(['Whirl card', 'Hall of mirrors']);
+    expect([...target.querySelector('[aria-label="Strange grounds surfaces"]')!.querySelectorAll('[role="option"]')].map((b) => b.textContent?.trim())).toEqual(['Whirl card', 'Hall of mirrors', 'Waxed board', 'Patchy gesso']);
     const board = [...target.querySelectorAll('[role="option"]')].find((b) => b.textContent?.trim() === 'Blacklight board')!;
     click(board);
     expect(c.getUvLight().on).toBe(true);

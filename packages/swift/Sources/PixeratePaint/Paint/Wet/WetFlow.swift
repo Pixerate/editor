@@ -211,6 +211,50 @@ public func terrainField(_ spec: WetTerrainSpec, _ width: Int, _ height: Int) ->
     }
 }
 
+/// How far a terrain at depth 1 raises or lowers the paper height wet paint reads, lowest to highest (#962).
+public let TERRAIN_HEIGHT_GAIN = 0.6
+
+/// A terrain's height, 0 (lowest) .. 1 (highest), whose downhill is `terrainField`'s push (`terrainHeight` in `flow.ts`).
+public func terrainHeight(_ spec: WetTerrainSpec, _ width: Int, _ height: Int) -> ((Double, Double) -> Double)? {
+    if spec.depth == 0 { return nil }
+    let cx = Double(width) / 2
+    let cy = Double(height) / 2
+    let r0 = Double(Swift.max(width, height)) / 2
+    let bowl: (Double, Double) -> Double = { x, y in
+        let dx = (x - cx) / r0
+        let dy = (y - cy) / r0
+        return Swift.min(1, dx * dx + dy * dy)
+    }
+    switch spec.kind {
+    case "basin":
+        return bowl
+    case "dome":
+        return { x, y in 1 - bowl(x, y) }
+    case "ridges":
+        let (s, c) = dsincos((spec.angle * Double.pi) / 180)
+        let dx = -s
+        let dy = c
+        let w = (2 * Double.pi) / spec.scale
+        return { x, y in
+            let (sn, _) = dsincos((x * dx + y * dy) * w)
+            return 0.5 + 0.5 * sn
+        }
+    case "hills":
+        let sc = spec.scale
+        let seed = spec.seed
+        return { x, y in valueNoise(x / sc, y / sc, seed) }
+    default:
+        return nil
+    }
+}
+
+/// `paperHeight` with a terrain's height added (`withTerrainHeight` in `flow.ts`); unchanged when flat.
+public func withTerrainHeight(_ paperHeight: @escaping (Double, Double) -> Double, _ spec: WetTerrainSpec?, _ width: Int, _ height: Int) -> (Double, Double) -> Double {
+    guard let spec, let t = terrainHeight(spec, width, height) else { return paperHeight }
+    let k = TERRAIN_HEIGHT_GAIN * spec.depth
+    return { x, y in paperHeight(x, y) + k * (t(x, y) - 0.5) }
+}
+
 /// A magnet as wet paint feels it (#963): its position, polarity strength (-1..1) and radius (px).
 public struct WetMagnetPull: Equatable, Sendable {
     public var x: Double
@@ -244,6 +288,76 @@ public func magnetField(_ magnets: [WetMagnetPull], _ magnetism: Double) -> WetF
             vy += dy * f
         }
         return (vx, vy)
+    }
+}
+
+/// A gravity well as wet paint feels it (#840): a drawn path (px), its signed pull (`mass` -1..1, below 0
+/// pushes paint away), how far it reaches (px) and how much of the tilt it cancels within its reach (`override` 0..1).
+public struct WetGravityPull: Equatable, Sendable {
+    public var points: [(x: Double, y: Double)]
+    public var mass: Double
+    public var reach: Double
+    public var override: Double
+    public init(points: [(x: Double, y: Double)], mass: Double, reach: Double, override: Double) {
+        self.points = points; self.mass = mass; self.reach = reach; self.override = override
+    }
+    public static func == (a: WetGravityPull, b: WetGravityPull) -> Bool {
+        a.mass == b.mass && a.reach == b.reach && a.override == b.override && a.points.count == b.points.count && zip(a.points, b.points).allSatisfy { $0.x == $1.x && $0.y == $1.y }
+    }
+}
+
+/// The pull of gravity wells on wet paint (#840, `gravityField` in `flow.ts`): towards the nearest point of
+/// each well's path (away for a negative mass), `2 · FLOW_ACCEL · |mass|` at the path falling to nothing at
+/// `reach` px. Within a well's reach the tilt (`tilt`, cells per step²) is cancelled by up to `override` times
+/// the same falloff, the strongest well's share. nil when no well pulls or cancels anything.
+public func gravityField(_ wells: [WetGravityPull], _ tilt: (Double, Double)) -> WetFlowField? {
+    let list = wells.filter { !$0.points.isEmpty && $0.reach > 0 && ($0.mass != 0 || $0.override > 0) }.map { w in
+        var x0 = Double.infinity, y0 = Double.infinity, x1 = -Double.infinity, y1 = -Double.infinity
+        for p in w.points {
+            x0 = Swift.min(x0, p.x); y0 = Swift.min(y0, p.y)
+            x1 = Swift.max(x1, p.x); y1 = Swift.max(y1, p.y)
+        }
+        return (points: w.points, k: 2 * FLOW_ACCEL * w.mass, reach: w.reach, override: w.override, x0: x0 - w.reach, y0: y0 - w.reach, x1: x1 + w.reach, y1: y1 + w.reach)
+    }
+    if list.isEmpty { return nil }
+    return { x, y in
+        var vx = 0.0
+        var vy = 0.0
+        var cancel = 0.0
+        for w in list {
+            if x < w.x0 || x > w.x1 || y < w.y0 || y > w.y1 { continue }
+            // The nearest point of the path.
+            let pts = w.points
+            var best = Double.infinity
+            var qx = pts[0].x
+            var qy = pts[0].y
+            for i in 0..<pts.count {
+                let a = pts[i]
+                let b = pts[i + 1 < pts.count ? i + 1 : i]
+                let ex = b.x - a.x
+                let ey = b.y - a.y
+                let len2 = ex * ex + ey * ey
+                var t = len2 > 0 ? ((x - a.x) * ex + (y - a.y) * ey) / len2 : 0
+                t = t < 0 ? 0 : t > 1 ? 1 : t
+                let px = a.x + t * ex
+                let py = a.y + t * ey
+                let d2 = (px - x) * (px - x) + (py - y) * (py - y)
+                if d2 < best {
+                    best = d2
+                    qx = px
+                    qy = py
+                }
+            }
+            let d = best.squareRoot()
+            if d >= w.reach { continue }
+            let u = 1 - d / w.reach
+            if w.override * u > cancel { cancel = w.override * u }
+            if d < 0.5 || w.k == 0 { continue }
+            let f = (w.k * u * u) / d
+            vx += (qx - x) * f
+            vy += (qy - y) * f
+        }
+        return (vx - tilt.0 * cancel, vy - tilt.1 * cancel)
     }
 }
 

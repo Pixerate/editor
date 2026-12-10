@@ -9,3 +9,4 @@ export * from './NameManager';
 export * from './SpreadsheetValidationDialog';
 export * from './SpreadsheetRulePanels';
 export * from './useSpreadsheetViewport';
+export * from './SpreadsheetFormatToolbar';

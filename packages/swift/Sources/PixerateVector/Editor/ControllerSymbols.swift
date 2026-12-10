@@ -32,7 +32,7 @@ public struct VectorSymbolEditState: Equatable {
 }
 
 /// Whether node `id` or one of its ancestors is hidden or locked (`hiddenOrLocked`).
-private func hiddenOrLocked(_ nodes: [VectorNode], _ id: String) -> Bool {
+func hiddenOrLocked(_ nodes: [VectorNode], _ id: String) -> Bool {
     guard let loc = locateVectorNode(nodes, id) else { return false }
     let n = nodes[path: loc.path]
     if n.isLocked || !n.isVisible { return true }
@@ -95,9 +95,10 @@ extension VectorEditorController {
     }
 
     /// Make Symbol: turns the selected (or given) objects, which must share a parent, into a new
-    /// symbol whose registration point is their centre, and puts an instance in their place. One
-    /// undo step. Returns the symbol's and the instance's ids.
-    public func makeSymbol(ids idsIn: [String]? = nil, name: String? = nil) throws -> (result: VectorActionResult, symbolId: String?, instanceId: String?) {
+    /// symbol whose registration point is their centre, and puts an instance in their place
+    /// (unless `place` is false: Make Pattern). One undo step (merged by `merge` key). Returns the
+    /// symbol's and the instance's ids.
+    public func makeSymbol(ids idsIn: [String]? = nil, name: String? = nil, place: Bool = true, label: String? = nil, merge: String? = nil) throws -> (result: VectorActionResult, symbolId: String?, instanceId: String?) {
         let ids = idsIn ?? selectedRoots()
         if ids.isEmpty { return (.failure("Select the objects to make a symbol from."), nil, nil) }
         let locs = ids.map { locateVectorNode(doc.nodes, $0) }
@@ -115,7 +116,7 @@ extension VectorEditorController {
         let trimmed = name?.jsTrimmed ?? ""
         let symbolName = trimmed.isEmpty ? "Symbol \(getSymbols().count + 1)" : trimmed
         let set = Set(ids)
-        try change("Make Symbol") {
+        try change(label ?? "Make Symbol", merge: merge) {
             func replace(_ list: [VectorNode]) throws -> [VectorNode] {
                 let members = list.filter { set.contains($0.id) }
                 let top = members.compactMap { m in list.firstIndex { $0.id == m.id } }.max() ?? -1
@@ -123,7 +124,7 @@ extension VectorEditorController {
                 doc.symbols = (doc.symbols ?? []) + [VectorSymbol(id: symbolId, name: symbolName, nodes: art)]
                 var out: [VectorNode] = []
                 for (i, n) in list.enumerated() {
-                    if i == top {
+                    if i == top && place {
                         out.append(VectorNode(props: JSONObject([
                             ("id", .string(instanceId)), ("type", "instance"), ("name", .string(symbolName)), ("symbolId", .string(symbolId)),
                             ("transform", translateMatrix(cx, cy).json),
@@ -143,10 +144,10 @@ extension VectorEditorController {
             } else {
                 setDoc(try replace(doc.nodes))
             }
-            selection = [instanceId]
+            selection = place ? [instanceId] : []
             anchors = []
         }
-        return (.success, symbolId, instanceId)
+        return (.success, symbolId, place ? instanceId : nil)
     }
 
     /// Places an instance of symbol `symbolId` with its registration point at (`x`, `y`) (default the

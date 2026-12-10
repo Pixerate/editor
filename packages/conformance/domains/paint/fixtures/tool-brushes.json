@@ -51,6 +51,7 @@
           },
           "dabs": 51,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -84,6 +85,7 @@
           },
           "dabs": 9,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s2"
         },
         "pixels": {
@@ -125,6 +127,7 @@
           },
           "dabs": 30,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s3"
         },
         "pixels": {
@@ -166,6 +169,7 @@
           },
           "dabs": 8,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s4"
         },
         "pixels": {
@@ -207,6 +211,7 @@
           },
           "dabs": 16,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s5"
         },
         "pixels": {

@@ -180,6 +180,14 @@ const SCRAPER = object(
   ['kind'],
 );
 
+const PORTAL = object(
+  'Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.',
+  {
+    kind: { type: 'string', const: 'portal', description: 'Always "portal".' },
+  },
+  ['kind'],
+);
+
 const VORTEX = object(
   'Vortex paint: the stroke you draw is the shape of a vortex (a point whirlpool, an open racetrack, or a closed loop) that pulls in and winds surrounding paint at pen-up. Missing fields take their defaults.',
   {
@@ -286,6 +294,18 @@ const IRIDESCENCE = object('Structural colour: a thin dielectric film over the p
   ior: num(1.2, 2.0, 'Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65).'),
 });
 
+const GLITTER = object('Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer\'s film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.', {
+  amount: unit('How much of the surface the flakes cover, 0..1 (default 0.6).'),
+  size: num(1, 16, 'Flake size in pixels: 1.5 (fine), 3, 6 or 10 (chunky); other values snap to the nearest (default 3).'),
+  holographic: { type: 'boolean', description: 'Rainbow (holographic) flakes instead of flakes in the paint colour (default false).' },
+});
+
+const PUFF = object('Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface "thick". Missing fields take their defaults.', {
+  expansion: unit('How high it puffs, 0..1 (default 0.7).'),
+  threshold: num(0.05, 0.95, 'Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius).'),
+  foam: unit('How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5).'),
+});
+
 const GHOST = object('Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").', {
   linger: num(0.5, 60, 'Seconds of simulated time before the ghost paint has fully faded (default 4).'),
   smear: unit('How much the ghost paint drags and lifts the paint it passes through: 0 none .. 1 full (default 0.3).'),
@@ -334,6 +354,60 @@ const CULTURE = object('Biopaint: living mycelial ink that seeds spores along a 
   fuse: unit('Chance a thread fuses into another thread it meets rather than deflecting (0..1, default 0.7).'),
   thickness: num(0.02, 0.5, 'Thread width as a fraction of tip size (0.02..0.5, default 0.08).'),
   glow: unit('Bioluminescence written to doc.light along grown threads (0..1, default 0).'),
+});
+
+const ECHO = object('Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes.', {
+  count: { type: 'integer', minimum: 1, maximum: 8, description: 'How many echoes follow the stroke (1..8, default 3).' },
+  delay: num(0.1, 10, 'Simulated seconds between echoes (0.1..10, default 1).'),
+  decay: num(0, 0.9, 'How much size and opacity each echo loses against the one before (0..0.9, default 0.3).'),
+  dx: num(-500, 500, 'How far each echo moves right of the one before, in px (-500..500, default 16).'),
+  dy: num(-500, 500, 'How far each echo moves down from the one before, in px (-500..500, default 16).'),
+  rotate: num(-90, 90, 'How far each echo turns against the one before, in degrees clockwise about the stroke centre (-90..90, default 0).'),
+  scale: num(0.5, 1.5, 'How much each echo grows against the one before, about the stroke centre (0.5..1.5, default 1).'),
+});
+
+const GRAVITY = object('Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.', {
+  mass: num(0, 1, 'Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it.'),
+  reach: num(1, 40, 'How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing.'),
+  sign: oneOf(['attract', 'repel'], 'attract (default) pulls wet paint toward the path; repel pushes it away.'),
+  override: num(0, 1, 'How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path).'),
+});
+
+const UNDEAD = object('Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest.', {
+  rise: num(0.5, 60, 'Simulated seconds after the stroke is erased or covered before it seeps back (0.5..60, default 5).'),
+  fade: num(0, 0.9, 'How much opacity each return loses against the stroke (0..0.9, default 0.25; 0 comes back at full strength).'),
+  lives: num(1, 9, 'How many times it comes back before it rests for good (1..9, default 3; rounded).'),
+});
+
+const INFECTION = object('Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke\'s colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.', {
+  rate: num(1, 60, 'How fast the front moves through paint, px per simulated second (1..60, default 8).'),
+  jump: num(0, 12, 'How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded).'),
+  strength: num(0, 1, 'How far infected paint shifts toward the stroke\'s colour (0..1, default 0.75; 1 turns it the stroke\'s colour).'),
+  reach: num(8, 1000, 'How far from the stroke\'s path it spreads before it stops, px (8..1000, default 300; rounded).'),
+});
+
+const WEATHERING = object('Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer\'s thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.', {
+  recess: unit('How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows).'),
+  ridge: unit('How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing).'),
+  metal: unit('How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust).'),
+});
+
+const ELASTIC = object('Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.', {
+  tension: num(0.05, 1, 'How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second).'),
+  damping: num(0.01, 1, 'How quickly it settles (0.01..1, default 0.25; low values ring for a long time).'),
+  pins: oneOf(['ends', 'start', 'none'], 'Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held).'),
+});
+
+const SHY = object('Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.', {
+  reach: num(4, 120, 'How far away it notices a stroke, px from its edge (4..120, default 24).'),
+  speed: num(1, 40, 'The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8).'),
+  recover: num(0, 1, 'The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled).'),
+  afraid: oneOf(['cursor', 'paint', 'both'], 'What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint\'s edge) or both (default).'),
+});
+
+const TIME = object('Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor\'s undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.', {
+  depth: num(1, 50, 'How many undo steps back it brings the layer (1..50, default 5; rounded).'),
+  pressure: { type: 'boolean', description: 'Whether pressure scales the depth, so a light touch goes back less and a firm one the full depth (default true).' },
 });
 
 const SOLID: JsonSchema = {
@@ -400,19 +474,29 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
       'Tools: eraser removes paint; blender mixes the colours under the tip; smudge drags paint along; water lays clear water (lifts dried paint with behaviour.wet.rewet); dryer dries wet paint; blow pushes water along; blot takes wet paint up; wet-blend evens out wet pigment; wet-drag drags wet paint; knife scrapes and spreads thick paint already down without adding any (behaviour.thick.drag sets how far it carries).',
     ),
     tip: TIP,
-    marks: { description: 'How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).', oneOf: [CONTINUOUS, SCATTER, PARTICLES, OBJECTS, ANTIMATTER, SCRAPER, VORTEX] },
+    marks: { description: 'How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).', oneOf: [CONTINUOUS, SCATTER, PARTICLES, OBJECTS, ANTIMATTER, SCRAPER, VORTEX, PORTAL] },
     dynamics: DYNAMICS,
     behaviour: BEHAVIOUR,
     light: LIGHT,
     fluorescence: FLUORESCENCE,
     thermochromic: THERMOCHROMIC,
     iridescence: IRIDESCENCE,
+    glitter: GLITTER,
+    puff: PUFF,
     ghost: GHOST,
     mutation: MUTATION,
     ferro: FERRO,
     motion: MOTION,
     livePatterns: LIVE_PATTERNS,
     culture: CULTURE,
+    echo: ECHO,
+    gravity: GRAVITY,
+    undead: UNDEAD,
+    shy: SHY,
+    infection: INFECTION,
+    elastic: ELASTIC,
+    weathering: WEATHERING,
+    time: TIME,
     colour: COLOUR,
   },
   ['id', 'name', 'kind', 'tip'],
@@ -422,19 +506,29 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
 export const BRUSH_FACET_SCHEMAS = {
   tip: TIP,
   tipGrain: TIP_GRAIN,
-  marks: { continuous: CONTINUOUS, scatter: SCATTER, particles: PARTICLES, objects: OBJECTS, antimatter: ANTIMATTER, scraper: SCRAPER, vortex: VORTEX },
+  marks: { continuous: CONTINUOUS, scatter: SCATTER, particles: PARTICLES, objects: OBJECTS, antimatter: ANTIMATTER, scraper: SCRAPER, vortex: VORTEX, portal: PORTAL },
   dynamics: DYNAMICS,
   behaviour: BEHAVIOUR,
   light: LIGHT,
   fluorescence: FLUORESCENCE,
   thermochromic: THERMOCHROMIC,
   iridescence: IRIDESCENCE,
+  glitter: GLITTER,
+  puff: PUFF,
   ghost: GHOST,
   mutation: MUTATION,
   ferro: FERRO,
   motion: MOTION,
   livePatterns: LIVE_PATTERNS,
   culture: CULTURE,
+  echo: ECHO,
+  gravity: GRAVITY,
+  undead: UNDEAD,
+  shy: SHY,
+  infection: INFECTION,
+  elastic: ELASTIC,
+  weathering: WEATHERING,
+  time: TIME,
   colour: COLOUR,
   paint: PAINT,
 } as const;

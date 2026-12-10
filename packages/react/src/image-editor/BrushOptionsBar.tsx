@@ -15,6 +15,10 @@ import {
   isRetouchPaintTool,
   rgbUnitToHex,
   setRetouchChoice,
+  WIRE_BLEND_OPTIONS,
+  WIRE_OPTION_CONTROLS,
+  applyWirePath,
+  wirePathLabel,
 } from '@pixerate/editor/image-editor';
 import { DEFAULT_PAINT_GRADIENT, userErrorMessage } from '@pixerate/editor/image-editor';
 import { PaintGradientEditor } from './PaintGradientEditor';
@@ -46,7 +50,8 @@ export interface BrushOptionsBarProps {
  * brush), Wet / Load / Mix, load and clean each stroke, and the RGB / Pigment mixing toggle.
  * With a retouching tool: the clone source (Alt-click the canvas to set it), Sample, the Spot
  * Healing type, the tone Range, Exposure / Strength and the Aligned / Protect tones / Vibrance
- * toggles that tool uses.
+ * toggles that tool uses. With the Wire / Scratch tool: the path drawn so far, the blend mode,
+ * width, sample distance and grain sliders, and Apply (Enter) / Clear path (Esc).
  * Shortcuts are handled by `handlePaintShortcut` in the editor.
  */
 export const BrushOptionsBar: React.FC<BrushOptionsBarProps> = ({ controller, showTools = true, renderBrushPreview, className }) => {
@@ -56,6 +61,8 @@ export const BrushOptionsBar: React.FC<BrushOptionsBarProps> = ({ controller, sh
   const state = controller.getState();
   const { brush, foreground, background, mixer, mixerLoad, retouch, cloneSource, paint } = state.paint;
   const tool = state.activeTool as (typeof PAINT_TOOLS)[number]['id'];
+  const wire = controller.getWireRemovalOptions();
+  const wirePath = controller.getWirePath();
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   // Read only while open: the list follows the library, so a brush saved in another editor shows up.
@@ -158,7 +165,7 @@ export const BrushOptionsBar: React.FC<BrushOptionsBarProps> = ({ controller, sh
         <PaintGradientEditor value={paint} colors={{ paint: foreground, secondary: background }} onChange={(g) => attempt(() => controller.setPaintOptions({ paint: g }))} />
       )}
 
-      {BRUSH_OPTION_CONTROLS.map((spec) => (
+      {tool !== 'wire' && BRUSH_OPTION_CONTROLS.map((spec) => (
         <ControlSlider
           key={spec.id}
           spec={spec}
@@ -166,6 +173,54 @@ export const BrushOptionsBar: React.FC<BrushOptionsBarProps> = ({ controller, sh
           onChange={(v) => controller.setPaintOptions({ brush: { [spec.id]: v } })}
         />
       ))}
+
+      {tool === 'wire' && (
+        <div className="flex flex-col gap-2 border-t border-border pt-2" role="group" aria-label="Wire and scratch removal" data-testid="wire-options">
+          <span className="text-muted-foreground" data-testid="wire-path">
+            {wirePathLabel(controller)}
+          </span>
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Blend">
+            <span className="text-muted-foreground">Blend</span>
+            {WIRE_BLEND_OPTIONS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={wire.blendMode === o.id}
+                title={o.title}
+                className={imageChipClass(wire.blendMode === o.id)}
+                onClick={() => attempt(() => controller.setWireRemovalOptions({ blendMode: o.id }))}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          {WIRE_OPTION_CONTROLS.map((spec) => (
+            <ControlSlider key={spec.id} spec={spec} value={wire[spec.id]} onChange={(v) => attempt(() => controller.setWireRemovalOptions({ [spec.id]: v }))} />
+          ))}
+          <div className="flex gap-1">
+            <button
+              type="button"
+              title="Remove the wire or scratch along the path (Enter)"
+              className={imageChipClass(false)}
+              disabled={wirePath.length < 2}
+              onClick={() => {
+                const message = applyWirePath(controller);
+                setError(message);
+              }}
+            >
+              Apply
+            </button>
+            <button type="button" title="Clear the path (Esc)" className={imageChipClass(false)} disabled={!wirePath.length} onClick={() => controller.setWirePath(null)}>
+              Clear path
+            </button>
+          </div>
+          {controller.wireRemovalError && !error && (
+            <p role="alert" className="text-destructive">
+              {controller.wireRemovalError}
+            </p>
+          )}
+        </div>
+      )}
 
       {state.activeTool === 'mixer' && (
         <div className="flex flex-col gap-2 border-t border-border pt-2" role="group" aria-label="Mixer Brush" data-testid="mixer-options">
@@ -278,7 +333,7 @@ export const BrushOptionsBar: React.FC<BrushOptionsBarProps> = ({ controller, sh
         </div>
       )}
 
-      <div className="flex flex-wrap gap-3 text-foreground" role="group" aria-label="Pressure">
+      {tool !== 'wire' && <div className="flex flex-wrap gap-3 text-foreground" role="group" aria-label="Pressure">
         <label className="flex items-center gap-1.5">
           <ImageCheckbox label="Pressure controls size" checked={brush.pressureSize} onChange={(on) => controller.setPaintOptions({ brush: { pressureSize: on } })} />
           Pressure size
@@ -287,7 +342,7 @@ export const BrushOptionsBar: React.FC<BrushOptionsBarProps> = ({ controller, sh
           <ImageCheckbox label="Pressure controls opacity" checked={brush.pressureOpacity} onChange={(on) => controller.setPaintOptions({ brush: { pressureOpacity: on } })} />
           Pressure opacity
         </label>
-      </div>
+      </div>}
 
       <div className="flex gap-1">
         <button type="button" className={imageChipClass(false)} onClick={() => attempt(() => controller.fillPixels())}>

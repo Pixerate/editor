@@ -812,7 +812,7 @@ export class VortexStrokeDriver {
         tip: { ...brush.tip, opacity: Math.min(1, brush.tip.opacity * vortex.ink) },
       };
       const filmBuf =
-        init.relief && brush.iridescence
+        init.relief && (brush.iridescence || brush.glitter)
           ? new FilmBuffer(init.relief.film, init.offset, init.selection)
           : null;
       if (init.paint) {
@@ -903,6 +903,7 @@ export class VortexStrokeDriver {
       let height = init.relief.height;
       let material = init.relief.material;
       let film = preFilm ?? init.relief.film;
+      let puff = init.relief.puff ?? null;
       if (field && field.maxDisplacement > 1e-4) {
         const wHeight = warpTiledSurfaceChannel(height, field, {
           offset: init.offset,
@@ -919,14 +920,20 @@ export class VortexStrokeDriver {
         height = wHeight.surface;
         material = wMat.surface;
         film = wFilm.surface;
+        if (puff) {
+          const wPuff = warpTiledSurfaceNearest(puff, field, { offset: init.offset, selection: init.selection });
+          puff = wPuff.surface;
+          warpBounds = unionRect(warpBounds, wPuff.bounds);
+        }
         warpBounds = unionRect(warpBounds, unionRect(wHeight.bounds, unionRect(wMat.bounds, wFilm.bounds)));
       }
       reliefChanged =
         surfaceDiffers(height, init.relief.height) ||
         surfaceDiffers(material, init.relief.material) ||
-        surfaceDiffers(film, init.relief.film);
+        surfaceDiffers(film, init.relief.film) ||
+        (puff !== null && surfaceDiffers(puff, init.relief.puff!));
       if (reliefChanged) {
-        this.warpedRelief = { height, material, film };
+        this.warpedRelief = { height, material, film, ...(puff ? { puff } : {}) };
       }
     }
 

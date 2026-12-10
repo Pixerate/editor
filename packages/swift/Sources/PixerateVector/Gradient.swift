@@ -595,6 +595,13 @@ public func mapVectorGradient(_ g: JSONObject, _ f: (Vec2) -> Vec2) -> JSONObjec
 /// A paint after its node's geometry goes through a non-affine map `f` (`mapVectorPaint`).
 public func mapVectorPaint(_ paint: JSONValue?, _ f: (Vec2) -> Vec2) -> JSONValue? {
     if isVectorShadedPaint(paint), let o = paint?.objectValue { return .object(mapVectorShadedPaint(o, f)) }
+    if isVectorPattern(paint), var o = paint?.objectValue {
+        // A pattern follows the map at its origin only (it stays a regular tiling).
+        let origin = f(Vec2(o["x"]?.numberValue ?? 0, o["y"]?.numberValue ?? 0))
+        o["x"] = .number(origin.x)
+        o["y"] = .number(origin.y)
+        return .object(o)
+    }
     if isVectorGradient(paint), let o = paint?.objectValue { return .object(mapVectorGradient(o, f)) }
     return paint
 }
@@ -880,6 +887,14 @@ public func vectorPathLocalBounds(_ node: VectorNode) -> VectorBounds? {
 public func vectorPaintToSvg(_ paint: JSONValue?, _ gradientId: String, node: VectorNode? = nil, role: String = "fill", precision: Int? = nil) -> (value: String, defs: [VectorPaintDef]) {
     if !hasPaint(paint) { return ("none", []) }
     if let s = paint?.stringValue { return (s, []) }
+    if isVectorPattern(paint), let p = paint?.objectValue {
+        // Patterns: the motif's outlines repeated over the shape.
+        guard let node, let bounds = vectorPathLocalBounds(node) else { return ("none", []) }
+        let reach = role == "stroke" ? vectorStrokeReach(node) + 1 : 1
+        let area = padBounds(bounds, reach)
+        let def = (try? vectorPatternSvgDef(p, gradientId, area, precision: precision ?? 3)) ?? VectorSvgPatternDef(id: gradientId, attrs: patternAttrs(area), gradients: [], tiles: [])
+        return ("url(#\(gradientId))", [.pattern(def)])
+    }
     let shaded = isVectorShadedPaint(paint)
     guard shaded || isVectorGradient(paint), let g = paint?.objectValue else { return ("none", []) }
     let bounds = node.flatMap(vectorPathLocalBounds)

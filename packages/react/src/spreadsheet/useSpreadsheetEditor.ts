@@ -14,7 +14,10 @@ import {
   type SpreadsheetNameScope,
   type SpreadsheetCommitResult,
   type SpreadsheetValidationAction,
-  type SpreadsheetValidationPrompt
+  type SpreadsheetValidationPrompt,
+  importXlsxIntoSpreadsheet,
+  exportSpreadsheetToXlsx,
+  type XlsxImportOptions,
 } from '@pixerate/editor/spreadsheet';
 
 export function useSpreadsheetEditor(options: SpreadsheetControllerOptions = {}) {
@@ -302,6 +305,18 @@ export function useSpreadsheetEditor(options: SpreadsheetControllerOptions = {})
       controller.importFromTsv(data);
       setDoc({ ...controller.document });
     },
+    /**
+     * Replaces the workbook with an `.xlsx` file as one undo step (#571).
+     * Resolves to each sheet's used range, what was dropped and the formulas
+     * that fail here (see `importXlsxIntoSpreadsheet`).
+     */
+    importXlsx: async (data: ArrayBuffer | ArrayBufferView, options?: XlsxImportOptions) => {
+      const result = await importXlsxIntoSpreadsheet(controller, data, options);
+      afterSheetSwitch();
+      return result;
+    },
+    /** The workbook as `.xlsx` bytes and what the file cannot hold (see `exportSpreadsheetToXlsx`). */
+    exportXlsx: () => exportSpreadsheetToXlsx(controller),
     ...tableActions,
     viewModel,
     /** The sheets in tab order (see `SpreadsheetController.getSheets`). */

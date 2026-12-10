@@ -51,13 +51,19 @@ reference lines and notes that make the point, see `pixerate-chart-annotate`.
    palette such as `#4269d0` / `#efb118` separates for most colour vision), or
    `apply_chart_preset` for a tested palette.
    **Check:** `check_chart_colors` `ok: true`.
-6. **Look.** `render_chart` once after the batch; fix anything that does not read.
+6. **Too many series?** Past about seven lines or bar colours, split the chart into small
+   multiples: `set_chart_facets` `{ by: "series" }` gives each series its own panel on one
+   shared value range (`sharedY: false` only when shapes matter more than sizes).
+   **Check:** `render_chart` has no `panels-small` warning; if it has, make the chart taller or
+   set `columns`.
+7. **Look.** `render_chart` once after the batch; fix anything that does not read.
 
 ## Decision table
 
 | Question | Type |
 | --- | --- |
 | How did it change over time? | `line` (one or a few series), `area` for totals, columns for few periods |
+| How did each of many series change? (more than about 7) | `line` split into small multiples (`set_chart_facets` `{ by: "series" }`), shared value range |
 | Which is biggest? Compare categories | `bar`, horizontal for long labels, sorted by value |
 | Part of a whole (few parts) | `pie` or `donut` (at most five slices), or a stacked bar |
 | Part of a whole, nested | `treemap`, `sunburst` (`set_chart_tree`) |
@@ -74,6 +80,9 @@ reference lines and notes that make the point, see `pixerate-chart-annotate`.
 **Trend over time.** `set_chart_data` with categories in calendar order → `update_chart`
 `{ type: "line", title, yAxis: { title: "Revenue (USD thousands)" } }` → `get_chart`.
 
+**Many countries over time.** `set_chart_data` (one series per country) → `update_chart`
+`{ type: "line", title }` → `set_chart_facets` `{ by: "series" }` → `render_chart`.
+
 **Colour-blind fix.** `check_chart_colors` → `update_chart_series` `color` on the clashing series
 → `check_chart_colors` again.
 
@@ -88,6 +97,10 @@ differences themselves (a bar of the change) or a dot plot rather than a cut axi
 - **Unsorted categories** without a natural order hide the ranking.
 - **Mixed units on one axis**, or a second axis for the same unit, mislead.
 - **Missing units** leave the reader guessing; put them in the axis title or format.
+- **A dozen tangled lines** in one plot cannot be followed, and the palette runs out of
+  distinct colours; use small multiples rather than more colours.
+- **Independent value ranges** in small multiples (`sharedY: false`) make small series look as
+  big as large ones; keep the shared range unless the shapes are the point, and say so.
 
 ## Tools used
 
@@ -96,5 +109,6 @@ differences themselves (a bar of the change) or a dot plot rather than a cut axi
 - `set_chart_data`, `import_chart_csv`, `transpose_chart`: load the data in order
 - `update_chart`, `update_chart_series`, `apply_chart_preset`: type, titles, axes, formats and colours
 - `check_chart_colors`, `check_chart_style`: colour-blind and house-style checks
+- `set_chart_facets`, `remove_chart_facets`: small multiples for many series
 - `list_file_charts`, `load_file_chart`: data from open Office files
 - `undo_chart`: take back a step

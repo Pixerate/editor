@@ -1283,6 +1283,10 @@ export interface SpreadsheetCommandTarget {
 	mergeCells(): boolean;
 	unmergeCells(): boolean;
 	transposeRange(): boolean;
+	/** Turns a style flag on for the selection, or off when all of it has it; null without a selection. */
+	toggleRangeStyle(flag: 'bold' | 'italic' | 'underline' | 'strike' | 'wrap'): boolean | null;
+	/** Removes every style and border from the selection; false without one. */
+	clearRangeStyle(): boolean;
 }
 
 export interface SpreadsheetCommandOptions {
@@ -1347,6 +1351,31 @@ export function createSpreadsheetCommands(
 			enabled: hasRange,
 			run: () =>
 				orFail(controller.transposeRange(), 'Cannot transpose the selection: it is a single cell, or a merge or a spill range is in the way.')
+		},
+		...(
+			[
+				['toggleBold', 'Bold', 'bold', ['strong', 'weight', 'format']],
+				['toggleItalic', 'Italic', 'italic', ['slant', 'format']],
+				['toggleUnderline', 'Underline', 'underline', ['format']],
+				['toggleWrap', 'Wrap Text', 'wrap', ['line break', 'format']]
+			] as const
+		).map(([id, label, flag, keywords]) => ({
+			...base,
+			group: 'Format',
+			id: `${prefix}${id}`,
+			label,
+			keywords: [...keywords],
+			enabled: hasRange,
+			run: () => controller.toggleRangeStyle(flag)
+		})),
+		{
+			...base,
+			group: 'Format',
+			id: `${prefix}clearFormatting`,
+			label: 'Clear Formatting',
+			keywords: ['style', 'reset', 'plain'],
+			enabled: hasRange,
+			run: () => orFail(controller.clearRangeStyle(), 'Select a range first.')
 		}
 	];
 }

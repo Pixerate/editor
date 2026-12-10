@@ -39,6 +39,7 @@ import {
   readRegion,
   writeRegion,
   emptySurface,
+  solidSurface,
   readPixel,
   surfaceFromPixels,
   TILE,
@@ -83,12 +84,17 @@ import {
   type StrokeTail,
 } from './document';
 import { defaultImageEncoder, type ImageEncoder, type ImageFormat } from './encode';
-import type { PenPoint } from './engine';
+import { IDENTITY_COPY, type PenPoint, type StrokeCopy } from './engine';
 import { samplePath, type PathSampleOptions } from './path-samples';
 import type { Hand } from './input';
 import { mix32 } from './noise';
 import { clonePaper, grainCatch, grainDepthAt, hexToRgb8, MAX_PAPER_REGIONS, normalizePaper, normalizePaperRegion, paperPreset, PaperRegionField, type PaperSettings } from './paper';
 import { combineCopies, normalizeSurfaceWarp, warpPoint, type SurfaceWarp } from './surface-rules';
+import { applyWeathering } from './weathering';
+import { applySurfaceDeposit, depositIsNeutral, depositTakes, normalizeSurfaceDeposit, type SurfaceDeposit } from './surface-deposit';
+import { MAX_PORTALS, makePortal, portalBounds, portalTakes, portalToJSON, portalsFromJSON, translatePortal, PortalWatch, type PaintPortal, type PortalExit } from './portals';
+import { MAX_GROUND_GROWTH_TICKS, groundCulture, groundLifeRgb, normalizeGroundLife, sporeSeed, sporeSite, sporesOwed, type GroundLifeSettings } from './ground-life';
+import { GROUND_MEMORY_SKIP_LABELS, MAX_GROUND_ADVANCE_HOURS, MAX_GROUND_CATCH_UP_HOURS, groundMemoryFromJSON, groundMemoryInfo, groundMemoryToJSON, healLayer, healShare, normalizeGroundMemory, rememberLoss, type GroundMemorySettings } from './ground-memory';
 import { cloneSurface, MAX_SURFACE_NAME, normalizeSurfaceHeat, surfaceHeatSources, surfaceOfPaper, surfacePreset, type PaintSurface, type SurfaceHeatSource, type SurfaceMagnet, type SurfaceSettings } from './surface';
 import { ageNode, createPaintCompositor, downsampleRgba, paperGrain, paperNode, PAPER_EFFECT_NODE_ID, TRACING_NODE_ID, XRAY_NODE_ID, type AgeNode, type ImageNode, type ViewLayer } from './render';
 import {
@@ -102,9 +108,17 @@ import {
   type SerializedPaintDocument,
   type StrokeLogOption,
 } from './serialize';
-import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type StrokeSessionHost } from './stroke';
+import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost } from './stroke';
+import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
-import { affineCopy, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
+import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
+import { ELASTIC_DT, ELASTIC_PLUCK_REACH, MAX_ELASTIC, MAX_ELASTIC_ADVANCE, MAX_ELASTIC_PLUCK, elasticChain, elasticPinned, elasticPoints, elasticStateFromJSON, elasticStateToJSON, stepElastic, type ElasticEntry, type ElasticInfo } from './elastic';
+import { infectionLimit, infectionReach, infectionSeeds, infectionStateFromJSON, infectionStateToJSON, spreadInfection, MAX_INFECTIONS, MAX_INFECTION_ADVANCE, type InfectionEntry } from './infection';
+import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
+import { timeComposite, timeDepth, type TimeReach } from './time';
+import { describeShy, moveShyFootprint, shyBounds, shyCentroid, shyClampMove, shyNearest, shyPath, shyRetreat, shyStateFromJSON, shyStateToJSON, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
+import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
+import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
 import { colorHarmony, DEFAULT_SWATCHES, readSwatch, type ColorWheel, type HarmonyColor, type HarmonyKind, type Swatch } from './color';
 import {
@@ -177,6 +191,7 @@ import { PIXEL_TEMPLATES } from '../effects/pixel-provider.js';
 import { PixelWebGL } from '../effects/pixel-webgl.js';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
+import { bakePuff } from './puff';
 import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, reliefInfo, thickFromJSON, thickToJSON, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import {
   DEFAULT_UV_LIGHT,
@@ -415,6 +430,10 @@ export interface PaintWetStateInfo {
   surfaceTerrain?: WetTerrainSpec;
   /** The surface's magnetism, when it sets one and there are magnets (#963): how strongly they pull wet paint, -1..1. */
   surfaceMagnetism?: number;
+  /** The surface's clock, when it sets one (#965): wet time runs at `rate` times `speed` and the ground drinks `drink` (added to evaporation). */
+  surfaceClock?: { rate: number; drink: number };
+  /** The surface's water caps, when it sets one (#962): no wet layer runs thicker or quicker-drying than these. */
+  surfaceWater?: { viscosity: number; evaporation: number };
   /** The surface's tilt bias, when it sets one (#963): added to `tilt` for the water. */
   surfaceTilt?: WetTilt;
   /** The tilt the water runs down when the surface sets a bias: `tilt` plus `surfaceTilt`. */
@@ -434,6 +453,80 @@ export interface PaintLayerLivePatternsInfo extends LivePatternStats {
 }
 
 /** Biopaint (`culture`) state as panels and tools see it. */
+/** One layer the ground remembers paint of (#965). */
+export interface GroundMemoryLayerInfo {
+  layerId: string;
+  /** Pixels holding remembered paint. */
+  pixels: number;
+  /** Their bounds in document pixels. */
+  bounds: RasterRect | null;
+}
+
+/** What `getGroundMemory` returns. */
+export interface GroundMemoryState {
+  /** Whether the surface remembers paint taken off it. */
+  remembers: boolean;
+  memory: GroundMemorySettings | null;
+  /** How fast ground time runs (the surface clock's rate). */
+  rate: number;
+  layers: GroundMemoryLayerInfo[];
+  /** Real hours a `whileClosed` ground has to catch up since the painting was saved. */
+  pendingHours: number;
+}
+
+/** One layer's share of a run of ground time. */
+export interface GroundTimeLayerResult {
+  layerId: string;
+  /** Pixels whose paint changed. */
+  restored: number;
+  /** Pixels still holding remembered paint. */
+  remembered: number;
+}
+
+/** What a living ground did in a run of ground time (#965). */
+export interface GroundLifeRunResult {
+  /** The layer it sows and grows in (the lowest visible, unlocked hand-painted pixel layer), or null when there is none. */
+  layerId: string | null;
+  /** Spores sown this run. */
+  sown: number;
+  /** Culture ticks grown this run. */
+  ticks: number;
+  segmentsAdded: number;
+  tipsAlive: number;
+  status: CultureStatus;
+}
+
+/** What `advanceGroundTime` / `catchUpGroundTime` return. */
+export interface GroundTimeResult {
+  hours: number;
+  /** `hours` times the clock's rate. */
+  groundHours: number;
+  /** The share of what was remembered that came back (0..1; 0 on a ground without memory). */
+  share: number;
+  restored: number;
+  layers: GroundTimeLayerResult[];
+  /** What a living ground sowed and grew, or null on a ground without life. */
+  life: GroundLifeRunResult | null;
+}
+
+/** What `getGroundLife` returns. */
+export interface GroundLifeInfo {
+  /** Whether the surface is alive. */
+  lives: boolean;
+  life: GroundLifeSettings | null;
+  /** How fast ground time runs (the surface clock's rate). */
+  rate: number;
+  /** The layer the ground sows and grows in, or null when no layer can take it. */
+  layerId: string | null;
+  /** Spores sown since the surface came alive. */
+  sown: number;
+  /** Living tips of the culture on that layer, and its status. */
+  tipsAlive: number;
+  status: CultureStatus;
+  /** Real hours a `whileClosed` ground has to catch up since the painting was saved. */
+  pendingHours: number;
+}
+
 export interface PaintCulturesStateInfo {
   layers: LayerCultureSummary[];
   growWhileClosed: boolean;
@@ -458,6 +551,13 @@ export interface GrowCulturesResult {
   bounds: RasterRect | null;
   status: CultureStatus;
   layers: GrowCulturesLayerResult[];
+}
+
+/** A layer whose puff paint puffed: where (document pixels) and how many pixels. */
+export interface PuffedLayer {
+  layerId: string;
+  bounds: RasterRect;
+  pixels: number;
 }
 
 export interface PaintEditorState {
@@ -646,6 +746,14 @@ export interface PaintStrokeInit {
   stencils?: boolean;
   /** Mask with these stencils instead (replays pass the ones recorded with the stroke). */
   maskStencils?: readonly Stencil[];
+  /** How the ground takes this stroke's paint instead of the surface's `deposit` (replays pass the one recorded with the stroke; `null`: none). */
+  deposit?: SurfaceDeposit | null;
+  /**
+   * The portal exits to paint (#1011) instead of watching the document's portals: replays pass the
+   * ones recorded with the stroke (`[]`: none). Missing: a live or tool stroke opens exits as it
+   * enters portals.
+   */
+  portalExits?: readonly PortalExit[];
   /** Antimatter strokes: the fuel layer ids (the visible pixel layers when painted). A replay reads fuel from exactly these and changes the editable ones, whatever is visible now. */
   targets?: readonly string[];
   /**
@@ -851,6 +959,8 @@ interface MutationEntry {
 const HEX = /^#[0-9a-f]{6}$/i;
 /** The most stickers one `addStickers` call places. */
 const MAX_ADD_STICKERS = 500;
+/** The eraser `beginErase` uses when neither it nor the active brush names one. */
+const DEFAULT_ERASER_ID = 'eraser-hard';
 
 function parseColor(value: unknown, what = 'color'): string {
   if (typeof value !== 'string' || !HEX.test(value.trim())) throw new PaintEditorError(`${what} is ${JSON.stringify(value)}; use #rrggbb, e.g. "#2a4b8d".`);
@@ -885,6 +995,8 @@ function paintedPixelLayers(layers: readonly PaintLayer[], out: PaintPixelLayer[
   }
   return out;
 }
+
+const ELASTIC_PLUCK_LABEL = 'Pluck elastic stroke';
 
 export class PaintEditorController {
   private doc: PaintDocumentState;
@@ -1397,6 +1509,7 @@ export class PaintEditorController {
 
   private emit(dirty: RasterRect[] | 'all' = 'all'): void {
     this.syncSurfaceWet();
+    this.syncGravityWells();
     if (this.previewing) return;
     if (dirty === 'all' || this.dirty === 'all') this.dirty = 'all';
     else this.dirty.push(...dirty);
@@ -1407,17 +1520,19 @@ export class PaintEditorController {
   }
 
   /**
-   * The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962) through every change, undo
+   * The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962), clock (#965) and water caps through every change, undo
    * and load included.
    */
   private syncSurfaceWet(): void {
     const settings = this.doc.surface?.settings as SurfaceSettings | undefined;
-    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !this.wet.surfaceTerrain && !this.wet.surfaceMagnets && !settings?.tilt && !settings?.flow && !settings?.terrain && !settings?.magnetism) return;
+    if (this.wet.tiltBias.angle === 0 && !this.wet.surfaceFlow && !this.wet.surfaceTerrain && !this.wet.surfaceMagnets && !this.wet.surfaceClock && !this.wet.surfaceWater && !settings?.water && !settings?.tilt && !settings?.flow && !settings?.terrain && !settings?.magnetism && !settings?.clock) return;
     if (this.wet.world?.busy) return;
     this.wet.setTiltBias(settings?.tilt as WetTilt | undefined);
     this.wet.setSurfaceTerrain((settings?.terrain as WetTerrainSpec | undefined) ?? null);
     const magnetism = (settings?.magnetism as { strength?: number } | undefined)?.strength;
     this.wet.setSurfaceMagnets(magnetism !== undefined ? { magnetism, magnets: this.doc.magnets ?? [] } : null);
+    this.wet.setSurfaceClock((settings?.clock as { rate: number; drink: number } | undefined) ?? null);
+    this.wet.setSurfaceWater((settings?.water as { viscosity: number; evaporation: number } | undefined) ?? null);
     this.wet.setSurfaceFlow((settings?.flow as WetFlowSpec | undefined) ?? null);
   }
 
@@ -1467,6 +1582,8 @@ export class PaintEditorController {
         ...(this.wet.surfaceFlow ? { surfaceFlow: { ...this.wet.surfaceFlow } } : {}),
         ...(this.wet.surfaceTerrain ? { surfaceTerrain: { ...this.wet.surfaceTerrain } } : {}),
         ...(this.wet.surfaceMagnets ? { surfaceMagnetism: this.wet.surfaceMagnets.magnetism } : {}),
+        ...(this.wet.surfaceClock ? { surfaceClock: { ...this.wet.surfaceClock } } : {}),
+        ...(this.wet.surfaceWater ? { surfaceWater: { ...this.wet.surfaceWater } } : {}),
         gpu: this.wet.gpuMode,
         gpuActive: Boolean(this.wet.world?.gpuActive),
       },
@@ -1511,6 +1628,7 @@ export class PaintEditorController {
   /** Why the document cannot be replaced or stepped through right now, or `null`. */
   busyReason(): string | null {
     if (this.session) return 'A stroke is in progress; end or cancel it first.';
+    if (this.erase && !this.erase.committing) return 'An erase is in progress; end or cancel it first.';
     if (this.grouping?.pending && !this.grouping.inside) return `"${this.grouping.label}" is still being painted; wait for it to finish first.`;
     if (this.wet.busy) return 'Wet paint is mid-step; wait a moment (wetIdle()) first.';
     return null;
@@ -1518,6 +1636,7 @@ export class PaintEditorController {
 
   private requireIdle(what: string): void {
     if (this.session) throw new PaintEditorError(`A stroke is in progress; end or cancel it before ${what}.`);
+    if (this.erase && !this.erase.committing) throw new PaintEditorError(`An erase is in progress (${this.erase.session.state}); end or cancel it before ${what}.`);
     if (this.pathStroke) throw new PaintEditorError(`The last stroke is still rendering the effect "${this.pathStroke.effect}" along its path; wait for it (strokeRendering) before ${what}.`);
     if (this.grouping?.pending && !this.grouping.inside) throw new PaintEditorError(`"${this.grouping.label}" is still being painted (one undo step); wait for it to finish before ${what}.`);
   }
@@ -1592,7 +1711,7 @@ export class PaintEditorController {
   private commit(label: string, nextIn: PaintDocumentState, beforeIn = this.doc): void {
     const flushed = this.flushCultureInto(nextIn, beforeIn);
     const before = flushed.before;
-    const next = this.withUnlogged(label, flushed.next, this.doc);
+    const next = this.withElastic(label, this.withInfection(label, this.withUndead(label, this.withShy(label, this.withGroundMemory(label, this.withUnlogged(label, flushed.next, this.doc), this.doc), before), before), before), before);
     if (this.grouping) {
       // Inside `group`: the change joins the group's one step, and listeners hear it when the group ends.
       this.grouping.changed = true;
@@ -1628,13 +1747,266 @@ export class PaintEditorController {
       this.commit(label, flushed);
       return;
     }
-    const next = this.withUnlogged(label, flushed, this.doc);
+    const next = this.withGroundMemory(label, this.withUnlogged(label, flushed, this.doc), this.doc);
     last.after = next;
     this.redoStack = [];
     this.doc = next;
     this.docRevision++;
     this.notifyCommit({ kind: 'merge', label, origin: last.origin });
     this.emit();
+  }
+
+  /** The surface's memory settings (#965), when the ground remembers. */
+  private groundMemorySettings(doc: PaintDocumentState = this.doc): GroundMemorySettings | null {
+    const m = (doc.surface?.settings as SurfaceSettings | undefined)?.memory;
+    return m ? (m as GroundMemorySettings) : null;
+  }
+
+  /** The surface's life settings (#965), when the ground is alive. */
+  private groundLifeSettings(doc: PaintDocumentState = this.doc): GroundLifeSettings | null {
+    const l = (doc.surface?.settings as SurfaceSettings | undefined)?.life;
+    return l ? (l as GroundLifeSettings) : null;
+  }
+
+  /** The layer a living ground sows into: the lowest visible, unlocked hand-painted pixel layer. */
+  private groundLifeLayer(doc: PaintDocumentState): PaintPixelLayer | null {
+    const wetIds = new Set(this.wet.wetLayerIds());
+    for (const l of flattenLayers(doc.layers)) {
+      if (this.groundRemembers(doc, l, wetIds) && l.visible && !isLayerLocked(l, 'pixels')) return l;
+    }
+    return null;
+  }
+
+  /** Real hours a `whileClosed` ground (memory or life) has to catch up since the painting was saved. */
+  private groundPendingHours(now: number): number {
+    const at = this.doc.groundTimeAt;
+    const closed = this.groundMemorySettings()?.whileClosed || this.groundLifeSettings()?.whileClosed;
+    const hours = closed && typeof at === 'number' && Number.isFinite(at) && now > at ? Math.min(MAX_GROUND_CATCH_UP_HOURS, (now - at) / 3_600_000) : 0;
+    return Math.round(hours * 1e6) / 1e6;
+  }
+
+  /**
+   * What a living ground is doing (#965): its life settings, the clock rate, the layer it sows into,
+   * the spores sown so far, that layer's culture (living tips, status) and the hours to catch up.
+   */
+  getGroundLife(now: number = Date.now()): GroundLifeInfo {
+    const settings = this.groundLifeSettings();
+    const layer = settings ? this.groundLifeLayer(this.doc) : null;
+    const culture = layer ? this.doc.cultures?.[layer.id] : undefined;
+    return {
+      lives: settings !== null,
+      life: settings ? { ...settings } : null,
+      rate: this.groundRate(),
+      layerId: layer?.id ?? null,
+      sown: this.doc.groundLife?.sown ?? 0,
+      tipsAlive: culture?.tips.length ?? 0,
+      status: culture?.status ?? 'extinct',
+      pendingHours: this.groundPendingHours(now),
+    };
+  }
+
+  /** Whether the ground's memory acts on `l`: a pixel layer drawn by hand, not from strokes, an effect or wet paint. */
+  private groundRemembers(doc: PaintDocumentState, l: PaintLayer | undefined, wetIds: ReadonlySet<string>): l is PaintPixelLayer {
+    return isPixelLayer(l) && !doc.liveStrokes?.[l.id] && !doc.effectLayers?.[l.id] && !wetIds.has(l.id);
+  }
+
+  /**
+   * `next` with what this change took off each pixel layer remembered by the ground (#965), when
+   * the surface has `memory`. Changes that move or rebuild pixels (`GROUND_MEMORY_SKIP_LABELS`, a
+   * moved layer) are not losses.
+   */
+  private withGroundMemory(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    const settings = this.groundMemorySettings(next);
+    if (!settings || next.layers === base.layers || GROUND_MEMORY_SKIP_LABELS.has(label)) return next;
+    const wetIds = new Set(this.wet.wetLayerIds());
+    let memory = next.groundMemory;
+    for (const l of flattenLayers(next.layers)) {
+      if (!this.groundRemembers(next, l, wetIds)) continue;
+      const old = findLayer(base.layers, l.id)?.layer;
+      if (!isPixelLayer(old) || old.surface === l.surface || old.offset.x !== l.offset.x || old.offset.y !== l.offset.y) continue;
+      const had = memory?.[l.id];
+      const m = rememberLoss(had, old.surface, l.surface, settings.show);
+      if (m && m !== had) memory = { ...(memory ?? {}), [l.id]: m };
+    }
+    return memory === next.groundMemory ? next : { ...next, groundMemory: memory };
+  }
+
+  /**
+   * What the ground remembers (#965): its memory settings, the clock rate ground time runs at, each
+   * layer holding remembered paint (pixel count and bounds in document pixels), and the real hours a
+   * `whileClosed` ground has to catch up since the painting was saved (`pendingHours`).
+   */
+  getGroundMemory(now: number = Date.now()): GroundMemoryState {
+    const settings = this.groundMemorySettings();
+    const layers: GroundMemoryLayerInfo[] = [];
+    for (const l of flattenLayers(this.doc.layers)) {
+      if (!isPixelLayer(l)) continue;
+      const info = groundMemoryInfo(this.doc.groundMemory?.[l.id]);
+      if (!info.pixels) continue;
+      const b = info.bounds;
+      layers.push({ layerId: l.id, pixels: info.pixels, bounds: b ? { ...b, x: b.x + l.offset.x, y: b.y + l.offset.y } : null });
+    }
+    const pendingHours = this.groundPendingHours(now);
+    return {
+      remembers: settings !== null,
+      memory: settings ? { ...settings } : null,
+      rate: this.groundRate(),
+      layers,
+      pendingHours,
+    };
+  }
+
+  /** How fast ground time runs: the surface clock's rate (1 without one). */
+  private groundRate(): number {
+    return ((this.doc.surface?.settings as SurfaceSettings | undefined)?.clock?.rate as number | undefined) ?? 1;
+  }
+
+  /**
+   * Lets `hours` of time pass on a ground that remembers (#965), as one undo step ("Ground time"):
+   * times the clock's rate, it brings back `1 - 2^(-groundHours / halfLife)` of what each layer
+   * remembers, under the paint there now. Locked layers wait.
+   */
+  advanceGroundTime(hours: number): GroundTimeResult {
+    this.requireIdle('letting ground time pass');
+    const memory = this.groundMemorySettings();
+    const life = this.groundLifeSettings();
+    if (!memory && !life) {
+      throw new PaintEditorError(
+        `The surface ${this.doc.surface ? `"${this.doc.surface.id}"` : '(the paper alone)'} neither remembers paint nor lives; choose one that does (healing-gesso, palimpsest-vellum, mould-linen) or set_surface with memory or life first.`
+      );
+    }
+    if (!(typeof hours === 'number' && Number.isFinite(hours) && hours > 0 && hours <= MAX_GROUND_ADVANCE_HOURS)) {
+      throw new PaintEditorError(`hours ${hours} is out of range; use more than 0 and up to ${MAX_GROUND_ADVANCE_HOURS}.`);
+    }
+    return this.runGroundTime(memory, life, hours, 'Ground time');
+  }
+
+  /**
+   * Catches up the ground time that passed while a `whileClosed` painting was closed (up to
+   * `MAX_GROUND_CATCH_UP_HOURS`), as one undo step ("Ground time while closed"). `null` when there
+   * is none to catch up.
+   */
+  catchUpGroundTime(now: number = Date.now()): GroundTimeResult | null {
+    this.requireIdle('catching up ground time');
+    const memory = this.groundMemorySettings();
+    const life = this.groundLifeSettings();
+    const hours = this.groundPendingHours(now);
+    if (!(hours > 0)) return null;
+    // Only what keeps going while the painting is closed catches up.
+    return this.runGroundTime(memory?.whileClosed ? memory : null, life?.whileClosed ? life : null, hours, 'Ground time while closed', Math.round(now));
+  }
+
+  private runGroundTime(memory: GroundMemorySettings | null, life: GroundLifeSettings | null, hours: number, label: string, at?: number): GroundTimeResult {
+    this.flushCulturePreview();
+    const groundHours = hours * this.groundRate();
+    const share = memory ? healShare(groundHours, memory.halfLife) : 0;
+    const wetIds = new Set(this.wet.wetLayerIds());
+    let doc = this.doc;
+    const layers: GroundTimeLayerResult[] = [];
+    let restored = 0;
+    for (const l of memory ? flattenLayers(this.doc.layers) : []) {
+      const memory = this.doc.groundMemory?.[l.id];
+      if (!memory || !this.groundRemembers(this.doc, l, wetIds) || isLayerLocked(l, 'pixels')) continue;
+      const r = healLayer(l.surface, memory, share);
+      if (r.memory === memory) continue;
+      if (r.surface !== l.surface) doc = { ...doc, layers: mapLayer(doc.layers, l.id, (x) => ({ ...(x as PaintPixelLayer), surface: r.surface })) };
+      const groundMemory = { ...(doc.groundMemory ?? {}) };
+      if (r.memory) groundMemory[l.id] = r.memory;
+      else delete groundMemory[l.id];
+      doc = { ...doc, groundMemory: Object.keys(groundMemory).length ? groundMemory : undefined };
+      restored += r.restored;
+      layers.push({ layerId: l.id, restored: r.restored, remembered: groundMemoryInfo(r.memory).pixels });
+    }
+    let lifeResult: GroundLifeRunResult | null = null;
+    if (life) {
+      const lived = this.runGroundLife(doc, life, groundHours);
+      doc = lived.doc;
+      lifeResult = lived.result;
+    }
+    if (at !== undefined) doc = { ...doc, groundTimeAt: at };
+    if (doc !== this.doc) this.commit(label, doc);
+    return { hours: Math.round(hours * 1e6) / 1e6, groundHours: Math.round(groundHours * 1e6) / 1e6, share: Math.round(share * 1e6) / 1e6, restored, layers, life: lifeResult };
+  }
+
+  /**
+   * A living ground's share of a run of ground time (#965): sows the spores `groundHours` owes into
+   * the lowest paint layer, each at the first of its hashed sites that holds paint, then grows that
+   * layer's culture `groundHours × growth` ticks, logging the growth as a `culture-grow` event.
+   */
+  private runGroundLife(base: PaintDocumentState, life: GroundLifeSettings, groundHours: number): { doc: PaintDocumentState; result: GroundLifeRunResult } {
+    let doc = base;
+    const layer = this.groundLifeLayer(doc);
+    const owed = sporesOwed(doc.groundLife?.carry ?? 0, groundHours, life.spores);
+    const sownBefore = doc.groundLife?.sown ?? 0;
+    const count = layer ? owed.count : 0;
+    doc = { ...doc, groundLife: { sown: sownBefore + count, carry: owed.carry } };
+    if (!layer) return { doc, result: { layerId: null, sown: 0, ticks: 0, segmentsAdded: 0, tipsAlive: 0, status: 'extinct' } };
+    const { width, height } = doc.canvas;
+    const paperSeed = doc.paper.seed ?? 1;
+    const ox = layer.offset.x;
+    const oy = layer.offset.y;
+    const hasPaint = (x: number, y: number) => readPixel(layer.surface, x - ox, y - oy)[3] > 0;
+    const culture = groundCulture(life);
+    const color = groundLifeRgb(life.color);
+    let current = doc.cultures?.[layer.id];
+    for (let i = 0; i < count; i++) {
+      const index = sownBefore + i;
+      const site = sporeSite(index, paperSeed, width, height, hasPaint);
+      current = seedCultureFromStroke({
+        existing: current,
+        points: [{ x: site.x - ox, y: site.y - oy }],
+        brushSize: life.size,
+        color,
+        culture,
+        strokeSeed: sporeSeed(index, paperSeed),
+        beforeSurface: layer.surface,
+        afterSurface: layer.surface,
+        canvasWidth: width,
+        canvasHeight: height,
+        offsetX: ox,
+        offsetY: oy,
+      }).culture;
+    }
+    if (current && current !== doc.cultures?.[layer.id]) doc = { ...doc, cultures: { ...(doc.cultures ?? {}), [layer.id]: current } };
+    const ticks = Math.min(MAX_GROUND_GROWTH_TICKS, Math.round(groundHours * life.growth));
+    let segmentsAdded = 0;
+    if (ticks > 0 && current?.tips.length) {
+      const stepped = this.stepCulturesInternal([layer.id], ticks, doc);
+      doc = stepped.nextDoc;
+      for (const [layerId, data] of stepped.events) doc = this.withPaintEvent(doc, { kind: 'culture-grow', layerId, data: data as unknown as Record<string, unknown> });
+      segmentsAdded = stepped.layerResults[0]?.segmentsAdded ?? 0;
+    }
+    const after = doc.cultures?.[layer.id];
+    return {
+      doc,
+      result: { layerId: layer.id, sown: count, ticks: current?.tips.length ? ticks : 0, segmentsAdded, tipsAlive: after?.tips.length ?? 0, status: after?.status ?? 'extinct' },
+    };
+  }
+
+  /**
+   * Forgets what the ground remembers of one layer, or of every layer (#965), as one undo step
+   * ("Forget ground memory"): what was taken off it stays off. Returns the pixels forgotten.
+   */
+  forgetGroundMemory(layerId?: string): { forgotten: number; layers: string[] } {
+    this.requireIdle('forgetting ground memory');
+    if (layerId !== undefined) {
+      const l = findLayer(this.doc.layers, layerId)?.layer;
+      if (!l) throw new PaintEditorError(`Layer "${layerId}" not found; use a pixel layer id from list_layers.`);
+      if (!isPixelLayer(l)) throw new PaintEditorError(`Layer "${layerId}" is not a pixel layer; the ground only remembers pixel layers.`);
+    }
+    const ids = Object.keys(this.doc.groundMemory ?? {}).filter((id) => layerId === undefined || id === layerId);
+    let forgotten = 0;
+    const layers: string[] = [];
+    const groundMemory = { ...(this.doc.groundMemory ?? {}) };
+    for (const id of ids) {
+      const n = groundMemoryInfo(groundMemory[id]).pixels;
+      delete groundMemory[id];
+      if (!n) continue;
+      forgotten += n;
+      layers.push(id);
+    }
+    if (ids.length) this.commit('Forget ground memory', { ...this.doc, groundMemory: Object.keys(groundMemory).length ? groundMemory : undefined });
+    return { forgotten, layers };
   }
 
   /** Wet events logged only to dry a layer before a change outside the log (`dryLayersFirst`): they don't put that change in the log. */
@@ -1948,6 +2320,7 @@ export class PaintEditorController {
                 height: translateSurface(tc.height, ox, oy),
                 material: translateSurface(tc.material, ox, oy),
                 film: translateSurface(tc.film, ox, oy),
+                ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}),
               },
             },
           };
@@ -1955,6 +2328,7 @@ export class PaintEditorController {
         if (next.fluor?.[id] && (ox || oy)) next = { ...next, fluor: { ...next.fluor, [id]: translateSurface(next.fluor[id], ox, oy) } };
         if (next.thermo?.[id] && (ox || oy)) next = { ...next, thermo: { ...next.thermo, [id]: translateSurface(next.thermo[id], ox, oy) } };
         if (next.light?.[id] && (ox || oy)) next = { ...next, light: { ...next.light, [id]: translateSurface(next.light[id], ox, oy) } };
+        if (next.groundMemory?.[id] && (ox || oy)) next = { ...next, groundMemory: { ...next.groundMemory, [id]: translateSurface(next.groundMemory[id], ox, oy) } };
         if (next.cultures?.[id] && (ox || oy)) next = { ...next, cultures: { ...next.cultures, [id]: translateLayerCulture(next.cultures[id], ox, oy, width, height) } };
       }
     }
@@ -2114,6 +2488,32 @@ export class PaintEditorController {
       if (!(typeof strength === 'number' && Number.isFinite(strength) && strength >= -1 && strength <= 1)) throw new PaintEditorError(`magnetism: strength ${strength} is out of range; use -1..1.`);
       settings.magnetism = { strength };
     }
+    if (own.clock || update.clock) {
+      const k = { ...(own.clock ?? {}), ...(update.clock ?? {}) };
+      const rate = k.rate ?? 1;
+      const drink = k.drink ?? 0;
+      if (!(typeof rate === 'number' && Number.isFinite(rate) && rate >= 0.25 && rate <= 4)) throw new PaintEditorError(`clock: rate ${rate} is out of range; use 0.25..4.`);
+      if (!(typeof drink === 'number' && Number.isFinite(drink) && drink >= 0 && drink <= 1)) throw new PaintEditorError(`clock: drink ${drink} is out of range; use 0..1.`);
+      settings.clock = { rate, drink };
+    }
+    if (own.water || update.water) {
+      const w = { ...(own.water ?? {}), ...(update.water ?? {}) };
+      const viscosity = w.viscosity ?? 1;
+      const evaporation = w.evaporation ?? 1;
+      if (!(typeof viscosity === 'number' && Number.isFinite(viscosity) && viscosity >= 0 && viscosity <= 1)) throw new PaintEditorError(`water: viscosity ${viscosity} is out of range; use 0..1.`);
+      if (!(typeof evaporation === 'number' && Number.isFinite(evaporation) && evaporation >= 0 && evaporation <= 1)) throw new PaintEditorError(`water: evaporation ${evaporation} is out of range; use 0..1.`);
+      settings.water = { viscosity, evaporation };
+    }
+    if (own.memory || update.memory) {
+      const checked = normalizeGroundMemory({ ...(own.memory ?? {}), ...(update.memory ?? {}) });
+      if ('error' in checked) throw new PaintEditorError(checked.error);
+      settings.memory = checked.memory;
+    }
+    if (own.life || update.life) {
+      const checked = normalizeGroundLife({ ...(own.life ?? {}), ...(update.life ?? {}) });
+      if ('error' in checked) throw new PaintEditorError(checked.error);
+      settings.life = checked.life;
+    }
     if (own.warp || update.warp) {
       const checked = normalizeSurfaceWarp({ ...(own.warp ?? {}), ...(update.warp ?? {}) });
       if ('error' in checked) throw new PaintEditorError(checked.error);
@@ -2126,6 +2526,11 @@ export class PaintEditorController {
       const { center: _c, ...mirrors } = normalizeSymmetry(m, defaultGuides(this.doc.canvas).symmetry);
       if (mirrors.mode !== 'off') settings.mirrors = mirrors;
     }
+    if (own.deposit || update.deposit) {
+      const checked = normalizeSurfaceDeposit({ ...(own.deposit ?? {}), ...(update.deposit ?? {}) });
+      if ('error' in checked) throw new PaintEditorError(checked.error);
+      settings.deposit = checked.deposit;
+    }
 
     // What the previous surface set and this one doesn't goes back to its default.
     const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
@@ -2136,6 +2541,11 @@ export class PaintEditorController {
 
     const surface: PaintSurface = { id: preset.id, name, family: preset.family, tier: preset.tier, ...(Object.keys(settings).length ? { settings: JSON.parse(JSON.stringify(settings)) as SurfaceSettings } : {}) };
     let next: PaintDocumentState = { ...this.doc, paper, surface };
+    // A ground that no longer remembers forgets what it held.
+    if (!settings.memory && next.groundMemory) next = { ...next, groundMemory: undefined };
+    // A ground no longer alive stops sowing; colonies it sowed stay, as cultures.
+    if (!settings.life && next.groundLife) next = { ...next, groundLife: undefined };
+    if (!settings.memory && !settings.life && next.groundTimeAt !== undefined) next = { ...next, groundTimeAt: undefined };
     if (magnets) {
       const ferro = this.advectDocumentFerro(next, magnets, 4);
       next = this.withPaintEvent({ ...next, magnets, ...(next.ferro ? { ferro } : {}) }, { kind: 'magnets', layerId: '', data: { magnets: magnets.map((m) => ({ ...m })), advect: true } });
@@ -2182,7 +2592,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'warp', 'mirrors'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors', 'deposit'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
@@ -4582,12 +4992,66 @@ export class PaintEditorController {
     return combineCopies(guide, symmetryCopies(normalizeSymmetry({ ...mirrors, center: { x: width / 2, y: height / 2 } } as Partial<SymmetryGuide>, defaultGuides(this.doc.canvas).symmetry)));
   }
 
+  /**
+   * A stroke's copies (#1011): its extra copies as affine maps (recorded with it), and every copy
+   * as the engine paints it. A stroke whose brush goes through portals also gets its portal exits:
+   * the recorded ones for a replay (`init.portalExits`), or, for a live or tool stroke on a
+   * painting with two or more portals, one closed copy per ordered pair of portals and a watch
+   * that opens them as the pen enters a portal.
+   */
+  private strokeCopySet(doc: PaintDocumentState, init: PaintStrokeInit, brush: PaintBrush): { affine: Affine[]; engine: StrokeCopy[]; watch: PortalWatch | null; exits?: PortalExit[] } {
+    const affine = (init.copies ?? this.strokeCopies()).filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
+    const plain = { affine, engine: [IDENTITY_AFFINE, ...affine].map(affineCopy), watch: null };
+    if (!portalTakes(brush)) return plain;
+    if (init.portalExits !== undefined) {
+      const exits = init.portalExits.filter((e) => e.slot > affine.length).map((e) => ({ from: e.from, slot: e.slot, map: e.map }));
+      return exits.length ? { affine, engine: strokeEngineCopies(affine, exits), watch: null, exits } : plain;
+    }
+    const portals = doc.portals ?? [];
+    if (init.stencils === false || portals.length < 2) return plain;
+    const watch = new PortalWatch(portals, 1 + affine.length);
+    return { affine, engine: [...plain.engine, ...watch.maps().map((m) => ({ ...affineCopy(m), from: Infinity }))], watch };
+  }
+
+  /**
+   * The surface's deposit rule (#964), or `null` when it has none that changes anything
+   * (`depositTakes` says which strokes it acts on).
+   */
+  private surfaceDeposit(): SurfaceDeposit | null {
+    const d = (this.doc.surface?.settings as SurfaceSettings | undefined)?.deposit as SurfaceDeposit | undefined;
+    return d && !depositIsNeutral(d) ? d : null;
+  }
+
   /** The surface's warp (#964) as a pen filter, or `null`. */
   private surfaceWarpFilter(): ((p: PenPoint) => PenPoint) | null {
     const warp = (this.doc.surface?.settings as SurfaceSettings | undefined)?.warp as SurfaceWarp | undefined;
     if (!warp) return null;
     const { width, height } = this.doc.canvas;
     return (p) => warpPoint(warp, width, height, p);
+  }
+
+  /**
+   * What a new stroke's raw samples go through (a new filter per stroke: the snappers keep state):
+   * the perspective snap, guide stencils and the surface's warp, or `undefined` for none.
+   */
+  private strokeInputFilter(init: Pick<PaintStrokeInit, 'snapToPerspective' | 'stencils'>): ((p: PenPoint) => PenPoint) | undefined {
+    const perspective = this.guides.perspective;
+    const snapper = init.snapToPerspective && perspective.enabled && perspective.snap ? new PerspectiveSnapper(perspective) : null;
+    const useStencils = init.stencils !== false;
+    const stencilSnapper = useStencils && this.guides.stencils.some((x) => x.enabled && x.mode === 'guide') ? new StencilSnapper(this.guides.stencils) : null;
+    const snapFilter = snapper || stencilSnapper ? (p: PenPoint) => (stencilSnapper ? stencilSnapper.snap(snapper ? snapper.snap(p) : p) : snapper!.snap(p)) : undefined;
+    // The surface's warp bends live and tool strokes; replays (stencils: false) paint the points it already bent.
+    const warp = useStencils ? this.surfaceWarpFilter() : null;
+    return warp ? (snapFilter ? (p: PenPoint) => warp(snapFilter(p)) : warp) : snapFilter;
+  }
+
+  /** Elastic strokes (#832) stay springy only on a stroke layer: refuses a new one anywhere else. */
+  private requireElasticLayer(doc: PaintDocumentState, init: PaintStrokeInit): void {
+    const brush = this.strokeBrush(init);
+    if (!brush.elastic) return;
+    const id = init.layerId ?? doc.activeLayerId;
+    if (id && doc.liveStrokes?.[id]) return;
+    throw new PaintEditorError(`The ${brush.name} brush paints elastic strokes, which stay springy only on a stroke layer (its pixels are redrawn as the stroke moves); add one (add_layer with type strokes) and paint there, or remove elastic (set_brush elastic null).`);
   }
 
   private sessionFor(doc: PaintDocumentState, given: PaintStrokeInit, host: StrokeSessionHost, points?: readonly PenPoint[]): PaintStrokeSession {
@@ -4607,6 +5071,8 @@ export class PaintEditorController {
       }
       else init = { ...init, paint: p };
     }
+    // A portal (#1011) is the painting's, not the layer's: a locked or hidden layer doesn't stop it.
+    const portalBrush = this.strokeBrush(init).engine === 'portal';
     let layer = (() => {
       const id = init.layerId ?? doc.activeLayerId;
       if (!id) throw new PaintEditorError('There is no active layer to paint on; add one with add_layer.');
@@ -4614,11 +5080,38 @@ export class PaintEditorController {
       if (!loc) throw new PaintEditorError(`Unknown layer "${id}". Call list_layers for the ids.`);
       const l = loc.layer;
       if (!isPixelLayer(l)) throw new PaintEditorError(`Layer "${l.name}" is a group; paint on a pixel layer inside it.`);
+      if (portalBrush) return l;
       if (isLayerLocked(l, 'pixels')) throw new PaintEditorError(`Layer "${l.name}" has its pixels locked; unlock it (update_layer locks) to paint on it.`);
       if (!l.visible) throw new PaintEditorError(`Layer "${l.name}" is hidden; show it (update_layer visible true) to paint on it.`);
       return l;
     })();
     let brush = this.strokeBrush(init);
+    if (brush.time) {
+      // Time paint (#829) blends in earlier pixels: wet paint keeps moving, and a stroke layer is redrawn from its strokes.
+      if (this.wet.isWet(layer.id)) throw new PaintEditorError(`Layer "${layer.name}" has wet paint; time paint can't reach under it. Dry it first (dry_paint).`);
+      if (doc.liveStrokes?.[layer.id]) throw new PaintEditorError(`Layer "${layer.name}" is a stroke layer; time paint works on pixel layers. Undo strokes instead, or paint on a pixel layer.`);
+    }
+    if (brush.engine === 'portal') {
+      if ((doc.portals?.length ?? 0) >= MAX_PORTALS) throw new PaintEditorError(`The painting already has ${MAX_PORTALS} portals, the most it can; remove one first (remove_portals, or clear_portals).`);
+      // The stroke lays nothing: its path becomes the portal when it ends.
+      return new PaintStrokeSession(host, {
+        layerId: layer.id,
+        surface: layer.surface,
+        offset: layer.offset,
+        lockTransparency: false,
+        brush,
+        color: [0, 0, 0, 255],
+        background: rgbaOf(doc.paper.color),
+        grain: null,
+        paperDepth: 0,
+        seed: 0,
+        colorHex: '#000000',
+        affineCopies: [],
+        copies: [IDENTITY_COPY],
+        inputFilter: this.strokeInputFilter(init),
+        mixerLoad: EMPTY_MIXER_LOAD,
+      });
+    }
     if (brush.engine === 'vortex' && this.wet.wetLayerIds().includes(layer.id)) {
       brush = { ...brush, engine: 'wet', wet: { ...brush.wet, tool: 'vortex' }, vortex: brushVortex(brush) };
     }
@@ -4733,7 +5226,7 @@ export class PaintEditorController {
         const moveThick = (t: PaintDocumentState['thick']) => {
           const tc = t?.[layer.id];
           if (!tc) return t;
-          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy) } };
+          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}) } };
         };
         this.doc = { ...this.doc, layers: mapLayer(this.doc.layers, layer.id, () => moved), ...(this.doc.thick?.[layer.id] ? { thick: moveThick(this.doc.thick) } : {}) };
         if (doc !== this.doc) doc = { ...doc, layers: mapLayer(doc.layers, layer.id, () => moved), ...(doc.thick?.[layer.id] ? { thick: moveThick(doc.thick) } : {}) };
@@ -4750,9 +5243,9 @@ export class PaintEditorController {
       const wetGradient = this.strokeGradient(init, brush, wetColor);
       const load = init.load ?? brushLoadForStroke(brush, this.mixerLoad, [r / 255, g / 255, b / 255]);
       const seedW = init.seed ?? mix32((this.seedCounter * 0x9e3779b1) >>> 0) & 0x7fffffff;
-      const copiesW = (init.copies ?? this.strokeCopies()).filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
+      const copiesW = this.strokeCopySet(doc, init, brush).engine;
       const wetMask = init.maskStencils ? this.stencilSelection(init.maskStencils) : init.stencils !== false ? this.stencilSelection() : null;
-      const needWetFilm = Boolean((brush.wet.tool === 'paint' && brush.iridescence) || (brush.wet.tool === 'blot' && doc.thick?.[id]?.film.tiles.size));
+      const needWetFilm = Boolean((brush.wet.tool === 'paint' && (brush.iridescence || brush.glitter)) || (brush.wet.tool === 'blot' && doc.thick?.[id]?.film.tiles.size));
       const wetFilm = needWetFilm ? new FilmBuffer((doc.thick?.[id] ?? emptyThickChannels()).film, layer.offset, wetMask) : null;
       const driver = new WetStrokeDriver({
         world,
@@ -4764,7 +5257,7 @@ export class PaintEditorController {
         paperDepth: doc.paper.depth,
         paperColor: hexToRgb8(doc.paper.color),
         seed: seedW,
-        copies: [IDENTITY_AFFINE, ...copiesW].map(affineCopy),
+        copies: copiesW,
         mask: wetMask,
         paint: effect ? null : wetGradient,
         effect: effect?.pixels ?? null,
@@ -4814,25 +5307,20 @@ export class PaintEditorController {
       dualColor = this.dualPaint(init.brushId);
       if (dualColor) color = dualColor[scheme];
     }
-    const perspective = this.guides.perspective;
-    const snapper = init.snapToPerspective && perspective.enabled && perspective.snap ? new PerspectiveSnapper(perspective) : null;
     const useStencils = init.stencils !== false;
-    const stencilSnapper = useStencils && this.guides.stencils.some((x) => x.enabled && x.mode === 'guide') ? new StencilSnapper(this.guides.stencils) : null;
     // Stickers are objects drawn whole (their layer is redrawn from the list unclipped), so a mask would only clip them until the next edit.
     if (brush.engine === 'sticker' && !init.maskStencils && useStencils && this.stencilSelection()) {
       const masks = this.guides.stencils.filter((x) => x.enabled && x.mode === 'mask').map((x) => x.id);
       throw new PaintEditorError(`Stickers can't be clipped by mask stencils (${masks.join(', ')}): they are objects drawn whole. Hide them (update_stencil enabled false) to spray stickers, or erase stickers you don't want (remove_stickers).`);
     }
     const selection = brush.engine === 'sticker' ? null : init.maskStencils ? this.stencilSelection(init.maskStencils) : useStencils ? this.stencilSelection() : null;
-    const snapFilter = snapper || stencilSnapper ? (p: PenPoint) => (stencilSnapper ? stencilSnapper.snap(snapper ? snapper.snap(p) : p) : snapper!.snap(p)) : undefined;
-    // The surface's warp bends live and tool strokes; replays (stencils: false) paint the points it already bent.
-    const warp = useStencils ? this.surfaceWarpFilter() : null;
-    const inputFilter = warp ? (snapFilter ? (p: PenPoint) => warp(snapFilter(p)) : warp) : snapFilter;
+    const inputFilter = this.strokeInputFilter(init);
     const rgba = rgbaOf(color);
     const seed = init.seed ?? mix32((this.seedCounter++ * 0x9e3779b1) >>> 0) & 0x7fffffff;
-    const copies = (init.copies ?? this.strokeCopies()).filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
+    const copySet = this.strokeCopySet(doc, init, brush);
+    const copies = copySet.affine;
     const hasThick = Boolean(doc.thick?.[layer.id]);
-    const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
+    const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence || brush.glitter || brush.puff) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
     const needRelief = brush.engine === 'vortex' && hasThick;
     const isSpecialEngine = brush.engine === 'sticker' || brush.engine === 'antimatter';
     const gradient = effect ? null : this.strokeGradient(init, brush, color);
@@ -4851,7 +5339,9 @@ export class PaintEditorController {
       // Only a stroke that paints its one colour keeps the pair (gradient and effect paint have their own colours).
       ...(dualColor && !gradient && !effect && dualColor[scheme] === color ? { dualColor } : {}),
       affineCopies: copies,
-      copies: [IDENTITY_AFFINE, ...copies].map(affineCopy),
+      copies: copySet.engine,
+      portals: copySet.watch,
+      ...(copySet.exits ? { portalExits: copySet.exits } : {}),
       inputFilter,
       selection,
       mixerLoad: init.load ?? brushLoadForStroke(brush, this.mixerLoad, [rgba[0] / 255, rgba[1] / 255, rgba[2] / 255]),
@@ -4874,7 +5364,51 @@ export class PaintEditorController {
     });
     if (wet) this.wet.driver = wet.driver;
     if (init.maskStencils) session.maskStencils = init.maskStencils;
+    // A stroke layer redraws from its strokes, so the ground's deposit rule is for hand-painted layers.
+    const deposit = init.deposit !== undefined ? init.deposit : useStencils ? this.surfaceDeposit() : null;
+    session.deposit = deposit && !doc.liveStrokes?.[session.layerId] && depositTakes(brush) ? deposit : null;
     return session;
+  }
+
+  /** The portal a portal brush stroke makes (#1011), or `null` when it has no points. */
+  private portalOf(session: PaintStrokeSession, doc: PaintDocumentState): PaintPortal | null {
+    if (!session.points.length) return null;
+    let n = 1;
+    for (const p of doc.portals ?? []) {
+      const m = /^p(\d+)$/.exec(p.id);
+      if (m) n = Math.max(n, Number(m[1]) + 1);
+    }
+    return makePortal(`p${n}`, session.points, Math.max(1, session.init.brush.tip.size));
+  }
+
+  /** A portal as stroke results and tools report it. */
+  portalSummary(p: PaintPortal): PortalSummary {
+    return { id: p.id, center: { ...p.center }, angle: p.angle, width: p.width, bounds: portalBounds(p) };
+  }
+
+  /** Where each exit a live or tool stroke opened (#1011) put its paint: the mapped path from the exit on, padded by the tip. */
+  private portalExitResults(session: PaintStrokeSession): PortalExitResult[] {
+    const watch = session.init.portals;
+    if (!watch) return [];
+    const maps = watch.maps();
+    const pad = session.init.brush.tip.size / 2 + 1;
+    return watch.opened.map((o) => {
+      const m = maps[o.copy - watch.firstCopy];
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (let i = o.from; i < session.points.length; i++) {
+        const q = applyAffine(m, session.points[i].x, session.points[i].y);
+        x0 = Math.min(x0, q.x);
+        y0 = Math.min(y0, q.y);
+        x1 = Math.max(x1, q.x);
+        y1 = Math.max(y1, q.y);
+      }
+      const x = Math.floor(x0 - pad);
+      const y = Math.floor(y0 - pad);
+      return { enteredPortalId: watch.portals[o.entered].id, exitPortalId: watch.portals[o.exit].id, from: o.from, bounds: { x, y, width: Math.ceil(x1 + pad) - x, height: Math.ceil(y1 + pad) - y } };
+    });
   }
 
   private record(session: PaintStrokeSession): RecordedStroke {
@@ -4911,6 +5445,9 @@ export class PaintEditorController {
     const fuel = init.antimatter?.targets;
     if (fuel?.length) stroke.targets = fuel.map((t) => t.id);
     if (init.scraper) stroke.scrapeLayerIds = [...init.scraper.driver.layerIds];
+    if (session.deposit) stroke.deposit = { ...session.deposit };
+    const exits = session.portalExits();
+    if (exits.length) stroke.portalExits = exits.map((e) => ({ from: e.from, slot: e.slot, map: [...e.map] as unknown as Affine }));
     if (init.selection) {
       const masks = (session.maskStencils ?? this.guides.stencils).filter((x) => x.enabled && x.mode === 'mask');
       if (masks.length) stroke.stencils = masks.map((x) => ({ ...x }));
@@ -5002,6 +5539,24 @@ export class PaintEditorController {
         if (wetStroke) this.wet.driver = null;
         const brush = s.init.brush;
         if (!cancelled && s.result?.mixerLoad) this.keepLoad(brush, s.result.mixerLoad);
+        if (!cancelled && brush.engine === 'portal') {
+          const portal = this.portalOf(s, this.doc);
+          if (portal) {
+            s.result!.portal = this.portalSummary(portal);
+            this.commit('Portal', { ...this.doc, portals: [...(this.doc.portals ?? []), portal] }, before);
+          } else this.emit();
+          this.notifySample('end', s, [], null);
+          return;
+        }
+        if (!cancelled && s.result && portalTakes(brush)) s.result.portalExits = this.portalExitResults(s);
+        const well = cancelled ? null : this.wellOf(s, this.doc);
+        if (well) s.result!.gravityWell = describeGravityWell(well);
+        if (well && !surface && !this.wetOp) {
+          // A clear tip lays only the well.
+          this.commit(`${brush.name} stroke`, { ...this.doc, gravityWells: [...(this.doc.gravityWells ?? []), well] }, before);
+          this.notifySample('end', s, [], null);
+          return;
+        }
         if (cancelled || !surface) {
           if (this.wetOp) {
             // Put the wet paint back as it was before the stroke.
@@ -5049,6 +5604,19 @@ export class PaintEditorController {
           s.result!.wet = this.wet.isWet(s.layerId);
         }
         const l = this.getLayer(s.layerId) as PaintPixelLayer;
+        if (s.init.brush.time) {
+          const t = this.timeSurface(this.doc, l, stroke);
+          surface = t.surface;
+          s.result!.time = t.reach;
+        }
+        // The ground takes the paint as its deposit rule says (#964).
+        if (s.deposit && !wetStroke && !s.thickChannels()) surface = applySurfaceDeposit(s.deposit, l.surface, surface, l.offset, this.doc.canvas.width, this.doc.canvas.height);
+        // Weathering paint goes where the surface under it lets it (#861).
+        if (s.init.brush.weathering && !wetStroke) {
+          const w = applyWeathering(s.init.brush.weathering, l.surface, surface, this.doc.thick?.[l.id]);
+          surface = w.surface;
+          s.result!.weathering = w.report;
+        }
         let ch = s.thickChannels();
         if (wetStroke) {
           const f = this.wet.patterns.get(l.id);
@@ -5101,7 +5669,10 @@ export class PaintEditorController {
           this.schemeViews.set(l.id, { scheme: viewScheme, list, base: drawn.surface, surface });
           next = canonical;
         }
-        this.commit(`${brush.name} stroke`, next, before);
+        if (well) next = { ...next, gravityWells: [...(next.gravityWells ?? []), well] };
+        const echoed = this.withEchoSchedule(next, [stroke.id]);
+        if (echoed.scheduled.length) s.result!.echoes = echoed.scheduled;
+        this.commit(`${brush.name} stroke`, echoed.doc, before);
         const anim = s.vortexAnimation();
         const committed = anim ? findLayer(this.doc.layers, l.id)?.layer : undefined;
         if (anim && isPixelLayer(committed)) {
@@ -5120,6 +5691,7 @@ export class PaintEditorController {
     const viewScheme = this.colorScheme;
     let session: PaintStrokeSession;
     try {
+      this.requireElasticLayer(this.doc, init);
       session = this.sessionFor(viewBase && target ? { ...this.doc, layers: mapLayer(this.doc.layers, target.id, (x) => ({ ...(x as PaintPixelLayer), surface: viewBase })) } : this.doc, { snapToPerspective: true, ...init }, host);
     } catch (e) {
       this.wetOp = null;
@@ -5168,6 +5740,238 @@ export class PaintEditorController {
     return this.session;
   }
 
+  // --- Erasing across layers, previewed live ---------------------------------------
+
+  /** The eraser drag in progress (`beginErase`), with its preview mask. */
+  private erase: {
+    session: PaintEraseSession;
+    mask: EraserPreviewMask;
+    /** Set once the drag is released and its strokes are being recorded: other edits may run again. */
+    committing: boolean;
+    /** After the commit, the view surfaces still to mask (the ones drawn before it, e.g. a colour scheme's replay still catching up). */
+    frozen: Set<TiledSurface> | null;
+  } | null = null;
+
+  /** The eraser drag in progress (`beginErase`), or `null`. */
+  get activeErase(): PaintEraseSession | null {
+    return this.erase?.session ?? null;
+  }
+
+  /**
+   * Starts an eraser drag across layers: each `push` shows its samples erased at once on every
+   * layer it reaches (wet paint still flowing, dual-colour paint in the scheme's replay, stroke,
+   * sticker and agent layers) through `compositeTiles`' dirty rectangles, without touching the
+   * document. `end` waits for wet paint to be between steps and erases the path from each layer it
+   * took paint from with one eraser stroke, all as one undo step (stickers it touches are
+   * removed); `cancel` drops it. Wet paint keeps flowing during the drag; other edits wait for it.
+   */
+  beginErase(init: PaintEraseInit = {}): PaintEraseSession {
+    // Refuses while another erase is still being dragged (a released one may be committing).
+    this.requireIdle('erasing');
+    const brush = this.strokeBrush({ brushId: init.brushId ?? (this.brush.engine === 'eraser' ? undefined : DEFAULT_ERASER_ID), ...(init.brush ? { brush: init.brush } : {}) });
+    if (brush.engine !== 'eraser') throw new PaintEditorError(`The ${brush.name} brush (${brush.id}) is not an eraser; pass an eraser preset as brushId (${DEFAULT_ERASER_ID}, eraser-soft) or leave it out.`);
+    const layerIds = init.layerIds ? [...new Set(init.layerIds)].map((id) => this.eraseTarget(id)) : flattenLayers(this.doc.layers).filter((l) => isPixelLayer(l) && this.layerShown(l.id) && !isLayerLocked(l, 'pixels')).map((l) => l.id);
+    const seed = init.seed ?? mix32((this.seedCounter++ * 0x9e3779b1) >>> 0) & 0x7fffffff;
+    const copies = this.strokeCopies().filter((m) => m.some((v, i) => v !== IDENTITY_AFFINE[i]));
+    const stencils = this.guides.stencils;
+    const doc = this.doc;
+    const mask = new EraserPreviewMask(brush, { grain: paperGrain(doc.paper), paperDepth: doc.paper.depth, seed, copies: [IDENTITY_AFFINE, ...copies].map(affineCopy), stampArt: this.stampArt, selection: this.stencilSelection(stencils) });
+    // As a hand-drawn stroke: snapped to the perspective guide and guide stencils, bent by the surface's warp.
+    const filter = this.strokeInputFilter({ snapToPerspective: true });
+    const label = init.label ?? 'Erase';
+    const removeStickers = init.stickers !== false;
+    const raw: PenPoint[] = [];
+    const filtered: PenPoint[] = [];
+    let state: PaintEraseSession['state'] = 'erasing';
+    let ending: Promise<PaintEraseResult> | null = null;
+    const entry = { session: null as unknown as PaintEraseSession, mask, committing: false, frozen: null as Set<TiledSurface> | null };
+    const drop = () => {
+      if (this.erase !== entry) return;
+      this.erase = null;
+      this.emit(mask.bounds ? [mask.bounds] : []);
+    };
+    const result = (changed: boolean, extra: Partial<PaintEraseResult> = {}): PaintEraseResult => ({ changed, label: changed ? label : null, layerIds: [], strokeIds: [], removedStickers: {}, skipped: [], bounds: mask.bounds, ...extra });
+    const finish = async (): Promise<PaintEraseResult> => {
+      if (!raw.length) {
+        state = 'done';
+        drop();
+        return result(false);
+      }
+      const tail = mask.finish();
+      if (tail.length) this.emit(tail);
+      const release = await this.wet.whenIdleForEdit();
+      let out: PaintEraseResult;
+      try {
+        // From here the preview masks only what the view drew before the commit: the erased layers
+        // are redrawn from the document, and a scheme replay shows the old pixels until it catches up.
+        entry.frozen = new Set(this.viewSurfaces(layerIds));
+        entry.committing = true;
+        out = this.commitErase({ layerIds, label, brush, seed, copies, stencils, points: filtered, mask, removeStickers, radius: brush.tip.size / 2, result });
+      } catch (e) {
+        state = 'cancelled';
+        drop();
+        throw e;
+      } finally {
+        release();
+      }
+      const replay = out.changed && this.shownSchemeReplay() ? this.schemeNeeds().replay : null;
+      if (replay && out.layerIds.some((id) => replay.has(id))) await this.colorSchemeViewReady().catch(() => undefined);
+      state = 'done';
+      drop();
+      return out;
+    };
+    const session: PaintEraseSession = {
+      layerIds,
+      brush,
+      seed,
+      get points() {
+        return raw;
+      },
+      get bounds() {
+        return mask.bounds;
+      },
+      get state() {
+        return state;
+      },
+      push: (points) => {
+        if (state !== 'erasing') throw new PaintEditorError(`This erase is ${state}; start another with beginErase.`);
+        if (!points.length) return;
+        const checked = this.checkPoints(points);
+        raw.push(...checked);
+        const next = filter ? checked.map(filter) : checked;
+        filtered.push(...next);
+        const rects = mask.push(next);
+        if (rects.length) this.emit(rects);
+      },
+      end: () => {
+        if (state === 'cancelled') return Promise.resolve(result(false));
+        if (!ending) {
+          state = 'committing';
+          ending = finish();
+        }
+        return ending;
+      },
+      cancel: () => {
+        if (state !== 'erasing') return;
+        state = 'cancelled';
+        drop();
+      },
+    };
+    entry.session = session;
+    // A released erase may still show its preview while a scheme replay catches up: this one takes over.
+    const previous = this.erase?.mask.bounds;
+    this.erase = entry;
+    if (previous) this.emit([previous]);
+    return session;
+  }
+
+  /** A layer `beginErase` may erase, or a sentence saying why not. */
+  private eraseTarget(id: string): string {
+    const l = findLayer(this.doc.layers, id)?.layer;
+    if (!l) throw new PaintEditorError(`Unknown layer "${id}". Call list_layers for the ids.`);
+    if (!isPixelLayer(l)) throw new PaintEditorError(`Layer "${l.name}" is a group; erase the pixel layers inside it.`);
+    if (!this.layerShown(id)) throw new PaintEditorError(`Layer "${l.name}" is hidden; show it (update_layer visible true) to erase it.`);
+    if (isLayerLocked(l, 'pixels')) throw new PaintEditorError(`Layer "${l.name}" has its pixels locked; unlock it (update_layer locks) to erase it.`);
+    return id;
+  }
+
+  /** Whether a layer and every group above it are visible. */
+  private layerShown(id: string): boolean {
+    const loc = findLayer(this.doc.layers, id);
+    return Boolean(loc && loc.layer.visible && loc.path.every((g) => g.visible));
+  }
+
+  /** The surfaces the view draws for `ids` now. */
+  private viewSurfaces(ids: readonly string[]): TiledSurface[] {
+    const layers = this.currentLayers(true);
+    const out: TiledSurface[] = [];
+    for (const id of ids) {
+      const l = findLayer(layers, id)?.layer;
+      if (isPixelLayer(l)) out.push(l.surface);
+    }
+    return out;
+  }
+
+  /** `layers` with the eraser drag's preview taken out of the layers it erases (view only). */
+  private erasedView(layers: PaintLayer[]): PaintLayer[] {
+    const e = this.erase!;
+    let out = layers;
+    for (const id of e.session.layerIds) {
+      const l = findLayer(out, id)?.layer;
+      if (!isPixelLayer(l)) continue;
+      if (e.frozen && !e.frozen.has(l.surface)) continue;
+      const masked = e.mask.mask(id, l.surface, l.offset);
+      if (masked !== l.surface) out = mapLayer(out, id, () => ({ ...l, surface: masked }));
+    }
+    return out;
+  }
+
+  /** Records a released eraser drag: one eraser stroke per layer it took paint from and the stickers it touched, as one undo step. */
+  private commitErase(o: {
+    layerIds: readonly string[];
+    label: string;
+    brush: PaintBrush;
+    seed: number;
+    copies: Affine[];
+    stencils: readonly Stencil[];
+    points: readonly PenPoint[];
+    mask: EraserPreviewMask;
+    removeStickers: boolean;
+    radius: number;
+    result: (changed: boolean, extra?: Partial<PaintEraseResult>) => PaintEraseResult;
+  }): PaintEraseResult {
+    const lastStep = this.undoStack[this.undoStack.length - 1];
+    const changed: string[] = [];
+    const strokeIds: string[] = [];
+    const removedStickers: Record<string, string[]> = {};
+    const skipped: PaintEraseResult['skipped'] = [];
+    const previousActive = this.doc.activeLayerId;
+    const brush = brushToJSON(o.brush) as PaintBrush;
+    this.group(o.label, () => {
+      for (const id of o.layerIds) {
+        const l = findLayer(this.doc.layers, id)?.layer;
+        if (!isPixelLayer(l)) {
+          skipped.push({ layerId: id, reason: 'The layer was removed during the erase.' });
+          continue;
+        }
+        if (!this.layerShown(id)) {
+          skipped.push({ layerId: id, reason: `Layer "${l.name}" was hidden during the erase.` });
+          continue;
+        }
+        if (isLayerLocked(l, 'pixels')) {
+          skipped.push({ layerId: id, reason: `Layer "${l.name}" was locked during the erase.` });
+          continue;
+        }
+        const stickers = this.doc.stickers?.[id];
+        if (stickers?.length) {
+          if (!o.removeStickers) continue;
+          const hit = stickers.filter((st) => o.points.some((p) => Math.hypot(p.x - st.x, p.y - st.y) <= Math.max(o.radius, st.size / 2))).map((st) => st.id);
+          if (hit.length) {
+            removedStickers[id] = this.removeStickers(id, hit);
+            changed.push(id);
+          }
+          continue;
+        }
+        // Only layers the eraser takes paint from get a stroke (a wet layer it misses keeps flowing).
+        if (!o.mask.touches(l.surface, l.offset)) continue;
+        try {
+          // The points already went through the drag's snapping and warp; the mask stencils still clip.
+          const r = this.paintStroke({ layerId: id, brush, seed: o.seed, copies: o.copies, points: o.points, snapToPerspective: false, stencils: false, maskStencils: o.stencils });
+          if (r.strokeId || r.bounds) {
+            changed.push(id);
+            if (r.strokeId) strokeIds.push(r.strokeId);
+          }
+        } catch (e) {
+          if (!(e instanceof PaintEditorError)) throw e;
+          skipped.push({ layerId: id, reason: e.message });
+        }
+      }
+      if (previousActive && this.doc.activeLayerId !== previousActive && findLayer(this.doc.layers, previousActive)) this.setActiveLayer(previousActive);
+    });
+    const recorded = this.undoStack[this.undoStack.length - 1] !== lastStep;
+    return o.result(recorded, { layerIds: changed, strokeIds, removedStickers, skipped });
+  }
+
   /**
    * While a hand-painted stroke waits for its path render (`map: { by: 'path' }`), settles when it
    * has landed and rejects if it could not (the stroke is dropped); `null` otherwise. Until then
@@ -5202,7 +6006,7 @@ export class PaintEditorController {
       this.liveThermo = null;
       const masks = s.init.selection ? (s.maskStencils ?? this.guides.stencils).filter((x) => x.enabled && x.mode === 'mask') : [];
       const load = s.init.mixerLoad;
-      const result = this.paintStroke({ layerId: s.layerId, points: s.points, color: s.init.dualColor ?? s.init.colorHex, brush: brushToJSON(s.init.brush) as PaintBrush, seed: s.init.seed, copies: s.init.affineCopies as Affine[], ...(load.reservoir || load.pickup ? { load } : {}), paint, snapToPerspective: false, stencils: false, maskStencils: masks });
+      const result = this.paintStroke({ layerId: s.layerId, points: s.points, color: s.init.dualColor ?? s.init.colorHex, brush: brushToJSON(s.init.brush) as PaintBrush, seed: s.init.seed, copies: s.init.affineCopies as Affine[], portalExits: s.portalExits(), ...(load.reservoir || load.pickup ? { load } : {}), paint, snapToPerspective: false, stencils: false, maskStencils: masks });
       Object.assign(s.result!, result);
       // After the commit, so a listener that paints in reply finds the editor idle.
       this.notifySample('end', s, [], result.strokeId);
@@ -5240,6 +6044,14 @@ export class PaintEditorController {
       update: () => {},
       commit: (s, surface, cancelled) => {
         if (cancelled || !surface) return;
+        if (s.init.brush.engine === 'portal') {
+          const portal = this.portalOf(s, out);
+          if (portal) {
+            s.result!.portal = this.portalSummary(portal);
+            out = { ...out, portals: [...(out.portals ?? []), portal] };
+          }
+          return;
+        }
         const stroke = this.record(s);
         s.result!.strokeId = stroke.id;
         this.paintedBounds.set(stroke, redrawArea(s));
@@ -5259,7 +6071,18 @@ export class PaintEditorController {
           if (temp) out = { ...out, layers: insertAfter(out.layers, targetId, temp) };
         }
         const l = findLayer(out.layers, s.layerId)!.layer as PaintPixelLayer;
+        if (s.init.brush.time) {
+          const t = this.timeSurface(out, l, stroke);
+          surface = t.surface;
+          s.result!.time = t.reach;
+        }
         const offset = s.init.wet ? { x: 0, y: 0 } : l.offset;
+        if (s.deposit && !s.init.wet && !s.thickChannels()) surface = applySurfaceDeposit(s.deposit, l.surface, surface, l.offset, out.canvas.width, out.canvas.height);
+        if (s.init.brush.weathering && !s.init.wet) {
+          const w = applyWeathering(s.init.brush.weathering, l.surface, surface, out.thick?.[l.id]);
+          surface = w.surface;
+          s.result!.weathering = w.report;
+        }
         let ch = s.thickChannels();
         if (s.init.wet) {
           const f = this.wet.patterns.get(l.id);
@@ -5309,12 +6132,19 @@ export class PaintEditorController {
     this.paintScheme = target && doc.liveStrokes?.[target] ? 'light' : null;
     let session: PaintStrokeSession;
     try {
+      this.requireElasticLayer(doc, init);
       session = this.sessionFor(doc, init, host, points);
     } finally {
       this.paintScheme = null;
     }
     session.push(points);
     const result = session.end();
+    if (portalTakes(session.init.brush)) result.portalExits = this.portalExitResults(session);
+    const well = this.wellOf(session, out);
+    if (well) {
+      out = { ...out, gravityWells: [...(out.gravityWells ?? []), well] };
+      result.gravityWell = describeGravityWell(well);
+    }
     if (session.init.wet) {
       this.wet.driver = null;
       if (this.wet.instantDry && result.strokeId) {
@@ -5343,7 +6173,7 @@ export class PaintEditorController {
       throw e;
     }
     const { doc, result, brush, session, antimatterDriver } = run;
-    if (!result.strokeId && this.wetOp) {
+    if (!result.strokeId && !result.gravityWell && this.wetOp) {
       const snap = this.wetOp.before;
       this.wetOp = null;
       this.pendingWetEvents = [];
@@ -5355,7 +6185,10 @@ export class PaintEditorController {
     }
     if (result.mixerLoad) this.keepLoad(brush, result.mixerLoad);
     if (doc !== before || this.wetOp) {
-      this.commit(`${brush.name} stroke`, this.withWetEvents(doc), before);
+      const echoed = this.withEchoSchedule(this.withWetEvents(doc), result.strokeId ? [result.strokeId] : []);
+      if (echoed.scheduled.length) result.echoes = echoed.scheduled;
+      this.commit(`${brush.name} stroke`, echoed.doc, before);
+      if (this.lastShyMoves.length) result.shyMoves = this.lastShyMoves;
       if (antimatterDriver && brush.antimatter.duration > 0 && antimatterDriver.hasBlasts()) {
         this.startBlastAnimation(antimatterDriver, result.bounds);
       }
@@ -5376,7 +6209,7 @@ export class PaintEditorController {
    * with an optional `pressure` profile along each. All of it is one undo step. A given `seed`
    * seeds the first subpath; the next ones take the following seeds.
    */
-  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary } {
+  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[]; echoes?: PendingEcho[]; gravityWells?: GravityWellInfo[]; shyMoves?: ShyMove[] } {
     this.requireIdle('painting');
     if (typeof init.path !== 'string' || !init.path.trim()) throw new PaintEditorError('path is empty; give SVG path data in document pixels, e.g. "M 10 10 C 40 0 80 60 120 30".');
     let subpaths: PenPoint[][];
@@ -5392,6 +6225,12 @@ export class PaintEditorController {
     let dabs = 0;
     const strokeIds: string[] = [];
     let last: ReturnType<PaintEditorController['runStroke']> | null = null;
+    const portals: PortalSummary[] = [];
+    const portalExits: (PortalExitResult & { strokeId: string })[] = [];
+    let exitsTaken = false;
+    let echoes: PendingEcho[] = [];
+    let shyMoves: ShyMove[] = [];
+    const wells: GravityWellInfo[] = [];
     try {
       subpaths.forEach((points, i) => {
         last = this.runStroke(doc, { ...stroke, ...(stroke.seed !== undefined ? { seed: stroke.seed + i } : {}), start: points[0] }, points);
@@ -5399,6 +6238,13 @@ export class PaintEditorController {
         bounds = unionRect(bounds, last.result.bounds);
         dabs += last.result.dabs;
         if (last.result.strokeId) strokeIds.push(last.result.strokeId);
+        if (last.result.portal) portals.push(last.result.portal);
+        if (last.result.gravityWell) wells.push(last.result.gravityWell);
+        if (last.result.portalExits) {
+          exitsTaken = true;
+          const sid = last.result.strokeId;
+          if (sid) for (const e of last.result.portalExits) portalExits.push({ ...e, strokeId: sid });
+        }
       });
     } catch (e) {
       this.wetOp = null;
@@ -5407,7 +6253,10 @@ export class PaintEditorController {
     const run = last as ReturnType<PaintEditorController['runStroke']> | null;
     if (run?.result.mixerLoad) this.keepLoad(run.brush, run.result.mixerLoad);
     if (doc !== before || this.wetOp) {
-      this.commit(`${run?.brush.name ?? 'Brush'} path stroke`, this.withWetEvents(doc), before);
+      const echoed = this.withEchoSchedule(this.withWetEvents(doc), strokeIds);
+      if (echoed.scheduled.length) echoes = echoed.scheduled;
+      this.commit(`${run?.brush.name ?? 'Brush'} path stroke`, echoed.doc, before);
+      shyMoves = this.lastShyMoves;
       if (run) {
         const anim = run.session.vortexAnimation();
         const l = findLayer(this.doc.layers, run.session.layerId)?.layer;
@@ -5429,6 +6278,11 @@ export class PaintEditorController {
       ...(run?.result.mixerLoad ? { mixerLoad: run.result.mixerLoad } : {}),
       ...(run?.result.wet !== undefined ? { wet: run.result.wet } : {}),
       ...(run?.result.vortex ? { vortex: run.result.vortex } : {}),
+      ...(portals.length ? { portals } : {}),
+      ...(exitsTaken ? { portalExits } : {}),
+      ...(echoes.length ? { echoes } : {}),
+      ...(shyMoves.length ? { shyMoves } : {}),
+      ...(wells.length ? { gravityWells: wells } : {}),
     };
   }
 
@@ -5505,7 +6359,7 @@ export class PaintEditorController {
         // Gradient paint replays as recorded; a recolour paints the one new colour.
         const paint = v.paint && options.color === undefined ? { paint: v.paint } : {};
         const targets = s.targets && options.layerId === undefined ? { targets: s.targets } : {};
-        const run = this.runStroke(doc, { layerId, color: options.color ?? s.color, brush, seed: s.seed, copies: v.copies ?? [], stencils: false, maskStencils: [], ...paint, ...targets, ...(load && options.brushId === undefined ? { load } : {}) }, v.points);
+        const run = this.runStroke(doc, { layerId, color: options.color ?? s.color, brush, seed: s.seed, copies: v.copies ?? [], portalExits: v.portalExits ?? [], stencils: false, maskStencils: [], deposit: s.deposit ?? null, ...paint, ...targets, ...(load && options.brushId === undefined ? { load } : {}) }, v.points);
         doc = run.doc;
         bounds = unionRect(bounds, run.result.bounds);
         if (run.result.strokeId) ids.push(run.result.strokeId);
@@ -5519,6 +6373,972 @@ export class PaintEditorController {
     this.effectPaintBatch = 0;
     this.trimEffectPaints();
     return { strokeIds: ids, bounds, layerIds: [...layerIds] };
+  }
+
+  // --- Gravity paint (#840) ------------------------------------------------------------
+
+  /** The wells the water was last given (`syncGravityWells`). */
+  private syncedWells: readonly GravityWell[] | undefined = undefined;
+
+  /** The water follows the document's gravity wells through every change, undo and load included. */
+  private syncGravityWells(): void {
+    const wells = this.doc.gravityWells;
+    if (wells === this.syncedWells || this.wet.world?.busy) return;
+    this.syncedWells = wells;
+    const byLayer = new Map<string, ReturnType<typeof wellPull>[]>();
+    for (const w of wells ?? []) {
+      if (!isPixelLayer(findLayer(this.doc.layers, w.layerId)?.layer)) continue;
+      byLayer.set(w.layerId, [...(byLayer.get(w.layerId) ?? []), wellPull(w)]);
+    }
+    this.wet.setGravityWells(byLayer);
+  }
+
+  /** The well a stroke with a gravity brush lays, or `null` (no gravity, no points, or the painting has `MAX_GRAVITY_WELLS`). */
+  private wellOf(session: PaintStrokeSession, doc: PaintDocumentState): GravityWell | null {
+    const g = session.init.brush.gravity;
+    if (!g || !session.points.length || (doc.gravityWells?.length ?? 0) >= MAX_GRAVITY_WELLS) return null;
+    return makeGravityWell(nextWellId(doc.gravityWells ?? []), session.layerId, session.points, g, Math.max(1, session.init.brush.tip.size));
+  }
+
+  /** The gravity wells on the canvas, in the order they were laid. */
+  listGravityWells(): GravityWellInfo[] {
+    return (this.doc.gravityWells ?? []).map(describeGravityWell);
+  }
+
+  /**
+   * Retunes or moves a well (one undo step): `mass` 0..1, `reach` px (2..2000), `sign`, `override`
+   * 0..1, and `dx` / `dy` px to move its path. Returns the well as it is now.
+   */
+  updateGravityWell(id: string, update: { mass?: number; reach?: number; sign?: GravitySign; override?: number; dx?: number; dy?: number }): GravityWellInfo {
+    this.requireIdle('changing a gravity well');
+    const wells = this.doc.gravityWells ?? [];
+    const w = wells.find((x) => x.id === id);
+    if (!w) throw new PaintEditorError(wells.length ? `Unknown gravity well "${id}". Call list_gravity_wells for the ids.` : `Unknown gravity well "${id}": the painting has no gravity wells.`);
+    const range = (name: string, v: number | undefined, lo: number, hi: number) => {
+      if (v !== undefined && !(Number.isFinite(v) && v >= lo && v <= hi)) throw new PaintEditorError(`${name} ${v} is out of range; use ${lo}..${hi}.`);
+    };
+    range('mass', update.mass, 0, 1);
+    range('reach', update.reach, 2, 2000);
+    range('override', update.override, 0, 1);
+    range('dx', update.dx, -10000, 10000);
+    range('dy', update.dy, -10000, 10000);
+    if (update.sign !== undefined && !GRAVITY_SIGNS.includes(update.sign)) throw new PaintEditorError(`sign "${update.sign}" is not one of attract, repel.`);
+    const round2 = (v: number) => Math.round(v * 100) / 100;
+    const round4 = (v: number) => Math.round(v * 10000) / 10000;
+    const dx = update.dx ?? 0;
+    const dy = update.dy ?? 0;
+    const next: GravityWell = {
+      ...w,
+      points: dx || dy ? w.points.map((p) => ({ x: round2(p.x + dx), y: round2(p.y + dy) })) : w.points,
+      mass: update.mass !== undefined ? round4(update.mass) : w.mass,
+      reach: update.reach !== undefined ? round2(update.reach) : w.reach,
+      sign: update.sign ?? w.sign,
+      override: update.override !== undefined ? round4(update.override) : w.override,
+    };
+    if (JSON.stringify(next) !== JSON.stringify(w)) this.commit('Change gravity well', { ...this.doc, gravityWells: wells.map((x) => (x.id === id ? next : x)) });
+    return describeGravityWell(next);
+  }
+
+  /**
+   * Removes wells by id (one undo step; every id checked first). Wet paint stays where it has
+   * flowed to (curing). Returns the ids removed and the wells left.
+   */
+  removeGravityWells(ids: readonly string[]): { removed: string[]; wells: GravityWellInfo[] } {
+    this.requireIdle('removing gravity wells');
+    if (!ids.length) throw new PaintEditorError('ids is empty; give the gravity well ids to remove (list_gravity_wells lists them).');
+    const wells = this.doc.gravityWells ?? [];
+    for (const id of ids) {
+      if (!wells.some((w) => w.id === id)) throw new PaintEditorError(wells.length ? `Unknown gravity well "${id}". Call list_gravity_wells for the ids.` : `Unknown gravity well "${id}": the painting has no gravity wells.`);
+    }
+    const left = wells.filter((w) => !ids.includes(w.id));
+    const removed = wells.filter((w) => ids.includes(w.id)).map((w) => w.id);
+    this.commit(removed.length === 1 ? 'Remove gravity well' : 'Remove gravity wells', { ...this.doc, gravityWells: left.length ? left : undefined });
+    return { removed, wells: left.map(describeGravityWell) };
+  }
+
+  // --- Echo paint (#838) ---------------------------------------------------------------
+
+  /**
+   * `doc` with the echoes of these just-painted strokes scheduled on its echo clock: echo `n` of a
+   * stroke paints `n × delay` simulated seconds from now. Called inside the stroke's own commit, so
+   * undoing the stroke drops its echoes. At most `MAX_PENDING_ECHOES` wait at once; the rest are not
+   * scheduled.
+   */
+  private withEchoSchedule(doc: PaintDocumentState, strokeIds: readonly string[]): { doc: PaintDocumentState; scheduled: PendingEcho[] } {
+    const state: EchoState = doc.echoes ?? { clock: 0, next: 1, pending: [] };
+    const scheduled: PendingEcho[] = [];
+    let next = state.next;
+    for (const id of strokeIds) {
+      const stroke = doc.strokes.find((s) => s.id === id);
+      const echo = stroke?.brush.echo;
+      if (!stroke || !echo || !stroke.points.length) continue;
+      for (let n = 1; n <= echo.count && state.pending.length + scheduled.length < MAX_PENDING_ECHOES; n++) {
+        scheduled.push({ id: `e${next++}`, strokeId: id, n, at: Math.round((state.clock + echo.delay * n) * 10000) / 10000 });
+      }
+    }
+    if (!scheduled.length) return { doc, scheduled };
+    const order = (e: PendingEcho) => Number(e.id.slice(1));
+    const pending = [...state.pending, ...scheduled].sort((a, b) => a.at - b.at || order(a) - order(b));
+    return { doc: { ...doc, echoes: { clock: state.clock, next, pending } }, scheduled: scheduled.map((e) => ({ ...e })) };
+  }
+
+  /** The echo clock and the echoes waiting on it, soonest first, each with the seconds until it paints. */
+  listEchoes(): { clock: number; pending: Array<PendingEcho & { in: number }> } {
+    const state = this.doc.echoes;
+    if (!state) return { clock: 0, pending: [] };
+    return { clock: state.clock, pending: state.pending.map((e) => ({ ...e, in: Math.max(0, Math.round((e.at - state.clock) * 10000) / 10000) })) };
+  }
+
+  /** The stroke echo `n` of `stroke` paints: the stroke moved by the echo's drift `n` times, with a weaker brush that does not echo. */
+  private echoStroke(stroke: RecordedStroke, n: number): RecordedStroke | null {
+    const echo = stroke.brush.echo;
+    if (!echo) return null;
+    const v = varyStroke(stroke, echoMap(echo, strokeCenter(stroke.points), n), {});
+    const k = echoStrength(echo, n);
+    const brush = normalizePaintBrush({ tip: { ...v.brush.tip, size: v.brush.tip.size * k, opacity: v.brush.tip.opacity * k }, echo: null, gravity: null, undead: null, shy: null, infection: null, elastic: null }, v.brush);
+    return { ...v, brush, seed: stroke.seed + n };
+  }
+
+  /**
+   * Moves the echo clock on by `seconds` simulated seconds (above 0, at most `MAX_ECHO_ADVANCE`,
+   * default 1) and paints every echo that falls due, oldest first. Echoes whose stroke or layer is
+   * gone, or whose layer is locked, are dropped and reported as skipped. Not an undo step (time
+   * passing never is): undoing the stroke takes its painted echoes with it.
+   */
+  advanceEchoes(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; painted: Array<{ id: string; strokeId: string; n: number; echoStrokeId: string | null; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; n: number; reason: string }>; pending: number; bounds: RasterRect | null } {
+    this.requireIdle('advancing echoes');
+    const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
+    const seconds = raw ?? 1;
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_ECHO_ADVANCE)) {
+      throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_ECHO_ADVANCE}.`);
+    }
+    const state = this.doc.echoes;
+    if (!state?.pending.length) return { seconds, clock: state?.clock ?? 0, painted: [], skipped: [], pending: 0, bounds: null };
+    const clock = Math.round((state.clock + seconds) * 10000) / 10000;
+    const due = state.pending.filter((e) => e.at <= clock);
+    const rest = state.pending.filter((e) => e.at > clock);
+    let doc = this.doc;
+    let bounds: RasterRect | null = null;
+    const painted: Array<{ id: string; strokeId: string; n: number; echoStrokeId: string | null; bounds: RasterRect | null }> = [];
+    const skipped: Array<{ id: string; strokeId: string; n: number; reason: string }> = [];
+    for (const e of due) {
+      const stroke = doc.strokes.find((s) => s.id === e.strokeId);
+      const layer = stroke ? findLayer(doc.layers, stroke.layerId)?.layer : undefined;
+      let reason: string | null = null;
+      if (!stroke) reason = 'its stroke is gone';
+      else if (!isPixelLayer(layer)) reason = `its layer "${stroke.layerId}" is gone`;
+      else if (isLayerLocked(layer, 'pixels')) reason = `its layer "${layer.name}" is locked`;
+      const echo = stroke && !reason ? this.echoStroke(stroke, e.n) : null;
+      if (!stroke || !echo) {
+        skipped.push({ id: e.id, strokeId: e.strokeId, n: e.n, reason: reason ?? 'its stroke no longer echoes' });
+        continue;
+      }
+      const paint = echo.paint ? { paint: echo.paint } : {};
+      const run = this.runStroke(doc, { layerId: echo.layerId, color: echo.color, brush: echo.brush, seed: echo.seed, copies: echo.copies ?? [], portalExits: echo.portalExits ?? [], stencils: false, maskStencils: echo.stencils ?? [], deposit: echo.deposit ?? null, ...paint, ...(echo.load ? { load: echo.load } : {}) }, echo.points);
+      doc = run.doc;
+      bounds = unionRect(bounds, run.result.bounds);
+      painted.push({ id: e.id, strokeId: e.strokeId, n: e.n, echoStrokeId: run.result.strokeId, bounds: run.result.bounds });
+    }
+    // The clock and id counter stay once there are none left, so echo ids are never reused.
+    this.doc = { ...doc, echoes: { clock, next: state.next, pending: rest } };
+    this.docRevision++;
+    this.emit('all');
+    return { seconds, clock, painted, skipped, pending: rest.length, bounds };
+  }
+
+  /**
+   * Silences echoes not yet painted: all of them, or only those of `strokeId` (one undo step when
+   * any were silenced). Returns the ids silenced and how many still wait.
+   */
+  silenceEchoes(options: { strokeId?: string } = {}): { silenced: string[]; pending: number } {
+    this.requireIdle('silencing echoes');
+    const strokeId = options.strokeId;
+    if (strokeId !== undefined && !this.doc.strokes.some((s) => s.id === strokeId)) {
+      throw new PaintEditorError(`No stroke "${strokeId}"; list_echoes names the strokes with echoes waiting.`);
+    }
+    const state = this.doc.echoes;
+    const silenced = (state?.pending ?? []).filter((e) => strokeId === undefined || e.strokeId === strokeId);
+    if (!state || !silenced.length) return { silenced: [], pending: state?.pending.length ?? 0 };
+    const rest = state.pending.filter((e) => !silenced.includes(e));
+    this.commit(silenced.length === 1 ? 'Silence echo' : 'Silence echoes', { ...this.doc, echoes: { ...state, pending: rest } });
+    return { silenced: silenced.map((e) => e.id), pending: rest.length };
+  }
+
+  /**
+   * Runs the echo clock in the editor view on `clock`: while echoes wait, simulated time passes at
+   * `speed` seconds per second (default 1) and due echoes paint (`advanceEchoes`). Waits during
+   * strokes, previews and wet work.
+   */
+  playEchoes(clock: { now(): number; frame(cb: () => void): () => void } = defaultEffectClock, speed = 1): { stop(): void } {
+    let stopped = false;
+    let cancel = () => {};
+    let last = clock.now();
+    let acc = 0;
+    const tick = () => {
+      if (stopped) return;
+      const now = clock.now();
+      const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      const state = this.doc.echoes;
+      if (!state?.pending.length) acc = 0;
+      else if (!(this.session || this.grouping || this.previewing || this.wet.busy)) {
+        acc = Math.min(MAX_ECHO_ADVANCE, acc + dt * speed);
+        if (state.clock + acc >= state.pending[0]!.at) {
+          const seconds = acc;
+          acc = 0;
+          try {
+            this.advanceEchoes(seconds);
+          } catch {
+            // Busy (another operation started this frame): try again next frame.
+            acc = seconds;
+          }
+        }
+      }
+      cancel = clock.frame(tick);
+    };
+    cancel = clock.frame(tick);
+    return {
+      stop: () => {
+        stopped = true;
+        cancel();
+      },
+    };
+  }
+
+  // --- Time paint (#829) ---------------------------------------------------------------
+
+  /**
+   * What a time stroke leaves on layer `l` of `doc` (the document before the stroke): the layer as
+   * it is, with the layer as it was `depth` undo steps back blended in through the eraser's
+   * coverage. The coverage is the same recorded stroke erased from an opaque copy of the layer.
+   */
+  private timeSurface(doc: PaintDocumentState, l: PaintPixelLayer, stroke: RecordedStroke): { surface: TiledSurface; reach: TimeReach } {
+    const t = stroke.brush.time!;
+    const depth = timeDepth(t, stroke.points);
+    const n = this.undoStack.length;
+    const reached = Math.min(depth, n);
+    const entry = reached > 0 ? this.undoStack[n - reached] : null;
+    const reach: TimeReach = { depth, reached, before: entry?.label ?? null };
+    if (!entry) return { surface: l.surface, reach };
+    const { width, height } = doc.canvas;
+    const opaque = solidSurface(4, { x: -l.offset.x, y: -l.offset.y, width, height }, 0xffffffff);
+    const scratch: PaintDocumentState = { ...doc, layers: mapLayer(doc.layers, l.id, () => ({ ...l, surface: opaque })) };
+    let mask: TiledSurface | null = null;
+    const host: StrokeSessionHost = {
+      update: () => {},
+      commit: (_s, surface, cancelled) => {
+        if (!cancelled && surface) mask = surface;
+      },
+    };
+    const brush = normalizePaintBrush({}, stroke.brush);
+    const session = this.sessionFor(scratch, { layerId: l.id, brush, seed: stroke.seed, copies: stroke.copies ?? [], portalExits: [], stencils: false, maskStencils: stroke.stencils ?? [], deposit: null }, host, stroke.points);
+    session.push(stroke.points);
+    const result = session.end();
+    if (!mask || !result.bounds) return { surface: l.surface, reach };
+    const was = findLayer(entry.before.layers, l.id)?.layer;
+    const earlier = isPixelLayer(was) ? was : null;
+    const b = result.bounds;
+    const x0 = Math.max(0, b.x);
+    const y0 = Math.max(0, b.y);
+    const rect = { x: x0, y: y0, width: Math.min(width, b.x + b.width) - x0, height: Math.min(height, b.y + b.height) - y0 };
+    return { surface: timeComposite(l.surface, l.offset, mask, earlier?.surface ?? null, earlier?.offset ?? { x: 0, y: 0 }, rect), reach };
+  }
+
+  // --- Shy paint (#839) ----------------------------------------------------------------
+
+  /** The shy strokes the last committed step moved (for the stroke result). */
+  private lastShyMoves: ShyMove[] = [];
+
+  /** The radius of a shy stroke's footprint: half its tip and a margin for soft edges. */
+  private shyRadius(stroke: RecordedStroke): number {
+    return Math.ceil(stroke.brush.tip.size / 2) + 2;
+  }
+
+  /**
+   * `next` with its shy strokes answering one undo step from `base`: each shy stroke that a
+   * stroke laid in this step came within reach of retreats (its footprint pixels move away, whole
+   * px, kept on the canvas); one left alone creeps back by its `recover`; shy strokes laid in this
+   * step start being watched; one whose layer was cleared or deleted, or whose stroke is gone,
+   * stops. Pen-down strokes only, so a replay of the same tools moves the same paint.
+   */
+  private withShy(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    this.lastShyMoves = [];
+    const state = next.shy;
+    const known = new Set(base.strokes.map((s) => s.id));
+    const born = next.strokes.filter((s) => !known.has(s.id));
+    if (!state?.entries.length && !born.some((s) => s.brush.shy)) return next;
+    const strokes = new Map(next.strokes.map((s) => [s.id, s]));
+    let layers = next.layers;
+    let idNext = state?.next ?? 1;
+    const entries: ShyEntry[] = [];
+    const moves: ShyMove[] = [];
+    const tool = (s: RecordedStroke) => s.brush.engine === 'eraser' || s.brush.engine === 'blender' || s.brush.engine === 'smudge';
+    for (const e of state?.entries ?? []) {
+      const stroke = strokes.get(e.strokeId);
+      const layer = findLayer(layers, e.layerId)?.layer;
+      if (!stroke?.brush.shy || !isPixelLayer(layer)) continue;
+      const old = findLayer(base.layers, e.layerId)?.layer;
+      if (label === 'Clear layer' && isPixelLayer(old) && old.surface !== layer.surface) continue;
+      const s = stroke.brush.shy;
+      const intruders = born.filter((b) => b.id !== e.strokeId);
+      if (!intruders.length || isLayerLocked(layer, 'pixels')) {
+        entries.push(e);
+        continue;
+      }
+      const path = shyPath(stroke.points, e.offset);
+      const radius = this.shyRadius(stroke);
+      let near: { gap: number; from: ShyPoint; to: ShyPoint; by: string } | null = null;
+      for (const b of intruders) {
+        const paint = s.afraid !== 'cursor' && b.layerId === e.layerId && !tool(b);
+        if (s.afraid === 'paint' && !paint) continue;
+        const n = shyNearest(shyPath(b.points), path);
+        const gap = n.d - radius - (paint ? b.brush.tip.size / 2 : 0);
+        if (gap < s.reach && (!near || gap < near.gap)) near = { gap, from: n.from, to: n.to, by: b.id };
+      }
+      let move: { x: number; y: number };
+      if (near) move = shyRetreat(s, near.gap, near.from, near.to, shyCentroid(path));
+      else if (s.recover > 0 && (e.offset.x || e.offset.y)) {
+        const home = (v: number) => (v === 0 ? 0 : -Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * s.recover)));
+        move = { x: home(e.offset.x), y: home(e.offset.y) };
+      } else {
+        entries.push(e);
+        continue;
+      }
+      move = shyClampMove(shyBounds(path, radius), move, next.canvas.width, next.canvas.height);
+      const surface = moveShyFootprint(layer.surface, path, radius, move, layer.offset);
+      if (surface !== layer.surface) layers = mapLayer(layers, e.layerId, (l) => ({ ...(l as PaintPixelLayer), surface }));
+      const moved: ShyEntry = { ...e, offset: { x: e.offset.x + move.x, y: e.offset.y + move.y }, retreats: e.retreats + (near ? 1 : 0) };
+      entries.push(moved);
+      moves.push({ id: e.id, strokeId: e.strokeId, kind: near ? 'retreat' : 'recover', moved: move, offset: { ...moved.offset }, ...(near ? { from: near.by } : {}), ...(!move.x && !move.y ? { cornered: true } : {}) });
+    }
+    for (const s of born) {
+      if (!s.brush.shy || entries.length >= MAX_SHY || !isPixelLayer(findLayer(layers, s.layerId)?.layer)) continue;
+      entries.push({ id: `y${idNext++}`, strokeId: s.id, layerId: s.layerId, offset: { x: 0, y: 0 }, retreats: 0 });
+    }
+    this.lastShyMoves = moves;
+    const unchanged = state && layers === next.layers && entries.length === state.entries.length && idNext === state.next && entries.every((e, i) => e === state.entries[i]);
+    if (unchanged) return next;
+    return { ...next, layers, shy: { next: idNext, entries } };
+  }
+
+  /** The shy strokes the painting watches, in the order they were laid: where each sits now and how often it has fled. */
+  listShy(): { shy: ReturnType<typeof describeShy>[] } {
+    const entries = this.doc.shy?.entries ?? [];
+    return {
+      shy: entries.map((e) => {
+        const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
+        return describeShy(e, stroke ? shyBounds(shyPath(stroke.points, e.offset), this.shyRadius(stroke)) : null, stroke?.brush.shy ?? null);
+      }),
+    };
+  }
+
+  /**
+   * Calms shy strokes so they stop moving (one undo step): these ids from `listShy`, or all of
+   * them. Their paint stays where it is. Returns the ids calmed and how many are still shy.
+   */
+  calmShy(options: { ids?: readonly string[] } = {}): { calmed: string[]; remaining: number } {
+    this.requireIdle('calming shy paint');
+    const state = this.doc.shy;
+    const entries = state?.entries ?? [];
+    if (options.ids !== undefined) {
+      if (!options.ids.length) throw new PaintEditorError('ids is empty; give shy ids from list_shy, or leave ids out to calm all.');
+      for (const id of options.ids) {
+        if (!entries.some((e) => e.id === id)) throw new PaintEditorError(entries.length ? `Unknown shy id "${id}". Call list_shy for the ids.` : `Unknown shy id "${id}": the painting has no shy paint.`);
+      }
+    }
+    const calmed = entries.filter((e) => options.ids === undefined || options.ids.includes(e.id));
+    if (!state || !calmed.length) return { calmed: [], remaining: entries.length };
+    const rest = entries.filter((e) => !calmed.includes(e));
+    this.commit(calmed.length === 1 ? 'Calm shy paint' : 'Calm shy paints', { ...this.doc, shy: { ...state, entries: rest } });
+    return { calmed: calmed.map((e) => e.id), remaining: rest.length };
+  }
+
+  // --- Undead paint (#834) -------------------------------------------------------------
+
+  /**
+   * `next` with its undead watch brought up to date for one undo step from `base`: undead strokes
+   * this step laid start being watched; a resting one whose pixels this step changed (erased or
+   * covered) is scheduled to rise; one whose layer was cleared or deleted, or whose stroke is gone,
+   * is laid to rest.
+   */
+  private withUndead(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    const state = next.undead;
+    const known = new Set(base.strokes.map((s) => s.id));
+    const born = next.strokes.filter((s) => !known.has(s.id) && s.brush.undead);
+    if (!state?.entries.length && !born.length) return next;
+    const clock = state?.clock ?? 0;
+    let idNext = state?.next ?? 1;
+    const strokes = new Map(next.strokes.map((s) => [s.id, s]));
+    const entries: UndeadEntry[] = [];
+    for (const e of state?.entries ?? []) {
+      const stroke = strokes.get(e.strokeId);
+      const layer = findLayer(next.layers, e.layerId)?.layer;
+      if (!stroke?.brush.undead || !isPixelLayer(layer)) continue;
+      const old = findLayer(base.layers, e.layerId)?.layer;
+      const changed = next.layers !== base.layers && isPixelLayer(old) && old.surface !== layer.surface;
+      if (changed && label === 'Clear layer') continue;
+      if (e.at === null && changed && this.undeadDisturbed(old.surface, layer.surface, e.bounds, layer.offset)) {
+        entries.push({ ...e, at: Math.round((clock + stroke.brush.undead.rise) * 10000) / 10000 });
+      } else entries.push(e);
+    }
+    for (const s of born) {
+      if (entries.length >= MAX_UNDEAD) break;
+      const pad = Math.ceil(s.brush.tip.size / 2) + 1;
+      const b = strokeBounds(s.points);
+      const x = Math.floor(b.x - pad);
+      const y = Math.floor(b.y - pad);
+      entries.push({ id: `u${idNext++}`, strokeId: s.id, layerId: s.layerId, bounds: { x, y, width: Math.ceil(b.x + b.width + pad) - x, height: Math.ceil(b.y + b.height + pad) - y }, risen: 0, at: null });
+    }
+    const unchanged = state && entries.length === state.entries.length && idNext === state.next && entries.every((e, i) => e === state.entries[i]);
+    if (unchanged) return next;
+    return { ...next, undead: { clock, next: idNext, entries } };
+  }
+
+  /** Whether a surface's pixels changed within `bounds` (document px; the layer sits at `offset`). */
+  private undeadDisturbed(before: TiledSurface, after: TiledSurface, bounds: { x: number; y: number; width: number; height: number }, offset: { x: number; y: number }): boolean {
+    const box = { x: bounds.x - offset.x, y: bounds.y - offset.y, width: bounds.width, height: bounds.height };
+    const a = readRegion(before, box);
+    const b = readRegion(after, box);
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return true;
+    return false;
+  }
+
+  /** The undead strokes the painting watches, in the order they were laid, and the undead clock. */
+  listUndead(): { clock: number; undead: ReturnType<typeof describeUndead>[] } {
+    const state = this.doc.undead;
+    if (!state) return { clock: 0, undead: [] };
+    const lives = (e: UndeadEntry) => this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.undead?.lives ?? e.risen;
+    return { clock: state.clock, undead: state.entries.map((e) => describeUndead(e, state.clock, lives(e))) };
+  }
+
+  /**
+   * Moves the undead clock on by `seconds` simulated seconds (above 0, at most
+   * `MAX_UNDEAD_ADVANCE`, default 1) and brings back the strokes that are due: each is painted
+   * again over whatever covered it, fainter by its `fade`, as a new recorded stroke. Not an undo
+   * step. A stroke whose lives run out rests for good.
+   */
+  advanceUndead(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; risen: Array<{ id: string; strokeId: string; n: number; riseStrokeId: string | null; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; reason: string }>; rising: number; bounds: RasterRect | null } {
+    this.requireIdle('advancing undead paint');
+    const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
+    const seconds = raw ?? 1;
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_UNDEAD_ADVANCE)) {
+      throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_UNDEAD_ADVANCE}.`);
+    }
+    const state = this.doc.undead;
+    if (!state?.entries.some((e) => e.at !== null)) {
+      return { seconds, clock: state?.clock ?? 0, risen: [], skipped: [], rising: 0, bounds: null };
+    }
+    const clock = Math.round((state.clock + seconds) * 10000) / 10000;
+    let doc = this.doc;
+    let bounds: RasterRect | null = null;
+    const risen: Array<{ id: string; strokeId: string; n: number; riseStrokeId: string | null; bounds: RasterRect | null }> = [];
+    const skipped: Array<{ id: string; strokeId: string; reason: string }> = [];
+    const entries: UndeadEntry[] = [];
+    // Due strokes rise in the order they are due, then the order they were laid.
+    const due = state.entries.filter((e) => e.at !== null && e.at <= clock).sort((a, b) => a.at! - b.at! || state.entries.indexOf(a) - state.entries.indexOf(b));
+    const done = new Map<string, UndeadEntry | null>();
+    for (const e of due) {
+      const stroke = doc.strokes.find((s) => s.id === e.strokeId);
+      const layer = stroke ? findLayer(doc.layers, stroke.layerId)?.layer : undefined;
+      if (!stroke?.brush.undead || !isPixelLayer(layer) || isLayerLocked(layer, 'pixels')) {
+        // A locked layer keeps it waiting; anything else lays it to rest.
+        const locked = stroke?.brush.undead && isPixelLayer(layer);
+        skipped.push({ id: e.id, strokeId: e.strokeId, reason: locked ? `its layer "${layer!.name}" is locked` : !stroke ? 'its stroke is gone' : `its layer "${stroke.layerId}" is gone` });
+        done.set(e.id, locked ? e : null);
+        continue;
+      }
+      const u = stroke.brush.undead;
+      const n = e.risen + 1;
+      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null, shy: null, infection: null, elastic: null }, stroke.brush);
+      const paint = stroke.paint ? { paint: stroke.paint } : {};
+      const run = this.runStroke(doc, { layerId: stroke.layerId, color: stroke.color, brush, seed: stroke.seed + n, copies: stroke.copies ?? [], portalExits: stroke.portalExits ?? [], stencils: false, maskStencils: stroke.stencils ?? [], deposit: stroke.deposit ?? null, ...paint, ...(stroke.load ? { load: stroke.load } : {}) }, stroke.points);
+      doc = run.doc;
+      bounds = unionRect(bounds, run.result.bounds);
+      risen.push({ id: e.id, strokeId: e.strokeId, n, riseStrokeId: run.result.strokeId, bounds: run.result.bounds });
+      done.set(e.id, n >= u.lives ? null : { ...e, risen: n, at: null });
+    }
+    for (const e of state.entries) {
+      if (!done.has(e.id)) entries.push(e);
+      else if (done.get(e.id)) entries.push(done.get(e.id)!);
+    }
+    this.doc = { ...doc, undead: { clock, next: state.next, entries } };
+    this.docRevision++;
+    this.emit('all');
+    return { seconds, clock, risen, skipped, rising: entries.filter((e) => e.at !== null).length, bounds };
+  }
+
+  /**
+   * Seals undead strokes so they rest for good (one undo step): these ids from `listUndead`, or all
+   * of them. The paint stays as it is. Returns the ids sealed and how many are still watched.
+   */
+  sealUndead(options: { ids?: readonly string[] } = {}): { sealed: string[]; remaining: number } {
+    this.requireIdle('sealing undead paint');
+    const state = this.doc.undead;
+    const entries = state?.entries ?? [];
+    if (options.ids !== undefined) {
+      if (!options.ids.length) throw new PaintEditorError('ids is empty; give undead ids from list_undead, or leave ids out to seal all.');
+      for (const id of options.ids) {
+        if (!entries.some((e) => e.id === id)) throw new PaintEditorError(entries.length ? `Unknown undead id "${id}". Call list_undead for the ids.` : `Unknown undead id "${id}": the painting has no undead paint.`);
+      }
+    }
+    const sealed = entries.filter((e) => options.ids === undefined || options.ids.includes(e.id));
+    if (!state || !sealed.length) return { sealed: [], remaining: entries.length };
+    const rest = entries.filter((e) => !sealed.includes(e));
+    this.commit(sealed.length === 1 ? 'Seal undead paint' : 'Seal undead paints', { ...this.doc, undead: { ...state, entries: rest } });
+    return { sealed: sealed.map((e) => e.id), remaining: rest.length };
+  }
+
+  /**
+   * Runs the undead clock in the editor view on `clock`: while undead strokes are rising,
+   * simulated time passes at `speed` seconds per second (default 1) and due ones come back
+   * (`advanceUndead`). Waits during strokes, previews and wet work.
+   */
+  playUndead(clock: { now(): number; frame(cb: () => void): () => void } = defaultEffectClock, speed = 1): { stop(): void } {
+    let stopped = false;
+    let cancel = () => {};
+    let last = clock.now();
+    let acc = 0;
+    const tick = () => {
+      if (stopped) return;
+      const now = clock.now();
+      const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      const state = this.doc.undead;
+      const first = state ? Math.min(...state.entries.map((e) => e.at ?? Infinity)) : Infinity;
+      if (!state || first === Infinity) acc = 0;
+      else if (!(this.session || this.grouping || this.previewing || this.wet.busy || this.erase)) {
+        acc = Math.min(MAX_UNDEAD_ADVANCE, acc + dt * speed);
+        if (state.clock + acc >= first) {
+          const seconds = acc;
+          acc = 0;
+          try {
+            this.advanceUndead(seconds);
+          } catch {
+            acc = seconds;
+          }
+        }
+      }
+      cancel = clock.frame(tick);
+    };
+    cancel = clock.frame(tick);
+    return {
+      stop: () => {
+        stopped = true;
+        cancel();
+      },
+    };
+  }
+
+  // --- Elastic paint (#832) ------------------------------------------------------------
+
+  /**
+   * `next` with its elastic strokes brought up to date for one undo step from `base`: elastic
+   * strokes this step laid on a stroke layer start moving; one whose points something else changed
+   * (an edit, a transform) starts again from its new shape; one whose stroke is gone or no longer
+   * elastic stops.
+   */
+  private withElastic(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    const state = next.elastic;
+    if (!state?.entries.length && next.liveStrokes === base.liveStrokes) return next;
+    const live = new Map<string, { stroke: RecordedStroke; layerId: string }>();
+    for (const [layerId, list] of Object.entries(next.liveStrokes ?? {})) for (const s of list) live.set(s.id, { stroke: s, layerId });
+    const old = new Map<string, RecordedStroke>();
+    for (const list of Object.values(base.liveStrokes ?? {})) for (const s of list) old.set(s.id, s);
+    let idNext = state?.next ?? 1;
+    const entries: ElasticEntry[] = [];
+    for (const e of state?.entries ?? []) {
+      const found = live.get(e.strokeId);
+      if (!found?.stroke.brush.elastic || found.layerId !== e.layerId) continue;
+      const was = old.get(e.strokeId);
+      if (label !== ELASTIC_PLUCK_LABEL && was && was !== found.stroke && was.points !== found.stroke.points) entries.push(this.elasticEntry(e.id, found.stroke, found.layerId));
+      else entries.push(e);
+    }
+    for (const { stroke, layerId } of live.values()) {
+      if (entries.length >= MAX_ELASTIC) break;
+      if (old.has(stroke.id) || !stroke.brush.elastic || entries.some((e) => e.strokeId === stroke.id)) continue;
+      entries.push(this.elasticEntry(`e${idNext++}`, stroke, layerId));
+    }
+    if (!state && !entries.length) return next;
+    const unchanged = state && entries.length === state.entries.length && idNext === state.next && entries.every((e, i) => e === state.entries[i]);
+    if (unchanged) return next;
+    return { ...next, elastic: { clock: state?.clock ?? 0, next: idNext, entries } };
+  }
+
+  /** A fresh elastic entry for a stroke: its chain at rest where the stroke lies. */
+  private elasticEntry(id: string, stroke: RecordedStroke, layerId: string): ElasticEntry {
+    const { nodes, along } = elasticChain(stroke.points);
+    return { id, strokeId: stroke.id, layerId, nodes, velocity: nodes.map((): [number, number] => [0, 0]), along, moving: nodes.length > 1 };
+  }
+
+  private elasticStroke(e: ElasticEntry, doc: PaintDocumentState = this.doc): RecordedStroke | undefined {
+    return doc.liveStrokes?.[e.layerId]?.find((s) => s.id === e.strokeId);
+  }
+
+  private describeElastic(e: ElasticEntry): ElasticInfo {
+    const settings = this.elasticStroke(e)?.brush.elastic;
+    return { id: e.id, strokeId: e.strokeId, layerId: e.layerId, tension: settings?.tension ?? 0, damping: settings?.damping ?? 0, pins: settings?.pins ?? 'ends', state: e.moving ? 'moving' : 'settled', path: e.nodes.map(([x, y]) => ({ x, y })) };
+  }
+
+  /** The elastic strokes still springy, in the order they were laid, and the elastic clock. */
+  listElastic(): { clock: number; elastic: ElasticInfo[] } {
+    const state = this.doc.elastic;
+    if (!state) return { clock: 0, elastic: [] };
+    return { clock: state.clock, elastic: state.entries.map((e) => this.describeElastic(e)) };
+  }
+
+  /** The document with these elastic strokes' points moved from their old chains to their new ones, layer by layer. */
+  private withElasticMoves(doc: PaintDocumentState, moves: ReadonlyArray<{ entry: ElasticEntry; nodes: ReadonlyArray<readonly [number, number]> }>, record: boolean): { doc: PaintDocumentState; bounds: Map<string, RasterRect | null> } {
+    const bounds = new Map<string, RasterRect | null>();
+    const byLayer = new Map<string, Array<{ entry: ElasticEntry; nodes: ReadonlyArray<readonly [number, number]> }>>();
+    for (const m of moves) byLayer.set(m.entry.layerId, [...(byLayer.get(m.entry.layerId) ?? []), m]);
+    for (const [layerId, list] of byLayer) {
+      const layer = findLayer(doc.layers, layerId)?.layer;
+      const strokes = doc.liveStrokes?.[layerId];
+      if (!isPixelLayer(layer) || !strokes) continue;
+      const was: RecordedStroke[] = [];
+      const next = strokes.map((s) => {
+        const m = list.find((x) => x.entry.strokeId === s.id);
+        if (!m) return s;
+        was.push(s);
+        const moved: RecordedStroke = { ...s, points: elasticPoints(s.points, m.entry.along, m.entry.nodes, m.nodes) };
+        // Estimated from the paths (not what was painted), so a loaded painting reports the same.
+        bounds.set(m.entry.id, unionRect(liveStrokeBounds(s), liveStrokeBounds(moved)));
+        return moved;
+      });
+      doc = this.withLiveStrokes(doc, layer, next, this.strokeAreas(was), { record });
+    }
+    return { doc, bounds };
+  }
+
+  /**
+   * Moves the elastic clock on by `seconds` simulated seconds (above 0, at most
+   * `MAX_ELASTIC_ADVANCE`, default 1) in fixed 1/30 s steps: each moving stroke's chain pulls toward
+   * straight between its pins and settles, and the stroke is redrawn along it. Not an undo step.
+   * Strokes on locked layers wait.
+   */
+  advanceElastic(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; moved: Array<{ id: string; strokeId: string; state: 'moving' | 'settled'; path: Array<{ x: number; y: number }>; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; reason: string }>; moving: number; bounds: RasterRect | null } {
+    this.requireIdle('advancing elastic paint');
+    const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
+    const seconds = raw ?? 1;
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_ELASTIC_ADVANCE)) {
+      throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_ELASTIC_ADVANCE}.`);
+    }
+    const state = this.doc.elastic;
+    if (!state?.entries.some((e) => e.moving)) return { seconds, clock: state?.clock ?? 0, moved: [], skipped: [], moving: 0, bounds: null };
+    const steps = Math.max(1, Math.round(seconds / ELASTIC_DT));
+    const clock = Math.round((state.clock + seconds) * 10000) / 10000;
+    const skipped: Array<{ id: string; strokeId: string; reason: string }> = [];
+    const moves: Array<{ entry: ElasticEntry; nodes: Array<[number, number]> }> = [];
+    const entries = state.entries.map((e): ElasticEntry => {
+      if (!e.moving) return e;
+      const stroke = this.elasticStroke(e);
+      const layer = findLayer(this.doc.layers, e.layerId)?.layer;
+      if (!stroke?.brush.elastic || !isPixelLayer(layer)) return e;
+      if (isLayerLocked(layer, 'pixels')) {
+        skipped.push({ id: e.id, strokeId: e.strokeId, reason: `its layer "${layer.name}" is locked` });
+        return e;
+      }
+      const r = stepElastic(e.nodes, e.velocity, stroke.brush.elastic, steps);
+      moves.push({ entry: e, nodes: r.nodes });
+      return { ...e, nodes: r.nodes, velocity: r.velocity, moving: r.moving };
+    });
+    const { doc, bounds: areas } = this.withElasticMoves(this.doc, moves, false);
+    let bounds: RasterRect | null = null;
+    const moved = moves.map(({ entry }) => {
+      const e = entries.find((x) => x.id === entry.id)!;
+      const b = areas.get(e.id) ?? null;
+      bounds = unionRect(bounds, b);
+      return { id: e.id, strokeId: e.strokeId, state: e.moving ? ('moving' as const) : ('settled' as const), path: e.nodes.map(([x, y]) => ({ x, y })), bounds: b };
+    });
+    this.doc = { ...doc, elastic: { clock, next: state.next, entries } };
+    this.docRevision++;
+    this.emit('all');
+    return { seconds, clock, moved, skipped, moving: entries.filter((e) => e.moving).length, bounds };
+  }
+
+  /**
+   * Plucks an elastic stroke (one undo step): pulls its free node nearest (x, y) (within
+   * `ELASTIC_PLUCK_REACH` px) by (dx, dy) (at most `MAX_ELASTIC_PLUCK` px) and lets go, so it
+   * springs back as the elastic clock runs. Returns the node plucked, the stroke's new path and
+   * the area that changed.
+   */
+  pluckElastic(options: { id: string; x: number; y: number; dx: number; dy: number }): { id: string; strokeId: string; node: number; path: Array<{ x: number; y: number }>; bounds: RasterRect | null } {
+    this.requireIdle('plucking elastic paint');
+    const state = this.doc.elastic;
+    const entries = state?.entries ?? [];
+    const e = entries.find((x) => x.id === options.id);
+    if (!state || !e) throw new PaintEditorError(entries.length ? `Unknown elastic id "${options.id}". Call list_elastic for the ids.` : `Unknown elastic id "${options.id}": the painting has no elastic strokes (paint one with an elastic brush, such as rubber-band, on a stroke layer).`);
+    for (const k of ['x', 'y', 'dx', 'dy'] as const) {
+      if (typeof options[k] !== 'number' || !Number.isFinite(options[k])) throw new PaintEditorError(`${k} must be a number of document pixels.`);
+    }
+    const pull = Math.hypot(options.dx, options.dy);
+    if (pull > MAX_ELASTIC_PLUCK) throw new PaintEditorError(`The pluck (${Math.round(pull * 10) / 10} px) is too far; pull at most ${MAX_ELASTIC_PLUCK} px.`);
+    const stroke = this.elasticStroke(e);
+    const layer = findLayer(this.doc.layers, e.layerId)?.layer;
+    if (!stroke?.brush.elastic || !isPixelLayer(layer)) throw new PaintEditorError(`Elastic stroke "${e.id}" has no stroke to pluck; call list_elastic for the ones there are.`);
+    if (isLayerLocked(layer, 'pixels')) throw new PaintEditorError(`Layer "${layer.name}" has its pixels locked; unlock it (update_layer locks) first.`);
+    const n = e.nodes.length;
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (elasticPinned(stroke.brush.elastic.pins, i, n)) continue;
+      const d = Math.hypot(e.nodes[i][0] - options.x, e.nodes[i][1] - options.y);
+      if (d < bestD) {
+        best = i;
+        bestD = d;
+      }
+    }
+    if (best < 0 || bestD > ELASTIC_PLUCK_REACH) {
+      const where = e.nodes.filter((_, i) => !elasticPinned(stroke.brush.elastic!.pins, i, n)).map(([x, y]) => `(${Math.round(x)}, ${Math.round(y)})`);
+      throw new PaintEditorError(where.length ? `No free point of "${e.id}" is within ${ELASTIC_PLUCK_REACH} px of (${options.x}, ${options.y}); pluck near one of its free points: ${where.slice(0, 8).join(', ')}${where.length > 8 ? ', …' : ''} (list_elastic gives the whole path).` : `"${e.id}" has no free point to pluck (it is too short, or held at every node).`);
+    }
+    const round4 = (v: number) => Math.round(v * 10000) / 10000 || 0;
+    const nodes = e.nodes.map(([x, y], i): [number, number] => (i === best ? [round4(x + options.dx), round4(y + options.dy)] : [x, y]));
+    const { doc, bounds } = this.withElasticMoves(this.doc, [{ entry: e, nodes }], true);
+    const plucked: ElasticEntry = { ...e, nodes, moving: true };
+    this.commit(ELASTIC_PLUCK_LABEL, { ...doc, elastic: { ...state, entries: entries.map((x) => (x === e ? plucked : x)) } });
+    return { id: e.id, strokeId: e.strokeId, node: best, path: nodes.map(([x, y]) => ({ x, y })), bounds: bounds.get(e.id) ?? null };
+  }
+
+  /**
+   * Cures elastic strokes so they stop moving (one undo step): these ids from `listElastic`, or
+   * all of them. Each keeps the shape it has as an ordinary stroke on its stroke layer. Returns the
+   * ids cured and how many are still springy.
+   */
+  cureElastic(options: { ids?: readonly string[] } = {}): { cured: string[]; remaining: number } {
+    this.requireIdle('curing elastic paint');
+    const state = this.doc.elastic;
+    const entries = state?.entries ?? [];
+    if (options.ids !== undefined) {
+      if (!options.ids.length) throw new PaintEditorError('ids is empty; give elastic ids from list_elastic, or leave ids out to cure all.');
+      for (const id of options.ids) {
+        if (!entries.some((e) => e.id === id)) throw new PaintEditorError(entries.length ? `Unknown elastic id "${id}". Call list_elastic for the ids.` : `Unknown elastic id "${id}": the painting has no elastic strokes.`);
+      }
+    }
+    const cured = entries.filter((e) => options.ids === undefined || options.ids.includes(e.id));
+    if (!state || !cured.length) return { cured: [], remaining: entries.length };
+    const rest = entries.filter((e) => !cured.includes(e));
+    this.commit(cured.length === 1 ? 'Cure elastic stroke' : 'Cure elastic strokes', { ...this.doc, elastic: { ...state, entries: rest } });
+    return { cured: cured.map((e) => e.id), remaining: rest.length };
+  }
+
+  /**
+   * Runs the elastic clock in the editor view on `clock`: while elastic strokes move, simulated
+   * time passes at `speed` seconds per second (default 1), a step at a time
+   * (`advanceElastic`). Waits during strokes, previews and wet work.
+   */
+  playElastic(clock: { now(): number; frame(cb: () => void): () => void } = defaultEffectClock, speed = 1): { stop(): void } {
+    let stopped = false;
+    let cancel = () => {};
+    let last = clock.now();
+    let acc = 0;
+    const tick = () => {
+      if (stopped) return;
+      const now = clock.now();
+      const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      if (!this.doc.elastic?.entries.some((e) => e.moving)) acc = 0;
+      else if (!(this.session || this.grouping || this.previewing || this.wet.busy || this.erase)) {
+        acc = Math.min(MAX_ELASTIC_ADVANCE, acc + dt * speed);
+        if (acc >= ELASTIC_DT) {
+          const seconds = Math.round(Math.floor(acc / ELASTIC_DT) * ELASTIC_DT * 10000) / 10000;
+          acc -= seconds;
+          try {
+            if (seconds > 0) this.advanceElastic(seconds);
+          } catch {
+            acc += seconds;
+          }
+        }
+      }
+      cancel = clock.frame(tick);
+    };
+    cancel = clock.frame(tick);
+    return {
+      stop: () => {
+        stopped = true;
+        cancel();
+      },
+    };
+  }
+
+  // --- Infection paint (#831) ----------------------------------------------------------
+
+  /**
+   * `next` with its outbreaks brought up to date for one undo step from `base`: infection strokes
+   * this step laid start an outbreak at the clock's time; one whose layer was cleared or deleted, or
+   * whose stroke is gone, ends.
+   */
+  private withInfection(label: string, next: PaintDocumentState, base: PaintDocumentState): PaintDocumentState {
+    const state = next.infection;
+    const known = new Set(base.strokes.map((s) => s.id));
+    const born = next.strokes.filter((s) => !known.has(s.id) && s.brush.infection);
+    if (!state?.entries.length && !born.length) return next;
+    const clock = state?.clock ?? 0;
+    let idNext = state?.next ?? 1;
+    const strokes = new Map(next.strokes.map((s) => [s.id, s]));
+    const entries: InfectionEntry[] = [];
+    for (const e of state?.entries ?? []) {
+      const layer = findLayer(next.layers, e.layerId)?.layer;
+      if (!strokes.get(e.strokeId)?.brush.infection || !isPixelLayer(layer)) continue;
+      const old = findLayer(base.layers, e.layerId)?.layer;
+      if (label === 'Clear layer' && isPixelLayer(old) && old.surface !== layer.surface) continue;
+      entries.push(e);
+    }
+    for (const s of born) {
+      if (entries.length >= MAX_INFECTIONS || !isPixelLayer(findLayer(next.layers, s.layerId)?.layer)) continue;
+      const seeds = infectionSeeds(s.points);
+      if (!seeds.length) continue;
+      entries.push({ id: `i${idNext++}`, strokeId: s.id, layerId: s.layerId, seeds, born: clock, reached: 0, infected: 0 });
+    }
+    const unchanged = state && entries.length === state.entries.length && idNext === state.next && entries.every((e, i) => e === state.entries[i]);
+    if (unchanged) return next;
+    return { ...next, infection: { clock, next: idNext, entries } };
+  }
+
+  /** An outbreak as the tools describe it. */
+  private describeInfection(e: InfectionEntry): { id: string; strokeId: string; layerId: string; colour: string; rate: number; reach: number; reached: number; infected: number; state: 'spreading' | 'spent' } {
+    const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
+    const reach = stroke?.brush.infection?.reach ?? e.reached;
+    return { id: e.id, strokeId: e.strokeId, layerId: e.layerId, colour: stroke?.color ?? '#000000', rate: stroke?.brush.infection?.rate ?? 0, reach, reached: e.reached, infected: e.infected, state: e.reached >= reach ? 'spent' : 'spreading' };
+  }
+
+  /** The outbreaks the painting watches, in the order they started, and the infection clock. */
+  listInfections(): { clock: number; infections: ReturnType<PaintEditorController['describeInfection']>[] } {
+    const state = this.doc.infection;
+    if (!state) return { clock: 0, infections: [] };
+    return { clock: state.clock, infections: state.entries.map((e) => this.describeInfection(e)) };
+  }
+
+  /**
+   * Moves the infection clock on by `seconds` simulated seconds (above 0, at most
+   * `MAX_INFECTION_ADVANCE`, default 1): each outbreak still spreading moves its front out through
+   * the paint on its layer and recolours what it reaches. Not an undo step. Outbreaks on locked or
+   * wet layers wait (and catch up when they can).
+   */
+  advanceInfection(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; spread: Array<{ id: string; strokeId: string; reached: number; infected: number; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; reason: string }>; spreading: number; bounds: RasterRect | null } {
+    this.requireIdle('advancing infection paint');
+    const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
+    const seconds = raw ?? 1;
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_INFECTION_ADVANCE)) {
+      throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_INFECTION_ADVANCE}.`);
+    }
+    const state = this.doc.infection;
+    const reachOf = (e: InfectionEntry) => this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.infection?.reach ?? 0;
+    if (!state?.entries.some((e) => e.reached < reachOf(e))) {
+      return { seconds, clock: state?.clock ?? 0, spread: [], skipped: [], spreading: 0, bounds: null };
+    }
+    const clock = Math.round((state.clock + seconds) * 10000) / 10000;
+    let layers = this.doc.layers;
+    let bounds: RasterRect | null = null;
+    const spread: Array<{ id: string; strokeId: string; reached: number; infected: number; bounds: RasterRect | null }> = [];
+    const skipped: Array<{ id: string; strokeId: string; reason: string }> = [];
+    const { width: cw, height: ch } = this.doc.canvas;
+    const entries = state.entries.map((e): InfectionEntry => {
+      const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
+      const settings = stroke?.brush.infection;
+      if (!settings || e.reached >= settings.reach) return e;
+      const layer = findLayer(layers, e.layerId)?.layer;
+      if (!isPixelLayer(layer)) return e;
+      if (isLayerLocked(layer, 'pixels') || this.wet.isWet(layer.id)) {
+        skipped.push({ id: e.id, strokeId: e.strokeId, reason: isLayerLocked(layer, 'pixels') ? `its layer "${layer.name}" is locked` : `its layer "${layer.name}" has wet paint` });
+        return e;
+      }
+      const reached = infectionReach(settings, e.born, clock);
+      const from = infectionLimit(e.reached);
+      const to = infectionLimit(reached);
+      if (to <= from) return { ...e, reached };
+      // Every pixel within `to` is within to / 3 px (Chebyshev) of a seed; pad by the gap it jumps.
+      const pad = Math.floor(to / 3) + settings.jump + 1;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of e.seeds) {
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      }
+      const rx = Math.max(0, x0 - pad);
+      const ry = Math.max(0, y0 - pad);
+      const rw = Math.min(cw, x1 + pad + 1) - rx;
+      const rh = Math.min(ch, y1 + pad + 1) - ry;
+      if (rw <= 0 || rh <= 0) return { ...e, reached };
+      const local = { x: rx - layer.offset.x, y: ry - layer.offset.y, width: rw, height: rh };
+      const pixels = readRegion(layer.surface, local);
+      const hex = (stroke!.color ?? '#000000').replace('#', '');
+      const colour: [number, number, number] = [parseInt(hex.slice(0, 2), 16) || 0, parseInt(hex.slice(2, 4), 16) || 0, parseInt(hex.slice(4, 6), 16) || 0];
+      const seeds = e.seeds.map(([x, y]) => [x - rx, y - ry] as [number, number]);
+      const r = spreadInfection(pixels, rw, rh, seeds, settings.jump, from, to, colour, settings.strength);
+      const box = r.changed ? { x: rx + r.changed.x, y: ry + r.changed.y, width: r.changed.width, height: r.changed.height } : null;
+      if (r.changed) {
+        const surface = writeRegion(layer.surface, local, pixels);
+        layers = mapLayer(layers, layer.id, (l) => ({ ...(l as PaintPixelLayer), surface }));
+        bounds = unionRect(bounds, box);
+      }
+      spread.push({ id: e.id, strokeId: e.strokeId, reached, infected: r.reached, bounds: box });
+      return { ...e, reached, infected: e.infected + r.reached };
+    });
+    this.doc = { ...this.doc, layers, infection: { clock, next: state.next, entries } };
+    this.docRevision++;
+    this.emit('all');
+    return { seconds, clock, spread, skipped, spreading: entries.filter((e) => e.reached < reachOf(e)).length, bounds };
+  }
+
+  /**
+   * Cures outbreaks so they stop spreading (one undo step): these ids from `listInfections`, or all
+   * of them. The paint they recoloured stays as it is. Returns the ids cured and how many are still watched.
+   */
+  cureInfection(options: { ids?: readonly string[] } = {}): { cured: string[]; remaining: number } {
+    this.requireIdle('curing infection paint');
+    const state = this.doc.infection;
+    const entries = state?.entries ?? [];
+    if (options.ids !== undefined) {
+      if (!options.ids.length) throw new PaintEditorError('ids is empty; give infection ids from list_infections, or leave ids out to cure all.');
+      for (const id of options.ids) {
+        if (!entries.some((e) => e.id === id)) throw new PaintEditorError(entries.length ? `Unknown infection id "${id}". Call list_infections for the ids.` : `Unknown infection id "${id}": the painting has no infection paint.`);
+      }
+    }
+    const cured = entries.filter((e) => options.ids === undefined || options.ids.includes(e.id));
+    if (!state || !cured.length) return { cured: [], remaining: entries.length };
+    const rest = entries.filter((e) => !cured.includes(e));
+    this.commit(cured.length === 1 ? 'Cure infection' : 'Cure infections', { ...this.doc, infection: { ...state, entries: rest } });
+    return { cured: cured.map((e) => e.id), remaining: rest.length };
+  }
+
+  /**
+   * Runs the infection clock in the editor view on `clock`: while outbreaks are spreading,
+   * simulated time passes at `speed` seconds per second (default 1), about four ticks a second
+   * (`advanceInfection`). Waits during strokes, previews and wet work.
+   */
+  playInfection(clock: { now(): number; frame(cb: () => void): () => void } = defaultEffectClock, speed = 1): { stop(): void } {
+    let stopped = false;
+    let cancel = () => {};
+    let last = clock.now();
+    let acc = 0;
+    const tick = () => {
+      if (stopped) return;
+      const now = clock.now();
+      const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+      last = now;
+      const state = this.doc.infection;
+      const spreading = state?.entries.some((e) => e.reached < (this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.infection?.reach ?? 0));
+      if (!spreading) acc = 0;
+      else if (!(this.session || this.grouping || this.previewing || this.wet.busy || this.erase)) {
+        acc = Math.min(MAX_INFECTION_ADVANCE, acc + dt * speed);
+        if (acc >= 0.25) {
+          const seconds = acc;
+          acc = 0;
+          try {
+            this.advanceInfection(seconds);
+          } catch {
+            acc = seconds;
+          }
+        }
+      }
+      cancel = clock.frame(tick);
+    };
+    cancel = clock.frame(tick);
+    return {
+      stop: () => {
+        stopped = true;
+        cancel();
+      },
+    };
   }
 
   // --- Light paint --------------------------------------------------------------------
@@ -5635,7 +7455,7 @@ export class PaintEditorController {
    * temperature reaches `HEAT_DRY_THRESHOLD` (0.5), any wet paint on those tiles dries at once.
    * One undo step.
    */
-  paintHeat(options: { points: readonly { x: number; y: number }[]; radius?: number; temperature?: number }): HeatStats & { bounds: RasterRect | null; dried: Array<{ layerId: string; bounds: RasterRect | null }> } {
+  paintHeat(options: { points: readonly { x: number; y: number }[]; radius?: number; temperature?: number }): HeatStats & { bounds: RasterRect | null; dried: Array<{ layerId: string; bounds: RasterRect | null }>; puffed: PuffedLayer[] } {
     this.requireIdle('painting heat');
     this.requireWetIdle('painting heat');
     const points = this.checkPoints(options.points);
@@ -5652,11 +7472,12 @@ export class PaintEditorController {
     const field = this.doc.heat ? cloneHeatField(this.doc.heat) : createHeatField(width, height);
     const { stats } = paintHeatField(field, points, radius, temperature);
     const dried = this.dryWetFromHeat(field);
-    const next: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
-    if (stats.max === 0) delete next.heat;
-    if (next !== before || this.wetOp) this.commit('Paint heat', this.withWetEvents(next), before);
+    const heated: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
+    if (stats.max === 0) delete heated.heat;
+    const { doc: next, puffed } = this.puffFromHeat(heated, field);
+    if (next !== before || this.wetOp) this.commit(puffed.length ? 'Puff paint' : 'Paint heat', this.withWetEvents(next), before);
     else this.emit([]);
-    return { ...stats, dried };
+    return { ...stats, dried, puffed };
   }
 
   /**
@@ -5664,7 +7485,7 @@ export class PaintEditorController {
    * neighbouring cells and cools towards 0 by Newtonian cooling. Newly heated tiles above the dry
    * threshold dry any wet paint on them. Not an undo step (time passing never is).
    */
-  advanceHeat(stepsOrOptions: number | { steps?: number } = 10): HeatStats & { steps: number; dried: Array<{ layerId: string; bounds: RasterRect | null }> } {
+  advanceHeat(stepsOrOptions: number | { steps?: number } = 10): HeatStats & { steps: number; dried: Array<{ layerId: string; bounds: RasterRect | null }>; puffed: PuffedLayer[] } {
     this.requireIdle('advancing heat');
     this.requireWetIdle('advancing heat');
     const rawSteps = typeof stepsOrOptions === 'number' ? stepsOrOptions : stepsOrOptions?.steps;
@@ -5674,17 +7495,19 @@ export class PaintEditorController {
     }
     const sources = surfaceHeatSources(this.doc.surface?.settings as SurfaceSettings | undefined);
     if ((!this.doc.heat || heatStats(this.doc.heat).max === 0) && !sources.length) {
-      return { steps, max: 0, mean: 0, hotCells: 0, bounds: null, dried: [] };
+      return { steps, max: 0, mean: 0, hotCells: 0, bounds: null, dried: [], puffed: [] };
     }
     const field = this.doc.heat ? cloneHeatField(this.doc.heat) : createHeatField(this.doc.canvas.width, this.doc.canvas.height);
     const stats = advanceHeatField(field, steps, sources);
     const dried = this.dryWetFromHeat(field);
-    const next: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
-    if (stats.max === 0) delete next.heat;
+    const heated: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
+    if (stats.max === 0) delete heated.heat;
+    // Puff paint the heat reaches puffs as time passes (not an undo step, like drying).
+    const { doc: next, puffed } = this.puffFromHeat(heated, field);
     this.doc = this.withWetEvents(next);
     this.docRevision++;
     this.emit('all');
-    return { steps, ...stats, dried };
+    return { steps, ...stats, dried, puffed };
   }
 
   /** Cools the whole canvas heat field to 0 at once (one undo step when anything was warm). */
@@ -5696,6 +7519,27 @@ export class PaintEditorController {
     const { heat: _gone, ...rest } = this.doc;
     this.commit('Clear heat', rest);
     return { cleared: true };
+  }
+
+  /**
+   * Puffs the puff paint on every unlocked pixel layer where `field` passes its threshold: bakes it
+   * into raised matte foam (`bakePuff`). Returns `doc` itself when nothing puffed.
+   */
+  private puffFromHeat(doc: PaintDocumentState, field: HeatField): { doc: PaintDocumentState; puffed: PuffedLayer[] } {
+    const thick = doc.thick;
+    if (!thick || field.max <= 0) return { doc, puffed: [] };
+    let next = doc;
+    const puffed: PuffedLayer[] = [];
+    for (const [id, ch] of Object.entries(thick)) {
+      if (!ch.puff?.tiles.size) continue;
+      const layer = findLayer(next.layers, id)?.layer;
+      if (!isPixelLayer(layer) || isLayerLocked(layer, 'pixels')) continue;
+      const baked = bakePuff(layer.surface, ch, layer.offset, field);
+      if (!baked) continue;
+      next = { ...next, layers: mapLayer(next.layers, id, (l) => ({ ...(l as PaintPixelLayer), surface: baked.color })), thick: { ...next.thick, [id]: baked.thick } };
+      puffed.push({ layerId: id, bounds: baked.bounds, pixels: baked.pixels });
+    }
+    return { doc: next, puffed };
   }
 
   /** Dries any wet paint on tiles where `field` is at or above `HEAT_DRY_THRESHOLD`. */
@@ -5895,6 +7739,38 @@ export class PaintEditorController {
     );
     this.commit('Remove magnets', nextDoc);
     return removed;
+  }
+
+  // --- Portals (#1011) -----------------------------------------------------------
+
+  /** The portals on the canvas, in the order they were painted. */
+  listPortals(): PaintPortal[] {
+    return (this.doc.portals ?? []).map(portalToJSON);
+  }
+
+  /**
+   * Removes portals by id (one undo step). Every id is checked before any is removed. Strokes
+   * already painted keep their exits; later strokes go through the portals that are left.
+   */
+  removePortals(ids: readonly string[]): { removed: string[]; portals: PaintPortal[] } {
+    this.requireIdle('removing portals');
+    if (!Array.isArray(ids) || !ids.length) throw new PaintEditorError('ids is empty; give the portal ids to remove (list_portals lists them), or call clear_portals to remove them all.');
+    const existing = this.doc.portals ?? [];
+    for (const id of ids) {
+      if (!existing.some((p) => p.id === id)) throw new PaintEditorError(existing.length ? `Unknown portal "${id}". Call list_portals for the ids.` : `Unknown portal "${id}": the painting has no portals.`);
+    }
+    const removed = existing.filter((p) => ids.includes(p.id)).map((p) => p.id);
+    const next = existing.filter((p) => !ids.includes(p.id));
+    this.commit(removed.length === 1 ? 'Remove portal' : 'Remove portals', { ...this.doc, portals: next.length ? next : undefined });
+    return { removed, portals: next.map(portalToJSON) };
+  }
+
+  /** Removes every portal (one undo step; nothing when there are none). Returns how many were removed. */
+  clearPortals(): { removed: number } {
+    this.requireIdle('removing portals');
+    const n = this.doc.portals?.length ?? 0;
+    if (n) this.commit('Clear portals', { ...this.doc, portals: undefined });
+    return { removed: n };
   }
 
   /** Replaces the canvas magnets (used by replay). */
@@ -6214,6 +8090,7 @@ export class PaintEditorController {
       const cleared = clearOccupancyUnderStroke(existing, layer.surface, afterSurface);
       return cleared === existing ? doc.cultures : { ...(doc.cultures ?? {}), [layer.id]: cleared };
     }
+    // Spores are seeded along the pen's path and its symmetry copies, not its portal exits (#1011).
     const copies = [IDENTITY_AFFINE, ...s.init.affineCopies];
     let current = existing;
     let totalSeeds = 0;
@@ -6279,13 +8156,13 @@ export class PaintEditorController {
     };
   }
 
-  private stepCulturesInternal(targetLayerIds: readonly string[], steps: number): {
+  private stepCulturesInternal(targetLayerIds: readonly string[], steps: number, base: PaintDocumentState = this.doc): {
     nextDoc: PaintDocumentState;
     layerResults: GrowCulturesLayerResult[];
     events: Map<string, CultureGrowEventData>;
     dirty: RasterRect[];
   } {
-    let doc = this.doc;
+    let doc = base;
     const { width, height } = doc.canvas;
     const maskSel = this.stencilSelection();
     const stencilSurface = maskSel ? surfaceFromPixels({ width: maskSel.width, height: maskSel.height, data: new Uint8ClampedArray(maskSel.data) }, 1) : null;
@@ -6822,9 +8699,10 @@ export class PaintEditorController {
    * and which layers are still wet.
    */
   async advanceWet(options: { steps?: number; seconds?: number }): Promise<{ steps: number; clock: number; stillWet: boolean; layers: WetLayerInfo[] }> {
-    const steps = options.steps ?? Math.round((options.seconds ?? 1) * this.wet.speed);
+    // A surface clock (#965) runs wet time faster or slower on its ground: seconds become more or fewer steps.
+    const steps = options.steps ?? Math.round((options.seconds ?? 1) * this.wet.stepRate());
     if (!(Number.isInteger(steps) && steps >= 0 && steps <= 100000)) throw new PaintEditorError(`steps ${steps} is out of range; use 0..100000 (or seconds).`);
-    const seconds = options.seconds ?? steps / this.wet.speed;
+    const seconds = options.seconds ?? steps / this.wet.stepRate();
     const run = await this.wet.advance(steps);
     if (seconds > 0) this.advanceMutations(seconds);
     this.emit();
@@ -7401,7 +9279,9 @@ export class PaintEditorController {
   }
 
   private renderLayers(options: RenderOptions, view = false, withBacklight = true): ViewLayer[] {
-    const base = (options.wet ?? 'display') === 'dried' ? this.driedLayers(this.currentLayers(view), true) : this.currentLayers(view);
+    const current = (options.wet ?? 'display') === 'dried' ? this.driedLayers(this.currentLayers(view), true) : this.currentLayers(view);
+    // An eraser drag shows on the view only (`beginErase`), over the layers as they are drawn now.
+    const base = view && this.erase ? this.erasedView(current) : current;
     const useAge = (options.age ?? view) && isAgeActive(this.age);
     const paintedCount = useAge ? Math.max(1, paintedPixelLayers(base).length) : 1;
     let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.thermoLayers(base), useAge, paintedCount)));
@@ -7509,6 +9389,7 @@ export class PaintEditorController {
     const layers = this.driedLayers(state.layers);
     if (layers !== state.layers) state = { ...state, layers };
     if (state.growWhileClosed) state = { ...state, lastGrownAt: Date.now() };
+    if (this.groundMemorySettings(state)?.whileClosed || this.groundLifeSettings(state)?.whileClosed) state = { ...state, groundTimeAt: Date.now() };
     // The dry an opened document's log ends with is what opening the file does anyway: while it still ends the log, it isn't written.
     const events = state.wetEvents ?? [];
     const last = events[events.length - 1];
@@ -7631,6 +9512,20 @@ export class PaintEditorController {
     else delete ext.ferro;
     if (this.doc.magnets?.length) ext.magnets = this.doc.magnets.map((m) => ({ ...m }));
     else delete ext.magnets;
+    if (this.doc.portals?.length) ext.portals = this.doc.portals.map(portalToJSON);
+    else delete ext.portals;
+    if (this.doc.echoes) ext.echoes = echoStateToJSON(this.doc.echoes);
+    else delete ext.echoes;
+    if (this.doc.gravityWells?.length) ext.gravityWells = this.doc.gravityWells.map(gravityWellToJSON);
+    else delete ext.gravityWells;
+    if (this.doc.undead) ext.undead = undeadStateToJSON(this.doc.undead);
+    else delete ext.undead;
+    if (this.doc.shy) ext.shy = shyStateToJSON(this.doc.shy);
+    else delete ext.shy;
+    if (this.doc.infection) ext.infection = infectionStateToJSON(this.doc.infection);
+    else delete ext.infection;
+    if (this.doc.elastic) ext.elastic = elasticStateToJSON(this.doc.elastic);
+    else delete ext.elastic;
     const effectLayers = effectLayersToJSON(this.doc.effectLayers ?? {}, (id) => isPixelLayer(findLayer(this.doc.layers, id)?.layer));
     if (effectLayers) ext.effectLayers = effectLayers;
     else delete ext.effectLayers;
@@ -7677,6 +9572,18 @@ export class PaintEditorController {
     const savedCultures = culturesExtensionToJSON(state);
     if (savedCultures) ext.cultures = savedCultures;
     else delete ext.cultures;
+    const memory: Record<string, unknown> = {};
+    for (const [id, m] of Object.entries(state.groundMemory ?? {})) {
+      if (!isPixelLayer(findLayer(state.layers, id)?.layer)) continue;
+      const saved = groundMemoryToJSON(m);
+      if (saved) memory[id] = saved;
+    }
+    if (Object.keys(memory).length) ext.groundMemory = memory;
+    else delete ext.groundMemory;
+    if (typeof state.groundTimeAt === 'number' && Number.isFinite(state.groundTimeAt)) ext.groundTimeAt = state.groundTimeAt;
+    else delete ext.groundTimeAt;
+    if (state.groundLife) ext.groundLife = { sown: state.groundLife.sown, carry: state.groundLife.carry };
+    else delete ext.groundLife;
     return ext;
   }
 
@@ -7822,6 +9729,35 @@ export class PaintEditorController {
       }
       if (Object.keys(ferro).length) state = { ...state, ferro, ferroSettings };
     }
+    if (ext.portals !== undefined) {
+      const portals = portalsFromJSON(ext.portals);
+      if (portals.length) state = { ...state, portals };
+    }
+    if (ext.shy !== undefined) {
+      const shy = shyStateFromJSON(ext.shy);
+      if (shy) state = { ...state, shy };
+    }
+    if (ext.infection !== undefined) {
+      const infection = infectionStateFromJSON(ext.infection);
+      if (infection) state = { ...state, infection };
+    }
+    if (ext.elastic !== undefined) {
+      const elastic = elasticStateFromJSON(ext.elastic);
+      if (elastic) state = { ...state, elastic };
+    }
+    if (ext.undead !== undefined) {
+      const undead = undeadStateFromJSON(ext.undead);
+      if (undead) state = { ...state, undead };
+    }
+    if (ext.gravityWells !== undefined) {
+      const wells = gravityWellsFromJSON(ext.gravityWells);
+      if (wells.length) state = { ...state, gravityWells: wells };
+    }
+    if (ext.echoes !== undefined) {
+      const echoes = echoStateFromJSON(ext.echoes);
+      if (echoes) state = { ...state, echoes };
+      else if (!echoes) problems.push('The pending echoes could not be read; the painting loads without them.');
+    }
     if (ext.magnets !== undefined) {
       const magnets = magnetsFromJSON(ext.magnets);
       if (magnets.length) state = { ...state, magnets };
@@ -7831,6 +9767,27 @@ export class PaintEditorController {
       const loadedCultures = culturesExtensionFromJSON(ext.cultures, validIds, problems);
       if (loadedCultures.cultures || loadedCultures.growWhileClosed !== undefined || loadedCultures.lastGrownAt !== undefined) {
         state = { ...state, ...loadedCultures };
+      }
+    }
+    if (ext.groundMemory && typeof ext.groundMemory === 'object') {
+      const memory: Record<string, TiledSurface> = {};
+      for (const [id, v] of Object.entries(ext.groundMemory as Record<string, unknown>)) {
+        if (!isPixelLayer(findLayer(state.layers, id)?.layer)) continue;
+        try {
+          memory[id] = groundMemoryFromJSON(v);
+        } catch (e) {
+          problems.push(`The ground memory of layer "${id}" could not be read (${(e as Error).message}); it loads without it.`);
+        }
+      }
+      if (Object.keys(memory).length) state = { ...state, groundMemory: memory };
+    }
+    if (typeof ext.groundTimeAt === 'number' && Number.isFinite(ext.groundTimeAt)) state = { ...state, groundTimeAt: Math.round(ext.groundTimeAt) };
+    if (ext.groundLife && typeof ext.groundLife === 'object') {
+      const { sown, carry } = ext.groundLife as { sown?: unknown; carry?: unknown };
+      if (Number.isInteger(sown) && (sown as number) >= 0 && Number.isInteger(carry) && (carry as number) >= 0 && (carry as number) < 1000) {
+        state = { ...state, groundLife: { sown: sown as number, carry: carry as number } };
+      } else {
+        problems.push('The ground\'s sowing record could not be read; the ground sows afresh.');
       }
     }
     if (ext.strokeTails && typeof ext.strokeTails === 'object') {
@@ -8081,6 +10038,13 @@ export class PaintEditorController {
     delete this.extensions.lightSpill;
     delete this.extensions.ferro;
     delete this.extensions.magnets;
+    delete this.extensions.portals;
+    delete this.extensions.echoes;
+    delete this.extensions.gravityWells;
+    delete this.extensions.undead;
+    delete this.extensions.shy;
+    delete this.extensions.infection;
+    delete this.extensions.elastic;
     delete this.extensions.lighting;
     delete this.extensions.stickers;
     delete this.extensions.liveStrokes;
@@ -8935,7 +10899,7 @@ export class PaintEditorController {
     const id = s.layerId;
     const l = findLayer(prev.layers, id)?.layer;
     const brush = s.init.brush;
-    if (!isPixelLayer(l) || liveStrokeRefusal(brush) || brush.iridescence || s.init.wet || s.init.scraper) return false;
+    if (!isPixelLayer(l) || liveStrokeRefusal(brush) || brush.iridescence || brush.glitter || s.init.wet || s.init.scraper) return false;
     if (l.offset.x || l.offset.y || isLayerLocked(l, 'pixels') || isLayerLocked(l, 'transparency') || this.tempLayerTargets.has(id)) return false;
     if (prev.liveStrokes?.[id] || prev.stickers?.[id]?.length || prev.effectLayers?.[id] || prev.cultures?.[id]) return false;
     if (prev.thick?.[id] || prev.ferro?.[id] || prev.fluor?.[id] || prev.thermo?.[id] || this.wet.wetLayerIds().includes(id)) return false;
@@ -9214,7 +11178,7 @@ export class PaintEditorController {
     const record = options.record !== false;
     if (record && isLayerLocked(layer, 'pixels')) throw new PaintEditorError(`Layer "${layer.name}" has its pixels locked; unlock it (update_layer locks) first.`);
     const current = findLayer(doc.layers, layer.id)?.layer as PaintPixelLayer | undefined;
-    const hasFilm = list.some((s) => Boolean(s.brush.iridescence)) || Boolean(doc.thick?.[layer.id]);
+    const hasFilm = list.some((s) => Boolean(s.brush.iridescence || s.brush.glitter)) || Boolean(doc.thick?.[layer.id]);
     // Light is drawn with the strokes while any of them lays it (each stroke's twin dims or erases it too).
     const lit = list.some((s) => s.brush.light.amount > 0);
     const drawn = this.drawLiveLayer(current ?? layer, list, hasFilm ? null : dirty, lit ? (doc.light?.[layer.id] ?? null) : undefined);
@@ -9227,7 +11191,7 @@ export class PaintEditorController {
       const plain: PaintPixelLayer = { ...(current ?? layer), visible: true, locks: undefined, offset: { x: 0, y: 0 } };
       const plainDoc: PaintDocumentState = { ...doc, liveStrokes: undefined, stickers: undefined };
       let s = emptySurface(4);
-      let ch: ThickChannels | null = list.some((st) => Boolean(st.brush.iridescence)) ? emptyThickChannels() : null;
+      let ch: ThickChannels | null = list.some((st) => Boolean(st.brush.iridescence || st.brush.glitter)) ? emptyThickChannels() : null;
       if (ch) {
         for (const st of list) {
           const step = this.drawLiveStroke(plainDoc, plain, s, st, ch);
@@ -9278,7 +11242,7 @@ export class PaintEditorController {
       },
     };
     const paint = st.paint && this.liveEffectAt !== null && isLiveEffect(st) ? this.framePaint(st.paint as PaintEffectPaint, this.liveEffectAt) : st.paint;
-    const init: PaintStrokeInit = { layerId: plain.id, color: st.color, brush: st.brush, seed: st.seed, copies: (st.copies ?? []) as Affine[], ...(st.load ? { load: st.load } : {}), ...(paint ? { paint } : {}), snapToPerspective: false, stencils: false, maskStencils: st.stencils ?? [] };
+    const init: PaintStrokeInit = { layerId: plain.id, color: st.color, brush: st.brush, seed: st.seed, copies: (st.copies ?? []) as Affine[], portalExits: st.portalExits ?? [], ...(st.load ? { load: st.load } : {}), ...(paint ? { paint } : {}), snapToPerspective: false, stencils: false, maskStencils: st.stencils ?? [] };
     const lights = { ...(doc.light ?? {}) };
     if (light !== undefined) lights[plain.id] = light ?? emptyLight();
     else delete lights[plain.id];
@@ -10918,6 +12882,7 @@ function shiftDocument(doc: PaintDocumentState, dx: number, dy: number): PaintDo
   };
   if (doc.stickers) out.stickers = Object.fromEntries(Object.entries(doc.stickers).map(([id, list]) => [id, moveStickers(list)]));
   if (doc.magnets) out.magnets = moveMagnets(doc.magnets);
+  if (doc.portals) out.portals = doc.portals.map((p) => translatePortal(p, dx, dy));
   if (doc.liveStrokes) out.liveStrokes = Object.fromEntries(Object.entries(doc.liveStrokes).map(([id, list]) => [id, list.map(moveStroke)]));
   if (doc.paintEvents) {
     out.paintEvents = doc.paintEvents.map((e) => {

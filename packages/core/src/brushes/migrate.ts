@@ -36,9 +36,18 @@ function tipShape(b: ResolvedBrush): BrushTipShape {
 /** The facet brush's identity and the facets that pick its engine, with nothing else set. */
 function skeleton(b: ResolvedBrush): Brush {
   const irid = b.iridescence ? { iridescence: {} } : {};
+  const glit = b.glitter ? { glitter: {} } : {};
+  const puf = b.puff ? { puff: {} } : {};
   const cult = b.culture ? { culture: {} } : {};
-  const brush: Brush = { id: b.id, name: b.name, kind: 'mark', tip: { shape: tipShape(b) }, ...irid, ...cult };
-  if (b.engine === 'eraser' || b.engine === 'blender' || b.engine === 'smudge') return { id: b.id, name: b.name, kind: 'tool', tool: b.engine, tip: { shape: tipShape(b) } };
+  const echo = b.echo ? { echo: {} } : {};
+  const grav = b.gravity ? { gravity: {} } : {};
+  const und = b.undead ? { undead: {} } : {};
+  const shy = b.shy ? { shy: {} } : {};
+  const inf = b.infection ? { infection: {} } : {};
+  const ela = b.elastic ? { elastic: {} } : {};
+  const wea = b.weathering ? { weathering: {} } : {};
+  const brush: Brush = { id: b.id, name: b.name, kind: 'mark', tip: { shape: tipShape(b) }, ...irid, ...glit, ...puf, ...cult, ...echo, ...grav, ...und, ...shy, ...inf, ...ela, ...wea };
+  if (b.engine === 'eraser' || b.engine === 'blender' || b.engine === 'smudge') return { id: b.id, name: b.name, kind: 'tool', tool: b.engine, tip: { shape: tipShape(b) }, ...(b.time ? { time: {} } : {}) };
   // The palette knife tool: an impasto knife that carries no paint.
   if (b.engine === 'impasto' && b.impasto.tool === 'knife' && !b.loadsColor) return { id: b.id, name: b.name, kind: 'tool', tool: 'knife', tip: { shape: tipShape(b) } };
   const mut = b.mutation ? { mutation: {} } : {};
@@ -66,6 +75,8 @@ function skeleton(b: ResolvedBrush): Brush {
       return { id: b.id, name: b.name, kind: 'mark', tip: { shape: tipShape(b) }, marks: { kind: 'objects' }, ...mut };
     case 'scraper':
       return { ...brush, marks: { kind: 'scraper' } };
+    case 'portal':
+      return { ...brush, medium: 'paint', variety: 'portal', marks: { kind: 'portal' } };
     case 'vortex': {
       const [medium, variety] = CATEGORY_MEDIUM[b.category] ?? ['paint'];
       return { ...brush, ...(medium ? { medium } : {}), ...(variety ? { variety } : {}), marks: { kind: 'vortex' }, ...mut };
@@ -78,7 +89,7 @@ function skeleton(b: ResolvedBrush): Brush {
 }
 
 /** Key order of a hand-written brush. */
-const ORDER = ['id', 'name', 'description', 'tags', 'kind', 'medium', 'variety', 'family', 'tool', 'tip', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'iridescence', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'colour'];
+const ORDER = ['id', 'name', 'description', 'tags', 'kind', 'medium', 'variety', 'family', 'tool', 'tip', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'iridescence', 'glitter', 'puff', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'gravity', 'undead', 'shy', 'time', 'infection', 'elastic', 'weathering', 'colour'];
 
 /**
  * The facet brush a v1 brush (any `PaintBrush`, or the JSON of one) amounts to: its engine's

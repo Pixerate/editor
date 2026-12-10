@@ -466,6 +466,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "continuous"
@@ -648,6 +652,55 @@
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "gravity",
+            "label": "Gravity well",
+            "ariaLabel": "Brush gravity",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
+            "value": false
           }
         ]
       },
@@ -721,6 +774,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           },
           {
@@ -2701,6 +2761,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "continuous"
@@ -2883,6 +2947,55 @@
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "gravity",
+            "label": "Gravity well",
+            "ariaLabel": "Brush gravity",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
+            "value": false
           }
         ]
       },
@@ -2932,6 +3045,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           },
           {
@@ -4732,6 +4852,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "continuous"
@@ -4995,6 +5119,13 @@
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "gravity",
+            "label": "Gravity well",
+            "ariaLabel": "Brush gravity",
+            "value": false
           }
         ]
       },
@@ -5044,6 +5175,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           },
           {
@@ -6551,6 +6689,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "particles"
@@ -6877,6 +7019,48 @@
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
+            "value": false
           }
         ]
       },
@@ -6926,6 +7110,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           },
           {
@@ -8370,6 +8561,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "continuous"
@@ -8569,6 +8764,55 @@
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "gravity",
+            "label": "Gravity well",
+            "ariaLabel": "Brush gravity",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
+            "value": false
           }
         ]
       },
@@ -8618,6 +8862,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           }
         ]
@@ -11339,6 +11590,10 @@
               {
                 "value": "vortex",
                 "label": "Vortex"
+              },
+              {
+                "value": "portal",
+                "label": "Portal"
               }
             ],
             "value": "scatter"
@@ -11521,6 +11776,48 @@
             "label": "Biopaint (mycelial ink)",
             "ariaLabel": "Brush biopaint",
             "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "echo",
+            "label": "Echo",
+            "ariaLabel": "Brush echo",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "undead",
+            "label": "Undead",
+            "ariaLabel": "Brush undead",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "infection",
+            "label": "Infects other paint",
+            "ariaLabel": "Brush infection",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "weathering",
+            "label": "Weathers by the surface",
+            "ariaLabel": "Brush weathering",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "elastic",
+            "label": "Stays springy",
+            "ariaLabel": "Brush elastic",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "shy",
+            "label": "Shy",
+            "ariaLabel": "Brush shy",
+            "value": false
           }
         ]
       },
@@ -11570,6 +11867,13 @@
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "glitter",
+            "label": "Glitter",
+            "ariaLabel": "Brush glitter",
             "value": false
           },
           {

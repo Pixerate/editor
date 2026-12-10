@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { ClipCameraMoves } from './ClipCameraMoves';
+import { VideoEasePicker } from './VideoEasePicker';
 import {
   findVideoClip,
   formatVideoSeconds,
   VIDEO_CLIP_ANIMATION_EFFECTS,
   VIDEO_CLIP_ANIMATION_LABELS,
+  videoClipAnimationEase,
+  isVideoSpringEase,
   normalizeVideoGrade,
   VIDEO_GRADE_CONTROLS,
   VIDEO_GRADE_PRESET_NAMES,
@@ -42,6 +45,29 @@ import {
   type VideoGradePreset,
   type VideoTransitionType,
   type VideoWipeDirection,
+  type VideoTransition,
+  type VideoLumaMap,
+  type VideoLumaMapKind,
+  type VideoLumaPreset,
+  VIDEO_LUMA_DEFAULTS,
+  VIDEO_LUMA_MAP_FIELDS,
+  VIDEO_LUMA_MAP_KINDS,
+  VIDEO_LUMA_MAP_LABELS,
+  VIDEO_LUMA_PRESET_NAMES,
+  VIDEO_LUMA_PRESETS,
+  videoLumaPresetOf,
+  videoLumaTransitionWith,
+  videoTransitionWithType,
+  describeVideoClipRetiming,
+  videoClipClearExitTimeEdit,
+  videoClipClearStretchEdit,
+  videoClipExitTimeEdit,
+  videoClipReferenceEdit,
+  videoClipStretchable,
+  videoClipStretchEdit,
+  videoClipStretchParts,
+  videoReferenceChoices,
+  type VideoClipUpdateEdit,
 } from '@pixerate/editor/video-editor';
 import { useVideoEditorState } from './useVideoEditor';
 
@@ -77,6 +103,102 @@ function Commit({
       />
     );
   return <input key={value} className={field} {...rest} defaultValue={value} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} onBlur={(e) => commit(e.currentTarget.value)} />;
+}
+
+/**
+ * A luma-map transition's look (#654): a preset, the kind of map and its own fields (an image
+ * asset, a noise seed, an angle), the edge's softness and a coloured border. One undo step each.
+ */
+function LumaControls({ controller, clip, transition, disabled }: { controller: VideoEditorController; clip: VideoClip; transition: VideoTransition; disabled: boolean }) {
+  const luma: VideoLumaMap = transition.luma ?? VIDEO_LUMA_PRESETS['noise-dissolve'].luma;
+  const preset = videoLumaPresetOf(luma);
+  const images = controller.getProject().assets.filter((a) => a.kind === 'image');
+  const fields = VIDEO_LUMA_MAP_FIELDS[luma.map];
+  const change = (c: Parameters<typeof videoLumaTransitionWith>[1], label: string) =>
+    controller.apply({ op: 'set_transition', clip: clip.id, transition: videoLumaTransitionWith(transition, c) }, label);
+  const numberField = (key: 'seed' | 'angle' | 'softness' | 'borderWidth', label: string, attrs: { min: number; max: number; step: number }) => (
+    <Row label={label} name={`luma-${key}`}>
+      <Commit
+        type="number"
+        {...attrs}
+        value={String(luma[key] ?? VIDEO_LUMA_DEFAULTS[key])}
+        aria-label={`Luma ${label.toLowerCase()}`}
+        disabled={disabled}
+        onCommit={(raw) => {
+          const n = Number(raw);
+          if (raw.trim() && Number.isFinite(n)) change({ patch: { [key]: Math.min(attrs.max, Math.max(attrs.min, n)) } }, `Change luma ${label.toLowerCase()}`);
+        }}
+      />
+    </Row>
+  );
+  return (
+    <>
+      <Row label="Look" name="lumaPreset">
+        <select className={field} value={preset ?? ''} disabled={disabled} aria-label="Luma preset" onChange={(e) => e.target.value && change({ preset: e.target.value as VideoLumaPreset }, 'Set luma preset')}>
+          {!preset && <option value="">Custom</option>}
+          {VIDEO_LUMA_PRESET_NAMES.map((p) => (
+            <option key={p} value={p} title={VIDEO_LUMA_PRESETS[p].description}>
+              {VIDEO_LUMA_PRESETS[p].label}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row label="Map" name="lumaMap">
+        <select
+          className={field}
+          value={luma.map}
+          disabled={disabled}
+          aria-label="Luma map"
+          onChange={(e) => {
+            const map = e.target.value as VideoLumaMapKind;
+            if (map === 'image' && !images.length) return;
+            change({ map, ...(map === 'image' ? { asset: images[0].id } : {}) }, 'Change luma map');
+          }}
+        >
+          {VIDEO_LUMA_MAP_KINDS.map((m) => (
+            <option key={m} value={m} disabled={m === 'image' && !images.length}>
+              {VIDEO_LUMA_MAP_LABELS[m]}
+            </option>
+          ))}
+        </select>
+      </Row>
+      {fields.includes('asset') && (
+        <Row label="Map image" name="lumaAsset">
+          <select className={field} value={luma.asset ?? ''} disabled={disabled} aria-label="Luma map image" onChange={(e) => change({ asset: e.target.value }, 'Change luma map image')}>
+            {images.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name ?? a.id}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
+      {fields.includes('seed') && numberField('seed', 'Seed', { min: 0, max: 999999, step: 1 })}
+      {fields.includes('angle') && numberField('angle', 'Angle', { min: -360, max: 360, step: 15 })}
+      {numberField('softness', 'Softness', { min: 0, max: 1, step: 0.05 })}
+      {numberField('borderWidth', 'Border', { min: 0, max: 1, step: 0.01 })}
+      {(luma.borderWidth ?? 0) > 0 && (
+        <Row label="Border colour" name="lumaBorderColor">
+          <Commit
+            value={luma.borderColor ?? VIDEO_LUMA_DEFAULTS.borderColor}
+            aria-label="Luma border colour"
+            disabled={disabled}
+            onCommit={(raw) => raw.trim() && change({ patch: { borderColor: raw.trim() } }, 'Change luma border colour')}
+          />
+        </Row>
+      )}
+      <Row label="Invert" name="lumaInvert">
+        <input
+          type="checkbox"
+          className="justify-self-start"
+          checked={!!luma.invert}
+          disabled={disabled}
+          aria-label="Invert luma map"
+          onChange={(e) => change({ patch: { invert: e.target.checked || undefined } }, 'Invert luma map')}
+        />
+      </Row>
+    </>
+  );
 }
 
 /**
@@ -165,6 +287,99 @@ function LutControls({ controller, clip, disabled }: { controller: VideoEditorCo
       )}
       {message && (
         <p className="text-xs text-red-500" role="alert" data-lut-error="">
+          {message}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Retiming (#650): when the exit starts (empty: pinned to the out point), the protected intro and
+ * outro of an elastic title or template, and the frame size a title was laid out for. One undo
+ * step each; refusals show their reason.
+ */
+function ClipRetiming({ controller, clip, disabled }: { controller: VideoEditorController; clip: VideoClip; disabled: boolean }) {
+  const [message, setMessage] = useState<string | null>(null);
+  const project = controller.getProject();
+  const run = (make: () => VideoClipUpdateEdit, label: string) => {
+    try {
+      const r = controller.apply(make(), label);
+      setMessage(r.ok ? null : r.error);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+  const parts = videoClipStretchParts(clip);
+  const info = describeVideoClipRetiming(clip, project) as { elastic?: { playedIntro?: number; playedMiddle?: number; playedOutro?: number; compressed?: boolean } };
+  const setPart = (which: 'intro' | 'outro', raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed && !parts) return;
+    const n = trimmed ? Number(trimmed) : 0;
+    if (!Number.isFinite(n) || n < 0) return setMessage('The intro and outro are lengths in ms, 0 or more.');
+    run(() => videoClipStretchEdit(clip, which === 'intro' ? n : (parts?.intro ?? 0), which === 'outro' ? n : (parts?.outro ?? 0)), 'Set clip stretch');
+  };
+  const ref = clip.type === 'text' ? clip.reference : undefined;
+  const refKey = ref ? `${ref.width}x${ref.height}` : '';
+  const sizes = videoReferenceChoices(project, ref);
+  return (
+    <>
+      {clip.animateOut && (
+        <Row label="Exit at (ms)" name="animateOut.at">
+          <Commit
+            type="number"
+            min={0}
+            step={100}
+            value={clip.animateOut.at !== undefined ? String(clip.animateOut.at) : ''}
+            placeholder="pinned to end"
+            title="When the exit starts, from the clip's start; empty pins it to the out point"
+            aria-label="Exit at"
+            disabled={disabled}
+            onCommit={(raw) => (raw.trim() ? run(() => videoClipExitTimeEdit(clip, Number(raw)), 'Set exit time') : clip.animateOut?.at !== undefined && run(() => videoClipClearExitTimeEdit(clip), 'Pin exit to out point'))}
+          />
+        </Row>
+      )}
+      {videoClipStretchable(clip) && (
+        <Row label="Elastic (ms)" name="stretch">
+          <span className="flex min-w-0 items-center gap-1" data-stretch="">
+            {(['intro', 'outro'] as const).map((which) => (
+              <Commit key={which} type="number" min={0} step={100} value={parts ? String(Math.round(parts[which])) : ''} placeholder={which} title={`Protected ${which}: keeps its pace when the clip is trimmed`} aria-label={which === 'intro' ? 'Protected intro' : 'Protected outro'} disabled={disabled} onCommit={(raw) => setPart(which, raw)} />
+            ))}
+            <button type="button" className={btn} disabled={disabled || !parts} aria-label="Clear stretch" onClick={() => run(() => videoClipClearStretchEdit(clip), 'Clear clip stretch')}>
+              ✕
+            </button>
+          </span>
+        </Row>
+      )}
+      {info.elastic && info.elastic.playedMiddle !== undefined && (
+        <p className="text-[10px] text-muted-foreground" data-stretch-info="">
+          Plays {Math.round(info.elastic.playedIntro!)} / {Math.round(info.elastic.playedMiddle)} / {Math.round(info.elastic.playedOutro!)} ms{info.elastic.compressed ? ' (squeezed below the protected length)' : ''}
+        </p>
+      )}
+      {clip.type === 'text' && (
+        <Row label="Laid out for" name="reference">
+          <select
+            className={field}
+            value={refKey}
+            disabled={disabled}
+            aria-label="Laid out for"
+            title="The frame size the title was made for: its size and margin scale to this project's frame"
+            onChange={(e) => {
+              const size = sizes.find((p) => `${p.width}x${p.height}` === e.target.value);
+              run(() => videoClipReferenceEdit(clip, size ? { width: size.width, height: size.height } : null), size ? 'Set title reference' : 'Remove title reference');
+            }}
+          >
+            <option value="">Project pixels</option>
+            {sizes.map((p) => (
+              <option key={`${p.label}`} value={`${p.width}x${p.height}`}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </Row>
+      )}
+      {message && (
+        <p className="text-xs text-red-500" role="alert" data-retiming-error="">
           {message}
         </p>
       )}
@@ -282,6 +497,24 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
           </span>
         </Row>
       ))}
+      {at.track.kind === 'video' && clip.type !== 'adjustment' && (
+        <Row label="Motion blur" name="motionBlur">
+          <input
+            className={field}
+            type="number"
+            min={0}
+            max={1}
+            step={0.1}
+            placeholder={`Project (${project.motionBlur?.amount ?? 0})`}
+            aria-label="Clip motion blur"
+            title="This clip's motion blur amount 0-1 (0 keeps it sharp); empty follows the project"
+            disabled={disabled}
+            defaultValue={clip.motionBlur ?? ''}
+            key={`mb${clip.id}${clip.motionBlur}`}
+            onBlur={(e) => num('motionBlur', e.currentTarget.value, 'Change clip motion blur')}
+          />
+        </Row>
+      )}
       {at.track.kind === 'video' && (
         <Row label="Blend" name="blend">
           <select className={field} value={clip.blend ?? 'normal'} disabled={disabled} aria-label="Blend mode" onChange={(e) => set('blend', e.target.value === 'normal' ? undefined : e.target.value, 'Change blend mode')}>
@@ -447,27 +680,50 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
         </>
       )}
       {at.track.kind === 'video' &&
-        (['animateIn', 'animateOut'] as const).map((key) => (
-          <Row key={key} label={key === 'animateIn' ? 'Animate in' : 'Animate out'} name={key}>
-            <select
-              className={field}
-              value={clip[key]?.effect ?? ''}
-              disabled={disabled}
-              aria-label={key === 'animateIn' ? 'Animate in' : 'Animate out'}
-              onChange={(e) => {
-                const effect = e.target.value as VideoClipAnimationEffect | '';
-                set(key, effect ? { ...clip[key], effect } : undefined, key === 'animateIn' ? 'Change entrance' : 'Change exit');
-              }}
-            >
-              <option value="">None</option>
-              {VIDEO_CLIP_ANIMATION_EFFECTS.map((effect) => (
-                <option key={effect} value={effect}>
-                  {VIDEO_CLIP_ANIMATION_LABELS[effect]}
-                </option>
-              ))}
-            </select>
-          </Row>
-        ))}
+        (['animateIn', 'animateOut'] as const).map((key) => {
+          const animation = clip[key];
+          return (
+            <React.Fragment key={key}>
+              <Row label={key === 'animateIn' ? 'Animate in' : 'Animate out'} name={key}>
+                <select
+                  className={field}
+                  value={animation?.effect ?? ''}
+                  disabled={disabled}
+                  aria-label={key === 'animateIn' ? 'Animate in' : 'Animate out'}
+                  onChange={(e) => {
+                    const effect = e.target.value as VideoClipAnimationEffect | '';
+                    // A spring can't drive a plain fade's opacity, so switching to fade drops it.
+                    const keep = animation && !(effect === 'fade' && isVideoSpringEase(animation.ease)) ? animation : { ...animation, ease: undefined };
+                    set(key, effect ? { ...keep, effect } : undefined, key === 'animateIn' ? 'Change entrance' : 'Change exit');
+                  }}
+                >
+                  <option value="">None</option>
+                  {VIDEO_CLIP_ANIMATION_EFFECTS.map((effect) => (
+                    <option key={effect} value={effect}>
+                      {VIDEO_CLIP_ANIMATION_LABELS[effect]}
+                    </option>
+                  ))}
+                </select>
+              </Row>
+              {animation && (
+                <Row label={key === 'animateIn' ? 'Entrance ease' : 'Exit ease'} name={`${key}.ease`}>
+                  <VideoEasePicker
+                    label={key === 'animateIn' ? 'Entrance ease' : 'Exit ease'}
+                    value={animation.ease}
+                    fallback={videoClipAnimationEase(animation, key === 'animateOut')}
+                    noSprings={animation.effect === 'fade'}
+                    disabled={disabled}
+                    onChange={(ease) => {
+                      const { ease: _old, ...rest } = animation;
+                      set(key, ease ? { ...rest, ease } : rest, key === 'animateIn' ? 'Change entrance ease' : 'Change exit ease');
+                    }}
+                  />
+                </Row>
+              )}
+            </React.Fragment>
+          );
+        })}
+      {at.track.kind === 'video' && <ClipRetiming key={clip.id} controller={controller} clip={clip} disabled={disabled} />}
       <Row label="Fade in (ms)" name="fadeIn">
         {number('fadeIn', 'Fade in', { min: 0, step: 100 })}
       </Row>
@@ -580,11 +836,10 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
           disabled={disabled}
           aria-label="Transition"
           onChange={(e) => {
-            const type = e.target.value as VideoTransitionType | '';
-            // A provider transition's effect does not carry over to a built-in type.
-            const { effect: _effect, ...rest } = transition ?? { duration: DEFAULT_TRANSITION };
+            const type = e.target.value as Exclude<VideoTransitionType, 'effect'> | '';
+            // A provider transition's effect (or a luma map) does not carry over to a type that does not take it.
             controller.apply(
-              { op: 'set_transition', clip: clip.id, transition: type ? { ...rest, type, duration: transition?.duration ?? DEFAULT_TRANSITION } : null },
+              { op: 'set_transition', clip: clip.id, transition: type ? videoTransitionWithType(transition, type, DEFAULT_TRANSITION) : null },
               type ? 'Set transition' : 'Remove transition',
             );
           }}
@@ -613,6 +868,7 @@ export function ClipInspector({ controller, className = '' }: ClipInspectorProps
           />
         </Row>
       )}
+      {transition?.type === 'luma-map' && <LumaControls controller={controller} clip={clip} transition={transition} disabled={disabled} />}
       {transition && videoTransitionHasDirection(transition.type) && (
         <Row label="Direction" name="transitionDirection">
           <select

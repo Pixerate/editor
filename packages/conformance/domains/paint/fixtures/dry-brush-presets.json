@@ -193,6 +193,32 @@
             },
             {
               "builtin": true,
+              "category": "eraser",
+              "engine": "eraser",
+              "id": "time-eraser",
+              "kind": "tool",
+              "marks": "continuous",
+              "name": "Time eraser",
+              "size": 36,
+              "surface": "dry",
+              "tip": "round",
+              "tool": "eraser"
+            },
+            {
+              "builtin": true,
+              "category": "eraser",
+              "engine": "eraser",
+              "id": "rewind",
+              "kind": "tool",
+              "marks": "continuous",
+              "name": "Rewind",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "tool": "eraser"
+            },
+            {
+              "builtin": true,
               "category": "blender",
               "engine": "blender",
               "id": "blender",
@@ -1200,6 +1226,156 @@
             },
             {
               "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "iridescent",
+              "id": "chameleon-magenta-green",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Chameleon magenta–green",
+              "size": 26,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "iridescent"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "iridescent",
+              "id": "chameleon-copper-teal",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Chameleon copper–teal",
+              "size": 26,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "iridescent"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "iridescent",
+              "id": "chameleon-blue-gold",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Chameleon blue–gold",
+              "size": 26,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "iridescent"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "iridescent",
+              "id": "colourshift-flake",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Colourshift flake",
+              "size": 26,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "iridescent"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "metallic",
+              "id": "fine-glitter",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Fine glitter",
+              "size": 30,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "glitter"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "metallic",
+              "id": "gold-glitter",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Gold glitter",
+              "size": 34,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "glitter"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "metallic",
+              "id": "holographic-glitter",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Holographic glitter",
+              "size": 36,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "glitter"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "puff-paint",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Puff paint",
+              "size": 16,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "foamy-puff",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Foamy puff",
+              "size": 28,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "quick-puff",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Quick puff",
+              "size": 10,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
               "category": "watercolor",
               "engine": "wet",
               "family": "ethereal",
@@ -1367,6 +1543,36 @@
             },
             {
               "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "ink",
+              "id": "echo-ink",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Echo ink",
+              "size": 6,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "echo"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "wet",
+              "id": "afterimage",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Afterimage",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "echo"
+            },
+            {
+              "builtin": true,
               "category": "paint",
               "engine": "antimatter",
               "family": "volatile",
@@ -1497,10 +1703,235 @@
               "surface": "wet",
               "tip": "round",
               "variety": "watercolor"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "portal",
+              "family": "volatile",
+              "id": "portal-paint",
+              "kind": "mark",
+              "marks": "portal",
+              "medium": "paint",
+              "name": "Portal",
+              "size": 40,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "portal"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "living",
+              "id": "wallflower",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Wallflower",
+              "size": 10,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "shy"
+            },
+            {
+              "builtin": true,
+              "category": "pencil",
+              "engine": "dab",
+              "family": "living",
+              "id": "skittish",
+              "kind": "mark",
+              "marks": "scatter",
+              "medium": "dry",
+              "name": "Skittish",
+              "size": 18,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "shy"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "living",
+              "id": "contagion",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Contagion",
+              "size": 8,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "infection"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "living",
+              "id": "blight",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Blight",
+              "size": 14,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "infection"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "wet",
+              "id": "grime-wash",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Grime wash",
+              "size": 36,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "weathering"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "wet",
+              "id": "dry-brush-edge",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Dry-brush edge",
+              "size": 24,
+              "surface": "dry",
+              "tip": "flat",
+              "variety": "weathering"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "wet",
+              "id": "rust-bloom",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Rust bloom",
+              "size": 30,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "weathering"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "living",
+              "id": "rubber-band",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Rubber band",
+              "size": 6,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "elastic"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "living",
+              "id": "slack-line",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Slack line",
+              "size": 4,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "elastic"
+            },
+            {
+              "builtin": true,
+              "category": "ink",
+              "engine": "dab",
+              "family": "ethereal",
+              "id": "grave-ink",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Grave ink",
+              "size": 8,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "undead"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "ethereal",
+              "id": "revenant",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Revenant",
+              "size": 22,
+              "surface": "dry",
+              "tip": "flat",
+              "variety": "undead"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "volatile",
+              "id": "gravity-well",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Gravity well",
+              "size": 24,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "gravity"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "volatile",
+              "id": "antigravity-well",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Antigravity",
+              "size": 24,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "gravity"
+            },
+            {
+              "builtin": true,
+              "category": "watercolor",
+              "engine": "wet",
+              "family": "volatile",
+              "id": "heavy-wash",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Heavy wash",
+              "size": 40,
+              "surface": "wet",
+              "tip": "round",
+              "variety": "watercolor"
             }
           ],
           "host": "paint",
-          "total": 100
+          "total": 129
         }
       }
     },
@@ -1536,6 +1967,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         },
         "pixels": {
@@ -1580,6 +2012,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s2"
         },
         "pixels": {
@@ -1624,6 +2057,7 @@
           },
           "dabs": 16,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s3"
         },
         "pixels": {
@@ -1668,6 +2102,7 @@
           },
           "dabs": 19,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s4"
         },
         "pixels": {
@@ -1712,6 +2147,7 @@
           },
           "dabs": 7,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s5"
         },
         "pixels": {
@@ -1756,6 +2192,7 @@
           },
           "dabs": 26,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s6"
         },
         "pixels": {
@@ -1800,6 +2237,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s7"
         },
         "pixels": {
@@ -1844,6 +2282,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s8"
         },
         "pixels": {
@@ -1893,6 +2332,7 @@
             "pickup": "#202f5f",
             "reservoir": "#203060"
           },
+          "portalExits": [],
           "strokeId": "s9"
         },
         "pixels": {
@@ -1942,6 +2382,7 @@
             "pickup": null,
             "reservoir": "#3c5890"
           },
+          "portalExits": [],
           "strokeId": "s10"
         },
         "pixels": {
@@ -1986,6 +2427,7 @@
           },
           "dabs": 49,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s11"
         },
         "pixels": {
@@ -2030,6 +2472,7 @@
           },
           "dabs": 33,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s12"
         },
         "pixels": {
@@ -2074,6 +2517,7 @@
           },
           "dabs": 32,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s13"
         },
         "pixels": {
@@ -2118,6 +2562,7 @@
           },
           "dabs": 138,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s14"
         },
         "pixels": {
@@ -2162,6 +2607,7 @@
           },
           "dabs": 21,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s15"
         },
         "pixels": {

@@ -1,5 +1,156 @@
 # @pixerate/swift
 
+## 0.123.0
+
+### Minor Changes
+
+- 7f246c3: Puff paint: a `puff` brush facet for thick paint (`expansion`, `threshold`, `foam`) lays paint that swells into a raised, matte, slightly paler and bubbly bead where the canvas heat passes its threshold, like fabric puff paint under a heat gun. Strokes lay an unpuffed charge in a new optional puff channel of the layer's thick paint (saved, moved, warped and erased with it); `paint_heat` and `advance_heat` puff it once, for good, baking it into the relief, and return `puffed` (layer, bounds, pixels). New presets `puff-paint`, `foamy-puff` and `quick-puff`; a Puff paint specialty kind with brush editor controls and a heat guide; thumbnails show puff brushes puffed; hosts without the paint editor's heat refuse it. The Swift port matches the TypeScript pixels.
+
+## 0.122.0
+
+### Minor Changes
+
+- 596aaa8: Glitter paint: a `glitter` brush facet (`amount`, `size` 1.5 / 3 / 6 / 10 px, `holographic`) lays mirror flakes in the paint that flash one by one as the light or view tilt moves. Flakes live in the layer's film channel, so they save, undo, move and warp with it, and each flake's place and tilt come from a hash of its cell, so every render matches. Holographic flakes flash in rainbow colours, and flakes on a thin film take its colours. New presets `fine-glitter`, `gold-glitter`, `holographic-glitter` and `colourshift-flake`; a Glitter specialty kind with brush editor controls and a Tilt view guide; agents set it through `set_brush` / `create_brush`, and `check_brush` refuses it on hosts that lay no film. The Specialty panel's tilt section is now titled "Iridescence, glitter & view tilt".
+
+## 0.121.2
+
+### Patch Changes
+
+- b19963e: Text mechanics: stop the comma checks firing on correct text. An opening "However" before a pronoun or an -ly word ("However you look at it", "However strongly you feel") and an opening "Yes" before anything but a short list of followers ("Yes votes won") keep no comma, and neither do "Oh no", "Sam thanks you" or "Management thanks everyone". Greeting and direct-address commas ("Hi, Sam", "Thanks, John") now wait for the word after the name and skip titles ("Hey Jude is a song", "Good Luck Charms are", "Hello World", "Welcome Home") and headings. The clause commas before and, or, for and so skip a participle that modifies the noun before it ("the families affected by the fire"), "so" meaning "so that" ("so I could leave early") and an infinitive with an adverb ("to quickly get started").
+
+## 0.121.1
+
+### Patch Changes
+
+- 15febdb: Image editor: over-to-additive layer mixing, two energy blend modes, alpha-correct pass-through groups and one aspect-crop solver (#652).
+
+  - **`additiveMix`** (0..1, default 1) on any pixel, shape, type, smart object, annotation or isolated group layer blends between the normal composite (1) and adding the layer's light to what is below (0) in one pass, for glows and light wraps. The 8-, 16- and 32-bit compositors agree (`blendTile`'s new `additiveMix` argument, `additiveMixPixel`). It is saved only below 1, refused with the reason on adjustment layers, pass-through groups, pigment layers and layers with layer effects (`additiveMixRefusal`), and written to PSD as an ordinary composite with a warning. `set_layer_properties` takes `additiveMix` (one undo step) and `list_layers` reports it while below 1. The React and Svelte `<LayersPanel>` have an Over / Add slider.
+  - **`hypotenuse`** (`√(Cb² + Cs²)`) and **`geometric`** (the harmonic mean `2·Cb·Cs / (Cb + Cs)`, 0 where both are 0, under the name compositing apps use) are image-only blend modes: `IMAGE_BLEND_MODES` (with `isImageBlendMode`, `normalizeImageBlendMode`, `IMAGE_ONLY_BLEND_MODES`) lists them after `BLEND_MODES`, which the paint editor, brushes, layer effects and their conformance contracts keep unchanged. Layers, adjustment layers and smart filters accept them; PSD export writes them as Screen and Darken with a warning.
+  - **Pass-through group opacity** now mixes in premultiplied alpha where the group changes a pixel's alpha, so content over transparency keeps its colour instead of darkening toward black (red at half opacity was dark red). Pixels whose alpha the group leaves alone mix exactly as before. The Swift raster compositors (`PixerateRaster`) match.
+  - The crop panel's aspect presets and the `aspect-ratio` house-style check now use `solveAspectCrop`, the solver behind `crop_to_aspect`, which also refuses a single edge that leaves no room for the box.
+
+  Adjustment layers (curves, levels, colour adjustments) already run on straight-alpha pixels, so an anti-aliased edge gets exactly the opaque result; tests now hold that at 8, 16 and 32 bits, and no pre-divide option is needed.
+
+## 0.121.0
+
+### Minor Changes
+
+- cfe444b: Pattern paints in the Swift vector editor (#568, #1037): `listPatterns`, `setPattern`, `expandPattern` and Make Pattern (`makeSymbol(place: false)`) on `VectorEditorController` with the `vector.listPatterns`, `vector.makePattern`, `vector.setPattern` and `vector.expandPattern` commands; patterns draw in the render data, SVG and PDF as their symbol's motif tiled on a grid, brick or hex layout, follow transforms, round-trip through SVG (foreign `<pattern>`s import as symbols) and export to Lottie as the motif's first colour. Merged edits (`merge` keys, `endMergedEdit`) on the controller.
+
+## 0.120.0
+
+### Minor Changes
+
+- 5d269a3: Global colours for vector documents (#573): `vector.addGlobalColor`, `vector.setGlobalColor`, `vector.removeGlobalColor` and `vector.listGlobalColors` keep named colours in `doc.globalColors`. They are linked by value, so every stored colour equal to one is a use of it; editing one recolours every use (locked nodes too) as one undo step, and a whole-document `vector.recolor` carries the global colours along. `vector.listColors` marks global colours with `global`. The Swift vector editor has the same commands.
+
+## 0.119.0
+
+### Minor Changes
+
+- 82d0bc2: Recolor artwork (#573): `vector.listColors` lists every colour a drawing uses (fills, strokes, gradient stops, mesh and freeform points, brush paint, text, lenses, frames, instance overrides, effects, filters and the background) with its nodes and roles; `vector.recolor` replaces colours everywhere as one undo step, exactly or keeping each colour's tint, lightness or hue, with an OKLab `tolerance` for near shades, skipping and reporting locked nodes; `vector.reduceColors` merges the closest colours until a given number remain. The helpers (`collectVectorColors`, `planVectorRecolor`, `recolorVectorColor`, `reduceVectorColors`, `mapVectorNodeColors`) are exported, and the Swift vector editor has the same commands.
+
+## 0.118.0
+
+### Minor Changes
+
+- 9e12639: Charts can be drawn as small multiples (#567): `facet: { by, columns, sharedY }` splits a bar, line or area chart into a grid of matching panels, one per series (titled in its colour, no legend) or one per category (every series in each, with the legend). Panels fit the width (at least 140 px each) or take a number per row, share one value range unless `sharedY` is false, and label categories along the bottom row only. Layout warns `panels-small` when panels get too small and `facets-skipped` when the chart cannot be split. New agent tools `set_chart_facets` and `remove_chart_facets`, a Panels control in the React, Svelte and SwiftUI inspectors, and Office export notes that it saves one chart. Dragging values is off inside panels.
+
+## 0.117.0
+
+### Minor Changes
+
+- 844e91f: Charts: a `direct` legend position names each line or area series at the end of its line, in its colour, instead of a legend. Close line ends are pushed apart, and charts that cannot take them (bars, horizontal, a secondary axis, trendlines, a reversed category axis, or names wider than 30% of the chart) draw the legend at the top with a `legend-moved` warning that says why. Office export writes a series-name label on each line's last point with no legend, and import reads that back as `direct`. The React, Svelte and SwiftUI inspectors list the new position (#572).
+
+## 0.116.0
+
+### Minor Changes
+
+- 03079a5: Infection paint (#831): a new `infection` brush facet (`rate`, `jump`, `strength`, `reach`) makes a stroke start an outbreak. As the infection clock runs, the outbreak spreads from the stroke's path only through paint already on its layer, crossing gaps up to twice `jump`, and shifts each pixel it reaches toward the stroke's colour. Bare canvas stops it. Distances are integer chamfer distances, so every implementation reaches the same pixels. Presets `contagion` and `blight`. New agent tools `list_infections`, `advance_infection` (not an undo step) and `cure_infection` (one undo step). React and Svelte `<InfectionPanel>` and Swift `PaintInfectionPanel` sit in the specialty panel and run the clock live. Ported to Swift.
+
+## 0.115.0
+
+### Minor Changes
+
+- d0264a3: Time paint (#829): a new `time` facet on the eraser tool (`depth` 1..50 undo steps, `pressure`) makes it a local undo. Where it passes, the layer comes back to how it was that many undo steps ago, weighted by the eraser's own coverage, in one undo step. It reaches only as far as the undo history. Presets `time-eraser` and `rewind`. `paint_stroke` and `stroke_path` report `time` (`depth`, `reached`, `before`). Wet layers and stroke layers are refused. React and Svelte `<BrushEditor>` show the time controls for erasers. Ported to Swift.
+
+## 0.114.0
+
+### Minor Changes
+
+- 82ea86c: Shy paint (#839): a new `shy` brush facet (`reach`, `speed`, `recover`, `afraid`) makes a stroke move away from later strokes. When a stroke's pen path (`cursor`) or its paint on the same layer (`paint`) comes within `reach`, the shy stroke's paint moves away by whole pixels in that stroke's undo step, the nearer the further, and the canvas edge holds it. With `recover` it creeps home when left alone. Presets `wallflower` and `skittish`. `paint_stroke` and `stroke_path` report `shyMoves`; new agent tools `list_shy` and `calm_shy`. React and Svelte `<ShyPanel>` and Swift `PaintShyPanel` sit in the specialty panel. Ported to Swift.
+
+## 0.113.0
+
+### Minor Changes
+
+- 3b3b96b: Undead paint (#834): a new `undead` brush facet (`rise`, `fade`, `lives`) makes a stroke come back after it is erased or painted over: it seeps back through whatever covered it after `rise` simulated seconds, fainter each time, until its lives run out or it is sealed. Presets `grave-ink` and `revenant`. The painting watches its undead strokes (saved with it); undoing the erase cancels the return. New agent tools `list_undead`, `advance_undead` and `seal_undead`; `PaintEditorController.playUndead()` runs the undead clock live. React and Svelte `<UndeadPanel>` and Swift `PaintUndeadPanel` sit in the specialty panel. Ported to Swift.
+
+## 0.112.0
+
+### Minor Changes
+
+- de4c4c7: Gravity paint (#840): a new `gravity` brush facet (`mass`, `reach`, `sign` attract or repel, `override`) makes a stroke lay a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away, as wet time runs, and can cancel the canvas tilt within its reach. Presets `gravity-well` and `antigravity-well` (clear tips that lay only a well) and `heavy-wash`. Wells are saved with the painting and are undo steps; new agent tools `list_gravity_wells`, `update_gravity_well` and `remove_gravity_wells`, and `paint_stroke` / `stroke_path` return the well they laid. React and Svelte `<GravityPanel>` and Swift `PaintGravityPanel` sit in the specialty panel. Ported to Swift.
+
+## 0.111.0
+
+### Minor Changes
+
+- c9e0872: Echo paint (#838): a new `echo` brush facet (`count`, `delay`, `decay` and a drift of `dx`, `dy`, `rotate`, `scale`) makes a stroke repeat itself as simulated time passes, each echo smaller, fainter and moved further. Presets `echo-ink` and `afterimage`. The stroke schedules its echoes on the painting's echo clock in the same undo step; new agent tools `list_echoes`, `advance_echoes` and `silence_echoes`, and `paint_stroke` / `stroke_path` return the echoes they scheduled. `PaintEditorController.playEchoes()` runs the clock live; React and Svelte `<EchoesPanel>` and Swift `PaintEchoesPanel` sit in the specialty panel. Ported to Swift.
+
+## 0.110.0
+
+### Minor Changes
+
+- cc3770b: Portal paint (#1011): the `portal-paint` brush (`marks.kind: 'portal'`) lays no paint but makes a portal from its stroke, at most 6 per painting. With two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts (one hop). Exits are recorded with the stroke (`portalExits`), so undo, save, load and replay keep them. New agent tools `list_portals`, `remove_portals` and `clear_portals`; `paint_stroke` and `stroke_path` return the new `portal` or the `portalExits` a stroke opened, and `list_strokes` counts them. React and Svelte get a `PortalsPanel` in the specialty panel and portal outlines on the canvas. Ported to Swift.
+
+## 0.109.0
+
+### Minor Changes
+
+- e5a56fa: Surface deposit rules (#964): `set_surface` takes `deposit: { pattern, low, scale, angle, repel, bead, seed }`, how the ground takes dry mark strokes. A multiplier map (`noise` patches, `bands` or `rings`) keeps from `low` to all of each stroke's paint, and `repel` beads paint thinner than that share of full strength into droplets and lifts it between them. The rule is applied when a stroke is committed and recorded with it (`RecordedStroke.deposit`), so replays lay the same paint on any surface. New surfaces `waxed-board` and `patchy-gesso`; surface sliders for `deposit.low`, `deposit.repel` and `deposit.scale`. Ported to Swift.
+
+## 0.108.0
+
+### Minor Changes
+
+- 032ecc4: Surface water (#962): `set_surface` takes `water: { viscosity, evaporation }`, caps every wet layer (new ones too) runs under, so a slant, current or terrain moves paint visibly on a full-size sheet. The slanted easel, whirlpool basin and rolling hills surfaces now set thin, slow-drying water (0.08 / 0.15); paintings already on them keep the settings they saved. `get_wet_paint` reports `surfaceWater`; new surface sliders for both caps. Ported to Swift.
+
+## 0.107.1
+
+### Patch Changes
+
+- f1ff029: Swift paint: a new canvas no longer carries the unknown top-level fields of the document that was open before it. `newCanvas` now clears the kept `extensions`, as the TypeScript `newCanvas` does, so saving the new painting does not write the old document's fields into it.
+
+## 0.107.0
+
+### Minor Changes
+
+- 8fa3e87: Surface terrain (#962) now shapes the paper the wet paint runs on, not only the push: its height is added to the paper height the wet simulation reads (`terrainHeight`, `withTerrainHeight`, `TERRAIN_HEIGHT_GAIN`), so rises hold the water off and drink less while hollows soak up the pigment. Ported to Swift.
+
+## 0.106.0
+
+### Minor Changes
+
+- b1533c5: Living grounds (#965): a surface with `life` sows mycelium spores into the lowest paint layer as ground time passes, on paint where it finds some, and grows them through the paint like biopaint, also while the painting is closed. New `mould-linen` surface, `get_ground_life` tool, `life` on `set_surface` and in `advance_ground_time` results, life sliders, and the surface panels' "Let an hour pass" button on living grounds. Ported to Swift.
+
+## 0.105.0
+
+### Minor Changes
+
+- 0c53133: Paint surfaces can remember (#965): with `memory`, paint an eraser, a clear or a smudge takes off a pixel layer is remembered and comes back under the paint as ground time passes (`halfLife` ground hours, at the clock's rate), all of it (`show` 1, healing) or a ghost (a palimpsest), and with `whileClosed` also while the painting is closed: saving records the time and opening a canvas catches up. New time surfaces `healing-gesso` and `palimpsest-vellum`, Healing half-life and Remembered surface sliders, a "Let an hour pass" button in the surface panel, and the `get_ground_memory`, `advance_ground_time`, `catch_up_ground_time` and `forget_ground_memory` agent tools.
+
+## 0.104.0
+
+### Minor Changes
+
+- e4e879a: Paint surfaces can set a `clock` (#965): `rate` runs wet time faster or slower on the ground (live, and `advance_wet_paint` with `seconds`), and `drink` adds to every wet layer's evaporation, a thirsty ground. New time-family surfaces `thirsty-blotter`, `honey-board` and `quickening-ground`, `set_surface` `clock`, Time rate and Thirst surface sliders, and `surfaceClock` in `get_wet_paint`.
+
+## 0.103.0
+
+### Minor Changes
+
+- 04133c6: Paint surfaces can set `magnetism` (#963): the painting's magnets then pull every wet layer's ordinary paint towards them (or push it away below 0), not only ferrofluid, and follow magnets added later. New catalog entry `lodestone-board`, `set_surface` `magnetism`, a Magnetism surface slider, and `surfaceMagnetism` in `get_wet_paint`.
+
 ## 0.102.0
 
 ### Minor Changes

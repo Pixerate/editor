@@ -8,6 +8,7 @@
  * or as a spring (`{ spring }`), which exports sample.
  */
 import { SPRING_PRESETS, springAt, springSettleMs } from '../animation/easing.js';
+import type { JsonSchema } from '../tools/schema.js';
 
 /** The spring presets a video ease can name (the animation editor's `spring-*` presets). */
 export const VIDEO_SPRING_PRESETS = ['gentle', 'quick', 'bouncy', 'slow'] as const;
@@ -57,6 +58,12 @@ export const VIDEO_SPRING_EASE_SCHEMA = {
 	required: ['spring'],
 	additionalProperties: false
 } as const;
+
+/** JSON Schema for any video ease in tool arguments, with `description`. */
+export const videoEaseSchema = (description: string): JsonSchema & { anyOf: readonly JsonSchema[] } => ({
+	description,
+	anyOf: [{ type: 'string', enum: [...VIDEO_EASE_NAMES] }, { type: 'array', items: { type: 'number' }, minItems: 4, maxItems: 4 }, VIDEO_SPRING_EASE_SCHEMA as unknown as JsonSchema]
+});
 
 export const isVideoSpringEase = (ease: unknown): ease is VideoSpringEase => typeof ease === 'object' && ease !== null && !Array.isArray(ease) && 'spring' in ease;
 
@@ -267,6 +274,41 @@ export function splitVideoAnimatable<T extends VideoAnimatable | undefined>(prop
 	return [{ keys: left } as T, { keys: right } as T];
 }
 
+/**
+ * The keyframes with a key added at clip time `at`, on the curve they already trace (the segment
+ * across `at` is split as `splitVideoAnimatable` splits it), so they play exactly as before. No
+ * change when `at` is outside the keys or already has one; numbers pass through.
+ */
+export function videoKeyframesWithKeyAt<T extends VideoAnimatable | undefined>(prop: T, at: number): T {
+	if (!isVideoKeyframes(prop)) return prop;
+	const keys = prop.keys;
+	const eps = 1e-6;
+	if (keys.length < 2 || at <= keys[0].t + eps || at >= keys[keys.length - 1].t - eps || keys.some((k) => Math.abs(k.t - at) < eps)) return prop;
+	const [l, r] = splitVideoAnimatable(prop as VideoKeyframes, at);
+	const lk = l.keys;
+	const rk = r.keys;
+	return { keys: [...lk.slice(0, -1), withEase(lk[lk.length - 1], rk[0].ease), ...rk.slice(1).map((k) => ({ ...k, t: k.t + at }))] } as T;
+}
+
+/**
+ * The keyframes with every key time moved by `fn` (which must never run backwards). Keys that
+ * land on one time keep only the first and last of them (a jump), so a squeezed stretch of keys
+ * collapses cleanly; numbers pass through.
+ */
+export function warpVideoAnimatable<T extends VideoAnimatable | undefined>(prop: T, fn: (t: number) => number): T {
+	if (!isVideoKeyframes(prop)) return prop;
+	const moved = prop.keys.map((k) => ({ ...k, t: fn(k.t) }));
+	const out: VideoKey[] = [];
+	for (let i = 0; i < moved.length; i++) {
+		const sameAsBefore = i > 0 && Math.abs(moved[i].t - moved[i - 1].t) < 1e-6;
+		const sameAsAfter = i < moved.length - 1 && Math.abs(moved[i + 1].t - moved[i].t) < 1e-6;
+		// Inside a run of keys at one time, only its first and last stay.
+		if (sameAsBefore && sameAsAfter) continue;
+		out.push(moved[i]);
+	}
+	return { keys: out } as T;
+}
+
 const withEase = (key: VideoKey, ease: VideoEase | undefined): VideoKey => {
 	const { ease: _old, ...rest } = key;
 	return ease === undefined || ease === 'linear' ? rest : { ...rest, ease };
@@ -371,3 +413,24 @@ export function videoKeyframeFfmpegExpr(prop: VideoAnimatable | undefined, time:
 	}
 	return `if(lt(${time},${fmt(points[0][0])}),${fmt(points[0][1])},${expr})`;
 }
+
+/**
+ * An SVG path `d` drawing an ease's curve in a `width` × `height` box (progress across, value up),
+ * for ease pickers. The value axis runs from 0 to 1, stretched to fit any overshoot.
+ */
+export function videoEaseCurvePath(ease: VideoEase | undefined, width: number, height: number, samples = 40): string {
+	const ys = Array.from({ length: samples + 1 }, (_, i) => videoEaseProgress(ease, i / samples));
+	const lo = Math.min(0, ...ys);
+	const hi = Math.max(1, ...ys);
+	const r = (n: number) => Math.round(n * 100) / 100;
+	return ys.map((y, i) => `${i ? 'L' : 'M'}${r((i / samples) * width)} ${r(height - ((y - lo) / (hi - lo)) * height)}`).join('');
+}
+
+/** The eases an ease picker offers, with labels (the spring presets last). */
+export const VIDEO_EASE_CHOICES: readonly { label: string; ease: VideoEase }[] = [
+	{ label: 'Linear', ease: 'linear' },
+	{ label: 'Ease in', ease: 'ease-in' },
+	{ label: 'Ease out', ease: 'ease-out' },
+	{ label: 'Ease in-out', ease: 'ease-in-out' },
+	...VIDEO_SPRING_PRESETS.map((p) => ({ label: `Spring (${p})`, ease: { spring: p } as VideoEase }))
+];

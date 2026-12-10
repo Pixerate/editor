@@ -18,7 +18,7 @@ export class MotionSceneFormatError extends Error {
 	}
 }
 
-const SCENE_KEYS = ['version', 'name', 'description', 'artwork', 'shots', 'clips', 'drivers', 'motionBlur', 'loop', 'trigger', 'fps', 'steps', 'beat', 'narration', 'target', 'controls', 'presets'];
+const SCENE_KEYS = ['version', 'name', 'description', 'artwork', 'shots', 'clips', 'drivers', 'motionBlur', 'loop', 'trigger', 'fps', 'steps', 'beat', 'narration', 'target', 'stretch', 'controls', 'presets'];
 const SHOT_KEYS = ['id', 'label', 'camera', 'at', 'run', 'hold', 'speed', 'layers', 'transition'];
 const LAYER_KEYS = ['id', 'effect', 'preset', 'values', 'subject', 'role', 'rect', 'from', 'until', 'opacity', 'fade', 'provider', 'name'];
 const TRANSITION_KEYS = ['effect', 'ms', 'preset', 'values', 'provider', 'name'];
@@ -387,6 +387,11 @@ export function motionSceneShapeProblems(input: unknown): string[] {
 	if (input.steps !== undefined && !(isNum(input.steps) && input.steps > 0 && input.steps <= 120)) problems.push('Scene: "steps" must be frames per second from above 0 to 120.');
 	if (input.target !== undefined && !(Array.isArray(input.target) && input.target.length === 2 && input.target.every(isNum) && input.target[0] <= input.target[1]))
 		problems.push('Scene: "target" must be [min, max] seconds.');
+	if (input.stretch !== undefined) {
+		const st = input.stretch;
+		if (!isObject(st) || Object.keys(st).some((k) => !['start', 'end', 'duration'].includes(k)) || !isNum(st.start) || !isNum(st.end) || st.start < 0 || st.end < st.start || (st.duration !== undefined && !(isNum(st.duration) && st.duration > 0)))
+			problems.push('Scene: "stretch" must be { "start": ms the intro ends, "end": ms the outro starts (at or after start), "duration"?: ms to play at, above 0 }, in ms of the scene as authored.');
+	}
 	if (input.controls !== undefined) {
 		if (!Array.isArray(input.controls)) problems.push('Scene: "controls" must be a list.');
 		else

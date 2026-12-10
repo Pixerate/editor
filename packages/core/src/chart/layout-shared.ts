@@ -89,6 +89,17 @@ export interface LayoutCtx {
 	seriesSelected(id: string): boolean;
 	outline(key: string, box: ChartRect): void;
 	warn(code: ChartWarning['code'], message: string): void;
+	/** Width kept free right of the plot for direct series labels (legend position `direct`), px. */
+	directLabels?: number;
+}
+
+/** Spreads label centres (sorted top to bottom) at least `gap` apart, kept within [top, bottom]. */
+export function dodge(ys: number[], gap: number, top: number, bottom: number): number[] {
+	const out = [...ys];
+	for (let k = 1; k < out.length; k++) out[k] = Math.max(out[k], out[k - 1] + gap);
+	const over = out.length ? out[out.length - 1] - bottom : 0;
+	if (over > 0) for (let k = out.length - 1; k >= 0; k--) out[k] = Math.max(top, Math.min(out[k] - over, k < out.length - 1 ? out[k + 1] - gap : Infinity));
+	return out;
 }
 
 /** What a family layout adds to the scene. */

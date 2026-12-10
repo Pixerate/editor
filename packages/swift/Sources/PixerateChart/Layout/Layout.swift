@@ -92,6 +92,34 @@ private func legendItems(_ spec: ChartSpec, _ ctx: LayoutCtx) -> [LegendItem] {
     return items
 }
 
+private enum DirectLabelFit {
+    case width(Double)
+    case refused(String)
+}
+
+/// The width direct series labels need right of the plot, or why the chart cannot have them: they
+/// go on vertical line and area charts with one value axis and categories left to right, and take at
+/// most 30% of the width.
+private func directLabelWidth(_ spec: ChartSpec, _ ctx: LayoutCtx, _ visible: [ChartSeries], _ area: ChartRect, _ hasTrend: Bool) -> DirectLabelFit {
+    if chartFamily(spec) != .cartesian || spec.type == .choropleth || spec.type == .sankey {
+        return .refused("a \(spec.type.rawValue) chart has no line ends to label.")
+    }
+    if spec.orientation == .horizontal { return .refused("direct labels go on vertical charts.") }
+    if visible.contains(where: { let t = chartSeriesType(spec, $0); return t != .line && t != .area }) {
+        return .refused("direct labels go on charts whose series are all lines or areas.")
+    }
+    if visible.contains(where: { $0.axis == .secondary }) { return .refused("the secondary value axis takes the right edge.") }
+    if hasTrend { return .refused("trendlines need the legend to say which is which.") }
+    if spec.xAxis.reverse ?? false { return .refused("the category axis is reversed, so the lines end on the left.") }
+    let width = Swift.max(0.0, visible.map { ctx.measure($0.name, ctx.fs, 600) }.max() ?? 0.0) + 10.0
+    if width > area.width * 0.3 {
+        let need = Int(width.rounded(.up))
+        let have = Int((area.width + 0.5).rounded(.down))
+        return .refused("the names need \(need) px and the chart is \(have) px wide (at most 30% goes to them).")
+    }
+    return .width(width)
+}
+
 /// Lays a chart out as drawing primitives (rects, paths, circles, lines and text) in a
 /// `width × height` box.
 public func layoutChart(_ spec: ChartSpec, _ options: ChartLayoutOptions) -> ChartScene {
@@ -162,8 +190,18 @@ public func layoutChart(_ spec: ChartSpec, _ options: ChartLayoutOptions) -> Cha
     let family = chartFamily(spec)
     let visible = spec.series.filter { !($0.hidden ?? false) }
 
+    // Small multiples name each series over its own panel, so they need no legend.
+    var faceted = false
+    if spec.facet != nil {
+        if let problem = chartFacetProblem(spec, visible) {
+            ctx.warn(.facetsSkipped, "The chart is drawn as one chart instead of small multiples: \(problem)")
+        } else {
+            faceted = true
+        }
+    }
+
     // Legend ----------------------------------------------------------------
-    let items = legendItems(spec, ctx)
+    let items = faceted && spec.facet!.by == .series ? [] : legendItems(spec, ctx)
     var area = ChartRect(
         x: pad,
         y: top,
@@ -180,11 +218,28 @@ public func layoutChart(_ spec: ChartSpec, _ options: ChartLayoutOptions) -> Cha
         hasTrend
     )
     if showLegend {
-        area = layoutLegend(items, spec.legend.position, area, ctx, ctx.isSelected(.legend))
+        var position = spec.legend.position
+        if position == .direct && faceted {
+            ctx.warn(.legendMoved, "The series names are in a legend at the top instead of at the line ends: small multiples by category repeat every series in each panel.")
+            position = .top
+        }
+        if position == .direct {
+            switch directLabelWidth(spec, ctx, visible, area, hasTrend) {
+            case .width(let w):
+                ctx.directLabels = w
+            case .refused(let reason):
+                ctx.warn(.legendMoved, "The series names are in a legend at the top instead of at the line ends: \(reason)")
+                position = .top
+            }
+        }
+        if position != .direct {
+            area = layoutLegend(items, position, area, ctx, ctx.isSelected(.legend))
+        }
     }
 
     func finish(_ result: FamilyResult) -> ChartScene {
-        if result.plot.width > 0 {
+        // Small multiples place callouts in their panels.
+        if result.plot.width > 0 && !faceted {
             if chartAnnotationFamily(chartFamily(spec)) {
                 drawCallouts(ctx, result.plot)
             } else if !spec.referenceLines.isEmpty || !spec.referenceBands.isEmpty || spec.series.contains(where: { $0.callouts != nil }) {
@@ -238,6 +293,7 @@ public func layoutChart(_ spec: ChartSpec, _ options: ChartLayoutOptions) -> Cha
         return empty(options.emptyMessage ?? "No data")
     }
 
+    if faceted { return finish(layoutFacets(ctx, area, visible)) }
     switch family {
     case .pie:
         return finish(layoutPie(ctx, area, visible[0]))

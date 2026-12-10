@@ -26,6 +26,7 @@
  */
 import { sanitizeVectorBrushstroke, vectorBrushstrokeReach } from './brushstroke.js';
 import { sanitizeVectorShadedPaint } from './shading.js';
+import { sanitizeVectorPattern } from './pattern.js';
 import { pointInBezierPath, distanceToBezierPath, type BezierPath } from '../canvas/pathops/bezier.js';
 import { isVectorGradient, sanitizeVectorGradient } from './gradient.js';
 import { hitTestVectorStroke, vectorStrokeReach } from './stroke.js';
@@ -250,7 +251,7 @@ export function normalizeVectorPaintStacks<T extends VectorStyle>(node: T, prefe
 function sanitizePaint(value: unknown): VectorPaint {
 	if (value === null || value === undefined) return null;
 	if (typeof value === 'string') return value;
-	return sanitizeVectorShadedPaint(value) ?? sanitizeVectorGradient(value);
+	return sanitizeVectorShadedPaint(value) ?? sanitizeVectorPattern(value) ?? sanitizeVectorGradient(value);
 }
 
 function sanitizeLayerBase(raw: Record<string, unknown>): VectorPaintLayer {

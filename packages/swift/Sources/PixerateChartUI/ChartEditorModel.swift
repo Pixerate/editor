@@ -380,6 +380,17 @@ extension ChartEditorModel {
         check(controller.update(JSONObject([("stacking", .string(stacking.rawValue))])))
     }
 
+    /// Small multiples (#567): `by` nil draws one chart; otherwise merges `columns` and `sharedY`
+    /// (nil keeps the current value; `columns: .some(nil)` fits the width).
+    @discardableResult
+    public func setFacets(by: ChartFacetBy?, columns: Int?? = nil, sharedY: Bool? = nil) -> Bool {
+        guard let by else { return check(controller.removeFacets()) }
+        var patch = JSONObject([("by", .string(by.rawValue))])
+        if let columns { patch["columns"] = columns.map { .number(Double($0)) } ?? .null }
+        if let sharedY { patch["sharedY"] = .bool(sharedY) }
+        return check(controller.setFacets(patch))
+    }
+
     @discardableResult
     public func setOrientation(_ orientation: ChartOrientation) -> Bool {
         check(controller.update(JSONObject([("orientation", .string(orientation.rawValue))])))

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SURFACE_GROUPINGS, SURFACE_LIBRARY, readPath, surfaceSliders, type PaintEditorController } from '@pixerate/editor/paint-editor';
+  import { GROUND_TIME_BUTTON, SURFACE_GROUPINGS, SURFACE_LIBRARY, readPath, surfaceSliders, type PaintEditorController } from '@pixerate/editor/paint-editor';
   import PaintSlider from './PaintSlider.svelte';
   import { attempt, paintEditorState } from './paintEditorRune.svelte.js';
 
@@ -46,6 +46,17 @@
     {#each surfaceSliders(surface) as c (c.path)}
       <PaintSlider control={c} value={readPath(surface.settings, c.path)} oncommit={(v) => run(() => controller.setSurfaceValue(c.path, v))} />
     {/each}
+  {/if}
+  {#if (surface?.settings as { memory?: unknown; life?: unknown } | undefined)?.memory || (surface?.settings as { life?: unknown } | undefined)?.life}
+    <button
+      type="button"
+      data-testid="ground-time"
+      title={GROUND_TIME_BUTTON.title}
+      class="self-start rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700"
+      onclick={() => run(() => controller.advanceGroundTime(GROUND_TIME_BUTTON.hours))}
+    >
+      {GROUND_TIME_BUTTON.label}
+    </button>
   {/if}
   {#if error}<p role="alert" class="text-[11px] text-rose-400">{error}</p>{/if}
 </div>

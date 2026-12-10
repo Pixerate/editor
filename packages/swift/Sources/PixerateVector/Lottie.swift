@@ -165,6 +165,19 @@ private func paintItem(_ kind: String, _ layer: JSONObject, _ node: VectorNode, 
         finish(&out)
         return out
     }
+    if isVectorPattern(paint) {
+        notes.append("\(label(node)): patterns have no Lottie equivalent (the motif's first colour used; vector.expandPattern first to keep the copies).")
+        let art = (try? (paint["art"]?.arrayValue ?? []).map { try VectorNode(json: $0) }) ?? []
+        let first = (try? vectorPatternShapes(art))?.first?.color
+        guard let first else { return nil }
+        var out = Json([("ty", .string(fill ? "fl" : "st"))])
+        for (k, v) in base { out[k] = v }
+        out["c"] = st(colorJSON(first))
+        out["o"] = st(num(round4(100 * opacity)))
+        out["r"] = 1
+        finish(&out)
+        return out
+    }
     guard isVectorGradient(paint), let g = paint.objectValue else { return nil }
     let type = g["type"]?.stringValue ?? ""
     if type == "conic" || type == "diamond" || type == "reflected" {

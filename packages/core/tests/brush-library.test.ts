@@ -167,8 +167,8 @@ describe('BrushLibrary', () => {
     expect(all).toHaveLength(BRUSH_PRESETS.length + 1);
     expect(all.at(-1)).toEqual({ brush: mine, builtin: false });
     expect(ids((await lib.list({ source: 'user' })).map((e) => e.brush))).toEqual(['my-ink']);
-    expect(ids((await lib.list({ variety: 'watercolor' })).map((e) => e.brush))).toEqual(['watercolor-round', 'watercolor-wash', 'gradient-wash', 'turing-wash', 'coral-ink', 'watercolor-detail', 'glow-wash', 'ghost-wash', 'invisible-ink', 'mutation-wash', 'wet-vortex']);
-    expect(ids((await lib.list({ tool: 'eraser' })).map((e) => e.brush))).toEqual(['eraser-soft', 'eraser-hard']);
+    expect(ids((await lib.list({ variety: 'watercolor' })).map((e) => e.brush))).toEqual(['watercolor-round', 'watercolor-wash', 'gradient-wash', 'turing-wash', 'coral-ink', 'watercolor-detail', 'glow-wash', 'ghost-wash', 'invisible-ink', 'mutation-wash', 'wet-vortex', 'heavy-wash']);
+    expect(ids((await lib.list({ tool: 'eraser' })).map((e) => e.brush))).toEqual(['eraser-soft', 'eraser-hard', 'time-eraser', 'rewind']);
     expect(ids((await lib.list({ text: 'oil pas' })).map((e) => e.brush))).toEqual(['oil-pastel']);
     expect((await lib.list({ profile: CANVAS_PROFILE })).length).toBe(listCanvasBrushes().length + 1);
   });
@@ -283,7 +283,7 @@ describe('brush library tools', () => {
     expect(result.brushes.map((b: { id: string }) => b.id)).toEqual(ids(listCanvasBrushes()));
     expect(result.brushes[0]).toEqual({ id: 'pencil-hb', name: 'HB pencil', builtin: true, kind: 'mark', medium: 'dry', variety: 'pencil', category: 'pencil', family: 'dry', engine: 'dab', tip: 'round', size: 4, marks: 'continuous', surface: 'dry' });
     const all = await call('list_brush_presets', { all: true, kind: 'tool', limit: 3 });
-    expect(all.result.total).toBe(12);
+    expect(all.result.total).toBe(14);
     expect(all.result.brushes).toHaveLength(3);
     expect(all.result.brushes.every((b: { renderable: boolean }) => b.renderable === false)).toBe(true);
     expect((await call('list_brush_presets', { medium: 'clay' })).error).toMatch(/medium/);

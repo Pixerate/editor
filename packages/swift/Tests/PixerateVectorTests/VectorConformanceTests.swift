@@ -11,7 +11,7 @@ import XCTest
 final class VectorConformanceTests: XCTestCase {
     func testVectorScenarios() async throws {
         let scenarios = try ConformanceScenario.load(domain: "vector")
-        XCTAssertEqual(scenarios.count, 23)
+        XCTAssertEqual(scenarios.count, 26)
         var passed: [String] = []
         var skipped: [(String, String)] = []
         var failures: [ConformanceMismatch] = []
@@ -42,11 +42,11 @@ final class VectorConformanceTests: XCTestCase {
         VectorConformanceReport.write(passed: passed, skipped: skipped, failed: Set(failures.map(\.scenario)).count)
     }
 
-    /// Every vector scenario runs on Swift: none carries a skip, and the 15 known ones are there.
+    /// Every vector scenario runs on Swift: none carries a skip, and the known ones are there.
     func testNoVectorScenarioIsSkipped() throws {
         let scenarios = try ConformanceScenario.load(domain: "vector")
         for scenario in scenarios { XCTAssertNil(scenario.skip["swift"], "\(scenario.id) is skipped for Swift; the vector domain is fully ported (#624).") }
-        for id in ["shapes-and-paths", "arrange-and-transform", "booleans-and-pathfinder", "path-editing", "svg-round-trip", "paint-and-appearance", "strokes-and-corners", "gradients-and-shading", "blends-and-envelopes", "symbols", "constraints", "frames-pages-connectors", "text", "import-export", "effects-and-generation", "callouts", "isometric", "style-checks", "style-surface", "style-brand", "style-invalid-profile", "style-brand-invalid", "style-none"] {
+        for id in ["shapes-and-paths", "arrange-and-transform", "booleans-and-pathfinder", "path-editing", "svg-round-trip", "paint-and-appearance", "strokes-and-corners", "gradients-and-shading", "blends-and-envelopes", "symbols", "constraints", "frames-pages-connectors", "text", "import-export", "effects-and-generation", "callouts", "isometric", "style-checks", "style-surface", "style-brand", "style-invalid-profile", "style-brand-invalid", "style-none", "recolor", "global-colors", "patterns"] {
             XCTAssertNotNil(scenarios.first { $0.id == id }, id)
         }
     }
@@ -101,10 +101,10 @@ final class VectorConformanceTests: XCTestCase {
             XCTAssertEqual(entry.label, c.label)
             XCTAssertEqual(entry.readOnly, c.readOnly)
         }
-        // As the TS host lists them: 36 commands need a selection (or ids), and no symbol is in isolation.
+        // As the TS host lists them: 38 commands need a selection (or ids), and no symbol is in isolation.
         let disabled = listed.filter { !$0.enabled }
-        XCTAssertEqual(disabled.count, 37)
-        XCTAssertEqual(disabled.filter { $0.disabledReason == "Nothing is selected." }.count, 36)
+        XCTAssertEqual(disabled.count, 39)
+        XCTAssertEqual(disabled.filter { $0.disabledReason == "Nothing is selected." }.count, 38)
         XCTAssertEqual(host.commands.isEnabled("vector.exitSymbolEdit").reason, "No symbol is being edited.")
         XCTAssertEqual(host.commands.isEnabled("vector.group").reason, "Nothing is selected.")
         XCTAssertTrue(host.commands.isEnabled("vector.group", params: ["ids": ["n1"]]).enabled)

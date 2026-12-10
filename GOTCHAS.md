@@ -26,6 +26,315 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: When a prompt containing `{variable},` or `__instruction__,` wraps at the end of a line, the trailing comma (or `.`, `;`, `:`, `)`) breaks onto the start of the next line by itself instead of wrapping together with the variable or instruction chip.
 - **Root Cause**: `display: inline-flex` creates an atomic inline-level box; per CSS Text Level 3 §5.1, browsers treat an atomic inline box as a soft wrap opportunity boundary even immediately before non-breaking punctuation like `,`.
 - **Solution / Workaround**: Use `display: inline` with `box-decoration-clone` (plus `whitespace-nowrap` on plain variables without defaults or descriptions) instead of `inline-flex` on `GradientText` decorations and `TemplateRenderer` spans so standard Unicode line-breaking keeps trailing punctuation attached to the token.
+### [core|swift/raster] Pass-Through Group Opacity Darkened Content Over Transparency (#652)
+
+- **Issue / Symptom**: A red layer inside a pass-through group at 50 % opacity, over a transparent area, came out dark red (128, 0, 0 at alpha 128) instead of red at half alpha; anti-aliased edges in such a group over a semi-transparent backdrop shifted hue. Everything else in the image editor was free of alpha fringes.
+- **Root Cause**: A pass-through group with opacity mixes the composite before the group with the composite after it (`lerpTile` in `raster/compositor.ts`, `lerp` in `raster/deep-compositor.ts`, and both Swift ports). The mix ran per channel on straight colours, so where the group changed a pixel's alpha the colour was pulled toward that of the more transparent state (transparent black).
+- **Solution / Workaround**: Mix in premultiplied alpha where the two alphas differ, then divide by the mixed alpha; where they are equal the straight mix is the same and is kept, so those pixels round exactly as before (paint conformance scenarios and the Swift raster vectors did not change). Any other "fade between two composites" must do the same. `tests/image-editor-alpha-blend.test.ts` shows the fringe (it fails on the old straight mix).
+
+### [core/image-editor] The Editor Stores Straight Alpha, So Adjustments Need No Pre-Divide (#652)
+
+- **Issue / Symptom**: Issue #652 proposed dividing colour by alpha before curves, levels and LUTs and multiplying after (`preDivideAlpha`), to stop fringes on anti-aliased edges.
+- **Root Cause**: That fixes premultiplied buffers. Every image-editor buffer is straight RGBA (`PixelSurface`, the 8-bit and deep compositors, effect pixels, PSD), and `applyAdjustmentLayers` / `applyAdjustmentLayersFloat` evaluate the straight colour and never touch alpha, so an edge pixel already gets exactly the opaque result. Dividing straight colour by alpha again would brighten edges.
+- **Solution / Workaround**: No pre-divide option. Tests hold the opaque-equals-partial-alpha result for curves (per-channel LUT), levels and hue/saturation at 8, 16 and 32 bits, over transparency, clipped and in a group. Look for real fringes where two states with different alpha are mixed (see the pass-through entry above), in blurs and resamplers that average straight colour (the layer `blur` filter still does; it is locked by the legacy equivalence test), and in canvas round trips (premultiplied storage).
+
+### [core/image-editor] Image-Only Blend Modes: `IMAGE_BLEND_MODES` vs `BLEND_MODES`, and Layer Effects Stay on the Shared Set (#652)
+
+- **Issue / Symptom**: Adding `hypotenuse` and `geometric` to `BLEND_MODES` would have changed the paint and brush conformance contracts (tool enums, `list_blend_modes`, `brush.schema.json`) and the Swift raster vectors. Offering them in the image editor's layer-effect tools made `add_layer_effect` advertise modes `validateLayerEffect` then refused.
+- **Root Cause**: `BLEND_MODES` and `isBlendMode` are shared by the paint editor, brushes and layer effects (`raster/effects/model.ts`), and Swift ports them. The image editor is not a ported domain.
+- **Solution / Workaround**: `BlendMode` includes the two modes and `blendChannel` computes them, so every compositor, adjustment layer and smart filter agrees, but only `IMAGE_BLEND_MODES` / `isImageBlendMode` / `normalizeImageBlendMode` list and accept them. Use those for image-editor layers, adjustment layers and smart filters; keep `BLEND_MODES` for brushes, fills, strokes and layer effects (shared models validate with `isBlendMode`). PSD export maps them through `standardBlendMode` (Screen, Darken) with a warning; pigment and the painterly modes still write `norm` there.
+
+### [core/image-editor] `additiveMix` Must Be in the Compositor's Layer Key, and Is Not Applied With Layer Effects (#652)
+
+- **Issue / Symptom**: A cached tile would keep showing the old composite after `additiveMix` changed; a layer with layer effects ignored its mix.
+- **Root Cause**: `RasterCompositor` caches tiles by `propsKey(layer)`, which lists every property that changes pixels. A layer with active effects composites its content and effects together in `compositeLayerEffects`, which knows only blend, opacity and fill.
+- **Solution / Workaround**: `propsKey` adds `{ additiveMix }` only when it is below 1 (keys of other layers are unchanged). `additiveMixRefusal` refuses the mix on layers with active effects, adjustment layers (they filter, nothing is added), pigment layers (they mix by amount) and pass-through groups (no composite of their own); the panels disable their slider with that reason. A layer that gets effects after its mix was set renders without the mix; put glows on their own layer. `additiveMix: 1` deletes the key, so documents without it serialize as before.
+
+### [core/image-editor] Wire Removal: Interpolated Samples Lose Grain, and a Path That Stops at the Line's End Leaves Half an End Pixel (#651)
+
+- **Issue / Symptom**: Early versions of `removeWireOrScratchPixels` left the rebuilt corridor visibly smoother than the photo around it, and the test lines (drawn with round ends) kept a half-dark pixel at each end. The `search_tools` eval case "Get rid of the power line running across the sky" ranked `select_sky` first and `remove_wire_or_scratch` eighth.
+- **Root Cause**: Bilinear sampling and averaging the band both low-pass the grain, so re-injected noise measured from them is too weak; residuals measured against a band mean also carry the gradient across the path. The corridor has flat, anti-aliased ends, so a pixel centred on the last point is only partly rebuilt. In search, a query word in a tool's name (weight 4: `sky` in `select_sky`) beats the same words in another tool's description.
+- **Solution / Workaround**: Read band pixels whole (nearest, through the per-pixel projection), fit a line `a + b·n` per side along the path, and take grain as each band pixel's residual from its own side's fit, copied from a strip translated by the corridor's width (spatial structure kept), falling back to a seeded random band pixel. Full weight runs 0.5 px past each end and fades out by 1.5 px; still tell agents (the skills do) to start and end the path a few px past the line. Word a new tool's description with the scene words people use ("a power line or cable across the sky", "a scratch or crease in a scan") rather than only the tool's own nouns, and rerun `EVAL_REPORT=1 npx vitest run tests/tool-search-eval.test.ts --silent=false` to see every miss.
+
+### [core/docx-export] Word Footnotes Need Two Separator Notes, `footnotePr` in Settings and a `footnoteRef` in Each Note
+
+- **Issue / Symptom**: A `footnotes.xml` with only the notes, or notes without their own number, opens in Word as "unreadable content" or with footnotes that have no number and no line above them.
+- **Root Cause**: Word expects the separator (`w:type="separator"`, id -1) and continuation separator (`w:type="continuationSeparator"`, id 0) notes, named again in `settings.xml` as `<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>` (after `w:characterSpacingControl`, before `w:compat`). The number shown in a note is not automatic: the note's first paragraph starts with a `w:footnoteRef` run in the `FootnoteReference` style, then a space. Footnotes can't hold footnotes, and the part needs its own content-type override and document relationship.
+- **Solution / Workaround**: `DocxBuilder.footnotesXml` writes both separators and `settingsXml` the `footnotePr` whenever a footnote is written; each note is written lazily where its reference is (Word ids 1, 2, … in reading order), with the `footnoteRef` run as the first paragraph's prefix. A reference inside a footnote, or to a missing footnote, is written as its number in superscript and reported. `tests/docx-footnotes.test.ts` checks every part parses.
+
+### [core/docx-import] Sanitized Imports Drop `<section>`, So Footnotes Need an `ol[data-type="footnotes"]` Rule
+
+- **Issue / Symptom**: DOCX footnotes imported as footnote nodes came back as an ordinary numbered list at the end of the document.
+- **Root Cause**: `sanitizeImportedHtml` strips tags outside its allowlist (keeping their content), and `section` is not on it, so the `section[data-type="footnotes"]` wrapper the `Footnotes` node parses is gone by the time the HTML reaches the editor.
+- **Solution / Workaround**: The importer writes the notes as `<ol data-type="footnotes"><li data-type="footnote" data-id="docx-fn-N">`, and `Footnotes` also parses `ol[data-type="footnotes"]` (priority above `orderedList`). Editors without footnotes still get a numbered list. `notes: "list"` keeps the old `<sup>` + `<hr><ol>` output.
+
+### [core/citations] Markdown Loaded With `setContent` Loses the Document's Sources Unless Citations Carry Them
+
+- **Issue / Symptom**: After `setContent(markdown)`, Pandoc citations parsed into citation nodes showed as missing sources, and `[@key]` of a source added just before stayed as text.
+- **Root Cause**: `setContent` builds a new document whose attributes (`citationSources`, `citationStyle`) start empty, and tiptap-markdown's `parse.setup` runs before the parse with the old document, so the Markdown rule can only know the sources the document had before it.
+- **Solution / Workaround**: The Markdown rule reads the sources in `setup` (from the document before the parse) and writes each citation with its sources in `data-sources`; the citations plugin's `recoverSources` puts them back in the store on load. Add or import sources before loading Markdown; for Markdown already in the document use `convertPandocCitations` / `convert_pandoc_citations`. `markdownToTipTapHtml` reads citations only when given `citationSources`.
+
+### [svelte] Input Bindings to a Member of a Nullable `$state` Object Throw After It Is Set to `null`
+
+- **Issue / Symptom**: Closing the source form (`editing = null`) raised "Cannot read properties of null (reading 'form')" as an unhandled rejection from `bind:value={editing.form.title}`.
+- **Root Cause**: Svelte's input binding reads its getter again in a microtask after the change that removed the `{#if editing}` block, when `editing` is already `null`.
+- **Solution / Workaround**: Keep the bound object in its own non-null `$state` (`let form = $state(citationSourceToForm())`) and track whether the form is open separately (`editing = { id } | null`).
+
+### [core/video-editor] Motion Blur Copies Must Be Drawn One by One, Then Added
+
+- **Issue / Symptom**: A first version drew a blurred layer's copies straight onto the frame at 1/n opacity (or 1/(i+1), the "running average" trick). Edges of the streak leaned towards the first copy, a layer at opacity 0.5 came out at the wrong strength, and a title's text added onto its own background box instead of covering it.
+- **Root Cause**: Source-over at fractional alpha only averages where every copy covers the pixel; where some copies miss, the backdrop takes their share. Drawing each copy with `lighter` fixes the weights but also adds a layer's own primitives (box, then text; picture, then region dims) to each other.
+- **Solution / Workaround**: `drawMotionBlurred` draws each copy on its own scratch canvas (slot 5000 + 2 × depth + 1) with source-over, adds that into a second scratch (5000 + 2 × depth) at 1/n with `lighter`, then lays the sum on the frame once with the layer's opacity and blend. The SVG does the same with a group per copy at 1/n and `mix-blend-mode: plus-lighter` inside an isolated group. Without scratch canvases the layer is drawn once, sharp.
+
+### [core/video-editor] Motion Blur Samples Frames Through `videoFrameAt`, Which Must Not Blur Them
+
+- **Issue / Symptom**: Evaluating a frame with motion blur on recursed until the stack overflowed, and a cut in a clip's keys (two keys at one time, as camera moves bake) smeared the picture across the frame.
+- **Root Cause**: The blur reads each picture's pose half a shutter either side of the frame by calling `videoFrameAt` again, which would blur those frames too. At a jump the pose half a shutter later is the other side of the cut, so the "velocity" is the whole jump.
+- **Solution / Workaround**: The sample frames are evaluated with `videoFrameAt(project, t, { motionBlur: false })`. `videoMotionBlurSpread` treats a side that moves more than four times as far as the other (plus 5% of the diagonal) as a jump and mirrors the calmer side instead, and every streak is capped at `VIDEO_MOTION_BLUR_MAX_STREAK` of the diagonal. A whip pan's real blur comes from the camera move's own `camera.blur`, kept as a floor.
+
+### [core/video-editor] Layout Ranges Do Not Move With Ripples or Extracts
+
+- **Issue / Symptom**: After a ripple delete, an extract or a speed-up of a screen recording, the camera bubble switched layout in the middle of a sentence or a click, and a camera-full intro covered part of the demo.
+- **Root Cause**: `project.layouts` is a project-level list in timeline time, like markers on no track. The edit reducer shifts clips on sync-locked tracks but leaves the layout ranges where they are, so a cut moves the content under a range, not the range.
+- **Solution / Workaround**: Lay out last, once the cut is final, or re-time the ranges with `set_video_layout_range` after a later cut. `list_video_layouts` shows each range's times, and `render_video_frame` inside each range confirms what it covers. The skills say the same.
+
+### [core/video-editor] The ffmpeg Layout Export Crops the Slot From a Transparent Full Frame
+
+- **Issue / Symptom**: The camera bubble's crop came out one pixel off (`crop=1081:...:419:...` instead of `1080:...:420:...` for a 1080 px square from a 1920 px frame), and cropping the clip's own picture could not follow its cover fit and zoom keys.
+- **Root Cause**: The slot is mapped back into the frame in floating point, so a bound that should be exactly 420 comes out as 419.9999999 and `floor` / `ceil` widen the crop. The clip's own picture is in source pixels, before its fit and transform.
+- **Solution / Workaround**: Each laid-out clip is first placed as usual on a transparent full frame (`[lt]`), then split per steady segment (`videoLayoutSegments`). Each segment crops the slot's region with a 1e-6 tolerance before rounding, scales it, cuts the corners with a `geq` alpha (`videoRoundedRectExpr`) and overlays with `enable='gte(t,a)*lt(t,b)'`. Transitions are cut and `shrinkWhenZoomed` is left out, each with a note; render through the canvas preview when they matter.
+
+### [core/video-editor] A Natural Layout Placement Is Still a Placement
+
+- **Issue / Symptom**: In a `camera-full` range, `list_video_layouts` with a `time` reported no placement for the camera, so an agent (and an eval) could not tell the camera was laid out full frame.
+- **Root Cause**: The resolver returned null for an identity placement (scale 1, no offset, full-frame window) as an optimisation, which also dropped the layer's `layout` info.
+- **Solution / Workaround**: The steady `place` always returns a placement for a bound clip; only `videoLayoutSegments` (ffmpeg) maps a natural placement to null so it overlays at 0,0. A layout's mask replaces the clip's own mask while it is laid out, and none is set when the window is the full frame with no corners.
+
+### [core/video-editor] Captions Are Regenerated From the Transcript, Not Bound to It
+
+- **Issue / Symptom**: After cutting a passage or fixing a word in the transcript, the burned-in captions still showed the old words at the old times; a hand fix made with `edit_video_caption` vanished after the next `generate_video_captions`.
+- **Root Cause**: Captions are ordinary title clips on a caption track. Rewriting them inside every edit would turn each trim into a hidden caption rewrite, make undo steps bigger than the user's action and overwrite hand edits without asking, so the edit reducer leaves them alone.
+- **Solution / Workaround**: The caption track stores its rules, its `source` track and a `signature` of what it generated. `videoCaptionsStale(project, track)` (and `export_video_captions`'s `stale`) compares that with what the source would generate now; regenerate when it is stale. Make lasting word fixes in the transcript (`set_video_transcript`), and use `edit_video_caption` only for final touches after the cut is locked.
+
+### [core/video-editor] Map Caption Words With `videoClipTimeOfSource`, Not the Clip's Speed
+
+- **Issue / Symptom**: Captions drifted later and later through a speed ramp, while the cut transcript (`videoTimelineTranscript`) looked right on clips at a constant speed.
+- **Root Cause**: `videoTimelineTranscript` maps words with the clip's single speed (`videoClipSpeed`), which is only right without a `timeRemap`.
+- **Solution / Workaround**: `videoCaptionSourceWords` maps each word's start and end with `videoClipTimeOfSource` (it bisects the ramp) and keeps a word only when its middle plays. Use it, or that function, for anything that has to land on a word through a ramp.
+
+### [core/video-editor] drawtext Cannot Reveal a Caption Word by Word in Place
+
+- **Issue / Symptom**: A word-by-word caption with `lineGrowth: "whole"` (or `"left"` on a centred caption) cannot keep its words in their final places in the ffmpeg export.
+- **Root Cause**: drawtext measures only the text it draws (`text_w`), so it cannot place the first words where the full line will put them. Steps with `between(t,a,b)` also overlap on the shared frame, drawing a translucent box twice.
+- **Solution / Workaround**: `videoCaptionFfmpegSteps` exports the reveal as one drawtext per word (the words said so far) only for `lineGrowth: "center"` on a centred caption or `"left"` on a left-anchored one, with half-open `gte(t,a)*lt(t,b)` windows; otherwise it exports the whole line and adds a note. Entrances (fade, slide) go out as `appear`, also with a note.
+
+### [core/video-editor] Region Masks Are in Source Time and Pixels, So Never Move Them to Follow a Zoom
+
+- **Issue / Symptom**: A blur over an email drifted off it during an auto-zoom, or started too late after a speed-up, when its bounds were written in frame pixels or its times on the timeline.
+- **Root Cause**: Zooms, speed changes, ramps and trims change where and when the recording's pixels appear in the frame; a box fixed in frame space or timeline time does not follow them.
+- **Solution / Workaround**: `VideoMediaClip.regions` store `from` / `to` / `keys[].t` in the asset's source ms and bounds in its source pixels (like input events). `videoLayerRegions` maps them into the layer's rect each frame, and the renderers draw them inside the layer's picture. The tools take timeline times and convert; never shift regions after a re-time or zoom.
+
+### [core/video-editor] A Renderer That Cannot Blur Must Hide the Region, Not Skip It
+
+- **Issue / Symptom**: A canvas without `ctx.filter` (some test fakes, older Safari) drew the secret in plain view under a "sensitive" region.
+- **Root Cause**: Skipping an effect the renderer cannot do is the safe default for looks, but the unsafe one for redaction.
+- **Solution / Workaround**: Where blur or pixelate is unavailable, fill the region with `VIDEO_REGION_FALLBACK_FILL` (opaque `#6b7280`). Canvas pixelate draws through scratch slot 7000 with `imageSmoothingEnabled = false` (set it unconditionally: `'imageSmoothingEnabled' in ctx` is false on proxy fakes).
+
+### [core/video-editor] ffmpeg Region Filters Run Before Re-timing, in Input Time
+
+- **Issue / Symptom**: An exported blur appeared at the wrong moment on a trimmed or sped-up clip, or covered the wrong pixels after scaling.
+- **Root Cause**: The region filters (split, crop, boxblur or a pixelating scale, overlay; drawbox for highlights) run on the raw input before `setpts` and `scale`, so `enable='between(t,…)'` is in the input's clock, which starts at `in - lead*speed` (or `in + span.from` for a ramp), and boxblur refuses a luma radius above `min(w,h)/2-1` (chroma `min/4-1`).
+- **Solution / Workaround**: Build windows with the clip's input start, clamp at 0 and clamp the blur radii. A keyframed region exports as the box holding every key, and overlapping highlights draw separately; both add a note. Render frames with the preview's drawing to export them exactly.
+
+### [core/video-editor] Keystroke Overlays Are Timeline Clips: Generate Them After Re-timing
+
+- **Issue / Symptom**: After a speed-up or cut, the `⌘Z` overlays showed at the old moments.
+- **Root Cause**: Unlike regions and the cursor, overlays are real text clips on the keystroke track, placed in timeline time when generated.
+- **Solution / Workaround**: Generate after the speed-ups and cuts, and regenerate after any later re-time: `generate_video_keystroke_overlays` replaces only the generated clips (those with a `keystroke` field) overlapping its source clip, in one undo step. `videoKeystrokeTrack` returns `null` (not `undefined`) when there is none.
+
+### [core/video-editor] The Drawn Cursor Is Cached by Object Identity, So Mutating a Project in Place Shows a Stale Path
+
+- **Issue / Symptom**: After changing an asset's `events` or a clip's `cursor` by assigning to the project object directly (in a test or a host), frames still drew the cursor along the old path or with the old click times.
+- **Root Cause**: The smoothed path is a spring simulation over the whole recording, too slow to rerun every frame, so `cursor.ts` caches it in a `WeakMap` keyed by the asset's `events` object (and the smoothing settings), and a clip's timeline clicks keyed by the clip object. Edits through the editor copy the project (`structuredClone`), so they always get new objects; in-place mutation keeps the old ones.
+- **Solution / Workaround**: Change projects through edits (`controller.apply`, `update_clip`, `set_video_asset_events`), or build a new project (`parseVideoProject`) instead of mutating one that has been drawn. Never mutate `VideoInputEvents` in place.
+
+### [core/video-editor] The Drawn Cursor Sits Over the Recorded One, and the ffmpeg Filter Export Leaves It Out
+
+- **Issue / Symptom**: With a cursor style the recording shows two cursors, and the exported MP4 shows only the recorded one.
+- **Root Cause**: The recorded cursor is pixels in the video and cannot be removed. The cursor layer is drawn by the preview's drawing (`drawVideoFrame`, `videoFrameToSvg`); ffmpeg's filter graph has no way to draw spring-smoothed vector paths per frame, so `toVideoFfmpeg` adds a note instead.
+- **Solution / Workaround**: Make the drawn cursor clearly larger (`size` 1.5-2) so it reads as the cursor, and record with the system cursor hidden when possible. To export it, render frames with `renderVideoFrameExact` and pass them as `frames`.
+
+### [Core/Vector] Paints that reference a symbol carry resolved `art`: strip it before saving
+
+- **Issue / Symptom**: A pattern fill drew nothing after an edit to its symbol, or saved documents grew with a copy of the motif on every patterned path.
+- **Root Cause**: Like `instance.art`, a pattern paint's `art` is filled in from its symbol by `resolveVectorSymbols` so renderers need no symbol lookup. Paints live on paths (and in fill and stroke stacks), not on instances, so code that only walked instances neither refreshed nor stripped them.
+- **Solution / Workaround**: Walk every paint slot with `mapVectorPathPaints` (fill, stroke and each layer) when resolving or stripping symbol art, and keep `stripVectorPatternArt` in `stripVectorSymbolArt`. Tests should compare `c.toJSON()`, which must hold no `art` on a pattern.
+
+### [swift/vector] SVG import caches by `ObjectIdentifier`: keep synthesized elements alive
+
+- **Issue / Symptom**: Porting `patternPaint`, the foreign `<pattern>`'s content is read through `symbolFor` on a copy of the element renamed to `symbol`. Once the copy is released, a later element can be allocated at the same address and `symbolFor` returns the wrong (cached) symbol.
+- **Root Cause**: The TS caches per element object in a `Map`/`WeakMap`, which keeps or forgets the key safely. The Swift `SvgImporter` keys `symbolOfElement` and `patternPaints` by `ObjectIdentifier`, which is only an address and says nothing about lifetime.
+- **Solution / Workaround**: Keep any `SvgElement` built during import alive for the importer's lifetime (`patternSymbolElements`) before caching anything under its `ObjectIdentifier`.
+
+### [core/video-editor] A Rippled Speed-Up Is Refused When Another Track Holds a Clip Across the Clip's End
+
+- **Issue / Symptom**: `plan_video_speed_ups` (or `VideoSpeedUpPanel`'s Apply) on a screen recording failed with "Rippling out 10.40 s–20.00 s would pull track "v2" out of sync", although only one clip was being sped up.
+- **Root Cause**: A speed-up shortens the clip through `set_time_remap` with `ripple: true`, which closes the time it saves on every sync-locked track. A background or music clip on another sync-locked track that runs across that stretch cannot be closed up, so the whole edit is refused (all or nothing).
+- **Solution / Workaround**: Plan with `ripple: false` (the clip ends earlier and leaves a gap), turn the other track's sync lock off (`update_video_track` with `syncLocked: false`), or trim that clip first. The planner appends the `ripple: false` hint to the error. Tests and demo projects with a full-length background clip need `syncLocked: false` on its track.
+
+### [core/video-editor] Speed-Ups Rebuild the Clip's Whole Ramp, So Plan Every Source at Once
+
+- **Issue / Symptom**: Speeding up typing, then idle stretches in a second plan, either refused ("already has a speed ramp") or, with `replaceRamp`, dropped the typing speed-ups; a mute from the first plan blocked the second ("keys its volume").
+- **Root Cause**: A ramp is one set of `timeRemap` keys for the whole clip, and a new ramp cannot be composed onto an eased one exactly, so `planVideoSpeedUps` builds the ramp from the source at normal speed. Range ids are per call (`speed1`… in source order). Volume keys are in clip time, so they cannot survive a re-time either.
+- **Solution / Workaround**: Pass every source in one call (`source: ["typing", "idle-pointer"]`). To add ranges later, find again with `replaceRamp: true`: ranges already fast in the current ramp come back marked `applied`, and `videoSpeedUpInclude(ranges, id)` lists them plus the new one. A volume track made only of 0 and one level is recognised as an earlier speed-up's mute and rewritten (or removed) with the ramp; any other keyed volume, opacity or transform is refused.
+
+### [core/video-editor] A Speed Ramp Does Not Move Transform Keys, So Zooms Planned Before It Land on the Wrong Moments
+
+- **Issue / Symptom**: Automatic zooms (#553) applied to a screen recording, then a speed ramp to hurry the dead time: the zooms now arrive before or after their clicks.
+- **Root Cause**: Keyframes are in clip time. `set_time_remap` changes which source time each clip moment shows (and the clip's length) but leaves the transform keys where they were; clicks are kept in source time and re-map, the keys do not. Cuts (`remove_video_ranges`, `split_clip`) are fine: splits keep each key on its frame.
+- **Solution / Workaround**: Re-time first, zoom second: `planVideoAutoZooms` maps clicks through trims, speed and ramps. If the zooms are already in, remove the scale, x and y keys and plan again. The `pixerate-video-screen-demo` skill and `pixerate-video-editor` say so.
+
+### [core/video-editor] Overshooting Springs Are Safe on a Zoom In but Not on a Zoom Out or Pan
+
+- **Issue / Symptom**: An under-damped spring (`gentle`, `quick`, `bouncy`) on every segment of an automatic zoom makes a zoom easing back to 1× briefly scale below 1, and a pan between clicks swing past its clamped centre, showing the background past the picture's edge.
+- **Root Cause**: Interpolating scale, x and y with the same progress zooms about one fixed point. Overshooting further in shrinks the view toward that point, so it stays inside a view that already fits; overshooting a zoom out or a pan moves the view outside the picture.
+- **Solution / Workaround**: `videoAutoZoomKeys` uses the chosen spring only on the zoom in, and the over-damped `slow` spring on pans and zoom outs. Keep any new framing animation's overshoot pointing inward.
+
+### [demo/video-editor] A Clip Added to the Video Tab's Sample Project Breaks the Agent Scripts
+
+- **Issue / Symptom**: Adding the screen-recording clip (#552) to `apps/demo/src/videoSample.ts` made `videoScripts.test.ts` fail: the tighten and night-look scripts refused their ripples, and the project stayed 12 s long after a cut that should have made it 10 s.
+- **Root Cause**: A new track is sync-locked by default, so every ripple on `v1` also cuts or moves it, and closing time is refused when it has a clip in the stretch. The project's length is the end of its last clip on any track, hidden tracks included.
+- **Solution / Workaround**: Give a demo-only track `syncLocked: false` (and `hidden: true` if it must not change the picture), and keep its clip ending at or before what the scripts expect the edit to end at. Run `apps/demo` tests after changing the sample.
+
+### [core/video-editor] Input Events Belong to the Asset, in Source Time
+
+- **Issue / Symptom**: Times of clicks and keys go stale after a trim, speed change or ramp if they are stored or shifted on the timeline.
+- **Root Cause**: The edit changes which source time each timeline moment shows; only source time stays fixed.
+- **Solution / Workaround**: Keep events on `VideoAsset.events` in source ms and map them when read (`videoClipInputEvents`, which inverts `videoClipSourceTime` by bisection for ramps, since a ramp only moves forwards). Never write timeline times back into the asset.
+
+### [Core/Video] Video opacity is not clamped: keep springs off fades
+
+- **Issue / Symptom**: A spring on a clip entrance made the picture flash brighter than full opacity (and, on an exit, go negative) before settling.
+- **Root Cause**: `videoValueAt` returns a spring's overshoot as is, and frame evaluation multiplies it into the layer's opacity without clamping. Under-damped springs pass 1.
+- **Solution / Workaround**: An animation's `ease` drives only its movement (x, y, scale); the fade keeps the effect's own curve. On `fade`, whose only movement is opacity, the parser refuses springs. Do the same for any new eased property whose range is bounded.
+
+### [Core/Rich text] Document attributes are not in HTML, and atom nodes have no text
+
+- **Issue / Symptom**: Citation sources kept on `doc.attrs` vanished after `getHTML()` → `setContent()`, and `getFootnotes()` returned an empty `text` for a footnote holding only a citation.
+- **Root Cause**: `getHTML()` serialises the document's content, never the doc node's own attributes. Separately, TipTap does not turn `renderText` into ProseMirror's `leafText`, so `node.textContent` is empty for inline atoms (citations, cross-references).
+- **Solution / Workaround**: Keep a copy of document-level data on the nodes that need it (citations carry `data-sources` and `data-style`, the bibliography carries every source) and restore the doc attributes from them when such nodes are inserted (`recoverSources` in `citations.ts`). Read text with `textBetween(..., leafText)` that falls back to the atom's `runs` or `label` attribute, as `footnoteText` does.
+
+### [Core/Import] Imported HTML loses `id` attributes: carry ids in `data-*`
+
+- **Issue / Symptom**: DOCX captions imported with `id="cap-…"` came out with new random ids, so the cross-references imported next to them pointed at nothing.
+- **Root Cause**: The importers' HTML sanitiser strips `id` (it can clash with the host page's ids) but keeps `data-*` attributes.
+- **Solution / Workaround**: Emit `data-id` (and other identifying attributes as `data-*`) from importers, and have the node's `parseHTML` read `id` or, failing that, `data-id`.
+
+### [Core/Vector] Changing a node's colours: the `fill` / `stroke` shorthand mirrors the top paint layer
+
+- **Issue / Symptom**: A colour inventory counted a stacked path's top colour twice, and changing only one side of a stacked paint does not stick.
+- **Root Cause**: With a paint stack (`fills` / `strokes`), the shorthand `fill` / `stroke` is a copy of the top layer's paint, and `normalizeVectorTree(..., 'shorthand')` runs after every commit and re-syncs the two, so changing only one side does not stick.
+- **Solution / Workaround**: Change the stack and the shorthand together, and visit the shorthand through what its stack's colours became (`mapVectorNodeColors` keeps a `seen` map) so each colour is counted and mapped once. Any new colour field walk should go through `mapVectorNodeColors` (and its Swift port in `Recolor.swift`).
+
+### [Core/Spreadsheet] `offsetFormulaReferences` and `mapFormulaReferences` ignore formulas without a leading `=`
+
+- **Issue / Symptom**: Shared formulas read from `.xlsx` all repeated the first cell's references (`C3` read `=B2*2` instead of `=B3*2`).
+- **Root Cause**: `mapFormulaReferences` returns its input unchanged unless it starts with `=`, and OOXML stores formulas without one.
+- **Solution / Workaround**: Add the `=` before shifting and strip it after: `offsetFormulaReferences(`=${f}`, dr, dc).slice(1)`.
+
+### [Core/Tools] `minProperties` in a tool's `inputSchema` is not enforced
+
+- **Issue / Symptom**: `set_range_style` declared `style: { minProperties: 1 }`, yet `{ style: {} }` passed validation and the tool reported success without styling anything.
+- **Root Cause**: `validateJsonSchema` (`packages/core/src/tools/schema.ts`) implements the JSON Schema subset the tools use (`type`, `required`, `additionalProperties`, `enum`, ranges, items). Unknown keywords such as `minProperties` are ignored, silently.
+- **Solution / Workaround**: Check emptiness in the tool itself and throw a useful error ("The style is empty: give at least one of …"). Leave unsupported keywords out of schemas, so the schema does not promise a check that never runs.
+
+### `ReturnType<Class['privateMethod']>` is `any` for package consumers
+
+- **Issue / Symptom**: While adding elastic paint (#832), `controller.listElastic().elastic[0].path` typechecked inside `packages/core` but was `any` in `packages/react`, which failed `noImplicitAny` on a `.filter((_, i) => …)` callback.
+- **Root Cause**: The return type pointed at a private method (`ReturnType<PaintEditorController['describeElastic']>`). Declaration files emit private members without their types (`private describeElastic;`), so in `dist/*.d.ts` that type turns into `any`.
+- **Solution / Workaround**: Give public results a named, exported interface (`ElasticInfo`), never a type derived from a private member. `listInfections` and others still use the old pattern; switch them when you touch them.
+
+### `list_brush_presets` returns a page of 100, so new presets push others off it
+
+- **Issue / Symptom**: Adding the three chameleon presets (#862) broke `paint-light.test.ts`, which no longer found `antimatter-flare` among the light brushes.
+- **Root Cause**: `list_brush_presets` defaults to `limit: 100`. The test read the first page, so any preset added earlier in the library pushes the last entries past it.
+- **Solution / Workaround**: In tests that look for presets across the whole library, pass `limit: 200` (or a filter such as `family`) and don't depend on the default page.
+
+### A scratch replay of a stroke must not go through the recording host
+
+- **Issue / Symptom**: While adding time paint (#829), replaying the eraser stroke on a scratch copy of the layer (to measure its coverage) would shift every later stroke id by one and break recorded scenarios, even though the scratch document is thrown away.
+- **Root Cause**: The stroke session's normal host calls `record()`, which advances the controller's stroke counter and notes painted bounds. That state lives on the controller, not the document, so a throwaway document does not contain it.
+- **Solution / Workaround**: Run scratch sessions with a host that only captures the surface (TS `timeSurface`), or in Swift read `session.surfaceAfter` after `end()` without calling `endStroke`/`record`. Pass `deposit: null` and `portalExits: []` so the replay does not touch the ground or the portals either.
+
+### A rounded pixel move can be `-0`, and a no-op eraser commits nothing
+
+- **Issue / Symptom**: While adding shy paint (#839), a retreat straight down came back as `moved: { x: -0, y: 6 }`, and `toEqual({ x: 0, … })` failed. Separately, a test eraser stroke drawn through empty canvas next to a shy stroke didn't move it.
+- **Root Cause**: `Math.round(-0.3)` is `-0`, and Vitest's `toEqual` tells `-0` and `0` apart. An eraser that changes no pixels records no stroke, so `commit` never runs and commit hooks (`withShy`, `withUndead`) never see it.
+- **Solution / Workaround**: Add `|| 0` to rounded values that are compared or saved. In Swift, use `JS.round` (it copies `Math.round`, `-0` included) and `JS.hypot` for any value the conformance scenarios compare. In tests, run tools that only act on paint across paint that is there.
+
+### Compare undo steps against the step's own `before`, not `this.doc`
+
+- **Issue / Symptom**: While adding undead paint (#834), a hook in `commit` that looks for pixels a step changed could miss strokes that are committed with an explicit `before` (live strokes, wet operations).
+- **Root Cause**: `commit(label, next, before)` is handed the document the undo step starts from. During a live stroke `this.doc` may already hold some of the stroke's work, so `next` compared with `this.doc` shows less change than the step really made.
+- **Solution / Workaround**: Hooks that diff a step (`withUndead`) take the step's `before` (`flushed.before` in TS, `before` in Swift) as their base. `withGroundMemory` keeps `this.doc` because it records loss as the user sees it; pick the base on purpose for each new hook.
+
+### Two clear brushes render the same blank thumbnail
+
+- **Issue / Symptom**: Adding the `gravity-well` and `antigravity-well` presets (#840) failed `no two thumbnails are the same` in `tests/paint-blending.test.ts`: both thumbnails were plain paper.
+- **Root Cause**: Both are clear tips (`tip.opacity: 0`) that lay only a gravity well, so their test strokes paint nothing, and every brush that paints nothing renders the same thumbnail.
+- **Solution / Workaround**: `renderBrushThumbnail` draws a brush that lays no paint as its footprint in a colour that says what it does, as it already did for `portal-paint` (violet): a clear gravity brush is teal when it attracts and orange when it repels. A new paintless brush needs its own footprint colour or shape there.
+
+### Importing a stroke helper from a brush-model module makes an import cycle
+
+- **Issue / Symptom**: While adding echo paint (#838), whole test files failed to load with `TypeError: values is not iterable` at `oneOf` in `brushes/schema.ts`, before any test ran.
+- **Root Cause**: `paint-editor/brush-model.ts` imported `echo.ts`, which imported `composeAffine` from `paint-editor/strokes.ts`. `strokes.ts` imports the brush modules (`brushes`, `brushes/normalize`, `brushes/resolve`), so loading the schema pulled `strokes.ts` back in half-initialised and a list the schema reads (`BRUSH_ROTATIONS`) was still `undefined`. `tsc` does not report cycles.
+- **Solution / Workaround**: Keep modules the brush model imports free of the stroke and brush modules: `echo.ts` carries its own small affine `compose`. When a facet's settings module needs geometry, copy the few lines or import from a leaf module (`paint/wet/flow`), never from `strokes.ts` or `controller.ts`.
+
+### Portal exits replay wrong unless their copy slots are rebuilt (and a Swift debug stack overflows)
+
+- **Issue / Symptom**: While porting portal paint (#1011), a replayed stroke that went through a portal painted with different jitter from the live one; a map saved with `-0` came back as `0`, so the saved document didn't equal the live one; and the Swift paint scenarios crashed with `EXC_BAD_ACCESS` in `___chkstk_darwin` inside `PaintStrokeSession.init` once `StrokeSessionInit` grew two fields.
+- **Root Cause**: Every copy of a stroke seeds its dab walker from its index (`seed + i * 7919`). A live stroke gets one closed copy per ordered pair of portals, so an exit sits in a slot after the closed ones; a replay that built only the exits it recorded shifted them into earlier slots, with other seeds. Replays build their own `PaintStrokeInit` in several places (`replayStrokes`, `replayStrokeInit`, the stroke-layer redraw, proposals). `-sin` of 0 is `-0`, which JSON writes as `0`. In Swift debug builds the session init's frame is about 110 KB (four twins each copy the whole init struct) and the conformance runner calls it on a Task thread with a 512 KB stack, three levels deep.
+- **Solution / Workaround**: Record each opened exit with its slot (`RecordedStroke.portalExits: { from, slot, map }`) and rebuild the slots with `strokeEngineCopies`, which puts `CLOSED_COPY` placeholders in the gaps; pass `portalExits` (`[]` when there are none, which also turns live portal watching off) from every replay path. Write maps with `0 - sin`. In Swift, each twin is built in its own `@inline(never)` helper (`makeLightTwin` and the others in `Stroke.swift`), which keeps the init's frame small; do the same before adding more fields to `StrokeSessionInit`. Puff paint (#1076's follow-up) tipped `PaintStrokeSession.init` over the 512 KB Task-thread stack again (`init` → `makeLightTwin` → `init` → `DryStroke.init`, signal 10 in `testPaintScenarios`): its engine setup now lives in `@inline(never) private func buildEngine(_:)` in Stroke.swift, so `dry` is a `var` set there. When `PaintBrush` or `StrokeSessionInit` grows, keep new setup out of that `init` too.
+
+### A deposit rule that isn't recorded with the stroke vanishes on replay (`replay_strokes` builds its own init)
+
+- **Issue / Symptom**: Strokes painted on a patchy or waxed ground (`settings.deposit`, #964) came back solid when replayed with `replay_strokes`, and would have come back differently after the surface changed.
+- **Root Cause**: The deposit rule acts on the committed pixels, not on the points, so unlike a warp (which bends the recorded points) nothing in the stroke said how the ground took it. Replays pass `stencils: false`, which turns the surface's live rules off, and `replayStrokes` builds its own `PaintStrokeInit` rather than going through `replayStrokeInit`, so a field added there alone never reaches it.
+- **Solution / Workaround**: The rule is recorded as `RecordedStroke.deposit` and passed as `PaintStrokeInit.deposit` by every replay path (`replayStrokeInit`, scaled with `scale`, and `replayStrokes`); `null` means none, and `undefined` means "the surface's, when live". The brush filter (`depositTakes`: dab, mixer, particle, bristle) applies to a given rule too, so a replay with another brush never deposit-filters an eraser. The colour is divided by the unrounded alpha, so a pure colour laid on bare ground stays pure in both languages.
+
+### Flow and tilt barely show on a full-size sheet: thin the water, don't scale the push
+
+- **Issue / Symptom**: A surface current, terrain or slant (or `set_canvas_tilt`) moved wet watercolour by a pixel or two on a 2000+ px canvas, so it looked like nothing happened.
+- **Root Cause**: The push is in cells per step², the same on any canvas, but with the default water (evaporation 0.45, viscosity 0.3) a wash dries within a few hundred steps, before it can travel far; a few px of run is invisible at that size. Scaling the push with canvas size would change every existing painting that uses flow or tilt.
+- **Solution / Workaround**: A surface sets `water: { viscosity, evaporation }` caps that every wet layer runs under (`laneParams`: `min` with the layer's own, then the clock's `drink` added), new layers included; the flow surfaces' presets set 0.08 / 0.15. Surfaces save their settings in the document, so changing a preset leaves paintings already on it as they were. Apply the caps on world rebuild and snapshot restore as well as on change (`surfaceClock || surfaceWater` in `wet.ts` / `Wet.swift`).
+
+### [react/canvas] React Flow 13 passes a `NodeChangeset`, not an array, and dropped `applyNodeChanges` and `colorMode`
+
+- **Issue / Symptom**: After upgrading `@xyflow/react` from 12 to 13 the demo build failed with `"applyNodeChanges" is not exported`, `onNodesChange={(c) => … arrange.snapPositionChanges(c)}` no longer typechecked, `colorMode="dark"` was rejected, and `fitViewOptions={{ padding: 0.2 }}` framed the nodes with almost no margin.
+- **Root Cause**: xyflow 13 (and `@xyflow/svelte` 2) hands `onNodesChange` / `onEdgesChange` a `NodeChangeset` / `EdgeChangeset` class and removed `applyNodeChanges` / `applyEdgeChanges`. `colorMode` became `forceColorMode` (the default now follows the system), and a number given as `fitView` padding is now pixels instead of the old relative unit. Our canvas helpers (`snapPositionChanges`, `snapResizeChanges`, `noteChanges`) still take and return change arrays, so they work with both majors.
+- **Solution / Workaround**: In the handler, read `changeset.toArray()` straight away (before any deferred `setNodes` updater), pass the array through the helpers, and apply it with `new NodeChangeset(changes).applyTo(nodes)` (see `apps/demo/src/flowChanges.ts`). Use `forceColorMode`, and give padding as a percentage string: `0.1` ≈ `"4.5%"`, `0.2` ≈ `"8%"`, `0.3` ≈ `"12%"`, `1` ≈ `"25%"`. `@pixerate/editor-react` accepts React Flow `^12 || ^13` and `@pixerate/editor-svelte` accepts Svelte Flow `^1.6 || ^2`.
+
+### A surface terrain must refill the wet world's paper, not only its flow
+
+- **Issue / Symptom**: Setting a terrain on a surface ran the water downhill but left pigment settling just as it did on flat paper; and a terrain set after the wet world existed had no effect on the paper heights at all.
+- **Root Cause**: The wet kernel reads the paper's height (`P_H`: blocking, pinning and absorption) from `WetPaperInput.heightAt`, which `wetPaperInput(paper)` built from the grain alone. Only `paperChanged()` and world creation refill it, and neither knew about the terrain.
+- **Solution / Workaround**: `wetPaperInput` takes the terrain and adds `TERRAIN_HEIGHT_GAIN × depth × (terrainHeight − 0.5)` to the grain height; `makeWorld`, `paperChanged()` and `setSurfaceTerrain` all build the paper through the controller's `paperInput`, so the heights follow the surface. The height of each kind is chosen so its downhill matches `terrainField`'s push. Port both halves to Swift (`WetFlow.swift`, `Wet.swift`) and re-record `surface-terrain`.
+
+### A living ground's spores must land the same in TS and Swift, so sow from hashes, not from `Math.random` or float maths
+
+- **Issue / Symptom**: Ground time on a living ground (`settings.life`, #965) could sow different spores in each run or each language, so the `surface-life` scenario would not replay and Swift would grow a different colony.
+- **Root Cause**: Spores per run are `groundHours × spores`, a fraction; rounding each run on its own makes four quarter-hours sow differently from one hour, and choosing sites with floats or a random source differs across runs and languages.
+- **Solution / Workaround**: Carry the spore debt in integer thousandths (`doc.groundLife.carry`, saved with the painting) and number every spore (`doc.groundLife.sown`); each site and colony seed comes from `cultureHash32` of that number and the paper seed (`sporeSite`, `sporeSeed`), unsigned in both languages (`h % width` on `UInt32` in Swift). Growth then runs through the existing integer-exact culture engine.
+
+### Ground memory must fill the gap, not composite under what already came back (#965)
+- **Issue / Symptom**: On `healing-gesso`, an erasure never healed completely: after any number of `advance_ground_time` steps the pixel stopped near alpha 191 instead of 255, and the result depended on how the time was split into steps.
+- **Root Cause**: Each step laid its share of the remembered paint *under* the layer with an ordinary "under" composite (`w = d · (1 − a/255)`). Paint that had already come back counted as paint covering the gap, so later shares were mostly hidden behind it while the memory was still used up.
+- **Solution / Workaround**: `healLayer` (TS `ground-memory.ts`, Swift `GroundMemory.swift`) adds `w = min(d, 255 − a)` of alpha, so the remembered paint fills exactly the gap the pixel's own paint leaves and the total returned equals what was remembered. Opaque paint laid since still shows none of it. The memory is consumed by `d` either way, so time under opaque paint is not banked for later.
+
+### A surface's drink must not be written into a layer's own wet params (#965)
+- **Issue / Symptom**: After leaving a `thirsty-blotter` surface, a layer still dries fast, or `get_wet_paint` shows an evaporation the layer was never given.
+- **Root Cause**: Lane params reach the wet world in several places (`ensureLane`, `setParams`, snapshot restore, canvas resize). Adding the drink to the stored settings makes it stick.
+- **Solution / Workaround**: Keep each layer's own params in its settings and add the drink only on the way to the world (`laneParams`); `setSurfaceClock` and every restore re-apply it with `applySurfaceParams`. The clock's `rate` scales only seconds into steps (`stepRate`), so replays and `advance_wet_paint` with `steps` stay exact.
 
 ### Surface magnetism must re-sync when magnets change, not only when the surface does (#963)
 - **Issue / Symptom**: With a `lodestone-board` surface, wet paint ignores a magnet added with `add_magnet` (or still feels one that was removed or undone).
@@ -2756,7 +3065,7 @@ All contributors and AI assistants should check this file before starting work a
 
 - **Issue / Symptom**: The full test run reported an unhandled `ReferenceError: document is not defined` from `prosemirror-view`'s `DOMObserver.flush`, attributed to `chart-node.test.ts`, while that file passed on its own.
 - **Root Cause**: Editors created in a test and never destroyed keep ProseMirror's DOM observer timers. Under load, a timer fires after the file's jsdom environment is torn down.
-- **Solution / Workaround**: Destroy every editor a test creates. `chart-node.test.ts` tracks them in an `afterEach`.
+- **Solution / Workaround**: Destroy every editor a test creates. `chart-node.test.ts` tracks them in an `afterEach`. The same leak failed the Release job after #1036 (attributed to `citation-tools.test.ts`, with every test passing): a passing run in CI doesn't prove a file is clean, so copy the `editors` array and `afterEach(() => editors.splice(0).forEach((e) => e.destroy()))` into any new jsdom test that makes editors.
 
 ### [core/chart] Don't Recover a Category Index From a Pixel
 
@@ -5097,6 +5406,12 @@ All contributors and AI assistants should check this file before starting work a
 - **Solution / Workaround**: Tag the line once (from the line start to the end of the word just typed) and take each clause's words from those tags by range (`wordsIn` in `commaBeforeConjunction`). Don't require a `noun` tag for a capitalised name where the context already says it's one (after a greeting); accept `other` too. Back every new tagger-dependent check with `playWithSystemTagger` assertions in `TextMechanicsTests.swift`, which run against the real `NLTagger` on the macOS CI job.
 - **Applies to terminal punctuation too**: the When/Where question check splits the closing sentence at commas ("When in doubt, do the simplest thing"). It tags the closing sentence once (`sentenceTags`) and passes each clause its offset into that sentence. A parenthetical ("When, if ever, does this happen") is blanked out with spaces rather than cut out, so the words keep their offsets.
 
+### [core/swift] Text Mechanics: A Comma Check That Can't Be Sure Waits for the Next Word, or Doesn't Fire
+
+- **Issue / Symptom**: Hosts such as Swash apply the comma checks to prose without asking, and they changed correct text: "Hey Jude is a song" became "Hey, Jude is a song", "# Hello World" got a comma, "However you look at it" got "However,", and "the families affected by the fire" got a comma before "for".
+- **Root Cause**: The checks run when a word is finished, so a check that fires on the name after "Hey" or on "affected" can't see the word that decides it: a verb or a Title Case word after the name makes it a title, and a preposition after a participle makes it modify the noun. "However" before a subject means "in whatever way", which only a later comma reveals.
+- **Solution / Workaround**: Greeting and direct-address commas (`greetingComma`, the vocative part of `openingComma`) are decided at the word after the name (`continuesAfterAddress`: not a verb, not capitalised except "I"), never in a heading, and never for `NON_ADDRESS_WORDS` ("World", "Home"). A name that ends the line gets no comma. In `commaBeforeConjunction`, a past participle right after a determiner and noun counts as the verb only once the next word is typed and isn't a preposition, adverb or `PARTICIPLE_MODIFIER_FOLLOWERS` word. Where the next word doesn't settle it (opening "However" before a pronoun, "Yes" before a noun, "so" before a modal), the check doesn't fire. Keep both the TS and Swift copies in step, and add a must-stay-unchanged scenario for every false positive reported.
+
 ### [core/swift] Text Mechanics: Wh-Words Open Statements as Well as Questions
 
 - **Issue / Symptom**: Treating every sentence that starts with "what", "who", "which", "how" or "why" as a question gave "What I want is a quiet weekend?" and "Why we left early is still a mystery?".
@@ -5138,3 +5453,45 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: After moving the demo to Tailwind 4, `pnpm --filter demo build` succeeds but the library components lose their theme styling: `bg-primary`, `ring-primary`, `bg-primary/10` and the rest of the classes used only in `packages/*/src` are not in the generated CSS. When you check, note that the built CSS is one line, so `grep -c` reports 1 whether a class is there or not; search the text instead.
 - **Root Cause**: Tailwind 4 has no `content` array; it scans the project folder plus each `@source` in the stylesheet. With `@source "../../../packages/*/src"`, Tailwind 4.3.5 found nothing in the packages, but an `@source` naming each folder works. The JS config (`tailwind.config.js`) is not loaded unless `@config` names it.
 - **Solution / Workaround**: Name each package folder in `apps/demo/src/index.css` (`@source "../../../packages/react/src";` and so on), and add one when a new package ships Tailwind classes. The theme lives in the `@theme inline` block in the same file; `--color-x: rgb(var(--x-rgb))` keeps opacity modifiers working through `color-mix()`.
+
+### [swift/paint-editor] State That Lives Outside `doc` Needs Every Reset the TS Method Does, Not Only the One in `adopt`
+
+- **Issue / Symptom**: In Swift, opening a painting with a top-level field the editor does not know, then `newCanvas` and saving, wrote that field into the new painting. TypeScript saved the new painting without it.
+- **Root Cause**: The kept unknown fields (`extensions`) are a controller property, not part of the document, so `commit` does not replace them. TS `newCanvas` resets them (`this.extensions = {}`) next to its other per-document resets; the Swift port only assigned them in `adopt` (the load path), because `newCanvas` was ported before Swift could open documents.
+- **Solution / Workaround**: Swift `newCanvas` clears `extensions` where TS does. In both, the fields are not part of the undo step: undoing a new canvas brings the old painting back without them. When porting or changing a TS method that replaces the document, compare every `this.x = …` reset on controller state outside `doc` with the Swift method, line by line. The `document-tools` scenario (load, `new_canvas`, `get_paint_document`) and `PaintNewCanvasExtensionsTests` cover this one.
+
+### [core/paint-editor] A Live Eraser Preview Must Mask Layer Tiles, Not the Composited Tile Buffer
+
+- **Issue / Symptom**: A host-side eraser preview that masked `compositeTiles` output and cached the result on `cachedBase === data` plus a coverage version could show a stale tile while wet paint flowed under the eraser, and it erased the paper and view-only underlays, locked layers and layers the eraser would not touch. Its preview also differed from the committed strokes where pixels were already transparent (it zeroed their colour; the eraser scales alpha only).
+- **Root Cause**: Composited tile buffers belong to the compositor: it hands back the same buffer for an unchanged tile and may reuse or rewrite buffers, so the buffer's identity says nothing about its pixels. Masking after compositing also cannot tell which layer a pixel came from.
+- **Solution / Workaround**: `PaintEditorController.beginErase` masks each target layer's surface as the view draws it (inside `renderLayers` for the view only), through `EraserPreviewMask`. Layer tiles are immutable (`Tile`: never mutated once shared), so a masked tile is cached against the source tile object, the layer offset and the newest coverage version over that tile; a wet frame that moved a tile hands in a new tile object and is masked again. The mask runs `applyStrokeToTile` in erase mode, exactly what the committed eraser does, and the commit reuses the preview's seed, copies, stencils and input-filtered points so the result matches the preview pixel for pixel. After the commit the mask applies only to the view surfaces drawn before it (a scheme replay still catching up), never to surfaces rebuilt from the erased document.
+
+### [core/video-editor] Luma-Map Transitions Draw One Raster Map, Not `feTurbulence`
+
+- **Issue / Symptom**: A noise luma-map transition (#654) drawn with SVG `feTurbulence` looked different in every renderer: the canvas preview, SVG frames and the ffmpeg export each made their own noise, so a dissolve revealed different blotches in each, and an image map from another origin made the canvas throw when its pixels were read.
+- **Root Cause**: `feTurbulence`'s Perlin noise is defined by the SVG spec's own table and cannot be reproduced in canvas or `geq`; reading pixels of a cross-origin image taints the canvas.
+- **Solution / Workaround**: Every map is evaluated once on a small grid (`videoLumaMapGrid`, at most `VIDEO_LUMA_GRID` cells across, sampled at cell centres) from our own seeded value noise (`videoLumaNoise`), and stretched over the frame: as a grey PNG through `feComponentTransfer` in SVG (`color-interpolation-filters="sRGB"` so the values are not converted), as a mask from `videoLumaMask` on a scratch canvas, and as `geq` with the same `(X+0.5)` cell-centre coordinates in ffmpeg. All three use the straight-line ramps of `videoLumaRamps`. An image map that cannot be read (still loading, or from another origin) is drawn as a crossfade with the border left out. Keep any new map kind on the grid in all three renderers.
+
+### [core/animation-editor] A Scene's `stretch` Is in Authored Time, and a Command Across a Boundary Is Retimed by Its Ends
+
+- **Issue / Symptom**: After a scene was fitted elastically, `stretch.start` / `end` no longer match the times shown on the timeline, and a command that starts in the intro and ends in the middle plays at a pace that is neither the intro's nor the middle's.
+- **Root Cause**: `stretch` protects times of the scene as written (`compileMotionSceneAuthored`), so fitting again or editing a shot never has to move it. `compileMotionScene` warps the authored timeline at compile time with `elasticForward` on segment, shot and command start and end times, so every export (SVG, Flair, Lottie, frames) agrees; a command is one eased span, so one that crosses a boundary can only have its two ends moved.
+- **Solution / Workaround**: Read and write a stretch with `motionStretchParts` / `motionStretchEdit` / `set_stretch` (authored ms), and compare it with `compileMotionSceneAuthored(scene).duration`, never the played duration. `checkMotionScene` notes a split command (`stretch-splits-command`); split the command at the boundary when its pace matters. The timeline's drag and Record still work on the played (warped) times, so stretch last or clear the stretch before retiming by hand.
+
+### [core/video-editor] Keys on a Stretched Clip Are Read Against `stretch.length`, and Splits Bake the Stretch
+
+- **Issue / Symptom**: A key set at 3000 ms on a stretched 8 s title plays at a different time; after a head trim the opacity keys don't move; cutting a stretched clip removes its `stretch`.
+- **Root Cause**: A clip's `stretch { start, end, length }` keeps its keys in the authored length; `videoClipStretched` adds keys at the boundaries on the existing curve and warps them to the clip's duration when it plays, so trimming only changes the middle. Shifting keys on a head trim (`shiftHeadKeys`) would move them out of the authored length, so it is skipped for a stretched clip (the trim refits instead). Two halves of a split can't share one stretch, so `cut` bakes it (`bakeStretch`) into plain keys first.
+- **Solution / Workaround**: Use `videoClipStretchEdit` / `set_video_clip_stretch` (which bakes any existing stretch before setting the new one) and `clear_video_clip_stretch` (which bakes then removes it); clear the stretch before placing keys by played time. The exit's hand-set `animateOut.at` is shifted by head trims and splits; leaving it unset pins the exit to the out point, which is what titles normally want.
+
+### [core/paint-editor] `ThickChannels.puff` Is Optional: Code That Rebuilds Thick Channels Field by Field Drops It
+
+- **Issue / Symptom**: Unpuffed puff paint stops puffing after the layer is moved, scraped, warped by a vortex stroke or touched by ferrofluid: `paint_heat` returns `puffed: []` over strokes that were laid with `puff`.
+- **Root Cause**: The puff channel is an optional fourth member of `ThickChannels` (most layers have none). Code that builds a new `{ height, material, film }` object instead of spreading the old one (translate on move or crop, the scraper and ferrofluid results, the vortex relief warp, a stroke session's `thickChannels()`) silently leaves it out, and nothing fails: the layer just loses its charge.
+- **Solution / Workaround**: When you rebuild thick channels, carry `puff` along (`...(tc.puff ? { puff: … } : {})`, translated or warped with nearest sampling like the film), or spread the old channels first. Check `hasThickChannels` and `thickToJSON`, which count and save it, when adding another optional channel. The Swift port has the same rule.
+
+### [core/paint-editor] The Film Channel's Blue Byte Is Packed Glitter: Never Interpolate or Zero It
+
+- **Issue / Symptom**: Glitter flakes change size, turn holographic or vanish after a warp, resample or iridescent stroke over them.
+- **Root Cause**: `ThickChannels.film` carries thin-film iridescence in R, G and A and glitter in B (`glitterByte`: bits 0-4 flake density, 5-6 size index into `GLITTER_SIZES`, 7 holographic). B is a bit field, not a level: averaging two pixels' bytes makes a different flake size or kind, and code that wrote `B = 0` alongside a film (the old `FilmBuffer.deposit` / `erase`) wiped the glitter under it.
+- **Solution / Workaround**: Move the film channel with nearest sampling (as `vortex.ts` does with `warpTiledSurfaceNearest`), never bilinear. Lay film and glitter through `FilmBuffer.depositFor`, and only touch B with `depositGlitter` and `erase` (which lowers the density bits and keeps the rest). Flake placement and tilt come from `glitterFlakeAt`'s hash of the flake's cell in layer space, so moving coverage (smudge, blender) moves where flakes are allowed, not the flakes themselves.

@@ -256,7 +256,8 @@
           "dried": [],
           "hotCells": 148,
           "max": 0.978,
-          "mean": 0.236
+          "mean": 0.236,
+          "puffed": []
         }
       }
     },
@@ -329,6 +330,7 @@
           "hotCells": 120,
           "max": 0.222,
           "mean": 0.07,
+          "puffed": [],
           "steps": 40
         }
       }
@@ -497,6 +499,7 @@
           },
           "dabs": 15,
           "layerId": "@1",
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -627,7 +630,7 @@
                   "tool": "set_view_tilt"
                 }
               ],
-              "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it.",
+              "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it. To get a colourshift between two colours (green to purple), solve the film for them (solve_colourshift) and paint it over a dark base.",
               "kind": "iridescence",
               "ready": true,
               "status": "Tilt the view or move the light to shift interference colours",
@@ -672,7 +675,7 @@
                   "tool": "set_view_tilt"
                 }
               ],
-              "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it.",
+              "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it. To get a colourshift between two colours (green to purple), solve the film for them (solve_colourshift) and paint it over a dark base.",
               "kind": "iridescence",
               "ready": true,
               "status": "View is tilted — interference colours shift as the angle changes",
@@ -997,6 +1000,7 @@
             "pickup": null,
             "reservoir": "#0f766e"
           },
+          "portalExits": [],
           "strokeId": "s2",
           "wet": true
         }

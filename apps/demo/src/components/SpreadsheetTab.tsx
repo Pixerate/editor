@@ -16,7 +16,7 @@ import {
   type SpreadsheetWorkbook,
 } from "@pixerate/editor";
 import { createSpreadsheetToolProvider } from "@pixerate/editor/agent";
-import { createSpreadsheetEditorDocument, createSpreadsheetStyleToolProvider } from "@pixerate/editor/spreadsheet";
+import { createSpreadsheetEditorDocument, createSpreadsheetFileToolProvider, createSpreadsheetStyleToolProvider, type SpreadsheetOpenFile } from "@pixerate/editor/spreadsheet";
 import { demoStyles } from "../houseStyles";
 import { EditorDocumentAutosave, useDemoEditorDocument } from "./EditorDocumentAutosave";
 import {
@@ -268,17 +268,38 @@ const SpreadsheetDemo: React.FC = () => {
   // House style: check_spreadsheet_style / fix_spreadsheet_style join the sheet toolset.
   const styleProvider = useMemo(() => createSpreadsheetStyleToolProvider(state.controller, demoStyles, { namespace: "sheet" }), [state.controller]);
   useAgentToolProvider(demoToolRegistry, styleProvider);
+  // Workbooks the user opened, for the agent's import_xlsx_file; export_xlsx_file downloads.
+  const openFilesRef = useRef<SpreadsheetOpenFile[]>([]);
+  const fileProvider = useMemo(
+    () =>
+      createSpreadsheetFileToolProvider(state.controller, {
+        namespace: "sheet",
+        files: () => openFilesRef.current,
+        save: (file) => {
+          downloadBytes(file.data, file.name, file.mimeType);
+          return file.name;
+        },
+      }),
+    [state.controller]
+  );
+  useAgentToolProvider(demoToolRegistry, fileProvider);
   const editorDocument = useDemoEditorDocument(state.controller, createSpreadsheetEditorDocument, { namespace: "sheet", skill: "pixerate-spreadsheet" });
 
   const importFile = async (file: File) => {
     try {
+      if (/\.xls[xm]$/i.test(file.name)) {
+        openFilesRef.current = [...openFilesRef.current.filter((f) => f.name !== file.name), { name: file.name, data: await file.arrayBuffer() }];
+      }
       const outcome = await importFileIntoSpreadsheet(state.controller, file, {
         registry: defaultImportRegistry,
         startRow: 0,
         startCol: 0,
       });
+      const { workbook, dropped } = outcome.result;
       setStatus(
-        `Imported ${outcome.result.rows.length} rows from ${file.name} (adapter: ${outcome.adapterId}). Undo restores the previous sheet.`
+        workbook
+          ? `Opened ${file.name}: ${workbook.sheets.length} sheet(s).${dropped?.length ? ` Left out: ${dropped.map((d) => `${d.feature}${d.sheet ? ` (${d.sheet})` : ""}`).join(", ")}.` : ""} Undo restores the previous workbook.`
+          : `Imported ${outcome.result.rows.length} rows from ${file.name} (adapter: ${outcome.adapterId}). Undo restores the previous sheet.`
       );
     } catch (error) {
       setStatus(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -289,6 +310,12 @@ const SpreadsheetDemo: React.FC = () => {
   const exportCsv = () => {
     setCsvPreview(state.exportToCsv());
     openPanel("csv");
+  };
+
+  const exportXlsx = async () => {
+    const { data, dropped } = await state.exportXlsx();
+    downloadBytes(data, "Workbook.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    setStatus(`Saved Workbook.xlsx (${data.byteLength.toLocaleString()} bytes).${dropped.length ? ` Not written: ${dropped.map((d) => d.feature).join(", ")}.` : ""}`);
   };
 
   const openLargeSheet = () => {
@@ -328,7 +355,7 @@ const SpreadsheetDemo: React.FC = () => {
         </button>
         <div className="w-px h-5 bg-slate-800 mx-1" />
         <button type="button" className={buttonClass} onClick={() => fileInputRef.current?.click()}>
-          <Upload className="w-3.5 h-3.5" /> Import CSV / TSV
+          <Upload className="w-3.5 h-3.5" /> Open CSV / TSV / XLSX
         </button>
         <input
           ref={fileInputRef}
@@ -344,6 +371,9 @@ const SpreadsheetDemo: React.FC = () => {
         />
         <button type="button" className={buttonClass} onClick={exportCsv} title="Serializes the computed values to CSV">
           <Download className="w-3.5 h-3.5" /> Export CSV
+        </button>
+        <button type="button" className={buttonClass} onClick={() => void exportXlsx()} title="Saves every sheet, with formulas, values and styles, as an Excel workbook">
+          <Download className="w-3.5 h-3.5" /> Export XLSX
         </button>
         <button type="button" className={buttonClass} onClick={() => openPanel("names")}>
           <Tags className="w-3.5 h-3.5" /> Name Manager
@@ -376,7 +406,7 @@ const SpreadsheetDemo: React.FC = () => {
           void importFile(file);
         }}
       >
-        <SpreadsheetEditor state={state} showSheetTabs playback={demoPlayback} />
+        <SpreadsheetEditor state={state} showSheetTabs showFormatToolbar playback={demoPlayback} />
       </div>
       </div>
       <AgentScriptPanel scripts={SHEET_SCRIPTS} hint="Plays a scripted agent turn with the sheet__* tools: it reads a range, writes formulas with set_range and checks what they computed. The grid acts each call out with the agent's cursor." />
@@ -425,7 +455,7 @@ const SpreadsheetDemo: React.FC = () => {
           <p>Type <code className="text-slate-200">=SU</code> in a cell or the formula bar for autocomplete; inside the parentheses the argument hint follows the caret.</p>
           <p>Select cells and drag the small square at the bottom-right corner (fill handle) to extend a series or shift formulas.</p>
           <p>Copy (Mod+C) and paste (Mod+V) a range inside the sheet or to/from another spreadsheet app (TSV + HTML + lossless JSON).</p>
-          <p>Drop a <code className="text-slate-200">.csv</code> / <code className="text-slate-200">.tsv</code> file on the grid to import it.</p>
+          <p>Drop a <code className="text-slate-200">.csv</code>, <code className="text-slate-200">.tsv</code> or <code className="text-slate-200">.xlsx</code> file on the grid to open it.</p>
           <p>Open the <strong>Summary</strong> tab: it reads Sales through <code className="text-slate-200">Sales!D2:D11</code>, named ranges and LAMBDA names. Double-click a tab to rename it (formulas follow), drag tabs to reorder, right-click for more.</p>
           <p>Try <code className="text-slate-200">=LAMBDA(x, x*2)(21)</code>, <code className="text-slate-200">=BYROW(Sales!D2:E4, LAMBDA(r, PRODUCT(r)))</code> or define your own names in the Name Manager.</p>
           <p>Revenue has a colour scale, Units data bars and Status a highlight rule: edit a number to see them update. Right-click → <em>Conditional formatting…</em> manages the rules.</p>
@@ -446,3 +476,13 @@ export const SpreadsheetTab: React.FC = () => (
     views={[{ id: "sheet", label: "Sheet", render: () => <SpreadsheetDemo /> }]}
   />
 );
+
+/** Saves bytes as a file through a temporary link. */
+function downloadBytes(data: Uint8Array, name: string, type: string) {
+  const url = URL.createObjectURL(new Blob([data as BlobPart], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

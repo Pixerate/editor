@@ -1,6 +1,6 @@
 ---
 name: pixerate-image-editor
-description: How to colour-correct, composite and retouch a photo in the Pixerate image editor through its agent tools - layers (pixel, adjustment, group, shape, type, annotation, smart object; masks, clipping, blend modes, filters), 16/32-bit depth, colour management (profiles, proofing, CMYK, Lab), smart objects and smart filters, provider effects, layer effects, adjustments, selections and masks, Free Transform, crop, rotate, flip, painting and Mixer Brush, retouching (Clone Stamp, Healing, Spot Healing, Smudge, Dodge, Burn, Sponge, Blur, Sharpen, History Brush), undo, PSD, histogram and previews. Use when editing, grading, cropping, masking or retouching an image, adding effects, shapes or text, converting profiles or bit depth, transforming layers, or when list_layers, set_adjustments, add_layer_effect, apply_effect, transform_layer, add_text_layer, paint_stroke, clone_stamp, spot_heal, blur_stroke, sharpen_stroke, history_brush, set_bit_depth, convert_to_profile or import_psd are available.
+description: How to colour-correct, composite and retouch a photo in the Pixerate image editor through its agent tools - layers (pixel, adjustment, group, shape, type, annotation, smart object; masks, clipping, blend modes, filters), 16/32-bit depth, colour management (profiles, proofing, CMYK, Lab), smart objects and smart filters, provider effects, layer effects, adjustments, selections and masks, Free Transform, crop, rotate, flip, painting and Mixer Brush, retouching (Clone Stamp, Healing, Spot Healing, Smudge, Dodge, Burn, Sponge, Blur, Sharpen, History Brush), undo, PSD, histogram and previews. Use when editing, grading, cropping, masking or retouching an image, adding effects, shapes or text, converting profiles or bit depth, transforming layers, or when list_layers, set_adjustments, add_layer_effect, apply_effect, transform_layer, add_text_layer, paint_stroke, clone_stamp, spot_heal, remove_wire_or_scratch, blur_stroke, sharpen_stroke, history_brush, set_bit_depth, convert_to_profile or import_psd are available.
 ---
 
 # Image editor
@@ -121,7 +121,9 @@ Switch between 8-, 16- and 32-bit (float, linear light) with `set_bit_depth` (`r
 
 ### Retouching
 
-Heal and clone on layers above the photo (`sample: "current-below"`); dodge, burn, sponge, blur
+Heal and clone on layers above the photo (`sample: "current-below"`); remove long thin lines
+(power lines, wires, scratches, creases, a stray hair) with `remove_wire_or_scratch` along their
+centre, also onto that layer; dodge, burn, sponge, blur
 (`blur_stroke`), sharpen (`sharpen_stroke`) and History Brush (`history_brush`) change the pixels
 they touch, so run them on a duplicate. Load
 `pixerate-image-portrait-retouch`, and read [references/retouching.md](references/retouching.md) first.
@@ -148,6 +150,23 @@ in the source frame at the document's bit depth, colour mode and profile. Read
   tints, and opacity is the share of new paint (0.5 is half and half). Use it for glazes,
   natural colour mixing and painterly strokes; neither `pigment` nor the painterly modes (`watercolor`, `tint`, `highlight`, `shadow`) are Photoshop modes (`export_psd` writes them as Normal), so keep them off
   layers that must stay editable in a PSD round trip. `pigment` costs about ten times a normal blend.
+- **Glows and light wraps: `additiveMix`, not a blend-mode switch.** `set_layer_properties`
+  `additiveMix` (0..1, default 1) blends a layer between the normal composite (1) and adding its
+  light to what is below (0) in one pass: below 1 the backdrop is no longer darkened under the
+  layer's soft edge, so a blurred glow, a light wrap around a cutout or a lens flare brightens
+  instead of greying the area it covers. 0.3-0.6 suits a light wrap (it keeps some of the edge's
+  own colour), 0 a pure light source. Use it on pixel, shape, type, smart object and isolated
+  group layers; it is refused on adjustment layers, pass-through groups, pigment layers and layers with layer
+  effects (put the glow on its own layer). It works with every other blend mode.
+- **`hypotenuse` and `geometric`** are image-only modes: `hypotenuse` is `√(below² + layer²)`,
+  a soft add that is brighter than `lighten` and never clips as hard as `linear-dodge`;
+  `geometric` is the harmonic mean `2·below·layer / (below + layer)` (compositing apps call it
+  geometric), which keeps equal colours and pulls toward the darker one, a gentle `darken`.
+  Neither is a Photoshop mode.
+- **Adjustments are alpha-safe; no pre-divide step.** The editor stores straight (not
+  premultiplied) colour, so curves, levels, hue/saturation and every other adjustment see an
+  anti-aliased edge pixel's true colour and give it exactly the opaque result; there is no
+  `preDivideAlpha` option to set. Adjust soft-edged cutouts, text and groups directly.
 - **Name layers** (`name`) by intent ("Sky darken", "Warm skin"), so the stack stays readable.
 - **Effects, transforms and smart objects** have their own best practices in
   `references/layer-effects.md`, `references/free-transform.md` and `references/smart-objects.md`.
@@ -176,7 +195,7 @@ in the source frame at the document's bit depth, colour mode and profile. Read
 | `freeze_selection` | Keep the selection as it is and drop its recipe. One undo step. |
 | `list_channels` | Read the alpha channels (saved selections): id, name, bounds, percent, overlay and visibility, and whether Quick Mask mode is on. |
 | `select_subject` | Select › Subject. With a host segmentation model, `target` describes what to select ("the dog", "the sky") and the model's outlines are selected (`maxSegments` 1 for one). Without one, the subject that stands out most is found classically; `target` can't choose it (`method: "saliency"`, `note`). Combined by `mode`. Returns the selection, `found` (label, bounds) and `method`; nothing found leaves the selection unchanged. |
-| `list_layers` | Read the layer stack bottom to top as a tree: id, type (`pixel`, `adjustment`, `group`, `shape`, `annotation`, `smart`; smart objects add their `contents`, `smartFilters` and `filterMask`; shapes a `shape` summary of component ops and kinds and paint types, and `annotation` when migrated from one), name, document `bounds` of pixel layers, visibility, opacity, `fillOpacity`, blend, `clipped`, locks, a `mask` summary, a `vectorMask` summary (`enabled`, `linked`, `inverted`, `density`, `feather` px, `components` count and path `bounds`), an `effects` summary (master switch, scale, effect ids and kinds), pixel-layer `filters` (the Background's `develop` filter is the base adjustments), adjustment `kind` and `params`, group `children`, and which layer is `active`. Call it to understand a document with more than the Background before changing it; adjustment layer ids work with every adjustment-layer tool. |
+| `list_layers` | Read the layer stack bottom to top as a tree: id, type (`pixel`, `adjustment`, `group`, `shape`, `annotation`, `smart`; smart objects add their `contents`, `smartFilters` and `filterMask`; shapes a `shape` summary of component ops and kinds and paint types, and `annotation` when migrated from one), name, document `bounds` of pixel layers, visibility, opacity, `fillOpacity`, blend, `additiveMix` (only while below 1), `clipped`, locks, a `mask` summary, a `vectorMask` summary (`enabled`, `linked`, `inverted`, `density`, `feather` px, `components` count and path `bounds`), an `effects` summary (master switch, scale, effect ids and kinds), pixel-layer `filters` (the Background's `develop` filter is the base adjustments), adjustment `kind` and `params`, group `children`, and which layer is `active`. Call it to understand a document with more than the Background before changing it; adjustment layer ids work with every adjustment-layer tool. |
 | `list_layer_effects` | Read one layer's effects: `enabled` (master switch), `scale` (Scale Effects), `margin` (px they reach beyond the shape), `fromPsd`, and every effect with `id`, `kind`, `label` and all its settings. Also returns the `globalLight`, the `patterns` pattern effects can use and the effect `kinds`. Call before changing effects you did not add. |
 | `get_image_info` | Read the geometry: source `image` size, `crop` box (source pixels, or null), `rotation` degrees, `flipH` / `flipV`, the `output` size after crop and rotation, `bitDepth` (8, 16 or 32), the layer count and `canUndo` / `canRedo`. Call before cropping or selecting so coordinates are right. |
 | `get_histogram` | Judge exposure numerically: per channel and luminance `mean`, `p1` and `p99` (0..255), and `clipping` percent at pure black and white per channel. Reads the last render, so call `render_preview` first. `bins` (16, 32, 64 or 256) adds the counts. Cheaper than another image for checking a tonal change. |
@@ -229,7 +248,7 @@ in the source frame at the document's bit depth, colour mode and profile. Read
 | `move_adjustment_layer` | Move a layer to index `to` (0 = bottom, applied first; past the top means top). Order matters: a curves layer above a hue/saturation layer works on its output. Fails when the layer is already there. Returns the ids bottom to top. |
 | `remove_adjustment_layer` | Delete a layer and its mask. Prefer hiding it with `update_adjustment_layer` when the user may want it back. Returns the remaining ids. |
 | `set_crop` | Crop to `x`, `y`, `width`, `height` in source pixels of the un-rotated image (see `get_image_info`). Non-destructive; refused if the box leaves the image. For an aspect ratio, `crop_to_aspect` solves the box for you. Returns the geometry. |
-| `crop_to_aspect` | Crop to `aspectRatio` (width / height in source orientation) without computing the box: no edges gives the largest centred box; one edge (`left`, `top`, `right` or `bottom`) keeps it and fits the largest box along it; two or more keep those and move the last one not given (left, top, right, bottom order) to reach the ratio, refused when that edge would leave the image. Returns the geometry and the `solved` edge. Use it, then `get_image_info`, to frame a subject at a ratio. |
+| `crop_to_aspect` | Crop to `aspectRatio` (width / height in source orientation: ≥ 1 landscape or square, < 1 portrait; after a quarter turn pass the inverse) without computing the box: no edges gives the largest centred box (the same box as the crop panel's ratio presets); one edge (`left`, `top`, `right` or `bottom`) keeps it and fits the largest box along it, refused when that edge leaves no room; two or more keep those and move the last one not given (left, top, right, bottom order) to reach the ratio, refused when that edge would leave the image. Returns the geometry and the `solved` edge. Use it, then `get_image_info`, to frame a subject at a ratio. |
 | `reset_crop` | Remove the crop and show the whole image again. |
 | `set_rotation` | Set the absolute rotation in degrees clockwise (-360..360). Quarter turns keep every pixel; small angles straighten a horizon but add transparent corners to crop away. Returns the geometry. |
 | `set_bit_depth` | Image › Mode: `depth` 8, 16 or 32 (float, linear light). Up costs nothing; down rounds the layers' extra precision away (32 → 16 clips colour above 1). One undo step. Returns `bitDepth` and `changedLayerIds`. |
@@ -241,7 +260,7 @@ in the source frame at the document's bit depth, colour mode and profile. Read
 | `duplicate_layer` | Copy a layer (groups with their children) directly above it, e.g. before a destructive change. Returns the copy. |
 | `remove_layer` | Delete a layer or group (refused when locked). Prefer hiding with `set_layer_properties`. Deleting the active layer makes the nearest paintable pixel layer below it active. Returns the remaining top-level ids and the new `activeLayerId`. |
 | `move_layer` | Reorder: give exactly one of `aboveId`, `belowId`, `parentId` (into a group, optional `index`) or `index` alone. Returns the new `parentId` and `index`. |
-| `set_layer_properties` | Change `name`, `visible`, `opacity`, `fillOpacity`, `blend` (`pass-through` for groups), `clipped`, `locks` or `collapsed`. Only given fields change. Returns the layer. |
+| `set_layer_properties` | Change `name`, `visible`, `opacity`, `fillOpacity`, `blend` (`pass-through` for groups; `hypotenuse` and `geometric` are image-only), `additiveMix` (1 normal over .. 0 additive; refused on adjustment layers, pass-through groups, pigment layers and layers with layer effects), `clipped`, `locks` or `collapsed`. Only given fields change; one undo step. Returns the layer (`additiveMix` listed while below 1). Use `additiveMix` for glows and light wraps. |
 | `group_layers` | Put sibling layers (`layerIds`) into a new pass-through group at the topmost one's position. Returns the group and its children. |
 | `add_group` | Add an empty group (pass-through unless `blend` is given) above the active layer or at a placement, then move layers into it with `move_layer` `parentId`. Returns the group. |
 | `ungroup_layer` | Replace a group by its children (its own opacity, blend and mask are dropped). Returns the child ids. |
@@ -337,6 +356,7 @@ in the source frame at the document's bit depth, colour mode and profile. Read
 | `clone_stamp` | Copy pixels from the clone source along `points`: each point paints what is at point + offset (source − first point, whole px). `source` `{x, y}` sets the source for this stroke (else the current one, see `set_clone_source`); `aligned` keeps the offset for later strokes; `sample` current \| current-below \| all; `brush` `{size, hardness, spacing, opacity, flow, smoothing, pressureSize, pressureOpacity}`; `layerId`, `channel` (a mask clones from itself). One undo step. Returns the layer, channel, `bounds`, dabs and `clone` `{offset, source, aligned}`. Call `set_clone_source` or pass `source` first. |
 | `heal_brush` | As `clone_stamp`, then blends the cloned texture into the colour and light around the stroke (Poisson seamless cloning, when the stroke ends). Use for blemishes, wrinkles, dust and seams where the surroundings have the right tone. Returns as `clone_stamp`. |
 | `spot_heal` | Remove what `points` cover with no source: `type` proximity-match (default: copies the best matching nearby patch, then heals it in), content-aware (synthesises texture, continues lines and patterns) or smooth (fills from the edges). `sample`, `brush`, `layerId`, `channel`. One undo step. Returns the layer, channel, `bounds`, dabs and `spotHeal` `{offset}` (null for a smooth fill). |
+| `remove_wire_or_scratch` | Remove a thin line (power line, wire, cable, scratch, crease, stray hair) along a polyline: `points` (2+, on the canvas) down its centre with the ends a little past it; `width` corridor half-width in px (default 3: half the line's thickness + 1-2), `distance` px sampled beyond it on each side (default 4), `blendMode` cross-fade (default, smooth areas and gradients) or edge-blend (a line along an edge or horizon), `noise` grain put back (1 matches the surroundings, 0 none) above `noiseThreshold` levels, `sample` (current-below onto an empty layer), `seed`, `layerId`. Selection-limited; 8-bit pixel layers. One undo step. Returns `layerId`, `bounds`, `changedPixels`, `length`, `grain` and the `settings` used. Use it instead of a row of `spot_heal` dabs for anything longer than a spot; check with `measure_region` over the path. |
 | `smudge` | Drag colour along `points` like a finger in wet paint; `strength` 0..1 (default 0.5) is how far. Works on masks too. One undo step. Returns the layer, channel, `bounds` and dabs. |
 | `dodge` | Lighten what `points` cover, most in `range` shadows \| midtones \| highlights, at `exposure` 0..1 (overlaps in one stroke never exceed it); `protectTones` keeps hue and saturation. Alpha kept. One undo step. Returns the layer, channel, `bounds` and dabs. |
 | `burn` | As `dodge`, darkening. |
@@ -401,6 +421,9 @@ The host may add the shared document tools (see `pixerate-agent-tools`). An imag
 - `merge_down`, `merge_visible` and `flatten_image` merge annotation layers only in a browser
   (they need a canvas); elsewhere they fail and say so.
 - `pigment` and the painterly blend modes (`watercolor`, `tint`, `highlight`, `shadow`) have no Photoshop mode in the image editor's PSD exporter: `export_psd` writes those layers as Normal (the merged image keeps the composited look; only `pigment` adds a warning, naming the layers). `import_psd` never produces them.
+- `hypotenuse` is written to PSD as Screen and `geometric` as Darken, and an `additiveMix` below 1 as an ordinary composite; each adds a warning naming the layers, and the merged image keeps the true look. Reopened, those layers look different: keep them off layers that must round-trip.
+- A pass-through group with opacity below 1 fades its contents in premultiplied alpha, so content over transparency keeps its colour (it no longer darkens toward black, as documents made before 2026-12 did).
+- `additiveMix` lets alpha sum past 1 (it clamps) and colour reach white: on a bright backdrop a strong glow at mix 0 clips. Lower the glow layer's opacity, or raise `additiveMix` toward 1, rather than darkening the glow's colour.
 - `export_psd` is in the source frame: a crop or rotation is not in the file (the warnings say
   so). Crop with `set_crop` only for PNG / JPEG output, or flatten the look you need first.
 - PSD opacity, fill and mask density come in as whole percents (Photoshop stores bytes), so a

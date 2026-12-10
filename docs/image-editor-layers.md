@@ -42,7 +42,8 @@ interface LayerBase {
   name: string;
   visible: boolean;
   opacity: number;              // 0..1
-  blend: BlendMode;             // groups also accept 'pass-through'
+  blend: BlendMode;             // groups also accept 'pass-through'; IMAGE_BLEND_MODES adds hypotenuse, geometric
+  additiveMix?: number;         // 0..1 over-to-additive mix (missing = 1)
   clipped?: boolean;            // clip to the nearest unclipped layer below
   mask?: RasterMask;
   locks?: { pixels?: boolean; transparency?: boolean; position?: boolean; all?: boolean };
@@ -151,7 +152,8 @@ The stack is composited per tile in document space. The result then goes through
    - *Pixel layer:* read the tile (applying `offset`) and run its filters. `develop` is per pixel. `blur` needs neighbours, so the blurred layer is cached as its own surface and invalidated with a margin of 3σ around changed tiles. Then multiply by mask × density and blend with `blendImageData` at opacity × fill.
    - *Annotation layer:* draw the annotation into the tile's buffer with today's annotation code, then mask and blend it like a pixel layer.
    - *Adjustment layer:* apply its LUT or per-pixel kernel to the accumulator, then blend the result back over the accumulator through the mask and opacity. All ten existing kinds are per pixel, so this is tile-local.
-   - *Group:* pass-through composites children straight onto the accumulator. Any other blend renders the children into a transparent buffer and blends it once.
+   - *Group:* pass-through composites children straight onto the accumulator (with opacity below 1, the result is mixed with the accumulator from before the group in premultiplied alpha where the group changed a pixel's alpha, #652). Any other blend renders the children into a transparent buffer and blends it once.
+   - *Additive mix:* a layer's `additiveMix` (0..1, default 1) widens the backdrop's share in the blend from `αb·(1 − αs)` to `αb·(1 − αs·mix)`, so 0 adds the layer to what is below (`additiveMixPixel`). Not applied to adjustment layers, pass-through groups or layers with effects.
    - *Clipping:* a run of clipped layers is composited, then limited by the alpha of its base layer.
 3. **Caches.**
    - A prefix cache keeps the composite of layers `0..k` per tile. Changing layer `k+1` (a slider drag, a stroke) recomputes only from there up.

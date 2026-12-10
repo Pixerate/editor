@@ -1,5 +1,5 @@
 import React from 'react';
-import { SURFACE_GROUPINGS, SURFACE_LIBRARY, readPath, surfaceSliders, type PaintEditorController } from '@pixerate/editor/paint-editor';
+import { GROUND_TIME_BUTTON, SURFACE_GROUPINGS, SURFACE_LIBRARY, readPath, surfaceSliders, type PaintEditorController } from '@pixerate/editor/paint-editor';
 import { usePaintEditorState } from './usePaintEditor';
 import { ErrorLine, PaintSlider, useAttempt } from './shared';
 
@@ -11,7 +11,7 @@ export interface SurfacePanelProps {
 /**
  * What the painting is on (#966): the surface catalog by group, ordinary to strange (groups with no
  * surfaces yet are skipped), the current surface, and sliders for what it sets (UV light, ageing,
- * symmetry). Choosing a surface or releasing a slider is one undo step.
+ * symmetry), and on a ground that remembers, a button that lets an hour of ground time pass. Choosing a surface, releasing a slider or pressing it is one undo step.
  */
 export const SurfacePanel: React.FC<SurfacePanelProps> = ({ controller, className }) => {
   const state = usePaintEditorState(controller);
@@ -51,6 +51,17 @@ export const SurfacePanel: React.FC<SurfacePanelProps> = ({ controller, classNam
             <PaintSlider key={c.path} control={c} value={readPath(surface.settings, c.path)} onCommit={(v) => attempt(() => controller.setSurfaceValue(c.path, v))} />
           ))
         : null}
+      {(surface?.settings as { memory?: unknown; life?: unknown } | undefined)?.memory || (surface?.settings as { life?: unknown } | undefined)?.life ? (
+        <button
+          type="button"
+          data-testid="ground-time"
+          title={GROUND_TIME_BUTTON.title}
+          className="self-start rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700"
+          onClick={() => attempt(() => controller.advanceGroundTime(GROUND_TIME_BUTTON.hours))}
+        >
+          {GROUND_TIME_BUTTON.label}
+        </button>
+      ) : null}
       <ErrorLine error={error} />
     </div>
   );

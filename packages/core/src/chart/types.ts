@@ -244,7 +244,12 @@ export interface ChartAxis {
 	reverse?: boolean;
 }
 
-export type ChartLegendPosition = 'top' | 'bottom' | 'left' | 'right';
+/**
+ * Where the legend goes. `direct` names each line or area series at the end of its line, in its
+ * colour, instead of a legend box (vertical line and area charts; others, and charts too narrow for
+ * the names, draw the legend at the top).
+ */
+export type ChartLegendPosition = 'top' | 'bottom' | 'left' | 'right' | 'direct';
 
 export interface ChartLegend {
 	show: boolean;
@@ -359,6 +364,24 @@ export interface ChartSpec {
 	 * Absent: a flat chart. Office 3-D charts import with it.
 	 */
 	view3d?: ChartView3d;
+	/**
+	 * Small multiples (#567): split a bar, line or area chart into a grid of matching panels, one
+	 * per series or per category. Absent: one chart.
+	 */
+	facet?: ChartFacet;
+}
+
+/** Which way small multiples split the chart: one panel per series, or one per category. */
+export type ChartFacetBy = 'series' | 'category';
+
+/** A chart drawn as a grid of matching panels (small multiples). */
+export interface ChartFacet {
+	/** `series`: one panel per visible series, titled in its colour. `category`: one panel per category, holding every series. */
+	by: ChartFacetBy;
+	/** Panels per row, 1–12, or `null` to fit as many as the width allows (fewer when the chart is narrow). */
+	columns: number | null;
+	/** Every panel uses the same value range so heights compare across panels (default `true`); `false` fits each panel to its own data. */
+	sharedY: boolean;
 }
 
 /** How a 3-D chart is seen (Office's `view3D`: `rotY`, `rotX`, `depthPercent`). */
@@ -470,6 +493,7 @@ export type ChartMarkRole =
 	| 'map-land'
 	| 'link'
 	| 'note'
+	| 'facet-title'
 	| 'selection'
 	| 'empty';
 
@@ -569,7 +593,7 @@ export interface ChartCategoryScale {
 
 /** Something the layout had to leave out or shorten, as a sentence (for agents and screen readers). */
 export interface ChartWarning {
-	code: 'labels-hidden' | 'labels-truncated' | 'legend-truncated' | 'points-decimated' | 'values-skipped' | 'data-labels-hidden' | 'type-fallback' | 'annotations-skipped' | 'highlight-unmatched';
+	code: 'labels-hidden' | 'labels-truncated' | 'legend-truncated' | 'points-decimated' | 'values-skipped' | 'data-labels-hidden' | 'type-fallback' | 'annotations-skipped' | 'highlight-unmatched' | 'legend-moved' | 'facets-skipped' | 'panels-small';
 	message: string;
 }
 

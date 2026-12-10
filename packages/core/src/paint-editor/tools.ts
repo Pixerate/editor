@@ -28,12 +28,22 @@ import { MAX_SURFACE_NAME, SURFACE_FAMILIES, SURFACE_GROUPINGS, SURFACE_LIBRARY 
 import { MAX_ZOOM, MIN_ZOOM } from './view';
 import { SYMMETRY_MODES } from './guides';
 import { SURFACE_WARP_KINDS } from './surface-rules';
+import { SURFACE_DEPOSIT_PATTERNS } from './surface-deposit';
+import { MAX_GROUND_ADVANCE_HOURS, MAX_GROUND_CATCH_UP_HOURS } from './ground-memory';
 import { WET_FLOW_KINDS, WET_TERRAIN_KINDS } from '../paint/wet/flow';
 import { createPaintGuideTools } from './guide-tools';
 import { createLayerEffectTools } from '../image-editor/effect-tools';
 import { createPaintWetTools } from './wet-tools';
 import { createPaintThickTools } from './thick-tools';
 import { createFerroTools } from './ferro-tools';
+import { createPortalTools } from './portal-tools';
+import { createEchoTools } from './echo-tools';
+import { createGravityTools } from './gravity-tools';
+import { createUndeadTools } from './undead-tools';
+import { createShyTools } from './shy-tools';
+import { createInfectionTools } from './infection-tools';
+import { createElasticTools } from './elastic-tools';
+import { createColourshiftTools } from './colourshift-tools';
 import { createTimeMachineTools } from './time-machine-tools';
 import { createCultureTools } from './culture-tools';
 import { createPaintReplayTools } from './replay-tools';
@@ -399,7 +409,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'set_surface',
     title: 'Set the surface',
     description:
-      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain and magnetism for wet paint, a warp and mirrors for every stroke), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, no warp, no mirrors); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
+      'Puts the painting on a surface from list_surfaces as one undo step: its paper and what the surface sets besides (UV light, ageing preview, symmetry, magnets, heat sources, a tilt bias, a current, a terrain, magnetism, a clock and water caps for wet paint, a memory that brings paint taken off back as ground time passes, a warp and mirrors for every stroke, a deposit rule that thins or beads dry paint), each overridable here. A surface owns what it sets: switching surfaces puts anything the old one set and the new one does not back to its default (UV light off, no ageing, symmetry off, no magnets, no heat sources (their warmth cools as time passes), no tilt bias, no current, flat ground, no magnetism, ordinary time, every layer with its own water, no memory (what it remembered is forgotten), no warp, no mirrors, paint taken as laid); settings no surface set are left alone. Everything is checked before anything changes. Strokes already painted keep their pixels; the grain stays where it was. Returns the surface (with the settings it applied under settings) and its paper.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -507,7 +517,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           },
           required: ['kind'],
           additionalProperties: false,
-          description: "A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows. Missing: the surface's own, or none.",
+          description: "A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows, and whose height is added to the paper height the water reads, so rises hold the water off and drink less while hollows soak up the pigment. Missing: the surface's own, or none.",
         },
         magnetism: {
           type: 'object',
@@ -517,6 +527,50 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           required: ['strength'],
           additionalProperties: false,
           description: "Magnetism for wet paint: the painting's magnets (magnets here, or add_magnet) move every wet layer's paint, not only ferrofluid. Missing: the surface's own, or none.",
+        },
+        clock: {
+          type: 'object',
+          properties: {
+            rate: { type: 'number', minimum: 0.25, maximum: 4, description: 'How fast wet time runs on this ground: 0.25 a quarter of the usual pace .. 4 four times (default 1). Scales the steps a second of time runs (live, and advance_wet_paint with seconds); advance_wet_paint with steps runs exactly those steps.' },
+            drink: { type: 'number', minimum: 0, maximum: 1, description: "How thirstily the ground drinks wet paint's water, 0..1, added to every wet layer's evaporation (capped at 1; default 0). get_wet_paint still shows each layer's own evaporation." },
+          },
+          additionalProperties: false,
+          description: 'A clock: how the ground acts on wet paint as time passes. Missing: the surface\'s own, or none.',
+        },
+        water: {
+          type: 'object',
+          properties: {
+            viscosity: { type: 'number', minimum: 0, maximum: 1, description: 'The thickest water any wet layer runs with on this ground, 0 runny .. 1 (default 1, no cap). A layer thinner than this keeps its own.' },
+            evaporation: { type: 'number', minimum: 0, maximum: 1, description: 'The quickest any wet layer dries on this ground, 0 never .. 1 (default 1, no cap); the clock\'s drink is added after. A layer slower than this keeps its own.' },
+          },
+          additionalProperties: false,
+          description: "Water: caps on every wet layer's viscosity and evaporation, new layers included, so a current, terrain or tilt has thin, slow-drying water to move on a full-size sheet (slanted-easel, whirlpool-basin and rolling-hills set viscosity 0.08, evaporation 0.15). get_wet_paint still shows each layer's own settings and surfaceWater. Missing: the surface's own, or none.",
+        },
+        memory: {
+          type: 'object',
+          properties: {
+            halfLife: { type: 'number', minimum: 0.05, maximum: 1000, description: 'Ground hours for half of what is remembered to come back, 0.05..1000 (default 1). Ground hours are real hours times the clock rate.' },
+            show: { type: 'number', minimum: 0.05, maximum: 1, description: 'How much of the paint taken off is remembered, 0.05..1 (default 1): 1 heals an erasure completely, less leaves a palimpsest, the old paint showing through faintly.' },
+            whileClosed: { type: 'boolean', description: 'Whether ground time also passes while the painting is closed: saving records the time and opening catches up (default false).' },
+          },
+          additionalProperties: false,
+          description: "Memory: the ground remembers paint taken off a pixel layer (erased, cleared, scraped) and brings it back under the paint there as ground time passes (advance_ground_time). Missing: the surface's own, or none; a surface without memory forgets what it held.",
+        },
+        life: {
+          type: 'object',
+          properties: {
+            spores: { type: 'number', minimum: 0.1, maximum: 32, description: 'Mycelium spores the ground sows per ground hour, 0.1..32 (default 2); fractions carry over to later hours. Each spore lands on paint when it can find some.' },
+            growth: { type: 'number', minimum: 1, maximum: 480, description: 'How fast its colonies grow: culture ticks per ground hour, 1..480 (default 120; grow_cultures steps are the same ticks).' },
+            size: { type: 'number', minimum: 4, maximum: 128, description: 'Spore cluster size in px, 4..128 (default 16): sets how far threads reach and how thick they are, as a brush tip size does.' },
+            color: { type: 'string', description: 'Colour of the threads where they have not eaten paint, #rrggbb (default #5d6b3c).' },
+            reach: { type: 'number', minimum: 1, maximum: 100, description: 'How far a colony spreads on bare ground, in cluster sizes, 1..100 (default 8).' },
+            appetite: { type: 'number', minimum: 0, maximum: 1, description: 'How strongly threads steer towards paint, 0..1 (default 0.8).' },
+            digest: { type: 'number', minimum: 0, maximum: 1, description: 'How much paint the threads eat and fade as they cross it, 0..1 (default 0.2).' },
+            glow: { type: 'number', minimum: 0, maximum: 1, description: "Bioluminescence written into the layer's light channel, 0..1 (default 0)." },
+            whileClosed: { type: 'boolean', description: 'Whether the ground keeps sowing and growing while the painting is closed: saving records the time and opening catches up (default false).' },
+          },
+          additionalProperties: false,
+          description: "Life: the ground sows mycelium spores into the lowest visible, unlocked hand-painted pixel layer as ground time passes (advance_ground_time) and grows them through the paint like biopaint cultures. Missing: the surface's own, or none; a surface without life stops sowing (colonies it sowed live on as cultures).",
         },
         warp: {
           type: 'object',
@@ -542,13 +596,88 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           additionalProperties: false,
           description: "Mirrors: copies of every new stroke about the canvas centre, on top of the symmetry guide's (each guide copy is mirrored too, up to 63 copies), whether the guides are shown or not. Missing: the surface's own, or none.",
         },
+        deposit: {
+          type: 'object',
+          properties: {
+            pattern: { type: 'string', enum: [...SURFACE_DEPOSIT_PATTERNS], description: 'The multiplier map: even (none, for repel alone), noise (patches), bands (stripes across angle) or rings (round the canvas centre). Default noise.' },
+            low: { type: 'number', minimum: 0, maximum: 1, description: 'The share of the paint the thinnest parts of the map take, 0..1 (default 0.4; 1: the map does nothing).' },
+            scale: { type: 'number', minimum: 4, maximum: 2048, description: 'The map\'s feature size in pixels: patch size, stripe or ring spacing (default 64).' },
+            angle: { type: 'number', minimum: -180, maximum: 180, description: 'bands: the stripes\' direction in degrees (default 0: vertical stripes).' },
+            repel: { type: 'number', minimum: 0, maximum: 1, description: 'Paint thinner than this share of full strength beads up into droplets and lifts between them, 0..1 (default 0: no repel). Soft edges, glazes and light pressure bead first.' },
+            bead: { type: 'number', minimum: 1, maximum: 64, description: 'The size of the beads in pixels (default 4).' },
+            seed: { type: 'integer', description: 'Seed of the noise map and the beads (default 1).' },
+          },
+          additionalProperties: false,
+          description: "Deposit: how the ground takes dry mark strokes (dab, mixer, particle and bristle brushes; not wet paint, tools, impasto, stickers or stroke layers) painted from now on, applied when each stroke is committed and recorded with it, so replay lays the same paint. Missing: the surface's own, or none.",
+        },
       },
       required: ['id'],
       additionalProperties: false,
     },
     annotations: { title: 'Set the surface', ...SET },
     coordinates: { in: ['symmetry.center', 'magnets[]', 'heat[]'], out: ['surface.settings.symmetry.center', 'surface.settings.magnets[]', 'surface.settings.heat[]'] },
-    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, warp: a.warp, mirrors: a.mirrors }),
+    handler: (a) => c.setSurface({ id: a.id, name: a.name, paper: a.paper, uvLight: a.uvLight, age: a.age, symmetry: a.symmetry, magnets: a.magnets, heat: a.heat, tilt: a.tilt, flow: a.flow, terrain: a.terrain, magnetism: a.magnetism, clock: a.clock, water: a.water, memory: a.memory, life: a.life, warp: a.warp, mirrors: a.mirrors, deposit: a.deposit }),
+  });
+
+  add({
+    name: 'get_ground_memory',
+    title: 'Get the ground memory',
+    description:
+      'Reads what a remembering ground (a surface with memory, such as healing-gesso or palimpsest-vellum) holds: remembers (false for a surface without memory), its memory settings (halfLife, show, whileClosed), rate (how fast ground time runs, the clock rate), each pixel layer holding remembered paint (layerId, pixels, bounds in document pixels), and pendingHours: real hours a whileClosed ground has to catch up since the painting was saved (catch_up_ground_time runs them). Changes nothing.',
+    inputSchema: EMPTY,
+    annotations: { title: 'Get the ground memory', ...READ },
+    coordinates: { out: ['layers[].bounds'] },
+    handler: () => c.getGroundMemory(),
+  });
+
+  add({
+    name: 'get_ground_life',
+    title: 'Get the ground life',
+    description:
+      'Reads what a living ground (a surface with life, such as mould-linen) is doing: lives (false for a surface without life), its life settings (spores, growth, size, color, reach, appetite, digest, glow, whileClosed), rate (how fast ground time runs, the clock rate), layerId (the layer it sows into: the lowest visible, unlocked hand-painted pixel layer, or null), sown (spores sown so far), tipsAlive and status of the culture on that layer, and pendingHours: real hours a whileClosed ground has to catch up (catch_up_ground_time runs them). Changes nothing.',
+    inputSchema: EMPTY,
+    annotations: { title: 'Get the ground life', ...READ },
+    handler: () => c.getGroundLife(),
+  });
+
+  add({
+    name: 'advance_ground_time',
+    title: 'Let ground time pass',
+    description: `Lets hours of time pass on a remembering or living ground, as one undo step. Times the clock rate (groundHours): a ground with memory brings back 1 - 2^(-groundHours / halfLife) of what each pixel layer remembers, laid under the paint there now (an opaque pixel shows none of it); a ground with life sows groundHours × spores mycelium spores into the lowest visible, unlocked hand-painted pixel layer (each on paint when it finds some) and grows that layer's culture groundHours × growth ticks (up to 2000). Locked, stroke, effect and wet layers wait. Throws when the surface has neither memory nor life. Returns hours, groundHours, share (the part that came back, 0..1), restored (pixels changed), per layer restored and remembered (pixels still holding memory), and life (layerId, sown, ticks, segmentsAdded, tipsAlive, status; null without life). Call get_ground_memory or get_ground_life first.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        hours: { type: 'number', exclusiveMinimum: 0, maximum: MAX_GROUND_ADVANCE_HOURS, description: `Real hours to pass, more than 0 and up to ${MAX_GROUND_ADVANCE_HOURS}.` },
+      },
+      required: ['hours'],
+      additionalProperties: false,
+    },
+    annotations: { title: 'Let ground time pass', ...WRITE },
+    handler: (a) => c.advanceGroundTime(a.hours as number),
+  });
+
+  add({
+    name: 'catch_up_ground_time',
+    title: 'Catch up ground time',
+    description: `Runs the ground time a whileClosed ground missed while the painting was closed (pendingHours from get_ground_memory or get_ground_life, up to ${MAX_GROUND_CATCH_UP_HOURS} hours) as one undo step, as an editor does when it opens the painting: only memory and life with whileClosed act. Returns what advance_ground_time returns, or null when there is nothing to catch up.`,
+    inputSchema: EMPTY,
+    annotations: { title: 'Catch up ground time', ...WRITE },
+    handler: () => c.catchUpGroundTime(),
+  });
+
+  add({
+    name: 'forget_ground_memory',
+    title: 'Forget the ground memory',
+    description: 'Forgets what the ground remembers of one pixel layer, or of every layer, as one undo step: what was taken off stays off as ground time passes. Returns forgotten (pixels) and the layer ids that held memory.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        layerId: { type: 'string', description: 'Pixel layer id from list_layers. Missing: every layer.' },
+      },
+      additionalProperties: false,
+    },
+    annotations: { title: 'Forget the ground memory', ...DESTRUCTIVE },
+    handler: (a) => c.forgetGroundMemory(a.layerId as string | undefined),
   });
 
   // --- Layers ------------------------------------------------------------------
@@ -1007,7 +1136,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'paint_stroke',
     title: 'Paint a brush stroke',
     description:
-      'Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.',
+      'Paints one stroke through points (document pixels, with optional pressure, time, tilt and barrel rotation) on a pixel layer of the canvas with a library brush or the active one, optionally changed (by facets) for this stroke. Grain-responsive brushes follow the paper; the mixer engine (mixer-brush) picks up and mixes paint already on the layer, the blender mixes nearby colours, the smudge drags paint, and dab brushes with behavior.pickup lift and carry paint, and wet brushes (engine wet: watercolour, gouache, add water, dry, blow, wet blend, wet smudge, blot) paint on the layer’s wet layer, where the paint keeps moving until it dries (the result says wet: true while it is; see advance_wet_paint and dry_paint; a dry brush on wet paint dries it first; wet oil brushes blend into the wet oil they meet; with light.amount, as glow-wash has, their light flows with the paint), impasto brushes (engine impasto: impasto brush, paint tube, palette knife, roller, gloop pen, metallic paint) lay thick paint whose relief is lit by set_lighting, particle and bristle brushes draw procedural marks, brushes with a culture facet (mycelial-ink, rot, foxfire) seed spores along the stroke (`culture: { seeds }` in the result; see grow_cultures), sticker brushes spray editable stickers onto an empty or sticker layer (list_stickers), and antimatter brushes (engine antimatter: antimatter, antimatter-flare, antimatter-charge) detonate where they touch paint across every visible layer, inverting colours in the core, removing alpha, scorching a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer (returning antimatter: { blasts, sparks, fuel, layers, skippedLayers }). Guide stencils make strokes that start near them follow them; mask stencils keep paint inside them. The symmetry guide adds its mirror copies; with a tracing image that samples colours, a stroke without color takes the image colour at its first point. Portals (#1011): with the portal-paint brush the stroke lays no paint but makes a portal (at most 6; it returns portal { id, center, angle, width, bounds }); once there are two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into a portal also paints out of every other portal, turned by the difference in their angles, from where it crossed until the end (one hop: exits never enter another portal; exits do not count toward the 63-copy symmetry limit; stickers, antimatter, scrapers and vortices do not go through). Gravity brushes (a gravity facet: gravity-well, antigravity-well, heavy-wash) lay a gravity well along the stroke that pulls wet paint on the layer toward it or pushes it away (gravityWell in the result; see list_gravity_wells and advance_wet_paint). Undead brushes (an undead facet: grave-ink, revenant) come back after they are erased or covered (see list_undead). Infection brushes (an infection facet: contagion, blight) start an outbreak that spreads from the stroke through paint already on its layer as the infection clock runs (see list_infections, advance_infection). Time erasers (a time facet: time-eraser, rewind) bring the layer back to how it looked some undo steps ago where they pass, instead of erasing (a local undo; time in the result: { depth, reached, before }, where reached is less than depth when the history is shorter; refused on wet paint and stroke layers). Shy brushes (a shy facet: wallflower, skittish) move away from later strokes that come within their reach (shyMoves in the result: [{ id, strokeId, kind, moved, offset, from, cornered }]; see list_shy). Echo brushes (an echo facet: echo-ink, afterimage) schedule fainter, drifting repeats of the stroke on the echo clock (echoes in the result: [{ id, strokeId, n, at }]); advance_echoes paints them as simulated time passes. With an agent cursor (a director), the stroke is painted live along the points at the pace of their times. One undo step. Returns the layer id, changed bounds, dab count, the recorded strokeId (for replay_strokes), portalExits for brushes that go through portals ([{ enteredPortalId, exitPortalId, from, bounds }], empty when none opened), for wet brushes wet (paint still wet), for culture brushes culture ({ seeds }), for antimatter brushes antimatter, for echo brushes echoes, for gravity brushes gravityWell, shyMoves when shy paint moved, and, for brushes that pick up paint, mixerLoad: what the brush carries after the stroke.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1024,7 +1153,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
       additionalProperties: false,
     },
     annotations: { title: 'Paint a brush stroke', ...WRITE },
-    coordinates: { in: ['points[]'], out: ['bounds'] },
+    coordinates: { in: ['points[]'], out: ['bounds', 'portal.center', 'portal.bounds', 'portalExits[].bounds'] },
     handler: async (a) => {
       await c.wetIdle();
       // Sticker brushes: load the stickers' art first, so the spray draws every one.
@@ -1046,7 +1175,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'stroke_path',
     title: 'Brush along a path',
     description:
-      'Brushes vector path data (SVG path d in document pixels: M, L, H, V, C, S, Q, T, A and Z) on a pixel layer with a library brush or the active one, as if drawn by hand along it: the outline of a shape, a lettering guide, a curve from a vector tool. Each subpath becomes one recorded stroke, sampled every spacing px, with an optional pressure profile spread along each subpath (a taper such as [0.2, 1, 0.2]); closed subpaths end where they start. Brushes behave as in paint_stroke (grain, pick-up, wet and thick paint, guides off). With an agent cursor (a director), each subpath is painted live in turn. One undo step for the whole path. Returns the layer id, changed bounds, dab count and the recorded strokeIds (for replay_strokes, update_stroke).',
+      'Brushes vector path data (SVG path d in document pixels: M, L, H, V, C, S, Q, T, A and Z) on a pixel layer with a library brush or the active one, as if drawn by hand along it: the outline of a shape, a lettering guide, a curve from a vector tool. Each subpath becomes one recorded stroke, sampled every spacing px, with an optional pressure profile spread along each subpath (a taper such as [0.2, 1, 0.2]); closed subpaths end where they start. Brushes behave as in paint_stroke (grain, pick-up, wet and thick paint, guides off). With an agent cursor (a director), each subpath is painted live in turn. One undo step for the whole path. Returns the layer id, changed bounds, dab count and the recorded strokeIds (for replay_strokes, update_stroke); with portal-paint, portals (one per subpath); with brushes that go through portals, portalExits ([{ strokeId, enteredPortalId, exitPortalId, from, bounds }]); with echo brushes, the echoes scheduled ([{ id, strokeId, n, at }], see advance_echoes).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1065,7 +1194,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
       additionalProperties: false,
     },
     annotations: { title: 'Brush along a path', ...WRITE },
-    coordinates: { out: ['bounds'] },
+    coordinates: { out: ['bounds', 'portals[].center', 'portals[].bounds', 'portalExits[].bounds'] },
     handler: async (a) => {
       await c.wetIdle();
       const base = a.brushId ? c.getBrush(a.brushId as string) : c.getState().brush;
@@ -1135,7 +1264,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
     name: 'list_strokes',
     title: 'List recorded strokes',
     description:
-      'Lists the recorded strokes, oldest first (every stroke is kept as data): id, layer, brush id and name, colour, point count, bounds, seed and whether it is live (editable now). With ids, also the points. Use the ids with replay_strokes. With live true, lists the strokes that can be edited now, bottom first per layer: every stroke of a stroke layer, and the strokes of a pixel layer painted since it was last flattened (by wet paint, a smudge, a fill, a filter or another change that can’t be redrawn); these are the ones update_stroke, edit_stroke_points, reorder_stroke and remove_strokes change. A stroke that is not live says why (notEditable).',
+      'Lists the recorded strokes, oldest first (every stroke is kept as data): id, layer, brush id and name, colour, point count, bounds, seed, how many symmetry copies and portal exits it painted (copies, portalExits) and whether it is live (editable now). With ids, also the points. Use the ids with replay_strokes. With live true, lists the strokes that can be edited now, bottom first per layer: every stroke of a stroke layer, and the strokes of a pixel layer painted since it was last flattened (by wet paint, a smudge, a fill, a filter or another change that can’t be redrawn); these are the ones update_stroke, edit_stroke_points, reorder_stroke and remove_strokes change. A stroke that is not live says why (notEditable).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1483,6 +1612,14 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
   tools.push(...createPaintWetTools(c));
   tools.push(...createPaintThickTools(c, { origin: options.origin }));
   tools.push(...createFerroTools(c));
+  tools.push(...createPortalTools(c));
+  tools.push(...createEchoTools(c));
+  tools.push(...createGravityTools(c));
+  tools.push(...createUndeadTools(c));
+  tools.push(...createShyTools(c));
+  tools.push(...createInfectionTools(c));
+  tools.push(...createElasticTools(c));
+  tools.push(...createColourshiftTools());
   tools.push(...createTimeMachineTools(c));
   tools.push(...createCultureTools(c));
   tools.push(...createPaintReplayTools(c));
@@ -1600,6 +1737,7 @@ function strokeSummary(s: RecordedStroke, withPoints: boolean, live: boolean) {
     points: withPoints ? s.points : s.points.length,
     seed: s.seed,
     copies: s.copies?.length ?? 0,
+    portalExits: s.portalExits?.length ?? 0,
     live,
     bounds: { x: Math.floor(Math.min(...xs) - pad), y: Math.floor(Math.min(...ys) - pad), width: Math.ceil(Math.max(...xs) - Math.min(...xs) + 2 * pad), height: Math.ceil(Math.max(...ys) - Math.min(...ys) + 2 * pad) },
   };

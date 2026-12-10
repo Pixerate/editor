@@ -34,7 +34,8 @@ export interface UseCanvasArrangeOptions<TNode extends CanvasNode = CanvasNode> 
  * lock / unlock, layer order and smart guides with snap-to-shape while dragging.
  *
  * Snapping: pass node changes through `snapPositionChanges` in `onNodesChange`
- * (`onNodesChange={(c) => setNodes((n) => applyNodeChanges(arrange.snapPositionChanges(c), n))}`)
+ * (React Flow 13: `onNodesChange={(set) => { const c = set.toArray(); setNodes((n) => new NodeChangeset(arrange.snapPositionChanges(c)).applyTo(n)); }}`;
+ * React Flow 12: `applyNodeChanges(arrange.snapPositionChanges(c), n)`)
  * and render `guides` with `<CanvasGuidesLayer>`.
  */
 export function useCanvasArrange<TNode extends CanvasNode = CanvasNode>(options: UseCanvasArrangeOptions<TNode>) {

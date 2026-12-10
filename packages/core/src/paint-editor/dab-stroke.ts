@@ -25,7 +25,7 @@ import type { RasterRect } from '../raster/surface';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import type { MultiColorSettings, PaintBrush } from './brushes';
 import { sampleEffectAt, type EffectPaintPixels } from './effect-paint';
-import { IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
+import { CopyGate, IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type PenPoint, type StrokeCopy } from './engine';
 import { rand01 } from './noise';
 import { grainCatch, grainDepthAt, type PaperGrain } from './paper';
 import type { FilmBuffer } from './thick';
@@ -125,7 +125,10 @@ export class PaintDabStroke {
   dabCount = 0;
   private readonly smoother: PenSmoother;
   private readonly copies: readonly StrokeCopy[];
-  private readonly states: CopyState[];
+  private readonly gate: CopyGate;
+  /** Each copy's walker and paint, built when the copy first paints (a closed portal exit costs nothing, #1011). */
+  private readonly states: (CopyState | null)[];
+  private readonly makeState: (i: number) => CopyState;
   private readonly medium: TileMedium;
   private readonly depth: number;
   /** The brush's grain response, for paper regions that change the grain depth (0 on smooth paper). */
@@ -164,11 +167,13 @@ export class PaintDabStroke {
     const exchanging = brush.engine === 'mixer' || brush.engine === 'dab';
     const rates = brush.engine === 'mixer' ? mixerRates(brush.mixer) : exchangeRates(brush.behavior.pickup, brush.behavior.mix, 1, brush.behavior.mixing);
     this.mixing = brush.engine === 'mixer' ? brush.mixer.mixing : brush.behavior.mixing;
-    this.states = this.copies.map((c, i) => ({
-      walker: new PenDabWalker(brush, ((options.seed ?? 0) + i * 7919) | 0, c.linear),
+    this.gate = new CopyGate(this.copies);
+    this.makeState = (i) => ({
+      walker: new PenDabWalker(brush, ((options.seed ?? 0) + i * 7919) | 0, this.copies[i].linear),
       exchange: exchanging ? new PaintExchange(rates, options.load) : null,
       smudge: brush.engine === 'smudge' ? new SmudgeTip(brush.smudge, brush.tip.size * (1 + brush.dynamics.tiltSize * 1.5)) : null,
-    }));
+    });
+    this.states = this.copies.map((c, i) => ((c.from ?? 0) === 0 ? this.makeState(i) : null));
     // A Mixer Brush mixes as its settings say; a dab brush blends by its tip's blend mode.
     this.medium = new TileMedium(options.target, brush.engine === 'dab' ? { blend: brush.tip.blend } : {});
     this.depth = options.grain && !options.grain.flat ? Math.min(1, Math.max(0, options.paperDepth * brush.grain)) : 0;
@@ -184,7 +189,17 @@ export class PaintDabStroke {
 
   /** What copy 0's brush carries after the dabs so far (mixer and wet-capable dab brushes). */
   get load(): MixerLoad | null {
-    return this.states[0].exchange?.load ?? null;
+    return this.states[0]?.exchange?.load ?? null;
+  }
+
+  /** Copy `i`'s state, built on first use. */
+  private state(i: number): CopyState {
+    return (this.states[i] ??= this.makeState(i));
+  }
+
+  /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
+  openCopy(index: number, from: number): void {
+    this.gate.open(index, from);
   }
 
   push(points: readonly PenPoint[]): RasterRect[] {
@@ -193,9 +208,11 @@ export class PaintDabStroke {
       this.lastRaw = raw;
       const p = this.smoother.push(raw);
       this.lastFed = p;
+      const k = this.gate.samples++;
       this.copies.forEach((c, i) => {
+        if (!this.gate.paints(i, k)) return;
         const dabs: PenDab[] = [];
-        this.states[i].walker.push(c.map(p), dabs);
+        this.state(i).walker.push(c.map(p), dabs);
         this.paintDabs(i, dabs, rects);
       });
     }
@@ -208,9 +225,10 @@ export class PaintDabStroke {
     const raw = this.lastRaw;
     const fed = this.lastFed;
     this.copies.forEach((c, i) => {
+      if (!this.gate.started(i)) return;
       const dabs: PenDab[] = [];
-      if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.states[i].walker.push(c.map({ ...raw, pressure: fed.pressure }), dabs);
-      this.states[i].walker.finish(dabs);
+      if (raw && fed && (raw.x !== fed.x || raw.y !== fed.y)) this.state(i).walker.push(c.map({ ...raw, pressure: fed.pressure }), dabs);
+      this.state(i).walker.finish(dabs);
       this.paintDabs(i, dabs, rects);
     });
     return rects;
@@ -253,7 +271,7 @@ export class PaintDabStroke {
   private dab(copy: number, d: PenDab, rect: RasterRect): void {
     const brush = this.brush;
     const { tip, cov } = this.rasterize(d, rect);
-    const st = this.states[copy];
+    const st = this.state(copy);
     if (brush.engine === 'blender') {
       blenderDab(this.medium, rect, cov, d.opacity * d.alpha * brush.tip.opacity, d.radius, brush.blender, this.scratch!);
       return;
@@ -288,7 +306,7 @@ export class PaintDabStroke {
       const dep = Math.min(1, total) * d.alpha * brush.tip.opacity * d.opacity * flow;
       if (this.coverage) this.depositWithCeiling(d, rect, laid, field, ex, flow);
       else if (dep > 0) this.medium.deposit(rect, laid, dep, this.paint, ex.paintPigment, field);
-      if (brush.iridescence && this.options.film && dep > 0) this.options.film.deposit(rect, laid, dep, brush.iridescence, d.pressure);
+      if (this.options.film && dep > 0) this.options.film.depositFor(brush, rect, laid, dep, d.pressure);
     }
     // 3. Drain.
     ex.drain();

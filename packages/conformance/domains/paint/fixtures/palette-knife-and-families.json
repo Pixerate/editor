@@ -174,10 +174,70 @@
               "surface": "wet",
               "tip": "round",
               "variety": "watercolor"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "portal",
+              "family": "volatile",
+              "id": "portal-paint",
+              "kind": "mark",
+              "marks": "portal",
+              "medium": "paint",
+              "name": "Portal",
+              "size": 40,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "portal"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "volatile",
+              "id": "gravity-well",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Gravity well",
+              "size": 24,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "gravity"
+            },
+            {
+              "builtin": true,
+              "category": "paint",
+              "engine": "dab",
+              "family": "volatile",
+              "id": "antigravity-well",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Antigravity",
+              "size": 24,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "gravity"
+            },
+            {
+              "builtin": true,
+              "category": "watercolor",
+              "engine": "wet",
+              "family": "volatile",
+              "id": "heavy-wash",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Heavy wash",
+              "size": 40,
+              "surface": "wet",
+              "tip": "round",
+              "variety": "watercolor"
             }
           ],
           "host": "paint",
-          "total": 8
+          "total": 12
         }
       }
     },
@@ -212,6 +272,32 @@
               "marks": "continuous",
               "name": "Hard eraser",
               "size": 16,
+              "surface": "dry",
+              "tip": "round",
+              "tool": "eraser"
+            },
+            {
+              "builtin": true,
+              "category": "eraser",
+              "engine": "eraser",
+              "id": "time-eraser",
+              "kind": "tool",
+              "marks": "continuous",
+              "name": "Time eraser",
+              "size": 36,
+              "surface": "dry",
+              "tip": "round",
+              "tool": "eraser"
+            },
+            {
+              "builtin": true,
+              "category": "eraser",
+              "engine": "eraser",
+              "id": "rewind",
+              "kind": "tool",
+              "marks": "continuous",
+              "name": "Rewind",
+              "size": 14,
               "surface": "dry",
               "tip": "round",
               "tool": "eraser"
@@ -348,7 +434,7 @@
             }
           ],
           "host": "paint",
-          "total": 12
+          "total": 14
         }
       }
     },
@@ -391,6 +477,7 @@
             "pickup": null,
             "reservoir": "#2050c0"
           },
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -434,6 +521,7 @@
             "pickup": null,
             "reservoir": "#e0c020"
           },
+          "portalExits": [],
           "strokeId": "s2"
         }
       }
@@ -508,6 +596,7 @@
             "pickup": null,
             "reservoir": null
           },
+          "portalExits": [],
           "strokeId": "s3"
         }
       }

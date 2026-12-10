@@ -8,6 +8,8 @@ import {
   CellCoordinate,
   CellRange,
   CellData,
+  CellStyle,
+  CellBorder,
   SpreadsheetDataSource,
   SpreadsheetTableSettings,
   SortKey,
@@ -69,6 +71,16 @@ import {
   rangesIntersect
 } from './table';
 import { parseCsv, serializeCsv } from './csv';
+import {
+  applyCellStylePatch,
+  CELL_BORDER_SIDES,
+  cloneCellStyle,
+  isEmptyCellStyle,
+  normalizeCellStylePatch,
+  type CellBorderPreset,
+  type CellStyleFlag,
+  type CellStylePatch
+} from './cell-style';
 import {
   createSpreadsheetClipboardData,
   readSpreadsheetClipboard,
@@ -1520,6 +1532,23 @@ export class SpreadsheetController {
     return Array.from(this.spills.values(), (record) => this.toSpill(record));
   }
 
+  /**
+   * Every dynamic array spilled on a sheet (id or name; default the active
+   * sheet) with its values row by row, e.g. for writing a file. Empty when the
+   * sheet is unknown.
+   */
+  public getSheetSpills(idOrName?: string): Array<SpreadsheetSpill & { values: unknown[][] }> {
+    const rt = idOrName === undefined ? this.ctx : this.findRuntime(idOrName);
+    if (!rt) return [];
+    return this.withSheet(rt, () =>
+      Array.from(this.spills.values(), (record) => ({
+        ...this.toSpill(record),
+        // Records keep values column-major; hand them out row by row.
+        values: Array.from({ length: record.rows }, (_, r) => Array.from({ length: record.cols }, (_, c) => record.values[c * record.rows + r]))
+      }))
+    );
+  }
+
   /** Whether `range` overlaps a spilled array (its anchor or spilled cells). */
   private intersectsSpill(range: CellRange): boolean {
     for (const record of this.spills.values()) {
@@ -1843,6 +1872,10 @@ export class SpreadsheetController {
     for (const rowId of Object.keys(this.document.cells)) {
       delete this.document.cells[rowId][colId];
     }
+    for (const rowId of Object.keys(this.document.styles ?? {})) {
+      delete this.document.styles![rowId][colId];
+      if (!Object.keys(this.document.styles![rowId]).length) delete this.document.styles![rowId];
+    }
     this.recomputeRowIndices();
     this.recalculateAll();
     this.notifyChange();
@@ -1875,6 +1908,7 @@ export class SpreadsheetController {
     this.adjustTableForStructuralChange({ axis: 'row', index: rowIndex, type: 'delete' });
     this.document.rows = this.document.rows.filter((r) => r.id !== rowId);
     delete this.document.cells[rowId];
+    if (this.document.styles) delete this.document.styles[rowId];
     this.recomputeRowIndices();
     this.recalculateAll();
     this.notifyChange();
@@ -2024,13 +2058,16 @@ export class SpreadsheetController {
    */
   private writeMatrix(matrix: string[][], startRow: number, startCol: number): void {
     if (matrix.length === 0) return;
-    this.runBatch(() => {
-      matrix.forEach((line, rIdx) => {
-        line.forEach((val, cIdx) => {
-          this.growGrid(startRow + rIdx, startCol + cIdx);
-          const row = this.document.rows[startRow + rIdx];
-          this.setCellValue(row.id, this.document.columns[startCol + cIdx].id, val);
-        });
+    this.runBatch(() => this.writeMatrixCells(matrix, startRow, startCol));
+  }
+
+  /** Writes raw inputs from `startRow`, `startCol`, growing the grid (call inside a batch). */
+  private writeMatrixCells(matrix: string[][], startRow: number, startCol: number): void {
+    matrix.forEach((line, rIdx) => {
+      line.forEach((val, cIdx) => {
+        this.growGrid(startRow + rIdx, startCol + cIdx);
+        const row = this.document.rows[startRow + rIdx];
+        this.setCellValue(row.id, this.document.columns[startCol + cIdx].id, val);
       });
     });
   }
@@ -2156,6 +2193,13 @@ export class SpreadsheetController {
         return { raw: cell.raw, value, text };
       })
     );
+    // Styles go with the copy (to the HTML and the internal format).
+    for (let ri = 0; ri < cells.length; ri++) {
+      for (let ci = 0; ci < cells[ri].length; ci++) {
+        const style = this.styleAt(r.startRow + ri, r.startCol + ci);
+        if (style) (cells[ri][ci] as { style?: CellStyle }).style = cloneCellStyle(style);
+      }
+    }
     return createSpreadsheetClipboardData(cells, { row: r.startRow, col: r.startCol });
   }
 
@@ -2164,12 +2208,23 @@ export class SpreadsheetController {
    * Prefers the internal format (formulas re-based to the target), then an
    * HTML table, then TSV. Returns false when there was nothing to paste.
    */
-  public pasteClipboardData(source: SpreadsheetClipboardSource, target?: CellPosition): boolean {
+  public pasteClipboardData(source: SpreadsheetClipboardSource, target?: CellPosition, options: { only?: 'values' | 'formats' } = {}): boolean {
     const parsed = readSpreadsheetClipboard(source);
     if (!parsed) return false;
+    if (options.only === 'formats' && !parsed.styles) return false;
     const at = target ?? this.getSelectionTopLeft();
     const rows = parsed.origin ? rebaseClipboardRows(parsed.rows, parsed.origin, at) : parsed.rows;
-    this.writeMatrix(rows, at.row, at.col);
+    this.runBatch(() => {
+      if (options.only !== 'formats') this.writeMatrixCells(rows, at.row, at.col);
+      if (options.only !== 'values' && parsed.styles) {
+        parsed.styles.forEach((line, rIdx) =>
+          line.forEach((style, cIdx) => {
+            this.growGrid(at.row + rIdx, at.col + cIdx);
+            this.putStyle(this.document.rows[at.row + rIdx].id, this.document.columns[at.col + cIdx].id, style);
+          })
+        );
+      }
+    });
     const r = normalizeRange({
       startRow: at.row,
       startCol: at.col,
@@ -2347,6 +2402,9 @@ export class SpreadsheetController {
             else delete this.document.cells[rowId][colId];
           });
         });
+        // Styles move with their cells.
+        const styles = sorted.map((oldRow) => colIds.map((colId) => this.document.styles?.[this.document.rows[oldRow].id]?.[colId]));
+        styles.forEach((line, i) => colIds.forEach((colId, c) => this.putStyle(this.document.rows[startRow + i].id, colId, line[c])));
       }
     }, { recalculate: true });
     return true;
@@ -2733,6 +2791,10 @@ export class SpreadsheetController {
             }
           }
           this.setCellValue(this.document.rows[p.row].id, this.document.columns[p.col].id, raw);
+          // The fill repeats the source cells' styles too.
+          const fromStyle = at(sourceSteps[i % sourceSteps.length]);
+          const style = this.styleAt(fromStyle.row, fromStyle.col);
+          this.putStyle(this.document.rows[p.row].id, this.document.columns[p.col].id, style && cloneCellStyle(style));
         });
       }
     });
@@ -2795,6 +2857,154 @@ export class SpreadsheetController {
     return computeRowGroups(this.document, this.getCellValueAt);
   }
 
+  // --- Cell styles (#566) ---
+
+  /** The style of a cell by ids (undefined: unstyled). Live: don't mutate it. */
+  public getCellStyle(rowId: string, colId: string): CellStyle | undefined {
+    return this.document.styles?.[rowId]?.[colId];
+  }
+
+  /** The style of the cell at a position (undefined: unstyled or outside the sheet). */
+  public getCellStyleAt(row: number, col: number): CellStyle | undefined {
+    return this.styleAt(row, col);
+  }
+
+  /** The styles of a range, row by row (undefined: unstyled). */
+  public getRangeStyles(range: CellRange): (CellStyle | undefined)[][] {
+    const r = normalizeRange(range);
+    const out: (CellStyle | undefined)[][] = [];
+    for (let ri = r.startRow; ri <= r.endRow; ri++) {
+      const line: (CellStyle | undefined)[] = [];
+      for (let ci = r.startCol; ci <= r.endCol; ci++) line.push(this.styleAt(ri, ci));
+      out.push(line);
+    }
+    return out;
+  }
+
+  /**
+   * Applies a style patch to every cell in `range` (default: the selection),
+   * blank cells included, as one undo step: fields set replace the cell's,
+   * `null` (or `false` for a flag) removes them. Returns false when there is
+   * no range or the patch is invalid (see `normalizeCellStylePatch`).
+   */
+  public setRangeStyle(range: CellRange | null | undefined, patch: CellStylePatch): boolean {
+    range = range ?? this.selectedRange;
+    if (!range) return false;
+    const { patch: checked, issues } = normalizeCellStylePatch(patch);
+    if (issues.length) return false;
+    this.styleChange(range, (style) => applyCellStylePatch(style, checked));
+    return true;
+  }
+
+  /** Removes every style (and border) from the cells in `range` (default: the selection), as one undo step. */
+  public clearRangeStyle(range: CellRange | null = this.selectedRange): boolean {
+    if (!range) return false;
+    this.styleChange(range, () => undefined);
+    return true;
+  }
+
+  /**
+   * Turns a flag (bold, italic, underline, strike, wrap) on for every cell in
+   * `range` (default: the selection), or off when all of them have it, like
+   * Ctrl+B. Returns the new state, or null when there is no range.
+   */
+  public toggleRangeStyle(flag: CellStyleFlag, range: CellRange | null = this.selectedRange): boolean | null {
+    if (!range) return null;
+    const r = normalizeRange(range);
+    let all = true;
+    for (let ri = r.startRow; ri <= r.endRow && all; ri++) for (let ci = r.startCol; ci <= r.endCol && all; ci++) all = !!this.styleAt(ri, ci)?.[flag];
+    this.styleChange(r, (style) => applyCellStylePatch(style, { [flag]: !all }));
+    return !all;
+  }
+
+  /**
+   * Draws borders on `range` (default: the selection) as one undo step:
+   * `all` (every line), `outline` (around the range), `inside` (between its
+   * cells), `top` / `bottom` / `left` / `right` (one edge), or `none`
+   * (removes every border in it). Lines between cells are stored once, on the
+   * right and bottom of the cell before them.
+   */
+  public setRangeBorders(preset: CellBorderPreset, border: CellBorder = { style: 'thin' }, range: CellRange | null = this.selectedRange): boolean {
+    if (!range) return false;
+    const r = normalizeRange(range);
+    this.runStyleBatch(() => {
+      for (let ri = r.startRow; ri <= r.endRow; ri++) {
+        for (let ci = r.startCol; ci <= r.endCol; ci++) {
+          const rowId = this.document.rows[ri]?.id;
+          const colId = this.document.columns[ci]?.id;
+          if (!rowId || !colId) continue;
+          const current = this.document.styles?.[rowId]?.[colId];
+          if (preset === 'none') {
+            if (current?.borders) {
+              const { borders: _b, ...rest } = current;
+              this.putStyle(rowId, colId, rest);
+            }
+            continue;
+          }
+          const firstRow = ri === r.startRow, lastRow = ri === r.endRow, firstCol = ci === r.startCol, lastCol = ci === r.endCol;
+          const sides: Record<string, boolean> = {
+            all: { top: firstRow, left: firstCol, right: true, bottom: true },
+            outline: { top: firstRow, left: firstCol, right: lastCol, bottom: lastRow },
+            inside: { top: false, left: false, right: !lastCol, bottom: !lastRow },
+            top: { top: firstRow, left: false, right: false, bottom: false },
+            bottom: { top: false, left: false, right: false, bottom: lastRow },
+            left: { top: false, left: firstCol, right: false, bottom: false },
+            right: { top: false, left: false, right: lastCol, bottom: false }
+          }[preset] as Record<string, boolean>;
+          const borders = { ...(current?.borders ?? {}) };
+          let changed = false;
+          for (const side of CELL_BORDER_SIDES) if (sides[side]) {
+            borders[side] = { ...border };
+            changed = true;
+          }
+          if (changed) this.putStyle(rowId, colId, { ...(current ?? {}), borders });
+        }
+      }
+    });
+    return true;
+  }
+
+  private styleAt(row: number, col: number): CellStyle | undefined {
+    const rowId = this.document.rows[row]?.id;
+    const colId = this.document.columns[col]?.id;
+    return rowId && colId ? this.document.styles?.[rowId]?.[colId] : undefined;
+  }
+
+  /** Stores a cell's style (undefined or empty removes it). */
+  private putStyle(rowId: string, colId: string, style: CellStyle | undefined): void {
+    if (isEmptyCellStyle(style)) {
+      const line = this.document.styles?.[rowId];
+      if (!line?.[colId]) return;
+      delete line[colId];
+      if (!Object.keys(line).length) delete this.document.styles![rowId];
+      if (!Object.keys(this.document.styles!).length) delete this.document.styles;
+      return;
+    }
+    ((this.document.styles ??= {})[rowId] ??= {})[colId] = style!;
+  }
+
+  private styleChange(range: CellRange, change: (style: CellStyle | undefined) => CellStyle | undefined): void {
+    const r = normalizeRange(range);
+    this.runStyleBatch(() => {
+      for (let ri = r.startRow; ri <= r.endRow; ri++) {
+        for (let ci = r.startCol; ci <= r.endCol; ci++) {
+          const rowId = this.document.rows[ri]?.id;
+          const colId = this.document.columns[ci]?.id;
+          if (!rowId || !colId) continue;
+          this.putStyle(rowId, colId, change(this.document.styles?.[rowId]?.[colId]));
+        }
+      }
+    });
+  }
+
+  /** One undo step for a style change: styles never change values, so nothing recalculates. */
+  private runStyleBatch(fn: () => void): void {
+    this.recordSnapshot();
+    fn();
+    this.document.updatedAt = Date.now();
+    this.notifyChange();
+  }
+
   // --- Transpose ---
 
   /**
@@ -2839,6 +3049,15 @@ export class SpreadsheetController {
         if (!this.document.cells[rowId(row)]) this.document.cells[rowId(row)] = {};
         this.document.cells[rowId(row)][colId(col)] = cell;
       }
+      // Styles move with their cells.
+      const styled: Array<{ row: number; col: number; style: CellStyle | undefined }> = [];
+      for (let r = s.startRow; r <= s.endRow; r++) {
+        for (let c = s.startCol; c <= s.endCol; c++) {
+          styled.push({ row: s.startRow + (c - s.startCol), col: s.startCol + (r - s.startRow), style: this.document.styles?.[rowId(r)]?.[colId(c)] });
+          this.putStyle(rowId(r), colId(c), undefined);
+        }
+      }
+      for (const { row, col, style } of styled) this.putStyle(rowId(row), colId(col), style);
     }, { recalculate: true });
     this.selectRange(t);
     return true;

@@ -1,0 +1,246 @@
+{
+	"prompt": "Here is GDP growth (%) for twelve European countries from 2019 to 2024. Nobody can follow twelve tangled lines in one plot. Make it readable so each country's path can be seen and compared with the others, without dropping any country.",
+	"fixture": {
+		"editor": "chart",
+		"setup": [
+			{
+				"tool": "set_chart_data",
+				"args": {
+					"categories": [
+						"2019",
+						"2020",
+						"2021",
+						"2022",
+						"2023",
+						"2024"
+					],
+					"series": [
+						{
+							"name": "France",
+							"values": [
+								1.5,
+								-1.6,
+								3.3,
+								2.3,
+								0.7,
+								-0.3
+							]
+						},
+						{
+							"name": "Germany",
+							"values": [
+								3.1,
+								-1.2,
+								2.2,
+								0.6,
+								-0.2,
+								0.3
+							]
+						},
+						{
+							"name": "Italy",
+							"values": [
+								3.3,
+								-2.4,
+								0.6,
+								-0.1,
+								0.6,
+								2.1
+							]
+						},
+						{
+							"name": "Spain",
+							"values": [
+								2.1,
+								-3.9,
+								0.0,
+								0.8,
+								2.4,
+								3.5
+							]
+						},
+						{
+							"name": "Poland",
+							"values": [
+								0.5,
+								-4.4,
+								1.1,
+								2.6,
+								3.6,
+								3.3
+							]
+						},
+						{
+							"name": "Netherlands",
+							"values": [
+								0.3,
+								-3.2,
+								2.9,
+								3.8,
+								3.3,
+								1.9
+							]
+						},
+						{
+							"name": "Belgium",
+							"values": [
+								1.6,
+								-1.4,
+								3.9,
+								3.3,
+								1.8,
+								0.5
+							]
+						},
+						{
+							"name": "Sweden",
+							"values": [
+								3.4,
+								-0.5,
+								3.3,
+								1.7,
+								0.5,
+								0.6
+							]
+						},
+						{
+							"name": "Austria",
+							"values": [
+								4.1,
+								-1.3,
+								1.6,
+								0.6,
+								0.8,
+								2.2
+							]
+						},
+						{
+							"name": "Denmark",
+							"values": [
+								3.1,
+								-2.9,
+								0.6,
+								1.0,
+								2.5,
+								3.8
+							]
+						},
+						{
+							"name": "Finland",
+							"values": [
+								1.5,
+								-3.8,
+								1.3,
+								2.7,
+								4.0,
+								4.2
+							]
+						},
+						{
+							"name": "Portugal",
+							"values": [
+								0.8,
+								-3.0,
+								3.0,
+								4.2,
+								4.2,
+								3.0
+							]
+						}
+					]
+				}
+			},
+			{
+				"tool": "update_chart",
+				"args": {
+					"type": "line",
+					"title": "GDP growth, 2019–2024 (%)"
+				}
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "each country gets its own panel: small multiples by series",
+			"tool": "get_chart",
+			"expect": {
+				"spec": {
+					"facet": {
+						"by": "series",
+						"sharedY": true
+					}
+				}
+			}
+		},
+		{
+			"why": "still a line chart over time with all twelve countries",
+			"tool": "get_chart",
+			"expect": {
+				"spec": {
+					"type": "line",
+					"categories": [
+						"2019",
+						"2020",
+						"2021",
+						"2022",
+						"2023",
+						"2024"
+					],
+					"series": [
+						{
+							"name": "France"
+						},
+						{
+							"name": "Germany"
+						},
+						{
+							"name": "Italy"
+						},
+						{
+							"name": "Spain"
+						},
+						{
+							"name": "Poland"
+						},
+						{
+							"name": "Netherlands"
+						},
+						{
+							"name": "Belgium"
+						},
+						{
+							"name": "Sweden"
+						},
+						{
+							"name": "Austria"
+						},
+						{
+							"name": "Denmark"
+						},
+						{
+							"name": "Finland"
+						},
+						{
+							"name": "Portugal"
+						}
+					]
+				}
+			}
+		}
+	],
+	"solution": [
+		{
+			"tool": "set_chart_facets",
+			"args": {
+				"by": "series"
+			}
+		},
+		{
+			"tool": "render_chart",
+			"args": {
+				"width": 900,
+				"height": 620
+			}
+		}
+	]
+}

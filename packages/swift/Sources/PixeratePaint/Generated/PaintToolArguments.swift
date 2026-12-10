@@ -212,14 +212,24 @@ public struct SetSurfaceArguments: Sendable {
     public var tilt: JSONValue?
     /// A current for wet paint: the flow map every wet layer without its own runs with, new layers included (set_flow_map on a layer still wins there).
     public var flow: JSONValue?
-    /// A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows.
+    /// A terrain for wet paint: the ground's large-scale height, whose downhill is added to every wet layer's flow, so washes run off rises and pool in hollows, and whose height is added to the paper height the water reads, so rises hold the water off and drink less while hollows soak up the pigment.
     public var terrain: JSONValue?
     /// Magnetism for wet paint: the painting's magnets (magnets here, or add_magnet) move every wet layer's paint, not only ferrofluid.
     public var magnetism: JSONValue?
+    /// A clock: how the ground acts on wet paint as time passes.
+    public var clock: JSONValue?
+    /// Water: caps on every wet layer's viscosity and evaporation, new layers included, so a current, terrain or tilt has thin, slow-drying water to move on a full-size sheet (slanted-easel, whirlpool-basin and rolling-hills set viscosity 0.08, evaporation 0.15).
+    public var water: JSONValue?
+    /// Memory: the ground remembers paint taken off a pixel layer (erased, cleared, scraped) and brings it back under the paint there as ground time passes (advance_ground_time).
+    public var memory: JSONValue?
+    /// Life: the ground sows mycelium spores into the lowest visible, unlocked hand-painted pixel layer as ground time passes (advance_ground_time) and grows them through the paint like biopaint cultures.
+    public var life: JSONValue?
     /// A warp: every stroke painted from now on (paint_stroke, live strokes) is bent as it is laid; its recorded points are the bent ones, so replay paints the same.
     public var warp: JSONValue?
     /// Mirrors: copies of every new stroke about the canvas centre, on top of the symmetry guide's (each guide copy is mirrored too, up to 63 copies), whether the guides are shown or not.
     public var mirrors: JSONValue?
+    /// Deposit: how the ground takes dry mark strokes (dab, mixer, particle and bristle brushes; not wet paint, tools, impasto, stickers or stroke layers) painted from now on, applied when each stroke is committed and recorded with it, so replay lays the same paint.
+    public var deposit: JSONValue?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -235,8 +245,56 @@ public struct SetSurfaceArguments: Sendable {
         flow = args.argument("flow")
         terrain = args.argument("terrain")
         magnetism = args.argument("magnetism")
+        clock = args.argument("clock")
+        water = args.argument("water")
+        memory = args.argument("memory")
+        life = args.argument("life")
         warp = args.argument("warp")
         mirrors = args.argument("mirrors")
+        deposit = args.argument("deposit")
+    }
+}
+
+/// Arguments of `get_ground_memory`.
+public struct GetGroundMemoryArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `get_ground_life`.
+public struct GetGroundLifeArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_ground_time`.
+public struct AdvanceGroundTimeArguments: Sendable {
+    /// Real hours to pass, more than 0 and up to 1000.
+    public var hours: Double
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        hours = try args.required(try args.number("hours"), "hours")
+    }
+}
+
+/// Arguments of `catch_up_ground_time`.
+public struct CatchUpGroundTimeArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `forget_ground_memory`.
+public struct ForgetGroundMemoryArguments: Sendable {
+    /// Pixel layer id from list_layers.
+    public var layerId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        layerId = try args.string("layerId")
     }
 }
 
@@ -765,12 +823,22 @@ public struct SetBrushArguments: Sendable {
         case fluorescence
         case thermochromic
         case iridescence
+        case glitter
+        case puff
         case ghost
         case mutation
         case ferro
         case motion
         case livePatterns
         case culture
+        case echo
+        case gravity
+        case undead
+        case shy
+        case time
+        case infection
+        case elastic
+        case weathering
         case colour
     }
 
@@ -794,7 +862,7 @@ public struct SetBrushArguments: Sendable {
     public var tool: Tool?
     /// The tip: its shape and the dab it lays.
     public var tip: JSONValue?
-    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).
+    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).
     public var marks: JSONValue?
     /// Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing.
     public var dynamics: JSONValue?
@@ -808,6 +876,10 @@ public struct SetBrushArguments: Sendable {
     public var thermochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
+    /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
+    public var glitter: JSONValue?
+    /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
+    public var puff: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -820,6 +892,22 @@ public struct SetBrushArguments: Sendable {
     public var livePatterns: JSONValue?
     /// Biopaint: living mycelial ink that seeds spores along a brush stroke, grows outward as branching hyphal threads, steers towards paint on the layer and digests what it crosses.
     public var culture: JSONValue?
+    /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
+    public var echo: JSONValue?
+    /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
+    public var gravity: JSONValue?
+    /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var undead: JSONValue?
+    /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var shy: JSONValue?
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var infection: JSONValue?
+    /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var elastic: JSONValue?
+    /// Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share).
+    public var weathering: JSONValue?
+    /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
+    public var time: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -844,12 +932,22 @@ public struct SetBrushArguments: Sendable {
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
+        glitter = args.argument("glitter")
+        puff = args.argument("puff")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
         motion = args.argument("motion")
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
+        echo = args.argument("echo")
+        gravity = args.argument("gravity")
+        undead = args.argument("undead")
+        shy = args.argument("shy")
+        infection = args.argument("infection")
+        elastic = args.argument("elastic")
+        weathering = args.argument("weathering")
+        time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -2415,6 +2513,258 @@ public struct CureFerrofluidArguments: Sendable {
     }
 }
 
+/// Arguments of `list_portals`.
+public struct ListPortalsArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `remove_portals`.
+public struct RemovePortalsArguments: Sendable {
+    /// The portals to remove (at least one).
+    public var ids: [String]
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.required(try args.strings("ids"), "ids")
+    }
+}
+
+/// Arguments of `clear_portals`.
+public struct ClearPortalsArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `list_echoes`.
+public struct ListEchoesArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_echoes`.
+public struct AdvanceEchoesArguments: Sendable {
+    /// Simulated seconds to move the echo clock on, above 0, at most 120 (default 1).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
+    }
+}
+
+/// Arguments of `silence_echoes`.
+public struct SilenceEchoesArguments: Sendable {
+    /// Only silence the echoes of this stroke (an id from list_echoes or a paint_stroke result).
+    public var strokeId: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        strokeId = try args.string("strokeId")
+    }
+}
+
+/// Arguments of `list_gravity_wells`.
+public struct ListGravityWellsArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `update_gravity_well`.
+public struct UpdateGravityWellArguments: Sendable {
+    /// attract pulls wet paint toward the path; repel pushes it away (default: unchanged).
+    public enum Sign: String, CaseIterable, Sendable {
+        case attract
+        case repel
+    }
+
+    /// Gravity well id from list_gravity_wells (g1, g2, …).
+    public var id: String
+    /// Strength of the pull at the path, 0..1 (default: unchanged).
+    public var mass: Double?
+    /// How far the pull reaches, px, 2..2000 (default: unchanged).
+    public var reach: Double?
+    /// attract pulls wet paint toward the path; repel pushes it away (default: unchanged).
+    public var sign: Sign?
+    /// How much of the canvas tilt the well cancels within its reach, 0..1 (default: unchanged).
+    public var override: Double?
+    /// Move the path right by this many px (default 0).
+    public var dx: Double?
+    /// Move the path down by this many px (default 0).
+    public var dy: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        id = try args.required(try args.string("id"), "id")
+        mass = try args.number("mass")
+        reach = try args.number("reach")
+        sign = try args.enumeration("sign", as: Sign.self)
+        override = try args.number("override")
+        dx = try args.number("dx")
+        dy = try args.number("dy")
+    }
+}
+
+/// Arguments of `remove_gravity_wells`.
+public struct RemoveGravityWellsArguments: Sendable {
+    /// The wells to remove (at least one).
+    public var ids: [String]
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.required(try args.strings("ids"), "ids")
+    }
+}
+
+/// Arguments of `list_undead`.
+public struct ListUndeadArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_undead`.
+public struct AdvanceUndeadArguments: Sendable {
+    /// Simulated seconds to move the undead clock on (above 0, at most 120; default 1).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
+    }
+}
+
+/// Arguments of `seal_undead`.
+public struct SealUndeadArguments: Sendable {
+    /// The undead strokes to seal (default: all of them).
+    public var ids: [String]?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.strings("ids")
+    }
+}
+
+/// Arguments of `list_shy`.
+public struct ListShyArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `calm_shy`.
+public struct CalmShyArguments: Sendable {
+    /// The shy strokes to calm (default: all of them).
+    public var ids: [String]?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.strings("ids")
+    }
+}
+
+/// Arguments of `list_infections`.
+public struct ListInfectionsArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_infection`.
+public struct AdvanceInfectionArguments: Sendable {
+    /// Simulated seconds to move the infection clock on (above 0, at most 120; default 1).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
+    }
+}
+
+/// Arguments of `cure_infection`.
+public struct CureInfectionArguments: Sendable {
+    /// The outbreaks to cure (default: all of them).
+    public var ids: [String]?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.strings("ids")
+    }
+}
+
+/// Arguments of `list_elastic`.
+public struct ListElasticArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `pluck_elastic`.
+public struct PluckElasticArguments: Sendable {
+    /// Elastic id from list_elastic (e1, e2, …).
+    public var id: String
+    /// Where to grab, document px (x); the nearest free point of the stroke's path is taken.
+    public var x: Double
+    /// Where to grab, document px (y).
+    public var y: Double
+    /// How far to pull it across, px (positive right; the pull is at most 200 px long).
+    public var dx: Double
+    /// How far to pull it down, px (positive down; the pull is at most 200 px long).
+    public var dy: Double
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        id = try args.required(try args.string("id"), "id")
+        x = try args.required(try args.number("x"), "x")
+        y = try args.required(try args.number("y"), "y")
+        dx = try args.required(try args.number("dx"), "dx")
+        dy = try args.required(try args.number("dy"), "dy")
+    }
+}
+
+/// Arguments of `advance_elastic`.
+public struct AdvanceElasticArguments: Sendable {
+    /// Simulated seconds to move the elastic clock on (above 0, at most 60; default 1).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
+    }
+}
+
+/// Arguments of `cure_elastic`.
+public struct CureElasticArguments: Sendable {
+    /// The strokes to cure (default: all of them).
+    public var ids: [String]?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        ids = try args.strings("ids")
+    }
+}
+
+/// Arguments of `solve_colourshift`.
+public struct SolveColourshiftArguments: Sendable {
+    /// The colour wanted face-on, #rrggbb.
+    public var face: String
+    /// The colour wanted at a grazing angle (60° from face-on), #rrggbb.
+    public var grazing: String
+    /// The paint colour under the film, #rrggbb (default #111111).
+    public var base: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        face = try args.required(try args.string("face"), "face")
+        grazing = try args.required(try args.string("grazing"), "grazing")
+        base = try args.string("base")
+    }
+}
+
 /// Arguments of `set_age`.
 public struct SetAgeArguments: Sendable {
     /// Simulated age in years, 0..500 (0 turns ageing off; 300 is three centuries; default 0).
@@ -3754,7 +4104,7 @@ public struct CreateBrushArguments: Sendable {
     public var tool: Tool?
     /// The tip: its shape and the dab it lays.
     public var tip: JSONValue?
-    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).
+    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).
     public var marks: JSONValue?
     /// Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing.
     public var dynamics: JSONValue?
@@ -3768,6 +4118,10 @@ public struct CreateBrushArguments: Sendable {
     public var thermochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
+    /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
+    public var glitter: JSONValue?
+    /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
+    public var puff: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -3780,6 +4134,22 @@ public struct CreateBrushArguments: Sendable {
     public var livePatterns: JSONValue?
     /// Biopaint: living mycelial ink that seeds spores along a brush stroke, grows outward as branching hyphal threads, steers towards paint on the layer and digests what it crosses.
     public var culture: JSONValue?
+    /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
+    public var echo: JSONValue?
+    /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
+    public var gravity: JSONValue?
+    /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var undead: JSONValue?
+    /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var shy: JSONValue?
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var infection: JSONValue?
+    /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var elastic: JSONValue?
+    /// Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share).
+    public var weathering: JSONValue?
+    /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
+    public var time: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
 
@@ -3803,12 +4173,22 @@ public struct CreateBrushArguments: Sendable {
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
+        glitter = args.argument("glitter")
+        puff = args.argument("puff")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
         motion = args.argument("motion")
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
+        echo = args.argument("echo")
+        gravity = args.argument("gravity")
+        undead = args.argument("undead")
+        shy = args.argument("shy")
+        infection = args.argument("infection")
+        elastic = args.argument("elastic")
+        weathering = args.argument("weathering")
+        time = args.argument("time")
         colour = args.argument("colour")
     }
 }
@@ -3875,12 +4255,22 @@ public struct UpdateBrushArguments: Sendable {
         case fluorescence
         case thermochromic
         case iridescence
+        case glitter
+        case puff
         case ghost
         case mutation
         case ferro
         case motion
         case livePatterns
         case culture
+        case echo
+        case gravity
+        case undead
+        case shy
+        case time
+        case infection
+        case elastic
+        case weathering
         case colour
     }
 
@@ -3904,7 +4294,7 @@ public struct UpdateBrushArguments: Sendable {
     public var tool: Tool?
     /// The tip: its shape and the dab it lays.
     public var tip: JSONValue?
-    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, or vortex (winds surrounding paint into a vortex of the drawn shape).
+    /// How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).
     public var marks: JSONValue?
     /// Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing.
     public var dynamics: JSONValue?
@@ -3918,6 +4308,10 @@ public struct UpdateBrushArguments: Sendable {
     public var thermochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
+    /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
+    public var glitter: JSONValue?
+    /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
+    public var puff: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -3930,6 +4324,22 @@ public struct UpdateBrushArguments: Sendable {
     public var livePatterns: JSONValue?
     /// Biopaint: living mycelial ink that seeds spores along a brush stroke, grows outward as branching hyphal threads, steers towards paint on the layer and digests what it crosses.
     public var culture: JSONValue?
+    /// Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks).
+    public var echo: JSONValue?
+    /// Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well).
+    public var gravity: JSONValue?
+    /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var undead: JSONValue?
+    /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var shy: JSONValue?
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    public var infection: JSONValue?
+    /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    public var elastic: JSONValue?
+    /// Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share).
+    public var weathering: JSONValue?
+    /// Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser).
+    public var time: JSONValue?
     /// The brush's colours.
     public var colour: JSONValue?
     /// Facets to remove, back to their defaults (applied before the facets given).
@@ -3954,12 +4364,22 @@ public struct UpdateBrushArguments: Sendable {
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
         iridescence = args.argument("iridescence")
+        glitter = args.argument("glitter")
+        puff = args.argument("puff")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
         motion = args.argument("motion")
         livePatterns = args.argument("livePatterns")
         culture = args.argument("culture")
+        echo = args.argument("echo")
+        gravity = args.argument("gravity")
+        undead = args.argument("undead")
+        shy = args.argument("shy")
+        infection = args.argument("infection")
+        elastic = args.argument("elastic")
+        weathering = args.argument("weathering")
+        time = args.argument("time")
         colour = args.argument("colour")
         unset = try args.enumerations("unset", as: Unset.self)
     }
@@ -4246,6 +4666,11 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listSurfaces: try ListSurfacesArguments(args)
     case .getSurface: try GetSurfaceArguments(args)
     case .setSurface: try SetSurfaceArguments(args)
+    case .getGroundMemory: try GetGroundMemoryArguments(args)
+    case .getGroundLife: try GetGroundLifeArguments(args)
+    case .advanceGroundTime: try AdvanceGroundTimeArguments(args)
+    case .catchUpGroundTime: try CatchUpGroundTimeArguments(args)
+    case .forgetGroundMemory: try ForgetGroundMemoryArguments(args)
     case .listLayers: try ListLayersArguments(args)
     case .addLayer: try AddLayerArguments(args)
     case .updateLayer: try UpdateLayerArguments(args)
@@ -4351,6 +4776,28 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .listMagnets: try ListMagnetsArguments(args)
     case .getFerrofluid: try GetFerrofluidArguments(args)
     case .cureFerrofluid: try CureFerrofluidArguments(args)
+    case .listPortals: try ListPortalsArguments(args)
+    case .removePortals: try RemovePortalsArguments(args)
+    case .clearPortals: try ClearPortalsArguments(args)
+    case .listEchoes: try ListEchoesArguments(args)
+    case .advanceEchoes: try AdvanceEchoesArguments(args)
+    case .silenceEchoes: try SilenceEchoesArguments(args)
+    case .listGravityWells: try ListGravityWellsArguments(args)
+    case .updateGravityWell: try UpdateGravityWellArguments(args)
+    case .removeGravityWells: try RemoveGravityWellsArguments(args)
+    case .listUndead: try ListUndeadArguments(args)
+    case .advanceUndead: try AdvanceUndeadArguments(args)
+    case .sealUndead: try SealUndeadArguments(args)
+    case .listShy: try ListShyArguments(args)
+    case .calmShy: try CalmShyArguments(args)
+    case .listInfections: try ListInfectionsArguments(args)
+    case .advanceInfection: try AdvanceInfectionArguments(args)
+    case .cureInfection: try CureInfectionArguments(args)
+    case .listElastic: try ListElasticArguments(args)
+    case .pluckElastic: try PluckElasticArguments(args)
+    case .advanceElastic: try AdvanceElasticArguments(args)
+    case .cureElastic: try CureElasticArguments(args)
+    case .solveColourshift: try SolveColourshiftArguments(args)
     case .setAge: try SetAgeArguments(args)
     case .getAge: try GetAgeArguments(args)
     case .bakeAge: try BakeAgeArguments(args)

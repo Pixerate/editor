@@ -19,6 +19,7 @@
     getConditionalFormatIcon,
     getDataBarCss,
     conditionalFormatStyleString,
+    cellStyleCssText,
     type SpreadsheetPanelId,
     type SpreadsheetValidationAction,
     parseSpreadsheetPlaybackRef
@@ -34,6 +35,7 @@
   import SpreadsheetGroupRow from './SpreadsheetGroupRow.svelte';
   import FormulaHints from './FormulaHints.svelte';
   import SheetTabs from './SheetTabs.svelte';
+  import SpreadsheetFormatToolbar from './SpreadsheetFormatToolbar.svelte';
   import { createReactiveSpreadsheet } from './spreadsheet.svelte.js';
   import { attachSpreadsheetClipboard } from './tableInteractions.js';
   import { createSpreadsheetViewport } from './viewport.svelte.js';
@@ -52,6 +54,8 @@
     onColumnResize?: (colId: string, width: number) => void;
     /** Show the sheet tabs bar under the grid (add, switch, rename, reorder, delete sheets). */
     showSheetTabs?: boolean;
+    /** Show the cell formatting toolbar above the formula bar (bold, colours, borders, ...). Hidden when read-only. */
+    showFormatToolbar?: boolean;
     /**
      * Render only the rows and columns in (or near) view. `'auto'` (default)
      * virtualises sheets with more than 200 displayed rows or 60 columns;
@@ -80,6 +84,7 @@
     onColumnHeaderClick,
     onColumnResize,
     showSheetTabs = false,
+    showFormatToolbar = false,
     virtualize = 'auto',
     playback,
     playbackId = 'spreadsheet',
@@ -272,10 +277,14 @@
     });
   }
 
-  /** Inline style of a cell's conditional look (fill, font), keeping the selection tint visible. */
-  function conditionalStyle(fill: string | undefined, css: string, selected: boolean): string {
-    if (!css) return '';
-    return ` ${css}${fill && selected ? ' box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--primary, #6366f1) 12%, transparent);' : ''}`;
+  /**
+   * Inline style of a cell's look: its own style (#566), then the conditional
+   * format over it (fill, font), keeping the selection tint visible over a fill.
+   */
+  function conditionalStyle(fill: string | undefined, css: string, selected: boolean, cellCss = '', cellFill = false): string {
+    if (!css && !cellCss) return '';
+    const own = cellCss ? ` ${cellCss};` : '';
+    return `${own}${css ? ` ${css}` : ''}${(fill || cellFill) && selected ? ' box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--primary, #6366f1) 12%, transparent);' : ''}`;
   }
   let filteredColIds = $derived.by(() => {
     const filter = sheetState.document.table?.filter;
@@ -416,6 +425,10 @@
         e.preventDefault();
         sheetState.setCellValue(row.id, col.id, '');
       }
+    } else if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && ['b', 'i', 'u'].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+      const flags = { b: 'bold', i: 'italic', u: 'underline' } as const;
+      if (!isReadOnly) sheetState.controller.toggleRangeStyle(flags[e.key.toLowerCase() as 'b' | 'i' | 'u']);
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
       // With Shift held, e.key is 'Z'.
       e.preventDefault();
@@ -649,6 +662,9 @@
   role="grid"
   aria-label="Spreadsheet"
 >
+  {#if showFormatToolbar && !isReadOnly}
+    <SpreadsheetFormatToolbar {sheetState} />
+  {/if}
   <!-- Formula Bar -->
   {#if showFormulaBar}
     <FormulaBar {sheetState} />
@@ -776,6 +792,7 @@
 
               {@const conditional = sheetState.conditionalFormatOverlay.get(rIdx, cIdx)}
               {@const conditionalCss = conditionalFormatStyleString(getConditionalFormatCss(conditional))}
+              {@const cellStyle = sheetState.document.styles?.[row.id]?.[col.id]}
               {@const circled = !!invalidCircles?.has(`${rIdx}:${cIdx}`)}
               {@const showListArrow = active && !isEditing && !!activeListValues}
               {@const inFillPreview = !!fillDrag?.target && !selected && rangeContains(fillDrag.target, displayRowIndex, viewCol.index)}
@@ -794,7 +811,7 @@
                 rowspan={span.rowSpan}
                 colspan={span.colSpan}
                 class="relative border-r border-border px-2 py-1 truncate max-w-0 text-foreground transition-colors {selected ? 'bg-primary/10' : ''} {active ? 'ring-2 ring-primary ring-inset z-10' : ''} {viewCol.header ? 'font-semibold' : ''}"
-                style="max-width: 0; overflow: hidden; {frozenCellStyle(viewRow, viewCol)}{conditionalStyle(conditional?.fill, conditionalCss, selected)}{inFillPreview ? ' outline: 1px dashed var(--primary, #6366f1); outline-offset: -1px;' : ''}"
+                style="max-width: 0; overflow: hidden; {frozenCellStyle(viewRow, viewCol)}{conditionalStyle(conditional?.fill, conditionalCss, selected, cellStyleCssText(cellStyle), !!cellStyle?.fill)}{inFillPreview ? ' outline: 1px dashed var(--primary, #6366f1); outline-offset: -1px;' : ''}"
                 data-cf-fill={conditional?.fill}
                 onclick={(e) => handleCellClick(rIdx, cIdx, e)}
                 ondblclick={() => handleCellDblClick(rIdx, cIdx)}
@@ -816,16 +833,17 @@
                 {:else}
                   {@const shown = formatCellForDisplay(cell)}
                   {@const textColor = conditional?.color ?? (shown.color ? numberFormatColorToCss(shown.color) : undefined)}
+                  {@const textAlign = cellStyle?.align ?? (shown.numeric ? 'right' : undefined)}
                   {@const icon = conditional?.icon ? getConditionalFormatIcon(conditional.icon.set, conditional.icon.index) : null}
                   {#if conditional?.dataBar}
                     <span aria-hidden="true" class="spreadsheet-data-bar" style={conditionalFormatStyleString(getDataBarCss(conditional.dataBar))}></span>
                   {/if}
                   {#snippet cellText()}
                     <span
-                      class="truncate block max-w-full {cell.error ? 'text-destructive font-semibold' : ''}"
+                      class="{cellStyle?.wrap ? 'whitespace-pre-wrap break-words overflow-hidden' : 'truncate'} block max-w-full {cell.error ? 'text-destructive font-semibold' : ''}"
                       title={cell.error ? (cell.errorMessage ?? cell.error) : undefined}
                       data-numeric={shown.numeric ? '' : undefined}
-                      style="{conditional?.dataBar || icon ? 'position: relative;' : ''}{icon ? ' flex: 1; min-width: 0;' : ''}{shown.numeric ? ' text-align: right;' : ''}{textColor ? ` color: ${textColor};` : ''}"
+                      style="{conditional?.dataBar || icon ? 'position: relative;' : ''}{icon ? ' flex: 1; min-width: 0;' : ''}{textAlign ? ` text-align: ${textAlign};` : ''}{textColor ? ` color: ${textColor};` : ''}"
                     >
                       {conditional?.hideValue ? '' : shown.text}
                     </span>

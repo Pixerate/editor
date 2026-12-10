@@ -5,6 +5,8 @@
     formatVideoTimecode,
     VIDEO_CLIP_ANIMATION_EFFECTS,
     VIDEO_CLIP_ANIMATION_LABELS,
+    videoClipAnimationEase,
+    isVideoSpringEase,
     normalizeVideoGrade,
     VIDEO_GRADE_CONTROLS,
     VIDEO_GRADE_PRESET_NAMES,
@@ -43,10 +45,23 @@
     type VideoGradePreset,
     type VideoKeyframeRow,
     type VideoTransitionType,
-    type VideoWipeDirection
+    type VideoWipeDirection,
+    videoTransitionWithType,
+    describeVideoClipRetiming,
+    videoClipClearExitTimeEdit,
+    videoClipClearStretchEdit,
+    videoClipExitTimeEdit,
+    videoClipReferenceEdit,
+    videoClipStretchable,
+    videoClipStretchEdit,
+    videoClipStretchParts,
+    videoReferenceChoices,
+    type VideoClipUpdateEdit
   } from '@pixerate/editor/video-editor';
   import { videoEditorStateOf } from './createVideoEditor.svelte.js';
   import ClipCameraMoves from './ClipCameraMoves.svelte';
+  import LumaTransitionControls from './LumaTransitionControls.svelte';
+  import VideoEasePicker from './VideoEasePicker.svelte';
 
   interface Props {
     controller: VideoEditorController;
@@ -72,6 +87,56 @@
     return controller.apply(edit, label);
   }
   /** One field: a value sets it, `undefined` removes it (back to its default). */
+  /** Picks an entrance or exit effect; a spring can't drive a plain fade's opacity, so switching to fade drops it. */
+  function animation(key: 'animateIn' | 'animateOut', effect: string, label: string) {
+    const current = clip?.[key];
+    if (!effect) return set(key, undefined, label);
+    const keep = current && !(effect === 'fade' && isVideoSpringEase(current.ease)) ? current : { ...current, ease: undefined };
+    set(key, { ...keep, effect }, label);
+  }
+
+  // Retiming (#650): a hand-set exit time, an elastic intro and outro, a title's reference frame size.
+  const parts = $derived(clip ? videoClipStretchParts(clip) : null);
+  const elastic = $derived(clip ? (describeVideoClipRetiming(clip, editor.project) as { elastic?: { playedIntro?: number; playedMiddle?: number; playedOutro?: number; compressed?: boolean } }).elastic : undefined);
+  const reference = $derived(clip?.type === 'text' ? clip.reference : undefined);
+  const referenceKey = $derived(reference ? `${reference.width}x${reference.height}` : '');
+  const referenceSizes = $derived(videoReferenceChoices(editor.project, reference));
+  function retime(make: () => VideoClipUpdateEdit, label: string) {
+    try {
+      apply(make(), label);
+    } catch (e) {
+      localError = { text: e instanceof Error ? e.message : String(e), revision: editor.revision };
+    }
+  }
+  function setExitAt(raw: string) {
+    const c = clip;
+    if (!c) return;
+    if (raw.trim()) retime(() => videoClipExitTimeEdit(c, Number(raw)), 'Set exit time');
+    else if (c.animateOut?.at !== undefined) retime(() => videoClipClearExitTimeEdit(c), 'Pin exit to out point');
+  }
+  function setPart(which: 'intro' | 'outro', raw: string) {
+    const c = clip;
+    if (!c) return;
+    const trimmed = raw.trim();
+    if (!trimmed && !parts) return;
+    const n = trimmed ? Number(trimmed) : 0;
+    if (!Number.isFinite(n) || n < 0) {
+      localError = { text: 'The intro and outro are lengths in ms, 0 or more.', revision: editor.revision };
+      return;
+    }
+    retime(() => videoClipStretchEdit(c, which === 'intro' ? n : (parts?.intro ?? 0), which === 'outro' ? n : (parts?.outro ?? 0)), 'Set clip stretch');
+  }
+  function clearStretch() {
+    const c = clip;
+    if (c) retime(() => videoClipClearStretchEdit(c), 'Clear clip stretch');
+  }
+  function setReference(key: string) {
+    const c = clip;
+    if (!c) return;
+    const size = referenceSizes.find((p) => `${p.width}x${p.height}` === key);
+    retime(() => videoClipReferenceEdit(c, size ? { width: size.width, height: size.height } : null), size ? 'Set title reference' : 'Remove title reference');
+  }
+
   function set(key: string, value: unknown, label: string) {
     if (!clip) return;
     apply(value === undefined ? { op: 'update_clip', clip: clip.id, remove: [key] } : { op: 'update_clip', clip: clip.id, set: { [key]: value } }, label);
@@ -121,9 +186,8 @@
     if (!clip) return;
     if (!type) apply({ op: 'set_transition', clip: clip.id, transition: null }, 'Remove transition');
     else {
-      // A provider transition's effect does not carry over to a built-in type.
-      const { effect: _effect, ...rest } = clip.transition ?? { duration: 500 };
-      apply({ op: 'set_transition', clip: clip.id, transition: { ...rest, type: type as VideoTransitionType, duration: clip.transition?.duration ?? 500 } }, 'Set transition');
+      // A provider transition's effect (or a luma map) does not carry over to a type that does not take it.
+      apply({ op: 'set_transition', clip: clip.id, transition: videoTransitionWithType(clip.transition, type as Exclude<VideoTransitionType, 'effect'>, 500) }, 'Set transition');
     }
   }
   function gradeValue(c: VideoGradeControl, raw: string) {
@@ -261,6 +325,12 @@
       <span class="tabular-nums" data-field="start">{formatVideoTimecode(clip.start, fps)}</span>
       <span class="text-muted-foreground">Duration</span>
       <span class="tabular-nums" data-field="duration">{formatVideoTimecode(clip.duration, fps)} ({(clip.duration / 1000).toFixed(2)} s)</span>
+      {#if at?.track.kind === 'video' && clip.type !== 'adjustment'}
+        <span class="text-muted-foreground">Motion blur</span>
+        {#key `${clip.id}${clip.motionBlur}`}
+          <input class={input} type="number" min="0" max="1" step="0.1" placeholder={`Project (${editor.project.motionBlur?.amount ?? 0})`} title="This clip's motion blur amount 0-1 (0 keeps it sharp); empty follows the project" aria-label="Clip motion blur" {disabled} value={clip.motionBlur ?? ''} onchange={(e) => number('motionBlur', e.currentTarget.value, 'Change clip motion blur', { min: 0, max: 1, what: 'Motion blur is an amount from 0 to 1 (0 keeps the clip sharp).' })} data-field="motionBlur" />
+        {/key}
+      {/if}
       {#if at?.track.kind === 'video'}
         <span class="text-muted-foreground">Blend</span>
         <select class={input} aria-label="Blend mode" {disabled} value={clip.blend ?? 'normal'} onchange={(e) => set('blend', e.currentTarget.value === 'normal' ? undefined : e.currentTarget.value, 'Change blend mode')} data-field="blend">
@@ -335,13 +405,58 @@
       {#if at?.track.kind === 'video'}
         {#each [{ key: 'animateIn', label: 'Animate in', change: 'Change entrance' }, { key: 'animateOut', label: 'Animate out', change: 'Change exit' }] as const as row (row.key)}
           <span class="text-muted-foreground">{row.label}</span>
-          <select class={input} aria-label={row.label} {disabled} value={clip[row.key]?.effect ?? ''} onchange={(e) => set(row.key, e.currentTarget.value ? { ...clip?.[row.key], effect: e.currentTarget.value } : undefined, row.change)} data-field={row.key}>
+          <select class={input} aria-label={row.label} {disabled} value={clip[row.key]?.effect ?? ''} onchange={(e) => animation(row.key, e.currentTarget.value, row.change)} data-field={row.key}>
             <option value="">none</option>
             {#each VIDEO_CLIP_ANIMATION_EFFECTS as effect (effect)}
               <option value={effect}>{VIDEO_CLIP_ANIMATION_LABELS[effect]}</option>
             {/each}
           </select>
+          {@const current = clip[row.key]}
+          {#if current}
+            {@const easeLabel = row.key === 'animateIn' ? 'Entrance ease' : 'Exit ease'}
+            <span class="text-muted-foreground">{easeLabel}</span>
+            <VideoEasePicker
+              label={easeLabel}
+              value={current.ease}
+              fallback={videoClipAnimationEase(current, row.key === 'animateOut')}
+              noSprings={current.effect === 'fade'}
+              {disabled}
+              onchange={(ease) => {
+                const { ease: _old, ...rest } = current;
+                set(row.key, ease ? { ...rest, ease } : rest, row.key === 'animateIn' ? 'Change entrance ease' : 'Change exit ease');
+              }}
+            />
+          {/if}
         {/each}
+      {/if}
+      {#if at?.track.kind === 'video'}
+        {#if clip.animateOut}
+          <span class="text-muted-foreground">Exit at</span>
+          <input class={input} type="number" min="0" step="100" placeholder="pinned to end" title="When the exit starts (ms from the clip's start); empty pins it to the out point" aria-label="Exit at" {disabled} value={clip.animateOut.at ?? ''} onchange={(e) => setExitAt(e.currentTarget.value)} data-field="animateOut.at" />
+        {/if}
+        {#if videoClipStretchable(clip)}
+          <span class="text-muted-foreground">Elastic (ms)</span>
+          <div class="flex min-w-0 items-center gap-1" data-stretch="" data-field="stretch">
+            {#each ['intro', 'outro'] as const as which (which)}
+              <input class={input} type="number" min="0" step="100" placeholder={which} title="Protected {which}: keeps its pace when the clip is trimmed" aria-label={which === 'intro' ? 'Protected intro' : 'Protected outro'} {disabled} value={parts ? Math.round(parts[which]) : ''} onchange={(e) => setPart(which, e.currentTarget.value)} />
+            {/each}
+            <button type="button" class={btn} disabled={disabled || !parts} aria-label="Clear stretch" onclick={clearStretch}>✕</button>
+          </div>
+          {#if elastic && elastic.playedMiddle !== undefined}
+            <p class="col-span-2 text-[10px] text-muted-foreground" data-stretch-info="">
+              Plays {Math.round(elastic.playedIntro!)} / {Math.round(elastic.playedMiddle)} / {Math.round(elastic.playedOutro!)} ms{elastic.compressed ? ' (squeezed below the protected length)' : ''}
+            </p>
+          {/if}
+        {/if}
+        {#if clip.type === 'text'}
+          <span class="text-muted-foreground">Laid out for</span>
+          <select class={input} aria-label="Laid out for" title="The frame size the title was made for: its size and margin scale to this project's frame" {disabled} value={referenceKey} onchange={(e) => setReference(e.currentTarget.value)} data-field="reference">
+            <option value="">Project pixels</option>
+            {#each referenceSizes as p (p.label)}
+              <option value="{p.width}x{p.height}">{p.label}</option>
+            {/each}
+          </select>
+        {/if}
       {/if}
       <span class="text-muted-foreground">Fade in</span>
       <input class={input} type="number" min="0" step="100" placeholder="0 ms" aria-label="Fade in" {disabled} value={clip.fadeIn ?? ''} onchange={(e) => number('fadeIn', e.currentTarget.value, 'Change fade in', { min: 0, what: 'Fade in must be a number of ms, 0 or more.' })} data-field="fadeIn" />
@@ -428,6 +543,9 @@
           <span class="text-[10px] text-muted-foreground">ms</span>
         {/if}
       </div>
+      {#if clip.transition?.type === 'luma-map'}
+        <LumaTransitionControls {controller} clip={clip.id} transition={clip.transition} assets={editor.project.assets} {disabled} {input} />
+      {/if}
       {#if clip.transition && videoTransitionHasDirection(clip.transition.type)}
         <span class="text-muted-foreground">Direction</span>
         <select class={input} aria-label="Transition direction" {disabled} value={clip.transition.direction ?? 'right'} onchange={(e) => clip?.transition && apply({ op: 'set_transition', clip: clip.id, transition: { ...clip.transition, direction: e.currentTarget.value as VideoWipeDirection } }, 'Change transition direction')} data-field="transitionDirection">

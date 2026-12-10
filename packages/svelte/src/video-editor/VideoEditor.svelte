@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { AgentPlayback } from '@pixerate/editor/tools';
   import { onDestroy } from 'svelte';
-  import { VideoEditorController, type VideoEditorOptions } from '@pixerate/editor/video-editor';
+  import { VideoEditorController, videoClipCanHaveCursor, videoClipCanHaveRegions, videoClipCanSpeedUp, videoClipHasInputEvents, videoClipHasKeyEvents, videoCaptionSourceTracks, videoCaptionTracks, videoProjectCanHaveLayouts, type VideoClipHighlight, type VideoEditorOptions } from '@pixerate/editor/video-editor';
   import ClipInspector from './ClipInspector.svelte';
   import MediaBin from './MediaBin.svelte';
   import TranscriptPanel from './TranscriptPanel.svelte';
@@ -15,6 +15,15 @@
   import type { EffectProvider } from '@pixerate/editor/effects';
   import { useEffects } from '../effects/effects.svelte.js';
   import VideoEffectsPanel from './VideoEffectsPanel.svelte';
+  import VideoFrameStylePanel from './VideoFrameStylePanel.svelte';
+  import VideoMotionBlurPanel from './VideoMotionBlurPanel.svelte';
+  import VideoAutoZoomPanel from './VideoAutoZoomPanel.svelte';
+  import VideoCursorPanel from './VideoCursorPanel.svelte';
+  import VideoKeystrokePanel from './VideoKeystrokePanel.svelte';
+  import VideoLayoutPanel from './VideoLayoutPanel.svelte';
+  import VideoCaptionPanel from './VideoCaptionPanel.svelte';
+  import VideoRegionMaskPanel from './VideoRegionMaskPanel.svelte';
+  import VideoSpeedUpPanel from './VideoSpeedUpPanel.svelte';
 
   interface Props {
     /** The editor to show (default: one made from `options`, destroyed with the component). */
@@ -63,6 +72,7 @@
   const view = videoEditorStateOf(() => ctl);
   const editor = $derived(view.current);
   useEffects(() => ctl, () => effects);
+  let highlights = $state.raw<VideoClipHighlight[]>([]);
   const effectsShown = $derived(showEffects ?? !!(editor.effectsProvider || editor.project.tracks.some((t) => t.clips.some((c) => c.type === 'effect' || c.type === 'adjustment' || c.effects?.length || c.transition?.type === 'effect'))));
 </script>
 
@@ -102,9 +112,59 @@
     <div class="flex min-w-0 flex-col gap-3">
       <ClipInspector controller={ctl} class="min-w-0" />
       {#if effectsShown}<VideoEffectsPanel controller={ctl} class="min-w-0" />{/if}
+      {#if editor.selection.length === 1 && videoClipCanSpeedUp(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-speed-up-section="">
+          <summary class="cursor-pointer text-xs font-medium">Speed up dead time</summary>
+          <VideoSpeedUpPanel controller={ctl} clip={editor.selection[0]} onhighlightschange={(h) => (highlights = h)} class="mt-2" />
+        </details>
+      {/if}
+      {#if editor.selection.length === 1 && videoClipHasInputEvents(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-auto-zoom-section="" open>
+          <summary class="cursor-pointer text-xs font-medium">Zoom on clicks</summary>
+          <VideoAutoZoomPanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
+        </details>
+      {/if}
+      {#if editor.selection.length === 1 && videoClipCanHaveCursor(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-cursor-section="">
+          <summary class="cursor-pointer text-xs font-medium">Cursor</summary>
+          <VideoCursorPanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
+        </details>
+      {/if}
+      {#if editor.selection.length === 1 && videoClipHasKeyEvents(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-keystrokes-section="">
+          <summary class="cursor-pointer text-xs font-medium">Keystrokes</summary>
+          <VideoKeystrokePanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
+        </details>
+      {/if}
+      {#if editor.selection.length === 1 && videoClipCanHaveRegions(editor.project, editor.selection[0])}
+        <details class="rounded-md border border-border p-2" data-regions-section="">
+          <summary class="cursor-pointer text-xs font-medium">Hide and highlight</summary>
+          <VideoRegionMaskPanel controller={ctl} clip={editor.selection[0]} class="mt-2" />
+        </details>
+      {/if}
+      {#if videoCaptionSourceTracks(editor.project).length > 0 || videoCaptionTracks(editor.project).length > 0}
+        <details class="rounded-md border border-border p-2" data-captions-section="">
+          <summary class="cursor-pointer text-xs font-medium">Captions</summary>
+          <VideoCaptionPanel controller={ctl} class="mt-2" />
+        </details>
+      {/if}
+      {#if videoProjectCanHaveLayouts(editor.project)}
+        <details class="rounded-md border border-border p-2" data-layout-section="">
+          <summary class="cursor-pointer text-xs font-medium">Screen and camera layout</summary>
+          <VideoLayoutPanel controller={ctl} class="mt-2" />
+        </details>
+      {/if}
+      <details class="rounded-md border border-border p-2" data-frame-style-section="">
+        <summary class="cursor-pointer text-xs font-medium">Frame style</summary>
+        <VideoFrameStylePanel controller={ctl} class="mt-2" />
+      </details>
+      <details class="rounded-md border border-border p-2" data-motion-blur-section="">
+        <summary class="cursor-pointer text-xs font-medium">Motion blur</summary>
+        <VideoMotionBlurPanel controller={ctl} class="mt-2" />
+      </details>
     </div>
     <div class="flex min-w-0 flex-col gap-2 lg:col-span-3">
-      <VideoTimeline controller={ctl} bind:pxPerSecond {playback} {onplaybackreveal} />
+      <VideoTimeline controller={ctl} bind:pxPerSecond {playback} {onplaybackreveal} {highlights} />
       <EditPlanPreview controller={ctl} />
       {#if showTranscript}{#if transcriptMode === 'editor'}<TranscriptEditor controller={ctl} />{:else}<TranscriptPanel controller={ctl} />{/if}{/if}
       {@render issueList()}

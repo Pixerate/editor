@@ -3205,6 +3205,69 @@
         "step": 0.01
       },
       {
+        "path": "clock.rate",
+        "label": "Time rate",
+        "min": 0.25,
+        "max": 4,
+        "step": 0.05
+      },
+      {
+        "path": "clock.drink",
+        "label": "Thirst",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
+        "path": "water.viscosity",
+        "label": "Thickest water",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
+        "path": "water.evaporation",
+        "label": "Fastest drying",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
+        "path": "memory.halfLife",
+        "label": "Healing half-life (hours)",
+        "min": 0.05,
+        "max": 48,
+        "step": 0.05
+      },
+      {
+        "path": "memory.show",
+        "label": "Remembered",
+        "min": 0.05,
+        "max": 1,
+        "step": 0.01
+      },
+      {
+        "path": "life.spores",
+        "label": "Spores per hour",
+        "min": 0.1,
+        "max": 32,
+        "step": 0.1
+      },
+      {
+        "path": "life.growth",
+        "label": "Growth per hour",
+        "min": 1,
+        "max": 480,
+        "step": 1
+      },
+      {
+        "path": "life.digest",
+        "label": "Paint eaten",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
         "path": "warp.strength",
         "label": "Warp",
         "min": 0,
@@ -3223,6 +3286,27 @@
         "label": "Mirror rotation",
         "min": 0,
         "max": 360,
+        "step": 1
+      },
+      {
+        "path": "deposit.low",
+        "label": "Thinnest take",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
+        "path": "deposit.repel",
+        "label": "Repel",
+        "min": 0,
+        "max": 1,
+        "step": 0.01
+      },
+      {
+        "path": "deposit.scale",
+        "label": "Patch size",
+        "min": 4,
+        "max": 512,
         "step": 1
       }
     ]
@@ -3625,7 +3709,21 @@
       "label": "Thin-film iridescence",
       "group": "Iridescence",
       "summary": "A thin film whose interference colours shift with the viewing angle.",
-      "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it."
+      "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): the film’s interference colours sweep across the spectrum as the angle changes. Pressure varies the film thickness on brushes that follow it. To get a colourshift between two colours (green to purple), solve the film for them (solve_colourshift) and paint it over a dark base."
+    },
+    {
+      "id": "glitter",
+      "label": "Glitter",
+      "group": "Glitter",
+      "summary": "Tiny mirror flakes in the paint that sparkle as the light or view moves.",
+      "howToUse": "Paint a coat, then tilt the view (or move the light, or turn on device tilt): each flake flashes when its angle sends the light to you, so the sparkle moves across the paint. Fine flakes read as a shimmer, chunky ones as separate glints. Holographic flakes flash in rainbow colours; on thin-film iridescence the flakes take the film's colour shift. A dark paint under the flakes makes the flashes stand out."
+    },
+    {
+      "id": "puff",
+      "label": "Puff paint",
+      "group": "Puff paint",
+      "summary": "Thick paint that swells into a raised, soft, foamy bead when you heat it.",
+      "howToUse": "Paint lines or dots, then heat them (the heat brush, or a heated surface): where the heat passes the paint's threshold it puffs up into a matte, slightly paler foam, for good. Heat part of a stroke to puff just that part. A low threshold puffs with a little warmth; a high one needs the heat right on it."
     },
     {
       "id": "ghost",

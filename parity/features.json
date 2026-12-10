@@ -216,6 +216,20 @@
           "swift": "Planned (#546)"
         },
         {
+          "feature": "Captions & Lists of Figures (`captions`: numbered per label, optional chapter numbers, cross-references by label, number or text, DOCX SEQ / REF fields)",
+          "core": "✅ (agent: `add_caption`, `insert_list_of_captions`, via `createRichTextToolProvider`)",
+          "react": "✅",
+          "svelte": "✅",
+          "swift": "Planned (#546)"
+        },
+        {
+          "feature": "Citations & Bibliography (`citations`: CSL-JSON sources on the document; APA, MLA, Chicago author-date and notes (as footnotes), IEEE; style switching; CSL-JSON, BibTeX and RIS import; Pandoc `[@key]` Markdown written and read back for known sources; DOCX as text or Word citation fields, note citations in Word footnotes; a source manager and a citation picker)",
+          "core": "✅ (agent: `add_source`, `insert_citation`, `convert_pandoc_citations`, `set_citation_style`, `insert_bibliography`, via `createRichTextToolProvider`; UI logic: `createCitationSourcesStore`)",
+          "react": "`<CitationSourcesPanel />`, `<CitationPicker />` & `useCitationSources`",
+          "svelte": "`<CitationSourcesPanel />`, `<CitationPicker />` & `createCitationSources`",
+          "swift": "Planned (#546)"
+        },
+        {
           "feature": "Autocorrect Rules & Exceptions (`autocorrect`)",
           "core": "✅",
           "react": "✅",
@@ -366,7 +380,7 @@
           "swift": "Planned (#533)"
         },
         {
-          "feature": "DOCX Import (headings, lists, tables, links, images, footnotes, charts — as `chart` nodes when the schema has them, else a caption and a data table; dependency-free)",
+          "feature": "DOCX Import (headings, lists, tables, links, images, footnotes and endnotes as footnote nodes (`notes: \"list\"` for a plain list), charts — as `chart` nodes when the schema has them, else a caption and a data table; dependency-free)",
           "core": "`docxImportAdapter`",
           "react": "Via core",
           "svelte": "Via core",
@@ -380,7 +394,7 @@
           "swift": "Planned (#533)"
         },
         {
-          "feature": "Word (.docx) Export (styles, lists, tables, images, `chart` nodes as native Word charts, sparklines as text, comments with replies, tracked changes with authors and dates, `privacy: \"strip-authors\"`)",
+          "feature": "Word (.docx) Export (styles, lists, tables, images, `chart` nodes as native Word charts, sparklines as text, comments with replies, tracked changes with authors and dates, `privacy: \"strip-authors\"`, footnotes as Word footnotes, citations as text or Word `CITATION` / `BIBLIOGRAPHY` fields with the sources in Word's source list (`citationFields`))",
           "core": "`exportDocx`, `exportDocxBlob`, `DocxExportController` (`@pixerate/editor/export`)",
           "react": "`useDocxExport`, `ExportDocxButton`",
           "svelte": "`createDocxExport`, `ExportDocxButton`",
@@ -445,6 +459,20 @@
           "core": "✅",
           "react": "✅",
           "svelte": "✅",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Spreadsheet Cell Styles (bold, italic, underline, strike, text and fill colour, alignment, wrap, borders; kept through sort, transpose, fill and paste, with HTML in and out)",
+          "core": "✅",
+          "react": "`<SpreadsheetFormatToolbar />` & `showFormatToolbar`",
+          "svelte": "`<SpreadsheetFormatToolbar />` & `showFormatToolbar`",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Excel Workbooks (.xlsx open and save: values, formulas incl. shared and array, number formats, dates, cell styles, merges, names, widths, heights, hidden rows and columns, frozen panes; dropped-features report)",
+          "core": "✅",
+          "react": "`useSpreadsheetEditor` `importXlsx` / `exportXlsx`",
+          "svelte": "`createReactiveSpreadsheet` `importXlsx` / `exportXlsx`",
           "swift": "Planned (#533)"
         },
         {
@@ -1303,6 +1331,20 @@
           "react": "✅ (`vector.addIsoBoxes` in the command palette and agent tools; `render_diagram` projection; Iso preset in `VectorPerspectivePanel`)",
           "svelte": "✅ (`vector.addIsoBoxes` in the command palette and agent tools; `render_diagram` projection; Iso preset in `VectorPerspectivePanel`)",
           "swift": "✅ (`IsoProjector` in PixerateGeometry, `vector.addIsoBoxes`, the isometric perspective grid); the isometric diagram export: Planned (#533)"
+        },
+        {
+          "feature": "Recolor Artwork (#573: list every colour a drawing uses with its nodes and roles; replace colours everywhere they are stored (fills, strokes, gradient stops, mesh and freeform points, brush paint, text, lenses, frames, overrides, effects, filters, the background) as one undo step, exactly or keeping each colour's tint, lightness or hue, with an OKLab tolerance for near shades; locked nodes are skipped and reported; reduce the drawing to a number of colours; global colours: named document colours linked by value, so editing one changes every use (locked nodes too) in one undo step)",
+          "core": "`vector.listColors`, `vector.recolor`, `vector.reduceColors`, `collectVectorColors`, `planVectorRecolor`, `recolorVectorColor`, `reduceVectorColors`, `mapVectorNodeColors`, `vector.listGlobalColors`, `vector.addGlobalColor`, `vector.setGlobalColor`, `vector.removeGlobalColor`",
+          "react": "✅ (the colour and global-colour commands in the command palette and agent tools)",
+          "svelte": "✅ (the colour and global-colour commands in the command palette and agent tools)",
+          "swift": "✅ (`listColors`, `recolor`, `reduceColors` and the global-colour methods on `VectorEditorController` with their commands, checked against the `recolor` and `global-colors` scenarios)"
+        },
+        {
+          "feature": "Vector Patterns (#568: fill or stroke a path with a symbol tiled in a grid, brick or hex layout with cell size, spacing, row offset, scale, angle and origin; editing the symbol updates every pattern; make a pattern from objects and fill shapes with it in one undo step; expand a pattern into a clipping group of instances; drawn in the canvas, SVG (`<pattern>`, round-tripping its settings; foreign SVG patterns import as symbols) and PDF as the motif flattened to flat-colour outlines; Lottie gets the motif's first colour with a note)",
+          "core": "`VectorPattern`, `vectorPatternCells`, `vectorPatternShapes`, `sanitizeVectorPattern`, `vector.listPatterns`, `vector.makePattern`, `vector.setPattern`, `vector.expandPattern`",
+          "react": "✅ (the pattern commands in the command palette and agent tools; pattern paints render in `VectorEditor`)",
+          "svelte": "✅ (the pattern commands in the command palette and agent tools; pattern paints render in `VectorEditor`)",
+          "swift": "✅ (`listPatterns`, `setPattern`, `expandPattern` and `makeSymbol(place: false)` on `VectorEditorController` with the four pattern commands; `vectorPatternCells`, `vectorPatternShapes` and `vectorPatternSvgDef` draw it in the render data, SVG and PDF, and SVG import reads ours and foreign `<pattern>`s; checked against the `patterns` scenario and `vector-pattern-vectors.json`)"
         }
       ]
     },
@@ -1441,10 +1483,38 @@
           "swift": "Planned (#533)"
         },
         {
-          "feature": "Video Keyframes (clip `opacity`, `volume` and `transform` x / y / scale / rotation as a number or `{ keys: [{ t, v, ease }] }` in clip time; linear, hold, ease-in / out / in-out, `[x1, y1, x2, y2]` cubic-bezier or a spring (`{ spring: 'gentle' | 'quick' | 'bouncy' | 'slow' | { stiffness, damping, mass } }`, stretched to settle at the next key, overshoot allowed, split exactly by `span`, sampled for ffmpeg); two keys at one time make a jump (as at a camera move's cut); split partitions keys exactly, trims and rate stretches keep keys on their frames; ffmpeg export as piecewise-linear expressions; inspector keyframe toggle and add-at-playhead)",
-          "core": "`videoValueAt`, `splitVideoAnimatable`, `videoKeyframeRows`, `videoKeyframeToggleEdit`",
-          "react": "`<ClipInspector>`",
-          "svelte": "`<ClipInspector>`",
+          "feature": "Video Luma-Map Transitions (`transition: { type: 'luma-map', luma }`: the incoming clip shows through a grey map as a threshold sweeps it, from seeded fractal noise, a linear ramp, a radial or diamond distance, a clock angle or an image asset's brightness, with `invert`, a soft edge and an optional coloured border band just ahead of it; presets `noise-dissolve`, `soft-wipe`, `ink-bleed` and `radial-border-wipe`; one map and one set of ramps for the canvas preview, SVG frames and the ffmpeg export (grid masks stretched over the frame); an image map's asset is checked and cannot be removed while used; inspector look, map, seed, angle, softness, border and invert; agent tools `set_video_transition` (`preset`, `luma`) and `list_video_transition_presets`)",
+          "core": "`resolveVideoLuma`, `videoLumaPreset`, `videoLumaMapValue`, `videoLumaMask`, `videoLumaTransitionWith`, `videoTransitionWithType`",
+          "react": "luma controls in `<ClipInspector>`",
+          "svelte": "luma controls in `<ClipInspector>`",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Elastic Retiming & Exit-Pinned Titles (a scene's `stretch` `{ start, end, duration? }` and a title, effect, colour or adjustment clip's `stretch` `{ start, end, length }` protect an intro and outro that keep their pace while only the middle stretches or shrinks when the scene is fitted or the clip trimmed; below `intro + outro` the middle is skipped and both squeeze in proportion (a `stretch-compressed` warning); a scene is warped at compile time so every export agrees, a clip's keys are warped with keys added at the boundaries; a clip's exit is pinned to its out point unless `animateOut.at` sets it by hand, and the hand-set time survives head trims and splits; a title's `reference` frame size scales its type size and margin by `min(vw / w, vh / h)`; inspector Protected intro / outro, Clear stretch, Exit at and Laid out for, one undo step each; agent tools `set_animation_stretch`, `clear_animation_stretch`, `fit_animation` (`mode`), `set_video_clip_stretch`, `clear_video_clip_stretch`, `set_video_clip_exit_time`, `clear_video_clip_exit_time`)",
+          "core": "`elasticTiming`, `referenceLayoutScale` (`/animation`), `MotionStretch`, `motionStretchTiming`, `motionLayoutScale`, `videoClipStretched`, `videoClipExitTiming`, `videoClipAsPlayed`, `describeVideoClipRetiming`",
+          "react": "elastic controls in `<SceneSettings>` and `<ClipInspector>`",
+          "svelte": "elastic controls in `<SceneSettings>` and `<ClipInspector>`",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Frame Style (`project.frame`: an output aspect preset (16:9, 1:1, 4:3, 9:16, 3:4, 4:5 or auto) or exact size, the composition scaled to fit inside padding, rounded corners, a soft drop shadow, an inset border and a colour, gradient or blurred image background behind it; drawn the same in the canvas preview, SVG frames and the ffmpeg export; agent tools `set_video_frame_style` and `list_video_aspect_presets`)",
+          "core": "`resolveVideoFrameStyle`, `mergeVideoFrameStyle`, `videoFrameOutputSize`",
+          "react": "`<VideoFrameStylePanel>` in `<VideoEditor>`",
+          "svelte": "`<VideoFrameStylePanel>` in `<VideoEditor>`",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Motion Blur (`project.motionBlur` `{ amount, samples, shutterAngle }` and a clip's own `motionBlur` amount (0 keeps it sharp): moving pictures are drawn as copies spread along the path their transform takes while the shutter is open (keyframes, entrances, camera moves, auto-zooms, layout transitions, pushes) and averaged, directional for a pan, radial for a zoom, rotational for a turn; still pictures are drawn once; a camera move's own blur is kept on the clip as a floor; the canvas preview and SVG frames draw the same copies, `renderVideoFrameExact` includes it and the plain ffmpeg export notes that it leaves it out; agent tools `set_video_motion_blur` and `get_video_motion_blur`)",
+          "core": "`applyVideoMotionBlur`, `measureVideoMotionBlur`, `videoMotionBlurSpread`, `videoMotionBlurCopies`, `mergeVideoMotionBlur`",
+          "react": "`<VideoMotionBlurPanel>` in `<VideoEditor>`, clip amount in `<ClipInspector>`",
+          "svelte": "`<VideoMotionBlurPanel>` in `<VideoEditor>`, clip amount in `<ClipInspector>`",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Keyframes (clip `opacity`, `volume` and `transform` x / y / scale / rotation as a number or `{ keys: [{ t, v, ease }] }` in clip time; linear, hold, ease-in / out / in-out, `[x1, y1, x2, y2]` cubic-bezier or a spring (`{ spring: 'gentle' | 'quick' | 'bouncy' | 'slow' | { stiffness, damping, mass } }`, stretched to settle at the next key, overshoot allowed, split exactly by `span`, sampled for ffmpeg; also on clip entrances and exits (`animateIn.ease`, driving the movement while the fade keeps its curve), with `<VideoEasePicker>` and a curve preview (`videoEaseCurvePath`) in the inspector); two keys at one time make a jump (as at a camera move's cut); split partitions keys exactly, trims and rate stretches keep keys on their frames; ffmpeg export as piecewise-linear expressions; inspector keyframe toggle and add-at-playhead)",
+          "core": "`videoValueAt`, `splitVideoAnimatable`, `videoKeyframeRows`, `videoKeyframeToggleEdit`, `videoEaseCurvePath`, `VIDEO_EASE_CHOICES`, `videoClipAnimationEase`",
+          "react": "`<ClipInspector>`, `<VideoEasePicker>`",
+          "svelte": "`<ClipInspector>`, `<VideoEasePicker>`",
           "swift": "Planned (#533)"
         },
         {
@@ -1459,6 +1529,55 @@
           "core": "`parseVideoTranscript`, `videoTimelineTranscript`, `findVideoTranscriptText`, `findVideoFillers`, `findVideoTranscriptPauses`, `videoRemoveRangesEdits`",
           "react": "`<TranscriptPanel>`",
           "svelte": "`<TranscriptPanel>`",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Input Events (a screen recording's pointer moves, button presses and releases and key presses on its asset (`VideoAsset.events`), in source ms and source pixels; read strictly and tidied: sorted, exact repeats dropped, events past the asset's end dropped; clicks paired from presses and releases; mapped through each clip's in point, speed and speed ramp onto the timeline, events cut out of the edit left out; an `events-out-of-range` check for events past the end or positions off the picture; a thin event lane on clips with a tick per click and key press; `set_video_asset_events` and `get_video_asset_events`)",
+          "core": "`VideoInputEvents`, `parseVideoInputEvents`, `normalizeVideoInputEvents`, `videoInputClicks`, `videoClipInputEvents`, `videoTrackInputEvents`, `videoClipEventTicks`",
+          "react": "`<VideoTimeline>` event lane",
+          "svelte": "`<VideoTimeline>` event lane",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Speed-Ups Instead of Cuts (dead time found in a clip's source from silence (measured sound), pauses between transcript words, typing bursts (keys closer than a gap, long and fast enough; shortcuts left out) or an idle pointer (no clicks, keys or pointer moves), one source or several; a normal-speed margin kept next to the action; each stretch played at a factor of the clip's speed through a speed ramp with short glides in and out; optionally muted above a speed through volume keyframes; the time saved per stretch and for the clip; proposed as an edit plan applied as one undo step, refusing clips with keyed transform, opacity or volume, and existing ramps unless they may be rebuilt; per-range Apply and Apply all, with the stretches marked on the timeline; `plan_video_speed_ups` agent tool, used by the `pixerate-video-screen-demo` workflow skill)",
+          "core": "`findVideoSpeedUps`, `planVideoSpeedUps`, `videoSpeedUpSegments`, `videoSpeedUpMuteKeys`",
+          "react": "`<VideoSpeedUpPanel>` (in `<VideoEditor>` for a video or audio clip; `<VideoTimeline highlights>`)",
+          "svelte": "`<VideoSpeedUpPanel>` (in `<VideoEditor>` for a video or audio clip; `<VideoTimeline highlights>`)",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Cursor Layer from Pointer Events (a media clip's `cursor` style draws a cursor over a screen recording from its asset's pointer events, in place of the recorded one (which stays in the video): a critically damped spring filter with none / light / medium / smooth presets and per-range overrides in source time, pinned to the raw position from each press to its release so clicks land exactly where they happened; shake removal under a px threshold; size; built-in vector sprites with hotspots (arrow, light arrow, touch dot); fade out after an idle time and back in on movement; glide back to the start position before the clip ends for seamless loops; ripple or circle click effects in a colour; optional tilt with horizontal speed; sampled in timeline time through trims, speed and ramps; drawn the same by the canvas preview and SVG frames over the clip's picture with its transform (zooms enlarge it); the ffmpeg filter export notes it is left out; agent tools `set_video_cursor_style` and `preview_video_cursor_path`, used by the `pixerate-video-screen-demo` workflow skill)",
+          "core": "`videoCursorStateAt`, `videoClipCursorPath`, `videoCursorDrawing`, `mergeVideoCursorStyle`, `resolveVideoCursorStyle`, `videoClipCanHaveCursor`",
+          "react": "`<VideoCursorPanel>` (in `<VideoEditor>` for a clip whose asset has pointer events)",
+          "svelte": "`<VideoCursorPanel>` (in `<VideoEditor>` for a clip whose asset has pointer events)",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Captions (a caption track generated from the transcripts of a track's media, mapped through every trim, speed change, speed ramp and cut; lines broken by maximum characters, lines per caption, maximum duration, pauses and speaker changes, two-line captions balanced; each caption a title clip carrying its words' timings, on a caption track that keeps the style, the source track and a signature of what it was generated from, so a later change to the transcript or the cut shows the captions as stale and regenerating reflows them as one undo step; style: font, size, weight, colours, a background box, anchor and margin, `reveal` line or word by word, `wordEntrance` appear, fade or slide, `lineGrowth` whole, left or centre, optional speaker labels; burned in by the canvas preview, SVG frames and ffmpeg drawtext (a word reveal kept where drawtext can place it, otherwise exported a line at a time with a note); SubRip and WebVTT export in timeline time with voice tags for speakers; transcripts gain speakers (a speaker table on the asset, WebVTT voice tags and WhisperX speakers read) and word times interpolated by length within a cue or segment around known anchors; agent tools `generate_video_captions`, `set_video_caption_style`, `edit_video_caption` and `export_video_captions`, used by the `pixerate-video-social-cut` workflow skill)",
+          "core": "`planVideoCaptions`, `breakVideoCaptions`, `videoCaptionEdits`, `videoCaptionStyleEdits`, `videoEditCaptionEdit`, `videoCaptionsStale`, `exportVideoCaptions`, `interpolateVideoTranscriptWords`, `parseVideoTranscript`",
+          "react": "`<VideoCaptionPanel>` (in `<VideoEditor>` when the media has a transcript)",
+          "svelte": "`<VideoCaptionPanel>` (in `<VideoEditor>` when the media has a transcript)",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Keystroke Overlays and Region Masks (shortcuts pressed in a screen recording, read from its asset's key events through the clip's trim, speed and ramp, become title clips such as `⇧⌘P` or `⌘Z ×3` on a keystroke track that keeps their style (size, anchor at a side or corner, margin, colours, font, fades); typing left out unless letters are shown, hidden combos dropped, repeats merged, each overlay held after its last press and cut at the next; regenerating replaces only that clip's earlier overlays as one undo step; text clips gained an anchor and margin, drawn the same by canvas, SVG and ffmpeg drawtext; region masks on a media clip in source time and pixels, so they follow trims, speed and zooms: `sensitive` blurs or pixelates inside, `highlight` dims outside, bounds static or keyframed; drawn in the layer's picture by the canvas preview and SVG frames (an opaque fill where a renderer cannot blur), exported by ffmpeg with crop, boxblur or a pixelating scale and overlay, or drawbox, checked on a real ffmpeg; agent tools `generate_video_keystroke_overlays`, `set_video_keystroke_style`, `add_video_region_mask`, `update_video_region_mask` and `remove_video_region_mask`, used by the `pixerate-video-screen-demo` workflow skill)",
+          "core": "`planVideoKeystrokeOverlays`, `videoKeystrokeOverlayEdits`, `videoKeystrokeStyleEdits`, `formatVideoKeyCombo`, `parseVideoKeyCombo`, `videoAddRegionMaskEdit`, `videoUpdateRegionMaskEdit`, `videoRemoveRegionMaskEdit`, `videoLayerRegions`",
+          "react": "`<VideoKeystrokePanel>` (in `<VideoEditor>` for a clip whose asset has key events), `<VideoRegionMaskPanel>` (in `<VideoEditor>` for a media clip)",
+          "svelte": "`<VideoKeystrokePanel>` (in `<VideoEditor>` for a clip whose asset has key events), `<VideoRegionMaskPanel>` (in `<VideoEditor>` for a media clip)",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Screen & Camera Layouts (a project-level list of layout ranges over time, each `screen-only`, `camera-overlay`, `split` or `camera-full`, binding a screen and a camera (a top-level video track, or a picture clip on one); a camera bubble anchored at a corner or side with margin, size, circle or rounded shape, aspect and an optional shrink while the screen is zoomed by its auto-zoom keys; a split side by side or stacked with a ratio and flip; ranges never overlap and switch with a spring-eased transition centred on the boundary (from the previous range, or from the tracks as placed after a gap); a pure resolver applied in `videoFrameAt`, so the canvas preview and SVG frames place, mask (rounded or circular) and hide the pictures alike, and the ffmpeg export places each steady stretch with crop, scale, a rounded alpha and timed overlays (transitions cut and the shrink left out, with notes), checked on a real ffmpeg; checks for an unknown binding and a camera under its screen; agent tools `set_video_layout_range`, `list_video_layouts` (where each picture sits at a moment) and `remove_video_layout_range`, used by the `pixerate-video-screen-demo` and `pixerate-talking-head-edit` workflow skills)",
+          "core": "`videoLayoutAt`, `resolveVideoLayoutOptions`, `videoLayoutSlots`, `videoSetLayoutRangeEdit`, `videoRemoveLayoutRangeEdit`, `videoLayoutQuickSpec`, `videoLayoutSummaries`, `videoLayoutSegments`",
+          "react": "`<VideoLayoutPanel>` (in `<VideoEditor>` with two video tracks or layout ranges)",
+          "svelte": "`<VideoLayoutPanel>` (in `<VideoEditor>` with two video tracks or layout ranges)",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Video Automatic Zooms from Clicks (a screen recording's clicks mapped through the clip's trim, speed and ramp; a window from a lead-in before each click to a hold after, windows closer than a merge gap merged into one zoom that pans between clicks, clicks too near the clip's end skipped; zoom 1-4× (default 2), centred on the click or the spring-smoothed pointer path, kept inside the picture; spring eases in and out; written as the clip's scale, x and y keyframes and proposed as an edit plan applied as one undo step, refusing clips that already key them; per-zoom toggles, levels and manual target points; `plan_video_auto_zooms` agent tool and the `pixerate-video-screen-demo` workflow skill)",
+          "core": "`findVideoAutoZooms`, `videoAutoZoomKeys`, `planVideoAutoZooms`, `videoClipHasInputEvents`",
+          "react": "`<VideoAutoZoomPanel>` (in `<VideoEditor>` for a clip whose asset has events)",
+          "svelte": "`<VideoAutoZoomPanel>` (in `<VideoEditor>` for a clip whose asset has events)",
           "swift": "Planned (#533)"
         },
         {
@@ -1567,10 +1686,10 @@
           "swift": "Planned (#533)"
         },
         {
-          "feature": "Video Camera Moves (with an effects provider that has camera moves, such as Flair: a clip is the shot; a `transition` move (glide, whip pan, punch zoom, cut) moves from `from` to `framing` from the clip's start and a `hold` move (Ken Burns drift, crash zoom) plays across the rest of it; baked with `sampleEffectCameraMove` at the project's fps into the clip's x / y / scale / rotation keys over its transform, a cut kept as two keys at one time (a jump) so nothing tweens across it; `base` keeps the transform to put back; `camera-stale` after a trim; `list_video_camera_moves`, `set_clip_camera_move`, `clear_clip_camera_move`)",
+          "feature": "Video Camera Moves (with an effects provider that has camera moves, such as Flair: a clip is the shot; a `transition` move (glide, whip pan, punch zoom, cut) moves from `from` to `framing` from the clip's start and a `hold` move (Ken Burns drift, crash zoom) plays across the rest of it; baked with `sampleEffectCameraMove` at the project's fps into the clip's x / y / scale / rotation keys over its transform; the move in can be retimed by an ease or spring (`camera.ease`, overshoot carried on the way it arrived; refused for moves that cut) with an ease picker and curve preview; a cut kept as two keys at one time (a jump) so nothing tweens across it; `base` keeps the transform to put back; `camera-stale` after a trim; `list_video_camera_moves`, `set_clip_camera_move`, `clear_clip_camera_move`)",
           "core": "`VideoClipCamera`, `bakeVideoClipCamera`, `setClipCameraMove`, `clearClipCameraMove`",
-          "react": "`<ClipCameraMoves>` in `<ClipInspector>`",
-          "svelte": "`<ClipCameraMoves>` in `<ClipInspector>`",
+          "react": "`<ClipCameraMoves>` (with `<VideoEasePicker>`) in `<ClipInspector>`",
+          "svelte": "`<ClipCameraMoves>` (with `<VideoEasePicker>`) in `<ClipInspector>`",
           "swift": "Planned (#533)"
         },
         {
@@ -1588,7 +1707,7 @@
           "swift": "Planned (#533)"
         },
         {
-          "feature": "Video Agent Tools (59 tools: read the project and its nested sequences, what plays at a moment, gaps, check, sound levels and silences of a clip or asset, colour scopes of the rendered frame, transcripts (attach, read, find text, fillers and pauses, cut ranges), render a frame or contact sheet (SVG or PNG), export ffmpeg (with loudness normalisation), a loudness measuring pass or EDL, seek to a time, clip or marker; plan proxy files, attach proxies and set the preview size; read the preview's frame cache; settings, add / change / remove media, add / change / remove / reorder tracks, add / move (refuse, overwrite or insert) / trim / split / delete / change clips, slip / roll / slide, speed ramps and freeze frames, lift / extract a range, cut across tracks, sync lock, transitions, keyframes (set / remove per property), colour looks, LUTs (set / remove) and copying grades between shots, close gaps, markers, batched edits with dry run, undo / redo)",
+          "feature": "Video Agent Tools (89 tools: read the project and its nested sequences, what plays at a moment, gaps, check, sound levels and silences of a clip or asset, colour scopes of the rendered frame, transcripts with speakers (attach, read, find text, fillers and pauses, cut ranges), input events of screen recordings (attach, read by asset, clip or track), automatic zooms on clicks and speed-ups of silences, pauses, typing and idle stretches proposed as plans, a cursor drawn from the pointer (style it, preview its smoothed path), keystroke overlays (generate, restyle), captions from transcripts (generate, restyle, edit one, export SubRip or WebVTT), region masks that blur, pixelate or highlight (add / change / remove), screen and camera layouts over time (set / list / remove), render a frame or contact sheet (SVG or PNG), export ffmpeg (with loudness normalisation), a loudness measuring pass or EDL, seek to a time, clip or marker; plan proxy files, attach proxies and set the preview size; read the preview's frame cache; settings, the frame style (aspect, padding, corners, shadow, background) and motion blur (set, read the streaks at a moment), add / change / remove media, add / change / remove / reorder tracks, add / move (refuse, overwrite or insert) / trim / split / delete / change clips, slip / roll / slide, speed ramps and freeze frames, lift / extract a range, cut across tracks, sync lock, transitions, keyframes (set / remove per property), colour looks, LUTs (set / remove) and copying grades between shots, close gaps, markers, batched edits with dry run, undo / redo)",
           "core": "`createVideoEditorToolProvider`",
           "react": "`useVideoEditorTools`",
           "svelte": "`useVideoEditorTools`",
@@ -1689,6 +1808,20 @@
           "react": "`<ChartInspector>` Annotations section & `<ChartCanvas>`",
           "svelte": "`<ChartInspector>` Annotations section & `<ChartCanvas>`",
           "swift": "`ChartReferenceLine`, `ChartReferenceBand`, `series.callouts`, `highlight` & `ChartController`"
+        },
+        {
+          "feature": "Direct Line Labels (legend position `direct`: each line or area series named at its end in its colour, crowded ends pushed apart, a top legend with a `legend-moved` warning where the chart cannot take them; written to Office as a name label on each last point and read back; `update_chart` agent path)",
+          "core": "`CHART_LEGEND_POSITIONS`, `layoutChart`, `chartToOoxml`, `chartFromOoxml`",
+          "react": "`<ChartInspector>` Legend section & `<ChartCanvas>`",
+          "svelte": "`<ChartInspector>` Legend section & `<ChartCanvas>`",
+          "swift": "`ChartLegendPosition`, `layoutChart`, `chartToOoxml`, `chartFromOoxml` & `ChartInspectorView`"
+        },
+        {
+          "feature": "Small Multiples (a bar, line or area chart split into a grid of matching panels, one per series titled in its colour or one per category; panels per row or fit to the width, one shared value range or each fitted, category labels on the bottom row, `panels-small` / `facets-skipped` warnings; Office export saves one chart; `set_chart_facets` / `remove_chart_facets` agent path)",
+          "core": "`ChartSpec.facet`, `layoutChart`, `chartFacetGrid`, `chartFacetProblem`, `ChartController.setFacets`",
+          "react": "`<ChartInspector>` Panels options & `<ChartCanvas>`",
+          "svelte": "`<ChartInspector>` Panels options & `<ChartCanvas>`",
+          "swift": "`ChartFacet`, `layoutChart`, `chartFacetGrid`, `ChartController.setFacets` & `ChartInspectorView`"
         },
         {
           "feature": "Slope, Likert & Parliament Charts (before → after slopes with dodged end labels, diverging survey bars with a split or separate neutral and agreement sorting, hemicycle seats with the majority line; Ursula chart-document parity)",
@@ -1857,6 +1990,13 @@
           "swift": "Planned (#533)"
         },
         {
+          "feature": "Image Additive Mix & Energy Blend Modes (per-layer `additiveMix` 0..1 from normal over to additive in one composite pass, for glows and light wraps; image-only `hypotenuse` (√(Cb² + Cs²)) and `geometric` (the harmonic mean 2·Cb·Cs / (Cb + Cs)) blend modes in the 8-, 16- and 32-bit compositors, adjustment layers and smart filters; written to PSD as Screen, Darken and an ordinary composite with warnings; pass-through group opacity mixed in premultiplied alpha so edges keep their colour; `set_layer_properties` `additiveMix` / `blend` and `list_layers` agent tools)",
+          "core": "`IMAGE_BLEND_MODES`, `IMAGE_ONLY_BLEND_MODES`, `additiveMixPixel` & `additiveMixRefusal`",
+          "react": "`<LayersPanel>` (Over / Add slider, blend menu)",
+          "svelte": "`<LayersPanel>` (Over / Add slider, blend menu)",
+          "swift": "Planned (#533)"
+        },
+        {
           "feature": "Image Histogram",
           "core": "`computeHistogram`",
           "react": "`<Histogram>` & `useImageHistogram`",
@@ -1931,6 +2071,13 @@
           "core": "`RetouchDabStroke`, `applyRetouchToTile`, `healPixels`, `spotHealPixels`, `seamlessClone`, `dodgeBurn`, `sponge` (`/paint`) & `beginStroke({ tool: 'clone' \\| 'heal' \\| … })`, `setCloneSource`, `setPaintOptions({ retouch })`",
           "react": "`<BrushOptionsBar>` retouch tools with Sample, Aligned, Type, Range, Exposure, Strength, Mode and the clone source",
           "svelte": "`<BrushOptionsBar>` retouch tools with Sample, Aligned, Type, Range, Exposure, Strength, Mode and the clone source",
+          "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Image Wire and Scratch Removal (a polyline along a power line, wire, scratch, crease or stray hair; the corridor within `width` px rebuilt from perpendicular samples `distance` px beyond it on both sides, fitted along the path so gradients survive, by `cross-fade` or `edge-blend`; the surrounding grain measured and put back above a threshold; flat anti-aliased ends; deterministic for a seed; limited by the selection, keeps a transparency-locked layer's alpha, samples the layer, the layers up to it or all layers; one undo step; a Wire / Scratch tool in the Retouch group that draws the path by clicks or drags, Enter applies, Escape clears; `remove_wire_or_scratch` agent tool)",
+          "core": "`removeWireOrScratchPixels`, `normalizeWireRemoval` & `removeWireOrScratch`, `applyWirePath`, `setWireRemovalOptions`, `remove_wire_or_scratch` in `createImageEditorToolProvider`",
+          "react": "`<BrushOptionsBar>` Wire / Scratch tool with Blend, Width, Sample distance, Grain, Grain threshold, Apply and Clear path",
+          "svelte": "`<BrushOptionsBar>` Wire / Scratch tool with Blend, Width, Sample distance, Grain, Grain threshold, Apply and Clear path",
           "swift": "Planned (#533)"
         },
         {
@@ -2051,11 +2198,11 @@
       "title": "Paint editor",
       "features": [
         {
-          "feature": "Paint Editor Controller (canvas size and dpi, a canvas that grows on any side without losing paint (`extendCanvas`: layers, paper grain, guides and recorded strokes move together, wet paint dries first, one undo step, `document.origin` for hosts; agent `extend_canvas`), the shared layer stack with pixel layers and groups, one undo step per stroke or change, live stroke sessions on copy-on-write tiles, rendering through the shared compositor with the paper as its bottom layer)",
-          "core": "`PaintEditorController`, `extendCanvas`, `beginStroke`, `paintStroke`, `compositeTiles`",
+          "feature": "Paint Editor Controller (canvas size and dpi, a canvas that grows on any side without losing paint (`extendCanvas`: layers, paper grain, guides and recorded strokes move together, wet paint dries first, one undo step, `document.origin` for hosts; agent `extend_canvas`), the shared layer stack with pixel layers and groups, one undo step per stroke or change, live stroke sessions on copy-on-write tiles, an eraser drag previewed live across every layer it reaches (wet paint still flowing, dual-colour paint in the scheme replay) and committed as one undo step (`beginErase`), rendering through the shared compositor with the paper as its bottom layer)",
+          "core": "`PaintEditorController`, `extendCanvas`, `beginStroke`, `paintStroke`, `compositeTiles`, `beginErase`",
           "react": "`<PaintEditor>`, `<PaintCanvas>` & `usePaintEditor`",
           "svelte": "`<PaintEditor>`, `<PaintCanvas>` & `createReactivePaintEditor`",
-          "swift": "`PaintEditorController` (live strokes: `beginStroke`, `PaintLiveStroke`), `PaintEditorView`, `PaintCanvasView` & `PaintEditorModel`"
+          "swift": "`PaintEditorController` (live strokes: `beginStroke`, `PaintLiveStroke`), `PaintEditorView`, `PaintCanvasView` & `PaintEditorModel`; the cross-layer eraser drag (beginErase): Planned (#533)"
         },
         {
           "feature": "Paper (generated grain height maps in eleven patterns, seed, scale, repeat or mirror tiling, colour and shading, grain depth, dry and wet tuning, absorption / permeability / roughness for wet media; paper regions: up to four generated patterns (patches, bands, speckle) where the sheet has its own absorption, permeability, roughness, grain depth or colour, read by the wet kernels per cell and by dry media per pixel, moving with the grain; a library of papers in six families; `list_papers`, `get_paper`, `set_paper` (`regions`), `sample_paper` agent tools)",
@@ -2065,11 +2212,11 @@
           "swift": "`PaperSettings`, `renderPaper`, `PaperRegionField`, `samplePaper`, `PaintPaperPanel` (with the wet-media, metallic and backlight sliders; regions through the agent tools)"
         },
         {
-          "feature": "Paint Surfaces (what a painting is on beyond the paper's numbers: a `surface` in the paint document naming a ground (`id`, `name`, `family`, `tier`) whose ground is the paper, saved and reopened with rule settings a later version adds kept as read; a shared catalog with a grounded surface for every paper, field surfaces that bring UV light, ageing, symmetry, magnets, heat sources, a tilt bias, a current, a terrain or magnetism with them (magnet slab, blacklight board, old master panel, kaleidoscope card, hotplate, slanted easel, whirlpool basin, rolling hills, lodestone board; heat sources stay warm while `advance_heat` spreads and cools the rest, a tilt bias adds to the device's canvas tilt, a current is the flow map of every wet layer without its own, and a terrain's downhill is added to every wet layer's flow, and magnetism lets the magnets pull ordinary wet paint), rule surfaces whose warp or mirrors shape every stroke as it is laid (whirl card, hall of mirrors; the stroke records the bent points and its copies), and `surfaceGroupings` in the paint UI contract, ordinary to strange; `set_surface` puts the painting on one as one undo step, its paper and every setting it owns together (UV light and symmetry included, which are otherwise outside the history), with per-call overrides; a surface owns what it sets; surface sliders for what the current surface sets (`SURFACE_SLIDERS`, `ui.json` `sliders.surface`) changed with `setSurfaceValue`, one undo step each; a surface panel in the Paper tab; `list_surfaces`, `get_surface`, `set_surface` agent tools)",
-          "core": "`SURFACE_LIBRARY`, `SURFACE_GROUPINGS`, `SURFACE_SLIDERS`, `surfaceSliders`, `PaintSurface`, `normalizeSurface`, `setSurface`, `setSurfaceValue`, `getSurface`",
+          "feature": "Paint Surfaces (what a painting is on beyond the paper's numbers: a `surface` in the paint document naming a ground (`id`, `name`, `family`, `tier`) whose ground is the paper, saved and reopened with rule settings a later version adds kept as read; a shared catalog with a grounded surface for every paper, field surfaces that bring UV light, ageing, symmetry, magnets, heat sources, a tilt bias, a current, a terrain or magnetism with them (magnet slab, blacklight board, old master panel, kaleidoscope card, hotplate, slanted easel, whirlpool basin, rolling hills, lodestone board; heat sources stay warm while `advance_heat` spreads and cools the rest, a tilt bias adds to the device's canvas tilt, a current is the flow map of every wet layer without its own, and a terrain's downhill is added to every wet layer's flow and its height to the paper height the water reads, so pigment settles in the hollows, and magnetism lets the magnets pull ordinary wet paint), rule surfaces whose warp or mirrors shape every stroke as it is laid (whirl card, hall of mirrors; the stroke records the bent points and its copies) or whose deposit rule thins dry strokes by a noise, band or ring map or beads paint below a repel threshold into droplets (patchy gesso, waxed board; recorded with the stroke and applied again on replay), time surfaces whose clock runs wet time faster or slower or drinks the water (thirsty blotter, honey board, quickening ground), water caps on every wet layer's viscosity and evaporation so a slant, current or terrain reads on a full-size sheet (slanted easel, whirlpool basin, rolling hills) or whose memory brings paint taken off a layer back under the paint as ground time passes, healing it or leaving a palimpsest ghost, or whose life sows mycelium spores into the lowest paint layer and grows them through the paint like biopaint, also while the painting is closed (healing gesso, palimpsest vellum, mould linen; a \"Let an hour pass\" button, and catch-up when a canvas opens), and `surfaceGroupings` in the paint UI contract, ordinary to strange; `set_surface` puts the painting on one as one undo step, its paper and every setting it owns together (UV light and symmetry included, which are otherwise outside the history), with per-call overrides; a surface owns what it sets; surface sliders for what the current surface sets (`SURFACE_SLIDERS`, `ui.json` `sliders.surface`) changed with `setSurfaceValue`, one undo step each; a surface panel in the Paper tab; `list_surfaces`, `get_surface`, `set_surface`, `get_ground_memory`, `get_ground_life`, `advance_ground_time`, `catch_up_ground_time`, `forget_ground_memory` agent tools)",
+          "core": "`SURFACE_LIBRARY`, `SURFACE_GROUPINGS`, `SURFACE_SLIDERS`, `surfaceSliders`, `PaintSurface`, `normalizeSurface`, `setSurface`, `setSurfaceValue`, `getSurface`, `getGroundMemory`, `getGroundLife`, `advanceGroundTime`, `catchUpGroundTime`, `forgetGroundMemory`, `GROUND_TIME_BUTTON`, `normalizeSurfaceDeposit`, `applySurfaceDeposit`",
           "react": "`<SurfacePanel>` (in `<PaperPanel>`)",
           "svelte": "`<SurfacePanel>` (in `<PaperPanel>`)",
-          "swift": "`PaintSurface`, `SURFACE_LIBRARY`, `SURFACE_GROUPINGS`, `setSurface`, `setSurfaceValue`; `PaintEditorModel` `surface`, `setSurface`, `surfaceSliders`, `setSurfaceValue` (no SwiftUI surface panel yet)"
+          "swift": "`PaintSurface`, `SURFACE_LIBRARY`, `SURFACE_GROUPINGS`, `setSurface`, `setSurfaceValue`; `getGroundMemory`, `getGroundLife`, `advanceGroundTime`, `catchUpGroundTime`, `forgetGroundMemory`, `applySurfaceDeposit`; `PaintEditorModel` `surface`, `setSurface`, `surfaceSliders`, `setSurfaceValue`, `groundRemembers`, `groundLives`, `letGroundTimePass` (no SwiftUI surface panel yet)"
         },
         {
           "feature": "Dry Media Brushes (pencil, pastel, charcoal, crayon, chalk, airbrush, marker, ink pen, brush pen, ballpoint, gel pen, fineliner, erasers, blender, smudge, Mixer Brush on the shared engine; paper grain response that catches the peaks at light pressure; pressure, tilt, barrel rotation and velocity dynamics; separate position and pressure smoothing; fixed / follow-stroke / barrel rotation; seeded jitter that replays exactly; `paint_stroke` agent tool)",
@@ -2315,6 +2462,90 @@
           "react": "`<FerroPanel>` (in `<SpecialtyPanel>`), magnet handles in `<PaintCanvas>` (`/paint-editor`)",
           "svelte": "`<FerroPanel>` (in `<SpecialtyPanel>`), magnet handles in `<PaintCanvas>` (`/paint-editor`)",
           "swift": "✅ `FerroSettings`, `PaintMagnet`, `ferroFieldAt`, `ferroSpikeHeightAt`, `advectFerro`, `bakeFerroIntoThick`; `PaintEditorController` `addMagnet`, `updateMagnet`, `removeMagnets`, `listMagnets`, `getFerrofluid`, `cureFerrofluid`; `PaintFerroPanel` (in `PaintSpecialtyPanel`) and magnet guides in `PaintCanvasView`"
+        },
+        {
+          "feature": "Portal Paint (#1011: the `portal-paint` brush, `marks.kind: 'portal'`, lays no paint but makes a portal, its path plus the tip width, at most 6 per painting, saved as `doc.portals`; with two or more, a dab, eraser, mixer, blender, smudge, particle, bristle, impasto or wet paint stroke that crosses into one portal also paints out of every other one, rigidly mapped between the portals' frames, from the crossing until pen-up; one hop; exits are late-opening stroke copies recorded as `portalExits` with their copy slot, so undo, save, load, replay and canvas growth keep them; overlay outlines with an angle marker; agent tools `list_portals`, `remove_portals`, `clear_portals`, and `paint_stroke` / `stroke_path` return `portal` or `portalExits`)",
+          "core": "`makePortal`, `portalMap`, `PortalWatch`, `segmentTouchesPortal`, `portalTakes`, `strokeEngineCopies`, `CopyGate`, `createPortalTools` (`/paint-editor`)",
+          "react": "`<PortalsPanel>` (in `<SpecialtyPanel>`), portal outlines in `<PaintCanvas>` (`/paint-editor`)",
+          "svelte": "`<PortalsPanel>` (in `<SpecialtyPanel>`), portal outlines in `<PaintCanvas>` (`/paint-editor`)",
+          "swift": "✅ `PaintPortal`, `PortalExit`, `portalOutline` (exits open late in the engines, as in the core); `PaintEditorController` `listPortals`, `removePortals`, `clearPortals`; `PaintPortalsPanel` (in `PaintSpecialtyPanel`) and portal outlines in `PaintCanvasView`"
+        },
+        {
+          "feature": "Echo Paint (#838: the `echo` brush facet, `count` 1..8, `delay` 0.1..10 simulated seconds, `decay`, drift `dx` / `dy` / `rotate` / `scale`, on dab, mixer, impasto, particle and bristle mark brushes, presets `echo-ink` and `afterimage`; a stroke's commit schedules its echoes on the document's echo clock, saved as `doc.echoes`, in the same undo step; `advanceEchoes` moves the clock on and paints the due echoes as recorded strokes, the stroke replayed through the drift `n` times with tip size and opacity scaled by `(1 - decay)^n`, not an undo step; agent tools `list_echoes`, `advance_echoes`, `silence_echoes`, and `paint_stroke` / `stroke_path` return the `echoes` they scheduled; a live echo clock in the editor view)",
+          "core": "`normalizeEcho`, `echoMap`, `echoStrength`, `echoStateFromJSON`, `createEchoTools`, `PaintEditorController.playEchoes` (`/paint-editor`)",
+          "react": "`<EchoesPanel>` (in `<SpecialtyPanel>`, runs the echo clock) (`/paint-editor`)",
+          "svelte": "`<EchoesPanel>` (in `<SpecialtyPanel>`, runs the echo clock) (`/paint-editor`)",
+          "swift": "✅ `EchoSettings`, `EchoState`, `PendingEcho`, `normalizeEcho`, `echoMap`, `echoStrength`; `PaintEditorController` `listEchoes`, `advanceEchoes`, `silenceEchoes`, `playEchoes` (`PaintEchoPlayer`); `PaintEchoesPanel` (in `PaintSpecialtyPanel`) and `PaintEditorModel.runEchoClock`"
+        },
+        {
+          "feature": "Gravity Paint (#840: the `gravity` brush facet, `mass` 0..1 times pen pressure, `reach` 1..40 tip radii, `sign` attract or repel, `override` 0..1 of the canvas tilt cancelled within reach, on continuous dab, wet paint, mixer, impasto and bristle mark brushes, presets `gravity-well` and `antigravity-well` (clear tips that lay only a well) and `heavy-wash`; a stroke lays a well along its path (at most 16, saved as `doc.gravityWells`, undoable) that pulls wet paint on its layer toward the path or pushes it away as wet time runs, one more push in the layer's flow map; agent tools `list_gravity_wells`, `update_gravity_well`, `remove_gravity_wells`, and `paint_stroke` / `stroke_path` return the well they laid)",
+          "core": "`normalizeGravity`, `makeGravityWell`, `gravityWellsFromJSON`, `gravityField`, `tiltAccel`, `createGravityTools`, `PaintEditorController.listGravityWells` (`/paint-editor`)",
+          "react": "`<GravityPanel>` (in `<SpecialtyPanel>`) (`/paint-editor`)",
+          "svelte": "`<GravityPanel>` (in `<SpecialtyPanel>`) (`/paint-editor`)",
+          "swift": "✅ `GravitySettings`, `GravityWell`, `normalizeGravity`, `makeGravityWell`, `gravityField`, `tiltAccel`; `PaintEditorController` `listGravityWells`, `updateGravityWell`, `removeGravityWells`; `PaintGravityPanel` (in `PaintSpecialtyPanel`)"
+        },
+        {
+          "feature": "Undead Paint (#834: the `undead` brush facet, `rise` 0.5..60 simulated seconds, `fade` 0..0.9, `lives` 1..9, on dab, mixer, impasto, particle and bristle mark brushes, presets `grave-ink` and `revenant`; every undead stroke is watched, saved as `doc.undead`, and an undo step that changes the pixels in its bounds (an erase or paint over it) schedules a rise on the undead clock, so undoing the erase cancels it; `advanceUndead` repaints the due strokes over what covered them, fainter by `(1 - fade)^n`, as recorded strokes without an undo step, until the lives run out; sealing, clearing or deleting the layer lays it to rest; agent tools `list_undead`, `advance_undead`, `seal_undead`; a live undead clock in the editor view)",
+          "core": "`normalizeUndead`, `undeadStrength`, `undeadStateFromJSON`, `createUndeadTools`, `PaintEditorController.playUndead` (`/paint-editor`)",
+          "react": "`<UndeadPanel>` (in `<SpecialtyPanel>`, runs the undead clock) (`/paint-editor`)",
+          "svelte": "`<UndeadPanel>` (in `<SpecialtyPanel>`, runs the undead clock) (`/paint-editor`)",
+          "swift": "✅ `UndeadSettings`, `UndeadState`, `UndeadEntry`, `normalizeUndead`, `undeadStrength`; `PaintEditorController` `listUndead`, `advanceUndead`, `sealUndead` (the echo player runs the undead clock too); `PaintUndeadPanel` (in `PaintSpecialtyPanel`)"
+        },
+        {
+          "feature": "Shy Paint (#839: the `shy` brush facet, `reach` 4..120 px, `speed` 1..40 px, `recover` 0..1, `afraid` cursor, paint or both, on dab, mixer, particle and bristle mark brushes, presets `wallflower` and `skittish`; every shy stroke is watched, saved as `doc.shy`, and a later pen-down stroke within its reach (the pen path of any stroke, or a mark stroke's paint on its layer) moves its footprint pixels away by whole pixels in that stroke's undo step, the nearer the further, cut at the canvas edge; with `recover` it creeps home when a stroke leaves it alone; `paint_stroke` and `stroke_path` report `shyMoves`; agent tools `list_shy`, `calm_shy`)",
+          "core": "`normalizeShy`, `shyRetreat`, `moveShyFootprint`, `shyStateFromJSON`, `createShyTools`, `PaintEditorController.listShy`, `PaintEditorController.calmShy` (`/paint-editor`)",
+          "react": "`<ShyPanel>` (in `<SpecialtyPanel>`) (`/paint-editor`)",
+          "svelte": "`<ShyPanel>` (in `<SpecialtyPanel>`) (`/paint-editor`)",
+          "swift": "✅ `ShySettings`, `ShyState`, `ShyEntry`, `ShyMove`, `normalizeShy`, `shyRetreat`, `moveShyFootprint`; `PaintEditorController` `listShy`, `calmShy`; `PaintShyPanel` (in `PaintSpecialtyPanel`)"
+        },
+        {
+          "feature": "Colourshift (#862: thin-film iridescence chosen by colour; `solve_colourshift` finds the film `thickness` and `ior` whose face-on and grazing (60°) colours over a base come closest to a pair, on a fixed grid with deterministic trigonometry, and returns the colours it really shows, their distance and whether they are close; presets `chameleon-magenta-green`, `chameleon-copper-teal`, `chameleon-blue-gold` over a near-black base; the iridescence guide names the colour-first method)",
+          "core": "`solveColourshift`, `colourshiftColour`, `parseHexColour`, `createColourshiftTools` (`/paint-editor`)",
+          "react": "`<ColourshiftPanel>` (in `<SpecialtyPanel>`: face, grazing and base colours, the colours the solved film shows, Paint this colourshift) (`/paint-editor`)",
+          "svelte": "`<ColourshiftPanel>` (in `<SpecialtyPanel>`: face, grazing and base colours, the colours the solved film shows, Paint this colourshift) (`/paint-editor`)",
+          "swift": "✅ `solveColourshift`, `colourshiftColour`, `parseHexColour` and the `solve_colourshift` tool; presets in the brush list; `PaintColourshiftPanel` (in `PaintSpecialtyPanel`)"
+        },
+        {
+          "feature": "Glitter (#862 flake: the `glitter` brush facet, `amount` 0..1, `size` 1.5 / 3 / 6 / 10 px and `holographic`; mirror flakes kept in the film channel's blue byte, placed and tilted by a hash of their cell so every render and implementation agrees, each flashing in a narrow lobe where its tilt sends the light to the viewer and fading in and out smoothly as the view tilt moves; holographic flakes flash a rainbow, flakes on a thin film take its colours; presets `fine-glitter`, `gold-glitter`, `holographic-glitter`, `colourshift-flake`; a Glitter specialty kind with a Tilt view guide; agents set it through `set_brush` / `create_brush` and check it with `check_brush`, which refuses it on hosts that lay no film)",
+          "core": "`glitterFlakeAt`, `FilmBuffer`, `GLITTER_SIZES`, `DEFAULT_GLITTER` (`/paint-editor`); the `glitter` facet in `/brushes`",
+          "react": "`<BrushEditor>` Glitter controls (Specialty: flakes, flake size, holographic); `<SpecialtyPanel>` view tilt (`/paint-editor`)",
+          "svelte": "`<BrushEditor>` Glitter controls (Specialty: flakes, flake size, holographic); `<SpecialtyPanel>` view tilt (`/paint-editor`)",
+          "swift": "✅ `GlitterSettings`, `glitterFlakeAt` and the flake lighting in `lightTile`, matching the TypeScript pixels (`glitter` scenario); presets in the brush list; the Glitter guide in `PaintSpecialtyPanel`"
+        },
+        {
+          "feature": "Puff paint (the `puff` brush facet on thick paint, `expansion`, `threshold` and `foam`; strokes lay an unpuffed charge in the layer's puff channel, and `paint_heat` / `advance_heat` puff it where the heat passes its threshold into a raised, matte, paler, bubbly bead baked into the relief, once and for good; both return `puffed`; presets `puff-paint`, `foamy-puff`, `quick-puff`; a Puff paint specialty kind whose guide offers heat; agents set it with `set_brush` and puff it with `paint_heat`)",
+          "core": "`bakePuff`, `PuffBuffer`, `puffFoamAt`, `DEFAULT_PUFF` (`/paint-editor`); the `puff` facet in `/brushes`",
+          "react": "`<BrushEditor>` Puff paint controls (Specialty: puff height, puff heat, foam); `<SpecialtyPanel>` heat (`/paint-editor`)",
+          "svelte": "`<BrushEditor>` Puff paint controls (Specialty: puff height, puff heat, foam); `<SpecialtyPanel>` heat (`/paint-editor`)",
+          "swift": "✅ `PuffSettings`, the puff channel and `bakePuff` in the heat steps, matching the TypeScript pixels (`puff` scenario); presets in the brush list; the Puff paint guide in `PaintSpecialtyPanel`"
+        },
+        {
+          "feature": "Weathering Paint (#861, surface-aware deposit: the `weathering` brush facet, `recess`, `ridge` and `metal` weights 0..1, on dab, mixer, particle and bristle mark brushes on pixel layers, presets `grime-wash`, `dry-brush-edge` and `rust-bloom`; when a stroke is committed each pixel it changed keeps the product of (1 - w + w x share) of the change, the relief share from the layer's thick-paint height against the mean of a 9x9 box (integer sums) and the metal share from its metallic channel; `paint_stroke` reports `weathering.kept`)",
+          "core": "`normalizeWeathering`, `applyWeathering`, `scaleStrokeChange` (`/paint-editor`); the `weathering` facet in `/brushes`",
+          "react": "`<BrushEditor>` weathering controls (Weathers by the surface, Into recesses, Onto ridges, Onto metal) (`/paint-editor`)",
+          "svelte": "`<BrushEditor>` weathering controls (Weathers by the surface, Into recesses, Onto ridges, Onto metal) (`/paint-editor`)",
+          "swift": "✅ `WeatheringSettings`, `normalizeWeathering`, `applyWeathering`; weathering strokes in `PaintEditorController`; brush editor controls from the shared UI table; presets `grime-wash`, `dry-brush-edge`, `rust-bloom` in the brush list"
+        },
+        {
+          "feature": "Elastic Paint (#832: the `elastic` brush facet, `tension` 0.05..1, `damping` 0.01..1, `pins` ends, start or none, on dab, mixer, particle and bristle mark brushes, presets `rubber-band` and `slack-line`; elastic strokes paint only on a stroke layer; each keeps a chain of up to 24 nodes along its path, saved as `doc.elastic`, that pulls toward straight between its pins in fixed 1/30 s steps as the elastic clock runs, moving and redrawing the stroke; ticks are not undo steps; a pluck pulls a free point aside as one undo step; cure keeps the shape; agent tools `list_elastic`, `pluck_elastic`, `advance_elastic`, `cure_elastic`)",
+          "core": "`normalizeElastic`, `elasticChain`, `stepElastic`, `elasticPoints`, `elasticStateFromJSON`, `createElasticTools`, `PaintEditorController.listElastic`, `PaintEditorController.advanceElastic`, `PaintEditorController.pluckElastic`, `PaintEditorController.cureElastic`, `PaintEditorController.playElastic` (`/paint-editor`)",
+          "react": "`<ElasticPanel>` (in `<SpecialtyPanel>`, runs the elastic clock, plucks and cures) (`/paint-editor`)",
+          "svelte": "`<ElasticPanel>` (in `<SpecialtyPanel>`, runs the elastic clock, plucks and cures) (`/paint-editor`)",
+          "swift": "✅ `ElasticSettings`, `ElasticState`, `ElasticEntry`, `ElasticSummary`, `normalizeElastic`, `elasticChain`, `stepElastic`, `elasticPoints`; `PaintEditorController` `listElastic`, `advanceElastic`, `pluckElastic`, `cureElastic` (the echo player runs the elastic clock too); `PaintElasticPanel` (in `PaintSpecialtyPanel`)"
+        },
+        {
+          "feature": "Infection Paint (#831: the `infection` brush facet, `rate` 1..60 px a simulated second, `jump` 0..12 px over bare canvas, `strength` 0..1, `reach` 8..1000 px, on dab, mixer, impasto, particle and bristle mark brushes, presets `contagion` and `blight`; a stroke starts an outbreak at its path, saved as `doc.infection`; as the infection clock runs, its front moves only through paint on its layer (and gaps up to twice `jump`) by integer chamfer distance and shifts each paint pixel it reaches toward the stroke's colour once; ticks are not undo steps; locked and wet layers wait; agent tools `list_infections`, `advance_infection`, `cure_infection`)",
+          "core": "`normalizeInfection`, `infectionSeeds`, `infectionReach`, `spreadInfection`, `infectionStateFromJSON`, `createInfectionTools`, `PaintEditorController.listInfections`, `PaintEditorController.advanceInfection`, `PaintEditorController.cureInfection`, `PaintEditorController.playInfection` (`/paint-editor`)",
+          "react": "`<InfectionPanel>` (in `<SpecialtyPanel>`, runs the infection clock) (`/paint-editor`)",
+          "svelte": "`<InfectionPanel>` (in `<SpecialtyPanel>`, runs the infection clock) (`/paint-editor`)",
+          "swift": "✅ `InfectionSettings`, `InfectionState`, `InfectionEntry`, `InfectionSummary`, `normalizeInfection`, `infectionSeeds`, `spreadInfection`; `PaintEditorController` `listInfections`, `advanceInfection`, `cureInfection` (the echo player runs the infection clock too); `PaintInfectionPanel` (in `PaintSpecialtyPanel`)"
+        },
+        {
+          "feature": "Time Paint (#829: the `time` brush facet on the eraser tool, `depth` 1..50 undo steps (default 5) and `pressure` (a light touch goes back fewer), presets `time-eraser` and `rewind`; where the eraser passes the layer comes back to how it was that many undo steps ago, weighted by the eraser's own coverage, in one undo step of its own; it reaches only as far as the undo history; `paint_stroke` and `stroke_path` report `time` (`depth`, `reached`, `before`); wet and stroke layers are refused)",
+          "core": "`normalizeTime`, `timeDepth`, `timeComposite`, `MAX_TIME_DEPTH` (`/paint-editor`); the `time` facet in `/brushes`",
+          "react": "`<BrushEditor>` time controls (Turns back time, Steps back, Pressure sets depth) (`/paint-editor`)",
+          "svelte": "`<BrushEditor>` time controls (Turns back time, Steps back, Pressure sets depth) (`/paint-editor`)",
+          "swift": "✅ `TimeSettings`, `TimeReach`, `normalizeTime`, `timeDepth`, `timeComposite`; `PaintEditorController` time strokes; presets `time-eraser`, `rewind` in the brush list"
         },
         {
           "feature": "Specialty Paint Guides & Specialty Panel (specialty brushes, the ones whose effect needs the canvas set up: ferrofluid, UV-fluorescent and thermochromic ink, thin-film iridescence, ghost, mutation and live-pattern paint (`BRUSH_SPECIALTIES`), filed in their own library group and edited in an opt-in Specialty section; a guide card on the brush panel for the active specialty brush with how to use it, the canvas's live readiness (UV blacklight off or on, canvas cool or warm against the ink's threshold, magnets placed, view tilted, a mutation agent connected, wet time running) and one-click setup (Turn on UV blacklight, Warm canvas, Step heat, Cool canvas, Add magnet, Cure spikes, Tilt view, Reset tilt, Seed pattern, Open Specialty panel); a Specialty tab beside Paper with the UV blacklight and heat, magnets and the view tilt, marked while specialty paint is in play; agent tool `get_specialty_guides`, whose actions name the tool and arguments that set the canvas up)",

@@ -31,6 +31,7 @@ import { createMarkdownStyleToolProvider } from '../src/tools/markdown-style';
 import { createTextProposalToolProvider } from '../src/tools/text-proposal-tools';
 import { createTextProposals } from '../src/tools/text-proposals';
 import { createSpreadsheetStyleToolProvider, spreadsheetStyleDomain } from '../src/spreadsheet/style';
+import { createSpreadsheetFileToolProvider } from '../src/spreadsheet/xlsx-tools';
 import { createDiagramStyleToolProvider, diagramStyleDomain } from '../src/diagram/style';
 import { canvasStyleDomain, createCanvasStyleToolProvider } from '../src/canvas/style';
 import { createTypographyStyleToolProvider, typographyStyleDomain } from '../src/typography/style';
@@ -140,7 +141,7 @@ function expectedBySkill(): Record<string, string[]> {
 			...toolNames(createRichTextToolProvider(doc, { id: 'doc' })),
 			...toolNames(
 				createRichTextToolProvider(
-					new Editor({ extensions: createRichTextPreset({ footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true, inlineStickers: true }), content: '<p>x</p>' }),
+					new Editor({ extensions: createRichTextPreset({ footnotes: true, bookmarks: true, crossReferences: true, tableOfContents: true, captions: true, citations: true, inlineStickers: true }), content: '<p>x</p>' }),
 					{ id: 'structure' }
 				)
 			),
@@ -158,7 +159,8 @@ function expectedBySkill(): Record<string, string[]> {
 			...toolNames(createSpreadsheetToolProvider(sheet, { id: 'sheet' })),
 			...commandIds(createSpreadsheetCommands(stub)),
 			...toolNames(createDocumentToolProvider(createSpreadsheetEditorDocument(sheet), { store: documentStore() })),
-			...toolNames(createSpreadsheetStyleToolProvider(sheet, styles))
+			...toolNames(createSpreadsheetStyleToolProvider(sheet, styles)),
+			...toolNames(createSpreadsheetFileToolProvider(sheet, { files: () => [] }))
 		],
 		'pixerate-canvas': [
 			...toolNames(editorMcp, (n) => n.startsWith('canvas_') || shared.includes(n)),
@@ -237,6 +239,7 @@ function expectedBySkill(): Record<string, string[]> {
 		'pixerate-video-social-cut': [],
 		'pixerate-video-colour-grade': [],
 		'pixerate-video-montage': [],
+		'pixerate-video-screen-demo': [],
 		'pixerate-chart-choose-and-build': [],
 		'pixerate-chart-annotate': [],
 		'pixerate-spreadsheet-analysis': [],
@@ -304,6 +307,7 @@ const FACTORIES: Record<string, string> = {
 	createFormatCommands: 'pixerate-rich-text',
 	createSpreadsheetToolProvider: 'pixerate-spreadsheet',
 	createSpreadsheetStyleToolProvider: 'pixerate-spreadsheet',
+	createSpreadsheetFileToolProvider: 'pixerate-spreadsheet',
 	createSpreadsheetCommands: 'pixerate-spreadsheet',
 	createCanvasComponentToolProvider: 'pixerate-canvas',
 	createCanvasStyleToolProvider: 'pixerate-canvas',
@@ -337,6 +341,7 @@ const FACTORIES: Record<string, string> = {
 	createPaintEditorToolProvider: 'pixerate-paint-editor',
 	createPaintStyleToolProvider: 'pixerate-paint-editor',
 	createFerroTools: 'pixerate-paint-editor',
+	createPortalTools: 'pixerate-paint-editor',
 	createTimeMachineTools: 'pixerate-paint-editor',
 	createPaintEffectsToolProvider: 'pixerate-paint-editor',
 	createPaintProposalToolProvider: 'pixerate-paint-editor',
@@ -403,6 +408,7 @@ const WORKFLOWS: Record<string, string> = {
 	'pixerate-video-social-cut': 'pixerate-video-editor',
 	'pixerate-video-colour-grade': 'pixerate-video-editor',
 	'pixerate-video-montage': 'pixerate-video-editor',
+	'pixerate-video-screen-demo': 'pixerate-video-editor',
 	'pixerate-chart-choose-and-build': 'pixerate-chart',
 	'pixerate-chart-annotate': 'pixerate-chart',
 	'pixerate-spreadsheet-analysis': 'pixerate-spreadsheet',

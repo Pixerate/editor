@@ -119,12 +119,14 @@ extension PaintEditorController {
         if let f = wet.surfaceFlow { o["surfaceFlow"] = f.json }
         if let t = wet.surfaceTerrain { o["surfaceTerrain"] = t.json }
         if let m = wet.surfaceMagnets { o["surfaceMagnetism"] = .number(m.magnetism) }
+        if let k = wet.surfaceClock { o["surfaceClock"] = ["rate": .number(k.rate), "drink": .number(k.drink)] }
+        if let w = wet.surfaceWater { o["surfaceWater"] = ["viscosity": .number(w.viscosity), "evaporation": .number(w.evaporation)] }
         o["gpu"] = .string(wet.gpuMode)
         o["gpuActive"] = false
         return o
     }
 
-    /// The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962) through every change, undo and load included.
+    /// The water follows the surface's tilt bias and magnetism (#963), current and terrain (#962), and clock (#965) through every change, undo and load included.
     func syncSurfaceTilt() {
         // Not during init: the wet layers come after the first emit.
         guard let wet = self.wet else { return }
@@ -133,9 +135,13 @@ extension PaintEditorController {
         let flow = settings?["flow"]?.objectValue
         let terrain = settings?["terrain"]?.objectValue
         let magnetism = settings?["magnetism"]?.objectValue?["strength"]?.numberValue
-        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && wet.surfaceMagnets == nil && bias == nil && flow == nil && terrain == nil && magnetism == nil { return }
+        let clock = settings?["clock"]?.objectValue
+        let water = settings?["water"]?.objectValue
+        if wet.tiltBias.angle == 0 && wet.surfaceFlow == nil && wet.surfaceTerrain == nil && wet.surfaceMagnets == nil && wet.surfaceClock == nil && wet.surfaceWater == nil && bias == nil && flow == nil && terrain == nil && magnetism == nil && clock == nil && water == nil { return }
         wet.setTiltBias(bias.map { WetTilt(angle: $0["angle"]?.numberValue ?? 0, direction: $0["direction"]?.numberValue ?? 0) })
         wet.setSurfaceTerrain(terrain.map { normalizeTerrain($0) })
+        wet.setSurfaceClock(clock.map { (rate: $0["rate"]?.numberValue ?? 1, drink: $0["drink"]?.numberValue ?? 0) })
+        wet.setSurfaceWater(water.map { (viscosity: $0["viscosity"]?.numberValue ?? 1, evaporation: $0["evaporation"]?.numberValue ?? 1) })
         wet.setSurfaceMagnets(magnetism.map { m in (magnetism: m, magnets: (doc.magnets ?? []).map { WetMagnetPull(x: $0.x, y: $0.y, strength: $0.strength, radius: $0.radius) }) })
         wet.setSurfaceFlow(flow.map { normalizeFlow($0) })
     }
@@ -184,10 +190,11 @@ extension PaintEditorController {
 
     /// Lets the paint flow for `steps` simulation steps now (or `seconds` at the wet speed). Not an undo step.
     public func advanceWet(steps: Int?, seconds: Double?) throws -> JSONObject {
-        let n = steps ?? Int(JS.round((seconds ?? 1) * wet.speed))
+        // A surface clock (#965) runs wet time faster or slower on its ground: seconds become more or fewer steps.
+        let n = steps ?? Int(JS.round((seconds ?? 1) * wet.stepRate))
         if !(n >= 0 && n <= 100000) { throw PaintEditorError("steps \(n) is out of range; use 0..100000 (or seconds).") }
         let run = wet.advance(n)
-        let sec = seconds ?? Double(n) / wet.speed
+        let sec = seconds ?? Double(n) / wet.stepRate
         if sec > 0 { advanceMutations(sec) }
         emit()
         let st = wetState()
@@ -732,14 +739,16 @@ extension PaintEditorController {
         let field = doc.heat.map(cloneHeatField) ?? createHeatField(doc.canvas.width, doc.canvas.height)
         let painted = paintHeatField(field, points, radius: radius, temperature: temperature)
         let dried = try dryWetFromHeat(field)
-        let next = doc.with { $0.heat = painted.stats.max > 0 ? field : nil }
-        if painted.stats.max > 0 || before.heat != nil || wetOp != nil {
-            commit("Paint heat", withWetEvents(next), before: before)
+        let heated = doc.with { $0.heat = painted.stats.max > 0 ? field : nil }
+        let (next, puffed) = puffFromHeat(heated, field)
+        if painted.stats.max > 0 || before.heat != nil || wetOp != nil || !puffed.isEmpty {
+            commit(puffed.isEmpty ? "Paint heat" : "Puff paint", withWetEvents(next), before: before)
         } else {
             emit()
         }
         var out = painted.stats.json
         out["dried"] = .array(dried)
+        out["puffed"] = .array(puffed)
         return out
     }
 
@@ -752,18 +761,21 @@ extension PaintEditorController {
         }
         let sources = surfaceHeatSources(doc.surface)
         if (doc.heat.map { heatStats($0).max == 0 } ?? true) && sources.isEmpty {
-            return ["steps": .number(Double(steps)), "max": .number(0), "mean": .number(0), "hotCells": .number(0), "bounds": .null, "dried": .array([])]
+            return ["steps": .number(Double(steps)), "max": .number(0), "mean": .number(0), "hotCells": .number(0), "bounds": .null, "dried": .array([]), "puffed": .array([])]
         }
         let field = doc.heat.map(cloneHeatField) ?? createHeatField(doc.canvas.width, doc.canvas.height)
         let stats = advanceHeatField(field, steps: steps, sources: sources)
         let dried = try dryWetFromHeat(field)
-        let next = doc.with { $0.heat = stats.max > 0 ? field : nil }
+        let heated = doc.with { $0.heat = stats.max > 0 ? field : nil }
+        // Puff paint the heat reaches puffs as time passes (not an undo step, like drying).
+        let (next, puffed) = puffFromHeat(heated, field)
         documentRevision += 1
         doc = withWetEvents(next)
         emit()
         var out = stats.json
         out["steps"] = JSONValue.number(Double(steps))
         out["dried"] = JSONValue.array(dried)
+        out["puffed"] = JSONValue.array(puffed)
         return out
     }
 
@@ -775,6 +787,31 @@ extension PaintEditorController {
         }
         commit("Clear heat", doc.with { $0.heat = nil })
         return ["cleared": .bool(true)]
+    }
+
+    /**
+     * Puffs the puff paint on every unlocked pixel layer where `field` passes its threshold: bakes it
+     * into raised matte foam (`bakePuff`). Returns `d` itself when nothing puffed, and one
+     * `{ layerId, bounds, pixels }` per layer that puffed.
+     */
+    func puffFromHeat(_ d: PaintDocumentState, _ field: HeatField) -> (PaintDocumentState, [JSONValue]) {
+        guard let thick = d.thick, field.max > 0 else { return (d, []) }
+        var next = d
+        var puffed: [JSONValue] = []
+        for (id, ch) in thick {
+            guard let puff = ch.puff, !puff.tiles.isEmpty else { continue }
+            guard let layer = findLayer(next.layers, id)?.layer, layer.isPixel, !isLayerLocked(layer.locks, .pixels) else { continue }
+            guard let baked = bakePuff(layer.pixelSurface, ch, layer.pixelOffset, field) else { continue }
+            let prev = next
+            next = prev.with { o in
+                o.layers = mapLayer(prev.layers, id) { $0.withSurface(baked.color) }
+                var t = prev.thick ?? OrderedMap()
+                t.set(id, baked.thick)
+                o.thick = t
+            }
+            puffed.append(["layerId": .string(id), "bounds": baked.bounds.json, "pixels": .number(Double(baked.pixels))])
+        }
+        return (next, puffed)
     }
 
     func dryWetFromHeat(_ field: HeatField) throws -> [JSONValue] {

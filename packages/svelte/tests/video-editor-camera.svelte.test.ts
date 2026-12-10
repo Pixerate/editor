@@ -52,6 +52,19 @@ describe("ClipCameraMoves (Svelte)", () => {
     expect(clip(c).transform).toBeUndefined();
   });
 
+  it("eases the move in with a spring and back to the move's own pace", async () => {
+    const c = new VideoEditorController({ project: project(), effects: createFakeEffectProvider({ camera: true }) });
+    render(ClipCameraMoves, { controller: c, clip: "a" });
+    await settle();
+    expect(q('select[aria-label="Move ease"]')).toBeNull();
+    await change(q<HTMLSelectElement>('select[aria-label="Move in"]'), "fake.glide");
+    const ease = q<HTMLSelectElement>('select[aria-label="Move ease"]');
+    await change(ease, [...ease.options].find((o) => o.text === "Spring (gentle)")!.value);
+    expect(clip(c).camera?.ease).toEqual({ spring: "gentle" });
+    await change(q<HTMLSelectElement>('select[aria-label="Move ease"]'), "");
+    expect(clip(c).camera?.ease).toBeUndefined();
+  });
+
   it("is hidden without camera moves, saying why when the clip has baked ones", async () => {
     const c = new VideoEditorController({ project: project(), effects: createFakeEffectProvider({ camera: true }) });
     await c.setClipCameraMove("a", "hold", "fake.drift");

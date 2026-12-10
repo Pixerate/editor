@@ -39,11 +39,11 @@ import { VECTOR_MASK_EDGE_DEFAULTS, validVectorMaskEdges, vectorMaskSegments, ty
 import { applyEdgeUnmix, hasEdgeUnmix, hasSoftBand, maskCoverageOverCanvas } from './layers/edge-color';
 import type { LayerEdgeColor } from '../raster/layers';
 import { ImageEditorRenderer, RenderOptions } from './renderer';
-import { clampCropToImage, hitTestAnnotation, isQuarterTurnSwapped } from './geometry';
+import { clampCropToImage, hitTestAnnotation, isQuarterTurnSwapped, solveAspectCrop } from './geometry';
 import { LATEST_PROCESS_VERSION, LEGACY_PROCESS_VERSION, normalizeProcessVersion } from './color';
 import { typeLayerAt } from './layers/shape-type-ui';
 import { createAdjustmentLayer, normalizeAdjustmentLayer, normalizeAdjustmentLayers } from './adjustment-layers';
-import { isBlendMode, type BlendMode } from './blend';
+import { isImageBlendMode, type BlendMode } from './blend';
 import type { ImageHistogram } from './histogram';
 import { applyAdjustments } from './filters';
 import {
@@ -294,6 +294,7 @@ import {
   DEFAULT_MIXER,
   EMPTY_MIXER_LOAD,
   DEFAULT_RETOUCH,
+  RETOUCH_SAMPLES,
   MixerStroke,
   RegionPixelSource,
   TransformedPixelSource,
@@ -391,6 +392,16 @@ import { closest, createBrushLibrary, type BrushLibrary, type BrushLibraryEntry 
 import type { BrushPreviewRenderer } from '../brushes/tools';
 import { IMAGE_PROFILE } from '../brushes/profiles';
 import { imageBrushPreset, type ImageBrushPreset } from './brush-presets';
+import {
+  DEFAULT_WIRE_REMOVAL,
+  MAX_WIRE_REMOVAL_AREA,
+  normalizeWireRemoval,
+  polylineLength,
+  removeWireOrScratchPixels,
+  simplifyPolyline,
+  wireRemovalArea,
+  type WireRemovalSettings,
+} from './wire-removal';
 
 /** What `getSmartObject` reports. */
 export interface SmartObjectInfo {
@@ -916,6 +927,34 @@ export interface ContentAwareFillPlan {
   coverage: Uint8Array;
   /** 1 where the fill may not copy from, per window pixel (null: everywhere outside the hole). */
   exclude: Uint8Array | null;
+}
+
+/** Wire / scratch removal (see `removeWireOrScratch`); missing settings use the tool's options. */
+export interface RemoveWireOrScratchOptions extends Partial<WireRemovalSettings> {
+  /** The path along the wire or scratch, document pixels (at least two points, on the canvas). */
+  points: ImagePoint[];
+  /** The pixel layer to retouch (default the active layer). */
+  layerId?: string;
+  /** What the corridor is rebuilt from: the layer (default), the layers up to it, or all layers. */
+  sample?: RetouchSettings['sample'];
+  /** Seed of the grain's random choices (default 0). */
+  seed?: number;
+}
+
+/** What `removeWireOrScratch` changed. */
+export interface RemoveWireOrScratchResult {
+  layerId: string;
+  /** Document rectangle of the changed pixels, or null when none changed. */
+  bounds: CropBox | null;
+  /** Number of pixels that changed. */
+  changedPixels: number;
+  /** Length of the path in px. */
+  length: number;
+  /** RMS of the grain measured around the path (0..255 levels). */
+  grain: number;
+  /** The settings used. */
+  settings: WireRemovalSettings;
+  sample: RetouchSettings['sample'];
 }
 
 /** Pixels on the editor's clipboard: RGBA, and where they were copied from (document pixels). */
@@ -2465,27 +2504,9 @@ export class ImageEditorController {
     if (ratio && isQuarterTurnSwapped(this.state.transform)) {
       ratio = 1 / ratio;
     }
-    if (!ratio) {
-      // Freeform: full image
-      this.state.crop = { x: 0, y: 0, width, height };
-    } else {
-      let targetW = width;
-      let targetH = targetW / ratio;
-
-      if (targetH > height) {
-        targetH = height;
-        targetW = targetH * ratio;
-      }
-
-      const x = Math.max(0, Math.round((width - targetW) / 2));
-      const y = Math.max(0, Math.round((height - targetH) / 2));
-      this.state.crop = {
-        x,
-        y,
-        width: Math.round(targetW),
-        height: Math.round(targetH),
-      };
-    }
+    // Freeform: the full image. A ratio: the largest centred box, from the same solver as the
+    // crop_to_aspect tool (no edges given).
+    this.state.crop = ratio ? solveAspectCrop(width, height, ratio).crop : { x: 0, y: 0, width, height };
     this.notify();
   }
 
@@ -5439,6 +5460,204 @@ export class ImageEditorController {
     return { layerId: target.id, bounds: { ...b }, output };
   }
 
+  // --- Wire and scratch removal (#651) ---
+
+  private wireOptions: WireRemovalSettings = { ...DEFAULT_WIRE_REMOVAL };
+  private wirePath: ImagePoint[] = [];
+  private wireError: string | null = null;
+
+  /** The Wire / Scratch tool's options (width, distance, blend mode, grain). View state. */
+  public getWireRemovalOptions(): WireRemovalSettings {
+    return { ...this.wireOptions };
+  }
+
+  /** Sets the Wire / Scratch tool's defaults (view state, not an undo step). Throws on a value out of range. */
+  public setWireRemovalOptions(options: Partial<WireRemovalSettings>): WireRemovalSettings {
+    try {
+      this.wireOptions = normalizeWireRemoval(options, this.wireOptions);
+    } catch (err) {
+      throw new LayerOperationError((err as Error).message);
+    }
+    this.notify();
+    return { ...this.wireOptions };
+  }
+
+  /** The polyline the Wire / Scratch tool has drawn and not yet applied (document pixels). */
+  public getWirePath(): ImagePoint[] {
+    return this.wirePath.map((p) => ({ ...p }));
+  }
+
+  /** The last refusal of `applyWirePath` from a shortcut (shown by the options bar), or null. */
+  public get wireRemovalError(): string | null {
+    return this.wireError;
+  }
+
+  /** Adds a corner to the pending wire path (a click, or a drag sample further than 2 px from the last). */
+  public addWirePoint(point: ImagePoint, minSpacing = 0): void {
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+    const { width, height } = this.naturalSize;
+    const p = { x: Math.min(width, Math.max(0, point.x)), y: Math.min(height, Math.max(0, point.y)) };
+    const last = this.wirePath[this.wirePath.length - 1];
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) <= minSpacing) return;
+    this.wirePath = [...this.wirePath, p];
+    this.wireError = null;
+    this.notify();
+  }
+
+  /** Replaces the pending wire path (null or [] clears it); `removeLast` drops its last corner. */
+  public setWirePath(points: ImagePoint[] | null | { removeLast: true }): void {
+    if (points && !Array.isArray(points)) this.wirePath = this.wirePath.slice(0, -1);
+    else this.wirePath = (points ?? []).map((p) => ({ x: p.x, y: p.y }));
+    this.wireError = null;
+    this.notify();
+  }
+
+  /**
+   * Applies the pending wire path with the tool's options (and `overrides`), then clears it. One
+   * undo step. A freehand path is simplified first (corners within 0.75 px of a straight line go).
+   */
+  public applyWirePath(overrides: Partial<RemoveWireOrScratchOptions> = {}): RemoveWireOrScratchResult {
+    if (this.wirePath.length < 2) throw new LayerOperationError('Draw the wire first: click along it (or drag over it) to place at least two points, then apply.');
+    const result = this.removeWireOrScratch({ ...overrides, points: simplifyPolyline(this.wirePath) });
+    this.wirePath = [];
+    this.wireError = null;
+    this.notify();
+    return result;
+  }
+
+  /** Records a refusal for the options bar (see `wireRemovalError`). */
+  public _setWireError(message: string | null): void {
+    this.wireError = message;
+    this.notify();
+  }
+
+  /**
+   * Removes a thin linear artefact (a wire, power line, scratch, crease or stray hair) along a
+   * polyline: the corridor within `width` px of it is rebuilt from the `distance` px beyond it on
+   * both sides, keeping gradients across it (`cross-fade`) or the edge it runs along
+   * (`edge-blend`), and the surrounding grain is put back (`noise`, above `noiseThreshold`). The
+   * selection limits it; a transparency-locked layer keeps its alpha. Deterministic for a `seed`.
+   * 8-bit pixel layers. One undo step (none when nothing changed). Validates everything first.
+   */
+  public removeWireOrScratch(options: RemoveWireOrScratchOptions): RemoveWireOrScratchResult {
+    const { width: W, height: H } = this.naturalSize;
+    const points = options.points;
+    if (!Array.isArray(points) || points.length < 2) throw new LayerOperationError('Give at least two points along the wire or scratch (document pixels).');
+    for (const [i, p] of points.entries()) {
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new LayerOperationError(`points[${i}] needs finite x and y in document pixels.`);
+      if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) throw new LayerOperationError(`points[${i}] (${p.x}, ${p.y}) is outside the ${W} × ${H} canvas; keep every point on the image (0..${W}, 0..${H}).`);
+    }
+    const length = polylineLength(points);
+    if (length < 1) throw new LayerOperationError(`The path is ${Math.round(length * 100) / 100} px long; draw it along the wire, at least 1 px from end to end.`);
+    let settings: WireRemovalSettings;
+    try {
+      settings = normalizeWireRemoval(
+        {
+          ...(options.width !== undefined ? { width: options.width } : {}),
+          ...(options.distance !== undefined ? { distance: options.distance } : {}),
+          ...(options.blendMode !== undefined ? { blendMode: options.blendMode } : {}),
+          ...(options.noise !== undefined ? { noise: options.noise } : {}),
+          ...(options.noiseThreshold !== undefined ? { noiseThreshold: options.noiseThreshold } : {}),
+        },
+        this.wireOptions
+      );
+    } catch (err) {
+      throw new LayerOperationError((err as Error).message);
+    }
+    const sample = options.sample ?? 'current';
+    if (!RETOUCH_SAMPLES.includes(sample)) throw new LayerOperationError(`sample must be current, current-below or all, got "${String(sample)}".`);
+    if (options.seed !== undefined && !Number.isInteger(options.seed)) throw new LayerOperationError(`seed must be an integer, got ${String(options.seed)}.`);
+    if (wireRemovalArea(points, settings) > MAX_WIRE_REMOVAL_AREA) {
+      throw new LayerOperationError('The path is too long for one call at this width and distance; split it into shorter paths (one call each).');
+    }
+    if (this.bitDepth !== 8) throw new LayerOperationError('Wire and scratch removal works on 8-bit documents for now; set_bit_depth 8 first, or use spot_heal.');
+    const target = this.paintTarget(options.layerId, 'pixels', 'remove a wire or scratch from');
+    const name = target.layer.name || target.id;
+
+    // Pixels are read and written in 256 px blocks, so the work follows the corridor, not its bounding box.
+    const BLOCK = 256;
+    const surface = target.surface;
+    const ox = target.offset.x;
+    const oy = target.offset.y;
+    const stack = withoutAnnotations(this.state.layers);
+    const composite = sample === 'current' ? null : sample === 'all' ? stack : layersThrough(stack, target.id);
+    const sources = composite ? this.compositorSources() : null;
+    const compositor = composite ? new LayerCompositor() : null;
+    const blockRect = (bx: number, by: number) => {
+      const x = bx * BLOCK;
+      const y = by * BLOCK;
+      return { x, y, width: Math.min(BLOCK, W - x), height: Math.min(BLOCK, H - y) };
+    };
+    const reader = (fetch: (rect: CropBox) => Uint8ClampedArray) => {
+      const blocks = new Map<number, { rect: CropBox; data: Uint8ClampedArray }>();
+      return (x: number, y: number, out: Float64Array) => {
+        const bx = Math.floor(x / BLOCK);
+        const by = Math.floor(y / BLOCK);
+        const key = by * 65536 + bx;
+        let b = blocks.get(key);
+        if (!b) {
+          const rect = blockRect(bx, by);
+          b = { rect, data: fetch(rect) };
+          blocks.set(key, b);
+        }
+        const i = ((y - b.rect.y) * b.rect.width + (x - b.rect.x)) * 4;
+        out[0] = b.data[i];
+        out[1] = b.data[i + 1];
+        out[2] = b.data[i + 2];
+        out[3] = b.data[i + 3];
+      };
+    };
+    const own = (rect: CropBox) => readRegion(surface, { x: rect.x - ox, y: rect.y - oy, width: rect.width, height: rect.height });
+    const base = reader(own);
+    const sampleAt = composite ? reader((rect) => compositor!.composite(composite, rect, sources!)) : base;
+    const sel = this.state.selection?.bounds && !this.state.quickMaskEditing ? this.state.selection : null;
+    const result = removeWireOrScratchPixels({
+      ...settings,
+      points,
+      canvasWidth: W,
+      canvasHeight: H,
+      seed: options.seed ?? 0,
+      sample: sampleAt,
+      base,
+      coverage: sel ? (x, y) => sel.data[y * sel.width + x] / 255 : undefined,
+      lockAlpha: target.lockTransparency,
+    });
+    if (!result.sampled) {
+      throw new LayerOperationError(
+        sample === 'current'
+          ? `Layer "${name}" is transparent around the path, so there is nothing to rebuild the corridor from; sample current-below (or all) to retouch onto an empty layer above the image.`
+          : 'The image is transparent around the path, so there is nothing to rebuild the corridor from; check the points are on the wire.'
+      );
+    }
+    const report: RemoveWireOrScratchResult = {
+      layerId: target.id,
+      bounds: result.bounds,
+      changedPixels: result.count,
+      length: Math.round(length * 100) / 100,
+      grain: result.grain,
+      settings,
+      sample,
+    };
+    if (!result.count) return report;
+    // Write the changed pixels block by block (layer coordinates), as one undo step.
+    const byBlock = new Map<number, number[]>();
+    for (let k = 0; k < result.count; k++) {
+      const key = Math.floor(result.ys[k] / BLOCK) * 65536 + Math.floor(result.xs[k] / BLOCK);
+      let list = byBlock.get(key);
+      if (!list) byBlock.set(key, (list = []));
+      list.push(k);
+    }
+    let next = surface;
+    for (const [key, list] of byBlock) {
+      const rect = blockRect(key % 65536, Math.floor(key / 65536));
+      const data = own(rect);
+      for (const k of list) data.set(result.rgba.subarray(k * 4, k * 4 + 4), ((result.ys[k] - rect.y) * rect.width + (result.xs[k] - rect.x)) * 4);
+      next = writeRegion(next, { x: rect.x - ox, y: rect.y - oy, width: rect.width, height: rect.height }, data);
+    }
+    this.commitLayers(mapLayer(this.state.layers, target.id, (l) => this.withSurface(l, 'pixels', next)));
+    return report;
+  }
+
   /** The pixel clipboard (Copy / Cut), or null. */
   private clipboard: ClipboardImage | null = null;
 
@@ -7283,7 +7502,7 @@ export class ImageEditorController {
   private layerForAnnotation(layer: AnnotationLayer | ShapeLayer | TypeLayer, annotation: Annotation, name: string): ImageLayer {
     const fresh = annotationLayerFor(annotation, this.annotationEnv());
     const keep: Partial<ImageLayer> = { id: layer.id, visible: layer.visible, opacity: layer.opacity };
-    for (const k of ['clipped', 'mask', 'locks', 'effects'] as const) if (layer[k] !== undefined) (keep as Record<string, unknown>)[k] = layer[k];
+    for (const k of ['clipped', 'mask', 'locks', 'effects', 'additiveMix'] as const) if (layer[k] !== undefined) (keep as Record<string, unknown>)[k] = layer[k];
     if (fresh.type !== 'annotation' && layer.type !== 'annotation' && layer.fillOpacity !== undefined) (keep as { fillOpacity?: number }).fillOpacity = layer.fillOpacity;
     // An annotation layer's own blend (set on the layer) wins over the annotation's.
     const blend = fresh.type === 'annotation' ? (layer.type === 'annotation' ? layer.blend : 'normal') : layer.type === 'annotation' && layer.blend !== 'normal' ? layer.blend : fresh.blend;
@@ -7402,6 +7621,13 @@ export class ImageEditorController {
         ...options,
         // The clone source follows the brush cursor (both editors pass it).
         cloneSourceMarker: options?.cloneSourceMarker !== undefined ? options.cloneSourceMarker : options?.brushCursor ? this.cloneSourceMarker(options.brushCursor) : null,
+        // The Wire / Scratch tool shows its path, and its cursor is the corridor's width.
+        ...(this.state.activeTool === 'wire'
+          ? {
+              wirePath: options?.wirePath !== undefined ? options.wirePath : this.wirePath.length ? { points: this.wirePath, width: this.wireOptions.width } : null,
+              brushCursor: options?.brushCursor ? { ...options.brushCursor, diameter: this.wireOptions.width * 2 } : null,
+            }
+          : {}),
         dirty: dirty === 'all' ? undefined : dirty,
         checkpointLayerId: this.state.activeLayerId,
       });
@@ -7727,7 +7953,7 @@ export class ImageEditorController {
   public addTextLayer(init: TextLayerInit): string {
     const layer = this.layoutTypeLayer(init);
     if (init.opacity !== undefined && !(Number.isFinite(init.opacity) && init.opacity >= 0 && init.opacity <= 1)) throw new LayerOperationError('opacity must be between 0 and 1.');
-    if (init.blend !== undefined && !isBlendMode(init.blend)) throw new LayerOperationError(`Unknown blend mode "${String(init.blend)}".`);
+    if (init.blend !== undefined && !isImageBlendMode(init.blend)) throw new LayerOperationError(`Unknown blend mode "${String(init.blend)}".`);
     if (init.opacity !== undefined) layer.opacity = init.opacity;
     if (init.blend !== undefined) layer.blend = init.blend;
     const next = placeLayer(this.state.layers, layer, this.newLayerPlacement(init));
@@ -7947,7 +8173,7 @@ export class ImageEditorController {
     const fill: ShapePaint = first.opacity !== undefined && first.opacity !== 1 ? { type: 'color', color: first.color, opacity: first.opacity } : { type: 'color', color: first.color };
     const shape = createShapeLayer({ components: [{ op: 'combine', subpaths }], fill, stroke: null, name: layer.name }, this.shapeEnv(), layer.id);
     const keep: Partial<ShapeLayer> = { visible: layer.visible, opacity: layer.opacity, blend: layer.blend };
-    for (const k of ['clipped', 'mask', 'locks', 'effects', 'fillOpacity'] as const) if (layer[k] !== undefined) (keep as Record<string, unknown>)[k] = layer[k];
+    for (const k of ['clipped', 'mask', 'locks', 'effects', 'fillOpacity', 'additiveMix'] as const) if (layer[k] !== undefined) (keep as Record<string, unknown>)[k] = layer[k];
     this.commitLayers(mapLayer(this.state.layers, id, () => ({ ...shape, ...keep }) as ShapeLayer));
     return { layerId: id, warnings };
   }
@@ -8037,7 +8263,7 @@ export class ImageEditorController {
     if (!fill && !stroke) throw new LayerOperationError('A shape with neither fill nor stroke draws nothing; give fill or stroke.');
     if (init.fillRule !== undefined && init.fillRule !== 'nonzero' && init.fillRule !== 'evenodd') throw new LayerOperationError('fillRule must be nonzero or evenodd.');
     if (init.opacity !== undefined && !(Number.isFinite(init.opacity) && init.opacity >= 0 && init.opacity <= 1)) throw new LayerOperationError('opacity must be between 0 and 1.');
-    if (init.blend !== undefined && !isBlendMode(init.blend)) throw new LayerOperationError(`Unknown blend mode "${String(init.blend)}".`);
+    if (init.blend !== undefined && !isImageBlendMode(init.blend)) throw new LayerOperationError(`Unknown blend mode "${String(init.blend)}".`);
     const layer = createShapeLayer({ components, fill, stroke, fillRule: init.fillRule, name: init.name, opacity: init.opacity, blend: init.blend }, this.shapeEnv());
     const next = placeLayer(this.state.layers, layer, this.newLayerPlacement(init));
     this.commitLayers(next, () => {

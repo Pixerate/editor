@@ -13,7 +13,7 @@ import PixerateRaster
  */
 public typealias Brush = JSONObject
 
-private let ALL = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex"]
+private let ALL = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"]
 /// Engines that pick up and mix paint dab by dab (the exchange ratios apply).
 private let EXCHANGE = ["dab", "wet", "impasto"]
 /// Engines that lay dabs from the pen dab walker: tip grain, count and flip apply.
@@ -109,8 +109,18 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("fluorescence", "fluorescence", ["amount", "invisible"])
     out += each("thermochromic", "thermochromic", ["hotColor", "threshold"])
     out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
+    out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
+    out += each("puff", "puff", ["expansion", "threshold", "foam"], ["impasto"])
     out += each("ferro", "ferro", ["amount", "wavelength", "threshold"])
     out += each("culture", "culture", ["species", "reach", "branching", "wander", "appetite", "digest", "fuse", "thickness", "glow"], CULTURE_ENGINES)
+    out += each("echo", "echo", ["count", "delay", "decay", "dx", "dy", "rotate", "scale"], ECHO_ENGINES)
+    out += each("gravity", "gravity", ["mass", "reach", "sign", "override"], GRAVITY_ENGINES)
+    out += each("undead", "undead", ["rise", "fade", "lives"], UNDEAD_ENGINES)
+    out += each("shy", "shy", ["reach", "speed", "recover", "afraid"], SHY_ENGINES)
+    out += each("infection", "infection", ["rate", "jump", "strength", "reach"], UNDEAD_ENGINES)
+    out += each("elastic", "elastic", ["tension", "damping", "pins"], SHY_ENGINES)
+    out += each("weathering", "weathering", ["recess", "ridge", "metal"], SHY_ENGINES)
+    out += each("time", "time", ["depth", "pressure"], ["eraser"])
     out.append(f("behaviour.exchange.pickup", "behavior.pickup", EXCHANGE))
     out.append(f("behaviour.exchange.mix", "behavior.mix", EXCHANGE))
     out.append(f("behaviour.exchange.dirty", "behavior.dirty", EXCHANGE))
@@ -203,6 +213,7 @@ public func resolveEngine(_ brush: Brush) -> String {
     if marks == "objects" { return "sticker" }
     if marks == "antimatter" { return "antimatter" }
     if marks == "scraper" { return "scraper" }
+    if marks == "portal" { return "portal" }
     if brush.path("tip.shape")?.stringValue == "bristle" { return "bristle" }
     if surface == "thick" { return "impasto" }
     if surface == "wet" { return "wet" }
@@ -252,11 +263,12 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if brush["kind"]?.stringValue == "tool" || engine == "scraper" { return nil }
     if let f = brush["family"]?.stringValue, PAINT_FAMILIES.contains(f) { return f }
     let marks = brush.path("marks.kind")?.stringValue
-    if marks == "antimatter" || marks == "vortex" { return "volatile" }
-    if brush["ghost"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
-    if brush["thermochromic"] != nil || brush["ferro"] != nil { return "reactive" }
-    if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil { return "living" }
+    if marks == "antimatter" || marks == "vortex" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
+    if brush["ghost"] != nil || brush["undead"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
+    if brush["thermochromic"] != nil || brush["ferro"] != nil || brush["puff"] != nil { return "reactive" }
+    if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil || brush["shy"] != nil || brush["infection"] != nil || brush["elastic"] != nil { return "living" }
     if brush["iridescence"] != nil { return "iridescent" }
+    if brush["glitter"] != nil { return "metallic" }
     if (brush.path("light.amount")?.numberValue ?? 0) > 0 { return "glow" }
     if engine == "sticker" { return "stickers" }
     if engine == "particle" { return "strands" }
@@ -286,6 +298,8 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     if engine == "dab" && marksKind == "scatter" { input["spray"] = .object(input["spray"]?.objectValue ?? [:]) }
     if marksKind == "vortex" { input["vortex"] = .object(input["vortex"]?.objectValue ?? [:]) }
     if brush["iridescence"] != nil && FILM.contains(engine) { input["iridescence"] = .object(input["iridescence"]?.objectValue ?? [:]) }
+    if brush["glitter"] != nil && FILM.contains(engine) { input["glitter"] = .object(input["glitter"]?.objectValue ?? [:]) }
+    if brush["puff"] != nil && brush["kind"]?.stringValue != "tool" && engine == "impasto" { input["puff"] = .object(input["puff"]?.objectValue ?? [:]) }
     if engine == "wet" {
         let tool = brush["kind"]?.stringValue == "tool" ? WET_TOOL_OF.first { $0.0 == brush["tool"]?.stringValue }?.1 : marksKind == "vortex" ? "vortex" : "paint"
         setPath(&input, "wet.tool", tool.map { .string($0) } ?? .null)
@@ -298,14 +312,38 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     if brush["culture"] != nil && brush["kind"]?.stringValue != "tool" && CULTURE_ENGINES.contains(engine) {
         input["culture"] = .object(brush["culture"]?.objectValue ?? [:])
     }
+    if brush["echo"] != nil && brush["kind"]?.stringValue != "tool" && ECHO_ENGINES.contains(engine) {
+        input["echo"] = .object(brush["echo"]?.objectValue ?? [:])
+    }
+    if brush["gravity"] != nil && brush["kind"]?.stringValue != "tool" && GRAVITY_ENGINES.contains(engine) {
+        input["gravity"] = .object(brush["gravity"]?.objectValue ?? [:])
+    }
+    if brush["undead"] != nil && brush["kind"]?.stringValue != "tool" && UNDEAD_ENGINES.contains(engine) {
+        input["undead"] = .object(brush["undead"]?.objectValue ?? [:])
+    }
+    if brush["shy"] != nil && brush["kind"]?.stringValue != "tool" && SHY_ENGINES.contains(engine) {
+        input["shy"] = .object(brush["shy"]?.objectValue ?? [:])
+    }
+    if brush["infection"] != nil && brush["kind"]?.stringValue != "tool" && UNDEAD_ENGINES.contains(engine) {
+        input["infection"] = .object(brush["infection"]?.objectValue ?? [:])
+    }
+    if brush["weathering"] != nil && brush["kind"]?.stringValue != "tool" && SHY_ENGINES.contains(engine) {
+        input["weathering"] = .object(brush["weathering"]?.objectValue ?? [:])
+    }
+    if brush["elastic"] != nil && brush["kind"]?.stringValue != "tool" && SHY_ENGINES.contains(engine) {
+        input["elastic"] = .object(brush["elastic"]?.objectValue ?? [:])
+    }
+    if brush["time"] != nil && brush["kind"]?.stringValue == "tool" && engine == "eraser" {
+        input["time"] = .object(brush["time"]?.objectValue ?? [:])
+    }
     // The palette knife tool: an impasto knife that carries no paint, so it only moves what is down.
     let knife = brush["kind"]?.stringValue == "tool" && brush["tool"]?.stringValue == "knife"
     if knife {
         setPath(&input, "impasto.tool", "knife")
         setPath(&input, "impasto.load", 0)
     }
-    // Blenders, smudges, scrapers and the knife only work on paint already down.
-    if engine == "blender" || engine == "smudge" || engine == "scraper" || knife { input["loadsColor"] = false }
+    // Blenders, smudges, scrapers and the knife only work on paint already down; portals lay none.
+    if engine == "blender" || engine == "smudge" || engine == "scraper" || engine == "portal" || knife { input["loadsColor"] = false }
     if let paint = brush.path("colour.default"), paint.objectValue?["type"] == "gradient" { input["paint"] = paint }
     if builtin { input["builtin"] = true }
     return normalizePaintBrush(input)

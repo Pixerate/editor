@@ -171,8 +171,9 @@ export interface AspectCropSolution {
  * - one: that edge stays put and the box is the largest that fits, centred along that edge;
  * - two or more: edges not given sit on the image's own edges, and the last edge (in
  *   {@link CROP_EDGES} order) that was not given moves to reach the ratio; with all four, bottom moves.
- * Coordinates are rounded to whole pixels. Throws, saying why, when the edges leave the image,
- * cross, or put the solved edge outside it.
+ * Coordinates are rounded to whole pixels. Throws, saying why, when the ratio is not above 0, the
+ * edges leave the image or cross, one edge leaves no room (a box under 1 px), or the solved edge
+ * falls outside the image.
  */
 export function solveAspectCrop(width: number, height: number, aspect: number, edges: Partial<Record<CropEdge, number>> = {}): AspectCropSolution {
   if (!(Number.isFinite(aspect) && aspect > 0)) throw new Error(`aspectRatio must be a number above 0 (width / height), got ${aspect}.`);
@@ -195,6 +196,12 @@ export function solveAspectCrop(width: number, height: number, aspect: number, e
     const roomH = edge === 'top' ? height - v : edge === 'bottom' ? v : height;
     const w = Math.min(roomW, roomH * aspect);
     const h = w / aspect;
+    if (w < 1 || h < 1) {
+      throw new Error(
+        `${edge} at ${v} leaves no room for a crop of ${aspect}: the box would be ${Math.round(w * 10) / 10} x ${Math.round(h * 10) / 10} px. ` +
+          `Move the ${edge} edge toward the middle of the ${width} x ${height} image.`
+      );
+    }
     const left = edge === 'left' ? v : edge === 'right' ? v - w : (width - w) / 2;
     const top = edge === 'top' ? v : edge === 'bottom' ? v - h : (height - h) / 2;
     box = { left, top, right: left + w, bottom: top + h };

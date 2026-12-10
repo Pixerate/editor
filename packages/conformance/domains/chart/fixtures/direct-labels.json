@@ -1,0 +1,2742 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "direct-labels",
+  "description": "Direct series labels at the line ends (legend position direct): placement, crowding, the narrow and bar-chart fallbacks to a top legend, and the Office round trip.",
+  "setup": {
+    "width": 640,
+    "height": 400
+  },
+  "steps": [
+    {
+      "tool": "set_chart_data",
+      "arguments": {
+        "categories": [
+          "2021",
+          "2022",
+          "2023",
+          "2024"
+        ],
+        "series": [
+          {
+            "name": "Apples",
+            "values": [
+              10,
+              20,
+              30,
+              40
+            ]
+          },
+          {
+            "name": "Pears",
+            "values": [
+              40,
+              30,
+              20,
+              39.5
+            ]
+          },
+          {
+            "name": "Plums",
+            "values": [
+              5,
+              15,
+              25,
+              null
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "series": [
+            {
+              "id": "series-1",
+              "name": "Apples"
+            },
+            {
+              "id": "series-2",
+              "name": "Pears"
+            },
+            {
+              "id": "series-3",
+              "name": "Plums"
+            }
+          ],
+          "table": [
+            [
+              "",
+              "Apples",
+              "Pears",
+              "Plums"
+            ],
+            [
+              "2021",
+              10,
+              40,
+              5
+            ],
+            [
+              "2022",
+              20,
+              30,
+              15
+            ],
+            [
+              "2023",
+              30,
+              20,
+              25
+            ],
+            [
+              "2024",
+              40,
+              39.5,
+              null
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "tool": "update_chart",
+      "arguments": {
+        "type": "line",
+        "legend": {
+          "position": "direct"
+        }
+      },
+      "document": true,
+      "render": true,
+      "expect": {
+        "result": {
+          "spec": {
+            "bins": null,
+            "categories": [
+              "2021",
+              "2022",
+              "2023",
+              "2024"
+            ],
+            "curve": "linear",
+            "dataLabels": false,
+            "gapWidth": 0.28,
+            "highlight": [],
+            "innerRadius": 0.55,
+            "labelPosition": "auto",
+            "legend": {
+              "position": "direct",
+              "show": true
+            },
+            "likertNeutral": "split",
+            "likertSort": "none",
+            "links": [],
+            "map": "europe",
+            "mapSteps": 5,
+            "mapThresholds": [],
+            "note": "",
+            "orientation": "vertical",
+            "overlap": -0.12,
+            "palette": [
+              "#4269d0",
+              "#efb118",
+              "#ff725c",
+              "#6cc5b0",
+              "#3ca951",
+              "#ff8ab7",
+              "#a463f2",
+              "#97bbf5",
+              "#9c6b4e",
+              "#9498a0"
+            ],
+            "parliamentArc": 180,
+            "parliamentLabel": "",
+            "parliamentMajority": null,
+            "points": true,
+            "raceTopN": 10,
+            "radarGraticule": "polygon",
+            "radarTicks": null,
+            "referenceBands": [],
+            "referenceLines": [],
+            "sankeyLinkColor": "source",
+            "sankeyNodes": [],
+            "series": [
+              {
+                "id": "series-1",
+                "name": "Apples",
+                "values": [
+                  10,
+                  20,
+                  30,
+                  40
+                ]
+              },
+              {
+                "id": "series-2",
+                "name": "Pears",
+                "values": [
+                  40,
+                  30,
+                  20,
+                  39.5
+                ]
+              },
+              {
+                "id": "series-3",
+                "name": "Plums",
+                "values": [
+                  5,
+                  15,
+                  25,
+                  null
+                ]
+              }
+            ],
+            "showTotal": true,
+            "stacking": "none",
+            "subtitle": "",
+            "sunburstLabel": "",
+            "title": "",
+            "tree": [],
+            "type": "line",
+            "varyColors": false,
+            "version": 1,
+            "xAxis": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis": {
+              "format": {},
+              "gridlines": true,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis2": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            }
+          }
+        },
+        "document": {
+          "document": {
+            "bins": null,
+            "categories": [
+              "2021",
+              "2022",
+              "2023",
+              "2024"
+            ],
+            "curve": "linear",
+            "dataLabels": false,
+            "gapWidth": 0.28,
+            "highlight": [],
+            "innerRadius": 0.55,
+            "labelPosition": "auto",
+            "legend": {
+              "position": "direct",
+              "show": true
+            },
+            "likertNeutral": "split",
+            "likertSort": "none",
+            "links": [],
+            "map": "europe",
+            "mapSteps": 5,
+            "mapThresholds": [],
+            "note": "",
+            "orientation": "vertical",
+            "overlap": -0.12,
+            "palette": [
+              "#4269d0",
+              "#efb118",
+              "#ff725c",
+              "#6cc5b0",
+              "#3ca951",
+              "#ff8ab7",
+              "#a463f2",
+              "#97bbf5",
+              "#9c6b4e",
+              "#9498a0"
+            ],
+            "parliamentArc": 180,
+            "parliamentLabel": "",
+            "parliamentMajority": null,
+            "points": true,
+            "raceTopN": 10,
+            "radarGraticule": "polygon",
+            "radarTicks": null,
+            "referenceBands": [],
+            "referenceLines": [],
+            "sankeyLinkColor": "source",
+            "sankeyNodes": [],
+            "series": [
+              {
+                "id": "series-1",
+                "name": "Apples",
+                "values": [
+                  10,
+                  20,
+                  30,
+                  40
+                ]
+              },
+              {
+                "id": "series-2",
+                "name": "Pears",
+                "values": [
+                  40,
+                  30,
+                  20,
+                  39.5
+                ]
+              },
+              {
+                "id": "series-3",
+                "name": "Plums",
+                "values": [
+                  5,
+                  15,
+                  25,
+                  null
+                ]
+              }
+            ],
+            "showTotal": true,
+            "stacking": "none",
+            "subtitle": "",
+            "sunburstLabel": "",
+            "title": "",
+            "tree": [],
+            "type": "line",
+            "varyColors": false,
+            "version": 1,
+            "xAxis": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis": {
+              "format": {},
+              "gridlines": true,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis2": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            }
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "chart"
+        },
+        "render": {
+          "categoryScale": {
+            "axis": "x",
+            "count": 4,
+            "length": 546.0799999999999,
+            "reverse": false,
+            "start": 32.32
+          },
+          "height": 400,
+          "marks": [
+            {
+              "fill": "#ffffff",
+              "height": 400,
+              "key": "background",
+              "kind": "rect",
+              "role": "background",
+              "target": {
+                "kind": "chart"
+              },
+              "width": 640,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "key": "grid-y-0",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 370.4,
+              "y2": 370.4
+            },
+            {
+              "key": "grid-y-1",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 300.21999999999997,
+              "y2": 300.21999999999997
+            },
+            {
+              "key": "grid-y-2",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 230.04,
+              "y2": 230.04
+            },
+            {
+              "key": "grid-y-3",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 159.85999999999999,
+              "y2": 159.85999999999999
+            },
+            {
+              "key": "grid-y-4",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 89.68,
+              "y2": 89.68
+            },
+            {
+              "key": "grid-y-5",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 19.5,
+              "y2": 19.5
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-0",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "0",
+              "x": 24.32,
+              "y": 370.4
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-1",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "10",
+              "x": 24.32,
+              "y": 300.21999999999997
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-2",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "20",
+              "x": 24.32,
+              "y": 230.04
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-3",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "30",
+              "x": 24.32,
+              "y": 159.85999999999999
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-4",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "40",
+              "x": 24.32,
+              "y": 89.68
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-5",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "50",
+              "x": 24.32,
+              "y": 19.5
+            },
+            {
+              "key": "axis-x",
+              "kind": "line",
+              "role": "axis",
+              "stroke": "#94a3b8",
+              "strokeWidth": 1,
+              "target": {
+                "axis": "x",
+                "kind": "axis"
+              },
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 370.4,
+              "y2": 370.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-0",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 0,
+                "kind": "category"
+              },
+              "text": "2021",
+              "x": 100.57999999999998,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-1",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 1,
+                "kind": "category"
+              },
+              "text": "2022",
+              "x": 237.09999999999997,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-2",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 2,
+                "kind": "category"
+              },
+              "text": "2023",
+              "x": 373.61999999999995,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-3",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 3,
+                "kind": "category"
+              },
+              "text": "2024",
+              "x": 510.13999999999993,
+              "y": 376.4
+            },
+            {
+              "d": "M100.58,300.22L237.1,230.04L373.62,159.86L510.14,89.68",
+              "fill": "none",
+              "key": "line-series-1",
+              "kind": "path",
+              "role": "line",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "cx": 100.57999999999998,
+              "cy": 300.21999999999997,
+              "fill": "#ffffff",
+              "key": "point-series-1-0",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "cx": 237.09999999999997,
+              "cy": 230.04,
+              "fill": "#ffffff",
+              "key": "point-series-1-1",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "cx": 373.61999999999995,
+              "cy": 159.85999999999999,
+              "fill": "#ffffff",
+              "key": "point-series-1-2",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "cx": 510.13999999999993,
+              "cy": 89.68,
+              "fill": "#ffffff",
+              "key": "point-series-1-3",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "index": 3,
+                "kind": "point",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "d": "M100.58,89.68L237.1,159.86L373.62,230.04L510.14,93.19",
+              "fill": "none",
+              "key": "line-series-2",
+              "kind": "path",
+              "role": "line",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "cx": 100.57999999999998,
+              "cy": 89.68,
+              "fill": "#ffffff",
+              "key": "point-series-2-0",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "cx": 237.09999999999997,
+              "cy": 159.85999999999999,
+              "fill": "#ffffff",
+              "key": "point-series-2-1",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "cx": 373.61999999999995,
+              "cy": 230.04,
+              "fill": "#ffffff",
+              "key": "point-series-2-2",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "cx": 510.13999999999993,
+              "cy": 93.18899999999996,
+              "fill": "#ffffff",
+              "key": "point-series-2-3",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "index": 3,
+                "kind": "point",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "d": "M100.58,335.31L237.1,265.13L373.62,194.95",
+              "fill": "none",
+              "key": "line-series-3",
+              "kind": "path",
+              "role": "line",
+              "selected": false,
+              "stroke": "#ff725c",
+              "strokeWidth": 2,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "cx": 100.57999999999998,
+              "cy": 335.31,
+              "fill": "#ffffff",
+              "key": "point-series-3-0",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#ff725c",
+              "strokeWidth": 2,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "cx": 237.09999999999997,
+              "cy": 265.13,
+              "fill": "#ffffff",
+              "key": "point-series-3-1",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#ff725c",
+              "strokeWidth": 2,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "cx": 373.61999999999995,
+              "cy": 194.95,
+              "fill": "#ffffff",
+              "key": "point-series-3-2",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#ff725c",
+              "strokeWidth": 2,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#4269d0",
+              "key": "label-direct-series-1",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-1"
+              },
+              "text": "Apples",
+              "weight": 600,
+              "x": 584.4,
+              "y": 89.68
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#efb118",
+              "key": "label-direct-series-2",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-2"
+              },
+              "text": "Pears",
+              "weight": 600,
+              "x": 584.4,
+              "y": 102.33000000000001
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#ff725c",
+              "key": "label-direct-series-3",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-3"
+              },
+              "text": "Plums",
+              "weight": 600,
+              "x": 584.4,
+              "y": 194.95
+            }
+          ],
+          "percent": false,
+          "plot": {
+            "height": 350.9,
+            "width": 546.0799999999999,
+            "x": 32.32,
+            "y": 19.5
+          },
+          "theme": {
+            "axis": "#94a3b8",
+            "background": "#ffffff",
+            "fontFamily": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+            "fontSize": 11,
+            "grid": "#e2e8f0",
+            "mutedText": "#64748b",
+            "negative": "#e5484d",
+            "positive": "#3ca951",
+            "selection": "#2563eb",
+            "surface": "#ffffff",
+            "text": "#0f172a",
+            "titleSize": 15
+          },
+          "valueScale": {
+            "axis": "y",
+            "domain": [
+              0,
+              50
+            ],
+            "range": [
+              370.4,
+              19.5
+            ],
+            "ticks": [
+              0,
+              10,
+              20,
+              30,
+              40,
+              50
+            ]
+          },
+          "warnings": [
+            {
+              "code": "labels-truncated",
+              "message": "1 series label was moved off its line end so the labels do not overlap."
+            }
+          ],
+          "width": 640
+        }
+      }
+    },
+    {
+      "tool": "render_chart",
+      "arguments": {
+        "format": "svg",
+        "width": 600,
+        "height": 360
+      },
+      "expect": {
+        "result": {
+          "height": 360,
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"600\" height=\"360\" viewBox=\"0 0 600 360\" role=\"img\" aria-labelledby=\"chart-desc\"><desc id=\"chart-desc\">A line chart showing 3 series over 4 categories (2021 to 2024). Apples ranges from 10 (2021) to 40 (2024), rising, up 300% from first to last. Pears ranges from 20 (2023) to 40 (2021), falling, down 1% from first to last. Plums ranges from 5 (2021) to 25 (2023), rising, up 400% from first to last.</desc><rect x=\"0\" y=\"0\" width=\"600\" height=\"360\" fill=\"#ffffff\" data-role=\"background\"/><line x1=\"32.32\" y1=\"330.4\" x2=\"538.4\" y2=\"330.4\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><line x1=\"32.32\" y1=\"268.21999999999997\" x2=\"538.4\" y2=\"268.21999999999997\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><line x1=\"32.32\" y1=\"206.03999999999996\" x2=\"538.4\" y2=\"206.03999999999996\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><line x1=\"32.32\" y1=\"143.85999999999999\" x2=\"538.4\" y2=\"143.85999999999999\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><line x1=\"32.32\" y1=\"81.67999999999998\" x2=\"538.4\" y2=\"81.67999999999998\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><line x1=\"32.32\" y1=\"19.5\" x2=\"538.4\" y2=\"19.5\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><text x=\"24.32\" y=\"330.4\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">0</text><text x=\"24.32\" y=\"268.21999999999997\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">10</text><text x=\"24.32\" y=\"206.03999999999996\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">20</text><text x=\"24.32\" y=\"143.85999999999999\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">30</text><text x=\"24.32\" y=\"81.67999999999998\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">40</text><text x=\"24.32\" y=\"19.5\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">50</text><line x1=\"32.32\" y1=\"330.4\" x2=\"538.4\" y2=\"330.4\" stroke=\"#94a3b8\" stroke-width=\"1\" data-role=\"axis\"/><text x=\"95.57999999999998\" y=\"336.4\" text-anchor=\"middle\" dominant-baseline=\"hanging\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">2021</text><text x=\"222.09999999999997\" y=\"336.4\" text-anchor=\"middle\" dominant-baseline=\"hanging\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">2022</text><text x=\"348.61999999999995\" y=\"336.4\" text-anchor=\"middle\" dominant-baseline=\"hanging\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">2023</text><text x=\"475.13999999999993\" y=\"336.4\" text-anchor=\"middle\" dominant-baseline=\"hanging\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">2024</text><path d=\"M95.58,268.22L222.1,206.04L348.62,143.86L475.14,81.68\" fill=\"none\" stroke=\"#4269d0\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" data-role=\"line\"/><circle cx=\"95.57999999999998\" cy=\"268.21999999999997\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#4269d0\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"222.09999999999997\" cy=\"206.03999999999996\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#4269d0\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"348.61999999999995\" cy=\"143.85999999999999\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#4269d0\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"475.13999999999993\" cy=\"81.67999999999998\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#4269d0\" stroke-width=\"2\" data-role=\"point\"/><path d=\"M95.58,81.68L222.1,143.86L348.62,206.04L475.14,84.79\" fill=\"none\" stroke=\"#efb118\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" data-role=\"line\"/><circle cx=\"95.57999999999998\" cy=\"81.67999999999998\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#efb118\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"222.09999999999997\" cy=\"143.85999999999999\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#efb118\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"348.61999999999995\" cy=\"206.03999999999996\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#efb118\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"475.13999999999993\" cy=\"84.78899999999999\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#efb118\" stroke-width=\"2\" data-role=\"point\"/><path d=\"M95.58,299.31L222.1,237.13L348.62,174.95\" fill=\"none\" stroke=\"#ff725c\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" data-role=\"line\"/><circle cx=\"95.57999999999998\" cy=\"299.31\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#ff725c\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"222.09999999999997\" cy=\"237.13\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#ff725c\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"348.61999999999995\" cy=\"174.95\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#ff725c\" stroke-width=\"2\" data-role=\"point\"/><text x=\"544.4\" y=\"81.67999999999998\" text-anchor=\"start\" dominant-baseline=\"central\" font-size=\"11\" font-weight=\"600\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#4269d0\" data-role=\"legend-label\">Apples</text><text x=\"544.4\" y=\"94.32999999999998\" text-anchor=\"start\" dominant-baseline=\"central\" font-size=\"11\" font-weight=\"600\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#efb118\" data-role=\"legend-label\">Pears</text><text x=\"544.4\" y=\"174.95\" text-anchor=\"start\" dominant-baseline=\"central\" font-size=\"11\" font-weight=\"600\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#ff725c\" data-role=\"legend-label\">Plums</text></svg>",
+          "warnings": [
+            {
+              "code": "labels-truncated",
+              "message": "1 series label was moved off its line end so the labels do not overlap."
+            }
+          ],
+          "width": 600
+        }
+      }
+    },
+    {
+      "tool": "render_chart",
+      "arguments": {
+        "format": "svg",
+        "width": 160,
+        "height": 200
+      },
+      "expect": {
+        "result": {
+          "height": 200,
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"200\" viewBox=\"0 0 160 200\" role=\"img\" aria-labelledby=\"chart-desc\"><desc id=\"chart-desc\">A line chart showing 3 series over 4 categories (2021 to 2024). Apples ranges from 10 (2021) to 40 (2024), rising, up 300% from first to last. Pears ranges from 20 (2023) to 40 (2021), falling, down 1% from first to last. Plums ranges from 5 (2021) to 25 (2023), rising, up 400% from first to last.</desc><rect x=\"0\" y=\"0\" width=\"160\" height=\"200\" fill=\"#ffffff\" data-role=\"background\"/><line x1=\"23.11999999999999\" y1=\"21.35\" x2=\"33.11999999999999\" y2=\"21.35\" stroke=\"#4269d0\" stroke-width=\"2.5\" data-role=\"legend-swatch\"/><text x=\"39.11999999999999\" y=\"21.35\" text-anchor=\"start\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#0f172a\" data-role=\"legend-label\">Apples</text><line x1=\"90.08\" y1=\"21.35\" x2=\"100.08\" y2=\"21.35\" stroke=\"#efb118\" stroke-width=\"2.5\" data-role=\"legend-swatch\"/><text x=\"106.08\" y=\"21.35\" text-anchor=\"start\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#0f172a\" data-role=\"legend-label\">Pears</text><line x1=\"56.599999999999994\" y1=\"40.05\" x2=\"66.6\" y2=\"40.05\" stroke=\"#ff725c\" stroke-width=\"2.5\" data-role=\"legend-swatch\"/><text x=\"72.6\" y=\"40.05\" text-anchor=\"start\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#0f172a\" data-role=\"legend-label\">Plums</text><line x1=\"32.32\" y1=\"170.4\" x2=\"140\" y2=\"170.4\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><line x1=\"32.32\" y1=\"134.56666666666666\" x2=\"140\" y2=\"134.56666666666666\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><line x1=\"32.32\" y1=\"98.73333333333335\" x2=\"140\" y2=\"98.73333333333335\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><line x1=\"32.32\" y1=\"62.900000000000006\" x2=\"140\" y2=\"62.900000000000006\" stroke=\"#e2e8f0\" stroke-width=\"1\" data-role=\"grid\"/><text x=\"24.32\" y=\"170.4\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">0</text><text x=\"24.32\" y=\"134.56666666666666\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">20</text><text x=\"24.32\" y=\"98.73333333333335\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">40</text><text x=\"24.32\" y=\"62.900000000000006\" text-anchor=\"end\" dominant-baseline=\"central\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">60</text><line x1=\"32.32\" y1=\"170.4\" x2=\"140\" y2=\"170.4\" stroke=\"#94a3b8\" stroke-width=\"1\" data-role=\"axis\"/><text x=\"45.78\" y=\"176.4\" text-anchor=\"middle\" dominant-baseline=\"hanging\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">20…</text><text x=\"72.7\" y=\"176.4\" text-anchor=\"middle\" dominant-baseline=\"hanging\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">20…</text><text x=\"99.62\" y=\"176.4\" text-anchor=\"middle\" dominant-baseline=\"hanging\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">20…</text><text x=\"126.53999999999999\" y=\"176.4\" text-anchor=\"middle\" dominant-baseline=\"hanging\" font-size=\"11\" font-family=\"system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif\" fill=\"#64748b\" data-role=\"tick-label\">20…</text><path d=\"M45.78,152.48L72.7,134.57L99.62,116.65L126.54,98.73\" fill=\"none\" stroke=\"#4269d0\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" data-role=\"line\"/><circle cx=\"45.78\" cy=\"152.48333333333335\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#4269d0\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"72.7\" cy=\"134.56666666666666\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#4269d0\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"99.62\" cy=\"116.65\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#4269d0\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"126.53999999999999\" cy=\"98.73333333333335\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#4269d0\" stroke-width=\"2\" data-role=\"point\"/><path d=\"M45.78,98.73L72.7,116.65L99.62,134.57L126.54,99.63\" fill=\"none\" stroke=\"#efb118\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" data-role=\"line\"/><circle cx=\"45.78\" cy=\"98.73333333333335\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#efb118\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"72.7\" cy=\"116.65\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#efb118\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"99.62\" cy=\"134.56666666666666\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#efb118\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"126.53999999999999\" cy=\"99.62916666666668\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#efb118\" stroke-width=\"2\" data-role=\"point\"/><path d=\"M45.78,161.44L72.7,143.53L99.62,125.61\" fill=\"none\" stroke=\"#ff725c\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" data-role=\"line\"/><circle cx=\"45.78\" cy=\"161.44166666666666\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#ff725c\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"72.7\" cy=\"143.525\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#ff725c\" stroke-width=\"2\" data-role=\"point\"/><circle cx=\"99.62\" cy=\"125.60833333333333\" r=\"3.5\" fill=\"#ffffff\" stroke=\"#ff725c\" stroke-width=\"2\" data-role=\"point\"/></svg>",
+          "warnings": [
+            {
+              "code": "legend-moved",
+              "message": "The series names are in a legend at the top instead of at the line ends: the names need 50 px and the chart is 136 px wide (at most 30% goes to them)."
+            },
+            {
+              "code": "labels-truncated",
+              "message": "4 category labels were shortened to fit."
+            }
+          ],
+          "width": 160
+        }
+      }
+    },
+    {
+      "tool": "export_chart_ooxml",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "issues": [],
+          "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><c:roundedCorners val=\"0\"/><c:chart><c:autoTitleDeleted val=\"1\"/><c:plotArea><c:layout/><c:lineChart><c:grouping val=\"standard\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:v>Apples</c:v></c:tx><c:marker><c:symbol val=\"circle\"/><c:size val=\"5\"/></c:marker><c:dLbls><c:dLbl><c:idx val=\"3\"/><c:dLblPos val=\"r\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"1\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat><c:strLit><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>2021</c:v></c:pt><c:pt idx=\"1\"><c:v>2022</c:v></c:pt><c:pt idx=\"2\"><c:v>2023</c:v></c:pt><c:pt idx=\"3\"><c:v>2024</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>10</c:v></c:pt><c:pt idx=\"1\"><c:v>20</c:v></c:pt><c:pt idx=\"2\"><c:v>30</c:v></c:pt><c:pt idx=\"3\"><c:v>40</c:v></c:pt></c:numLit></c:val><c:smooth val=\"0\"/></c:ser><c:ser><c:idx val=\"1\"/><c:order val=\"1\"/><c:tx><c:v>Pears</c:v></c:tx><c:marker><c:symbol val=\"circle\"/><c:size val=\"5\"/></c:marker><c:dLbls><c:dLbl><c:idx val=\"3\"/><c:dLblPos val=\"r\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"1\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat><c:strLit><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>2021</c:v></c:pt><c:pt idx=\"1\"><c:v>2022</c:v></c:pt><c:pt idx=\"2\"><c:v>2023</c:v></c:pt><c:pt idx=\"3\"><c:v>2024</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>40</c:v></c:pt><c:pt idx=\"1\"><c:v>30</c:v></c:pt><c:pt idx=\"2\"><c:v>20</c:v></c:pt><c:pt idx=\"3\"><c:v>39.5</c:v></c:pt></c:numLit></c:val><c:smooth val=\"0\"/></c:ser><c:ser><c:idx val=\"2\"/><c:order val=\"2\"/><c:tx><c:v>Plums</c:v></c:tx><c:marker><c:symbol val=\"circle\"/><c:size val=\"5\"/></c:marker><c:dLbls><c:dLbl><c:idx val=\"2\"/><c:dLblPos val=\"r\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"1\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat><c:strLit><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>2021</c:v></c:pt><c:pt idx=\"1\"><c:v>2022</c:v></c:pt><c:pt idx=\"2\"><c:v>2023</c:v></c:pt><c:pt idx=\"3\"><c:v>2024</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>5</c:v></c:pt><c:pt idx=\"1\"><c:v>15</c:v></c:pt><c:pt idx=\"2\"><c:v>25</c:v></c:pt></c:numLit></c:val><c:smooth val=\"0\"/></c:ser><c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:marker val=\"1\"/><c:axId val=\"500000001\"/><c:axId val=\"500000002\"/></c:lineChart><c:catAx><c:axId val=\"500000001\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"b\"/><c:numFmt formatCode=\"General\" sourceLinked=\"1\"/><c:majorTickMark val=\"out\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"500000002\"/><c:crosses val=\"autoZero\"/><c:auto val=\"1\"/><c:lblAlgn val=\"ctr\"/><c:lblOffset val=\"100\"/><c:noMultiLvlLbl val=\"0\"/></c:catAx><c:valAx><c:axId val=\"500000002\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:majorGridlines/><c:numFmt formatCode=\"General\" sourceLinked=\"1\"/><c:majorTickMark val=\"out\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"500000001\"/><c:crosses val=\"autoZero\"/><c:crossBetween val=\"between\"/></c:valAx></c:plotArea><c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"gap\"/></c:chart><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz=\"1000\"/></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr></c:chartSpace>"
+        }
+      }
+    },
+    {
+      "tool": "import_chart_ooxml",
+      "arguments": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><c:roundedCorners val=\"0\"/><c:chart><c:autoTitleDeleted val=\"1\"/><c:plotArea><c:layout/><c:lineChart><c:grouping val=\"standard\"/><c:varyColors val=\"0\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/><c:tx><c:v>Apples</c:v></c:tx><c:marker><c:symbol val=\"circle\"/><c:size val=\"5\"/></c:marker><c:dLbls><c:dLbl><c:idx val=\"3\"/><c:dLblPos val=\"r\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"1\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat><c:strLit><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>2021</c:v></c:pt><c:pt idx=\"1\"><c:v>2022</c:v></c:pt><c:pt idx=\"2\"><c:v>2023</c:v></c:pt><c:pt idx=\"3\"><c:v>2024</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>10</c:v></c:pt><c:pt idx=\"1\"><c:v>20</c:v></c:pt><c:pt idx=\"2\"><c:v>30</c:v></c:pt><c:pt idx=\"3\"><c:v>40</c:v></c:pt></c:numLit></c:val><c:smooth val=\"0\"/></c:ser><c:ser><c:idx val=\"1\"/><c:order val=\"1\"/><c:tx><c:v>Pears</c:v></c:tx><c:marker><c:symbol val=\"circle\"/><c:size val=\"5\"/></c:marker><c:dLbls><c:dLbl><c:idx val=\"3\"/><c:dLblPos val=\"r\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"1\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat><c:strLit><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>2021</c:v></c:pt><c:pt idx=\"1\"><c:v>2022</c:v></c:pt><c:pt idx=\"2\"><c:v>2023</c:v></c:pt><c:pt idx=\"3\"><c:v>2024</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>40</c:v></c:pt><c:pt idx=\"1\"><c:v>30</c:v></c:pt><c:pt idx=\"2\"><c:v>20</c:v></c:pt><c:pt idx=\"3\"><c:v>39.5</c:v></c:pt></c:numLit></c:val><c:smooth val=\"0\"/></c:ser><c:ser><c:idx val=\"2\"/><c:order val=\"2\"/><c:tx><c:v>Plums</c:v></c:tx><c:marker><c:symbol val=\"circle\"/><c:size val=\"5\"/></c:marker><c:dLbls><c:dLbl><c:idx val=\"2\"/><c:dLblPos val=\"r\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"1\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:cat><c:strLit><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>2021</c:v></c:pt><c:pt idx=\"1\"><c:v>2022</c:v></c:pt><c:pt idx=\"2\"><c:v>2023</c:v></c:pt><c:pt idx=\"3\"><c:v>2024</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val=\"4\"/><c:pt idx=\"0\"><c:v>5</c:v></c:pt><c:pt idx=\"1\"><c:v>15</c:v></c:pt><c:pt idx=\"2\"><c:v>25</c:v></c:pt></c:numLit></c:val><c:smooth val=\"0\"/></c:ser><c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbls><c:marker val=\"1\"/><c:axId val=\"500000001\"/><c:axId val=\"500000002\"/></c:lineChart><c:catAx><c:axId val=\"500000001\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"b\"/><c:numFmt formatCode=\"General\" sourceLinked=\"1\"/><c:majorTickMark val=\"out\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"500000002\"/><c:crosses val=\"autoZero\"/><c:auto val=\"1\"/><c:lblAlgn val=\"ctr\"/><c:lblOffset val=\"100\"/><c:noMultiLvlLbl val=\"0\"/></c:catAx><c:valAx><c:axId val=\"500000002\"/><c:scaling><c:orientation val=\"minMax\"/></c:scaling><c:delete val=\"0\"/><c:axPos val=\"l\"/><c:majorGridlines/><c:numFmt formatCode=\"General\" sourceLinked=\"1\"/><c:majorTickMark val=\"out\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"500000001\"/><c:crosses val=\"autoZero\"/><c:crossBetween val=\"between\"/></c:valAx></c:plotArea><c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"gap\"/></c:chart><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz=\"1000\"/></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr></c:chartSpace>"
+      },
+      "document": true,
+      "expect": {
+        "result": {
+          "issues": [],
+          "lossless": true,
+          "spec": {
+            "bins": null,
+            "categories": [
+              "2021",
+              "2022",
+              "2023",
+              "2024"
+            ],
+            "curve": "linear",
+            "dataLabels": false,
+            "gapWidth": 0.28,
+            "highlight": [],
+            "innerRadius": 0.55,
+            "labelPosition": "auto",
+            "legend": {
+              "position": "direct",
+              "show": true
+            },
+            "likertNeutral": "split",
+            "likertSort": "none",
+            "links": [],
+            "map": "europe",
+            "mapSteps": 5,
+            "mapThresholds": [],
+            "note": "",
+            "orientation": "vertical",
+            "overlap": -0.12,
+            "palette": [
+              "#4269d0",
+              "#efb118",
+              "#ff725c",
+              "#6cc5b0",
+              "#3ca951",
+              "#ff8ab7",
+              "#a463f2",
+              "#97bbf5",
+              "#9c6b4e",
+              "#9498a0"
+            ],
+            "parliamentArc": 180,
+            "parliamentLabel": "",
+            "parliamentMajority": null,
+            "points": true,
+            "raceTopN": 10,
+            "radarGraticule": "polygon",
+            "radarTicks": null,
+            "referenceBands": [],
+            "referenceLines": [],
+            "sankeyLinkColor": "source",
+            "sankeyNodes": [],
+            "series": [
+              {
+                "id": "series-1",
+                "name": "Apples",
+                "values": [
+                  10,
+                  20,
+                  30,
+                  40
+                ]
+              },
+              {
+                "id": "series-2",
+                "name": "Pears",
+                "values": [
+                  40,
+                  30,
+                  20,
+                  39.5
+                ]
+              },
+              {
+                "id": "series-3",
+                "name": "Plums",
+                "values": [
+                  5,
+                  15,
+                  25,
+                  null
+                ]
+              }
+            ],
+            "showTotal": true,
+            "stacking": "none",
+            "subtitle": "",
+            "sunburstLabel": "",
+            "title": "",
+            "tree": [],
+            "type": "line",
+            "varyColors": false,
+            "version": 1,
+            "xAxis": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis": {
+              "format": {},
+              "gridlines": true,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis2": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            }
+          },
+          "unsupported": []
+        },
+        "document": {
+          "document": {
+            "bins": null,
+            "categories": [
+              "2021",
+              "2022",
+              "2023",
+              "2024"
+            ],
+            "curve": "linear",
+            "dataLabels": false,
+            "gapWidth": 0.28,
+            "highlight": [],
+            "innerRadius": 0.55,
+            "labelPosition": "auto",
+            "legend": {
+              "position": "direct",
+              "show": true
+            },
+            "likertNeutral": "split",
+            "likertSort": "none",
+            "links": [],
+            "map": "europe",
+            "mapSteps": 5,
+            "mapThresholds": [],
+            "note": "",
+            "orientation": "vertical",
+            "overlap": -0.12,
+            "palette": [
+              "#4269d0",
+              "#efb118",
+              "#ff725c",
+              "#6cc5b0",
+              "#3ca951",
+              "#ff8ab7",
+              "#a463f2",
+              "#97bbf5",
+              "#9c6b4e",
+              "#9498a0"
+            ],
+            "parliamentArc": 180,
+            "parliamentLabel": "",
+            "parliamentMajority": null,
+            "points": true,
+            "raceTopN": 10,
+            "radarGraticule": "polygon",
+            "radarTicks": null,
+            "referenceBands": [],
+            "referenceLines": [],
+            "sankeyLinkColor": "source",
+            "sankeyNodes": [],
+            "series": [
+              {
+                "id": "series-1",
+                "name": "Apples",
+                "values": [
+                  10,
+                  20,
+                  30,
+                  40
+                ]
+              },
+              {
+                "id": "series-2",
+                "name": "Pears",
+                "values": [
+                  40,
+                  30,
+                  20,
+                  39.5
+                ]
+              },
+              {
+                "id": "series-3",
+                "name": "Plums",
+                "values": [
+                  5,
+                  15,
+                  25,
+                  null
+                ]
+              }
+            ],
+            "showTotal": true,
+            "stacking": "none",
+            "subtitle": "",
+            "sunburstLabel": "",
+            "title": "",
+            "tree": [],
+            "type": "line",
+            "varyColors": false,
+            "version": 1,
+            "xAxis": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis": {
+              "format": {},
+              "gridlines": true,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis2": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            }
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "chart"
+        }
+      }
+    },
+    {
+      "tool": "update_chart",
+      "arguments": {
+        "legend": {
+          "position": "inline"
+        }
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Expected one of \"top\", \"bottom\", \"left\", \"right\", \"direct\", got \"inline\".",
+                "path": "/legend/position"
+              }
+            ],
+            "message": "Invalid arguments for tool \"update_chart\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "update_chart",
+      "arguments": {
+        "type": "area",
+        "stacking": "stacked"
+      },
+      "render": true,
+      "expect": {
+        "result": {
+          "spec": {
+            "bins": null,
+            "categories": [
+              "2021",
+              "2022",
+              "2023",
+              "2024"
+            ],
+            "curve": "linear",
+            "dataLabels": false,
+            "gapWidth": 0.28,
+            "highlight": [],
+            "innerRadius": 0.55,
+            "labelPosition": "auto",
+            "legend": {
+              "position": "direct",
+              "show": true
+            },
+            "likertNeutral": "split",
+            "likertSort": "none",
+            "links": [],
+            "map": "europe",
+            "mapSteps": 5,
+            "mapThresholds": [],
+            "note": "",
+            "orientation": "vertical",
+            "overlap": -0.12,
+            "palette": [
+              "#4269d0",
+              "#efb118",
+              "#ff725c",
+              "#6cc5b0",
+              "#3ca951",
+              "#ff8ab7",
+              "#a463f2",
+              "#97bbf5",
+              "#9c6b4e",
+              "#9498a0"
+            ],
+            "parliamentArc": 180,
+            "parliamentLabel": "",
+            "parliamentMajority": null,
+            "points": true,
+            "raceTopN": 10,
+            "radarGraticule": "polygon",
+            "radarTicks": null,
+            "referenceBands": [],
+            "referenceLines": [],
+            "sankeyLinkColor": "source",
+            "sankeyNodes": [],
+            "series": [
+              {
+                "id": "series-1",
+                "name": "Apples",
+                "values": [
+                  10,
+                  20,
+                  30,
+                  40
+                ]
+              },
+              {
+                "id": "series-2",
+                "name": "Pears",
+                "values": [
+                  40,
+                  30,
+                  20,
+                  39.5
+                ]
+              },
+              {
+                "id": "series-3",
+                "name": "Plums",
+                "values": [
+                  5,
+                  15,
+                  25,
+                  null
+                ]
+              }
+            ],
+            "showTotal": true,
+            "stacking": "stacked",
+            "subtitle": "",
+            "sunburstLabel": "",
+            "title": "",
+            "tree": [],
+            "type": "area",
+            "varyColors": false,
+            "version": 1,
+            "xAxis": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis": {
+              "format": {},
+              "gridlines": true,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis2": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            }
+          }
+        },
+        "render": {
+          "categoryScale": {
+            "axis": "x",
+            "count": 4,
+            "length": 546.0799999999999,
+            "reverse": false,
+            "start": 32.32
+          },
+          "height": 400,
+          "marks": [
+            {
+              "fill": "#ffffff",
+              "height": 400,
+              "key": "background",
+              "kind": "rect",
+              "role": "background",
+              "target": {
+                "kind": "chart"
+              },
+              "width": 640,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "key": "grid-y-0",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 370.4,
+              "y2": 370.4
+            },
+            {
+              "key": "grid-y-1",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 282.67499999999995,
+              "y2": 282.67499999999995
+            },
+            {
+              "key": "grid-y-2",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 194.95,
+              "y2": 194.95
+            },
+            {
+              "key": "grid-y-3",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 107.22500000000002,
+              "y2": 107.22500000000002
+            },
+            {
+              "key": "grid-y-4",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 19.5,
+              "y2": 19.5
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-0",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "0",
+              "x": 24.32,
+              "y": 370.4
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-1",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "20",
+              "x": 24.32,
+              "y": 282.67499999999995
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-2",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "40",
+              "x": 24.32,
+              "y": 194.95
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-3",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "60",
+              "x": 24.32,
+              "y": 107.22500000000002
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-4",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "80",
+              "x": 24.32,
+              "y": 19.5
+            },
+            {
+              "key": "axis-x",
+              "kind": "line",
+              "role": "axis",
+              "stroke": "#94a3b8",
+              "strokeWidth": 1,
+              "target": {
+                "axis": "x",
+                "kind": "axis"
+              },
+              "x1": 32.32,
+              "x2": 578.4,
+              "y1": 370.4,
+              "y2": 370.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-0",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 0,
+                "kind": "category"
+              },
+              "text": "2021",
+              "x": 100.57999999999998,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-1",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 1,
+                "kind": "category"
+              },
+              "text": "2022",
+              "x": 237.09999999999997,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-2",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 2,
+                "kind": "category"
+              },
+              "text": "2023",
+              "x": 373.61999999999995,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-3",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 3,
+                "kind": "category"
+              },
+              "text": "2024",
+              "x": 510.13999999999993,
+              "y": 376.4
+            },
+            {
+              "d": "M100.58,326.54L237.1,282.67L373.62,238.81L510.14,194.95L510.14,370.4L373.62,370.4L237.1,370.4L100.58,370.4Z",
+              "fill": "#4269d0",
+              "key": "area-series-1",
+              "kind": "path",
+              "opacity": 0.22,
+              "role": "area",
+              "selected": false,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "d": "M100.58,326.54L237.1,282.67L373.62,238.81L510.14,194.95",
+              "fill": "none",
+              "key": "line-series-1",
+              "kind": "path",
+              "role": "line",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "cx": 100.57999999999998,
+              "cy": 326.53749999999997,
+              "fill": "#ffffff",
+              "key": "point-series-1-0",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "cx": 237.09999999999997,
+              "cy": 282.67499999999995,
+              "fill": "#ffffff",
+              "key": "point-series-1-1",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "cx": 373.61999999999995,
+              "cy": 238.8125,
+              "fill": "#ffffff",
+              "key": "point-series-1-2",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "cx": 510.13999999999993,
+              "cy": 194.95,
+              "fill": "#ffffff",
+              "key": "point-series-1-3",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#4269d0",
+              "strokeWidth": 2,
+              "target": {
+                "index": 3,
+                "kind": "point",
+                "seriesId": "series-1"
+              }
+            },
+            {
+              "d": "M100.58,151.09L237.1,151.09L373.62,151.09L510.14,21.69L510.14,194.95L373.62,238.81L237.1,282.67L100.58,326.54Z",
+              "fill": "#efb118",
+              "key": "area-series-2",
+              "kind": "path",
+              "opacity": 0.22,
+              "role": "area",
+              "selected": false,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "d": "M100.58,151.09L237.1,151.09L373.62,151.09L510.14,21.69",
+              "fill": "none",
+              "key": "line-series-2",
+              "kind": "path",
+              "role": "line",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "cx": 100.57999999999998,
+              "cy": 151.08749999999998,
+              "fill": "#ffffff",
+              "key": "point-series-2-0",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "cx": 237.09999999999997,
+              "cy": 151.08749999999998,
+              "fill": "#ffffff",
+              "key": "point-series-2-1",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "cx": 373.61999999999995,
+              "cy": 151.08749999999998,
+              "fill": "#ffffff",
+              "key": "point-series-2-2",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "cx": 510.13999999999993,
+              "cy": 21.69312500000001,
+              "fill": "#ffffff",
+              "key": "point-series-2-3",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#efb118",
+              "strokeWidth": 2,
+              "target": {
+                "index": 3,
+                "kind": "point",
+                "seriesId": "series-2"
+              }
+            },
+            {
+              "d": "M100.58,129.16L237.1,85.29L373.62,41.43L510.14,21.69L510.14,21.69L373.62,151.09L237.1,151.09L100.58,151.09Z",
+              "fill": "#ff725c",
+              "key": "area-series-3",
+              "kind": "path",
+              "opacity": 0.22,
+              "role": "area",
+              "selected": false,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "d": "M100.58,129.16L237.1,85.29L373.62,41.43L510.14,21.69",
+              "fill": "none",
+              "key": "line-series-3",
+              "kind": "path",
+              "role": "line",
+              "selected": false,
+              "stroke": "#ff725c",
+              "strokeWidth": 2,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "cx": 100.57999999999998,
+              "cy": 129.15625,
+              "fill": "#ffffff",
+              "key": "point-series-3-0",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#ff725c",
+              "strokeWidth": 2,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "cx": 237.09999999999997,
+              "cy": 85.29374999999999,
+              "fill": "#ffffff",
+              "key": "point-series-3-1",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#ff725c",
+              "strokeWidth": 2,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "cx": 373.61999999999995,
+              "cy": 41.43124999999998,
+              "fill": "#ffffff",
+              "key": "point-series-3-2",
+              "kind": "circle",
+              "r": 3.5,
+              "role": "point",
+              "selected": false,
+              "stroke": "#ff725c",
+              "strokeWidth": 2,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-3"
+              }
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#efb118",
+              "key": "label-direct-series-2",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-2"
+              },
+              "text": "Pears",
+              "weight": 600,
+              "x": 584.4,
+              "y": 21.69312500000001
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#ff725c",
+              "key": "label-direct-series-3",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-3"
+              },
+              "text": "Plums",
+              "weight": 600,
+              "x": 584.4,
+              "y": 34.34312500000001
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#4269d0",
+              "key": "label-direct-series-1",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-1"
+              },
+              "text": "Apples",
+              "weight": 600,
+              "x": 584.4,
+              "y": 194.95
+            }
+          ],
+          "percent": false,
+          "plot": {
+            "height": 350.9,
+            "width": 546.0799999999999,
+            "x": 32.32,
+            "y": 19.5
+          },
+          "theme": {
+            "axis": "#94a3b8",
+            "background": "#ffffff",
+            "fontFamily": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+            "fontSize": 11,
+            "grid": "#e2e8f0",
+            "mutedText": "#64748b",
+            "negative": "#e5484d",
+            "positive": "#3ca951",
+            "selection": "#2563eb",
+            "surface": "#ffffff",
+            "text": "#0f172a",
+            "titleSize": 15
+          },
+          "valueScale": {
+            "axis": "y",
+            "domain": [
+              0,
+              80
+            ],
+            "range": [
+              370.4,
+              19.5
+            ],
+            "ticks": [
+              0,
+              20,
+              40,
+              60,
+              80
+            ]
+          },
+          "warnings": [
+            {
+              "code": "labels-truncated",
+              "message": "1 series label was moved off its line end so the labels do not overlap."
+            }
+          ],
+          "width": 640
+        }
+      }
+    },
+    {
+      "tool": "update_chart",
+      "arguments": {
+        "type": "bar"
+      },
+      "render": true,
+      "expect": {
+        "result": {
+          "spec": {
+            "bins": null,
+            "categories": [
+              "2021",
+              "2022",
+              "2023",
+              "2024"
+            ],
+            "curve": "linear",
+            "dataLabels": false,
+            "gapWidth": 0.28,
+            "highlight": [],
+            "innerRadius": 0.55,
+            "labelPosition": "auto",
+            "legend": {
+              "position": "direct",
+              "show": true
+            },
+            "likertNeutral": "split",
+            "likertSort": "none",
+            "links": [],
+            "map": "europe",
+            "mapSteps": 5,
+            "mapThresholds": [],
+            "note": "",
+            "orientation": "vertical",
+            "overlap": -0.12,
+            "palette": [
+              "#4269d0",
+              "#efb118",
+              "#ff725c",
+              "#6cc5b0",
+              "#3ca951",
+              "#ff8ab7",
+              "#a463f2",
+              "#97bbf5",
+              "#9c6b4e",
+              "#9498a0"
+            ],
+            "parliamentArc": 180,
+            "parliamentLabel": "",
+            "parliamentMajority": null,
+            "points": true,
+            "raceTopN": 10,
+            "radarGraticule": "polygon",
+            "radarTicks": null,
+            "referenceBands": [],
+            "referenceLines": [],
+            "sankeyLinkColor": "source",
+            "sankeyNodes": [],
+            "series": [
+              {
+                "id": "series-1",
+                "name": "Apples",
+                "values": [
+                  10,
+                  20,
+                  30,
+                  40
+                ]
+              },
+              {
+                "id": "series-2",
+                "name": "Pears",
+                "values": [
+                  40,
+                  30,
+                  20,
+                  39.5
+                ]
+              },
+              {
+                "id": "series-3",
+                "name": "Plums",
+                "values": [
+                  5,
+                  15,
+                  25,
+                  null
+                ]
+              }
+            ],
+            "showTotal": true,
+            "stacking": "stacked",
+            "subtitle": "",
+            "sunburstLabel": "",
+            "title": "",
+            "tree": [],
+            "type": "bar",
+            "varyColors": false,
+            "version": 1,
+            "xAxis": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis": {
+              "format": {},
+              "gridlines": true,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            },
+            "yAxis2": {
+              "format": {},
+              "gridlines": false,
+              "max": null,
+              "min": null,
+              "show": true,
+              "step": null,
+              "title": ""
+            }
+          }
+        },
+        "render": {
+          "categoryScale": {
+            "axis": "x",
+            "count": 4,
+            "length": 587.68,
+            "reverse": false,
+            "start": 32.32
+          },
+          "height": 400,
+          "marks": [
+            {
+              "fill": "#ffffff",
+              "height": 400,
+              "key": "background",
+              "kind": "rect",
+              "role": "background",
+              "target": {
+                "kind": "chart"
+              },
+              "width": 640,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "fill": "#4269d0",
+              "height": 10,
+              "key": "legend-swatch-0",
+              "kind": "rect",
+              "radius": 2,
+              "role": "legend-swatch",
+              "selected": false,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-1"
+              },
+              "width": 10,
+              "x": 232.71999999999997,
+              "y": 16.35
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#0f172a",
+              "key": "legend-label-0",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-1"
+              },
+              "text": "Apples",
+              "x": 248.71999999999997,
+              "y": 21.35
+            },
+            {
+              "fill": "#efb118",
+              "height": 10,
+              "key": "legend-swatch-1",
+              "kind": "rect",
+              "radius": 2,
+              "role": "legend-swatch",
+              "selected": false,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-2"
+              },
+              "width": 10,
+              "x": 299.67999999999995,
+              "y": 16.35
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#0f172a",
+              "key": "legend-label-1",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-2"
+              },
+              "text": "Pears",
+              "x": 315.67999999999995,
+              "y": 21.35
+            },
+            {
+              "fill": "#ff725c",
+              "height": 10,
+              "key": "legend-swatch-2",
+              "kind": "rect",
+              "radius": 2,
+              "role": "legend-swatch",
+              "selected": false,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-3"
+              },
+              "width": 10,
+              "x": 360.47999999999996,
+              "y": 16.35
+            },
+            {
+              "anchor": "start",
+              "baseline": "middle",
+              "fill": "#0f172a",
+              "key": "legend-label-2",
+              "kind": "text",
+              "role": "legend-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "kind": "series",
+                "seriesId": "series-3"
+              },
+              "text": "Plums",
+              "x": 376.47999999999996,
+              "y": 21.35
+            },
+            {
+              "key": "grid-y-0",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 620,
+              "y1": 370.4,
+              "y2": 370.4
+            },
+            {
+              "key": "grid-y-1",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 620,
+              "y1": 288.84999999999997,
+              "y2": 288.84999999999997
+            },
+            {
+              "key": "grid-y-2",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 620,
+              "y1": 207.29999999999998,
+              "y2": 207.29999999999998
+            },
+            {
+              "key": "grid-y-3",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 620,
+              "y1": 125.75,
+              "y2": 125.75
+            },
+            {
+              "key": "grid-y-4",
+              "kind": "line",
+              "role": "grid",
+              "stroke": "#e2e8f0",
+              "strokeWidth": 1,
+              "x1": 32.32,
+              "x2": 620,
+              "y1": 44.19999999999999,
+              "y2": 44.19999999999999
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-0",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "0",
+              "x": 24.32,
+              "y": 370.4
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-1",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "20",
+              "x": 24.32,
+              "y": 288.84999999999997
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-2",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "40",
+              "x": 24.32,
+              "y": 207.29999999999998
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-3",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "60",
+              "x": 24.32,
+              "y": 125.75
+            },
+            {
+              "anchor": "end",
+              "baseline": "middle",
+              "fill": "#64748b",
+              "key": "tick-y-4",
+              "kind": "text",
+              "role": "tick-label",
+              "size": 11,
+              "target": {
+                "axis": "y",
+                "kind": "axis"
+              },
+              "text": "80",
+              "x": 24.32,
+              "y": 44.19999999999999
+            },
+            {
+              "key": "axis-x",
+              "kind": "line",
+              "role": "axis",
+              "stroke": "#94a3b8",
+              "strokeWidth": 1,
+              "target": {
+                "axis": "x",
+                "kind": "axis"
+              },
+              "x1": 32.32,
+              "x2": 620,
+              "y1": 370.4,
+              "y2": 370.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-0",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 0,
+                "kind": "category"
+              },
+              "text": "2021",
+              "x": 105.78,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-1",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 1,
+                "kind": "category"
+              },
+              "text": "2022",
+              "x": 252.7,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-2",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 2,
+                "kind": "category"
+              },
+              "text": "2023",
+              "x": 399.61999999999995,
+              "y": 376.4
+            },
+            {
+              "anchor": "middle",
+              "baseline": "top",
+              "fill": "#64748b",
+              "key": "tick-x-3",
+              "kind": "text",
+              "role": "tick-label",
+              "selected": false,
+              "size": 11,
+              "target": {
+                "index": 3,
+                "kind": "category"
+              },
+              "text": "2024",
+              "x": 546.54,
+              "y": 376.4
+            },
+            {
+              "fill": "#4269d0",
+              "height": 40.77499999999998,
+              "key": "bar-series-1-0",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-1"
+              },
+              "width": 105.78239999999998,
+              "x": 52.88880000000001,
+              "y": 329.625
+            },
+            {
+              "fill": "#4269d0",
+              "height": 81.55000000000001,
+              "key": "bar-series-1-1",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-1"
+              },
+              "width": 105.78239999999998,
+              "x": 199.8088,
+              "y": 288.84999999999997
+            },
+            {
+              "fill": "#4269d0",
+              "height": 122.32499999999999,
+              "key": "bar-series-1-2",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-1"
+              },
+              "width": 105.78239999999998,
+              "x": 346.7288,
+              "y": 248.075
+            },
+            {
+              "fill": "#4269d0",
+              "height": 163.1,
+              "key": "bar-series-1-3",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 3,
+                "kind": "point",
+                "seriesId": "series-1"
+              },
+              "width": 105.78239999999998,
+              "x": 493.6488,
+              "y": 207.29999999999998
+            },
+            {
+              "fill": "#efb118",
+              "height": 163.10000000000002,
+              "key": "bar-series-2-0",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-2"
+              },
+              "width": 105.78239999999998,
+              "x": 52.88880000000001,
+              "y": 166.52499999999998
+            },
+            {
+              "fill": "#efb118",
+              "height": 122.32499999999999,
+              "key": "bar-series-2-1",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-2"
+              },
+              "width": 105.78239999999998,
+              "x": 199.8088,
+              "y": 166.52499999999998
+            },
+            {
+              "fill": "#efb118",
+              "height": 81.55000000000001,
+              "key": "bar-series-2-2",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-2"
+              },
+              "width": 105.78239999999998,
+              "x": 346.7288,
+              "y": 166.52499999999998
+            },
+            {
+              "fill": "#efb118",
+              "height": 161.06125,
+              "key": "bar-series-2-3",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 3,
+                "kind": "point",
+                "seriesId": "series-2"
+              },
+              "width": 105.78239999999998,
+              "x": 493.6488,
+              "y": 46.23874999999998
+            },
+            {
+              "fill": "#ff725c",
+              "height": 20.38749999999999,
+              "key": "bar-series-3-0",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 0,
+                "kind": "point",
+                "seriesId": "series-3"
+              },
+              "width": 105.78239999999998,
+              "x": 52.88880000000001,
+              "y": 146.1375
+            },
+            {
+              "fill": "#ff725c",
+              "height": 61.162499999999966,
+              "key": "bar-series-3-1",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 1,
+                "kind": "point",
+                "seriesId": "series-3"
+              },
+              "width": 105.78239999999998,
+              "x": 199.8088,
+              "y": 105.36250000000001
+            },
+            {
+              "fill": "#ff725c",
+              "height": 101.9375,
+              "key": "bar-series-3-2",
+              "kind": "rect",
+              "radius": 2,
+              "role": "bar",
+              "selected": false,
+              "target": {
+                "index": 2,
+                "kind": "point",
+                "seriesId": "series-3"
+              },
+              "width": 105.78239999999998,
+              "x": 346.7288,
+              "y": 64.58749999999998
+            }
+          ],
+          "percent": false,
+          "plot": {
+            "height": 326.2,
+            "width": 587.68,
+            "x": 32.32,
+            "y": 44.2
+          },
+          "theme": {
+            "axis": "#94a3b8",
+            "background": "#ffffff",
+            "fontFamily": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+            "fontSize": 11,
+            "grid": "#e2e8f0",
+            "mutedText": "#64748b",
+            "negative": "#e5484d",
+            "positive": "#3ca951",
+            "selection": "#2563eb",
+            "surface": "#ffffff",
+            "text": "#0f172a",
+            "titleSize": 15
+          },
+          "valueScale": {
+            "axis": "y",
+            "domain": [
+              0,
+              80
+            ],
+            "range": [
+              370.4,
+              44.2
+            ],
+            "ticks": [
+              0,
+              20,
+              40,
+              60,
+              80
+            ]
+          },
+          "warnings": [
+            {
+              "code": "legend-moved",
+              "message": "The series names are in a legend at the top instead of at the line ends: direct labels go on charts whose series are all lines or areas."
+            }
+          ],
+          "width": 640
+        }
+      }
+    }
+  ]
+}

@@ -47,8 +47,10 @@ This skill is the method. `pixerate-animation-editor` has the full tool referenc
    **Check:** per-target starts differ by the stagger; no move left `linear` unless meant.
 5. **Fit and cue.** `fit_animation` with `seconds` (and `keep` for shots whose pace matters,
    such as a final hold); with music, `set_animation_settings` `beat` and shots `at: { beat }`
-   (see `pixerate-animation-logo-reveal`).
-   **Check:** `get_animation` `duration`.
+   (see `pixerate-animation-logo-reveal`). For a title or lower third that will be placed at
+   several lengths, `set_animation_stretch` with the entrance as `intro` and the exit as
+   `outro` first; `fit_animation` then keeps both at their pace and changes only the hold.
+   **Check:** `get_animation` `duration` (and `stretch` for an elastic fit).
 6. **Check.** `check_animation`: fix `too-fast`, `overlap`, `out-of-frame`, `enter-visible` and
    the rest. `get_motion_path` for spacing and arcs.
 7. **Look and export.** `render_animation_frame` with `times` for a contact sheet; export with
@@ -66,6 +68,7 @@ This skill is the method. `pixerate-animation-editor` has the full tool referenc
 | Draw a line or outline | `draw`, or `enter` `style: "draw"` |
 | Attention on one element | `pulse`, `shake`, `wiggle` (sparingly) |
 | A set length | `fit_animation` with `seconds`, `keep` for fixed shots |
+| Many lengths, the entrance and exit untouched | `set_animation_stretch` (`intro`, `outro` at holds), then `fit_animation` (elastic) |
 | The camera travels to the next part | `update_shot` camera `frame`, then `set_shot_camera_move` role `transition` (a glide; a whip pan for energy) |
 | A slow push while a shot holds | `set_shot_camera_move` role `hold` (a Ken Burns drift), with a longer `hold` |
 | A background, look or title behind or over a shot | `add_shot_layer` (a generator for a background, an overlay or title over it); `set_shot_transition` between shots |
@@ -99,6 +102,7 @@ This skill is the method. `pixerate-animation-editor` has the full tool referenc
 - `add_commands`, `update_command`, `delete_commands`, `move_command`: refine commands
 - `edit_animation`: several edits as one undo step
 - `fit_animation`, `set_animation_settings`, `get_timing_grid`: length, settings and cues
+- `set_animation_stretch`, `clear_animation_stretch`: protect the intro and outro for elastic fits
 - `list_camera_moves`, `set_shot_camera_move`: provider camera moves into and during a shot
 - `add_shot_layer`, `set_shot_transition`: provider effect layers and transitions on shots
 - `list_templates`, `describe_template`, `fill_template`: a provider's sequence template as shots

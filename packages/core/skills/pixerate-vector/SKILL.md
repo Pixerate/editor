@@ -118,6 +118,8 @@ the pitfalls, and uses the commands below.
   Expand effects, blends and variable-width strokes before handing SVG to tools that do not read
   Pixerate's `data-vector-*` attributes; other readers see the drawn appearance but not the live
   source.
+- **Name the brand's colours with `vector.addGlobalColor`** when a drawing will be re-themed: `vector.setGlobalColor` then changes every use in one step. Links are by value, so style with the global colour's exact hex; a near miss is not linked (check `global` in `vector.listColors`).
+- **Recolour with `vector.listColors` → `vector.recolor`**, not `vector.setStyle` node by node: one call reaches gradient stops, text, effects and the background, is one undo step, and `preserve: "tint"` keeps the light and dark shades of a colour apart. For a colour variant of a finished drawing (a dark theme, a seasonal palette) map each palette colour once.
 
 ## Commands
 
@@ -172,6 +174,18 @@ the pitfalls, and uses the commands below.
 | `vector.removeFreeformPoint` | Remove a freeform point (never the last); later indices shift down. Returns `{ id, shading }`. |
 | `vector.setFreeformLines` | Replace the freeform lines (point indices each curve runs through; `[]` removes them). Returns `{ id, shading }`. |
 | `vector.getShading` | Read a path's mesh or freeform fill with points in document units (the indices the edit commands take). Call it before editing points. |
+
+### Colours and recolouring
+
+| Command | Use it to |
+| --- | --- |
+| `vector.listColors` | List every colour the artwork uses (fills, strokes, gradient stops, mesh and freeform points, brush paint, text runs, lenses, frames, instance overrides, effect and filter colours, the background) with `uses`, `nodeIds` and `roles`, most used first. Pass `ids` for part of the drawing (then the background is left out). Call it before `vector.recolor` and to audit a palette. |
+| `vector.recolor` | Replace colours everywhere they are stored, as one undo step: `map` of `{ from, to }` (hex from `vector.listColors`), `preserve` `exact` (default), `tint` (shift shades by the same amount), `lightness` (take the target's hue and chroma, keep each colour's lightness) or `hue` (take the hue only), `tolerance` (OKLab distance, 0 to 1; 0.05 to 0.1 catches near shades). An opaque `from` also matches its translucent versions, keeping their alpha. Locked nodes are left alone and listed. Returns `{ changed, replaced: [{ from, to, uses }], locked }`; fails, changing nothing, when no colour matches. |
+| `vector.reduceColors` | Merge the closest colours (OKLab) into the most used of them until at most `count` remain, as one undo step: limited palettes, screen printing, cleaning up near duplicates after an import or trace. Returns what `vector.recolor` returns plus `colors` (how many remain). |
+| `vector.listGlobalColors` | List the document's global colours (named colours; every stored colour equal to one is a use of it) with `uses` and `nodeIds`. Returns `{ globalColors }`. Read it before styling a brand drawing, and use their colours by value. |
+| `vector.addGlobalColor` | Name a colour (`name`, `color`) so it can be changed everywhere later; colours already equal to it become its uses. Returns `{ id, name, color, uses }`. Fails for a taken name or a colour another global colour has. |
+| `vector.setGlobalColor` | Change global colour `id`'s `color` and / or `name` as one undo step: every use takes the new colour, on locked nodes too, translucent uses keeping their alpha. Returns `{ id, name, color, changed, uses }`. |
+| `vector.removeGlobalColor` | Remove global colour `id`; its uses keep their colour, unlinked. Returns `{ id }`. |
 
 ### Appearance: fill and stroke stacks, blend modes, filters
 
@@ -256,6 +270,15 @@ the browser's shaper they are kept but not drawn until outlines are available.
 | `vector.exitSymbolEdit` | Leave isolation mode; the edited symbol's instances update. Returns `{ symbolId }`. |
 | `vector.renameSymbol` | Rename `symbolId` to `name`. Returns the symbol summary. |
 | `vector.deleteSymbol` | Delete `symbolId`; fails while instances use it unless `detach: true` turns them into groups. |
+
+### Patterns
+
+| Command | Use it to |
+| --- | --- |
+| `vector.listPatterns` | List every pattern paint in the document: `nodeId`, `role` (`fill` or `stroke`), `layer` (index in a fill or stroke stack, or null), the `pattern` settings and `symbolName`. Call it before changing a pattern's tiling. |
+| `vector.makePattern` | Turn objects (`ids`, default the selection) into a pattern motif (a symbol named `name`, with no instance left behind) and, with `fill`, fill those paths with it, as one undo step. The motif can't include a path it fills. Returns `{ symbolId, filled }`. |
+| `vector.setPattern` | Fill (or with `role: "stroke"`, stroke) paths `ids` with symbol `symbolId` tiled across them: `tile` `grid` (default), `brick` (odd rows shifted by `offset` of a cell, default 0.5) or `hex` (rows ¾ apart, shifted half a cell); `width` / `height` (cell size, default the motif's bounds), `spacingX` / `spacingY` (gap between cells), `scale`, `angle` (degrees), `x` / `y` (tiling origin). Editing the symbol updates every pattern. Returns `{ pattern, ids }`. |
+| `vector.expandPattern` | Replace path `id`'s pattern fill with a clipping group holding a copy of the path as the clip and one symbol instance per visible cell, so each copy can be moved or recoloured. Strokes stay on top. Returns `{ groupId, instances }`. |
 
 ### Constraints
 

@@ -4,6 +4,7 @@ import {
 	CHART_AXIS_KINDS,
 	CHART_AXIS_SCALES,
 	CHART_CURVES,
+	CHART_FACET_BYS,
 	CHART_LABEL_POSITIONS,
 	CHART_LEGEND_POSITIONS,
 	CHART_LIKERT_NEUTRALS,
@@ -189,7 +190,7 @@ export const CHART_UPDATE_PROPERTIES: Record<string, JsonSchema> = {
 				legend: {
 					type: 'object',
 					description: 'Legend.',
-					properties: { show: { type: 'boolean', description: 'Show the legend.' }, position: { type: 'string', enum: [...CHART_LEGEND_POSITIONS], description: 'Where the legend goes.' } },
+					properties: { show: { type: 'boolean', description: 'Show the legend.' }, position: { type: 'string', enum: [...CHART_LEGEND_POSITIONS], description: 'Where the legend goes. "direct" names each line or area series at the end of its line, in its colour, instead of a legend (vertical line and area charts with one value axis; others, and charts too narrow for the names, put the legend at the top and say so in the warnings).' } },
 					additionalProperties: false
 				},
 				stacking: { type: 'string', enum: [...CHART_STACKINGS], description: 'none, stacked, or percent (each category scaled to 100%).' },
@@ -251,6 +252,17 @@ export const CHART_UPDATE_PROPERTIES: Record<string, JsonSchema> = {
 					},
 					additionalProperties: false,
 					description: 'Bar, line and area drawn in 3-D, seen at these angles; missing fields keep their value or take Office\'s defaults. null goes back to flat. Rendered in 3-D by hosts using @pixerate/editor/three, else flat.'
+				},
+				facet: {
+					type: ['object', 'null'],
+					properties: {
+						by: { type: 'string', enum: [...CHART_FACET_BYS], description: 'series: one panel per visible series, titled in its colour; category: one panel per category, holding every series.' },
+						columns: { type: ['integer', 'null'], minimum: 1, maximum: 12, description: 'Panels per row, or null to fit as many as the width allows (default null).' },
+						sharedY: { type: 'boolean', description: 'Every panel uses the same value range so heights compare across panels (default true); false fits each panel to its own data.' }
+					},
+					required: ['by'],
+					additionalProperties: false,
+					description: 'Small multiples: draw a bar, line or area chart as a grid of matching panels, one per series or per category (set_chart_facets). null draws one chart.'
 				},
 				sankeyNodes: { type: 'array', items: { type: 'string' }, description: 'Sankey: node names in the order to stack them within their columns (reorder to untangle crossing flows); nodes left out follow in the order the flows name them.' }
 			};

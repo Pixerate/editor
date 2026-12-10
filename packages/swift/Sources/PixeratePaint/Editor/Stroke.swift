@@ -38,6 +38,11 @@ struct StrokeSessionInit {
     var selection: PaintSelection?
     /// Applied to each raw sample before it is painted and recorded (perspective and stencil snapping).
     var inputFilter: ((PenPoint) -> PenPoint)?
+    /// Portal paint (#1011), a live stroke: watches the samples for portal entries and opens the
+    /// closed exit copies in `copies`. Twins leave it out: the stroke opens theirs.
+    var portals: PortalWatch? = nil
+    /// Portal paint, a replay: the exits the stroke opened as recorded (their copies are in `copies`).
+    var portalExits: [PortalExit]? = nil
     /// Gradient paint (resolved: concrete colours), or nil for the one colour.
     var paint: PaintGradientSource?
     /// Light paint: the layer's light channel before the stroke; a grey twin of the stroke paints it.
@@ -64,6 +69,8 @@ struct StrokeSessionInit {
     var relief: ThickChannels? = nil
     /// Non-impasto brushes with `iridescence` (or an eraser on a layer with film): the layer's film before the stroke.
     var film: TiledSurface? = nil
+    /// Erasers on a layer with unpuffed puff paint: the layer's puff channel before the stroke.
+    var puff: TiledSurface? = nil
     /// The art of image sources, for stamp tips and tip grain.
     var stampArt: StampArtLookup? = nil
     /// Antimatter brushes: every visible layer that supplies fuel (and is edited if editable).
@@ -91,6 +98,32 @@ public struct PaintStrokeResult {
     public var skippedStickers: [String]?
     /// Vortex brushes: the classified stroke shape and peak displacement in pixels.
     public var vortex: VortexStrokeSummary?
+    /// Portal brushes (#1011): the portal the stroke made (`portalSummaryJSON`).
+    public var portal: JSONValue?
+    /// Other brushes: the portal exits the stroke opened (empty when it entered none).
+    public var portalExits: [PortalExitResult]?
+    /// Echo brushes (#838): the echoes the stroke scheduled on the echo clock.
+    public var echoes: [PendingEcho]?
+    /// Gravity brushes (#840): the well the stroke laid.
+    public var gravityWell: GravityWell?
+    /// Shy paint (#839): the shy strokes this stroke moved.
+    public var shyMoves: [ShyMove]?
+    /// What a time eraser reached back to (#829).
+    public var time: TimeReach?
+    /// Weathering paint (#861): the share of the stroke's paint the surface took (0..1; 0: nowhere to go).
+    public var weathering: WeatheringReport?
+}
+
+/// One exit a stroke opened, as its result reports it (#1011): where the paint came out.
+public struct PortalExitResult {
+    public var enteredPortalId: String
+    public var exitPortalId: String
+    /// The index into the stroke's points where the exit opened.
+    public var from: Int
+    /// Where the exit's paint can have landed.
+    public var bounds: RasterRect
+
+    var json: JSONObject { ["enteredPortalId": .string(enteredPortalId), "exitPortalId": .string(exitPortalId), "from": .number(Double(from)), "bounds": bounds.json] }
 }
 
 private func sameTile(_ a: Tile?, _ b: Tile?) -> Bool {
@@ -116,7 +149,7 @@ final class PaintStrokeSession: PaintTileTarget {
     private var live: [TileKey: ByteTile] = [:]
     private var touched: [TileKey] = []
     private var touchedSet: Set<TileKey> = []
-    private let dry: CoverageStroke?
+    private var dry: CoverageStroke? = nil
     private var wet: PaintDabStroke?
     private var spray: StickerSpray?
     private var wetDriver: WetStrokeDriver?
@@ -125,12 +158,18 @@ final class PaintStrokeSession: PaintTileTarget {
     private var scraperDriver: ScraperStrokeDriver?
     private var vortexDriver: VortexStrokeDriver?
     private var filmBuffer: FilmBuffer?
+    /// The eraser's view of the layer's unpuffed puff paint.
+    private var puffBuffer: PuffBuffer?
     private let apply: StrokeApply
     private(set) var bounds: RasterRect?
     private var closed = false
     var result: PaintStrokeResult?
     /// The mask stencils this stroke was painted with when they are not the editor's (replays).
     var maskStencils: [Stencil]?
+    /// How the ground takes this stroke's paint (#964), applied when it is committed; nil: as painted.
+    var deposit: SurfaceDeposit?
+    /// Portal exits opened so far (#1011): copy index → the raw sample it opened at.
+    private var openings: [Int: Int] = [:]
     /// The new pixels after `end`, or nil when nothing changed.
     private(set) var surfaceAfter: TiledSurface?
 
@@ -198,6 +237,123 @@ final class PaintStrokeSession: PaintTileTarget {
     /// Ferrofluid paint while the stroke is open.
     func currentFerro() -> TiledSurface? { ferroTwin.map { shadowToFerro($0.currentSurface()) } }
 
+    /// The light twin's session (its own frame: the init's debug frame is large).
+    @inline(never)
+    private static func makeLightTwin(_ i: StrokeSessionInit, _ light: TiledSurface) throws -> PaintStrokeSession {
+        let brush = i.brush
+        // The twin paints the light as grey at the brush's light amount (see `light.ts`).
+        let grey = Int(JS.round(brush.light.amount * 255))
+        let g = Double(grey) / 255
+        let hex = "#" + String(repeating: String(grey, radix: 16).leftPad(2), count: 3)
+        var t = i
+        t.surface = lightToShadow(light)
+        t.lockTransparency = false
+        t.brush = lightTwinBrush(brush)
+        t.color = [grey, grey, grey, 255]
+        t.colorHex = hex
+        t.secondary = [grey, grey, grey, 255]
+        t.inputFilter = nil
+        t.portals = nil
+        t.mixerLoad = MixerLoad(reservoir: i.mixerLoad.reservoir != nil ? [g, g, g] : nil, amount: i.mixerLoad.amount, pickup: nil)
+        t.paint = i.paint.map { p in var q = p; q.stops = p.stops.map { var st = $0; st.color = hex; return st }; return q }
+        t.effect = i.effect.map { ($0.source, greyPixels($0.pixels, grey)) }
+        t.light = nil
+        t.fluor = nil
+        t.thermo = nil
+        t.ferro = nil
+        t.thick = nil
+        t.relief = nil
+        t.puff = nil
+        t.stickerNextId = nil
+        t.film = nil
+        return try PaintStrokeSession(t)
+    }
+
+    /// The fluor twin's session (its own frame: the init's debug frame is large).
+    @inline(never)
+    private static func makeFluorTwin(_ i: StrokeSessionInit, _ fluor: TiledSurface) throws -> PaintStrokeSession {
+        let brush = i.brush
+        var t = i
+        t.surface = fluor
+        t.lockTransparency = false
+        t.brush = fluorTwinBrush(brush)
+        t.inputFilter = nil
+        t.portals = nil
+        t.light = nil
+        t.fluor = nil
+        t.thermo = nil
+        t.ferro = nil
+        t.thick = nil
+        t.relief = nil
+        t.puff = nil
+        t.stickerNextId = nil
+        return try PaintStrokeSession(t)
+    }
+
+    /// The thermo twin's session (its own frame: the init's debug frame is large).
+    @inline(never)
+    private static func makeThermoTwin(_ i: StrokeSessionInit, _ thermo: TiledSurface) throws -> PaintStrokeSession {
+        let brush = i.brush
+        let hotHex = brush.thermochromic.hotColor ?? i.colorHex
+        let hotRgb = hexToRgb8(hotHex)
+        var t = i
+        t.surface = thermo
+        t.lockTransparency = false
+        t.brush = thermoTwinBrush(brush)
+        t.color = [hotRgb[0], hotRgb[1], hotRgb[2], 255]
+        t.colorHex = hotHex
+        t.secondary = [hotRgb[0], hotRgb[2].self == hotRgb[2] ? hotRgb[1] : hotRgb[1], hotRgb[2], 255]
+        t.inputFilter = nil
+        t.portals = nil
+        t.mixerLoad = MixerLoad(
+            reservoir: i.mixerLoad.reservoir != nil ? [Double(hotRgb[0]) / 255, Double(hotRgb[1]) / 255, Double(hotRgb[2]) / 255] : nil,
+            amount: i.mixerLoad.amount,
+            pickup: nil
+        )
+        t.paint = nil
+        t.effect = nil
+        t.light = nil
+        t.fluor = nil
+        t.thermo = nil
+        t.ferro = nil
+        t.thick = nil
+        t.relief = nil
+        t.puff = nil
+        t.stickerNextId = nil
+        return try PaintStrokeSession(t)
+    }
+
+    /// The ferro twin's session (its own frame: the init's debug frame is large).
+    @inline(never)
+    private static func makeFerroTwin(_ i: StrokeSessionInit, _ ferro: TiledSurface) throws -> PaintStrokeSession {
+        let brush = i.brush
+        // The twin paints the ferrofluid as grey at the brush's ferro amount (see `ferro.ts`).
+        let grey = Int(JS.round(brush.ferro.amount * 255))
+        let g = Double(grey) / 255
+        let hex = "#" + String(repeating: String(grey, radix: 16).leftPad(2), count: 3)
+        var t = i
+        t.surface = ferroToShadow(ferro)
+        t.lockTransparency = false
+        t.brush = ferroTwinBrush(brush)
+        t.color = [grey, grey, grey, 255]
+        t.colorHex = hex
+        t.secondary = [grey, grey, grey, 255]
+        t.inputFilter = nil
+        t.portals = nil
+        t.mixerLoad = MixerLoad(reservoir: i.mixerLoad.reservoir != nil ? [g, g, g] : nil, amount: i.mixerLoad.amount, pickup: nil)
+        t.paint = i.paint.map { p in var q = p; q.stops = p.stops.map { var st = $0; st.color = hex; return st }; return q }
+        t.effect = i.effect.map { ($0.source, greyPixels($0.pixels, grey)) }
+        t.light = nil
+        t.ferro = nil
+        t.fluor = nil
+        t.thermo = nil
+        t.thick = nil
+        t.relief = nil
+        t.puff = nil
+        t.film = nil
+        return try PaintStrokeSession(t)
+    }
+
     init(_ i: StrokeSessionInit) throws {
         initValues = i
         layerId = i.layerId
@@ -206,106 +362,44 @@ final class PaintStrokeSession: PaintTileTarget {
         thermoBefore = i.thermo
         invisibleDaylight = brush.fluorescence.amount > 0 && brush.fluorescence.invisible && i.wet == nil && brush.engine != "sticker" && brush.engine != "antimatter" && brush.engine != "eraser" && brush.engine != "blender" && brush.engine != "smudge"
         if let light = i.light, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
-            // The twin paints the light as grey at the brush's light amount (see `light.ts`).
-            let grey = Int(JS.round(brush.light.amount * 255))
-            let g = Double(grey) / 255
-            let hex = "#" + String(repeating: String(grey, radix: 16).leftPad(2), count: 3)
-            var t = i
-            t.surface = lightToShadow(light)
-            t.lockTransparency = false
-            t.brush = lightTwinBrush(brush)
-            t.color = [grey, grey, grey, 255]
-            t.colorHex = hex
-            t.secondary = [grey, grey, grey, 255]
-            t.inputFilter = nil
-            t.mixerLoad = MixerLoad(reservoir: i.mixerLoad.reservoir != nil ? [g, g, g] : nil, amount: i.mixerLoad.amount, pickup: nil)
-            t.paint = i.paint.map { p in var q = p; q.stops = p.stops.map { var st = $0; st.color = hex; return st }; return q }
-            t.effect = i.effect.map { ($0.source, greyPixels($0.pixels, grey)) }
-            t.light = nil
-            t.fluor = nil
-            t.thermo = nil
-            t.ferro = nil
-            t.thick = nil
-            t.relief = nil
-            t.stickerNextId = nil
-            t.film = nil
-            lightTwin = try PaintStrokeSession(t)
+            lightTwin = try Self.makeLightTwin(i, light)
         }
         if let fluor = i.fluor, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
-            var t = i
-            t.surface = fluor
-            t.lockTransparency = false
-            t.brush = fluorTwinBrush(brush)
-            t.inputFilter = nil
-            t.light = nil
-            t.fluor = nil
-            t.thermo = nil
-            t.ferro = nil
-            t.thick = nil
-            t.relief = nil
-            t.stickerNextId = nil
-            fluorTwin = try PaintStrokeSession(t)
+            fluorTwin = try Self.makeFluorTwin(i, fluor)
         }
         if let thermo = i.thermo, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
-            let hotHex = brush.thermochromic.hotColor ?? i.colorHex
-            let hotRgb = hexToRgb8(hotHex)
-            var t = i
-            t.surface = thermo
-            t.lockTransparency = false
-            t.brush = thermoTwinBrush(brush)
-            t.color = [hotRgb[0], hotRgb[1], hotRgb[2], 255]
-            t.colorHex = hotHex
-            t.secondary = [hotRgb[0], hotRgb[2].self == hotRgb[2] ? hotRgb[1] : hotRgb[1], hotRgb[2], 255]
-            t.inputFilter = nil
-            t.mixerLoad = MixerLoad(
-                reservoir: i.mixerLoad.reservoir != nil ? [Double(hotRgb[0]) / 255, Double(hotRgb[1]) / 255, Double(hotRgb[2]) / 255] : nil,
-                amount: i.mixerLoad.amount,
-                pickup: nil
-            )
-            t.paint = nil
-            t.effect = nil
-            t.light = nil
-            t.fluor = nil
-            t.thermo = nil
-            t.ferro = nil
-            t.thick = nil
-            t.relief = nil
-            t.stickerNextId = nil
-            thermoTwin = try PaintStrokeSession(t)
+            thermoTwin = try Self.makeThermoTwin(i, thermo)
         }
         if let ferro = i.ferro, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
-            // The twin paints the ferrofluid as grey at the brush's ferro amount (see `ferro.ts`).
-            let grey = Int(JS.round(brush.ferro.amount * 255))
-            let g = Double(grey) / 255
-            let hex = "#" + String(repeating: String(grey, radix: 16).leftPad(2), count: 3)
-            var t = i
-            t.surface = ferroToShadow(ferro)
-            t.lockTransparency = false
-            t.brush = ferroTwinBrush(brush)
-            t.color = [grey, grey, grey, 255]
-            t.colorHex = hex
-            t.secondary = [grey, grey, grey, 255]
-            t.inputFilter = nil
-            t.mixerLoad = MixerLoad(reservoir: i.mixerLoad.reservoir != nil ? [g, g, g] : nil, amount: i.mixerLoad.amount, pickup: nil)
-            t.paint = i.paint.map { p in var q = p; q.stops = p.stops.map { var st = $0; st.color = hex; return st }; return q }
-            t.effect = i.effect.map { ($0.source, greyPixels($0.pixels, grey)) }
-            t.light = nil
-            t.ferro = nil
-            t.fluor = nil
-            t.thermo = nil
-            t.thick = nil
-            t.relief = nil
-            t.film = nil
-            ferroTwin = try PaintStrokeSession(t)
+            ferroTwin = try Self.makeFerroTwin(i, ferro)
         }
         apply = StrokeApply(mode: brush.engine == "eraser" ? .erase : .paint, color: i.color, background: i.background, opacity: brush.tip.opacity, blend: brush.tip.blend, lockTransparency: i.lockTransparency, selection: i.selection, offset: i.offset)
+        buildEngine(i)
+    }
+
+    /**
+     * Sets up the marks' engine. Its own frame (`@inline(never)`): in debug builds the engine inits
+     * copy the brush many times, and inlined into `init` they overflowed the conformance runner's
+     * 512 KB Task stack once twins nest (see GOTCHAS.md, "Portal exits replay wrong").
+     */
+    @inline(never)
+    private func buildEngine(_ i: StrokeSessionInit) {
+        let brush = i.brush
         if invisibleDaylight {
+            dry = nil
+            return
+        }
+        // A portal brush (#1011) lays no paint: the stroke's path makes the portal.
+        if brush.engine == "portal" {
             dry = nil
             return
         }
         let copies = i.copies.isEmpty ? [IDENTITY_COPY] : i.copies
         if let f = i.film {
             filmBuffer = FilmBuffer(f, i.offset, i.selection)
+        }
+        if let p = i.puff, brush.engine == "eraser" {
+            puffBuffer = PuffBuffer(p, i.offset, i.selection)
         }
         if let s = i.scraper {
             dry = nil
@@ -398,6 +492,7 @@ final class PaintStrokeSession: PaintTileTarget {
             dry?.film = fb
             wet?.film = fb
         }
+        if let pb = puffBuffer { (dry as? DryStroke)?.puff = pb }
     }
 
     // MARK: PaintTileTarget
@@ -444,12 +539,48 @@ final class PaintStrokeSession: PaintTileTarget {
     /// Non-impasto strokes that write or erase thin film: the layer's film surface so far.
     func filmChannel() -> TiledSurface? { filmBuffer?.surface() }
 
+    /// Eraser strokes on a layer with puff paint: the layer's puff channel so far.
+    func puffChannel() -> TiledSurface? { puffBuffer?.surface() }
+
+    /// Opens exit copy `index` at raw sample `from` in the stroke's engine (#1011).
+    private func openEngineCopy(_ index: Int, _ from: Int) {
+        dry?.openCopy(index, from)
+        wet?.openCopy(index, from)
+        thickDriver?.openCopy(index, from)
+        wetDriver?.openCopy(index, from)
+    }
+
+    /// Opens a portal exit (#1011): copy `index` paints from raw sample `from` on, here and in the twins.
+    func openCopy(_ index: Int, _ from: Int) {
+        if openings[index] != nil { return }
+        openings[index] = from
+        openEngineCopy(index, from)
+        for twin in [lightTwin, ferroTwin, fluorTwin, thermoTwin] { twin?.openCopy(index, from) }
+    }
+
+    /// The portal exits the stroke has opened so far, as recorded (#1011).
+    func portalExits() -> [PortalExit] {
+        if let watch = initValues.portals {
+            let maps = watch.maps()
+            return watch.opened.map { PortalExit(from: $0.from, slot: $0.copy, map: maps[$0.copy - watch.firstCopy]) }
+        }
+        return initValues.portalExits ?? []
+    }
+
     /// Adds raw pen samples (document pixels); returns the rectangles they painted.
     @discardableResult
     func push(_ pts: [PenPoint]) throws -> [RasterRect] {
         if closed || pts.isEmpty { return [] }
         let filtered = initValues.inputFilter.map { pts.map($0) } ?? pts
+        let start = points.count
         points += filtered
+        // Portal entries open their exits before anything paints the samples (#1011).
+        if let watch = initValues.portals {
+            for (j, p) in filtered.enumerated() {
+                for o in watch.sample(p, start + j) { openCopy(o.copy, o.from) }
+            }
+        }
+        if initValues.brush.engine == "portal" { return [] }
         if let s = scraperDriver {
             let rects = s.push(filtered)
             for r in rects { bounds = unionRect(bounds, r) }
@@ -541,6 +672,14 @@ final class PaintStrokeSession: PaintTileTarget {
     /// Ends the stroke and returns what changed.
     func end() throws -> PaintStrokeResult {
         if closed { throw PaintEditorError("This stroke has already ended.") }
+        if initValues.brush.engine == "portal" {
+            // No pixels change: the controller makes the portal from the stroke's path (#1011).
+            closed = true
+            surfaceAfter = nil
+            let r = PaintStrokeResult(layerId: layerId, bounds: nil, dabs: 0, strokeId: nil)
+            result = r
+            return r
+        }
         if let s = scraperDriver {
             for r in s.finish() { bounds = unionRect(bounds, r) }
             closed = true

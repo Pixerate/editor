@@ -40,6 +40,7 @@
             "pickup": null,
             "reservoir": "#f7f5ee"
           },
+          "portalExits": [],
           "strokeId": "s1"
         }
       }
@@ -98,6 +99,7 @@
             "pickup": null,
             "reservoir": "#d23a2a"
           },
+          "portalExits": [],
           "strokeId": "s2",
           "wet": true
         }

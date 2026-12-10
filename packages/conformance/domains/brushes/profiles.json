@@ -32,7 +32,8 @@
       "objects",
       "antimatter",
       "scraper",
-      "vortex"
+      "vortex",
+      "portal"
     ],
     "surfaces": [
       "dry",
@@ -57,7 +58,15 @@
     "livePatterns": "full",
     "iridescence": "full",
     "ferro": "full",
-    "culture": "full"
+    "culture": "full",
+    "echo": "full",
+    "gravity": "full",
+    "undead": "full",
+    "shy": "full",
+    "time": "full",
+    "infection": "full",
+    "elastic": "full",
+    "weathering": "full"
   },
   {
     "id": "image",

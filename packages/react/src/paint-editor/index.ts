@@ -9,6 +9,14 @@ export { BrushLibraryBrowser, type BrushLibraryBrowserProps } from '../brushes/B
 export * from './PaperPanel';
 export * from './SurfacePanel';
 export * from './FerroPanel';
+export * from './PortalsPanel';
+export * from './EchoesPanel';
+export * from './GravityPanel';
+export * from './UndeadPanel';
+export * from './InfectionPanel';
+export * from './ElasticPanel';
+export * from './ColourshiftPanel';
+export * from './ShyPanel';
 export * from './SpecialtyPanel';
 export * from './TimeMachinePanel';
 export * from './CulturePanel';

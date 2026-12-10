@@ -46,8 +46,8 @@ export type BrushTipShape = 'round' | 'flat' | 'chisel' | 'bristle' | 'stamp';
 export const BRUSH_TIP_SHAPES: readonly BrushTipShape[] = ['round', 'flat', 'chisel', 'bristle', 'stamp'];
 
 /** How the tip is laid along the path. */
-export type BrushMarksKind = 'continuous' | 'scatter' | 'particles' | 'objects' | 'antimatter' | 'scraper' | 'vortex';
-export const BRUSH_MARKS_KINDS: readonly BrushMarksKind[] = ['continuous', 'scatter', 'particles', 'objects', 'antimatter', 'scraper', 'vortex'];
+export type BrushMarksKind = 'continuous' | 'scatter' | 'particles' | 'objects' | 'antimatter' | 'scraper' | 'vortex' | 'portal';
+export const BRUSH_MARKS_KINDS: readonly BrushMarksKind[] = ['continuous', 'scatter', 'particles', 'objects', 'antimatter', 'scraper', 'vortex', 'portal'];
 
 /** What the material does on the surface: stays where it lands (`dry`), flows and dries (`wet`) or stands up in relief (`thick`). */
 export type BrushSurface = 'dry' | 'wet' | 'thick';
@@ -256,7 +256,15 @@ export interface BrushVortexMarks {
   duration?: number;
 }
 
-export type BrushMarks = BrushContinuousMarks | BrushScatterMarks | BrushParticleMarks | BrushObjectMarks | BrushAntimatterMarks | BrushScraperMarks | BrushVortexMarks;
+/**
+ * Portal marks (#1011): the stroke lays no paint but makes a portal, its path plus the tip width.
+ * Once there are two or more, a stroke that crosses into one also paints out of all the others.
+ */
+export interface BrushPortalMarks {
+  kind: 'portal';
+}
+
+export type BrushMarks = BrushContinuousMarks | BrushScatterMarks | BrushParticleMarks | BrushObjectMarks | BrushAntimatterMarks | BrushScraperMarks | BrushVortexMarks | BrushPortalMarks;
 
 /** Pen feel. Every amount is 0 (off) .. 1 unless noted. */
 export interface BrushDynamics {
@@ -425,6 +433,26 @@ export interface BrushIridescence {
   ior?: number;
 }
 
+/** Glitter: small mirror flakes in the paint that flash where their tilt sends the light to the viewer. */
+export interface BrushGlitter {
+  /** How much of the surface the flakes cover, 0..1 (default 0.6). */
+  amount?: number;
+  /** Flake size in pixels: 1.5 (fine), 3, 6 or 10 (chunky); other values snap to the nearest (default 3). */
+  size?: number;
+  /** Rainbow (holographic) flakes instead of flakes in the paint's colour (default false). */
+  holographic?: boolean;
+}
+
+/** Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas is heated. */
+export interface BrushPuff {
+  /** How high it puffs, 0..1 (default 0.7). */
+  expansion?: number;
+  /** Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre). */
+  threshold?: number;
+  /** How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5). */
+  foam?: number;
+}
+
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
 export type GhostTrigger = 'immediate' | 'agent';
 export const GHOST_TRIGGERS: readonly GhostTrigger[] = ['immediate', 'agent'];
@@ -488,6 +516,132 @@ export interface BrushLivePatterns {
   secondColor?: string | null;
   /** Impasto relief written to the layer's thick height map as patterns grow, 0..1 (default 0). */
   relief?: number;
+}
+
+/**
+ * Echo paint (`echo`, #838): the stroke repeats after a delay, each echo smaller and fainter by
+ * `decay` and moved on by the drift. Dab, Mixer Brush, particle, bristle and impasto marks.
+ */
+export interface BrushEcho {
+  /** How many echoes follow the stroke, 1..8 (default 3). */
+  count?: number;
+  /** Simulated seconds between echoes, 0.1..10 (default 1). */
+  delay?: number;
+  /** How much size and opacity each echo loses against the one before, 0..0.9 (default 0.3). */
+  decay?: number;
+  /** How far each echo moves right of the one before, px, -500..500 (default 16). */
+  dx?: number;
+  /** How far each echo moves down from the one before, px, -500..500 (default 16). */
+  dy?: number;
+  /** How far each echo turns against the one before, degrees clockwise, -90..90 (default 0). */
+  rotate?: number;
+  /** How much each echo grows against the one before, 0.5..1.5 (default 1). */
+  scale?: number;
+}
+
+/**
+ * Gravity paint (`gravity`, #840): the stroke lays a gravity well along its path that pulls wet paint
+ * on its layer toward it (or pushes it away), and can cancel the tilt within its reach. Dab, wet
+ * paint, Mixer Brush, impasto and bristle marks; a clear tip (`tip.opacity` 0) lays only the well.
+ */
+export interface BrushGravity {
+  /** Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it. */
+  mass?: number;
+  /** How far the pull reaches, in tip radii, 1..40 (default 8). */
+  reach?: number;
+  /** `attract` (default) pulls wet paint in; `repel` pushes it away. */
+  sign?: 'attract' | 'repel';
+  /** How much of the tilt the well cancels within its reach, 0..1 (default 0: tilt and well add). */
+  override?: number;
+}
+
+/**
+ * Undead paint (`undead`, #834): erase or paint over the stroke and it seeps back after `rise`
+ * simulated seconds, fainter by `fade` each time, up to `lives` times or until it is sealed. Dab,
+ * Mixer Brush, impasto, particle and bristle marks; not wet paint or tools.
+ */
+export interface BrushUndead {
+  /** Simulated seconds after it is erased or covered before it seeps back, 0.5..60 (default 5). */
+  rise?: number;
+  /** Opacity each return loses against the stroke, 0..0.9 (default 0.25). */
+  fade?: number;
+  /** How many times it comes back, 1..9 (default 3). */
+  lives?: number;
+}
+
+/**
+ * Infection paint (`infection`, #831): the stroke starts an outbreak that spreads from its path
+ * through paint already on its layer (crossing bare canvas only up to `jump` px from paint), shifting what it
+ * reaches toward the stroke's colour, at `rate` px a simulated second, up to `reach` px. Dab,
+ * Mixer Brush, impasto, particle and bristle marks; not wet paint or tools.
+ */
+/**
+ * Elastic paint (`elastic`, #832): the stroke stays springy after the pen lifts. It lives on a
+ * stroke layer (its pixels are redrawn from its points); a chain along its path pulls toward
+ * straight with `tension` and settles with `damping`, held at its `pins`. Dab, Mixer Brush,
+ * particle and bristle marks; not wet or thick paint or tools.
+ */
+/**
+ * Weathering paint (`weathering`, #861): the paint goes where the surface under it lets it, read
+ * from the layer's thick paint: `recess` keeps it to hollows, `ridge` to raised edges, `metal` to
+ * metallic paint (each 0..1; 1 lays it only there). Dab, Mixer Brush, particle and bristle marks
+ * on pixel layers; not wet or thick paint or tools.
+ */
+export interface BrushWeathering {
+  /** How much it keeps to recesses, 0..1 (default 1). */
+  recess?: number;
+  /** How much it keeps to ridges and raised edges, 0..1 (default 0). */
+  ridge?: number;
+  /** How much it keeps to metallic paint, 0..1 (default 0). */
+  metal?: number;
+}
+
+export interface BrushElastic {
+  /** How hard the stroke pulls toward straight, 0.05..1 (default 0.4). */
+  tension?: number;
+  /** How quickly it settles, 0.01..1 (default 0.25; low rings for a long time). */
+  damping?: number;
+  /** Which ends are held: both ends, the start only, or none (default `ends`). */
+  pins?: 'ends' | 'start' | 'none';
+}
+
+export interface BrushInfection {
+  /** How fast the front moves through paint, px per simulated second, 1..60 (default 8). */
+  rate?: number;
+  /** How far it reaches over bare canvas from paint, px, 0..12 (default 2): it crosses gaps up to twice this wide. */
+  jump?: number;
+  /** How far infected paint shifts toward the stroke's colour, 0..1 (default 0.75). */
+  strength?: number;
+  /** How far from the stroke's path it spreads before it stops, px, 8..1000 (default 300). */
+  reach?: number;
+}
+
+/**
+ * Time paint (`time`, #829): an eraser that, instead of taking paint away, brings the layer back
+ * to how it looked `depth` undo steps ago where it passes (a local undo). Eraser tools only.
+ */
+export interface BrushTime {
+  /** How many undo steps back it brings the layer, 1..50 (default 5). */
+  depth?: number;
+  /** Whether pressure scales the depth, so a light touch goes back less (default true). */
+  pressure?: boolean;
+}
+
+/**
+ * Shy paint (`shy`, #839): a later stroke that comes within `reach` of the stroke makes it retreat
+ * by up to `speed` px, moving its paint away (the pen path of any stroke, `cursor`, or the paint
+ * of a mark stroke on its layer, `paint`, or both). With `recover` it creeps back when left alone.
+ * Dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools.
+ */
+export interface BrushShy {
+  /** How far away it notices, px from its edge, 4..120 (default 24). */
+  reach?: number;
+  /** The most it retreats from one stroke, px, 1..40 (default 8). */
+  speed?: number;
+  /** The fraction of the way home it creeps back each time a stroke leaves it alone, 0..1 (default 0). */
+  recover?: number;
+  /** What it shrinks from: `cursor`, `paint` or `both` (default). */
+  afraid?: 'cursor' | 'paint' | 'both';
 }
 
 /**
@@ -559,12 +713,22 @@ export interface Brush {
   fluorescence?: BrushFluorescence;
   thermochromic?: BrushThermochromic;
   iridescence?: BrushIridescence;
+  glitter?: BrushGlitter;
+  puff?: BrushPuff;
   ghost?: BrushGhost;
   mutation?: BrushMutation;
   ferro?: BrushFerro;
   motion?: BrushMotion;
   livePatterns?: BrushLivePatterns;
   culture?: BrushCulture;
+  echo?: BrushEcho;
+  gravity?: BrushGravity;
+  undead?: BrushUndead;
+  shy?: BrushShy;
+  time?: BrushTime;
+  infection?: BrushInfection;
+  elastic?: BrushElastic;
+  weathering?: BrushWeathering;
   colour?: BrushColour;
 }
 

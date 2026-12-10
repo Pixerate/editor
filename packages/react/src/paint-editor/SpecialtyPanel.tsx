@@ -2,6 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { UV_LIGHT_SLIDERS, VIEW_TILT_SLIDERS, brushSpecialtyGuides, readPath, requestDeviceTiltPermission, runBrushSpecialtyAction, startDeviceTilt, warmCanvasHeat, type BrushSpecialtyGuide, type PaintEditorController } from '@pixerate/editor/paint-editor';
 import { usePaintEditorState } from './usePaintEditor';
 import { FerroPanel } from './FerroPanel';
+import { PortalsPanel } from './PortalsPanel';
+import { EchoesPanel } from './EchoesPanel';
+import { GravityPanel } from './GravityPanel';
+import { UndeadPanel } from './UndeadPanel';
+import { InfectionPanel } from './InfectionPanel';
+import { ElasticPanel } from './ElasticPanel';
+import { ColourshiftPanel } from './ColourshiftPanel';
+import { ShyPanel } from './ShyPanel';
 import { ErrorLine, PaintSlider, button, chip, panel, useAttempt } from './shared';
 
 export interface SpecialtyGuideCardProps {
@@ -70,7 +78,7 @@ const PICKS = ['ferrofluid', 'uv-marker', 'thermo-ink', 'soap-film', 'ghost-wash
 /**
  * The canvas environment for specialty paint: the active brush's guide (or a quick pick of
  * specialty brushes while a standard one is active), the UV blacklight and heat for UV-fluorescent
- * and thermochromic ink, magnets for ferrofluid, and the view tilt for thin-film iridescence.
+ * and thermochromic ink and puff paint, magnets for ferrofluid, and the view tilt for thin-film iridescence and glitter.
  */
 export const SpecialtyPanel: React.FC<SpecialtyPanelProps> = ({ controller, className }) => {
   const state = usePaintEditorState(controller);
@@ -125,8 +133,16 @@ export const SpecialtyPanel: React.FC<SpecialtyPanelProps> = ({ controller, clas
         <p className="text-[11px] leading-snug text-slate-500">Ferrofluid and Ferro ink pool into liquid magnetic paint that magnets pull into 3D Rosensweig spikes.</p>
         <FerroPanel controller={controller} />
       </div>
+      <PortalsPanel controller={controller} />
+      <EchoesPanel controller={controller} />
+      <GravityPanel controller={controller} />
+      <UndeadPanel controller={controller} />
+      <ShyPanel controller={controller} />
+      <InfectionPanel controller={controller} />
+      <ElasticPanel controller={controller} />
+      <ColourshiftPanel controller={controller} />
       <div className="flex flex-col gap-1.5" data-testid="view-tilt-panel">
-        <span className="font-medium text-slate-300">Thin-film iridescence &amp; view tilt</span>
+        <span className="font-medium text-slate-300">Iridescence, glitter &amp; view tilt</span>
         <p className="text-[11px] leading-snug text-slate-500">Scarab lacquer, Soap film and Pearl glaze shift colour with the viewing angle.</p>
         {VIEW_TILT_SLIDERS.map((c) => (
           <PaintSlider key={c.path} control={c} value={readPath(state.viewTilt, c.path)} onChange={(v) => attempt(() => controller.setViewTilt({ [c.path]: v }))} />

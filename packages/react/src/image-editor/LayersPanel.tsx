@@ -6,8 +6,9 @@ import { VectorMaskEdgesPanel } from './VectorMaskEdgesPanel';
 import { SmartObjectPanel } from './SmartObjectPanel';
 import {
   BIT_DEPTH_OPTIONS,
-  BLEND_MODES,
+  IMAGE_BLEND_MODES,
   PSD_FILE_ACCEPT,
+  additiveMixRefusal,
   downloadPsd,
   dropPlacement,
   dropZone,
@@ -129,7 +130,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({ controller, thumbnailS
     setMenu(null);
     setError(await runLayerMenuAction(controller, action));
   };
-  const prop = (key: 'opacity' | 'fillOpacity', value: number) =>
+  const prop = (key: 'opacity' | 'fillOpacity' | 'additiveMix', value: number) =>
     attempt(() => {
       controller.setLayerProperties(active!.id, { [key]: value }, commitNext.current);
       commitNext.current = false;
@@ -271,10 +272,24 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({ controller, thumbnailS
             onChange={(e) => attempt(() => controller.setLayerProperties(active.id, { blend: e.target.value as never }))}
           >
             {active.type === 'group' && <option value="pass-through">Pass Through</option>}
-            {BLEND_MODES.map((m) => (
+            {IMAGE_BLEND_MODES.map((m) => (
               <option key={m.id} value={m.id}>{m.label}</option>
             ))}
           </select>
+          <label className="flex flex-col gap-0.5" title={additiveMixRefusal(active) ?? '100%: normal over; 0%: adds the layer\'s light (glows, light wraps)'}>
+            <span className="text-muted-foreground">Over / Add {Math.round((active.additiveMix ?? 1) * 100)}%</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              aria-label="Layer additive mix"
+              disabled={additiveMixRefusal(active) !== null && (active.additiveMix ?? 1) >= 1}
+              value={Math.round((active.additiveMix ?? 1) * 100)}
+              {...sliderEvents}
+              onChange={(e) => prop('additiveMix', Number(e.target.value) / 100)}
+              className="accent-primary disabled:opacity-40"
+            />
+          </label>
           <label className="flex items-center gap-1.5 text-foreground">
             <input
               type="checkbox"

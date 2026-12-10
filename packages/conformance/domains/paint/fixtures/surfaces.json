@@ -263,6 +263,10 @@
                 "tilt": {
                   "angle": 20,
                   "direction": 0
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -278,6 +282,10 @@
                   "clockwise": true,
                   "kind": "swirl",
                   "strength": 0.6
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -294,6 +302,10 @@
                   "kind": "hills",
                   "scale": 96,
                   "seed": 3
+                },
+                "water": {
+                  "evaporation": 0.15,
+                  "viscosity": 0.08
                 }
               },
               "tier": 2
@@ -352,6 +364,132 @@
                 }
               },
               "tier": 3
+            },
+            {
+              "description": "A board rubbed with wax: full-strength paint takes, but thin strokes, soft edges and glazes bead up into droplets and lift between them.",
+              "family": "rule",
+              "id": "waxed-board",
+              "name": "Waxed board",
+              "paper": "smooth",
+              "settings": {
+                "deposit": {
+                  "bead": 4,
+                  "pattern": "even",
+                  "repel": 0.6
+                }
+              },
+              "tier": 3
+            },
+            {
+              "description": "Unevenly primed gesso that takes paint in patches: every stroke goes on thick in places and thin in others.",
+              "family": "rule",
+              "id": "patchy-gesso",
+              "name": "Patchy gesso",
+              "paper": "gesso",
+              "settings": {
+                "deposit": {
+                  "low": 0.25,
+                  "pattern": "noise",
+                  "scale": 48
+                }
+              },
+              "tier": 3
+            },
+            {
+              "description": "A blotter that drinks the water out of wet paint: washes dry fast where they land and barely spread.",
+              "family": "time",
+              "id": "thirsty-blotter",
+              "name": "Thirsty blotter",
+              "paper": "cold-pressed",
+              "settings": {
+                "clock": {
+                  "drink": 0.4
+                },
+                "paper": {
+                  "color": "#efe8f2"
+                }
+              },
+              "tier": 4
+            },
+            {
+              "description": "Time runs slowly on this ground: wet paint flows and dries at a quarter of its usual pace, so there is long to work into it.",
+              "family": "time",
+              "id": "honey-board",
+              "name": "Honey board",
+              "paper": "hot-pressed",
+              "settings": {
+                "clock": {
+                  "rate": 0.25
+                },
+                "paper": {
+                  "color": "#f6ecd2"
+                }
+              },
+              "tier": 4
+            },
+            {
+              "description": "Time runs fast on this ground: wet paint blooms, runs and dries at three times its usual pace.",
+              "family": "time",
+              "id": "quickening-ground",
+              "name": "Quickening ground",
+              "paper": "rough-watercolor",
+              "settings": {
+                "clock": {
+                  "rate": 3
+                }
+              },
+              "tier": 4
+            },
+            {
+              "description": "A ground that heals: paint scraped or erased off it creeps back over the next ground hours, until the scar is gone.",
+              "family": "time",
+              "id": "healing-gesso",
+              "name": "Healing gesso",
+              "paper": "gesso",
+              "settings": {
+                "memory": {
+                  "halfLife": 1,
+                  "show": 1
+                }
+              },
+              "tier": 4
+            },
+            {
+              "description": "Vellum that remembers: erased strokes surface again as faint ghosts beneath the new work, as they do while the painting is closed.",
+              "family": "time",
+              "id": "palimpsest-vellum",
+              "name": "Palimpsest vellum",
+              "paper": "hot-pressed",
+              "settings": {
+                "memory": {
+                  "halfLife": 6,
+                  "show": 0.35,
+                  "whileClosed": true
+                },
+                "paper": {
+                  "color": "#f1e6cf"
+                }
+              },
+              "tier": 4
+            },
+            {
+              "description": "A living ground: mould rises out of the linen as ground hours pass and threads through the paint, eating and carrying its colour, as it does while the painting is closed.",
+              "family": "time",
+              "id": "mould-linen",
+              "name": "Mould linen",
+              "paper": "fine-linen",
+              "settings": {
+                "life": {
+                  "appetite": 0.8,
+                  "color": "#5d6b3c",
+                  "digest": 0.2,
+                  "growth": 120,
+                  "size": 16,
+                  "spores": 2,
+                  "whileClosed": true
+                }
+              },
+              "tier": 4
             }
           ]
         }
@@ -635,7 +773,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, warp, mirrors.",
+                "message": "Unknown property \"extra\". Allowed: id, name, paper, uvLight, age, symmetry, magnets, heat, tilt, flow, terrain, magnetism, clock, water, memory, life, warp, mirrors, deposit.",
                 "path": "/extra"
               }
             ],

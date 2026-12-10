@@ -165,7 +165,7 @@ private func readPaint(_ value: JSONValue, _ path: String, _ problems: inout [St
 }
 
 /// The facet order of a hand-written brush.
-let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "motion", "colour", "livePatterns"]
+let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "glitter", "puff", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "motion", "colour", "livePatterns"]
 
 func orderedBrush(_ brush: JSONObject) -> Brush {
     var out = Brush()
@@ -221,7 +221,7 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
         if let ks = k?.stringValue, let schema = BrushSchema.marks[ks] {
             brush["marks"] = readObject(rawMarks, schema, "brush.marks", &problems).map { .object($0) }
         } else {
-            problems.append("marks.kind \(k.map { $0.stringified() } ?? "undefined") is not valid; use continuous, scatter, particles, objects, antimatter, scraper or vortex. marks dropped.")
+            problems.append("marks.kind \(k.map { $0.stringified() } ?? "undefined") is not valid; use continuous, scatter, particles, objects, antimatter, scraper, vortex or portal. marks dropped.")
         }
     }
 
@@ -282,18 +282,119 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             drop("iridescence", "tools lay no film")
             brush["iridescence"] = nil
         }
+        if brush["glitter"] != nil {
+            drop("glitter", "tools lay no glitter")
+            brush["glitter"] = nil
+        }
+        if brush["puff"] != nil {
+            drop("puff", "tools lay no puff paint")
+            brush["puff"] = nil
+        }
         if brush["culture"] != nil {
             drop("culture", "tools lay no spores")
             brush["culture"] = nil
+        }
+        if brush["echo"] != nil {
+            drop("echo", "tools lay no marks to echo")
+            brush["echo"] = nil
+        }
+        if brush["gravity"] != nil {
+            drop("gravity", "tools lay no gravity wells")
+            brush["gravity"] = nil
+        }
+        if brush["undead"] != nil {
+            drop("undead", "tools lay no paint to come back")
+            brush["undead"] = nil
+        }
+        if brush["infection"] != nil {
+            drop("infection", "tools lay no paint to start an outbreak")
+            brush["infection"] = nil
+        }
+        if brush["elastic"] != nil {
+            drop("elastic", "tools lay no stroke to stay springy")
+            brush["elastic"] = nil
+        }
+        if brush["weathering"] != nil {
+            drop("weathering", "tools lay no paint for the surface to take")
+            brush["weathering"] = nil
+        }
+        if brush["shy"] != nil {
+            drop("shy", "tools lay no paint to move away")
+            brush["shy"] = nil
         }
     }
     if brush["iridescence"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind == "objects" || marksKind == "antimatter" {
         drop("iridescence", marksKind == "antimatter" ? "antimatter marks detonate paint, not film" : "object marks are stickers, not film")
         brush["iridescence"] = nil
     }
+    if brush["glitter"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind == "objects" || marksKind == "antimatter" {
+        drop("glitter", marksKind == "antimatter" ? "antimatter marks detonate paint, not glitter" : "object marks are stickers, not glitter")
+        brush["glitter"] = nil
+    }
+    if brush["puff"] != nil && brush["kind"]?.stringValue != "tool" && resolveEngine(brush) != "impasto" {
+        drop("puff", "puff paint is thick paint: set behaviour.surface to \"thick\" (continuous marks, a round or flat tip)")
+        brush["puff"] = nil
+    }
     if brush.path("marks.kind")?.stringValue == "objects" && brush["culture"] != nil {
         drop("culture", "object marks are stickers, not living ink")
         brush["culture"] = nil
+    }
+    if brush["echo"] != nil {
+        let wet = brush.path("behaviour.surface")?.stringValue == "wet"
+        let marksKind = brush.path("marks.kind")?.stringValue
+        if wet || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
+            drop("echo", wet ? "wet paint keeps moving, so it does not echo yet" : "\(marksKind!) marks do not echo")
+            brush["echo"] = nil
+        }
+    }
+    if brush["undead"] != nil {
+        let wet = brush.path("behaviour.surface")?.stringValue == "wet"
+        let marksKind = brush.path("marks.kind")?.stringValue
+        if wet || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
+            drop("undead", wet ? "wet paint keeps moving, so it cannot come back as it was yet" : "\(marksKind!) marks do not come back")
+            brush["undead"] = nil
+        }
+    }
+    if brush["infection"] != nil {
+        let wet = brush.path("behaviour.surface")?.stringValue == "wet"
+        let marksKind = brush.path("marks.kind")?.stringValue
+        if wet || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
+            drop("infection", wet ? "wet paint keeps moving, so an outbreak has nothing to hold" : "\(marksKind!) marks do not start an outbreak")
+            brush["infection"] = nil
+        }
+    }
+    if brush["time"] != nil && !(brush["kind"]?.stringValue == "tool" && brush["tool"]?.stringValue == "eraser") {
+        let tool = brush["tool"]?.stringValue ?? ""
+        drop("time", brush["kind"]?.stringValue == "tool" ? "the \(tool) does not turn back time; only the eraser does" : "only the eraser turns back time (kind tool, tool eraser)")
+        brush["time"] = nil
+    }
+    if brush["weathering"] != nil {
+        let surface = brush.path("behaviour.surface")?.stringValue
+        let marksKind = brush.path("marks.kind")?.stringValue
+        if surface == "wet" || surface == "thick" || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
+            drop("weathering", surface == "wet" ? "wet paint runs on its own" : surface == "thick" ? "thick paint makes its own relief" : "\(marksKind!) marks do not take the surface")
+            brush["weathering"] = nil
+        }
+    }
+    if brush["elastic"] != nil {
+        let surface = brush.path("behaviour.surface")?.stringValue
+        let marksKind = brush.path("marks.kind")?.stringValue
+        if surface == "wet" || surface == "thick" || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
+            drop("elastic", surface == "wet" ? "wet paint keeps moving on its own" : surface == "thick" ? "thick paint keeps its relief where it was laid" : "\(marksKind!) marks are not redrawn as a stroke")
+            brush["elastic"] = nil
+        }
+    }
+    if brush["shy"] != nil {
+        let surface = brush.path("behaviour.surface")?.stringValue
+        let marksKind = brush.path("marks.kind")?.stringValue
+        if surface == "wet" || surface == "thick" || (marksKind != nil && marksKind != "continuous" && marksKind != "scatter" && marksKind != "particles") {
+            drop("shy", surface == "wet" ? "wet paint keeps moving on its own" : surface == "thick" ? "thick paint keeps its relief where it was laid" : "\(marksKind!) marks do not move away")
+            brush["shy"] = nil
+        }
+    }
+    if brush["gravity"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind != "continuous" {
+        drop("gravity", "\(marksKind) marks lay no gravity wells")
+        brush["gravity"] = nil
     }
     tip = brush["tip"]!.objectValue!
     var behaviour = brush["behaviour"]?.objectValue
@@ -337,7 +438,7 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             ? "it needs a source (a grain pattern or source:<id>)"
             : tip["shape"] == "bristle"
             ? "bristle tips lay their own marks"
-            : marks == "particles" || marks == "objects" || marks == "antimatter" || marks == "scraper" || marks == "vortex"
+            : marks == "particles" || marks == "objects" || marks == "antimatter" || marks == "scraper" || marks == "vortex" || marks == "portal"
             ? "\(marks!) marks are not dabs"
             : surface == "wet" || surface == "thick"
             ? "\(surface!) paint lays its own texture"
@@ -381,8 +482,8 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
         if b["exchange"] != nil && kind == "tool" && !wetTool {
             drop("behaviour.exchange", "the \(toolName ?? "undefined") does not pick paint up")
             b["exchange"] = nil
-        } else if b["exchange"] != nil && (marksKind == "particles" || marksKind == "objects" || marksKind == "antimatter" || marksKind == "scraper" || marksKind == "vortex" || tip["shape"] == "bristle") {
-            drop("behaviour.exchange", "particle, object, antimatter, scraper, vortex and bristle marks do not pick paint up")
+        } else if b["exchange"] != nil && (marksKind == "particles" || marksKind == "objects" || marksKind == "antimatter" || marksKind == "scraper" || marksKind == "vortex" || marksKind == "portal" || tip["shape"] == "bristle") {
+            drop("behaviour.exchange", "particle, object, antimatter, scraper, vortex, portal and bristle marks do not pick paint up")
             b["exchange"] = nil
         }
         behaviour = b
@@ -433,13 +534,13 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
 // MARK: - Patches (`brushes/patch.ts`)
 
 /// The facets a patch can remove (`unset`), back to the engine's defaults.
-public let UNSETTABLE_BRUSH_FACETS = ["description", "tags", "medium", "variety", "family", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "ferro", "culture", "motion", "colour", "livePatterns"]
+public let UNSETTABLE_BRUSH_FACETS = ["description", "tags", "medium", "variety", "family", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "iridescence", "glitter", "puff", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "motion", "colour", "livePatterns"]
 
 /// `base` with `patch` laid over it: objects merge, everything else (lists included) is replaced. Marks of another kind replace the marks.
 public func mergeBrushPatch(_ base: JSONObject, _ patch: JSONObject, _ path: String = "") -> JSONObject {
     var out = base
     for (k, rawV) in patch {
-        if path.isEmpty && (k == "culture" || k == "mutation" || k == "ghost") && rawV == .null {
+        if path.isEmpty && (k == "culture" || k == "echo" || k == "gravity" || k == "undead" || k == "shy" || k == "time" || k == "infection" || k == "elastic" || k == "weathering" || k == "mutation" || k == "ghost") && rawV == .null {
             out[k] = nil
             continue
         }

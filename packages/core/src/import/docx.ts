@@ -1,5 +1,10 @@
 // Portions ported from wordcraft/crates/docx/src/read/mod.rs and wordcraft/crates/docx/src/read/story.rs (MIT OR Apache-2.0, © ArtCraft Team and contributors). See THIRD_PARTY_NOTICES.md.
 import { sanitizeImportedHtml } from "../serializers/html";
+import {
+  captionIdFromBookmark,
+  parseRefInstruction,
+  parseSeqInstruction,
+} from "../extensions/document-structure/caption-fields";
 import { escapeHtml, htmlToPlainText } from "../serializers/plain-text";
 import { createReviewId, type CommentReply, type CommentThread, type SerializedComments } from "../extensions/comment-store";
 import {
@@ -68,6 +73,15 @@ export interface DocxImportOptions {
   trackedChanges?: "accepted" | "original" | "marks";
   /** Import comments and mark their ranges (default `true`). */
   comments?: boolean;
+  /**
+   * Footnotes and endnotes: `"footnotes"` (default) writes the HTML the
+   * `footnotes` extension reads (`sup[data-type=footnote-reference]` and an
+   * `ol[data-type=footnotes]` of notes), so they come back as footnotes; in
+   * editors without footnotes they read as superscript numbers and a numbered
+   * list. `"list"` writes plain `<sup>` numbers and the notes as a list after
+   * a rule. Endnotes become footnotes, numbered with them in reference order.
+   */
+  notes?: "footnotes" | "list";
   /** Return the file's styles as `styles` and add `data-style` to styled paragraphs (default `true`). */
   paragraphStyles?: boolean;
   /** Embed images from `word/media` as data URLs (default `true`). */
@@ -190,6 +204,8 @@ interface RenderContext {
   styles: Map<string, StyleInfo>;
   numbering: Numbering;
   notes: Map<string, Note>;
+  /** Write footnote and endnote references as `footnoteReference` nodes and the notes as `footnotes` (option `notes`). */
+  noteNodes: boolean;
   /** Note keys (`footnote:1`) in order of first reference. */
   noteOrder: string[];
   tracked: "accepted" | "original" | "marks";
@@ -210,14 +226,18 @@ interface RenderContext {
   lastChange: { key: string; changeId: string; end: number } | null;
   /** Charts in document order (the import's `charts`). */
   charts: ImportedChart[];
+  /** Bookmark names inside caption paragraphs (those with a `SEQ` field) → caption ids. */
+  captionBookmarks: Map<string, string>;
 }
 
 type Segment =
   | { kind: "text"; text: string; format: Format }
   | { kind: "br"; format: Format }
   | { kind: "img"; src: string; alt: string; format: Format }
-  | { kind: "note"; n: number; format: Format }
-  | { kind: "chart"; chart: ImportedChart; format: Format };
+  | { kind: "note"; n: number; format: Format; asNode?: boolean }
+  | { kind: "chart"; chart: ImportedChart; format: Format }
+  /** A `REF` field to a caption's bookmark: a live cross-reference with its cached text. */
+  | { kind: "xref"; id: string; text: string; format: Format };
 
 // --- XML helpers -----------------------------------------------------------
 
@@ -923,7 +943,12 @@ function renderSegments(segments: Segment[], code = false): string {
       else if (seg.kind === "img") inner += code ? "" : `<img src="${escapeHtml(seg.src)}" alt="${escapeHtml(seg.alt)}">`;
       // Outside code, the chart is a block after the paragraph (`chartBlockHtml`).
       else if (seg.kind === "chart") inner += code ? escapeHtml(`[Chart: ${seg.chart.title || "untitled"}]`) : "";
-      else inner += `<sup>${seg.n}</sup>`;
+      else if (seg.kind === "xref") {
+        inner += code
+          ? escapeHtml(seg.text)
+          : `<a data-type="cross-reference" data-target-type="caption" data-target-id="${escapeHtml(seg.id)}" data-label="${escapeHtml(seg.text)}">${escapeHtml(seg.text)}</a>`;
+      }
+      else inner += seg.asNode ? `<sup data-type="footnote-reference" data-id="docx-fn-${seg.n}">${seg.n}</sup>` : `<sup>${seg.n}</sup>`;
     }
     const format = segments[i].format;
     // Code blocks hold plain text: only review marks are kept.
@@ -944,10 +969,34 @@ function parseHyperlinkInstruction(instr: string): string | undefined {
   return anchor ? `#${anchor}` : undefined;
 }
 
+/** Bookmarks inside paragraphs that hold a `SEQ` field (Word captions) → caption ids. */
+function captionBookmarks(body: Element): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const p of descendants(body, "p")) {
+    if (!isW(p)) continue;
+    const seq =
+      descendants(p, "fldSimple").some((f) => parseSeqInstruction(attr(f, "instr") ?? "") !== null) ||
+      parseSeqInstruction(descendants(p, "instrText").map((t) => t.textContent ?? "").join("")) !== null ||
+      descendants(p, "instrText").some((t) => parseSeqInstruction(t.textContent ?? "") !== null);
+    if (!seq) continue;
+    for (const b of descendants(p, "bookmarkStart")) {
+      const name = attr(b, "name");
+      if (name && !out.has(name)) out.set(name, captionIdFromBookmark(name));
+    }
+  }
+  return out;
+}
+
 class ParagraphRenderer {
   segments: Segment[] = [];
   /** Open complex fields (`w:fldChar`), innermost last. */
-  private fields: { instr: string; href?: string; separated: boolean }[] = [];
+  private fields: { instr: string; href?: string; separated: boolean; seq?: string; ref?: string; start?: number }[] = [];
+  /** The label of this paragraph's `SEQ` field, when it is a caption. */
+  seqLabel: string | undefined;
+  /** Segments up to here hold the caption's label and number. */
+  seqEnd = 0;
+  /** The caption id from the bookmark around its label and number. */
+  captionId: string | undefined;
 
   constructor(
     private readonly ctx: RenderContext,
@@ -984,6 +1033,39 @@ class ParagraphRenderer {
       }
     }
     return TASK_GLYPHS[glyph];
+  }
+
+  /**
+   * A field's result ended (its segments start at `start`): a `SEQ` field makes
+   * this paragraph a caption; a `REF` to a caption's bookmark becomes a live
+   * cross-reference with the cached text.
+   */
+  private fieldDone(instr: string, start: number) {
+    const label = parseSeqInstruction(instr);
+    if (label && this.seqLabel === undefined) {
+      this.seqLabel = label;
+      this.seqEnd = this.segments.length;
+      return;
+    }
+    const ref = parseRefInstruction(instr);
+    const id = ref ? this.ctx.captionBookmarks.get(ref) : undefined;
+    if (!id) return;
+    const result = this.segments.splice(start);
+    const first = result[0];
+    if (!first) return;
+    const text = result.map((seg) => (seg.kind === "text" ? seg.text : "")).join("");
+    this.segments.push({ kind: "xref", id, text, format: first.format });
+  }
+
+  /** Removes the caption's label and number (and the separator after them), leaving its own text. */
+  takeCaptionText(): void {
+    this.segments.splice(0, this.seqEnd);
+    while (this.segments[0]?.kind === "text") {
+      const first = this.segments[0] as { kind: "text"; text: string };
+      first.text = first.text.replace(/^\s*[:.\u2013\u2014-]?\s*/, "");
+      if (first.text) break;
+      this.segments.shift();
+    }
   }
 
   private fieldHref(): string | undefined {
@@ -1051,8 +1133,16 @@ class ParagraphRenderer {
           break;
         }
         case "fldSimple": {
-          const href = parseHyperlinkInstruction(attr(child, "instr") ?? "");
+          const instr = attr(child, "instr") ?? "";
+          const href = parseHyperlinkInstruction(instr);
+          const start = this.segments.length;
           this.walk(child, href ? { ...base, href } : base);
+          this.fieldDone(instr, start);
+          break;
+        }
+        case "bookmarkStart": {
+          const id = this.ctx.captionBookmarks.get(attr(child, "name") ?? "");
+          if (id && !this.captionId) this.captionId = id;
           break;
         }
         case "ins":
@@ -1159,7 +1249,7 @@ class ParagraphRenderer {
         if (!this.ctx.notes.has(key)) break;
         let index = this.ctx.noteOrder.indexOf(key);
         if (index === -1) index = this.ctx.noteOrder.push(key) - 1;
-        push({ kind: "note", n: index + 1, format: { ...format, sup: false, sub: false } });
+        push({ kind: "note", n: index + 1, format: { ...format, sup: false, sub: false }, asNode: this.ctx.noteNodes });
         break;
       }
       case "fldChar": {
@@ -1170,8 +1260,12 @@ class ParagraphRenderer {
           if (field) {
             field.separated = true;
             field.href = parseHyperlinkInstruction(field.instr);
+            field.start = this.segments.length;
           }
-        } else if (type === "end") this.fields.pop();
+        } else if (type === "end") {
+          const field = this.fields.pop();
+          if (field?.separated) this.fieldDone(field.instr, field.start ?? this.segments.length);
+        }
         break;
       }
       case "instrText": {
@@ -1358,6 +1452,18 @@ function renderBlocks(container: Element, ctx: RenderContext, part: Part, topLev
       !heading && !list && mappedStyle && mappedStyle !== NORMAL_STYLE_ID ? ` data-style="${escapeHtml(mappedStyle)}"` : "";
     const changeAttr = topLevel && !list && ctx.tracked === "marks" ? blockChangeAttr(pPr, ctx) : "";
     const charts = renderer.charts.map(chartBlockHtml).join("");
+    if (renderer.seqLabel !== undefined && !heading && !list) {
+      // A Word caption (a SEQ field): label and number become derived, the rest is its text.
+      const prefix = renderer.segments.slice(0, renderer.seqEnd).map((seg) => (seg.kind === "text" ? seg.text : "")).join("");
+      renderer.takeCaptionText();
+      const id = renderer.captionId ? ` data-id="${escapeHtml(renderer.captionId)}"` : "";
+      closeAll();
+      html +=
+        `<p data-type="caption" data-label="${escapeHtml(renderer.seqLabel)}"${id}${changeAttr}>` +
+        `<span class="caption-label">${escapeHtml(prefix.trimEnd())} </span><span class="caption-text">${renderer.html()}</span></p>` +
+        charts;
+      continue;
+    }
     // A paragraph that only anchored charts is left out.
     const blockHtml = (charts && !inner && !heading
       ? ""
@@ -1522,6 +1628,7 @@ export async function docxToDocumentImport(
     numbering: readNumbering(await readXmlPart(zip, Parser, numberingPath)),
     notes: new Map(),
     noteOrder: [],
+    noteNodes: options.notes !== "list",
     tracked: options.trackedChanges ?? "accepted",
     styleIds,
     people,
@@ -1532,6 +1639,7 @@ export async function docxToDocumentImport(
     segmentCount: 0,
     lastChange: null,
     charts: [],
+    captionBookmarks: captionBookmarks(body),
   };
 
   for (const kind of ["footnote", "endnote"] as const) {
@@ -1556,9 +1664,14 @@ export async function docxToDocumentImport(
     let notesHtml = "";
     for (let i = 0; i < ctx.noteOrder.length; i++) {
       const note = ctx.notes.get(ctx.noteOrder[i])!;
-      notesHtml += `<li>${renderBlocks(note.element, ctx, note.part) || "<p></p>"}</li>`;
+      const item = ctx.noteNodes ? `<li data-type="footnote" data-id="docx-fn-${i + 1}">` : "<li>";
+      let content = renderBlocks(note.element, ctx, note.part) || "<p></p>";
+      // Word puts a space after the note's number; a footnote node shows its own number.
+      if (ctx.noteNodes) content = content.replace(/^(<p[^>]*>)[ \t]+/, "$1");
+      notesHtml += `${item}${content}</li>`;
     }
-    html += `<hr><ol>${notesHtml}</ol>`;
+    // Footnote nodes read `ol[data-type=footnotes]`; editors without them get a numbered list.
+    html += ctx.noteNodes ? `<ol data-type="footnotes">${notesHtml}</ol>` : `<hr><ol>${notesHtml}</ol>`;
   }
   const sanitized = sanitizeImportedHtml(html);
   const result: DocumentImport = { html: sanitized, text: htmlToPlainText(sanitized) };

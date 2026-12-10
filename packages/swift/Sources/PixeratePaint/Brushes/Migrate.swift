@@ -29,6 +29,7 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
     if b.engine == "eraser" || b.engine == "blender" || b.engine == "smudge" {
         brush["kind"] = "tool"
         brush["tool"] = .string(b.engine)
+        if b.time != nil { brush["time"] = [:] }
         return brush
     }
     // The palette knife tool: an impasto knife that carries no paint.
@@ -43,6 +44,7 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
         brush["marks"] = ["kind": "vortex"]
         brush["behaviour"] = ["surface": "wet"]
         if b.iridescence != nil { brush["iridescence"] = [:] }
+        if b.glitter != nil { brush["glitter"] = [:] }
         if b.mutation != nil { brush["mutation"] = [:] }
         return brush
     }
@@ -75,6 +77,10 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
         brush["marks"] = ["kind": "antimatter"]
     case "scraper":
         brush["marks"] = ["kind": "scraper"]
+    case "portal":
+        brush["medium"] = "paint"
+        brush["variety"] = "portal"
+        brush["marks"] = ["kind": "portal"]
     case "vortex":
         let (medium, variety) = CATEGORY_MEDIUM[b.category] ?? ("paint", nil)
         brush["medium"] = .string(medium)
@@ -88,8 +94,17 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
         if b.engine == "dab" && b.spray != nil { brush["marks"] = ["kind": "scatter"] }
     }
     if b.iridescence != nil { brush["iridescence"] = [:] }
+    if b.glitter != nil { brush["glitter"] = [:] }
+    if b.puff != nil { brush["puff"] = [:] }
     if b.mutation != nil { brush["mutation"] = [:] }
     if b.culture != nil { brush["culture"] = [:] }
+    if b.echo != nil { brush["echo"] = [:] }
+    if b.gravity != nil { brush["gravity"] = [:] }
+    if b.undead != nil { brush["undead"] = [:] }
+    if b.shy != nil { brush["shy"] = [:] }
+    if b.infection != nil { brush["infection"] = [:] }
+    if b.elastic != nil { brush["elastic"] = [:] }
+    if b.weathering != nil { brush["weathering"] = [:] }
     return brush
 }
 

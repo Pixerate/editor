@@ -6,7 +6,8 @@ import { GRAIN_PATTERNS } from '../paint/grain.js';
 import { type VectorStylizeOptions, type VectorStylizeStyle } from './stylize.js';
 import { VECTOR_LENS_SPECS } from './lens.js';
 import type { CommandSpec } from '../commands/registry.js';
-import type { VectorActionResult, VectorConstraintInput, VectorEditorController, VectorShapeInput } from './controller.js';
+import type { VectorActionResult, VectorConstraintInput, VectorEditorController, VectorRecolorResult, VectorShapeInput } from './controller.js';
+import { VECTOR_RECOLOR_PRESERVE_MODES, type VectorRecolorEntry, type VectorRecolorPreserve } from './recolor.js';
 import { vectorNodeBounds, vectorNodeRotation, vectorParentMatrix, vectorPathData, IDENTITY_MATRIX } from './geometry.js';
 import type { VectorConstraintKind, VectorMatrix, VectorTextNode } from './types.js';
 import { VECTOR_CONSTRAINT_KINDS } from './types.js';
@@ -2006,6 +2007,279 @@ export function createVectorCommands(controller: VectorEditorController, options
 		additionalProperties: false
 	} as const;
 	const LINES = { type: 'array', items: { type: 'array', items: { type: 'integer', minimum: 0 }, minItems: 2 }, description: 'Lines, each the point indices (two or more) a smooth curve runs through; the colours flow along it.' } as const;
+	const SCOPE_IDS = { type: 'array', items: { type: 'string' }, description: 'Limit to these nodes and everything inside them (default: the whole document and its background; not the selection).' } as const;
+	const recolorResult = (result: VectorRecolorResult) => {
+		if (!result.ok) return fail(result.message);
+		return { changed: result.changed, replaced: result.replaced, locked: result.locked };
+	};
+	const colorCommands = (): CommandSpec[] => [
+		{
+			...base,
+			id: `${prefix}listColors`,
+			label: 'List Colors',
+			readOnly: true,
+			keywords: ['colors', 'colours', 'palette', 'swatches', 'inventory', 'recolor'],
+			description:
+				'Lists every colour the artwork uses: fills, strokes, gradient stops, mesh and freeform points, brush paint, text runs, lens tints, frame fills, instance overrides, effect and filter colours, and the background. Returns { colors: [{ hex, uses, nodeIds, roles }] }, most used first; hex is lowercase #rrggbb (#rrggbbaa when not opaque). Pass a hex to vector.recolor.',
+			params: { type: 'object', properties: { ids: SCOPE_IDS }, additionalProperties: false },
+			run: (_ctx: unknown, params: { ids?: string[] } | undefined) => {
+				const result = controller.listColors(params?.ids);
+				if (!result.ok) return fail(result.message);
+				return { colors: result.colors };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}recolor`,
+			label: 'Recolor Artwork…',
+			keywords: ['recolor', 'recolour', 'replace color', 'swap colours', 'palette', 'theme', 'variant'],
+			description:
+				'Replaces colours everywhere they are used (fills, strokes, gradient stops, mesh and freeform points, text, effects, filters, the background) as one undo step. Each map entry turns `from` into `to`; `preserve` keeps each colour\'s tint, lightness or hue, and `tolerance` also catches near shades. Locked nodes are left alone. Returns { changed (node ids), replaced: [{ from, to, uses }], locked }. Fails, changing nothing, when no colour matches: call vector.listColors first.',
+			params: {
+				type: 'object',
+				properties: {
+					map: {
+						type: 'array',
+						minItems: 1,
+						description: 'The colours to replace, each { from, to }.',
+						items: {
+							type: 'object',
+							properties: {
+								from: { type: 'string', description: 'A colour in use, as vector.listColors returns it (e.g. "#e63946").' },
+								to: { type: 'string', description: 'Its new colour: hex ("#1d3557", or "#1d355780" with alpha) or rgb().' }
+							},
+							required: ['from', 'to'],
+							additionalProperties: false
+						}
+					},
+					preserve: {
+						type: 'string',
+						enum: [...VECTOR_RECOLOR_PRESERVE_MODES],
+						description: '"exact" (default): matched colours become `to`. "tint": shift them by the step from `from` to `to`, so lighter and darker variants stay lighter and darker. "lightness": take `to`\'s hue and chroma, keep each colour\'s lightness. "hue": take `to`\'s hue only.'
+					},
+					tolerance: { type: 'number', minimum: 0, maximum: 1, description: 'OKLab distance within which a colour counts as `from` (default 0: that colour only; 0.05 catches near-identical shades, 0.15 a whole family).' },
+					ids: SCOPE_IDS
+				},
+				required: ['map'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { map: VectorRecolorEntry[]; preserve?: VectorRecolorPreserve; tolerance?: number; ids?: string[] }) =>
+				recolorResult(controller.recolor(params.map, { preserve: params.preserve, tolerance: params.tolerance, ids: params.ids }))
+		},
+		{
+			...base,
+			id: `${prefix}reduceColors`,
+			label: 'Reduce Colors…',
+			keywords: ['limit colors', 'reduce colours', 'simplify palette', 'fewer colors', 'posterize'],
+			description:
+				'Reduces the artwork to at most `count` colours as one undo step: the closest colours (OKLab) merge into the most used of them. Returns { changed, replaced: [{ from, to, uses }], locked, colors } where colors is how many remain. Fails when there are already `count` or fewer.',
+			params: {
+				type: 'object',
+				properties: {
+					count: { type: 'integer', minimum: 1, description: 'The most colours to keep.' },
+					ids: SCOPE_IDS
+				},
+				required: ['count'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { count: number; ids?: string[] }) => {
+				const result = controller.reduceColors(params.count, { ids: params.ids });
+				if (!result.ok) return fail(result.message);
+				return { changed: result.changed, replaced: result.replaced, locked: result.locked, colors: result.colors };
+			}
+		}
+	];
+	const globalColorCommands = (): CommandSpec[] => [
+		{
+			...base,
+			id: `${prefix}listGlobalColors`,
+			label: 'List Global Colors',
+			readOnly: true,
+			keywords: ['global colors', 'swatches', 'brand colours', 'named colors', 'palette'],
+			description:
+				'Lists the document\'s global colours: named colours whose uses are every stored colour equal to them. Returns { globalColors: [{ id, name, color, uses, nodeIds }] }. Pass an id to vector.setGlobalColor to change every use at once.',
+			params: { type: 'object', properties: {}, additionalProperties: false },
+			run: () => ({ globalColors: controller.listGlobalColors() })
+		},
+		{
+			...base,
+			id: `${prefix}addGlobalColor`,
+			label: 'Add Global Color…',
+			keywords: ['global color', 'swatch', 'brand colour', 'named color', 'link colour'],
+			description:
+				'Adds a named global colour. Every fill, stroke, gradient stop and other stored colour equal to it (now or later) is one of its uses, so vector.setGlobalColor changes them all. Returns { id, name, color, uses }. Fails for a taken name or a colour another global colour has.',
+			params: {
+				type: 'object',
+				properties: {
+					name: { type: 'string', minLength: 1, description: 'Display name, e.g. "Brand blue". Must be unique in the document.' },
+					color: { type: 'string', description: 'The colour: hex ("#1d3557", "#1d355780" with alpha) or rgb(). Usually one vector.listColors returns.' }
+				},
+				required: ['name', 'color'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { name: string; color: string }) => {
+				const result = controller.addGlobalColor(params.name, params.color);
+				if (!result.ok) return fail(result.message);
+				return result.color;
+			}
+		},
+		{
+			...base,
+			id: `${prefix}setGlobalColor`,
+			label: 'Edit Global Color…',
+			keywords: ['global color', 'swatch', 'brand colour', 'change colour everywhere', 'rename swatch'],
+			description:
+				'Changes a global colour\'s colour and / or name as one undo step. A new colour goes to every use, on locked nodes too (translucent uses keep their alpha). Returns { id, name, color, changed (node ids), uses }. Fails for an unknown id or a colour another global colour has.',
+			params: {
+				type: 'object',
+				properties: {
+					id: { type: 'string', description: 'The global colour, as vector.listGlobalColors returns it (e.g. "gc1").' },
+					color: { type: 'string', description: 'Its new colour: hex or rgb(). Omit to keep it.' },
+					name: { type: 'string', minLength: 1, description: 'Its new name. Omit to keep it.' }
+				},
+				required: ['id'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { id: string; color?: string; name?: string }) => {
+				const result = controller.setGlobalColor(params.id, { color: params.color, name: params.name });
+				if (!result.ok) return fail(result.message);
+				return { ...result.color, changed: result.changed, uses: result.uses };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}removeGlobalColor`,
+			label: 'Remove Global Color',
+			keywords: ['global color', 'swatch', 'unlink colour', 'delete swatch'],
+			description: 'Removes a global colour. Its uses keep their colour but are no longer linked. Returns { id }.',
+			params: {
+				type: 'object',
+				properties: { id: { type: 'string', description: 'The global colour, as vector.listGlobalColors returns it.' } },
+				required: ['id'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { id: string }) => {
+				const result = controller.removeGlobalColor(params.id);
+				if (!result.ok) return fail(result.message);
+				return { id: params.id };
+			}
+		}
+	];
+	const PATTERN_SETTINGS = {
+		tile: { type: 'string', enum: ['grid', 'brick', 'hex'], description: 'How copies are laid: "grid" (default), "brick" (every other row shifted by `offset`) or "hex" (rows ¾ of a cell apart, every other one shifted half a cell).' },
+		width: { type: 'number', exclusiveMinimum: 0, description: 'Cell width in the symbol\'s units (default: the art\'s width, "size tile to art").' },
+		height: { type: 'number', exclusiveMinimum: 0, description: 'Cell height in the symbol\'s units (default: the art\'s height).' },
+		spacingX: { type: 'number', description: 'Extra gap between cells across, symbol units (default 0; negative overlaps).' },
+		spacingY: { type: 'number', description: 'Extra gap between rows, symbol units (default 0).' },
+		offset: { type: 'number', minimum: 0, maximum: 1, description: 'Brick tiles: how far every other row shifts, as a fraction of the cell width (default 0.5).' },
+		scale: { type: 'number', minimum: 0.01, maximum: 100, description: 'Size of the motif on the shape (default 1).' },
+		angle: { type: 'number', description: 'Rotation of the whole pattern, degrees clockwise (default 0).' },
+		x: { type: 'number', description: 'Where a cell\'s origin (the symbol\'s registration point) sits, in the shape\'s own units (default 0). Move it to shift the pattern.' },
+		y: { type: 'number', description: 'As x, down (default 0).' }
+	} as const;
+	const patternCommands = (): CommandSpec[] => [
+		{
+			...base,
+			id: `${prefix}listPatterns`,
+			label: 'List Patterns',
+			readOnly: true,
+			keywords: ['pattern', 'patterns', 'tile', 'repeat', 'texture'],
+			description:
+				'Lists every pattern fill and stroke: { patterns: [{ nodeId, role ("fill" or "stroke"), layer (index in a paint stack, or null), pattern (symbolId and tiling settings), symbolName }] }. The motif is the symbol: edit it (vector.editSymbol) to change every use.',
+			params: { type: 'object', properties: {}, additionalProperties: false },
+			run: () => ({ patterns: controller.listPatterns() })
+		},
+		{
+			...base,
+			id: `${prefix}makePattern`,
+			label: 'Make Pattern',
+			keywords: ['pattern', 'make pattern', 'motif', 'tile', 'swatch'],
+			description:
+				'Turns objects that share a parent (`ids`, default the selection) into a pattern motif: a new symbol whose registration point is their centre. The objects leave the artboard. With `fill`, also fills those shapes with the pattern. One undo step. Returns { symbolId, filled (ids) }; pass symbolId to vector.setPattern.',
+			params: {
+				type: 'object',
+				properties: {
+					ids: { ...IDS, description: 'Objects to make the motif from (default: the selection).' },
+					name: { type: 'string', description: 'Symbol name (default "Pattern n").' },
+					fill: { ...IDS, description: 'Shapes to fill with the new pattern straight away (grid tiling, size to art). Default: none.' }
+				},
+				additionalProperties: false
+			},
+			undoable: true,
+			enabled: enabledFor,
+			run: (_ctx: unknown, params: { ids?: string[]; name?: string; fill?: string[] } | undefined) => {
+				const fillIds = params?.fill ?? [];
+				const motif = ids(params) ?? controller.getState().selection;
+				for (const id of fillIds) if (!controller.getNode(id)) return fail(`There is no node "${id}" to fill.`);
+				const overlap = fillIds.find((id) => motif.includes(id));
+				if (overlap) return fail(`"${overlap}" can't be both in the motif and filled by it.`);
+				// With `fill`, both changes merge into one undo step.
+				const merge = fillIds.length ? `make-pattern-${Date.now()}` : undefined;
+				const r = controller.makeSymbol({ ids: ids(params), name: params?.name?.trim() || `Pattern ${controller.getSymbols().length + 1}`, place: false, label: 'Make Pattern', ...(merge ? { merge } : {}) });
+				check(r);
+				let filled: string[] = [];
+				if (fillIds.length) {
+					const f = controller.setPattern({ symbolId: r.symbolId! }, { ids: fillIds, merge });
+					controller.endMergedEdit();
+					check(f);
+					filled = f.ids ?? [];
+				}
+				return { symbolId: r.symbolId, filled };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}setPattern`,
+			label: 'Pattern Fill…',
+			keywords: ['pattern', 'pattern fill', 'pattern stroke', 'tile', 'repeat', 'brick', 'hex', 'texture'],
+			description:
+				'Fills (or strokes, with role "stroke") the shapes in `ids` (default the selection; groups pass it on) with a live pattern of symbol `symbolId`, tiled on a grid, brick or hex layout, scaled, rotated and offset. Editing the symbol updates every use. One undo step. Returns { pattern, ids (the paths painted) }.',
+			params: {
+				type: 'object',
+				properties: {
+					symbolId: { type: 'string', description: 'The motif: a symbol id from vector.listSymbols or vector.makePattern.' },
+					ids: IDS,
+					role: { type: 'string', enum: ['fill', 'stroke'], description: 'Which paint gets the pattern (default "fill").' },
+					...PATTERN_SETTINGS
+				},
+				required: ['symbolId'],
+				additionalProperties: false
+			},
+			undoable: true,
+			enabled: enabledFor,
+			run: (_ctx: unknown, params: { symbolId: string; ids?: string[]; role?: 'fill' | 'stroke' } & Record<string, unknown>) => {
+				const { ids: targetIds, role, ...settings } = params;
+				const r = controller.setPattern(settings as never, { ...(targetIds ? { ids: targetIds } : {}), ...(role ? { role } : {}) });
+				if (!r.ok) return fail(r.message);
+				return { pattern: r.pattern, ids: r.ids };
+			}
+		},
+		{
+			...base,
+			id: `${prefix}expandPattern`,
+			label: 'Expand Pattern',
+			keywords: ['pattern', 'expand', 'flatten pattern', 'release pattern'],
+			description:
+				'Replaces a shape\'s pattern fill with what it draws: a clipping group of the shape\'s outline and one instance of the symbol per copy (strokes kept on top). One undo step. Returns { groupId, instances }. Fails past 4000 copies: scale the pattern up first.',
+			params: {
+				type: 'object',
+				properties: { id: { type: 'string', description: 'The shape with the pattern fill (vector.listPatterns).' } },
+				required: ['id'],
+				additionalProperties: false
+			},
+			undoable: true,
+			run: (_ctx: unknown, params: { id: string }) => {
+				const r = controller.expandPattern(params.id);
+				if (!r.ok) return fail(r.message);
+				return { groupId: r.groupId, instances: r.instances };
+			}
+		}
+	];
 	const shadingCommands = (): CommandSpec[] => [
 		{
 			...base,
@@ -2830,6 +3104,9 @@ export function createVectorCommands(controller: VectorEditorController, options
 		...connectorCommands(),
 		...trackingCommands(),
 		...shadingCommands(),
+		...colorCommands(),
+		...globalColorCommands(),
+		...patternCommands(),
 		...traceCommands(),
 		...lottieCommands(),
 		...pdfCommands(),

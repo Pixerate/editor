@@ -21,6 +21,9 @@ import type { SymmetryGuide } from './guides';
 import type { WetTilt } from '../paint/wet/model';
 import type { WetFlowSpec, WetTerrainSpec } from '../paint/wet/flow';
 import type { SurfaceWarp } from './surface-rules';
+import type { SurfaceDeposit } from './surface-deposit';
+import type { GroundLifeSettings } from './ground-life';
+import type { GroundMemorySettings } from './ground-memory';
 
 /**
  * Surface families, from ordinary to strange: `grounded` papers and panels, grounds built from
@@ -113,6 +116,32 @@ export interface SurfaceSettings {
    * ferrofluid: `strength` -1..1, below 0 pushing it away (either pole attracts, like iron filings).
    */
   magnetism?: { strength?: number };
+  /**
+   * A clock (#965): how the ground acts on wet paint as time passes. `rate` (0.25..4, default 1) runs
+   * wet time faster or slower on it; `drink` (0..1, default 0) is added to every wet layer's
+   * evaporation, a thirsty ground.
+   */
+  clock?: { rate?: number; drink?: number };
+  /**
+   * Water (#962): the thickest and quickest-drying water any wet layer runs with on this ground,
+   * `viscosity` and `evaporation` caps 0..1 (default 1, no cap), so a current, terrain or tilt has
+   * thin, slow-drying water to move on a full-size sheet. New layers run with it too.
+   */
+  water?: { viscosity?: number; evaporation?: number };
+  /**
+   * Memory (#965): the ground remembers paint taken off it and brings it back under the paint as
+   * ground time passes: `halfLife` ground hours for half of it (0.05..1000, default 1), `show` how much
+   * is remembered (0.05..1, default 1; less leaves a palimpsest), `whileClosed` whether time passes
+   * while the painting is closed (default false).
+   */
+  memory?: Partial<GroundMemorySettings>;
+  /**
+   * Life (#965): the ground sows mycelium spores into the lowest paint layer as ground time passes,
+   * `spores` per ground hour, and grows its colonies `growth` culture ticks per ground hour, so they
+   * grow through the paint (`size`, `color`, `reach`, `appetite`, `digest`, `glow` shape them;
+   * `whileClosed` keeps them growing while the painting is closed).
+   */
+  life?: Partial<GroundLifeSettings>;
   /** A warp (#964): bends every stroke as it is laid (twist, pinch, bulge or wave). */
   warp?: Partial<SurfaceWarp>;
   /**
@@ -120,10 +149,16 @@ export interface SurfaceSettings {
    * (`set_symmetry` fields but `center`), so a hall-of-mirrors ground works without the guides.
    */
   mirrors?: Partial<Omit<SymmetryGuide, 'center'>>;
+  /**
+   * Deposit (#964): how the ground takes dry paint laid on it. A multiplier map (`pattern` noise,
+   * bands or rings, down to `low`) thins each stroke in places, and `repel` makes paint thinner than
+   * that bead up into droplets of `bead` px and lift between them, a waxy or oily ground.
+   */
+  deposit?: Partial<SurfaceDeposit>;
 }
 
 /** The kinds of setting a surface can own, in the order they apply. */
-export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'warp', 'mirrors'] as const;
+export const SURFACE_SETTING_KINDS = ['paper', 'uvLight', 'age', 'symmetry', 'magnets', 'heat', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors', 'deposit'] as const;
 export type SurfaceSettingKind = (typeof SURFACE_SETTING_KINDS)[number];
 
 /** A magnet of a catalog surface: where it sits as a fraction of the canvas (0..1). */
@@ -214,7 +249,7 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     tier: SURFACE_TIERS.field,
     paper: 'cold-pressed',
     description: 'Watercolour paper on an easel slanted 20° towards you: wet washes run down towards the bottom edge, and a tablet’s own tilt adds to the slant.',
-    settings: { tilt: { angle: 20, direction: 0 } },
+    settings: { tilt: { angle: 20, direction: 0 }, water: { viscosity: 0.08, evaporation: 0.15 } },
   },
   {
     id: 'whirlpool-basin',
@@ -223,7 +258,7 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     tier: SURFACE_TIERS.field,
     paper: 'smooth',
     description: 'A shallow basin with a slow whirlpool in it: wet paint on every layer is carried round the centre of the canvas while it is wet.',
-    settings: { flow: { kind: 'swirl', strength: 0.6, clockwise: true } },
+    settings: { flow: { kind: 'swirl', strength: 0.6, clockwise: true }, water: { viscosity: 0.08, evaporation: 0.15 } },
   },
   {
     id: 'rolling-hills',
@@ -232,7 +267,7 @@ const FIELD_SURFACES: readonly SurfacePreset[] = [
     tier: SURFACE_TIERS.field,
     paper: 'rough-watercolor',
     description: 'Rough paper laid over low rolling hills: wet washes run off the rises and pool in the hollows between them.',
-    settings: { terrain: { kind: 'hills', depth: 0.7, scale: 96, seed: 3 } },
+    settings: { terrain: { kind: 'hills', depth: 0.7, scale: 96, seed: 3 }, water: { viscosity: 0.08, evaporation: 0.15 } },
   },
   {
     id: 'lodestone-board',
@@ -271,10 +306,86 @@ const RULE_SURFACES: readonly SurfacePreset[] = [
     description: 'A mirrored board: every stroke is painted four times, reflected across both centre lines, with or without the symmetry guide.',
     settings: { mirrors: { mode: 'dual', rotation: 0 } },
   },
+  {
+    id: 'waxed-board',
+    name: 'Waxed board',
+    family: 'rule',
+    tier: SURFACE_TIERS.rule,
+    paper: 'smooth',
+    description: 'A board rubbed with wax: full-strength paint takes, but thin strokes, soft edges and glazes bead up into droplets and lift between them.',
+    settings: { deposit: { pattern: 'even', repel: 0.6, bead: 4 } },
+  },
+  {
+    id: 'patchy-gesso',
+    name: 'Patchy gesso',
+    family: 'rule',
+    tier: SURFACE_TIERS.rule,
+    paper: 'gesso',
+    description: 'Unevenly primed gesso that takes paint in patches: every stroke goes on thick in places and thin in others.',
+    settings: { deposit: { pattern: 'noise', low: 0.25, scale: 48 } },
+  },
 ];
 
 /** The built-in surface catalog, in tier order. */
-export const SURFACE_LIBRARY: readonly SurfacePreset[] = [...PAPER_LIBRARY.map(groundedSurface), ...FIELD_SURFACES, ...RULE_SURFACES];
+/** Surfaces that act on the paint as time passes (#965). */
+const TIME_SURFACES: readonly SurfacePreset[] = [
+  {
+    id: 'thirsty-blotter',
+    name: 'Thirsty blotter',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'cold-pressed',
+    description: 'A blotter that drinks the water out of wet paint: washes dry fast where they land and barely spread.',
+    settings: { paper: { color: '#efe8f2' }, clock: { drink: 0.4 } },
+  },
+  {
+    id: 'honey-board',
+    name: 'Honey board',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'hot-pressed',
+    description: 'Time runs slowly on this ground: wet paint flows and dries at a quarter of its usual pace, so there is long to work into it.',
+    settings: { paper: { color: '#f6ecd2' }, clock: { rate: 0.25 } },
+  },
+  {
+    id: 'quickening-ground',
+    name: 'Quickening ground',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'rough-watercolor',
+    description: 'Time runs fast on this ground: wet paint blooms, runs and dries at three times its usual pace.',
+    settings: { clock: { rate: 3 } },
+  },
+  {
+    id: 'healing-gesso',
+    name: 'Healing gesso',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'gesso',
+    description: 'A ground that heals: paint scraped or erased off it creeps back over the next ground hours, until the scar is gone.',
+    settings: { memory: { halfLife: 1, show: 1 } },
+  },
+  {
+    id: 'palimpsest-vellum',
+    name: 'Palimpsest vellum',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'hot-pressed',
+    description: 'Vellum that remembers: erased strokes surface again as faint ghosts beneath the new work, as they do while the painting is closed.',
+    settings: { paper: { color: '#f1e6cf' }, memory: { halfLife: 6, show: 0.35, whileClosed: true } },
+  },
+  {
+    id: 'mould-linen',
+    name: 'Mould linen',
+    family: 'time',
+    tier: SURFACE_TIERS.time,
+    paper: 'fine-linen',
+    description: 'A living ground: mould rises out of the linen as ground hours pass and threads through the paint, eating and carrying its colour, as it does while the painting is closed.',
+    settings: { life: { spores: 2, growth: 120, size: 16, color: '#5d6b3c', appetite: 0.8, digest: 0.2, whileClosed: true } },
+  },
+];
+
+export const SURFACE_LIBRARY: readonly SurfacePreset[] = [...PAPER_LIBRARY.map(groundedSurface), ...FIELD_SURFACES, ...RULE_SURFACES, ...TIME_SURFACES];
 
 /** One group of the surface catalog: its `id`, display `label`, `tier` and the families it holds. */
 export interface SurfaceGroup {

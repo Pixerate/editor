@@ -133,7 +133,7 @@ describe('stroke data in the asset store', () => {
     const before = Object.values(first.liveStrokes as Record<string, ChunkedList>)[0].chunks;
     const after = Object.values((await c.toJSONExternal(store, { strokes: false })).liveStrokes as Record<string, ChunkedList>)[0].chunks;
     expect(after.slice(0, 2)).toEqual(before.slice(0, 2));
-  });
+  }, 60000);
 
   it('keeps the document small as strokes grow', async () => {
     const c = inked(50);

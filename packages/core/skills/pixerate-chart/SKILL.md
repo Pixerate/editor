@@ -116,13 +116,20 @@ the pitfalls, and uses the tools below.
 - **Sort bars** by value (largest first) unless the categories have a natural order (time,
   ranks, age bands). Reorder by sending the sorted table through `set_chart_data`.
 - **Limit colours.** Keep to about seven distinct series colours; beyond that, split into
-  small multiples or highlight one series and grey the rest (`color`, `pointColors`).
+  small multiples (`set_chart_facets` `{ by: "series" }`: one panel per series, titled in its
+  colour, on one shared value range) or highlight one series and mute the rest
+  (`highlight_chart`).
   Run `check_chart_colors` after any palette change; the `okabe-ito` scheme in
   `apply_chart_preset` stays distinct with colour-blindness. Do not encode meaning by
   colour alone: add labels or markers (`marker`).
-- **Label directly.** With few series or few bars, prefer data labels (`dataLabels`,
-  `labelPosition: "auto"` drops labels that do not fit) and the `labelled` or `minimal`
-  layout over a legend plus grid. Always set a title that states the takeaway and axis
+- **Label directly.** On a line or area chart with a handful of series, name each line at its
+  end in its colour instead of a legend: `update_chart` `{ legend: { position: "direct" } }`.
+  Close line ends are pushed apart (a `labels-truncated` warning says how many moved); a bar or
+  horizontal chart, a secondary axis, trendlines, a reversed category axis or names wider than
+  30% of the chart put the legend back at the top with a `legend-moved` warning that says why,
+  so read the warnings from `render_chart` at the display size. With few bars, prefer data labels
+  (`dataLabels`, `labelPosition: "auto"` drops labels that do not fit) and the `labelled` or
+  `minimal` layout over a legend plus grid. Always set a title that states the takeaway and axis
   titles with units.
 - **Number formats.** Set `format` on the axis (and on series labels when they differ):
   `style: "percent"` (0.25 shows as 25%), `"currency"` with `currency`, `"compact"` (1.2K),
@@ -199,7 +206,7 @@ it changed.
 
 | Tool | Use it to |
 | --- | --- |
-| `update_chart` | Change presentation in one all-or-nothing call: `type`, `title`, `subtitle`, `xAxis` / `yAxis` / `yAxis2` (show, title, min, max, step, gridlines, format, kind `"date"`, scale `"log"`, logBase, reverse), `legend` (show, position top / bottom / left / right), `stacking` (none / stacked / percent), `orientation`, `curve`, `points`, `dataLabels`, `labelPosition`, `palette`, `innerRadius` (donut hole, 0-0.9), `gapWidth`, `overlap`, `bins`, `showTotal`, `radarTicks` (radar ring count 1-50, null for round numbers), `radarGraticule` (radar rings as `polygon` or `circle`), `note` (footnote, "" for none), `highlight` (whole list of names), `referenceLines` / `referenceBands` (whole lists; prefer the add tools), `varyColors` (one colour per category on a one-series chart), `likertNeutral` (`split` / `separate`), `likertSort` (`none` / `positive` / `negative`), `parliamentArc` (90-360 degrees), `parliamentMajority` (seats, null for half plus one), `parliamentLabel` (caption under the total), `sunburstLabel` (caption under a sunburst's total), `sankeyLinkColor` (`source` / `target` / `gray`), `sankeyNodes` (node stacking order), `raceTopN` (bars per moment, 1-30), `map` (registered map id), `mapSteps` (2-9 equal colour classes), `mapThresholds` (ascending class breaks instead). Invalid values change nothing and come back as sentences. Returns the spec. `view3d` (3-D view, or `null` for flat; `view3d.particles` `{ unit, order }` draws the first series as settling grains, `view3d.relief` `{ amount, scale, octaves, seed }` sculpts area tops; each merges, `null` turns it off). |
+| `update_chart` | Change presentation in one all-or-nothing call: `type`, `title`, `subtitle`, `xAxis` / `yAxis` / `yAxis2` (show, title, min, max, step, gridlines, format, kind `"date"`, scale `"log"`, logBase, reverse), `legend` (show, position top / bottom / left / right, or `direct` for names at the line ends), `stacking` (none / stacked / percent), `orientation`, `curve`, `points`, `dataLabels`, `labelPosition`, `palette`, `innerRadius` (donut hole, 0-0.9), `gapWidth`, `overlap`, `bins`, `showTotal`, `radarTicks` (radar ring count 1-50, null for round numbers), `radarGraticule` (radar rings as `polygon` or `circle`), `note` (footnote, "" for none), `highlight` (whole list of names), `referenceLines` / `referenceBands` (whole lists; prefer the add tools), `varyColors` (one colour per category on a one-series chart), `likertNeutral` (`split` / `separate`), `likertSort` (`none` / `positive` / `negative`), `parliamentArc` (90-360 degrees), `parliamentMajority` (seats, null for half plus one), `parliamentLabel` (caption under the total), `sunburstLabel` (caption under a sunburst's total), `sankeyLinkColor` (`source` / `target` / `gray`), `sankeyNodes` (node stacking order), `raceTopN` (bars per moment, 1-30), `map` (registered map id), `mapSteps` (2-9 equal colour classes), `mapThresholds` (ascending class breaks instead). Invalid values change nothing and come back as sentences. Returns the spec. `view3d` (3-D view, or `null` for flat; `view3d.particles` `{ unit, order }` draws the first series as settling grains, `view3d.relief` `{ amount, scale, octaves, seed }` sculpts area tops; each merges, `null` turns it off). |
 | `set_chart_data` | Replace `categories` and / or all `series` (each with `name`, `values` and optional settings). Values are padded with gaps to the categories. Use for whole tables and for re-sorting. Returns the table and series ids. |
 | `set_chart_values` | Set individual `cells` (`series`, `category`, `value`) all-or-nothing. Values may be numbers, numeric text (`"1,200"`, `"12%"`, `"$40"`, `"(3)"`) or `null` for a gap. Returns the stored values. Acted out with a cursor when the host has a director. |
 | `add_chart_series` | Add a series (`name` required; `values`, `color`, `type` for a combo, `axis: "secondary"`, `x` / `sizes` for scatter and bubble, marker, format, error bars, `id`, `at`). Selects it and returns its id. |
@@ -221,6 +228,8 @@ it changed.
 | `remove_chart_reference_band` | Delete a reference band by `index`. Returns the rest. |
 | `set_chart_callout` | Pin a short `label` to one bar or point (`series`, `category`) with a leader line; `label: null` removes it. The point needs a value. Bar, line, area, scatter and bubble charts. Selects the point. |
 | `highlight_chart` | Keep the named categories and series (`names`) bright and mute everything else; `[]` clears it. Unknown names change nothing and are listed. Returns the matched category indexes and series ids. |
+| `set_chart_facets` | Draw a bar, line or area chart as small multiples: a grid of matching panels, one per visible series (`by: "series"`, titled in its colour, no legend) or per category (`by: "category"`, every series in each, with the legend). `columns` (1–12, null fits the width at 140 px or more a panel), `sharedY` (default true: same value range everywhere; false to compare shapes, not sizes). Missing fields keep their value. Refuses other types and fewer than two panels. Returns the facet and panel names; then `render_chart` and act on any `panels-small` warning (taller chart, more columns, fewer series). Dragging values is off in panels; Office export saves one chart. |
+| `remove_chart_facets` | Draw the chart as one chart again. Returns whether it had facets. |
 | `set_chart_tree` | Replace the data with grouped data (`tree`: items `{name, value}`, groups `{name, children}`, up to 6 levels, sibling names unique) for grouped treemaps and sunbursts; `[]` goes back to plain data and keeps the totals. Returns the tree, group totals and depth. |
 | `import_chart_tree_csv` | Replace the data with grouped data from CSV / TSV: names in every column but the last (group, ..., item), the value last; a blank group name repeats the one above. The quickest way to load a spreadsheet's hierarchy. |
 | `add_chart_tree_node` | Add an item or a group (`node`) under the group at `parent` (a path; `[]` for the top level) at `at`. Returns its `path` and the parent's new total. |

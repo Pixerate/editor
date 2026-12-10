@@ -50,7 +50,10 @@ functions; for the chart that shows the result, see `pixerate-chart-choose-and-b
 5. **Derived measures**: growth `=B3/B2-1` (blank for the first period), share `=H2/SUM($H$2:$H$5)`,
    rank `=RANK(H2,$H$2:$H$5)`, ranked lists `=SORT(G2:H5,2,-1)`.
    **Check:** `get_range` values match a hand calculation for one row.
-6. **Hand over.** Tell the user where the summary is and what each column means; to chart it,
+6. **Present.** `set_range_style` the summary's header row (`bold`, a light `fill`), right-align
+   numeric columns if needed, and `set_range_borders` `top` (`double`) above the total row.
+   Style after the numbers reconcile, never instead of a formula.
+7. **Hand over.** Tell the user where the summary is and what each column means; to chart it,
    pass the summary block (categories and values) to the chart editor's `set_chart_data`.
 
 ## Decision table
@@ -94,4 +97,5 @@ functions; for the chart that shows the result, see `pixerate-chart-choose-and-b
 - `set_range`: write summary blocks with headers and formulas, one undo step
 - `set_cell`: fix one formula
 - `insert_columns`, `insert_rows`: make room for a summary
+- `set_range_style`, `set_range_borders`: make the summary readable once it reconciles
 - `undo_spreadsheet`: take back a step

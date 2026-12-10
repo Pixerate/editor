@@ -32,8 +32,8 @@ private let STROKE_LIGHT = 1.5
 /// Coverage quantum.
 private let COVERAGE_STEPS = 4096.0
 
-/// The paper as the wet simulation reads it.
-func wetPaperInput(_ paper: PaperSettings) -> WetPaperInput {
+/// The paper as the wet simulation reads it, with a surface terrain's height (#962) added when there is one.
+func wetPaperInput(_ paper: PaperSettings, terrain: (spec: WetTerrainSpec?, width: Int, height: Int)? = nil) -> WetPaperInput {
     let grain = PaperGrain(paper, media: "wet")
     let flat = grain.flat
     // Paper regions that change a wet property (roughness only counts where the paper has grain).
@@ -49,7 +49,11 @@ func wetPaperInput(_ paper: PaperSettings) -> WetPaperInput {
     }
     return WetPaperInput(
         absorption: paper.absorption, permeability: paper.permeability, roughness: flat ? 0 : paper.roughness, color: hexToRgb8(paper.color),
-        heightAt: flat ? { _, _ in 0.5 } : { x, y in grain.at(x, y) }, propertiesAt: propertiesAt
+        heightAt: { () -> (Double, Double) -> Double in
+            let base: (Double, Double) -> Double = flat ? { _, _ in 0.5 } : { x, y in grain.at(x, y) }
+            guard let terrain else { return base }
+            return withTerrainHeight(base, terrain.spec, terrain.width, terrain.height)
+        }(), propertiesAt: propertiesAt
     )
 }
 
@@ -119,6 +123,7 @@ final class WetStrokeDriver {
     let initValues: WetStrokeInit
     private let smoother: PenSmoother
     private let states: [WetCopyState]
+    private let gate: CopyGate
     private let medium: WetMedium
     private let copies: [StrokeCopy]
     private var vortexPoints: [PenPoint] = []
@@ -158,6 +163,7 @@ final class WetStrokeDriver {
         }
         lightBase = (wet.tool == "paint" || vortexHasInk) ? STROKE_LIGHT * brush.light.amount * (1 - 0.6 * thin) * perDab : 0
         let rates = exchangeRates(brush.behavior.pickup, brush.behavior.mix, wet.load, brush.behavior.mixing)
+        gate = CopyGate(copies)
         states = copies.enumerated().map { k, c in
             WetCopyState(walker: PenDabWalker(brush, Int(Int32(truncatingIfNeeded: i.seed + k * 7919)), c.linear), exchange: (wet.tool == "paint" || vortexHasInk) ? PaintExchange(rates, i.load) : nil)
         }
@@ -176,6 +182,9 @@ final class WetStrokeDriver {
     /// What copy 0's brush carries after the dabs so far.
     var load: MixerLoad? { states[0].exchange?.load }
 
+    /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
+    func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
+
     /// Adds raw points and applies them. Returns where pixels changed.
     func push(_ points: [PenPoint]) throws -> [RasterRect] {
         var rects: [RasterRect] = []
@@ -192,7 +201,9 @@ final class WetStrokeDriver {
             lastRaw = raw
             let p = smoother.push(raw)
             lastFed = p
-            for (k, c) in copies.enumerated() {
+            let n = gate.samples
+            gate.samples += 1
+            for (k, c) in copies.enumerated() where gate.paints(k, n) {
                 var dabs: [PenDab] = []
                 states[k].walker.push(c.map(p), &dabs)
                 try applyDabs(k, dabs, &rects)
@@ -213,7 +224,7 @@ final class WetStrokeDriver {
             for r in rects { bounds = unionRect(bounds, r) }
             return rects
         }
-        for (k, c) in copies.enumerated() {
+        for (k, c) in copies.enumerated() where gate.started(k) {
             var dabs: [PenDab] = []
             if let raw = lastRaw, let fed = lastFed, raw.x != fed.x || raw.y != fed.y {
                 var q = raw
@@ -422,15 +433,14 @@ final class WetStrokeDriver {
                 var field = [Float](repeating: 0, count: ec.count * 3)
                 effectDabField(effect, rect, &ec, centre, paintColor, &field, COVERAGE_STEPS, d)
                 try medium.deposit(rect, ec, Swift.min(1, total) * k, paintColor, field: field)
+                initValues.film?.depositFor(brush, rect, ec, Swift.min(1, total) * k, d.pressure)
             } else if total > 0 && flow > 0 {
                 try medium.deposit(rect, cov, Swift.min(1, total) * k * flow, paintColor)
+                initValues.film?.depositFor(brush, rect, cov, Swift.min(1, total) * k * flow, d.pressure)
             } else {
                 try world.paint(laneId, rect, cov, water: medium.options.water * k, pigment: nil)
             }
             ex.drain()
-            if let film = initValues.film, let ir = brush.iridescence, total > 0 && flow > 0 {
-                film.deposit(rect, cov, Swift.min(1, total) * k * flow, d.pressure, ir)
-            }
             if wet.rewet > 0 { try world.rewet(laneId, rect, cov, amount: wet.rewet * k * 0.15, paper: initValues.paperColor) }
             if let lp = brush.livePatterns {
                 let dabSeed = Int(Int32(truncatingIfNeeded: initValues.seed &+ dabCount &* 131 &+ copy &* 997))
@@ -746,7 +756,7 @@ public final class PaintWetLayers {
     }
 
     private func makeWorld(_ width: Int, _ height: Int, _ paper: PaperSettings) throws -> WetWorld {
-        let w = try WetWorld(width: width, height: height, paper: wetPaperInput(paper))
+        let w = try WetWorld(width: width, height: height, paper: wetPaperInput(paper, terrain: (surfaceTerrain, width, height)))
         w.setClock(clockBase)
         _ = w.setTilt(effectiveTilt)
         w.gpuMinTiles = gpuMinTiles
@@ -786,6 +796,7 @@ public final class PaintWetLayers {
         world!.restore(moved)
         // The surface's current is laid out on the canvas (its centre is the canvas centre).
         if surfaceFlow != nil || groundShaped { applySurfaceFlow() }
+        if surfaceClock != nil || surfaceWater != nil { applySurfaceParams() }
         for id in world!.laneIds() {
             if let f = try? world!.livePatternField(id) { patterns.set(id, f) }
         }
@@ -827,8 +838,8 @@ public final class PaintWetLayers {
         if !w.hasLane(layerId) {
             let base = host.layerSurface(layerId) ?? emptySurface(4)
             let s = settingsOf(layerId, medium ?? "watercolor")
-            try w.ensureLane(layerId, params: s.params, base: base, light: host.layerLight(layerId), ghost: s.ghost, livePatterns: lp)
-            if s.flow.kind != "none" || surfaceFlow != nil || groundShaped { try applyFlow(layerId) }
+            try w.ensureLane(layerId, params: laneParams(s.params), base: base, light: host.layerLight(layerId), ghost: s.ghost, livePatterns: lp)
+            if s.flow.kind != "none" || surfaceFlow != nil || shaped(layerId) { try applyFlow(layerId) }
         }
         return w
     }
@@ -849,7 +860,7 @@ public final class PaintWetLayers {
     /// Runs every lane without its own flow map on the surface's current (or none).
     private func applySurfaceFlow() {
         guard let w = world else { return }
-        for id in w.laneIds() where groundShaped || settingsOf(id).flow.kind == "none" { try? applyFlow(id) }
+        for id in w.laneIds() where shaped(id) || settingsOf(id).flow.kind == "none" { try? applyFlow(id) }
     }
 
     /// The surface's terrain (#962): its downhill is added to every wet layer's flow map. nil when none.
@@ -860,7 +871,11 @@ public final class PaintWetLayers {
     func setSurfaceTerrain(_ spec: WetTerrainSpec?) -> Bool {
         if spec == surfaceTerrain { return false }
         surfaceTerrain = spec
-        if let w = world { for id in w.laneIds() { try? applyFlow(id) } }
+        if let w = world {
+            // The terrain shapes the paper the water runs on as well as pushing it.
+            w.setPaper(paperInput(w))
+            for id in w.laneIds() { try? applyFlow(id) }
+        }
         return true
     }
 
@@ -878,8 +893,84 @@ public final class PaintWetLayers {
         return true
     }
 
+    /// The surface's clock (#965): how fast wet time runs on this ground (`rate`, 0.25..4) and how
+    /// thirstily it drinks the water (`drink`, 0..1, added to every lane's evaporation). nil when none.
+    public internal(set) var surfaceClock: (rate: Double, drink: Double)?
+
+    /// Sets the surface's clock and gives every lane its drink. Returns whether it changed.
+    @discardableResult
+    func setSurfaceClock(_ spec: (rate: Double, drink: Double)?) -> Bool {
+        let next = spec.flatMap { $0.rate != 1 || $0.drink != 0 ? $0 : nil }
+        if next?.rate == surfaceClock?.rate && next?.drink == surfaceClock?.drink { return false }
+        surfaceClock = next
+        applySurfaceParams()
+        return true
+    }
+
+    /// Wet steps per second of wall time on this ground: `speed` times the surface clock's rate.
+    public var stepRate: Double { speed * (surfaceClock?.rate ?? 1) }
+
+    /// A lane's params as the world runs them: its own, with the surface's drink added to evaporation.
+    private func laneParams(_ params: WetParams) -> WetParams {
+        let drink = surfaceClock?.drink ?? 0
+        guard surfaceWater != nil || drink > 0 else { return params }
+        var p = params
+        if let w = surfaceWater {
+            p.viscosity = Swift.min(p.viscosity, w.viscosity)
+            p.evaporation = Swift.min(p.evaporation, w.evaporation)
+        }
+        p.evaporation = Swift.min(1, p.evaporation + drink)
+        return p
+    }
+
+    /// The surface's water (#962): caps on every lane's viscosity and evaporation. nil when none.
+    public internal(set) var surfaceWater: (viscosity: Double, evaporation: Double)?
+
+    /// Sets the surface's water caps and gives every lane its params. Returns whether it changed.
+    @discardableResult
+    func setSurfaceWater(_ spec: (viscosity: Double, evaporation: Double)?) -> Bool {
+        let next = spec.flatMap { $0.viscosity < 1 || $0.evaporation < 1 ? $0 : nil }
+        if next?.viscosity == surfaceWater?.viscosity && next?.evaporation == surfaceWater?.evaporation { return false }
+        surfaceWater = next
+        applySurfaceParams()
+        return true
+    }
+
+    private func applySurfaceParams() {
+        guard let w = world else { return }
+        for id in w.laneIds() { _ = try? w.setParams(id, laneParams(settingsOf(id).params)) }
+    }
+
     /// Whether the ground itself moves wet paint on every lane (a terrain or magnetism).
     private var groundShaped: Bool { surfaceTerrain != nil || surfaceMagnets != nil }
+
+    /// Whether something besides the flow map moves this lane's paint: the ground, or a gravity well on it.
+    private func shaped(_ layerId: String) -> Bool { groundShaped || gravityWells[layerId] != nil }
+
+    /// Gravity wells (#840) by layer, as the water feels them.
+    public internal(set) var gravityWells: [String: [WetGravityPull]] = [:]
+
+    /// Every layer that has had a gravity well, whose flow map a restored snapshot may hold stale.
+    private var wellLanes = Set<String>()
+
+    /// Sets the gravity wells by layer and runs the lanes whose wells changed on them. Returns whether any changed.
+    @discardableResult
+    func setGravityWells(_ byLayer: [String: [WetGravityPull]]) -> Bool {
+        let next = byLayer.filter { !$0.value.isEmpty }
+        var changed = Set<String>()
+        for id in Set(gravityWells.keys).union(next.keys) where gravityWells[id] != next[id] { changed.insert(id) }
+        if changed.isEmpty { return false }
+        wellLanes.formUnion(changed)
+        gravityWells = next
+        if let w = world { for id in changed.sorted() where w.hasLane(id) { try? applyFlow(id) } }
+        return true
+    }
+
+    /// Runs the lanes again whose wells cancel the tilt, after the tilt changed.
+    private func tiltChangedForWells() {
+        guard let w = world else { return }
+        for (id, list) in gravityWells where list.contains(where: { $0.override > 0 }) && w.hasLane(id) { try? applyFlow(id) }
+    }
 
     /// The ground's own pull on wet paint: the terrain's downhill plus the magnets', or nil.
     private func groundField(_ width: Int, _ height: Int) -> WetFlowField? {
@@ -894,7 +985,10 @@ public final class PaintWetLayers {
         let spec = s.flow.kind != "none" ? s.flow : surfaceFlow
         let c = host.canvas()
         let field = spec.flatMap { flowField($0, c.width, c.height) }
-        if let terrain = groundField(c.width, c.height) {
+        let ground = groundField(c.width, c.height)
+        let pull = gravityWells[layerId].flatMap { gravityField($0, tiltAccel(effectiveTilt)) }
+        let shape: WetFlowField? = pull.map { p in ground.map { withTerrain($0, 1, p) } ?? p } ?? ground
+        if let terrain = shape {
             try world?.setFlow(layerId, withTerrain(field, spec?.strength ?? 0, terrain), strength: 1)
         } else {
             try world?.setFlow(layerId, field, strength: spec?.strength ?? s.flow.strength)
@@ -905,7 +999,7 @@ public final class PaintWetLayers {
         var s = settingsOf(layerId)
         s.params = normalizeWetParams(update, s.params)
         settings.set(layerId, s)
-        if let w = world, w.hasLane(layerId) { _ = try w.setParams(layerId, s.params) }
+        if let w = world, w.hasLane(layerId) { _ = try w.setParams(layerId, laneParams(s.params)) }
         return s.params
     }
 
@@ -1016,6 +1110,7 @@ public final class PaintWetLayers {
     func setTilt(angle: Double?, direction: Double?) -> WetTilt {
         tilt = normalizeTilt(angle: angle, direction: direction, tilt)
         _ = world?.setTilt(effectiveTilt)
+        tiltChangedForWells()
         return tilt
     }
 
@@ -1029,6 +1124,7 @@ public final class PaintWetLayers {
         if next == tiltBias { return false }
         tiltBias = next
         _ = world?.setTilt(effectiveTilt)
+        tiltChangedForWells()
         return true
     }
 
@@ -1065,7 +1161,12 @@ public final class PaintWetLayers {
     }
 
     /// The paper changed.
-    func paperChanged() { world?.setPaper(wetPaperInput(host.paper())) }
+    func paperChanged() { if let w = world { w.setPaper(paperInput(w)) } }
+
+    /// The host's paper as `world` reads it, with the surface terrain's height.
+    private func paperInput(_ world: WetWorld) -> WetPaperInput {
+        wetPaperInput(host.paper(), terrain: (surfaceTerrain, world.width, world.height))
+    }
 
     /// A layer as tools describe it.
     func info(_ layerId: String) -> WetLayerInfo {
@@ -1178,7 +1279,7 @@ public final class PaintWetLayers {
             retireDry()
             return 0
         }
-        stepsOwed = Swift.min(Double(maxSteps * 4), stepsOwed + ((now - previous) / 1000) * speed)
+        stepsOwed = Swift.min(Double(maxSteps * 4), stepsOwed + ((now - previous) / 1000) * stepRate)
         let n = Swift.min(maxSteps, Int(JS.floor(stepsOwed)))
         if n < 1 { return 0 }
         stepsOwed -= Double(n)
@@ -1279,6 +1380,9 @@ public final class PaintWetLayers {
             // A snapshot holds the world's tilt when it was taken; the bias may have changed since.
             if tiltBias.angle != 0 { _ = w.setTilt(effectiveTilt) }
             if surfaceFlow != nil || groundShaped { applySurfaceFlow() }
+            // So may the gravity wells (#840): run every lane that has had one on the wells as they are now.
+            for id in wellLanes.sorted() where w.hasLane(id) { try? applyFlow(id) }
+            if surfaceClock != nil || surfaceWater != nil { applySurfaceParams() }
             for id in w.laneIds() {
                 if let f = try? w.livePatternField(id) {
                     patterns.set(id, f)

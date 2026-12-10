@@ -21,9 +21,11 @@ import { PaintDabStroke } from './dab-stroke';
 import type { EffectPaintPixels, PaintEffectPaint } from './effect-paint';
 import { DryStroke, IDENTITY_COPY, type PenPoint, type StrokeCopy } from './engine';
 import type { Affine } from './strokes';
+import type { PortalExit, PortalWatch } from './portals';
 import type { WetStrokeDriver } from './wet';
 import type { ScraperStrokeDriver } from './scraper';
 import { FilmBuffer, ThickStrokeDriver, type ThickChannels } from './thick';
+import { PuffBuffer } from './puff';
 import { VortexStrokeDriver, type VortexStrokeSummary } from './vortex';
 import { lightToShadow, lightTwinBrush, shadowToLight } from './light';
 import { ferroToShadow, ferroTwinBrush, shadowToFerro } from './ferro';
@@ -72,6 +74,13 @@ export interface StrokeSessionInit {
   copies: readonly StrokeCopy[];
   /** Applied to each raw sample before it is painted and recorded (perspective snapping). */
   inputFilter?: (p: PenPoint) => PenPoint;
+  /**
+   * Portal paint (#1011), a live stroke: watches the samples for portal entries and opens the
+   * closed exit copies in `copies` (the watch's `firstCopy` on). Twins leave it out: the stroke opens theirs.
+   */
+  portals?: PortalWatch | null;
+  /** Portal paint, a replay: the exits the stroke opened as recorded (their copies are in `copies`, open from `from`). */
+  portalExits?: readonly PortalExit[];
   /** Mixer and wet-capable dab brushes: what the brush carries at the start of the stroke. */
   mixerLoad: MixerLoad;
   /** The secondary colour 0..255 RGBA (a multi-colour brush without its own colours uses it). */
@@ -149,6 +158,39 @@ export interface PaintStrokeResult {
   antimatter?: AntimatterStats;
   /** Vortex brushes: classified stroke shape (`'point' | 'open' | 'closed'`) and maximum displacement (px). */
   vortex?: VortexStrokeSummary;
+  /** Portal brushes (#1011): the portal the stroke made. */
+  portal?: PortalSummary;
+  /** Other brushes: the portal exits the stroke opened (empty when it entered no portal, or there are fewer than two). */
+  portalExits?: PortalExitResult[];
+  /** Echo brushes (#838): the echoes the stroke scheduled on the document's echo clock (see advance_echoes). */
+  echoes?: import('./echo').PendingEcho[];
+  /** Gravity brushes (#840): the well the stroke laid (see list_gravity_wells). */
+  gravityWell?: import('./gravity').GravityWellInfo;
+  /** Shy paint (#839): the shy strokes this stroke made move, away or back home (missing: none moved). */
+  shyMoves?: import('./shy').ShyMove[];
+  /** Time paint (#829): the undo steps the stroke asked to go back and reached. */
+  time?: import('./time').TimeReach;
+  /** Weathering paint (#861): the share of the stroke's paint the surface took (0..1; 0: nowhere to go). */
+  weathering?: import('./weathering').WeatheringReport;
+}
+
+/** A portal as a stroke result reports it (#1011). */
+export interface PortalSummary {
+  id: string;
+  center: { x: number; y: number };
+  angle: number;
+  width: number;
+  bounds: RasterRect;
+}
+
+/** One exit a stroke opened, as its result reports it (#1011): where the paint came out. */
+export interface PortalExitResult {
+  enteredPortalId: string;
+  exitPortalId: string;
+  /** The index into the stroke's points where the exit opened. */
+  from: number;
+  /** Where the exit's paint can have landed (the mapped path from `from` on, padded by the tip). */
+  bounds: RasterRect;
 }
 
 function defaultTile(surface: TiledSurface): Uint8ClampedArray {
@@ -187,6 +229,8 @@ export class PaintStrokeSession {
   private thickDriver: ThickStrokeDriver | null = null;
   private vortexDriver: VortexStrokeDriver | null = null;
   private filmBuffer: FilmBuffer | null = null;
+  /** The eraser's view of the layer's unpuffed puff paint. */
+  private puffBuffer: PuffBuffer | null = null;
   private stickerSpray: StickerSpray | null = null;
   private antimatter: AntimatterStrokeDriver | null = null;
   /** Light paint: the stroke's twin over the light channel, and what it left there. */
@@ -212,6 +256,10 @@ export class PaintStrokeSession {
   result: PaintStrokeResult | null = null;
   /** The mask stencils this stroke was painted with when they are not the editor's (replays). */
   maskStencils: readonly import('./stencils').Stencil[] | null = null;
+  /** Portal exits opened so far (#1011): copy index → the raw sample it opened at. */
+  private readonly openings = new Map<number, number>();
+  /** How the ground takes this stroke's paint (#964), applied when it is committed; `null`: as painted. */
+  deposit: import('./surface-deposit').SurfaceDeposit | null = null;
 
   constructor(private readonly host: StrokeSessionHost, readonly init: StrokeSessionInit) {
     this.layerId = init.layerId;
@@ -244,7 +292,9 @@ export class PaintStrokeSession {
   private build(effect: EffectPaintPixels | null): void {
     const init = this.init;
     const brush = init.brush;
-    this.dry = this.wet = this.thickDriver = this.vortexDriver = this.stickerSpray = this.filmBuffer = this.antimatter = null;
+    this.dry = this.wet = this.thickDriver = this.vortexDriver = this.stickerSpray = this.filmBuffer = this.puffBuffer = this.antimatter = null;
+    // A portal brush (#1011) lays no paint: the stroke's path makes the portal.
+    if (brush.engine === 'portal') return;
     if (brush.engine === 'antimatter' && init.antimatter) {
       this.antimatter = new AntimatterStrokeDriver({
         activeLayerId: init.layerId,
@@ -282,9 +332,10 @@ export class PaintStrokeSession {
         relief: init.relief?.channels ?? init.thick?.channels ?? null,
       });
     } else {
-      if (init.thick && (brush.iridescence || brush.engine === 'eraser')) {
+      if (init.thick && (brush.iridescence || brush.glitter || brush.engine === 'eraser')) {
         this.filmBuffer = new FilmBuffer(init.thick.channels.film, init.offset, init.selection ?? null);
       }
+      if (init.thick?.channels.puff && brush.engine === 'eraser') this.puffBuffer = new PuffBuffer(init.thick.channels.puff, init.offset, init.selection ?? null);
       if (brush.engine === 'mixer' || brush.engine === 'blender' || brush.engine === 'smudge' || usesPaintExchange(brush, Boolean(init.paint))) {
         const rgb = (c: readonly number[]): [number, number, number] => [c[0] / 255, c[1] / 255, c[2] / 255];
         this.wet = new PaintDabStroke(brush, {
@@ -302,10 +353,40 @@ export class PaintStrokeSession {
           film: this.filmBuffer,
         });
       } else {
-        const opts = { grain: init.grain, paperDepth: init.paperDepth, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, stampArt: init.stampArt, film: this.filmBuffer };
+        const opts = { grain: init.grain, paperDepth: init.paperDepth, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, stampArt: init.stampArt, film: this.filmBuffer, puff: this.puffBuffer };
         this.dry = brush.engine === 'particle' ? new ParticleStroke(brush, opts) : brush.engine === 'bristle' ? new BristleStroke(brush, opts) : new DryStroke(brush, opts);
       }
     }
+    for (const [i, from] of this.openings) this.openEngineCopy(i, from);
+  }
+
+  /** Opens exit copy `index` at raw sample `from` in the stroke's engine (#1011). */
+  private openEngineCopy(index: number, from: number): void {
+    this.dry?.openCopy(index, from);
+    this.wet?.openCopy(index, from);
+    this.thickDriver?.openCopy(index, from);
+    this.wetDriver?.openCopy(index, from);
+  }
+
+  /**
+   * Opens a portal exit (#1011): copy `index` paints from raw sample `from` on, here and in the
+   * stroke's twins. The stroke's own portal watch calls it as the pen enters a portal.
+   */
+  openCopy(index: number, from: number): void {
+    if (this.openings.has(index)) return;
+    this.openings.set(index, from);
+    this.openEngineCopy(index, from);
+    for (const twin of [this.lightTwin, this.ferroTwin, this.fluorTwin, this.thermoTwin]) twin?.openCopy(index, from);
+  }
+
+  /** The portal exits the stroke has opened so far, as recorded (#1011). */
+  portalExits(): PortalExit[] {
+    const watch = this.init.portals;
+    if (watch) {
+      const maps = watch.maps();
+      return watch.opened.map((o) => ({ from: o.from, slot: o.copy, map: maps[o.copy - watch.firstCopy] }));
+    }
+    return (this.init.portalExits ?? []).map((e) => ({ from: e.from, slot: e.slot, map: e.map }));
   }
 
   /**
@@ -361,6 +442,7 @@ export class PaintStrokeSession {
       colorHex: hex,
       secondary: [grey, grey, grey, 255],
       inputFilter: undefined,
+      portals: null,
       mixerLoad: { reservoir: init.mixerLoad.reservoir ? [g, g, g] : null, amount: init.mixerLoad.amount, pickup: null },
       thick: undefined,
       relief: undefined,
@@ -390,6 +472,7 @@ export class PaintStrokeSession {
       lockTransparency: false,
       brush: fluorTwinBrush(init.brush),
       inputFilter: undefined,
+      portals: null,
       relief: undefined,
       light: null,
       fluor: null,
@@ -425,6 +508,7 @@ export class PaintStrokeSession {
       colorHex: hotHex ?? '#000000',
       secondary: [hotRgb[0], hotRgb[1], hotRgb[2], 255],
       inputFilter: undefined,
+      portals: null,
       mixerLoad: hotHex ? { reservoir: [hotRgb[0] / 255, hotRgb[1] / 255, hotRgb[2] / 255], amount: 1, pickup: null } : init.mixerLoad,
       relief: undefined,
       paint: null,
@@ -490,6 +574,7 @@ export class PaintStrokeSession {
       colorHex: hex,
       secondary: [grey, grey, grey, 255],
       inputFilter: undefined,
+      portals: null,
       mixerLoad: { reservoir: init.mixerLoad.reservoir ? [g, g, g] : null, amount: init.mixerLoad.amount, pickup: null },
       thick: init.thick,
       relief: undefined,
@@ -535,7 +620,13 @@ export class PaintStrokeSession {
     if (this.closed || !points.length) return;
     const filter = this.init.inputFilter;
     if (filter) points = points.map(filter);
+    const start = this.points.length;
     for (const p of points) this.points.push(p);
+    // Portal entries open their exits before anything paints the samples (#1011).
+    const watch = this.init.portals;
+    if (watch) points.forEach((p, j) => {
+      for (const o of watch.sample(p, start + j)) this.openCopy(o.copy, o.from);
+    });
     this.lastRaw = points[points.length - 1];
     this.host.sampled?.(this, points);
     this.lightTwin?.push(points);
@@ -546,6 +637,7 @@ export class PaintStrokeSession {
       this.wetUpdate(this.wetDriver.push(points));
       return;
     }
+    if (this.init.brush.engine === 'portal') return;
     if (this.vortexDriver) {
       this.vortexDriver.push(points);
       return;
@@ -592,7 +684,9 @@ export class PaintStrokeSession {
     if (this.vortexDriver) return this.vortexDriver.reliefChannels();
     if (this.antimatter) return this.antimatter.layerOutputs().find((o) => o.id === this.layerId)?.thick ?? null;
     const f = this.filmBuffer ?? this.wetDriver?.init.film ?? null;
-    if (f && this.init.thick) return { ...this.init.thick.channels, film: f.surface() };
+    if ((f || this.puffBuffer) && this.init.thick) {
+      return { ...this.init.thick.channels, ...(f ? { film: f.surface() } : {}), ...(this.puffBuffer ? { puff: this.puffBuffer.surface() } : {}) };
+    }
     return null;
   }
 
@@ -680,6 +774,13 @@ export class PaintStrokeSession {
   /** Ends the stroke (one undo step) and returns what changed. */
   end(): PaintStrokeResult {
     if (this.closed) throw new Error('This stroke has already ended.');
+    if (this.init.brush.engine === 'portal') {
+      // No pixels change: the host makes the portal from the stroke's path (#1011).
+      this.closed = true;
+      this.result = { layerId: this.layerId, bounds: null, dabs: 0, strokeId: null };
+      this.host.commit(this, this.points.length ? this.base : null, false);
+      return this.result;
+    }
     if (this.wetDriver) {
       this.wetUpdate(this.wetDriver.finish());
       this.closed = true;

@@ -50,6 +50,12 @@ export type { LayerLocks };
 export type RasterMask = BaseRasterMask<DepthMaskOptions>;
 
 export interface LayerBase extends RasterLayerBase {
+  /**
+   * Over-to-additive mix, 0..1 (missing = 1, the ordinary composite). 0 adds the layer to what is
+   * below (premultiplied: the backdrop keeps `1 − α·mix` instead of `1 − α`), for glows and light
+   * wraps. Ignored by adjustment layers, pass-through groups and layers with active effects.
+   */
+  additiveMix?: number;
   mask?: RasterMask;
   /** A vector mask (Photoshop's): a path that reveals the layer, on top of `mask`. Not on shape layers. */
   vectorMask?: VectorMask;

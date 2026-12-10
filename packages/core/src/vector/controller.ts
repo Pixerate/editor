@@ -14,6 +14,7 @@ import { pathfinder as runPathfinder } from '../canvas/pathops/pathfinder.js';
 import type { PlanarMap } from '../canvas/pathops/planar.js';
 import { bezierPathBounds, bezierPathToSvg, transformBezierPath, type BezierPath } from '../canvas/pathops/bezier.js';
 import type { Point } from '../canvas/types.js';
+import { normalizeTokenColor } from '../tokens/color.js';
 import {
 	bezierToSubpaths,
 	boundsFromPoints,
@@ -149,7 +150,7 @@ import {
 	vectorConnectorTargetAt,
 	type VectorConnectionSite
 } from './connectors.js';
-import { VECTOR_CONNECTOR_ROUTES, VECTOR_CONNECTOR_SIDES, VECTOR_LENS_TYPES, type VectorLens, type VectorPerspective, type VectorPerspectivePlane, type VectorArrowhead, type VectorConnector, type VectorConnectorEnd, type VectorConnectorRoute, type VectorConnectorSide } from './types.js';
+import { VECTOR_CONNECTOR_ROUTES, VECTOR_CONNECTOR_SIDES, VECTOR_LENS_TYPES, type VectorGlobalColor, type VectorLens, type VectorPerspective, type VectorPerspectivePlane, type VectorArrowhead, type VectorConnector, type VectorConnectorEnd, type VectorConnectorRoute, type VectorConnectorSide } from './types.js';
 import {
 	autoVectorFreeformGradient,
 	createVectorMeshGradient,
@@ -166,6 +167,17 @@ import {
 	VECTOR_MESH_MAX
 } from './shading.js';
 import { parseVectorColor } from './gradient.js';
+import {
+	collectVectorColors,
+	mapVectorNodeColors,
+	planVectorRecolor,
+	recolorVectorColor,
+	reduceVectorColors,
+	vectorColorKey,
+	type VectorColorUse,
+	type VectorRecolorEntry,
+	type VectorRecolorOptions
+} from './recolor.js';
 import { isVectorSymmetryGroup, sanitizeVectorSymmetry, vectorSymmetryDrawn, type VectorSymmetryGroup } from './symmetry.js';
 import { VECTOR_SYMMETRY_MODES, type VectorSymmetry, type VectorSymmetryMode } from './types.js';
 import { vectorDocumentToPdf, type VectorPdfExport, type VectorPdfOptions } from './pdf.js';
@@ -177,6 +189,7 @@ import { vectorBoundsInside, isVectorFrame, vectorFrameDocument, type VectorFram
 import { VECTOR_HORIZONTAL_RESIZING, VECTOR_VERTICAL_RESIZING, type VectorFrame, type VectorHorizontalResizing, type VectorResizing, type VectorVerticalResizing } from './types.js';
 import type { TextShaper } from '../text/types.js';
 import { resolveVectorSymbols, stripVectorSymbolArt, vectorSymbolUses } from './symbols.js';
+import { isVectorPattern, sanitizeVectorPattern, stripVectorPatternArt, vectorPatternPlacements, VECTOR_PATTERN_MAX_CELLS, type VectorPattern } from './pattern.js';
 import {
 	addVectorConstraint,
 	findVectorAnchorById,
@@ -692,6 +705,19 @@ export interface VectorEditorState {
 }
 
 export type VectorActionResult = { ok: true } | { ok: false; message: string };
+
+/** What `recolor` and `reduceColors` return: the nodes changed and each colour replacement. */
+export type VectorRecolorResult =
+	| {
+			ok: true;
+			/** Ids of the nodes whose colours changed, in document order. */
+			changed: string[];
+			/** Each colour replaced, with how many colour fields changed (`background` counts as one). */
+			replaced: Array<{ from: string; to: string; uses: number }>;
+			/** Locked nodes holding matching colours, left as they are. */
+			locked: string[];
+	  }
+	| { ok: false; message: string };
 
 /** What Make Clipping Mask / Make Opacity Mask return: the new group's id, or why not. */
 export type VectorMaskResult = { ok: true; id: string } | { ok: false; message: string };
@@ -2447,7 +2473,7 @@ export class VectorEditorController {
 	}
 
 	/** Applies style (and opacity) to the selected (or given) nodes; groups pass it to every path inside. */
-	setStyle(style: VectorStyle & { opacity?: number }, ids: readonly string[] = this.selection, options: { label?: string } = {}): VectorActionResult {
+	setStyle(style: VectorStyle & { opacity?: number }, ids: readonly string[] = this.selection, options: { label?: string; merge?: string } = {}): VectorActionResult {
 		const targets = new Set<string>();
 		for (const id of ids) {
 			const node = this.getNode(id);
@@ -2457,6 +2483,242 @@ export class VectorEditorController {
 		if (!targets.size) return { ok: false, message: 'Nothing is selected.' };
 		this.change(options.label ?? 'Change Style', () => {
 			this.setDoc(mapTree(this.doc.nodes, (n) => (targets.has(n.id) ? withStyle(n as VectorPathNode, style) : n)));
+		}, options.merge);
+		return { ok: true };
+	}
+
+	/**
+	 * The nodes `ids` name (default: every top-level node), in document order,
+	 * leaving out any inside another one listed. Null with the unknown id.
+	 */
+	private colorScope(ids: readonly string[] | undefined): { nodes: VectorNode[]; missing?: string } {
+		if (!ids) return { nodes: this.doc.nodes };
+		for (const id of ids) if (!this.getNode(id)) return { nodes: [], missing: id };
+		const wanted = new Set(ids);
+		const nodes: VectorNode[] = [];
+		const go = (list: readonly VectorNode[]) => {
+			for (const n of list) {
+				if (wanted.has(n.id)) nodes.push(n);
+				else if (n.type === 'group') go(n.children);
+			}
+		};
+		go(this.doc.nodes);
+		return { nodes };
+	}
+
+	/**
+	 * Every colour the artwork uses (fills, strokes, gradient stops, mesh and
+	 * freeform points, text runs, effects, filters, lenses, frames, instance
+	 * overrides; the background when `ids` is not given), most used first.
+	 * Limit it to `ids` and their descendants.
+	 */
+	listColors(ids?: readonly string[]): { ok: true; colors: VectorColorUse[] } | { ok: false; message: string } {
+		const scope = this.colorScope(ids);
+		if (scope.missing) return { ok: false, message: `There is no node "${scope.missing}".` };
+		const colors = collectVectorColors(scope.nodes, ids ? {} : { background: this.doc.background });
+		const globals = this.doc.globalColors ?? [];
+		if (globals.length) for (const c of colors) {
+			const g = globals.find((x) => x.color === c.hex);
+			if (g) c.global = g.id;
+		}
+		return { ok: true, colors };
+	}
+
+	/**
+	 * Replaces colours as one undo step: each `from` (and, with `tolerance`,
+	 * colours near it) becomes `to`, exactly or keeping each colour's tint,
+	 * lightness or hue (`preserve`). Works on `ids` and their descendants, or
+	 * the whole document and its background. Locked nodes are left alone and
+	 * listed. Fails, changing nothing, when no colour matches.
+	 */
+	recolor(map: readonly VectorRecolorEntry[], options: VectorRecolorOptions & { ids?: readonly string[]; label?: string; includeLocked?: boolean; globalColors?: VectorGlobalColor[] } = {}): VectorRecolorResult {
+		const plan = planVectorRecolor(map, options);
+		if (typeof plan === 'string') return { ok: false, message: plan };
+		const scope = this.colorScope(options.ids);
+		if (scope.missing) return { ok: false, message: `There is no node "${scope.missing}".` };
+		const roots = new Set(scope.nodes.map((n) => n.id));
+		const replaced = new Map<string, { from: string; to: string; uses: number }>();
+		let unchanged = 0;
+		const swap = (color: string): string => {
+			const next = recolorVectorColor(color, plan);
+			if (next === null) return color;
+			const from = vectorColorKey(color) ?? color;
+			if (next === from) {
+				unchanged++;
+				return color;
+			}
+			const key = `${from}\u0000${next}`;
+			const entry = replaced.get(key) ?? { from, to: next, uses: 0 };
+			entry.uses++;
+			replaced.set(key, entry);
+			return next;
+		};
+		const changed: string[] = [];
+		const locked: string[] = [];
+		const walk = (list: readonly VectorNode[], inScope: boolean, inLocked: boolean): VectorNode[] => {
+			let any = false;
+			const out = list.map((node) => {
+				if ((node as { blendStep?: boolean }).blendStep) return node;
+				const scoped = inScope || roots.has(node.id);
+				const isLocked = !options.includeLocked && (inLocked || !!node.locked);
+				let next = node;
+				if (scoped && isLocked) {
+					let hits = 0;
+					mapVectorNodeColors(node, (c) => {
+						const to = recolorVectorColor(c, plan);
+						if (to !== null && to !== vectorColorKey(c)) hits++;
+						return c;
+					});
+					if (hits) locked.push(node.id);
+				} else if (scoped) {
+					next = mapVectorNodeColors(node, swap);
+					if (next !== node) changed.push(node.id);
+				}
+				if (next.type === 'group') {
+					const children = walk(next.children, scoped, isLocked);
+					if (children !== next.children) next = { ...next, children };
+				}
+				if (next !== node) any = true;
+				return next;
+			});
+			return any ? out : (list as VectorNode[]);
+		};
+		const nodes = walk(this.doc.nodes, !options.ids, false);
+		let background = this.doc.background;
+		if (!options.ids && background !== undefined) {
+			const next = swap(background);
+			if (next !== background) background = next;
+		}
+		if (!replaced.size) {
+			if (unchanged && !locked.length) return { ok: false, message: 'Every matching colour is already its target colour; nothing changed.' };
+			if (locked.length) return { ok: false, message: `The matching colours are all on locked nodes (${locked.join(', ')}); unlock them first.` };
+			return { ok: false, message: `No colour in ${options.ids ? 'those nodes' : 'the artwork'} matches ${plan.entries.map((e) => e.from).join(', ')}${plan.tolerance ? ` within ${plan.tolerance}` : ''}; vector.listColors lists the colours in use.` };
+		}
+		// A whole-document recolour carries the global colours it changes along, so they stay linked.
+		let globalColors = options.globalColors ?? this.doc.globalColors;
+		if (!options.globalColors && !options.ids && globalColors?.length) {
+			const next = globalColors.map((g) => {
+				const to = recolorVectorColor(g.color, plan);
+				return to !== null && to !== g.color && !globalColors!.some((o) => o !== g && o.color === to) ? { ...g, color: to } : g;
+			});
+			if (next.some((g, i) => g !== globalColors![i])) globalColors = next;
+		}
+		this.change(options.label ?? 'Recolor', () => {
+			this.doc = {
+				...this.doc,
+				nodes,
+				...(background !== this.doc.background ? { background } : {}),
+				...(globalColors !== this.doc.globalColors ? { globalColors } : {})
+			};
+		});
+		return { ok: true, changed, replaced: Array.from(replaced.values()), locked };
+	}
+
+	/**
+	 * Reduces the artwork (or `ids`) to at most `count` colours as one undo
+	 * step: the closest colours (OKLab) merge into the most used of them.
+	 * Colours that are not hex or rgb() are kept. Fails when there are already
+	 * `count` or fewer.
+	 */
+	reduceColors(count: number, options: { ids?: readonly string[]; label?: string } = {}): (VectorRecolorResult & { ok: true; colors: number }) | { ok: false; message: string } {
+		if (!Number.isInteger(count) || count < 1) return { ok: false, message: `count must be a whole number of colours, at least 1; got ${String(count)}.` };
+		const listed = this.listColors(options.ids);
+		if (!listed.ok) return listed;
+		const mapping = reduceVectorColors(listed.colors, count);
+		if (!mapping.length) {
+			const n = listed.colors.length;
+			return { ok: false, message: `The artwork already uses ${n} colour${n === 1 ? '' : 's'}, no more than ${count}.` };
+		}
+		const result = this.recolor(mapping, { ids: options.ids, label: options.label ?? 'Reduce Colors' });
+		if (!result.ok) return result;
+		const after = this.listColors(options.ids);
+		return { ...result, colors: after.ok ? after.colors.length : 0 };
+	}
+
+	/** The global colours with how many colour fields use each and the nodes using them (`vector.listGlobalColors`). */
+	listGlobalColors(): Array<VectorGlobalColor & { uses: number; nodeIds: string[] }> {
+		const listed = this.listColors();
+		const colors = listed.ok ? listed.colors : [];
+		return (this.doc.globalColors ?? []).map((g) => {
+			const use = colors.find((c) => c.hex === g.color);
+			return { ...g, uses: use?.uses ?? 0, nodeIds: use?.nodeIds ?? [] };
+		});
+	}
+
+	/**
+	 * Adds a global colour (one undo step). Colours already equal to it become its uses. Fails
+	 * for an empty or taken name, a colour that is not hex or rgb(), or one another global
+	 * colour already has.
+	 */
+	addGlobalColor(name: string, color: string): { ok: true; color: VectorGlobalColor & { uses: number } } | { ok: false; message: string } {
+		const label = typeof name === 'string' ? name.trim() : '';
+		if (!label) return { ok: false, message: 'name must not be empty.' };
+		const hex = normalizeTokenColor(color);
+		if (!hex) return { ok: false, message: `"${String(color)}" is not a colour; use hex such as "#1f4e79" or rgb().` };
+		const globals = this.doc.globalColors ?? [];
+		const taken = globals.find((g) => g.name === label);
+		if (taken) return { ok: false, message: `There is already a global colour named "${label}" (${taken.id}); pick another name or change it with vector.setGlobalColor.` };
+		const same = globals.find((g) => g.color === hex);
+		if (same) return { ok: false, message: `${hex} is already the global colour "${same.name}" (${same.id}).` };
+		let n = 1;
+		while (globals.some((g) => g.id === `gc${n}`)) n++;
+		const entry: VectorGlobalColor = { id: `gc${n}`, name: label, color: hex };
+		this.change(`Add Global Color`, () => {
+			this.doc = { ...this.doc, globalColors: [...globals, entry] };
+		});
+		const uses = this.listGlobalColors().find((g) => g.id === entry.id)?.uses ?? 0;
+		return { ok: true, color: { ...entry, uses } };
+	}
+
+	/**
+	 * Changes a global colour's colour and / or name as one undo step: every use (locked nodes
+	 * too, and translucent versions keeping their alpha) takes the new colour.
+	 */
+	setGlobalColor(
+		id: string,
+		patch: { color?: string; name?: string }
+	): { ok: true; color: VectorGlobalColor; changed: string[]; uses: number } | { ok: false; message: string } {
+		const globals = this.doc.globalColors ?? [];
+		const g = globals.find((x) => x.id === id);
+		if (!g) return { ok: false, message: `There is no global colour "${id}"; vector.listGlobalColors lists them.` };
+		if (patch.color === undefined && patch.name === undefined) return { ok: false, message: 'Pass color and / or name.' };
+		let name = g.name;
+		if (patch.name !== undefined) {
+			name = String(patch.name).trim();
+			if (!name) return { ok: false, message: 'name must not be empty.' };
+			const taken = globals.find((x) => x !== g && x.name === name);
+			if (taken) return { ok: false, message: `There is already a global colour named "${name}" (${taken.id}).` };
+		}
+		let color = g.color;
+		if (patch.color !== undefined) {
+			const hex = normalizeTokenColor(patch.color);
+			if (!hex) return { ok: false, message: `"${String(patch.color)}" is not a colour; use hex such as "#1f4e79" or rgb().` };
+			const other = globals.find((x) => x !== g && x.color === hex);
+			if (other) return { ok: false, message: `${hex} is the global colour "${other.name}" (${other.id}); the two would merge. Pick another colour or remove one with vector.removeGlobalColor.` };
+			color = hex;
+		}
+		const next = globals.map((x) => (x === g ? { ...g, name, color } : x));
+		let changed: string[] = [];
+		const result = color !== g.color ? this.recolor([{ from: g.color, to: color }], { includeLocked: true, label: 'Edit Global Color', globalColors: next }) : null;
+		if (result?.ok) changed = result.changed;
+		else {
+			// Only the name changed, or nothing uses the colour yet.
+			this.change('Edit Global Color', () => {
+				this.doc = { ...this.doc, globalColors: next };
+			});
+		}
+		const uses = this.listGlobalColors().find((x) => x.id === id)?.uses ?? 0;
+		return { ok: true, color: { id, name, color }, changed, uses };
+	}
+
+	/** Removes a global colour (one undo step); its uses keep their colour, unlinked. */
+	removeGlobalColor(id: string): VectorActionResult {
+		const globals = this.doc.globalColors ?? [];
+		if (!globals.some((g) => g.id === id)) return { ok: false, message: `There is no global colour "${id}"; vector.listGlobalColors lists them.` };
+		this.change('Remove Global Color', () => {
+			const rest = globals.filter((g) => g.id !== id);
+			const { globalColors: _drop, ...doc } = this.doc;
+			this.doc = rest.length ? { ...doc, globalColors: rest } : doc;
 		});
 		return { ok: true };
 	}
@@ -9316,7 +9578,7 @@ export class VectorEditorController {
 	 * symbol whose registration point is their centre, and puts an instance in their place. One
 	 * undo step. Returns the symbol's and the instance's ids.
 	 */
-	makeSymbol(options: { ids?: readonly string[]; name?: string } = {}): VectorActionResult & { symbolId?: string; instanceId?: string } {
+	makeSymbol(options: { ids?: readonly string[]; name?: string; place?: boolean; label?: string; merge?: string } = {}): VectorActionResult & { symbolId?: string; instanceId?: string } {
 		const ids = options.ids ?? this.selectedRoots();
 		if (!ids.length) return { ok: false, message: 'Select the objects to make a symbol from.' };
 		const locs = ids.map((id) => locateVectorNode(this.doc.nodes, id));
@@ -9334,7 +9596,8 @@ export class VectorEditorController {
 		const instanceId = this.newId();
 		const name = options.name?.trim() || `Symbol ${this.getSymbols().length + 1}`;
 		const set = new Set(ids);
-		this.change('Make Symbol', () => {
+		const place = options.place !== false;
+		this.change(options.label ?? 'Make Symbol', () => {
 			const replace = (list: readonly VectorNode[]): VectorNode[] => {
 				const members = list.filter((n) => set.has(n.id));
 				const top = Math.max(...members.map((m) => list.indexOf(m)));
@@ -9342,17 +9605,96 @@ export class VectorEditorController {
 				this.doc = { ...this.doc, symbols: [...(this.doc.symbols ?? []), { id: symbolId, name, nodes: art }] };
 				const out: VectorNode[] = [];
 				list.forEach((n, i) => {
-					if (i === top) out.push({ id: instanceId, type: 'instance', name, symbolId, transform: translateMatrix(cx, cy) });
+					if (i === top && place) out.push({ id: instanceId, type: 'instance', name, symbolId, transform: translateMatrix(cx, cy) });
 					if (!set.has(n.id)) out.push(n);
 				});
 				return out;
 			};
 			if (parent === null) this.setDoc(replace(this.doc.nodes));
 			else this.setDoc(mapTree(this.doc.nodes, (n) => (n.id === parent && n.type === 'group' ? { ...n, children: replace(n.children) } : n)));
-			this.selection = [instanceId];
+			this.selection = place ? [instanceId] : [];
+			this.anchors = [];
+		}, options.merge);
+		return place ? { ok: true, symbolId, instanceId } : { ok: true, symbolId };
+	}
+
+	// ---- Patterns (#568) ------------------------------------------------------------------
+
+	/** Every pattern fill and stroke in the document: the node, which paint, the pattern and its symbol's name. */
+	listPatterns(): Array<{ nodeId: string; role: 'fill' | 'stroke'; layer: number | null; pattern: VectorPattern; symbolName: string | null }> {
+		const names = new Map(this.getSymbols().map((x) => [x.id, x.name]));
+		const out: Array<{ nodeId: string; role: 'fill' | 'stroke'; layer: number | null; pattern: VectorPattern; symbolName: string | null }> = [];
+		walkVectorNodes(this.doc.nodes, (n) => {
+			if (n.type !== 'path') return;
+			const add = (paint: VectorPaint | undefined, role: 'fill' | 'stroke', layer: number | null) => {
+				if (isVectorPattern(paint)) out.push({ nodeId: n.id, role, layer, pattern: stripVectorPatternArt(paint), symbolName: names.get(paint.symbolId) ?? null });
+			};
+			if (Array.isArray(n.fills)) n.fills.forEach((l, i) => add(l.paint, 'fill', i));
+			else add(n.fill, 'fill', null);
+			if (Array.isArray(n.strokes)) n.strokes.forEach((l, i) => add((l as { paint?: VectorPaint }).paint, 'stroke', i));
+			else add(n.stroke, 'stroke', null);
+		});
+		return out;
+	}
+
+	/**
+	 * Fills (or strokes) the paths in `ids` (default the selection; groups pass it on) with a
+	 * pattern of symbol `pattern.symbolId`, as one undo step. Fails for a missing symbol, or one
+	 * that would draw inside itself.
+	 */
+	setPattern(pattern: Omit<VectorPattern, 'type' | 'art'>, options: { ids?: readonly string[]; role?: 'fill' | 'stroke'; merge?: string } = {}): VectorActionResult & { pattern?: VectorPattern; ids?: string[] } {
+		const clean = sanitizeVectorPattern({ ...pattern, type: 'pattern' });
+		if (!clean) return { ok: false, message: 'A pattern needs a symbolId (vector.listSymbols lists them).' };
+		const sym = this.getSymbols().find((x) => x.id === clean.symbolId);
+		if (!sym) return { ok: false, message: `There is no symbol "${clean.symbolId}"; vector.listSymbols lists them, or make one with vector.makePattern.` };
+		if (this.symbolEdit && (clean.symbolId === this.symbolEdit.symbolId || vectorSymbolUses(this.getSymbols(), clean.symbolId, this.symbolEdit.symbolId))) {
+			return { ok: false, message: `"${sym.name}" would draw inside itself: a symbol cannot use itself as a pattern.` };
+		}
+		const ids = options.ids ?? this.selection;
+		if (!ids.length) return { ok: false, message: 'Select the shapes to fill with the pattern.' };
+		const targets: string[] = [];
+		for (const id of ids) {
+			const node = this.getNode(id);
+			if (!node) return { ok: false, message: `There is no node "${id}".` };
+			for (const p of collectPaintedNodes(node)) if (p.type === 'path') targets.push(p.id);
+		}
+		if (!targets.length) return { ok: false, message: 'Patterns fill paths; the selection has none (text and empty groups take no pattern).' };
+		const role = options.role ?? 'fill';
+		const r = this.setStyle({ [role]: clean } as VectorStyle, targets, { label: role === 'fill' ? 'Pattern Fill' : 'Pattern Stroke', ...(options.merge ? { merge: options.merge } : {}) });
+		if (!r.ok) return r;
+		return { ok: true, pattern: clean, ids: targets };
+	}
+
+	/**
+	 * Replaces a path's pattern fill by what it draws, as one undo step: a clipping group of the
+	 * path's outline and one instance of the symbol per copy, with the path's strokes kept on top.
+	 * Returns the new group's id and how many instances it holds.
+	 */
+	expandPattern(id: string): VectorActionResult & { groupId?: string; instances?: number } {
+		const node = this.getNode(id);
+		if (!node) return { ok: false, message: `There is no node "${id}".` };
+		if (node.type !== 'path' || !isVectorPattern(node.fill)) return { ok: false, message: `"${id}" has no pattern fill (vector.listPatterns lists them). Pattern strokes expand after vector.outlineStroke.` };
+		if (hiddenOrLocked(this.doc.nodes, id)) return { ok: false, message: 'Unlock and show the object first.' };
+		const pattern = node.fill;
+		const bounds = vectorPathLocalBounds(node);
+		if (!bounds || !pattern.art) return { ok: false, message: `The pattern's symbol "${pattern.symbolId}" draws nothing here.` };
+		const cells = vectorPatternPlacements(pattern, bounds);
+		if (cells.length >= VECTOR_PATTERN_MAX_CELLS) return { ok: false, message: `The pattern would expand to ${VECTOR_PATTERN_MAX_CELLS} or more copies; make it larger (scale) first.` };
+		const name = this.getSymbols().find((x) => x.id === pattern.symbolId)?.name ?? 'Pattern';
+		const { transform, ...shape } = node;
+		const clip: VectorPathNode = { ...shape, id: this.newId(), name: 'Clip', fill: '#000000', stroke: null, fills: null, strokes: null };
+		const copies: VectorNode[] = cells.map((m) => ({ id: this.newId(), type: 'instance', name, symbolId: pattern.symbolId, transform: [...m] as unknown as VectorMatrix }));
+		const groupId = this.newId();
+		const masked: VectorGroupNode = { id: groupId, type: 'group', name: `${node.name ?? 'Shape'} pattern`, mask: { type: 'clip' }, children: [clip, ...copies], ...(transform ? { transform } : {}) } as VectorGroupNode;
+		const hasStroke = vectorStrokes(node).some((l) => l.visible !== false);
+		const strokeOnly: VectorPathNode | null = hasStroke ? { ...node, id: this.newId(), fill: null, fills: null } : null;
+		const replacement: VectorNode = strokeOnly ? ({ id: this.newId(), type: 'group', name: node.name ?? 'Shape', children: [masked, strokeOnly] } as VectorGroupNode) : masked;
+		this.change('Expand Pattern', () => {
+			this.replaceNode(id, replacement);
+			this.selection = [replacement.id];
 			this.anchors = [];
 		});
-		return { ok: true, symbolId, instanceId };
+		return { ok: true, groupId: replacement.id, instances: copies.length };
 	}
 
 	/**
