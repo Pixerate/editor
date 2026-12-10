@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.401.1
+
+### Patch Changes
+
+- 851c87e: Keep trailing punctuation attached to inline variables and instructions on line wrap by rendering them with `inline` (`box-decoration-clone` and `whitespace-nowrap` on plain variables) instead of `inline-flex`.
+
 ## 0.401.0
 
 ### Minor Changes
