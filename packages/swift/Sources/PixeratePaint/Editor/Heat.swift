@@ -254,7 +254,8 @@ private func expand1(_ t: Tile) -> [UInt8] {
     return [UInt8](repeating: UInt8((t.uniform ?? 0) & 255), count: TILE * TILE)
 }
 
-/// Tile cache for UV blacklight rendering on one layer.
+/// Tile cache for UV blacklight rendering on one layer. Entries hold the tiles and surfaces they
+/// were keyed on (`keep`, `src`), so their `ObjectIdentifier`s can't be reused while cached.
 public final class UvCache {
     private struct Inputs: Equatable {
         var cId: ObjectIdentifier?
@@ -265,9 +266,9 @@ public final class UvCache {
         var lId: ObjectIdentifier?
     }
 
-    private var tiles: [TileKey: (inputs: Inputs, tile: Tile)] = [:]
-    private var spillCache: (fluorId: ObjectIdentifier, strength: Double, surface: TiledSurface?)?
-    private var glowSpillCache: (phosphorId: ObjectIdentifier, gain: Double, surface: TiledSurface?)?
+    private var tiles: [TileKey: (inputs: Inputs, tile: Tile, keep: [Tile])] = [:]
+    private var spillCache: (fluorId: ObjectIdentifier, strength: Double, surface: TiledSurface?, src: TiledSurface)?
+    private var glowSpillCache: (phosphorId: ObjectIdentifier, gain: Double, surface: TiledSurface?, src: TiledSurface)?
 
     public init() {}
 
@@ -327,7 +328,7 @@ public final class UvCache {
                 dst[i + 3] = UInt8(Swift.min(255, Swift.max(Int(ca), Int(JS.round(Double(fa) * Swift.min(1, str))), Int(JS.round(Double(pa) * Swift.min(1, pg))))))
             }
             if let ft = finishTile(dst, 4, 0) {
-                tiles[key] = (inputs, ft)
+                tiles[key] = (inputs, ft, [cTile, fTile, pTile, lTile].compactMap { $0 })
                 out.set(key, ft)
             }
         }
@@ -340,7 +341,7 @@ public final class UvCache {
         let fid = ObjectIdentifier(fluor)
         if let sc = spillCache, sc.fluorId == fid, sc.strength == uv.strength { return sc.surface }
         let s = computeUvSpill(fluor, uv.strength)
-        spillCache = (fid, uv.strength, s)
+        spillCache = (fid, uv.strength, s, fluor)
         return s
     }
 
@@ -351,7 +352,7 @@ public final class UvCache {
         let pid = ObjectIdentifier(phosphor)
         if let sc = glowSpillCache, sc.phosphorId == pid, sc.gain == g { return sc.surface }
         let s = computeUvSpill(phosphor, g)
-        glowSpillCache = (pid, g, s)
+        glowSpillCache = (pid, g, s, phosphor)
         return s
     }
 }
@@ -656,9 +657,10 @@ public func shiftHeatField(_ field: HeatField, _ dx: Int, _ dy: Int, _ newWidth:
     return next
 }
 
-/// Tile cache for thermochromic colour shifting on one layer.
+/// Tile cache for thermochromic colour shifting on one layer. Each entry holds the tiles it was made
+/// from (`keep`), so their `ObjectIdentifier`s can't be reused by other tiles while it exists.
 public final class ThermoCache {
-    private var tiles: [TileKey: (cId: ObjectIdentifier, tId: ObjectIdentifier, ox: Int, oy: Int, rev: Int, tile: Tile)] = [:]
+    private var tiles: [TileKey: (cId: ObjectIdentifier, tId: ObjectIdentifier, ox: Int, oy: Int, rev: Int, tile: Tile, keep: (Tile, Tile))] = [:]
 
     public init() {}
 
@@ -700,7 +702,7 @@ public final class ThermoCache {
                 }
             }
             let shaded = Tile(data: dst, uniform: nil)
-            tiles[key] = (cId, tId, offset.x, offset.y, heat.revision, shaded)
+            tiles[key] = (cId, tId, offset.x, offset.y, heat.revision, shaded, (cTile, tTile))
             out.set(key, shaded)
         }
         for k in Array(tiles.keys) where !keySet.contains(k) { tiles[k] = nil }

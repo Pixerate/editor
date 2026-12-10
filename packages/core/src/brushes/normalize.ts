@@ -146,8 +146,8 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   const brush: Brush = { id: raw.id, name, ...out, kind, ...(tool ? { tool } : {}), tip: out.tip ?? { shape: 'round' } } as Brush;
   // Keep the key order of a hand-written brush: identity, what it is, then the facets.
   const ordered = (): Brush => {
-    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
-    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
+    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, marbling, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
+    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, marbling, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
     return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as unknown as Brush;
   };
 
@@ -225,6 +225,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
     if (brush.puff) {
       drop('puff', 'tools lay no puff paint');
       delete brush.puff;
+    }
+    if (brush.marbling) {
+      drop('marbling', 'tools do not marble a bath; use a mark brush');
+      delete brush.marbling;
     }
     for (const ink of ['photochromic', 'hydrochromic', 'phosphor'] as const) {
       if (brush[ink]) {
@@ -321,6 +325,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
         drop(ink, engine === 'wet' ? `${ink} ink is laid dry: use a dab, Mixer Brush, impasto, particle or bristle brush (not behaviour.surface "wet")` : `${engine} marks lay no ${ink} ink; use a dab, Mixer Brush, impasto, particle or bristle brush`);
         delete brush[ink];
       }
+    }
+    if (brush.marbling && !CHROMIC_ENGINES.includes(resolveEngine(brush))) {
+      drop('marbling', `${resolveEngine(brush)} marks don't marble a bath; use a dab brush`);
+      delete brush.marbling;
     }
     if (brush.phosphor && !CHROMIC_ENGINES.includes(resolveEngine(brush))) {
       const engine = resolveEngine(brush);

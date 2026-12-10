@@ -225,7 +225,7 @@ describe('specialty brushes', () => {
   const sectionOf = (brush: Brush, id: string, profile = PAINT_PROFILE) => brushEditorSections(brush, profile).find((s) => s.id === id);
 
   it('names the specialty kinds of a brush from its facets', () => {
-    expect(BRUSH_SPECIALTIES.map((s) => s.id)).toEqual(['ferro', 'fluorescence', 'thermochromic', 'photochromic', 'hydrochromic', 'phosphor', 'iridescence', 'glitter', 'puff', 'ghost', 'mutation', 'livePatterns']);
+    expect(BRUSH_SPECIALTIES.map((s) => s.id)).toEqual(['ferro', 'fluorescence', 'thermochromic', 'photochromic', 'hydrochromic', 'phosphor', 'marbling', 'iridescence', 'glitter', 'puff', 'ghost', 'mutation', 'livePatterns']);
     expect(brushSpecialties(preset('ferrofluid'))).toEqual(['ferro']);
     expect(brushSpecialties(preset('uv-marker'))).toEqual(['fluorescence']);
     expect(brushSpecialties(preset('thermo-ink'))).toEqual(['thermochromic']);
@@ -251,7 +251,7 @@ describe('specialty brushes', () => {
     const groups = brushLibraryGroups(entries);
     const specialty = groups.find((g) => g.id === 'specialty')!;
     expect(specialty.title).toBe('Specialty');
-    expect(specialty.varieties.map((v) => v.title)).toEqual(['Live patterns', 'UV-fluorescent', 'Thermochromic', 'Photochromic', 'Hydrochromic', 'Glow-in-the-dark', 'Iridescence', 'Glitter', 'Puff paint', 'Ghost paint', 'Mutation paint', 'Ferrofluid']);
+    expect(specialty.varieties.map((v) => v.title)).toEqual(['Live patterns', 'UV-fluorescent', 'Thermochromic', 'Photochromic', 'Hydrochromic', 'Marbling', 'Glow-in-the-dark', 'Iridescence', 'Glitter', 'Puff paint', 'Ghost paint', 'Mutation paint', 'Ferrofluid']);
     expect(specialty.varieties.find((v) => v.variety === 'ferro')!.entries.map((e) => e.brush.id)).toEqual(['ferrofluid', 'ferro-ink']);
     const standard = groups.filter((g) => g.id !== 'specialty').flatMap((g) => g.varieties.flatMap((v) => v.entries));
     expect(standard.some((e) => isSpecialtyBrush(e.brush))).toBe(false);
@@ -272,7 +272,7 @@ describe('specialty brushes', () => {
     expect(specialty.controls.every((c) => c.hint === undefined)).toBe(true);
     expect(control(wash, 'livePatterns.pattern')).toMatchObject({ kind: 'choice', value: 'none' });
     // Dry brushes have no ghost paint or live patterns; tools have no specialty section.
-    expect(sectionOf(preset('pencil-6b'), 'specialty')!.controls.map((c) => c.path)).toEqual(['ferro.enabled', 'fluorescence.enabled', 'thermochromic.enabled', 'photochromic.enabled', 'hydrochromic.enabled', 'phosphor.enabled', 'iridescence', 'glitter', 'mutation.enabled']);
+    expect(sectionOf(preset('pencil-6b'), 'specialty')!.controls.map((c) => c.path)).toEqual(['ferro.enabled', 'fluorescence.enabled', 'thermochromic.enabled', 'photochromic.enabled', 'hydrochromic.enabled', 'phosphor.enabled', 'marbling.enabled', 'iridescence', 'glitter', 'mutation.enabled']);
     expect(sectionOf(preset('blender'), 'specialty')).toBeUndefined();
     // Other hosts paint none of them.
     expect(sectionOf(preset('pencil-6b'), 'specialty', CANVAS_PROFILE)).toBeUndefined();

@@ -102,6 +102,8 @@ public final class PaintDocumentState {
     public var chroma: OrderedMap<String, TiledSurface>?
     /// Glow-in-the-dark paint: each layer's 4-channel `[R, G, B, amount]` phosphor surface in layer space (`Glow.swift`).
     public var phosphor: OrderedMap<String, TiledSurface>?
+    /// Marbling baths (#1084): a layer's ground and the drops and combs that draw it (`Marbling.swift`).
+    public var marbling: OrderedMap<String, MarblingBath>?
     /// Coarse 1/4-resolution document heat field (`HEAT_SCALE = 4`).
     public var heat: HeatField?
     /// Ferrofluid paint: each layer's liquid ferrofluid channel (layers without ferrofluid are missing).
@@ -183,6 +185,7 @@ public final class PaintDocumentState {
         d.thermo = thermo
         d.chroma = chroma
         d.phosphor = phosphor
+        d.marbling = marbling
         d.heat = heat.map(cloneHeatField)
         d.ferro = ferro
         d.ferroSettings = ferroSettings

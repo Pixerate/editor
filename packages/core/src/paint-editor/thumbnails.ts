@@ -7,6 +7,7 @@
 import { createHeatField } from './heat';
 import { bakePuff } from './puff';
 import { brushChroma } from './chromic';
+import { marblingBrushOps, marblingDrop, renderMarblingBath, type MarblingOp } from './marbling';
 import { BRUSH_PREVIEW_DARK_PAPER, brushPreviewsOnDark } from '../brushes/preview';
 import { EMPTY_MIXER_LOAD } from '../paint/mixer';
 import { emptySurface, fillRect, type TiledSurface } from '../raster/surface';
@@ -220,6 +221,20 @@ export function renderBrushThumbnail(brush: PaintBrush, options: { paper: PaperS
   const color = brush.engine === 'portal' ? '#7c3aed' : clearWell ? (brush.gravity!.sign === 'repel' ? '#ea580c' : '#0d9488') : (ink?.color ?? options.color);
   const rgba = [...hexToRgb8(color), 255];
   let surface: TiledSurface = emptySurface(4);
+  if (brush.marbling) {
+    // A marbling brush lays no paint: show a small bath it has worked. Drops of teal and ochre lie
+    // in a row, then the brush's own stroke (drops of the colour, or its stylus or comb dragged
+    // through) runs along a wave, at the brush's real size so combs and drops read at true scale.
+    const ops: MarblingOp[] = [];
+    const r = height * 0.3;
+    for (let x = r * 0.6, i = 0; x < width + r; x += r * 1.5, i++) ops.push(marblingDrop(x, height / 2, r, i % 2 ? '#e8c440' : '#2a9d8f'));
+    const path = Array.from({ length: 33 }, (_, i) => ({ x: (i / 32) * width, y: height / 2 + Math.sin((i / 32) * Math.PI * 2) * height * 0.22, pressure: 1 }));
+    ops.push(...marblingBrushOps(brush.marbling, brush.tip.size, color, path));
+    const bath = renderMarblingBath({ ground: '#f4efe4', ops }, width, height);
+    const layer: ViewLayer = { type: 'pixel', id: 'thumbnail', name: 'thumbnail', visible: true, opacity: 1, blend: 'normal', surface: bath, offset: { x: 0, y: 0 } };
+    const data = createPaintCompositor().composite([paperNode(options.paper), layer], { x: 0, y: 0, width, height }, { width, height });
+    return { width, height, data };
+  }
   if (b.engine === 'eraser' || b.engine === 'scraper') {
     // Something to erase: a band of the colour.
     surface = fillRect(surface, { x: 0, y: 0, width, height }, rgba);

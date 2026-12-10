@@ -12,7 +12,7 @@ import type { PaintBrush } from './brush-model';
 import type { PaintEditorController, PaintEditorState } from './controller';
 
 /** A quick action of a specialty guide. */
-export type BrushSpecialtyActionId = 'uv-on' | 'uv-off' | 'sun-on' | 'pick-water' | 'lights-off' | 'lights-on' | 'let-time-pass' | 'warm-canvas' | 'step-heat' | 'cool-canvas' | 'add-magnet' | 'cure-ferrofluid' | 'tilt-view' | 'reset-tilt' | 'seed-pattern';
+export type BrushSpecialtyActionId = 'uv-on' | 'uv-off' | 'sun-on' | 'pick-water' | 'lights-off' | 'lights-on' | 'let-time-pass' | 'start-bath' | 'stone-pattern' | 'pick-comb' | 'pick-ink-drop' | 'print-bath' | 'warm-canvas' | 'step-heat' | 'cool-canvas' | 'add-magnet' | 'cure-ferrofluid' | 'tilt-view' | 'reset-tilt' | 'seed-pattern';
 
 /** One click that sets the canvas up for a specialty: a button label and the agent tool call that does it. */
 export interface BrushSpecialtyAction {
@@ -20,7 +20,7 @@ export interface BrushSpecialtyAction {
   /** Button label (`Turn on UV blacklight`, `Add magnet`…). */
   label: string;
   /** The paint agent tool that does the same (`set_uv_light`, `add_magnet`…). */
-  tool: 'set_uv_light' | 'set_brush' | 'set_room_light' | 'advance_glow' | 'paint_heat' | 'advance_heat' | 'clear_heat' | 'add_magnet' | 'cure_ferrofluid' | 'set_view_tilt' | 'seed_live_patterns';
+  tool: 'set_uv_light' | 'set_brush' | 'set_room_light' | 'advance_glow' | 'start_marbling' | 'apply_marbling_pattern' | 'print_marbling' | 'paint_heat' | 'advance_heat' | 'clear_heat' | 'add_magnet' | 'cure_ferrofluid' | 'set_view_tilt' | 'seed_live_patterns';
   /** That tool's arguments (document pixels). */
   arguments: Record<string, unknown>;
 }
@@ -49,6 +49,7 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
   if (brush.photochromic) out.push('photochromic');
   if (brush.hydrochromic) out.push('hydrochromic');
   if (brush.phosphor && brush.phosphor.amount > 0) out.push('phosphor');
+  if (brush.marbling) out.push('marbling');
   if (brush.iridescence) out.push('iridescence');
   if (brush.glitter && brush.glitter.amount > 0) out.push('glitter');
   if (brush.puff && brush.puff.expansion > 0 && brush.engine === 'impasto') out.push('puff');
@@ -60,7 +61,7 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
 
 /** What the guides read from the editor state. */
 export type BrushSpecialtyGuideState = Pick<PaintEditorState, 'brush' | 'uvLight' | 'roomLight' | 'glow' | 'heat' | 'viewTilt' | 'hasMutationAgent' | 'wet'> & {
-  document: Pick<PaintEditorState['document'], 'canvas' | 'magnets' | 'ferro' | 'activeLayerId'>;
+  document: Pick<PaintEditorState['document'], 'canvas' | 'magnets' | 'ferro' | 'activeLayerId' | 'marbling'>;
 };
 
 /** The heat "Warm canvas" paints (`paint_heat` arguments): a hot disc at the centre reaching half the canvas's longer side. */
@@ -144,6 +145,22 @@ export function brushSpecialtyGuides(state: BrushSpecialtyGuideState, options: {
         const status = wet ? `The paper is wet in places — the ink shows ${wetColor} there, and fades back as it dries` : `The paper is dry — paint, then brush water over the ink to shift it toward ${wetColor}`;
         return guide(kind, status, wet, [{ id: 'pick-water', label: 'Pick up Add water', tool: 'set_brush', arguments: { id: 'add-water' } }]);
       }
+      case 'marbling': {
+        const id = state.document.activeLayerId;
+        const bath = id ? state.document.marbling?.[id] : undefined;
+        if (!bath) return guide(kind, 'This layer has no marbling bath — start one to drop ink on', false, [{ id: 'start-bath', label: 'Start a bath', tool: 'start_marbling', arguments: {} }]);
+        const drops = bath.ops.filter((o) => o.kind === 'drop').length;
+        const print: BrushSpecialtyAction = { id: 'print-bath', label: 'Print', tool: 'print_marbling', arguments: {} };
+        if (state.brush.marbling?.action === 'drag') {
+          if (!drops) return guide(kind, 'The bath is empty — drop some ink first, then drag through it', false, [{ id: 'pick-ink-drop', label: 'Pick up Ink drop', tool: 'set_brush', arguments: { id: 'ink-drop' } }, { id: 'stone-pattern', label: 'Stone pattern', tool: 'apply_marbling_pattern', arguments: { pattern: 'stone' } }]);
+          return guide(kind, `Drag through the ink (${drops} drops on the bath)`, true, [print]);
+        }
+        return guide(kind, drops ? `Drop more ink, or comb it (${drops} drops on the bath)` : 'The bath is ready — drop ink on it', true, [
+          { id: 'pick-comb', label: 'Pick up Comb', tool: 'set_brush', arguments: { id: 'marbling-comb' } },
+          { id: 'stone-pattern', label: 'Stone pattern', tool: 'apply_marbling_pattern', arguments: { pattern: 'stone' } },
+          print,
+        ]);
+      }
       case 'phosphor': {
         const daylight = daylightOf(state.roomLight, state.uvLight);
         const glowing = glowGain(state.glow.charge, daylight);
@@ -218,6 +235,12 @@ export function runBrushSpecialtyAction(controller: PaintEditorController, actio
       return controller.setUvLight(a);
     case 'set_brush':
       return controller.setBrush(a);
+    case 'start_marbling':
+      return controller.startMarbling(a);
+    case 'apply_marbling_pattern':
+      return controller.applyMarblingPattern(a as { pattern: 'stone' });
+    case 'print_marbling':
+      return controller.printMarbling();
     case 'set_room_light':
       return controller.setRoomLight(a);
     case 'advance_glow':

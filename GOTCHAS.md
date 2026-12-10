@@ -5513,3 +5513,27 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: After the phosphor twin was added, `testPaintScenarios` crashed with signal 10 (stack overflow).
 - **Root Cause**: In debug builds the frame of `PaintStrokeSession.init` grew past the conformance runner's 512 KB task stack, the same overflow as "Portal exits replay wrong".
 - **Solution / Workaround**: The twin set-ups (light, fluor, thermo, chroma, phosphor, ferro) live in `@inline(never) private func buildTwins(_:)` in `Stroke.swift`, called after `apply` is set and before `buildEngine`. Put any new twin there, and have every twin helper clear the other twins (`t.phosphor = nil`, …), or a twin opens a twin of its own.
+
+### [core/paint-editor] A Marbling Bath Can't Be Drawn by Tracing Pixels Back Through Its Operations
+
+- **Issue / Symptom**: The first marbling renderer traced each pixel back through every drop and comb (each operation has an exact inverse). It was exact, but at 1200×800 each new drop took 1–3 s on a busy bath, and tile caching did not help.
+- **Root Cause**: The cost is pixels × operations, and every drop moves everything already floating, so no tile stays unchanged from one operation to the next. Packing the operations into typed arrays saved only about 20%; culling blocks that land inside one drop helped scattered drops but not combed ones.
+- **Solution / Workaround**: Keep each drop as an outline and move its points forward through each new operation (`advanceMarbling`), adding points where an edge stretches past 1.5 px and merging them below 0.25 px, then fill all the outlines newest on top (`fillMarbling`). The controller keeps the last three baths' outlines, so an operation costs about the number of outline points, not the canvas size. Split stretched edges along the *pre-move* chord and move the new points too: splitting after the move cuts across combed threads. A stylus step must skip outlines whose bounding box is beyond its reach, or a long stylus path touches every point of every drop on each step.
+
+### [core/paint-editor] Marbling Tools Must Refuse a Bath Another Edit Has Changed
+
+- **Issue / Symptom**: A fill or filter through another tool changed a bath layer's pixels, and the next drop redrew the bath from its operations, silently throwing that edit away.
+- **Root Cause**: A bath layer's pixels are derived from its operations. Any other write to the layer leaves the pixels and the operations out of step, with no way to fold the edit back into the operations.
+- **Solution / Workaround**: The controller remembers the surface and offset it last drew for each bath (`marblingDrawn`, a WeakMap keyed by the bath object). If the layer's surface is no longer that one, marbling tools refuse with "print it or undo that edit" and `get_marbling` reports `inSync: false`. Ordinary brushes refuse an in-sync bath layer outright (`requireMarblingLayer`). A marbling brush stroke runs a session that lays nothing (it forces `engine: 'portal'` on the session's brush), and its path becomes operations only when it ends, so the live stroke never writes to the bath.
+
+### [swift/paint] A Marbling Brush Stroke Ends in `endStroke`, Before the Portal Check
+
+- **Issue / Symptom**: A marbling brush stroke in Swift added nothing to the bath, or was treated as a portal stroke.
+- **Root Cause**: TypeScript turns the stroke's path into bath operations inside `paintStroke`, where it still holds the stroke session. Swift's `paintStroke` goes through `runStroke` and `endStroke`, which don't hand the session back, and a marbling session runs on the portal engine, so the portal branch claimed it first.
+- **Solution / Workaround**: `endStroke` checks for a marbling session *before* the portal check, saves the path in `endedMarblingStroke` and returns early; `paintStroke` and the live stroke's `end()` then call `finishMarblingStroke` with it. Marbling maths uses the `JS.*` helpers (`JS.hypot`, `JS.cos`, `JS.sin`, `JS.round`, `JS.ceil`) so outlines land on the same points as TypeScript.
+
+### [swift/paint] A Tile Cache Keyed by `ObjectIdentifier` Must Hold the Tiles It Was Keyed On
+
+- **Issue / Symptom**: The `chromic` paint scenario passed on its own but failed in a full `swift test` run (step 8, `set_uv_light`: pixels off by up to 162), once unrelated changes elsewhere shifted the heap.
+- **Root Cause**: `ChromaCache`, `ThermoCache` and `UvCache` remembered their source tiles and surfaces only by `ObjectIdentifier`. When a source tile was freed, a new tile could be allocated at the same address, and the cache returned the old shaded tile for it. TypeScript caches the tile objects themselves, which keeps them alive, so it never sees this.
+- **Solution / Workaround**: Each cache entry also holds the objects it was keyed on (`keep`, `src`), so an identifier can't be reused while the entry exists. Any new identity-keyed cache must do the same: store the object, not only its `ObjectIdentifier`.

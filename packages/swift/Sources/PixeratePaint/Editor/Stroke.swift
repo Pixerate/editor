@@ -116,6 +116,8 @@ public struct PaintStrokeResult {
     public var time: TimeReach?
     /// Weathering paint (#861): the share of the stroke's paint the surface took (0..1; 0: nowhere to go).
     public var weathering: WeatheringReport?
+    /// A marbling brush stroke (#1084): how many drops or drag steps it added to the bath.
+    public var marbling: Int?
 }
 
 /// One exit a stroke opened, as its result reports it (#1011): where the paint came out.

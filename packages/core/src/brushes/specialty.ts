@@ -10,7 +10,7 @@
 import type { Brush } from './types';
 
 /** A kind of specialty paint, by the facet that makes it. */
-export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'livePatterns';
+export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'livePatterns';
 
 /** One specialty kind, as the library browser, brush editor and guides describe it. */
 export interface BrushSpecialtyInfo {
@@ -70,6 +70,13 @@ export const BRUSH_SPECIALTIES: readonly BrushSpecialtyInfo[] = [
     howToUse: 'Paint with it in a lit room (it charges in the light), then turn the room light off: the paint glows, with a soft halo, and everything that gives no light goes dark. Let time pass and the glow fades; turn the light (or the UV light) back on to recharge it. The Darkroom surface starts in the dark.',
   },
   {
+    id: 'marbling',
+    label: 'Marbling',
+    group: 'Marbling',
+    summary: 'Ink floating on a bath: drops spread into rings, and a stylus or comb drags them into patterns.',
+    howToUse: 'Start a bath on a layer, then drop ink with an Ink drop brush: each drop pushes the rings already there outward. Drag a Stylus or Comb through the bath to feather and comb the rings, or start from a classic pattern. Print the bath when you are done to keep the pattern as paint.',
+  },
+  {
     id: 'iridescence',
     label: 'Thin-film iridescence',
     group: 'Iridescence',
@@ -123,6 +130,7 @@ export function brushSpecialties(brush: Brush): BrushSpecialtyKind[] {
     photochromic: brush.photochromic?.uvColor !== undefined,
     hydrochromic: brush.hydrochromic?.wetColor !== undefined,
     phosphor: brush.phosphor !== undefined,
+    marbling: brush.marbling !== undefined,
     iridescence: brush.iridescence !== undefined,
     glitter: brush.glitter !== undefined && (brush.glitter.amount ?? 0.6) > 0,
     puff: brush.puff !== undefined && (brush.puff.expansion ?? 0.7) > 0,

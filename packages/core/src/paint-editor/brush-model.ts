@@ -433,6 +433,37 @@ function readPuff(raw: unknown, base: PuffSettings | null): PuffSettings | null 
 }
 
 /** Glow-in-the-dark paint: phosphor that charges in the light and glows `color` in the dark (`doc.phosphor`, `glow.ts`). */
+/** Marbling (#1084): what a stroke does to a marbling bath: drops ink, or drags the bath like a stylus or comb. */
+export interface MarblingSettings {
+  /** `drop`: ink of the stroke's colour, tip-sized, along the stroke; `drag`: the stylus or comb moves the bath. */
+  action: 'drop' | 'drag';
+  /** Comb teeth across the stroke, 1..40 (1 is a stylus). */
+  tines: number;
+  /** Distance between teeth (and between drops along a stroke, as a multiple of the drop size for drops), document pixels 2..400. */
+  spacing: number;
+  /** How far the bath moves per pixel the stroke travels, 0.05..3 (default 1). */
+  strength: number;
+}
+
+export const DEFAULT_MARBLING: Readonly<MarblingSettings> = { action: 'drop', tines: 1, spacing: 16, strength: 1 };
+
+export function readMarbling(raw: unknown, current: MarblingSettings | null): { marbling?: MarblingSettings } {
+  if (raw === undefined) return current ? { marbling: { ...current } } : {};
+  if (raw === null) return {};
+  if (typeof raw !== 'object') return current ? { marbling: { ...current } } : {};
+  const o = raw as Partial<MarblingSettings>;
+  const base = current ?? DEFAULT_MARBLING;
+  const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  return {
+    marbling: {
+      action: o.action === 'drop' || o.action === 'drag' ? o.action : base.action,
+      tines: Math.round(num(o.tines, 1, 40, base.tines)),
+      spacing: num(o.spacing, 2, 400, base.spacing),
+      strength: num(o.strength, 0.05, 3, base.strength),
+    },
+  };
+}
+
 export interface PhosphorSettings {
   /** Colour (#rrggbb) it glows. */
   color: string;
@@ -725,6 +756,7 @@ export interface PaintBrush {
   hydrochromic?: HydrochromicSettings;
   /** Glow-in-the-dark paint: charges in the light and glows in the dark (missing: none). */
   phosphor?: PhosphorSettings;
+  marbling?: MarblingSettings;
   /** Wet engine: ghost paint settings (missing when not a ghost brush). */
   ghost?: GhostSettings;
   /** Mutation paint settings (missing when not a mutation brush). */
@@ -946,7 +978,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -991,6 +1023,7 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   hydrochromic?: Partial<HydrochromicSettings> | null;
   /** Glow-in-the-dark paint (`null` removes it). */
   phosphor?: Partial<PhosphorSettings> | null;
+  marbling?: Partial<MarblingSettings> | null;
   ferro?: number | Partial<FerroSettings>;
   scraper?: Partial<ScraperSettings>;
   /** A gradient (or `null` for the editor's paint); a plain colour source clears it. */
@@ -1181,6 +1214,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...((p) => (p ? { photochromic: p } : {}))(readChromic(raw.photochromic, b.photochromic ?? null, 'uvColor')),
     ...((h) => (h ? { hydrochromic: h } : {}))(readChromic(raw.hydrochromic, b.hydrochromic ?? null, 'wetColor')),
     ...((p) => (p ? { phosphor: p } : {}))(readPhosphor(raw.phosphor, b.phosphor ?? null)),
+    ...readMarbling(raw.marbling, b.marbling ?? null),
     ...(ghost ? { ghost } : {}),
     ...(mutation ? { mutation } : {}),
     ferro: normalizeFerro(raw.ferro, b.ferro ?? DEFAULT_FERRO),

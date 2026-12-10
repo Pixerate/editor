@@ -112,6 +112,7 @@ export function engineChanges(base: PaintBrush, next: PaintBrush): Omit<Partial<
   if (base.photochromic && !next.photochromic) rest.photochromic = null;
   if (base.hydrochromic && !next.hydrochromic) rest.hydrochromic = null;
   if (base.phosphor && !next.phosphor) rest.phosphor = null;
+  if (base.marbling && !next.marbling) rest.marbling = null;
   if (base.tipGrain && !next.tipGrain) rest.tipGrain = null;
   return rest as Omit<Partial<PaintBrush>, 'id'>;
 }

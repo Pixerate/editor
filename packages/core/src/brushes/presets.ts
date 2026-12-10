@@ -562,6 +562,35 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     hydrochromic: { wetColor: '#be123c', threshold: 0.4 },
     colour: { default: '#e9e4ea', palette: ['#e9e4ea', '#e6ece4'] },
   },
+  // --- Marbling (suminagashi) on a bath ------------------------------------------------
+  // Ink drop: drops of ink that spread into rings on a marbling bath (start_marbling).
+  {
+    id: 'ink-drop', name: 'Ink drop', kind: 'mark', medium: 'ink', variety: 'marbling', family: 'ink',
+    tip: { shape: 'round', size: 36 },
+    marbling: { action: 'drop', tines: 1, spacing: 24, strength: 1 },
+    colour: { default: '#1d3557', palette: ['#1d3557', '#c8553d', '#f2c14e', '#2a9d8f'] },
+  },
+  // Stylus: one point dragged through the bath, for hearts, curls and feathering.
+  {
+    id: 'marbling-stylus', name: 'Stylus', kind: 'mark', medium: 'ink', variety: 'marbling', family: 'ink',
+    tip: { shape: 'round', size: 18 },
+    marbling: { action: 'drag', tines: 1, spacing: 16, strength: 1.2 },
+    colour: { default: '#1d3557' },
+  },
+  // Comb: seven teeth dragged together, for feathered and chevron patterns.
+  {
+    id: 'marbling-comb', name: 'Comb', kind: 'mark', medium: 'ink', variety: 'marbling', family: 'ink',
+    tip: { shape: 'round', size: 14 },
+    marbling: { action: 'drag', tines: 7, spacing: 18, strength: 1 },
+    colour: { default: '#1d3557' },
+  },
+  // Wide comb: a broad rake of twelve teeth for get-gel and bouquet passes.
+  {
+    id: 'wide-comb', name: 'Wide comb', kind: 'mark', medium: 'ink', variety: 'marbling', family: 'ink',
+    tip: { shape: 'round', size: 22 },
+    marbling: { action: 'drag', tines: 12, spacing: 34, strength: 0.8 },
+    colour: { default: '#1d3557' },
+  },
   // --- Glow-in-the-dark (phosphorescent) paint ------------------------------------------
   // Glow paint: a pale green-white paint that glows bright green in the dark.
   {

@@ -33,7 +33,7 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       name: 'get_specialty_guides',
       title: 'Read how to use the brush’s specialty paint',
       description:
-        'Reads guides for the specialty paint the active brush lays (ferro: ferrofluid, fluorescence: UV-fluorescent ink, thermochromic ink, photochromic ink (shifts under UV or sunlight), hydrochromic ink (shifts where wet), phosphor: glow-in-the-dark paint, iridescence: thin-film, glitter, puff paint, ghost paint, mutation paint, livePatterns: reaction-diffusion), one per kind, empty for standard brushes and tools: title, howToUse (how strokes behave), status (whether the canvas is set up now: UV blacklight, room light, heat, magnets, view tilt, a mutation agent, wet time), ready (the effect shows right away) and actions, the quick setups that apply now, each with the tool to call and its arguments (set_uv_light, set_brush, set_room_light, advance_glow, paint_heat, advance_heat, clear_heat, add_magnet, cure_ferrofluid, set_view_tilt, seed_live_patterns). Call it after set_brush with a specialty brush, run an action’s tool with its arguments, then call it again to check ready. Changes nothing. Returns brushId, specialties and guides.',
+        'Reads guides for the specialty paint the active brush lays (ferro: ferrofluid, fluorescence: UV-fluorescent ink, thermochromic ink, photochromic ink (shifts under UV or sunlight), hydrochromic ink (shifts where wet), phosphor: glow-in-the-dark paint, marbling: drops and combs on a bath, iridescence: thin-film, glitter, puff paint, ghost paint, mutation paint, livePatterns: reaction-diffusion), one per kind, empty for standard brushes and tools: title, howToUse (how strokes behave), status (whether the canvas is set up now: UV blacklight, room light, heat, magnets, view tilt, a mutation agent, wet time), ready (the effect shows right away) and actions, the quick setups that apply now, each with the tool to call and its arguments (set_uv_light, set_brush, set_room_light, advance_glow, start_marbling, apply_marbling_pattern, print_marbling, paint_heat, advance_heat, clear_heat, add_magnet, cure_ferrofluid, set_view_tilt, seed_live_patterns). Call it after set_brush with a specialty brush, run an action’s tool with its arguments, then call it again to check ready. Changes nothing. Returns brushId, specialties and guides.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { title: 'Read how to use the brush’s specialty paint', ...READ },
       handler: () => {
@@ -165,6 +165,119 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { title: 'Read UV blacklight', ...READ },
       handler: () => ({ ...c.getUvLight(), fluorescentLayerIds: c.fluorescentLayerIds() }),
+    },
+    {
+      name: 'start_marbling',
+      title: 'Start a marbling bath',
+      description:
+        'Turns a pixel layer into a marbling bath (suminagashi): its pixels become still water of the ground colour, ready for drop_marbling_ink, comb_marbling, drag_marbling, apply_marbling_pattern or a marbling brush (Ink drop, Stylus, Comb). Ordinary brushes refuse a bath until it is printed (print_marbling). One undo step. Returns the bath: layerId, ground, operations (0), drops, combLines, dragSteps, inks, inSync.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          layerId: LAYER_ID,
+          ground: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Colour (#rrggbb) of the bath water and the paper it prints on (default #f4efe4, warm white).' },
+        },
+        additionalProperties: false,
+      },
+      annotations: { title: 'Start a marbling bath', ...WRITE, destructiveHint: true },
+      handler: (a) => c.startMarbling({ layerId: a.layerId as string | undefined, ground: a.ground as string | undefined }),
+    },
+    {
+      name: 'drop_marbling_ink',
+      title: 'Drop ink on the bath',
+      description:
+        'Drops ink of one colour and radius at each point on a marbling bath (start_marbling first), in order. Each drop spreads into a disc and pushes everything already floating outward into rings, keeping its area, so dropping at the same point again and again makes concentric rings (a bullseye). One undo step. Returns the bath (operations, drops, inks, ...) and dropped.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          points: { type: 'array', minItems: 1, maxItems: 500, items: { type: 'object', properties: { x: { type: 'number', description: 'Document x in pixels.' }, y: { type: 'number', description: 'Document y in pixels.' } }, required: ['x', 'y'], additionalProperties: false }, description: 'Where to drop ink, in order (document pixels), 1..500 points.' },
+          radius: { type: 'number', minimum: 1, maximum: 2000, description: 'Radius each drop spreads to, document pixels 1..2000.' },
+          color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Ink colour, #rrggbb.' },
+          layerId: LAYER_ID,
+        },
+        required: ['points', 'radius', 'color'],
+        additionalProperties: false,
+      },
+      annotations: { title: 'Drop ink on the bath', ...WRITE },
+      handler: (a) => c.dropMarblingInk({ points: a.points as { x: number; y: number }[], radius: a.radius as number, color: a.color as string, layerId: a.layerId as string | undefined }),
+    },
+    {
+      name: 'comb_marbling',
+      title: 'Comb the bath straight across',
+      description:
+        'Draws a straight comb pass across the whole marbling bath from `from` to `to`: `tines` teeth (1 is a single stylus line) `spacing` apart, centred on the line, each dragging the floating ink along the pass by its length × `strength`, less with distance (halved at `sharpness` pixels). Back-and-forth passes make get-gel and chevron patterns; a fine comb after them makes nonpareil. Exact and quick at any count. One undo step. Returns the bath and teeth (lines added).',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          from: { ...{ type: 'object', properties: { x: { type: 'number', description: 'Document x in pixels.' }, y: { type: 'number', description: 'Document y in pixels.' } }, required: ['x', 'y'], additionalProperties: false }, description: 'Start of the pass (document pixels).' },
+          to: { ...{ type: 'object', properties: { x: { type: 'number', description: 'Document x in pixels.' }, y: { type: 'number', description: 'Document y in pixels.' } }, required: ['x', 'y'], additionalProperties: false }, description: 'End of the pass (document pixels); the pass direction is from → to, at least 1 pixel long.' },
+          tines: { type: 'integer', minimum: 1, maximum: 200, description: 'Number of teeth, 1..200 (default 1, a stylus line).' },
+          spacing: { type: 'number', minimum: 1, maximum: 2000, description: 'Distance between teeth, document pixels 1..2000 (default 24).' },
+          strength: { type: 'number', exclusiveMinimum: 0, maximum: 2, description: 'How far ink on a tooth moves, as a fraction of the pass length, more than 0 up to 2 (default 0.25).' },
+          sharpness: { type: 'number', minimum: 0.5, maximum: 500, description: 'Distance from a tooth at which its pull halves, document pixels 0.5..500 (default 6): small is a fine, sharp tooth.' },
+          layerId: LAYER_ID,
+        },
+        required: ['from', 'to'],
+        additionalProperties: false,
+      },
+      annotations: { title: 'Comb the bath straight across', ...WRITE },
+      handler: (a) => c.combMarbling({ from: a.from as { x: number; y: number }, to: a.to as { x: number; y: number }, tines: a.tines as number | undefined, spacing: a.spacing as number | undefined, strength: a.strength as number | undefined, sharpness: a.sharpness as number | undefined, layerId: a.layerId as string | undefined }),
+    },
+    {
+      name: 'drag_marbling',
+      title: 'Drag a stylus or comb along a path',
+      description:
+        'Drags a stylus (`tines` 1) or a comb held across the path (`tines` teeth `spacing` apart) along `points` through the marbling bath: ink within `reach` of a tooth moves along the path by the distance travelled × `strength`, for hearts, swirls and curls. Long paths cost more to draw than comb_marbling; use comb_marbling for straight passes. One undo step. Returns the bath and steps (drag steps added).',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          points: { type: 'array', minItems: 2, maxItems: 2000, items: { type: 'object', properties: { x: { type: 'number', description: 'Document x in pixels.' }, y: { type: 'number', description: 'Document y in pixels.' } }, required: ['x', 'y'], additionalProperties: false }, description: 'The path (document pixels), 2..2000 points.' },
+          tines: { type: 'integer', minimum: 1, maximum: 40, description: 'Number of teeth, 1..40 (default 1, a stylus).' },
+          spacing: { type: 'number', minimum: 2, maximum: 400, description: 'Distance between teeth across the path, document pixels 2..400 (default 16).' },
+          reach: { type: 'number', minimum: 2, maximum: 400, description: 'How far from a tooth the ink is pulled, document pixels 2..400 (default 12).' },
+          strength: { type: 'number', minimum: 0.05, maximum: 3, description: 'How far the ink moves per pixel travelled, 0.05..3 (default 1).' },
+          layerId: LAYER_ID,
+        },
+        required: ['points'],
+        additionalProperties: false,
+      },
+      annotations: { title: 'Drag a stylus or comb along a path', ...WRITE },
+      handler: (a) => c.dragMarbling({ points: a.points as { x: number; y: number }[], tines: a.tines as number | undefined, spacing: a.spacing as number | undefined, reach: a.reach as number | undefined, strength: a.strength as number | undefined, layerId: a.layerId as string | undefined }),
+    },
+    {
+      name: 'apply_marbling_pattern',
+      title: 'Marble a classic pattern',
+      description:
+        'Adds the drops and combs of a classic marbling pattern over the whole bath, with the given inks in turn: stone (scattered drops pushing each other aside), nonpareil (stone, raked back and forth, then a fine comb) or feathered (bands of ink combed through in alternating directions). The same seed gives the same pattern. Add your own drops or combs after it. One undo step. Returns the bath and added (operations added).',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          pattern: { type: 'string', enum: ['stone', 'nonpareil', 'feathered'], description: 'The pattern.' },
+          inks: { type: 'array', minItems: 1, maxItems: 8, items: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }, description: 'Ink colours (#rrggbb) used in turn, 1..8 (default navy, brick, ochre and teal).' },
+          seed: { type: 'integer', minimum: 0, maximum: 4294967295, description: 'Seed for where the drops fall, 0..4294967295 (default 1).' },
+          layerId: LAYER_ID,
+        },
+        required: ['pattern'],
+        additionalProperties: false,
+      },
+      annotations: { title: 'Marble a classic pattern', ...WRITE },
+      handler: (a) => c.applyMarblingPattern({ pattern: a.pattern as 'stone', inks: a.inks as string[] | undefined, seed: a.seed as number | undefined, layerId: a.layerId as string | undefined }),
+    },
+    {
+      name: 'get_marbling',
+      title: 'Read the marbling baths',
+      description: 'Lists the marbling baths (or one layer\'s): each with layerId, ground, operations, drops, combLines, dragSteps, inks (colour and drop count, most first) and inSync (false when another edit changed the layer since the bath was drawn: print it or undo that edit). Changes nothing.',
+      inputSchema: { type: 'object', properties: { layerId: { type: 'string', description: 'Only this layer (from list_layers); default every bath.' } }, additionalProperties: false },
+      annotations: { title: 'Read the marbling baths', ...READ },
+      handler: (a) => ({ baths: c.getMarbling(a.layerId as string | undefined) }),
+    },
+    {
+      name: 'print_marbling',
+      title: 'Print the marbling',
+      description: 'Lays the sheet on the bath: the pattern stays on the layer as ordinary paint and the bath ends, so other brushes can paint on it and a new bath can be started (start_marbling). One undo step. Returns layerId and operations (how many the bath held).',
+      inputSchema: { type: 'object', properties: { layerId: LAYER_ID }, additionalProperties: false },
+      annotations: { title: 'Print the marbling', ...WRITE },
+      handler: (a) => c.printMarbling(a.layerId as string | undefined),
     },
     {
       name: 'set_room_light',

@@ -204,6 +204,43 @@ func readPhosphor(_ raw: JSONValue?, _ base: PhosphorSettings?) -> PhosphorSetti
     return PhosphorSettings(color: color, amount: unitValue(r["amount"], b.amount))
 }
 
+/// Marbling (#1084): what a stroke does to a marbling bath (`readMarbling`): drops ink, or drags the bath like a stylus or comb.
+public struct MarblingSettings: Equatable, Sendable {
+    /// `drop`: ink of the stroke's colour, tip-sized, along the stroke; `drag`: the stylus or comb moves the bath.
+    public var action: String
+    /// Comb teeth across the stroke, 1..40 (1 is a stylus).
+    public var tines: Int
+    /// Distance between teeth (for drops, the gap between drops is the tip size × spacing / 16), document pixels 2..400.
+    public var spacing: Double
+    /// How far the bath moves per pixel the stroke travels, 0.05..3 (default 1).
+    public var strength: Double
+
+    public init(action: String = "drop", tines: Int = 1, spacing: Double = 16, strength: Double = 1) {
+        self.action = action
+        self.tines = tines
+        self.spacing = spacing
+        self.strength = strength
+    }
+
+    var json: JSONValue { ["action": .string(action), "tines": .number(Double(tines)), "spacing": .number(spacing), "strength": .number(strength)] }
+}
+
+public let DEFAULT_MARBLING = MarblingSettings()
+
+/// The marbling facet (`readMarbling`): `null` removes it, a non-object keeps `base`.
+func readMarbling(_ raw: JSONValue?, _ base: MarblingSettings?) -> MarblingSettings? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let b = base ?? DEFAULT_MARBLING
+    func num(_ v: JSONValue?, _ lo: Double, _ hi: Double, _ d: Double) -> Double {
+        guard let x = v?.numberValue, x.isFinite else { return d }
+        return Swift.min(hi, Swift.max(lo, x))
+    }
+    let action = r["action"]?.stringValue.flatMap { $0 == "drop" || $0 == "drag" ? $0 : nil } ?? b.action
+    return MarblingSettings(action: action, tines: Int(JS.round(num(r["tines"], 1, 40, Double(b.tines)))), spacing: num(r["spacing"], 2, 400, b.spacing), strength: num(r["strength"], 0.05, 3, b.strength))
+}
+
 /// Thin-film iridescence: interference coat whose hue shifts with the light and view angle.
 public struct IridescenceSettings: Equatable, Sendable {
     /// Film thickness at full pressure in nanometres (100..1000).
@@ -764,6 +801,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var hydrochromic: HydrochromicSettings? = nil
     /// Glow-in-the-dark paint: charges in the light and glows in the dark (nil: none).
     public var phosphor: PhosphorSettings? = nil
+    /// Marbling (#1084): the stroke drops ink on, or drags, a marbling bath (nil: none).
+    public var marbling: MarblingSettings? = nil
     public var ghost: GhostSettings? = nil
     public var mutation: MutationSettings? = nil
     public var ferro: FerroSettings = DEFAULT_FERRO
@@ -827,6 +866,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let photochromic { o["photochromic"] = photochromic.json }
         if let hydrochromic { o["hydrochromic"] = hydrochromic.json }
         if let phosphor { o["phosphor"] = phosphor.json }
+        if let marbling { o["marbling"] = marbling.json }
         if let ghost { o["ghost"] = ghost.json }
         if let mutation { o["mutation"] = mutation.json }
         o["ferro"] = ferro.json
@@ -1078,6 +1118,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         photochromic: readPhotochromic(raw["photochromic"], b.photochromic),
         hydrochromic: readHydrochromic(raw["hydrochromic"], b.hydrochromic),
         phosphor: readPhosphor(raw["phosphor"], b.phosphor),
+        marbling: readMarbling(raw["marbling"], b.marbling),
         ghost: ghost,
         mutation: mutation,
         ferro: normalizeFerro(raw["ferro"]?.objectValue ?? (raw["ferro"]?.numberValue.map { ["amount": .number($0)] } ?? [:]), b.ferro),

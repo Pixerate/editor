@@ -675,6 +675,9 @@ extension PaintEditorController {
             if let saved = phosphorToJSON(p) { phosphor[id] = saved }
         }
         if !phosphor.isEmpty { out["phosphor"] = .object(phosphor) }
+        var marbling = JSONObject()
+        for (id, bath) in doc.marbling ?? OrderedMap() where findLayer(doc.layers, id)?.layer.isPixel == true { marbling[id] = bath.json }
+        if !marbling.isEmpty { out["marbling"] = .object(marbling) }
         if let heat = doc.heat, let savedHeat = heatToJSON(heat) { out["heat"] = savedHeat }
         if uvLight != DEFAULT_UV_LIGHT { out["uvLight"] = uvLight.json }
         if roomLight != DEFAULT_ROOM_LIGHT { out["roomLight"] = roomLight.json }

@@ -84,6 +84,8 @@ export interface PaintDocumentState {
   chroma?: Readonly<Record<string, TiledSurface>>;
   /** Glow-in-the-dark paint: each layer's 4-channel phosphor surface (`[R, G, B, amount]`) in layer space. See `glow.ts`. */
   phosphor?: Readonly<Record<string, TiledSurface>>;
+  /** Marbling baths (#1084): a layer's ground and the drops and combs that draw it (missing: none). */
+  marbling?: Readonly<Record<string, import('./marbling').MarblingBath>>;
   /** Coarse document-level heat field (1/4 resolution) for thermochromic ink and wet-paint drying. See `heat.ts`. */
   heat?: HeatField;
   /** Ferrofluid paint: each layer's liquid ferrofluid channel, 0..255 per pixel in layer space (layers without ferrofluid are missing). See `ferro.ts`. */
