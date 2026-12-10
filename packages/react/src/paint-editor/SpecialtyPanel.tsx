@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { UV_LIGHT_SLIDERS, VIEW_TILT_SLIDERS, brushSpecialtyGuides, readPath, requestDeviceTiltPermission, runBrushSpecialtyAction, startDeviceTilt, warmCanvasHeat, type BrushSpecialtyGuide, type PaintEditorController } from '@pixerate/editor/paint-editor';
+import { ROOM_LIGHT_SLIDERS, UV_LIGHT_SLIDERS, VIEW_TILT_SLIDERS, brushSpecialtyGuides, readPath, requestDeviceTiltPermission, runBrushSpecialtyAction, startDeviceTilt, warmCanvasHeat, type BrushSpecialtyGuide, type PaintEditorController } from '@pixerate/editor/paint-editor';
 import { usePaintEditorState } from './usePaintEditor';
 import { FerroPanel } from './FerroPanel';
 import { PortalsPanel } from './PortalsPanel';
@@ -107,13 +107,22 @@ export const SpecialtyPanel: React.FC<SpecialtyPanelProps> = ({ controller, clas
       )}
       <div className="flex flex-col gap-1.5" data-testid="uv-heat-panel">
         <span className="font-medium text-slate-300">UV blacklight &amp; heat</span>
-        <p className="text-[11px] leading-snug text-slate-500">UV-fluorescent ink (UV marker) glows in its own colour under the blacklight; invisible UV ink shows only under it. Thermochromic ink (Thermochromic ink preset) shifts toward its hot colour where the canvas is warm.</p>
+        <p className="text-[11px] leading-snug text-slate-500">UV-fluorescent ink (UV marker) glows in its own colour under the blacklight; invisible UV ink shows only under it. Thermochromic ink (Thermochromic ink preset) shifts toward its hot colour where the canvas is warm. Turn the room light down and only paint that gives light shows: glow-in-the-dark paint (Glow paint) glows and fades as time passes.</p>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={state.uvLight.on} onChange={(e) => attempt(() => controller.setUvLight({ on: e.target.checked }))} /> UV blacklight
         </label>
         {UV_LIGHT_SLIDERS.map((c) => (
           <PaintSlider key={c.path} control={c} value={readPath(state.uvLight, c.path)} onChange={(v) => attempt(() => controller.setUvLight({ [c.path]: v }))} />
         ))}
+        {ROOM_LIGHT_SLIDERS.map((c) => (
+          <PaintSlider key={c.path} control={c} value={readPath(state.roomLight, c.path)} onChange={(v) => attempt(() => controller.setRoomLight({ [c.path]: v }))} />
+        ))}
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="text-[11px] text-slate-400" role="status">{`Glow-in-the-dark charge: ${Math.round(state.glow.charge * 100)}%`}</span>
+          <button type="button" className={button} onClick={() => attempt(() => controller.advanceGlow(30))}>
+            Let time pass
+          </button>
+        </div>
         <span className="text-[11px] text-slate-400" role="status">
           {heat.hotCells > 0 ? `Canvas heat: ${Math.round(heat.max * 100)}% at its warmest` : 'Canvas is cool'}
         </span>

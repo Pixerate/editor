@@ -10,7 +10,7 @@
 import type { Brush } from './types';
 
 /** A kind of specialty paint, by the facet that makes it. */
-export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'livePatterns';
+export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'livePatterns';
 
 /** One specialty kind, as the library browser, brush editor and guides describe it. */
 export interface BrushSpecialtyInfo {
@@ -61,6 +61,13 @@ export const BRUSH_SPECIALTIES: readonly BrushSpecialtyInfo[] = [
     group: 'Hydrochromic',
     summary: 'Ink that changes colour where the paper is wet, and back as it dries.',
     howToUse: 'Paint with it, then brush water over it (Add water, on this layer or one above): the ink shows its wet colour wherever the paper is wet, and fades back as the water dries. Paint it pale (near the paper) for a "magic water" picture that appears when wet.',
+  },
+  {
+    id: 'phosphor',
+    label: 'Glow-in-the-dark paint',
+    group: 'Glow-in-the-dark',
+    summary: 'Paint that soaks up light and glows in its own colour in the dark, fading as time passes.',
+    howToUse: 'Paint with it in a lit room (it charges in the light), then turn the room light off: the paint glows, with a soft halo, and everything that gives no light goes dark. Let time pass and the glow fades; turn the light (or the UV light) back on to recharge it. The Darkroom surface starts in the dark.',
   },
   {
     id: 'iridescence',
@@ -115,6 +122,7 @@ export function brushSpecialties(brush: Brush): BrushSpecialtyKind[] {
     thermochromic: brush.thermochromic !== undefined,
     photochromic: brush.photochromic?.uvColor !== undefined,
     hydrochromic: brush.hydrochromic?.wetColor !== undefined,
+    phosphor: brush.phosphor !== undefined,
     iridescence: brush.iridescence !== undefined,
     glitter: brush.glitter !== undefined && (brush.glitter.amount ?? 0.6) > 0,
     puff: brush.puff !== undefined && (brush.puff.expansion ?? 0.7) > 0,

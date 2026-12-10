@@ -149,6 +149,8 @@ extension PaintEditorController {
         target.authoredEffectsGPU = false
         target.lighting = lighting
         target.uvLight = uvLight
+        target.roomLight = roomLight
+        target.glow = glow
         target.age = age
         target.doc.age = isAgeActive(age) ? age : nil
         // Effect paint: the target renders what it is missing with the same provider; at scale 1 it starts from these pixels.

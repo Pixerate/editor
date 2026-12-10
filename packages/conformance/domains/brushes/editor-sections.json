@@ -785,6 +785,13 @@
           },
           {
             "kind": "toggle",
+            "path": "phosphor.enabled",
+            "label": "Glow-in-the-dark",
+            "ariaLabel": "Brush glow-in-the-dark paint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
@@ -3066,6 +3073,13 @@
             "path": "hydrochromic.enabled",
             "label": "Hydrochromic ink",
             "ariaLabel": "Brush hydrochromic ink",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "phosphor.enabled",
+            "label": "Glow-in-the-dark",
+            "ariaLabel": "Brush glow-in-the-dark paint",
             "value": false
           },
           {
@@ -7149,6 +7163,13 @@
           },
           {
             "kind": "toggle",
+            "path": "phosphor.enabled",
+            "label": "Glow-in-the-dark",
+            "ariaLabel": "Brush glow-in-the-dark paint",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "iridescence",
             "label": "Thin-film iridescence",
             "ariaLabel": "Brush thin-film iridescence",
@@ -8911,6 +8932,13 @@
             "path": "hydrochromic.enabled",
             "label": "Hydrochromic ink",
             "ariaLabel": "Brush hydrochromic ink",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "phosphor.enabled",
+            "label": "Glow-in-the-dark",
+            "ariaLabel": "Brush glow-in-the-dark paint",
             "value": false
           },
           {
@@ -11930,6 +11958,13 @@
             "path": "hydrochromic.enabled",
             "label": "Hydrochromic ink",
             "ariaLabel": "Brush hydrochromic ink",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "phosphor.enabled",
+            "label": "Glow-in-the-dark",
+            "ariaLabel": "Brush glow-in-the-dark paint",
             "value": false
           },
           {

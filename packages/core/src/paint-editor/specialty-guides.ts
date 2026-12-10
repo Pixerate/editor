@@ -7,11 +7,12 @@
  */
 
 import { brushSpecialtyInfo, type BrushSpecialtyKind } from '../brushes/specialty';
+import { daylightOf, glowGain } from './glow';
 import type { PaintBrush } from './brush-model';
 import type { PaintEditorController, PaintEditorState } from './controller';
 
 /** A quick action of a specialty guide. */
-export type BrushSpecialtyActionId = 'uv-on' | 'uv-off' | 'sun-on' | 'pick-water' | 'warm-canvas' | 'step-heat' | 'cool-canvas' | 'add-magnet' | 'cure-ferrofluid' | 'tilt-view' | 'reset-tilt' | 'seed-pattern';
+export type BrushSpecialtyActionId = 'uv-on' | 'uv-off' | 'sun-on' | 'pick-water' | 'lights-off' | 'lights-on' | 'let-time-pass' | 'warm-canvas' | 'step-heat' | 'cool-canvas' | 'add-magnet' | 'cure-ferrofluid' | 'tilt-view' | 'reset-tilt' | 'seed-pattern';
 
 /** One click that sets the canvas up for a specialty: a button label and the agent tool call that does it. */
 export interface BrushSpecialtyAction {
@@ -19,7 +20,7 @@ export interface BrushSpecialtyAction {
   /** Button label (`Turn on UV blacklight`, `Add magnet`…). */
   label: string;
   /** The paint agent tool that does the same (`set_uv_light`, `add_magnet`…). */
-  tool: 'set_uv_light' | 'set_brush' | 'paint_heat' | 'advance_heat' | 'clear_heat' | 'add_magnet' | 'cure_ferrofluid' | 'set_view_tilt' | 'seed_live_patterns';
+  tool: 'set_uv_light' | 'set_brush' | 'set_room_light' | 'advance_glow' | 'paint_heat' | 'advance_heat' | 'clear_heat' | 'add_magnet' | 'cure_ferrofluid' | 'set_view_tilt' | 'seed_live_patterns';
   /** That tool's arguments (document pixels). */
   arguments: Record<string, unknown>;
 }
@@ -47,6 +48,7 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
   if (brush.thermochromic.hotColor !== null) out.push('thermochromic');
   if (brush.photochromic) out.push('photochromic');
   if (brush.hydrochromic) out.push('hydrochromic');
+  if (brush.phosphor && brush.phosphor.amount > 0) out.push('phosphor');
   if (brush.iridescence) out.push('iridescence');
   if (brush.glitter && brush.glitter.amount > 0) out.push('glitter');
   if (brush.puff && brush.puff.expansion > 0 && brush.engine === 'impasto') out.push('puff');
@@ -57,7 +59,7 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
 }
 
 /** What the guides read from the editor state. */
-export type BrushSpecialtyGuideState = Pick<PaintEditorState, 'brush' | 'uvLight' | 'heat' | 'viewTilt' | 'hasMutationAgent' | 'wet'> & {
+export type BrushSpecialtyGuideState = Pick<PaintEditorState, 'brush' | 'uvLight' | 'roomLight' | 'glow' | 'heat' | 'viewTilt' | 'hasMutationAgent' | 'wet'> & {
   document: Pick<PaintEditorState['document'], 'canvas' | 'magnets' | 'ferro' | 'activeLayerId'>;
 };
 
@@ -71,7 +73,7 @@ export function warmCanvasHeat(canvas: { width: number; height: number }): { poi
  * specialty brush, or the UV blacklight, heat, magnets or a view tilt is set on the canvas.
  */
 export function specialtyInPlay(state: BrushSpecialtyGuideState): boolean {
-  return paintBrushSpecialties(state.brush).length > 0 || state.uvLight.on || state.heat.hotCells > 0 || (state.document.magnets?.length ?? 0) > 0 || state.viewTilt.x !== 0 || state.viewTilt.y !== 0;
+  return paintBrushSpecialties(state.brush).length > 0 || state.uvLight.on || state.roomLight.level < 1 || state.heat.hotCells > 0 || (state.document.magnets?.length ?? 0) > 0 || state.viewTilt.x !== 0 || state.viewTilt.y !== 0;
 }
 
 const PATTERN_WORDS: Readonly<Record<string, string>> = { spots: 'spot', stripes: 'stripe', coral: 'coral', maze: 'maze', worms: 'worm' };
@@ -142,6 +144,20 @@ export function brushSpecialtyGuides(state: BrushSpecialtyGuideState, options: {
         const status = wet ? `The paper is wet in places — the ink shows ${wetColor} there, and fades back as it dries` : `The paper is dry — paint, then brush water over the ink to shift it toward ${wetColor}`;
         return guide(kind, status, wet, [{ id: 'pick-water', label: 'Pick up Add water', tool: 'set_brush', arguments: { id: 'add-water' } }]);
       }
+      case 'phosphor': {
+        const daylight = daylightOf(state.roomLight, state.uvLight);
+        const glowing = glowGain(state.glow.charge, daylight);
+        const charge = percent(state.glow.charge);
+        if (state.roomLight.level >= 1) {
+          return guide(kind, `The room is lit — the paint is charging (charge ${charge}%); turn the light off to see it glow`, false, [{ id: 'lights-off', label: 'Lights off', tool: 'set_room_light', arguments: { level: 0 } }]);
+        }
+        const actions: BrushSpecialtyAction[] = [
+          { id: 'let-time-pass', label: 'Let time pass', tool: 'advance_glow', arguments: { seconds: 30 } },
+          { id: 'lights-on', label: 'Lights on', tool: 'set_room_light', arguments: { level: 1 } },
+        ];
+        const status = glowing < 0.05 ? `The glow has faded (charge ${charge}%) — turn the light on to recharge it` : `In the dark — the paint glows at ${charge}% charge and fades as time passes`;
+        return guide(kind, status, glowing >= 0.05, actions);
+      }
       case 'iridescence': {
         const flat = state.viewTilt.x === 0 && state.viewTilt.y === 0;
         return flat
@@ -202,6 +218,10 @@ export function runBrushSpecialtyAction(controller: PaintEditorController, actio
       return controller.setUvLight(a);
     case 'set_brush':
       return controller.setBrush(a);
+    case 'set_room_light':
+      return controller.setRoomLight(a);
+    case 'advance_glow':
+      return controller.advanceGlow((action.arguments as { seconds?: number }).seconds);
     case 'paint_heat':
       return controller.paintHeat(a);
     case 'advance_heat':

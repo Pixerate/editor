@@ -200,6 +200,8 @@ public struct SetSurfaceArguments: Sendable {
     public var paper: JSONValue?
     /// UV light on top of the surface's own (as set_uv_light).
     public var uvLight: JSONValue?
+    /// Room light on top of the surface's own (as set_room_light).
+    public var roomLight: JSONValue?
     /// Ageing preview on top of the surface's own (as set_age).
     public var age: JSONValue?
     /// Symmetry on top of the surface's own (as set_symmetry).
@@ -237,6 +239,7 @@ public struct SetSurfaceArguments: Sendable {
         name = try args.string("name")
         paper = args.argument("paper")
         uvLight = args.argument("uvLight")
+        roomLight = args.argument("roomLight")
         age = args.argument("age")
         symmetry = args.argument("symmetry")
         magnets = try args.array("magnets")
@@ -824,6 +827,7 @@ public struct SetBrushArguments: Sendable {
         case thermochromic
         case photochromic
         case hydrochromic
+        case phosphor
         case iridescence
         case glitter
         case puff
@@ -880,6 +884,8 @@ public struct SetBrushArguments: Sendable {
     public var photochromic: JSONValue?
     /// Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries.
     public var hydrochromic: JSONValue?
+    /// Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it).
+    public var phosphor: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -939,6 +945,7 @@ public struct SetBrushArguments: Sendable {
         thermochromic = args.argument("thermochromic")
         photochromic = args.argument("photochromic")
         hydrochromic = args.argument("hydrochromic")
+        phosphor = args.argument("phosphor")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")
@@ -2389,6 +2396,35 @@ public struct SetUvLightArguments: Sendable {
 public struct GetUvLightArguments: Sendable {
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `set_room_light`.
+public struct SetRoomLightArguments: Sendable {
+    /// Ordinary light in the room, 0 (dark) ..
+    public var level: Double
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        level = try args.required(try args.number("level"), "level")
+    }
+}
+
+/// Arguments of `get_room_light`.
+public struct GetRoomLightArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `advance_glow`.
+public struct AdvanceGlowArguments: Sendable {
+    /// Seconds to let pass, more than 0 up to 3600 (default 30).
+    public var seconds: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        seconds = try args.number("seconds")
     }
 }
 
@@ -4128,6 +4164,8 @@ public struct CreateBrushArguments: Sendable {
     public var photochromic: JSONValue?
     /// Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries.
     public var hydrochromic: JSONValue?
+    /// Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it).
+    public var phosphor: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -4186,6 +4224,7 @@ public struct CreateBrushArguments: Sendable {
         thermochromic = args.argument("thermochromic")
         photochromic = args.argument("photochromic")
         hydrochromic = args.argument("hydrochromic")
+        phosphor = args.argument("phosphor")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")
@@ -4270,6 +4309,7 @@ public struct UpdateBrushArguments: Sendable {
         case thermochromic
         case photochromic
         case hydrochromic
+        case phosphor
         case iridescence
         case glitter
         case puff
@@ -4326,6 +4366,8 @@ public struct UpdateBrushArguments: Sendable {
     public var photochromic: JSONValue?
     /// Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries.
     public var hydrochromic: JSONValue?
+    /// Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it).
+    public var phosphor: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -4385,6 +4427,7 @@ public struct UpdateBrushArguments: Sendable {
         thermochromic = args.argument("thermochromic")
         photochromic = args.argument("photochromic")
         hydrochromic = args.argument("hydrochromic")
+        phosphor = args.argument("phosphor")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")
@@ -4788,6 +4831,9 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .setInstantDry: try SetInstantDryArguments(args)
     case .setUvLight: try SetUvLightArguments(args)
     case .getUvLight: try GetUvLightArguments(args)
+    case .setRoomLight: try SetRoomLightArguments(args)
+    case .getRoomLight: try GetRoomLightArguments(args)
+    case .advanceGlow: try AdvanceGlowArguments(args)
     case .paintHeat: try PaintHeatArguments(args)
     case .advanceHeat: try AdvanceHeatArguments(args)
     case .clearHeat: try ClearHeatArguments(args)

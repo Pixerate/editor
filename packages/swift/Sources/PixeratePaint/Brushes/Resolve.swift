@@ -110,6 +110,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("thermochromic", "thermochromic", ["hotColor", "threshold"])
     out += each("photochromic", "photochromic", ["uvColor", "threshold"], CHROMIC_ENGINES)
     out += each("hydrochromic", "hydrochromic", ["wetColor", "threshold"], CHROMIC_ENGINES)
+    out += each("phosphor", "phosphor", ["color", "amount"], CHROMIC_ENGINES)
     out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
     out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
     out += each("puff", "puff", ["expansion", "threshold", "foam"], ["impasto"])
@@ -271,7 +272,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil || brush["shy"] != nil || brush["infection"] != nil || brush["elastic"] != nil { return "living" }
     if brush["iridescence"] != nil { return "iridescent" }
     if brush["glitter"] != nil { return "metallic" }
-    if (brush.path("light.amount")?.numberValue ?? 0) > 0 { return "glow" }
+    if (brush.path("light.amount")?.numberValue ?? 0) > 0 || brush["phosphor"] != nil { return "glow" }
     if engine == "sticker" { return "stickers" }
     if engine == "particle" { return "strands" }
     if engine == "impasto" { return (brush.path("behaviour.thick.metallic")?.numberValue ?? 0) > 0 ? "metallic" : "thick" }

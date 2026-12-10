@@ -1433,6 +1433,24 @@
             },
             "additionalProperties": false
           },
+          "phosphor": {
+            "type": "object",
+            "description": "Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it). The paint keeps its daylight colour; pale green or pale blue reads as real glow paint. Missing fields take their defaults.",
+            "properties": {
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "description": "Colour (#rrggbb) it glows (default #7dff9a)."
+              },
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How much phosphor the paint carries, 0..1 (default 0.8): how brightly it glows when charged."
+              }
+            },
+            "additionalProperties": false
+          },
           "iridescence": {
             "type": "object",
             "description": "Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.",
@@ -3708,6 +3726,24 @@
             },
             "additionalProperties": false
           },
+          "phosphor": {
+            "type": "object",
+            "description": "Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it). The paint keeps its daylight colour; pale green or pale blue reads as real glow paint. Missing fields take their defaults.",
+            "properties": {
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "description": "Colour (#rrggbb) it glows (default #7dff9a)."
+              },
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How much phosphor the paint carries, 0..1 (default 0.8): how brightly it glows when charged."
+              }
+            },
+            "additionalProperties": false
+          },
           "iridescence": {
             "type": "object",
             "description": "Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.",
@@ -4841,6 +4877,7 @@
                 "thermochromic",
                 "photochromic",
                 "hydrochromic",
+                "phosphor",
                 "iridescence",
                 "glitter",
                 "puff",

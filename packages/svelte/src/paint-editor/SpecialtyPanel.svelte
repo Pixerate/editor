@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { UV_LIGHT_SLIDERS, VIEW_TILT_SLIDERS, brushSpecialtyGuides, readPath, requestDeviceTiltPermission, startDeviceTilt, warmCanvasHeat, type PaintEditorController } from '@pixerate/editor/paint-editor';
+  import { ROOM_LIGHT_SLIDERS, UV_LIGHT_SLIDERS, VIEW_TILT_SLIDERS, brushSpecialtyGuides, readPath, requestDeviceTiltPermission, startDeviceTilt, warmCanvasHeat, type PaintEditorController } from '@pixerate/editor/paint-editor';
   import { untrack } from 'svelte';
   import PaintSlider from './PaintSlider.svelte';
   import FerroPanel from './FerroPanel.svelte';
@@ -52,13 +52,20 @@
   {/if}
   <div class="flex flex-col gap-1.5" data-testid="uv-heat-panel">
     <span class="font-medium text-slate-300">UV blacklight &amp; heat</span>
-    <p class="text-[11px] leading-snug text-slate-500">UV-fluorescent ink (UV marker) glows in its own colour under the blacklight; invisible UV ink shows only under it. Thermochromic ink (Thermochromic ink preset) shifts toward its hot colour where the canvas is warm.</p>
+    <p class="text-[11px] leading-snug text-slate-500">UV-fluorescent ink (UV marker) glows in its own colour under the blacklight; invisible UV ink shows only under it. Thermochromic ink (Thermochromic ink preset) shifts toward its hot colour where the canvas is warm. Turn the room light down and only paint that gives light shows: glow-in-the-dark paint (Glow paint) glows and fades as time passes.</p>
     <label class="flex items-center gap-2">
       <input type="checkbox" checked={snap.uvLight.on} onchange={(e) => run(() => controller.setUvLight({ on: e.currentTarget.checked }))} /> UV blacklight
     </label>
     {#each UV_LIGHT_SLIDERS as c (c.path)}
       <PaintSlider control={c} value={readPath(snap.uvLight, c.path)} onchange={(v) => run(() => controller.setUvLight({ [c.path]: v }))} />
     {/each}
+    {#each ROOM_LIGHT_SLIDERS as c (c.path)}
+      <PaintSlider control={c} value={readPath(snap.roomLight, c.path)} onchange={(v) => run(() => controller.setRoomLight({ [c.path]: v }))} />
+    {/each}
+    <div class="flex flex-wrap items-center gap-1">
+      <span class="text-[11px] text-slate-400" role="status">{`Glow-in-the-dark charge: ${Math.round(snap.glow.charge * 100)}%`}</span>
+      <button type="button" class={button} onclick={() => run(() => controller.advanceGlow(30))}>Let time pass</button>
+    </div>
     <span class="text-[11px] text-slate-400" role="status">{snap.heat.hotCells > 0 ? `Canvas heat: ${Math.round(snap.heat.max * 100)}% at its warmest` : 'Canvas is cool'}</span>
     <div class="flex flex-wrap items-center gap-1">
       <button type="button" class={button} onclick={() => run(() => controller.paintHeat(warmCanvasHeat(snap.document.canvas)))}>Warm canvas</button>

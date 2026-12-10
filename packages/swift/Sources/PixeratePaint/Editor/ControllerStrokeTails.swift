@@ -48,8 +48,8 @@ extension PaintEditorController {
         if liveStrokeRefusal(brush) != nil || brush.iridescence != nil || brush.glitter != nil || i.wet != nil || i.scraper != nil { return false }
         if l.pixelOffset.x != 0 || l.pixelOffset.y != 0 || isLayerLocked(l.locks, .pixels) || isLayerLocked(l.locks, .transparency) || tempLayerTargets[id] != nil { return false }
         if prev.liveStrokes?.get(id) != nil || prev.stickers?.get(id)?.isEmpty == false || prev.effectLayers?.get(id) != nil || prev.cultures?.get(id) != nil { return false }
-        if prev.thick?.get(id) != nil || prev.ferro?.get(id) != nil || prev.fluor?.get(id) != nil || prev.thermo?.get(id) != nil || prev.chroma?.get(id) != nil || wet.wetLayerIds().contains(id) { return false }
-        if s.thickChannels() != nil || s.ferroChannel != nil || s.fluorChannel != nil || s.thermoChannel != nil || s.chromaChannel != nil || s.sprayedStickers != nil { return false }
+        if prev.thick?.get(id) != nil || prev.ferro?.get(id) != nil || prev.fluor?.get(id) != nil || prev.thermo?.get(id) != nil || prev.chroma?.get(id) != nil || prev.phosphor?.get(id) != nil || wet.wetLayerIds().contains(id) { return false }
+        if s.thickChannels() != nil || s.ferroChannel != nil || s.fluorChannel != nil || s.thermoChannel != nil || s.chromaChannel != nil || s.phosphorChannel != nil || s.sprayedStickers != nil { return false }
         return stroke.effect?.live != true
     }
 

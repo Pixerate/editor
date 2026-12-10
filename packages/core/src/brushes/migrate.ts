@@ -89,7 +89,7 @@ function skeleton(b: ResolvedBrush): Brush {
 }
 
 /** Key order of a hand-written brush. */
-const ORDER = ['id', 'name', 'description', 'tags', 'kind', 'medium', 'variety', 'family', 'tool', 'tip', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'photochromic', 'hydrochromic', 'iridescence', 'glitter', 'puff', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'gravity', 'undead', 'shy', 'time', 'infection', 'elastic', 'weathering', 'colour'];
+const ORDER = ['id', 'name', 'description', 'tags', 'kind', 'medium', 'variety', 'family', 'tool', 'tip', 'marks', 'dynamics', 'behaviour', 'light', 'fluorescence', 'thermochromic', 'photochromic', 'hydrochromic', 'phosphor', 'iridescence', 'glitter', 'puff', 'ghost', 'mutation', 'ferro', 'motion', 'livePatterns', 'culture', 'echo', 'gravity', 'undead', 'shy', 'time', 'infection', 'elastic', 'weathering', 'colour'];
 
 /**
  * The facet brush a v1 brush (any `PaintBrush`, or the JSON of one) amounts to: its engine's

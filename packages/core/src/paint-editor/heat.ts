@@ -280,16 +280,26 @@ export class UvCache {
   private readonly tiles = new Map<TileKey, { inputs: unknown[]; tile: Tile }>();
   private spillCache: { fluor: TiledSurface; strength: number; surface: TiledSurface | null } | null = null;
 
-  render(color: TiledSurface, fluor: TiledSurface | undefined, uv: UvLightSettings): TiledSurface {
+  /**
+   * `glow` (optional): glow-in-the-dark phosphor (`doc.phosphor[id]`, `[R, G, B, amount]`) emitting
+   * at `gain` (`glowGain`), and the layer's light paint (`doc.light[id]`), which keeps its own
+   * brightness as the room dims.
+   */
+  render(color: TiledSurface, fluor: TiledSurface | undefined, uv: UvLightSettings, glow?: { phosphor?: TiledSurface; gain: number; light?: TiledSurface }): TiledSurface {
     if (!uv.on) return color;
     const uk = uvLightKey(uv);
-    const keys = new Set<TileKey>([...color.tiles.keys(), ...(fluor ? fluor.tiles.keys() : [])]);
+    const phosphor = glow?.phosphor && glow.gain > 0 ? glow.phosphor : undefined;
+    const pg = phosphor ? glow!.gain : 0;
+    const light = glow?.light && uv.ambient < 1 ? glow.light : undefined;
+    const keys = new Set<TileKey>([...color.tiles.keys(), ...(fluor ? fluor.tiles.keys() : []), ...(phosphor ? phosphor.tiles.keys() : [])]);
     const out = new Map<TileKey, Tile>();
     for (const key of keys) {
       const cTile = color.tiles.get(key) ?? null;
       const fTile = fluor?.tiles.get(key) ?? null;
-      if (!cTile && (!fTile || uv.strength <= 0)) continue;
-      const inputs: unknown[] = [cTile, fTile, uk];
+      const pTile = phosphor?.tiles.get(key) ?? null;
+      const lTile = light?.tiles.get(key) ?? null;
+      if (!cTile && (!fTile || uv.strength <= 0) && !pTile) continue;
+      const inputs: unknown[] = [cTile, fTile, uk, pTile, pg, lTile];
       const cached = this.tiles.get(key);
       if (cached && cached.inputs.length === inputs.length && cached.inputs.every((v, i) => v === inputs[i])) {
         out.set(key, cached.tile);
@@ -297,21 +307,32 @@ export class UvCache {
       }
       const cd = cTile ? expand4(cTile) : null;
       const fd = fTile && uv.strength > 0 ? expand4(fTile) : null;
+      const pd = pTile ? expand4(pTile) : null;
+      const ld = lTile ? expand1(lTile) : null;
       const dst = new Uint8ClampedArray(TILE * TILE * 4);
       const amb = uv.ambient;
       const str = uv.strength;
       for (let i = 0; i < dst.length; i += 4) {
         const ca = cd ? cd[i + 3] : 0;
         const fa = fd ? fd[i + 3] : 0;
-        if (ca === 0 && fa === 0) continue;
+        const pa = pd ? pd[i + 3] : 0;
+        if (ca === 0 && fa === 0 && pa === 0) continue;
         const fGain = (fa / 255) * str;
         const fCov = Math.min(1, fGain);
+        const pGain = (pa / 255) * pg;
+        const pCov = Math.min(1, pGain);
+        // Light paint gives its own light: it keeps its brightness as the room dims.
+        const lit = ld ? Math.min(1, (ld[i >> 2] / 255) * 1.5) : 0;
+        const a = amb + (1 - amb) * lit;
+        const cov = Math.max(fCov, pCov);
         for (let c = 0; c < 3; c++) {
-          const baseLin = ca > 0 ? SRGB_TO_LINEAR[cd![i + c]] * amb : 0;
-          const emLin = fa > 0 ? SRGB_TO_LINEAR[fd![i + c]] * (1 + 1.15 * fGain) : 0;
-          dst[i + c] = linearToSrgb8(baseLin * (1 - fCov * 0.5) + emLin * fCov);
+          const baseLin = ca > 0 ? SRGB_TO_LINEAR[cd![i + c]] * a : 0;
+          const emLin = fa > 0 ? SRGB_TO_LINEAR[fd![i + c]] * (1 + 1.15 * fGain) * fCov : 0;
+          // Phosphor glows softer than fluorescent ink under UV: it keeps its colour at full charge.
+          const phLin = pa > 0 ? SRGB_TO_LINEAR[pd![i + c]] * (1 + 0.3 * pGain) * pCov : 0;
+          dst[i + c] = linearToSrgb8(baseLin * (1 - cov * 0.5) + emLin + phLin);
         }
-        dst[i + 3] = Math.min(255, Math.max(ca, Math.round(fa * Math.min(1, str))));
+        dst[i + 3] = Math.min(255, Math.max(ca, Math.round(fa * Math.min(1, str)), Math.round(pa * Math.min(1, pg))));
       }
       const ft = finishTile(dst, 4, 0);
       if (ft) {
@@ -332,6 +353,24 @@ export class UvCache {
     this.spillCache = { fluor, strength: uv.strength, surface };
     return surface;
   }
+
+  private glowSpillCache: { phosphor: TiledSurface; gain: number; surface: TiledSurface | null } | null = null;
+
+  /** The halo of glowing phosphor (`glowGain` `gain`), as the UV spill of fluorescent ink. */
+  glowSpill(phosphor: TiledSurface | undefined, gain: number): TiledSurface | null {
+    if (!phosphor?.tiles.size || gain <= 0) return null;
+    const g = Math.round(gain * 1000) / 1000;
+    if (this.glowSpillCache && this.glowSpillCache.phosphor === phosphor && this.glowSpillCache.gain === g) return this.glowSpillCache.surface;
+    const surface = computeUvSpill(phosphor, g);
+    this.glowSpillCache = { phosphor, gain: g, surface };
+    return surface;
+  }
+}
+
+/** A 1-channel tile at full size. */
+function expand1(t: Tile): Uint8ClampedArray {
+  if (t.data.length === TILE * TILE) return t.data;
+  return new Uint8ClampedArray(TILE * TILE).fill((t.uniform ?? 0) & 255);
 }
 
 /** Coarse grid scale: 1 heat cell per 4×4 canvas pixels. */

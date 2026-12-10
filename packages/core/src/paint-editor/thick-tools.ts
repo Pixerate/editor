@@ -33,7 +33,7 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       name: 'get_specialty_guides',
       title: 'Read how to use the brush’s specialty paint',
       description:
-        'Reads guides for the specialty paint the active brush lays (ferro: ferrofluid, fluorescence: UV-fluorescent ink, thermochromic ink, photochromic ink (shifts under UV or sunlight), hydrochromic ink (shifts where wet), iridescence: thin-film, glitter, puff paint, ghost paint, mutation paint, livePatterns: reaction-diffusion), one per kind, empty for standard brushes and tools: title, howToUse (how strokes behave), status (whether the canvas is set up now: UV blacklight, heat, magnets, view tilt, a mutation agent, wet time), ready (the effect shows right away) and actions, the quick setups that apply now, each with the tool to call and its arguments (set_uv_light, set_brush, paint_heat, advance_heat, clear_heat, add_magnet, cure_ferrofluid, set_view_tilt, seed_live_patterns). Call it after set_brush with a specialty brush, run an action’s tool with its arguments, then call it again to check ready. Changes nothing. Returns brushId, specialties and guides.',
+        'Reads guides for the specialty paint the active brush lays (ferro: ferrofluid, fluorescence: UV-fluorescent ink, thermochromic ink, photochromic ink (shifts under UV or sunlight), hydrochromic ink (shifts where wet), phosphor: glow-in-the-dark paint, iridescence: thin-film, glitter, puff paint, ghost paint, mutation paint, livePatterns: reaction-diffusion), one per kind, empty for standard brushes and tools: title, howToUse (how strokes behave), status (whether the canvas is set up now: UV blacklight, room light, heat, magnets, view tilt, a mutation agent, wet time), ready (the effect shows right away) and actions, the quick setups that apply now, each with the tool to call and its arguments (set_uv_light, set_brush, set_room_light, advance_glow, paint_heat, advance_heat, clear_heat, add_magnet, cure_ferrofluid, set_view_tilt, seed_live_patterns). Call it after set_brush with a specialty brush, run an action’s tool with its arguments, then call it again to check ready. Changes nothing. Returns brushId, specialties and guides.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { title: 'Read how to use the brush’s specialty paint', ...READ },
       handler: () => {
@@ -165,6 +165,41 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { title: 'Read UV blacklight', ...READ },
       handler: () => ({ ...c.getUvLight(), fluorescentLayerIds: c.fluorescentLayerIds() }),
+    },
+    {
+      name: 'set_room_light',
+      title: 'Set the room light',
+      description:
+        'Sets how much ordinary light is in the room: level 1 is lit (the default), 0 is dark. As the room dims, the paper and every paint that gives no light dim with it, so in the dark only light paint (light.amount), glow-in-the-dark paint (the phosphor brush facet) and, under the UV light, fluorescent ink show. Glow-in-the-dark paint charges in light and fades in the dark as time passes (advance_glow). Combines with set_uv_light (daylight = level x the UV ambient while UV is on). Saved with the document, not an undo step. Returns level, the glow charge (0..1), daylight (0..1, how much ordinary colour shows), glowing (0..1, how brightly phosphor glows now) and phosphorLayerIds.',
+      inputSchema: {
+        type: 'object',
+        properties: { level: { type: 'number', minimum: 0, maximum: 1, description: 'Ordinary light in the room, 0 (dark) .. 1 (lit, default 1).' } },
+        required: ['level'],
+        additionalProperties: false,
+      },
+      annotations: { title: 'Set the room light', ...SET },
+      handler: (a) => ({ ...c.setRoomLight({ level: a.level as number }), ...c.getGlow(), phosphorLayerIds: c.phosphorLayerIds() }),
+    },
+    {
+      name: 'get_room_light',
+      title: 'Read the room light',
+      description: 'Reads the room light level (0 dark .. 1 lit), the glow-in-the-dark charge (0..1), daylight (0..1, how much ordinary colour shows with the UV light), glowing (0..1, how brightly phosphor glows now) and the ids of layers that hold glow-in-the-dark paint (phosphorLayerIds). Changes nothing.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      annotations: { title: 'Read the room light', ...READ },
+      handler: () => ({ ...c.getRoomLight(), ...c.getGlow(), phosphorLayerIds: c.phosphorLayerIds() }),
+    },
+    {
+      name: 'advance_glow',
+      title: 'Let time pass for glow-in-the-dark paint',
+      description:
+        'Lets seconds pass (0..3600, default 30) for glow-in-the-dark paint: its charge moves toward the light it sees (the room light plus three times the UV strength), charging quickly in light (half the gap per second or so in full light) and fading in the dark (to about a third of its excess per 60 s). Charge is one value for the whole painting. Time passing, not an undo step; saved with the document. Returns charge, daylight, glowing (how brightly phosphor glows now) and seconds.',
+      inputSchema: {
+        type: 'object',
+        properties: { seconds: { type: 'number', exclusiveMinimum: 0, maximum: 3600, description: 'Seconds to let pass, more than 0 up to 3600 (default 30).' } },
+        additionalProperties: false,
+      },
+      annotations: { title: 'Let time pass for glow-in-the-dark paint', ...WRITE },
+      handler: (a) => c.advanceGlow((a.seconds as number | undefined) ?? 30),
     },
     {
       name: 'paint_heat',

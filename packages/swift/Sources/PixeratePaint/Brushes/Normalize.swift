@@ -168,7 +168,7 @@ private func readPaint(_ value: JSONValue, _ path: String, _ problems: inout [St
 let CHROMIC_ENGINES = ["dab", "mixer", "impasto", "particle", "bristle", "vortex"]
 
 /// The facet order of a hand-written brush.
-let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "photochromic", "hydrochromic", "iridescence", "glitter", "puff", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "motion", "colour", "livePatterns"]
+let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "photochromic", "hydrochromic", "phosphor", "iridescence", "glitter", "puff", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "motion", "colour", "livePatterns"]
 
 func orderedBrush(_ brush: JSONObject) -> Brush {
     var out = Brush()
@@ -205,7 +205,7 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
         th["hotColor"] = .string(hc.lowercased())
         out["thermochromic"] = .object(th)
     }
-    for (ink, key) in [("photochromic", "uvColor"), ("hydrochromic", "wetColor")] {
+    for (ink, key) in [("photochromic", "uvColor"), ("hydrochromic", "wetColor"), ("phosphor", "color")] {
         if var f = out[ink]?.objectValue, let c = f[key]?.stringValue {
             f[key] = .string(c.lowercased())
             out[ink] = .object(f)
@@ -303,6 +303,10 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             drop(ink, "tools lay no \(ink) ink")
             brush[ink] = nil
         }
+        if brush["phosphor"] != nil {
+            drop("phosphor", "tools lay no glow-in-the-dark paint")
+            brush["phosphor"] = nil
+        }
         if brush["culture"] != nil {
             drop("culture", "tools lay no spores")
             brush["culture"] = nil
@@ -358,6 +362,13 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             } else if !CHROMIC_ENGINES.contains(engine) {
                 drop(ink, engine == "wet" ? "\(ink) ink is laid dry: use a dab, Mixer Brush, impasto, particle or bristle brush (not behaviour.surface \"wet\")" : "\(engine) marks lay no \(ink) ink; use a dab, Mixer Brush, impasto, particle or bristle brush")
                 brush[ink] = nil
+            }
+        }
+        if brush["phosphor"] != nil {
+            let engine = resolveEngine(brush)
+            if !CHROMIC_ENGINES.contains(engine) {
+                drop("phosphor", engine == "wet" ? "glow-in-the-dark paint is laid dry: use a dab, Mixer Brush, impasto, particle or bristle brush (not behaviour.surface \"wet\")" : "\(engine) marks lay no glow-in-the-dark paint; use a dab, Mixer Brush, impasto, particle or bristle brush")
+                brush["phosphor"] = nil
             }
         }
         if brush["photochromic"] != nil && brush["hydrochromic"] != nil {
@@ -564,7 +575,7 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
 // MARK: - Patches (`brushes/patch.ts`)
 
 /// The facets a patch can remove (`unset`), back to the engine's defaults.
-public let UNSETTABLE_BRUSH_FACETS = ["description", "tags", "medium", "variety", "family", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "photochromic", "hydrochromic", "iridescence", "glitter", "puff", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "motion", "colour", "livePatterns"]
+public let UNSETTABLE_BRUSH_FACETS = ["description", "tags", "medium", "variety", "family", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "photochromic", "hydrochromic", "phosphor", "iridescence", "glitter", "puff", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "motion", "colour", "livePatterns"]
 
 /// `base` with `patch` laid over it: objects merge, everything else (lists included) is replaced. Marks of another kind replace the marks.
 public func mergeBrushPatch(_ base: JSONObject, _ patch: JSONObject, _ path: String = "") -> JSONObject {

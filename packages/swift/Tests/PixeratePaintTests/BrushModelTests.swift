@@ -76,6 +76,27 @@ final class BrushModelTests: XCTestCase {
         XCTAssertEqual(chromaTwinBrush(resolved).photochromic, nil)
     }
 
+    func testPhosphorIsKeptOnDryMarksOnly() throws {
+        func normalized(_ extra: JSONObject) throws -> (Brush, [String]) {
+            var problems: [String] = []
+            var raw: JSONObject = ["id": "glow", "name": "Glow", "kind": "mark", "tip": ["shape": "round", "size": 12]]
+            for (k, v) in extra { raw[k] = v }
+            return (try normalizeBrushSpec(.object(raw), &problems), problems)
+        }
+        let (dry, _) = try normalized(["phosphor": ["color": "#5CE1FF", "amount": 0.6]])
+        XCTAssertEqual(dry.path("phosphor.color"), "#5ce1ff")
+        let (wet, wetProblems) = try normalized(["behaviour": ["surface": "wet"], "phosphor": ["color": "#5ce1ff"]])
+        XCTAssertNil(wet["phosphor"])
+        XCTAssertTrue(wetProblems.contains { $0.hasPrefix("phosphor dropped: glow-in-the-dark paint is laid dry") }, "\(wetProblems)")
+        let resolved = resolveBrush(dry)
+        XCTAssertEqual(resolved.phosphor, PhosphorSettings(color: "#5ce1ff", amount: 0.6))
+        XCTAssertEqual(resolved.family, "glow")
+        let twin = phosphorTwinBrush(resolved)
+        XCTAssertNil(twin.phosphor)
+        XCTAssertEqual(twin.tip.opacity, resolved.tip.opacity * 0.6, accuracy: 1e-12)
+        XCTAssertEqual(normalizePaintBrush(["phosphor": ["amount": 2]]).phosphor, PhosphorSettings(color: "#7dff9a", amount: 1))
+    }
+
     func testMigrationsMatchTheContracts() throws {
         let list = try XCTUnwrap(JSONValue.parse(ConformanceContracts.data("domains/brushes/migrations.json")).arrayValue)
         for item in list {

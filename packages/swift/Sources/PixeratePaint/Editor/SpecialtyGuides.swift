@@ -38,6 +38,7 @@ public func paintBrushSpecialties(_ b: PaintBrush) -> [String] {
     if b.thermochromic.hotColor != nil { out.append("thermochromic") }
     if b.photochromic != nil { out.append("photochromic") }
     if b.hydrochromic != nil { out.append("hydrochromic") }
+    if let p = b.phosphor, p.amount > 0 { out.append("phosphor") }
     if b.iridescence != nil { out.append("iridescence") }
     if let g = b.glitter, g.amount > 0 { out.append("glitter") }
     if let p = b.puff, p.expansion > 0, b.engine == "impasto" { out.append("puff") }
@@ -56,6 +57,7 @@ public func brushSpecialties(_ brush: Brush) -> [String] {
     if brush["thermochromic"] != nil { out.append("thermochromic") }
     if brush.path("photochromic.uvColor") != nil { out.append("photochromic") }
     if brush.path("hydrochromic.wetColor") != nil { out.append("hydrochromic") }
+    if brush["phosphor"] != nil { out.append("phosphor") }
     if brush["iridescence"] != nil { out.append("iridescence") }
     if brush["glitter"] != nil && (brush.path("glitter.amount")?.numberValue ?? 0.6) > 0 { out.append("glitter") }
     if brush["puff"] != nil && (brush.path("puff.expansion")?.numberValue ?? 0.7) > 0 { out.append("puff") }
@@ -129,6 +131,18 @@ extension PaintEditorController {
                     ? "The paper is wet in places — the ink shows \(wetColor) there, and fades back as it dries"
                     : "The paper is dry — paint, then brush water over the ink to shift it toward \(wetColor)"
                 return guide(kind, status, isWet, [BrushSpecialtyAction(id: "pick-water", label: "Pick up Add water", tool: "set_brush", arguments: ["id": "add-water"])])
+            case "phosphor":
+                let state = getGlow()
+                let charge = percent(state.charge)
+                if roomLight.level >= 1 {
+                    return guide(kind, "The room is lit — the paint is charging (charge \(charge)%); turn the light off to see it glow", false, [BrushSpecialtyAction(id: "lights-off", label: "Lights off", tool: "set_room_light", arguments: ["level": 0])])
+                }
+                let actions = [
+                    BrushSpecialtyAction(id: "let-time-pass", label: "Let time pass", tool: "advance_glow", arguments: ["seconds": 30]),
+                    BrushSpecialtyAction(id: "lights-on", label: "Lights on", tool: "set_room_light", arguments: ["level": 1]),
+                ]
+                let status = state.glowing < 0.05 ? "The glow has faded (charge \(charge)%) — turn the light on to recharge it" : "In the dark — the paint glows at \(charge)% charge and fades as time passes"
+                return guide(kind, status, state.glowing >= 0.05, actions)
             case "iridescence":
                 if viewTilt.x == 0 && viewTilt.y == 0 {
                     return guide(kind, "Tilt the view or move the light to shift interference colours", true, [BrushSpecialtyAction(id: "tilt-view", label: "Tilt view", tool: "set_view_tilt", arguments: ["x": 0.6, "y": -0.4])])
@@ -183,7 +197,7 @@ public func warmCanvasHeat(width: Int, height: Int) -> (points: [Point2], radius
 extension PaintEditorController {
     /// Whether specialty paint is in play (`specialtyInPlay`): a specialty brush, or the UV blacklight, heat, magnets or a view tilt.
     public var specialtyInPlay: Bool {
-        !paintBrushSpecialties(brush).isEmpty || uvLight.on || heatStats(doc.heat).hotCells > 0 || !(doc.magnets ?? []).isEmpty || viewTilt.x != 0 || viewTilt.y != 0
+        !paintBrushSpecialties(brush).isEmpty || uvLight.on || roomLight.level < 1 || heatStats(doc.heat).hotCells > 0 || !(doc.magnets ?? []).isEmpty || viewTilt.x != 0 || viewTilt.y != 0
     }
 
     /// Runs a guide's quick action on the editor, as its agent tool would (`runBrushSpecialtyAction`).
@@ -193,6 +207,8 @@ extension PaintEditorController {
         switch action.tool {
         case "set_brush": _ = try setBrushFacets(a.without("id", "unset"), id: a["id"]?.stringValue, unset: a["unset"]?.arrayValue?.compactMap(\.stringValue) ?? [])
         case "set_uv_light": _ = try setUvLight(on: a["on"]?.boolValue, strength: a["strength"]?.numberValue, ambient: a["ambient"]?.numberValue)
+        case "set_room_light": _ = try setRoomLight(level: a["level"]?.numberValue)
+        case "advance_glow": _ = try advanceGlow(seconds: a["seconds"]?.numberValue ?? 30)
         case "paint_heat": _ = try paintHeat(points: points, radius: a["radius"]?.numberValue, temperature: a["temperature"]?.numberValue)
         case "advance_heat": _ = try advanceHeat(steps: a["steps"]?.numberValue.map { Int($0) })
         case "clear_heat": _ = try clearHeat()

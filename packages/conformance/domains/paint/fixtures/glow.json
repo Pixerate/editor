@@ -1,0 +1,385 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "glow",
+  "description": "Glow-in-the-dark paint and the room light: a phosphor stroke lays its glow colour and amount in the layer's phosphor channel beside its pale daylight paint; set_room_light level 0 dims the paper and ordinary paint to black while light paint keeps its brightness and phosphor glows in its own colour with a halo at the glow charge; advance_glow fades the charge in the dark and recharges it in light; the Darkroom surface turns the room light off and the next surface turns it back on.",
+  "setup": {
+    "width": 64,
+    "height": 64,
+    "paper": "smooth"
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "glow-paint",
+        "color": "#e6f2dc",
+        "seed": 31,
+        "points": [
+          {
+            "x": 6,
+            "y": 14,
+            "pressure": 0.9
+          },
+          {
+            "x": 32,
+            "y": 14,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 14,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 30,
+            "width": 81,
+            "x": -9,
+            "y": -1
+          },
+          "dabs": 50,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/glow.1.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "ff5dad9eca9ececba403a59835735263f5ac36b220bd4254bd9e5c08aedcaf3b",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "color": "#c2410c",
+        "seed": 32,
+        "brush": {
+          "tip": {
+            "size": 8
+          }
+        },
+        "points": [
+          {
+            "x": 6,
+            "y": 34,
+            "pressure": 0.9
+          },
+          {
+            "x": 32,
+            "y": 34,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 34,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 14,
+            "width": 66,
+            "x": -1,
+            "y": 27
+          },
+          "dabs": 105,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "color": "#facc15",
+        "seed": 33,
+        "brush": {
+          "tip": {
+            "size": 6
+          },
+          "light": {
+            "amount": 0.9
+          }
+        },
+        "points": [
+          {
+            "x": 6,
+            "y": 50,
+            "pressure": 0.9
+          },
+          {
+            "x": 32,
+            "y": 50,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 50,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 12,
+            "width": 64,
+            "x": 0,
+            "y": 44
+          },
+          "dabs": 105,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3"
+        },
+        "pixels": {
+          "file": "png/glow.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "42e1c2c815a471ba0a13ad93a6c9885046ae8e5857874edf1d09654b4ea2c8ca",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_room_light",
+      "arguments": {
+        "level": 0
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "charge": 1,
+          "daylight": 0,
+          "glowing": 1,
+          "level": 0,
+          "phosphorLayerIds": [
+            "@1"
+          ]
+        },
+        "pixels": {
+          "file": "png/glow.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "332b21928057e320a4a5bfbcc79ecb84ae0dd37c0dd6645aa94e13b835a5916d",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "advance_glow",
+      "arguments": {
+        "seconds": 60
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "charge": 0.36787944117144233,
+          "daylight": 0,
+          "glowing": 0.36787944117144233,
+          "seconds": 60
+        },
+        "pixels": {
+          "file": "png/glow.5.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "5f444eab5bfc5bfc4e51bd757f4a0d18c9b7dc5c00a1e520be4b2f9b772315ae",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "get_room_light",
+      "arguments": {},
+      "pixels": false,
+      "expect": {
+        "result": {
+          "charge": 0.36787944117144233,
+          "daylight": 0,
+          "glowing": 0.36787944117144233,
+          "level": 0,
+          "phosphorLayerIds": [
+            "@1"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "set_room_light",
+      "arguments": {
+        "level": 1
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "charge": 0.36787944117144233,
+          "daylight": 1,
+          "glowing": 0,
+          "level": 1,
+          "phosphorLayerIds": [
+            "@1"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_glow",
+      "arguments": {
+        "seconds": 20
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "charge": 0.9999713017710278,
+          "daylight": 1,
+          "glowing": 0,
+          "seconds": 20
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "darkroom"
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#0b0b0f",
+            "depth": 0,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "smooth",
+            "name": "Smooth bristol",
+            "pattern": "smooth",
+            "permeability": 0.2,
+            "preset": "smooth",
+            "roughness": 0.05,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "field",
+            "id": "darkroom",
+            "name": "Darkroom",
+            "settings": {
+              "paper": {
+                "color": "#0b0b0f"
+              },
+              "roomLight": {
+                "level": 0
+              }
+            },
+            "tier": 2
+          }
+        },
+        "pixels": {
+          "file": "png/glow.9.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "332b21928057e320a4a5bfbcc79ecb84ae0dd37c0dd6645aa94e13b835a5916d",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_surface",
+      "arguments": {
+        "id": "smooth"
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "paper": {
+            "absorption": 0.3,
+            "color": "#ffffff",
+            "depth": 0,
+            "dry": {
+              "contrast": 1,
+              "invert": false
+            },
+            "family": "smooth",
+            "name": "Smooth bristol",
+            "pattern": "smooth",
+            "permeability": 0.2,
+            "preset": "smooth",
+            "roughness": 0.05,
+            "scale": 1,
+            "seed": 1,
+            "shading": 0,
+            "tiling": "mirror",
+            "wet": {
+              "contrast": 1,
+              "invert": false
+            }
+          },
+          "surface": {
+            "family": "grounded",
+            "id": "smooth",
+            "name": "Smooth bristol",
+            "tier": 1
+          }
+        },
+        "pixels": {
+          "file": "png/glow.10.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "42e1c2c815a471ba0a13ad93a6c9885046ae8e5857874edf1d09654b4ea2c8ca",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_room_light",
+      "arguments": {
+        "level": 2
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 1.",
+                "path": "/level"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__set_room_light\"."
+          }
+        },
+        "isError": true
+      }
+    }
+  ]
+}

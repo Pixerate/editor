@@ -26,6 +26,7 @@ func liveStrokeRefusal(_ brush: PaintBrush) -> String? {
         let ink = brush.photochromic != nil ? "photochromic" : "hydrochromic"
         return "The \(brush.name) brush lays \(ink) ink, which a stroke layer doesn't redraw yet; paint it on a pixel layer (add_layer), or remove \(ink) (set_brush)."
     }
+    if brush.phosphor != nil { return "The \(brush.name) brush lays glow-in-the-dark paint, which a stroke layer doesn't redraw yet; paint it on a pixel layer (add_layer), or remove phosphor (set_brush)." }
     if brush.ferro.amount > 0 { return "The \(brush.name) brush lays liquid ferrofluid, which a stroke layer doesn't redraw; paint ferrofluid on a pixel layer (add_layer), or set ferro.amount to 0 (set_brush)." }
     if brush.weathering != nil { return "The \(brush.name) brush lays weathering paint, which takes the relief of the paint under it, so a stroke layer can't redraw it; paint it on a pixel layer (add_layer), or remove weathering (set_brush)." }
     if brush.culture != nil { return "The \(brush.name) brush seeds a living mycelial culture (which grows into the layer's pixels), so it can't paint on a stroke layer; paint on a pixel layer (add_layer), or set culture to null (set_brush)." }

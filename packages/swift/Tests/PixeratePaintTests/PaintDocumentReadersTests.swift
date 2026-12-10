@@ -64,6 +64,38 @@ final class PaintDocumentReadersTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(decodeChroma(39)?.threshold), 38.0 / 126, accuracy: 1e-12)
     }
 
+    func testPhosphorRoundTripsAndGlowMath() throws {
+        let phosphor = try XCTUnwrap(phosphorToJSON(surface(4, seed: 9)))
+        XCTAssertEqual(phosphorToJSON(try phosphorFromJSON(phosphor)), phosphor)
+        XCTAssertEqual(message { try phosphorFromJSON(["rect": ["x": 0, "y": 0]]) }, "not a saved glow-in-the-dark channel")
+        XCTAssertEqual(message { try phosphorFromJSON(["rect": ["x": 0, "y": 0], "phosphor": "x"]) }, "the glow-in-the-dark channel is not a PNG data URL")
+        let uvOn = UvLightSettings(on: true, strength: 0.2, ambient: 0.5)
+        XCTAssertEqual(daylightOf(RoomLightSettings(level: 0.5), uvOn), 0.25)
+        XCTAssertEqual(sceneUv(RoomLightSettings(level: 0.4), DEFAULT_UV_LIGHT), UvLightSettings(on: true, strength: 0, ambient: 0.4))
+        XCTAssertEqual(sceneUv(DEFAULT_ROOM_LIGHT, DEFAULT_UV_LIGHT).on, false)
+        XCTAssertEqual(glowExposure(RoomLightSettings(level: 0), uvOn), 0.6000000000000001)
+        XCTAssertEqual(advanceGlowCharge(1, 60, 0), 0.36787944117144233)
+        XCTAssertEqual(advanceGlowCharge(0.4, 0, 1), 0.4)
+        XCTAssertEqual(glowGain(0.5, 0.25), 0.375)
+        XCTAssertEqual(normalizeRoomLight(level: 3), RoomLightSettings(level: 1))
+        XCTAssertEqual(normalizeRoomLight(level: .nan, RoomLightSettings(level: 0.3)), RoomLightSettings(level: 0.3))
+    }
+
+    func testRoomLightAndGlowSaveAndLoad() throws {
+        let c = try PaintEditorController(width: 32, height: 32)
+        XCTAssertThrowsError(try c.setRoomLight(level: 2))
+        XCTAssertThrowsError(try c.advanceGlow(seconds: 0))
+        try c.setRoomLight(level: 0)
+        try c.advanceGlow(seconds: 60)
+        let saved = c.toJSON()
+        XCTAssertEqual(saved["glow"], ["charge": 0.367879])
+        let d = try PaintEditorController(width: 8, height: 8)
+        _ = try d.loadJSON(.object(saved))
+        XCTAssertEqual(d.roomLight, RoomLightSettings(level: 0))
+        XCTAssertEqual(d.glow.charge, 0.367879, accuracy: 1e-12)
+        XCTAssertEqual(d.getGlow().glowing, 0.367879, accuracy: 1e-12)
+    }
+
     func testPaperEffectRoundTripsThroughTheDocumentWriter() throws {
         let c = try PaintEditorController(width: 8, height: 6)
         let data = (0..<(8 * 6 * 4)).map { UInt8($0 % 256) }

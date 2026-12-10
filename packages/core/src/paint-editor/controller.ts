@@ -192,6 +192,7 @@ import { PixelWebGL } from '../effects/pixel-webgl.js';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
 import { bakePuff } from './puff';
+import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
 import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, reliefInfo, thickFromJSON, thickToJSON, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import {
@@ -619,6 +620,10 @@ export interface PaintEditorState {
   wet: PaintWetStateInfo;
   /** The UV / blacklight view setting (saved with the document, not undo steps). */
   uvLight: UvLightSettings;
+  /** The room's ordinary light (saved with the document, not undo steps). */
+  roomLight: RoomLightSettings;
+  /** How much light glow-in-the-dark paint holds (saved with the document; time passing, not undo steps). */
+  glow: GlowState;
   /** The coarse heat field's temperature summary. */
   heat: HeatStats;
   /** Pending and active mutation exchanges (editor state, not saved with the document). */
@@ -935,6 +940,8 @@ interface HistoryEntry {
   guides?: { before: PaintGuides; after: PaintGuides };
   /** Steps that change the UV light (a surface that owns it): the light before and after. */
   uvLight?: { before: UvLightSettings; after: UvLightSettings };
+  /** Steps that change the room light (a surface that owns it): the light before and after. */
+  roomLight?: { before: RoomLightSettings; after: RoomLightSettings };
 }
 
 interface MutationEntry {
@@ -1150,6 +1157,8 @@ export class PaintEditorController {
   private nextMagnetId = 1;
   /** The UV / blacklight setting (saved with the document, not undo steps). */
   private uvLight: UvLightSettings = { ...DEFAULT_UV_LIGHT };
+  private roomLight: RoomLightSettings = { ...DEFAULT_ROOM_LIGHT };
+  private glow: GlowState = { ...DEFAULT_GLOW };
   private readonly uvCaches = new Map<string, UvCache>();
   private readonly thermoCaches = new Map<string, ThermoCache>();
   private readonly chromaCaches = new Map<string, ChromaCache>();
@@ -1590,6 +1599,8 @@ export class PaintEditorController {
         gpuActive: Boolean(this.wet.world?.gpuActive),
       },
       uvLight: { ...this.uvLight },
+      roomLight: { ...this.roomLight },
+      glow: { ...this.glow },
       heat: heatStats(this.doc.heat),
       mutations: this.mutations.map((m) => this.toMutationInfo(m)),
       hasMutationAgent: this.mutationListeners.size > 0 || this.mutationAgentConnected,
@@ -2156,6 +2167,7 @@ export class PaintEditorController {
     this.docRevision++;
     if (e.guides) this.restoreGuides(e.guides.before);
     if (e.uvLight) this.uvLight = { ...e.uvLight.before };
+    if (e.roomLight) this.roomLight = { ...e.roomLight.before };
     if (e.wet) {
       if (paper !== this.doc.paper) this.wet.paperChanged();
       this.wet.restore(e.wet.lost ? null : e.wet.before);
@@ -2183,6 +2195,7 @@ export class PaintEditorController {
     this.docRevision++;
     if (e.guides) this.restoreGuides(e.guides.after);
     if (e.uvLight) this.uvLight = { ...e.uvLight.after };
+    if (e.roomLight) this.roomLight = { ...e.roomLight.after };
     if (e.wet) {
       this.wet.restore(e.wet.lost ? null : e.wet.after);
       if (paper !== this.doc.paper) this.wet.paperChanged();
@@ -2330,6 +2343,7 @@ export class PaintEditorController {
         if (next.fluor?.[id] && (ox || oy)) next = { ...next, fluor: { ...next.fluor, [id]: translateSurface(next.fluor[id], ox, oy) } };
         if (next.thermo?.[id] && (ox || oy)) next = { ...next, thermo: { ...next.thermo, [id]: translateSurface(next.thermo[id], ox, oy) } };
         if (next.chroma?.[id] && (ox || oy)) next = { ...next, chroma: { ...next.chroma, [id]: translateSurface(next.chroma[id], ox, oy) } };
+        if (next.phosphor?.[id] && (ox || oy)) next = { ...next, phosphor: { ...next.phosphor, [id]: translateSurface(next.phosphor[id], ox, oy) } };
         if (next.light?.[id] && (ox || oy)) next = { ...next, light: { ...next.light, [id]: translateSurface(next.light[id], ox, oy) } };
         if (next.groundMemory?.[id] && (ox || oy)) next = { ...next, groundMemory: { ...next.groundMemory, [id]: translateSurface(next.groundMemory[id], ox, oy) } };
         if (next.cultures?.[id] && (ox || oy)) next = { ...next, cultures: { ...next.cultures, [id]: translateLayerCulture(next.cultures[id], ox, oy, width, height) } };
@@ -2425,6 +2439,11 @@ export class PaintEditorController {
       const uv = { ...(own.uvLight ?? {}), ...(update.uvLight ?? {}) };
       this.checkUvLight(uv);
       settings.uvLight = normalizeUvLight(uv, DEFAULT_UV_LIGHT);
+    }
+    if (own.roomLight || update.roomLight) {
+      const room = { ...(own.roomLight ?? {}), ...(update.roomLight ?? {}) };
+      this.checkRoomLight(room);
+      settings.roomLight = normalizeRoomLight(room, DEFAULT_ROOM_LIGHT);
     }
     if (own.age || update.age) {
       const age = { ...(own.age ?? {}), ...(update.age ?? {}) };
@@ -2538,6 +2557,7 @@ export class PaintEditorController {
     // What the previous surface set and this one doesn't goes back to its default.
     const previous = (this.doc.surface?.settings ?? {}) as SurfaceSettings;
     const uvLight = settings.uvLight ? { ...(settings.uvLight as UvLightSettings) } : previous.uvLight ? { ...DEFAULT_UV_LIGHT } : this.uvLight;
+    const roomLight = settings.roomLight ? { ...(settings.roomLight as RoomLightSettings) } : previous.roomLight ? { ...DEFAULT_ROOM_LIGHT } : this.roomLight;
     const age = settings.age ? (settings.age as PaintAgeSettings) : previous.age ? { ...DEFAULT_AGE } : this.age;
     const symmetry = settings.symmetry ? (settings.symmetry as SymmetryGuide) : previous.symmetry ? defaultGuides(this.doc.canvas).symmetry : this.guides.symmetry;
     if (!magnets && previous.magnets) magnets = [];
@@ -2566,6 +2586,7 @@ export class PaintEditorController {
       }
     }
     const uvBefore = { ...this.uvLight };
+    const roomBefore = { ...this.roomLight };
     const guidesBefore = this.guides;
     this.age = { ...age };
     next = this.withAge(next);
@@ -2575,6 +2596,10 @@ export class PaintEditorController {
     if (uvLight !== this.uvLight) {
       this.uvLight = { ...uvLight };
       if (entry) entry.uvLight = { before: uvBefore, after: { ...this.uvLight } };
+    }
+    if (roomLight !== this.roomLight) {
+      this.roomLight = { ...roomLight };
+      if (entry) entry.roomLight = { before: roomBefore, after: { ...this.roomLight } };
     }
     if (symmetry !== this.guides.symmetry) {
       this.guides = { ...this.guides, symmetry };
@@ -2595,7 +2620,7 @@ export class PaintEditorController {
     const surface = this.doc.surface;
     const settings = (surface?.settings ?? {}) as Record<string, Record<string, unknown> | unknown[] | undefined>;
     const [kind, ...rest] = typeof path === 'string' ? path.split('.') : [];
-    if (!surface || !kind || !rest.length || !['uvLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors', 'deposit'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
+    if (!surface || !kind || !rest.length || !['uvLight', 'roomLight', 'age', 'symmetry', 'paper', 'tilt', 'flow', 'terrain', 'magnetism', 'clock', 'water', 'memory', 'life', 'warp', 'mirrors', 'deposit'].includes(kind) || !settings[kind] || rest.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) {
       throw new PaintEditorError(`The surface ${surface ? `"${surface.id}"` : '(the paper alone)'} doesn't set "${path}"; use one of its surfaceSliders paths.`);
     }
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new PaintEditorError(`${path} must be a finite number.`);
@@ -2607,6 +2632,12 @@ export class PaintEditorController {
   }
 
   /** Throws a `PaintEditorError` when a UV light update is out of range. */
+  private checkRoomLight(update: Partial<RoomLightSettings>): void {
+    if (update.level !== undefined && !(typeof update.level === 'number' && Number.isFinite(update.level) && update.level >= 0 && update.level <= 1)) {
+      throw new PaintEditorError(`level ${update.level} is out of range; use 0 (dark) .. 1 (lit).`);
+    }
+  }
+
   private checkUvLight(update: Partial<UvLightSettings>): void {
     if (update.on !== undefined && typeof update.on !== 'boolean') throw new PaintEditorError('on must be true or false.');
     if (update.strength !== undefined && !(typeof update.strength === 'number' && Number.isFinite(update.strength) && update.strength >= 0 && update.strength <= 2)) {
@@ -2894,6 +2925,7 @@ export class PaintEditorController {
       ...this.fluorWithout(removedIds),
       ...this.thermoWithout(removedIds),
       ...this.chromaWithout(removedIds),
+      ...this.phosphorWithout(removedIds),
       ...this.ferroWithout(removedIds),
       ...this.culturesWithout(removedIds),
     });
@@ -2917,6 +2949,7 @@ export class PaintEditorController {
     const fluor: Record<string, TiledSurface> = { ...(this.doc.fluor ?? {}) };
     const thermo: Record<string, TiledSurface> = { ...(this.doc.thermo ?? {}) };
     const chroma: Record<string, TiledSurface> = { ...(this.doc.chroma ?? {}) };
+    const phosphor: Record<string, TiledSurface> = { ...(this.doc.phosphor ?? {}) };
     const cultures: Record<string, LayerCulture> = { ...(this.doc.cultures ?? {}) };
     const copy = (l: PaintLayer): PaintLayer => {
       const id = newPaintLayerId();
@@ -2927,6 +2960,7 @@ export class PaintEditorController {
       if (fluor[l.id]) fluor[id] = fluor[l.id];
       if (thermo[l.id]) thermo[id] = thermo[l.id];
       if (chroma[l.id]) chroma[id] = chroma[l.id];
+      if (phosphor[l.id]) phosphor[id] = phosphor[l.id];
       if (thick[l.id]) thick[id] = thick[l.id];
       if (stickers[l.id]) stickers[id] = stickers[l.id].map((x) => ({ ...x }));
       if (cultures[l.id]) cultures[id] = cloneLayerCulture(cultures[l.id]!);
@@ -2949,6 +2983,7 @@ export class PaintEditorController {
         ...(this.doc.fluor ? { fluor } : {}),
         ...(this.doc.thermo ? { thermo } : {}),
         ...(this.doc.chroma ? { chroma } : {}),
+        ...(this.doc.phosphor ? { phosphor } : {}),
         ...(this.doc.ferro ? { ferro } : {}),
         ...(this.doc.ferroSettings ? { ferroSettings } : {}),
         ...(this.doc.cultures ? { cultures } : {}),
@@ -3024,6 +3059,9 @@ export class PaintEditorController {
     const mergedChroma = this.doc.chroma?.[upper.id] || this.doc.chroma?.[below.id] ? mergeChroma(toDoc(this.doc.chroma?.[below.id], below), upper.visible ? toDoc(this.doc.chroma?.[upper.id], upper) : undefined, upper.visible ? upperDoc : undefined) : undefined;
     const chromaAfter = this.chromaWithout([upper.id, below.id]).chroma ?? (this.doc.chroma ? { ...this.doc.chroma } : undefined);
     const chroma = mergedChroma ? { ...(chromaAfter ?? {}), [below.id]: mergedChroma } : chromaAfter;
+    const mergedPhosphor = this.doc.phosphor?.[upper.id] || this.doc.phosphor?.[below.id] ? mergeFourChannel(toDoc(this.doc.phosphor?.[below.id], below), upper.visible ? toDoc(this.doc.phosphor?.[upper.id], upper) : undefined) : undefined;
+    const phosphorAfter = this.phosphorWithout([upper.id, below.id]).phosphor ?? (this.doc.phosphor ? { ...this.doc.phosphor } : undefined);
+    const phosphor = mergedPhosphor ? { ...(phosphorAfter ?? {}), [below.id]: mergedPhosphor } : phosphorAfter;
     const toDocCulture = (c: LayerCulture | undefined, l: PaintPixelLayer) =>
       c ? (l.offset.x || l.offset.y ? translateLayerCulture(c, l.offset.x, l.offset.y, this.doc.canvas.width, this.doc.canvas.height) : c) : undefined;
     const mergedCulture =
@@ -3046,6 +3084,7 @@ export class PaintEditorController {
         ...(fluor ? { fluor } : {}),
         ...(thermo ? { thermo } : {}),
         ...(chroma ? { chroma } : {}),
+        ...(phosphor ? { phosphor } : {}),
         ...(ferro !== undefined ? { ferro } : {}),
         ...(ferroSettings !== undefined ? { ferroSettings } : {}),
         cultures,
@@ -3076,6 +3115,7 @@ export class PaintEditorController {
           ...this.fluorWithout([l.id]),
           ...this.thermoWithout([l.id]),
           ...this.chromaWithout([l.id]),
+          ...this.phosphorWithout([l.id]),
           ...this.ferroWithout([l.id]),
           ...this.culturesWithout([l.id]),
         },
@@ -3142,6 +3182,7 @@ export class PaintEditorController {
     const th = this.doc.thermo?.[l.id];
     const thermo = th && opacity >= 0.5 ? this.thermoWithout([l.id]).thermo : undefined;
     const chroma = this.doc.chroma?.[l.id] && opacity >= 0.5 ? this.chromaWithout([l.id]).chroma : undefined;
+    const phosphor = this.doc.phosphor?.[l.id] && opacity >= 0.5 ? this.phosphorWithout([l.id]).phosphor : undefined;
     this.commit(
       'Fill layer',
       this.withPaintEvent(
@@ -3152,6 +3193,7 @@ export class PaintEditorController {
           ...(fluor ? { fluor } : {}),
           ...(thermo ? { thermo } : {}),
           ...(chroma ? { chroma } : {}),
+          ...(phosphor ? { phosphor } : {}),
           ...(fer ? { ferro, ferroSettings } : {}),
         }),
         { kind: 'fill', layerId: l.id, data: { color, opacity, grain: grainAmount, pressure, blend } },
@@ -5371,6 +5413,7 @@ export class PaintEditorController {
       fluor: !isSpecialEngine && (brush.fluorescence.amount > 0 || doc.fluor?.[layer.id]) ? { surface: doc.fluor?.[layer.id] ?? emptyFluor() } : null,
       thermo: !isSpecialEngine && (brush.thermochromic.hotColor !== null || doc.thermo?.[layer.id]) ? { surface: doc.thermo?.[layer.id] ?? emptyThermo() } : null,
       chroma: !isSpecialEngine && (brushChroma(brush) !== null || doc.chroma?.[layer.id]) ? { surface: doc.chroma?.[layer.id] ?? emptyChroma() } : null,
+      phosphor: !isSpecialEngine && (brush.phosphor !== undefined || doc.phosphor?.[layer.id]) ? { surface: doc.phosphor?.[layer.id] ?? emptyPhosphor() } : null,
       sticker: brush.engine === 'sticker' ? { nextId: this.nextStickerNumber(doc), art: this.stickerArt.get, variant: (ref) => this.stickerArt.variantFor(ref, this.colorScheme === 'dark') } : undefined,
       antimatter: brush.engine === 'antimatter' ? { targets: this.antimatterTargetsOf(doc, init.targets), now: () => (this.playingClock ?? defaultEffectClock).now() } : null,
       stampArt: this.stampArt,
@@ -5656,6 +5699,7 @@ export class PaintEditorController {
         const fluor = withLayerLight(this.doc.fluor, l.id, s.fluorChannel());
         const thermo = withLayerLight(this.doc.thermo, l.id, s.thermoChannel());
         const chroma = withLayerLight(this.doc.chroma, l.id, s.chromaChannel());
+        const phosphor = withLayerLight(this.doc.phosphor, l.id, s.phosphorChannel());
         const cultures = this.applyStrokeCulture(this.doc, s, l, surface, s.result!);
         let next = this.withWetEvents(
             withLiveStroke(
@@ -5669,6 +5713,7 @@ export class PaintEditorController {
                 ...(fluor ? { fluor } : {}),
                 ...(thermo ? { thermo } : {}),
                 ...(chroma ? { chroma } : {}),
+                ...(phosphor ? { phosphor } : {}),
                 ...(ferro ? { ferro } : { ferro: undefined }),
                 ...(ferroSettings ? { ferroSettings } : { ferroSettings: undefined }),
                 ...(cultures ? { cultures } : { cultures: undefined }),
@@ -6128,6 +6173,7 @@ export class PaintEditorController {
         const fl = s.fluorChannel();
         const th = s.thermoChannel();
         const chr = s.chromaChannel();
+        const phos = s.phosphorChannel();
         const cultures = this.applyStrokeCulture(out, s, l, surface, s.result!);
         const prev = out;
         out = withLiveStroke({
@@ -6141,6 +6187,7 @@ export class PaintEditorController {
           ...(fl ? { fluor: withLayerLight(out.fluor, l.id, fl) } : {}),
           ...(th ? { thermo: withLayerLight(out.thermo, l.id, th) } : {}),
           ...(chr ? { chroma: withLayerLight(out.chroma, l.id, chr) } : {}),
+          ...(phos ? { phosphor: withLayerLight(out.phosphor, l.id, phos) } : {}),
           ...(cultures ? { cultures } : { cultures: undefined }),
         }, stroke);
         out = this.withTailStroke(prev, out, s, stroke);
@@ -7417,6 +7464,14 @@ export class PaintEditorController {
     return { fluor: out };
   }
 
+  private phosphorWithout(ids: readonly string[]): { phosphor?: Record<string, TiledSurface> } {
+    const t = this.doc.phosphor;
+    if (!t || !ids.some((id) => t[id])) return {};
+    const out = { ...t };
+    for (const id of ids) delete out[id];
+    return { phosphor: out };
+  }
+
   private chromaWithout(ids: readonly string[]): { chroma?: Record<string, TiledSurface> } {
     const t = this.doc.chroma;
     if (!t || !ids.some((id) => t[id])) return {};
@@ -7462,6 +7517,45 @@ export class PaintEditorController {
     this.uvLight = normalizeUvLight(update, this.uvLight);
     this.emit('all');
     return { ...this.uvLight };
+  }
+
+  /** The room's ordinary light. */
+  getRoomLight(): RoomLightSettings {
+    return { ...this.roomLight };
+  }
+
+  /** Sets the room's ordinary light (0 dark .. 1 lit). Not an undo step; saved with the document. */
+  setRoomLight(update: Partial<RoomLightSettings>): RoomLightSettings {
+    if (!update || typeof update !== 'object') throw new PaintEditorError('Give level, 0 (dark) .. 1 (lit).');
+    this.checkRoomLight(update);
+    this.roomLight = normalizeRoomLight(update, this.roomLight);
+    this.emit('all');
+    return { ...this.roomLight };
+  }
+
+  /** How much light glow-in-the-dark paint holds (0..1), and how much daylight shows now (0..1). */
+  getGlow(): GlowState & { daylight: number; glowing: number } {
+    const daylight = daylightOf(this.roomLight, this.uvLight);
+    return { ...this.glow, daylight, glowing: glowGain(this.glow.charge, daylight) };
+  }
+
+  /**
+   * Lets `seconds` pass for glow-in-the-dark paint: its charge moves toward the light it sees (the
+   * room light plus the UV light), charging in light and fading in the dark. Time passing, not an
+   * undo step; saved with the document.
+   */
+  advanceGlow(seconds = 30): GlowState & { daylight: number; glowing: number; seconds: number } {
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= 3600)) throw new PaintEditorError(`seconds ${seconds} is out of range; use 0..3600 (more than 0).`);
+    this.glow = { charge: advanceGlowCharge(this.glow.charge, seconds, glowExposure(this.roomLight, this.uvLight)) };
+    this.emit('all');
+    return { ...this.getGlow(), seconds };
+  }
+
+  /** Layers that carry glow-in-the-dark paint. */
+  phosphorLayerIds(): string[] {
+    return Object.entries(this.doc.phosphor ?? {})
+      .filter(([id, s]) => s.tiles.size > 0 && Boolean(findLayer(this.doc.layers, id)))
+      .map(([id]) => id);
   }
 
   /**
@@ -8585,6 +8679,8 @@ export class PaintEditorController {
     target.adopt({ state: { canvas: target.doc.canvas, paper, layers: emptiedLayers(doc.layers), activeLayerId: doc.activeLayerId, strokes: [], ...(doc.authoredEffects ? { authoredEffects: doc.authoredEffects } : {}) }, extensions: {}, problems: [] });
     target.lighting = { ...this.lighting };
     target.uvLight = { ...this.uvLight };
+    target.roomLight = { ...this.roomLight };
+    target.glow = { ...this.glow };
     target.age = { ...this.age };
     // Effect paint: the target renders what it is missing with the same provider; at scale 1 it starts from these pixels.
     target.effects.set(this.effects.provider);
@@ -9166,8 +9262,12 @@ export class PaintEditorController {
    * Linear Dodge (`::uv`) spill layer directly above it.
    */
   private uvLayers(layers: PaintLayer[]): PaintLayer[] {
-    if (!this.uvLight.on) return layers;
+    const scene = sceneUv(this.roomLight, this.uvLight);
+    if (!scene.on) return layers;
     const fluor = this.doc.fluor ?? {};
+    const phosphor = this.doc.phosphor ?? {};
+    const light = this.doc.light ?? {};
+    const gain = glowGain(this.glow.charge, scene.ambient);
     const visit = (list: PaintLayer[]): PaintLayer[] => {
       let out: PaintLayer[] = [];
       for (const l of list) {
@@ -9182,11 +9282,16 @@ export class PaintEditorController {
         let cache = this.uvCaches.get(l.id);
         if (!cache) this.uvCaches.set(l.id, (cache = new UvCache()));
         const fl = fluor[l.id];
-        const surface = cache.render(l.surface, fl, this.uvLight);
+        const ph = phosphor[l.id];
+        const surface = cache.render(l.surface, fl, scene, ph || light[l.id] ? { phosphor: ph, gain, light: light[l.id] } : undefined);
         out.push(surface !== l.surface ? { ...l, surface } : l);
-        const spill = fl ? cache.spill(fl, this.uvLight) : null;
+        const spill = fl ? cache.spill(fl, scene) : null;
         if (spill) {
           out.push({ type: 'pixel', id: `${l.id}${UV_SPILL_SUFFIX}`, name: `${l.name} UV`, visible: l.visible, opacity: l.opacity, blend: 'linear-dodge', surface: spill, offset: { ...l.offset } } as PaintPixelLayer);
+        }
+        const glowSpill = cache.glowSpill(ph, gain);
+        if (glowSpill) {
+          out.push({ type: 'pixel', id: `${l.id}${GLOW_SPILL_SUFFIX}`, name: `${l.name} glow`, visible: l.visible, opacity: l.opacity, blend: 'linear-dodge', surface: glowSpill, offset: { ...l.offset } } as PaintPixelLayer);
         }
       }
       return out;
@@ -9346,7 +9451,7 @@ export class PaintEditorController {
     // Backlit paper shines through everything, the aged painting included: its light goes on top.
     const backlight = withBacklight && options.paper !== false && !options.layerIds ? this.backlightLayer(base) : null;
     if (backlight) top.push(backlight);
-    const under: ViewLayer[] = options.paper === false ? [] : [paperNode(uvPaper(this.doc.paper, this.uvLight), this.lighting)];
+    const under: ViewLayer[] = options.paper === false ? [] : [paperNode(uvPaper(this.doc.paper, sceneUv(this.roomLight, this.uvLight)), this.lighting)];
     if (options.paper !== false && this.doc.paperEffect) under.push(this.paperEffectNode(this.doc.paperEffect));
     if (view) under.push(...this.underlayLayers());
     if (view && this.xrayView) return [...under, ...top, this.xrayNode(base)];
@@ -9607,11 +9712,23 @@ export class PaintEditorController {
     }
     if (Object.keys(chroma).length) ext.chroma = chroma;
     else delete ext.chroma;
+    const phosphor: Record<string, unknown> = {};
+    for (const [id, c] of Object.entries(this.doc.phosphor ?? {})) {
+      if (!findLayer(this.doc.layers, id)) continue;
+      const saved = phosphorToJSON(c);
+      if (saved) phosphor[id] = saved;
+    }
+    if (Object.keys(phosphor).length) ext.phosphor = phosphor;
+    else delete ext.phosphor;
     const savedHeat = this.doc.heat ? heatToJSON(this.doc.heat) : null;
     if (savedHeat) ext.heat = savedHeat;
     else delete ext.heat;
     if (this.uvLight.on !== DEFAULT_UV_LIGHT.on || this.uvLight.strength !== DEFAULT_UV_LIGHT.strength || this.uvLight.ambient !== DEFAULT_UV_LIGHT.ambient) ext.uvLight = { ...this.uvLight };
     else delete ext.uvLight;
+    if (this.roomLight.level !== DEFAULT_ROOM_LIGHT.level) ext.roomLight = { ...this.roomLight };
+    else delete ext.roomLight;
+    if (this.glow.charge !== DEFAULT_GLOW.charge) ext.glow = { charge: Math.round(this.glow.charge * 1e6) / 1e6 };
+    else delete ext.glow;
     if (
       this.age.years !== DEFAULT_AGE.years ||
       this.age.varnish !== DEFAULT_AGE.varnish ||
@@ -9647,6 +9764,9 @@ export class PaintEditorController {
     if (Array.isArray(ext.brushSources)) this.brushSources.set(ext.brushSources.map((x, i) => readBrushSource(x, `brushSources[${i}]`, problems)).filter((x) => x !== null));
     this.lighting = normalizeLighting((ext.lighting as Partial<PaintLighting>) ?? {}, DEFAULT_LIGHTING);
     this.uvLight = normalizeUvLight((ext.uvLight as Partial<UvLightSettings>) ?? {}, DEFAULT_UV_LIGHT);
+    this.roomLight = normalizeRoomLight((ext.roomLight as Partial<RoomLightSettings>) ?? {}, DEFAULT_ROOM_LIGHT);
+    const savedCharge = (ext.glow as { charge?: unknown } | undefined)?.charge;
+    this.glow = { charge: typeof savedCharge === 'number' && Number.isFinite(savedCharge) ? Math.min(1, Math.max(0, savedCharge)) : DEFAULT_GLOW.charge };
     this.age = normalizeAge((ext.age as PaintAgeInput) ?? state.age, DEFAULT_AGE);
     if (
       this.age.years !== DEFAULT_AGE.years ||
@@ -9776,6 +9896,18 @@ export class PaintEditorController {
         }
       }
       if (Object.keys(chroma).length) state = { ...state, chroma };
+    }
+    if (ext.phosphor && typeof ext.phosphor === 'object') {
+      const phosphor: Record<string, TiledSurface> = {};
+      for (const [id, v] of Object.entries(ext.phosphor as Record<string, unknown>)) {
+        if (!isPixelLayer(findLayer(state.layers, id)?.layer)) continue;
+        try {
+          phosphor[id] = phosphorFromJSON(v);
+        } catch (e) {
+          problems.push(`The glow-in-the-dark paint of layer "${id}" could not be read (${(e as Error).message}); it loads without its glow.`);
+        }
+      }
+      if (Object.keys(phosphor).length) state = { ...state, phosphor };
     }
     if (ext.heat !== undefined) {
       const heat = heatFromJSON(ext.heat, state.canvas.width, state.canvas.height);
@@ -10125,8 +10257,11 @@ export class PaintEditorController {
     delete this.extensions.fluor;
     delete this.extensions.thermo;
     delete this.extensions.chroma;
+    delete this.extensions.phosphor;
     delete this.extensions.heat;
     delete this.extensions.uvLight;
+    delete this.extensions.roomLight;
+    delete this.extensions.glow;
     delete this.extensions.age;
     delete this.extensions.cultures;
     this.viewCompositor.clear();
@@ -10383,7 +10518,7 @@ export class PaintEditorController {
     }
     this.dryLayersFirst([target.id]);
     const l = this.paintTarget(target.id, 'transform');
-    const carried = ([['relief (thick paint)', this.doc.thick], ['light', this.doc.light], ['UV ink', this.doc.fluor], ['thermochromic ink', this.doc.thermo], ['photochromic or hydrochromic ink', this.doc.chroma], ['ferrofluid', this.doc.ferro], ['a living culture', this.doc.cultures]] as const)
+    const carried = ([['relief (thick paint)', this.doc.thick], ['light', this.doc.light], ['UV ink', this.doc.fluor], ['thermochromic ink', this.doc.thermo], ['photochromic or hydrochromic ink', this.doc.chroma], ['glow-in-the-dark paint', this.doc.phosphor], ['ferrofluid', this.doc.ferro], ['a living culture', this.doc.cultures]] as const)
       .filter(([, m]) => m?.[l.id] !== undefined)
       .map(([what]) => what);
     if (carried.length) throw new PaintEditorError(`Layer "${l.name}" carries ${carried.join(', ')}, which can't be transformed yet; transform a layer of plain paint (a placed picture or a dry sketch).`);
@@ -10971,8 +11106,8 @@ export class PaintEditorController {
     if (!isPixelLayer(l) || liveStrokeRefusal(brush) || brush.iridescence || brush.glitter || s.init.wet || s.init.scraper) return false;
     if (l.offset.x || l.offset.y || isLayerLocked(l, 'pixels') || isLayerLocked(l, 'transparency') || this.tempLayerTargets.has(id)) return false;
     if (prev.liveStrokes?.[id] || prev.stickers?.[id]?.length || prev.effectLayers?.[id] || prev.cultures?.[id]) return false;
-    if (prev.thick?.[id] || prev.ferro?.[id] || prev.fluor?.[id] || prev.thermo?.[id] || prev.chroma?.[id] || this.wet.wetLayerIds().includes(id)) return false;
-    if (s.thickChannels() || s.ferroChannel() || s.fluorChannel() || s.thermoChannel() || s.chromaChannel() || s.stickers()) return false;
+    if (prev.thick?.[id] || prev.ferro?.[id] || prev.fluor?.[id] || prev.thermo?.[id] || prev.chroma?.[id] || prev.phosphor?.[id] || this.wet.wetLayerIds().includes(id)) return false;
+    if (s.thickChannels() || s.ferroChannel() || s.fluorChannel() || s.thermoChannel() || s.chromaChannel() || s.phosphorChannel() || s.stickers()) return false;
     return !isLiveEffect(stroke);
   }
 
@@ -12819,6 +12954,7 @@ const moveRect = <R extends { x: number; y: number }>(r: R, dx: number, dy: numb
 /** The id suffix of a layer's spill pass in the compositor (and PSD export). */
 const SPILL_SUFFIX = '::light';
 const UV_SPILL_SUFFIX = '::uv';
+const GLOW_SPILL_SUFFIX = '::glow';
 
 /**
  * Where a stroke layer must redraw a stroke: the area it painted, or for an eraser or a stroke

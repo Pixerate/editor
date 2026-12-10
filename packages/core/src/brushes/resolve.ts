@@ -114,6 +114,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('thermochromic', 'thermochromic', ['hotColor', 'threshold']),
   ...each('photochromic', 'photochromic', ['uvColor', 'threshold'], CHROMIC),
   ...each('hydrochromic', 'hydrochromic', ['wetColor', 'threshold'], CHROMIC),
+  ...each('phosphor', 'phosphor', ['color', 'amount'], CHROMIC),
   ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
   ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
   ...each('puff', 'puff', ['expansion', 'threshold', 'foam'], ['impasto']),
@@ -270,7 +271,7 @@ export function resolveCategory(brush: Brush, engine: PaintBrushEngine = resolve
  * What a paint does (`PaintFamily`): the brush's own `family` when it names one, else derived
  * from its facets: antimatter, vortices, portals and gravity wells are volatile; ghost, undead and fluorescent paint ethereal;
  * thermochromic and ferrofluid paint reactive; culture, mutation, live patterns and shy paint living; thin
- * films iridescent; light paint glow; objects stickers; particles strands; thick paint metallic
+ * films iridescent; light paint and glow-in-the-dark paint glow; objects stickers; particles strands; thick paint metallic
  * or thick; spray marks spray; then the medium (dry, ink; paint is wet). Tools and scrapers,
  * which lay no paint, have none (`undefined`).
  */
@@ -284,7 +285,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if (brush.culture || brush.mutation || brush.livePatterns || brush.shy || brush.infection || brush.elastic) return 'living';
   if (brush.iridescence) return 'iridescent';
   if (brush.glitter) return 'metallic';
-  if ((brush.light?.amount ?? 0) > 0) return 'glow';
+  if ((brush.light?.amount ?? 0) > 0 || brush.phosphor) return 'glow';
   if (engine === 'sticker') return 'stickers';
   if (engine === 'particle') return 'strands';
   if (engine === 'impasto') return (brush.behaviour?.thick?.metallic ?? 0) > 0 ? 'metallic' : 'thick';

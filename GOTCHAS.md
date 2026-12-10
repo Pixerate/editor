@@ -5501,3 +5501,15 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: After a partial erase, a smudge or paint laid over photochromic ink, some pixels changed colour at the wrong UV level, or a photochromic pixel started reacting to water.
 - **Root Cause**: `doc.chroma[layerId]` stores `[R, G, B, code]`, where `code` packs the trigger (bit 7: hydrochromic) and the threshold (low 7 bits). The twin stroke that maintains the channel is an ordinary `PaintStrokeSession`: erasers scale channel 3, smudges and blenders average it, so a code of 140 (hydrochromic) erased by half becomes 70 (photochromic, another threshold).
 - **Solution / Workaround**: Never let a twin's channel 3 through as-is. With new ink, `finalizeChromaStroke` blends the colours by coverage but writes the new code only where coverage is at least half. Without ink, `settleChromaStroke` keeps each pixel's previous code unless the stroke took at least half of it (then clears the pixel), and keeps ink smudged into an empty pixel only when it arrived at full strength. Anything new that writes `doc.chroma` must do the same, in TypeScript and Swift.
+
+### [core/paint-editor] A Dark Room Dims Light Paint Too Unless the UV Pass Knows Which Pixels Give Light
+
+- **Issue / Symptom**: With the room light off, light paint (neon, `light.amount`) showed only its halo: its own pixels went black, because the dimming pass ran before the light pass and dimmed every pixel by the daylight level.
+- **Root Cause**: The room light reuses the UV pass (`sceneUv` → `UvCache.render`), which multiplies every layer's colour by `ambient`. `LightCache.glow` only brightens the colour it is given, and the halo comes from the undimmed document surface, so the halo survived and the stroke did not.
+- **Solution / Workaround**: Pass the layer's light channel into `UvCache.render` and keep emissive pixels at `ambient + (1 − ambient)·min(1, 1.5·light)`. Anything new that gives off light must take the same route, or it disappears in the dark. Phosphor also needs a softer overdrive than fluorescent ink (`1 + 0.3·gain`, not `1 + 1.15·gain`) or a full charge washes its core out to white.
+
+### [swift/paint] A New Stroke Twin Goes in `buildTwins`, Not `PaintStrokeSession.init`
+
+- **Issue / Symptom**: After the phosphor twin was added, `testPaintScenarios` crashed with signal 10 (stack overflow).
+- **Root Cause**: In debug builds the frame of `PaintStrokeSession.init` grew past the conformance runner's 512 KB task stack, the same overflow as "Portal exits replay wrong".
+- **Solution / Workaround**: The twin set-ups (light, fluor, thermo, chroma, phosphor, ferro) live in `@inline(never) private func buildTwins(_:)` in `Stroke.swift`, called after `apply` is set and before `buildEngine`. Put any new twin there, and have every twin helper clear the other twins (`t.phosphor = nil`, …), or a twin opens a twin of its own.

@@ -53,6 +53,8 @@ struct StrokeSessionInit {
     var thermo: TiledSurface? = nil
     /// Photochromic or hydrochromic ink: the layer's 4-channel chroma surface before the stroke (`Chromic.swift`).
     var chroma: TiledSurface? = nil
+    /// Glow-in-the-dark paint: the layer's 4-channel phosphor surface before the stroke (`Glow.swift`).
+    var phosphor: TiledSurface? = nil
     /// Ferrofluid paint: the layer's liquid ferrofluid channel before the stroke; a grey twin of the stroke paints it.
     var ferro: TiledSurface? = nil
     /// Effect paint: the effect (recorded with the stroke) and its rendered pixels.
@@ -188,6 +190,8 @@ final class PaintStrokeSession: PaintTileTarget {
     private let thermoBefore: TiledSurface?
     /// Photochromic or hydrochromic ink: the stroke's twin over the 4-channel chroma surface.
     private var chromaTwin: PaintStrokeSession?
+    /// Glow-in-the-dark paint: the stroke's twin over the 4-channel phosphor surface.
+    private var phosphorTwin: PaintStrokeSession?
     private let invisibleDaylight: Bool
     /// Ferrofluid paint: the stroke's twin over the ferrofluid channel.
     private var ferroTwin: PaintStrokeSession?
@@ -245,6 +249,9 @@ final class PaintStrokeSession: PaintTileTarget {
         return settleChromaStroke(after, before)
     }
 
+    /// Glow-in-the-dark paint: the layer's phosphor channel after the stroke, or nil when unchanged.
+    var phosphorChannel: TiledSurface? { phosphorTwin?.surfaceAfter }
+
     /// Ferrofluid paint: the layer's ferrofluid channel after the stroke, or nil when the stroke has no twin.
     var ferroChannel: TiledSurface? { ferroTwin?.surfaceAfter.map(shadowToFerro) }
 
@@ -275,6 +282,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.fluor = nil
         t.thermo = nil
         t.chroma = nil
+        t.phosphor = nil
         t.ferro = nil
         t.thick = nil
         t.relief = nil
@@ -298,6 +306,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.fluor = nil
         t.thermo = nil
         t.chroma = nil
+        t.phosphor = nil
         t.ferro = nil
         t.thick = nil
         t.relief = nil
@@ -332,6 +341,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.fluor = nil
         t.thermo = nil
         t.chroma = nil
+        t.phosphor = nil
         t.ferro = nil
         t.thick = nil
         t.relief = nil
@@ -361,6 +371,38 @@ final class PaintStrokeSession: PaintTileTarget {
         t.fluor = nil
         t.thermo = nil
         t.chroma = nil
+        t.phosphor = nil
+        t.ferro = nil
+        t.thick = nil
+        t.relief = nil
+        t.puff = nil
+        t.stickerNextId = nil
+        return try PaintStrokeSession(t)
+    }
+
+    /// The phosphor twin's session (its own frame: the init's debug frame is large).
+    @inline(never)
+    private static func makePhosphorTwin(_ i: StrokeSessionInit, _ phosphor: TiledSurface) throws -> PaintStrokeSession {
+        var t = i
+        t.surface = phosphor
+        t.lockTransparency = false
+        t.brush = phosphorTwinBrush(i.brush)
+        if let ph = i.brush.phosphor {
+            let rgb = hexToRgb8(ph.color)
+            t.color = [rgb[0], rgb[1], rgb[2], 255]
+            t.colorHex = ph.color
+            t.secondary = [rgb[0], rgb[1], rgb[2], 255]
+            t.mixerLoad = MixerLoad(reservoir: [Double(rgb[0]) / 255, Double(rgb[1]) / 255, Double(rgb[2]) / 255], amount: 1, pickup: nil)
+        }
+        t.inputFilter = nil
+        t.portals = nil
+        t.paint = nil
+        t.effect = nil
+        t.light = nil
+        t.fluor = nil
+        t.thermo = nil
+        t.chroma = nil
+        t.phosphor = nil
         t.ferro = nil
         t.thick = nil
         t.relief = nil
@@ -394,6 +436,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.fluor = nil
         t.thermo = nil
         t.chroma = nil
+        t.phosphor = nil
         t.thick = nil
         t.relief = nil
         t.puff = nil
@@ -408,6 +451,19 @@ final class PaintStrokeSession: PaintTileTarget {
         let brush = i.brush
         thermoBefore = i.thermo
         invisibleDaylight = brush.fluorescence.amount > 0 && brush.fluorescence.invisible && i.wet == nil && brush.engine != "sticker" && brush.engine != "antimatter" && brush.engine != "eraser" && brush.engine != "blender" && brush.engine != "smudge"
+        apply = StrokeApply(mode: brush.engine == "eraser" ? .erase : .paint, color: i.color, background: i.background, opacity: brush.tip.opacity, blend: brush.tip.blend, lockTransparency: i.lockTransparency, selection: i.selection, offset: i.offset)
+        try buildTwins(i)
+        buildEngine(i)
+    }
+
+    /**
+     * Opens the stroke's twins over the layer's light, fluorescent, thermochromic, chroma, phosphor
+     * and ferrofluid channels. Its own frame (`@inline(never)`): with every twin's call inlined into
+     * `init`, the debug frame overflowed the conformance runner's 512 KB Task stack once the phosphor
+     * twin was added (see GOTCHAS.md, "Portal exits replay wrong").
+     */
+    @inline(never)
+    private func buildTwins(_ i: StrokeSessionInit) throws {
         if let light = i.light, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
             lightTwin = try Self.makeLightTwin(i, light)
         }
@@ -420,11 +476,12 @@ final class PaintStrokeSession: PaintTileTarget {
         if let chroma = i.chroma, i.wet == nil, i.scraper == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
             chromaTwin = try Self.makeChromaTwin(i, chroma)
         }
+        if let phosphor = i.phosphor, i.wet == nil, i.scraper == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
+            phosphorTwin = try Self.makePhosphorTwin(i, phosphor)
+        }
         if let ferro = i.ferro, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
             ferroTwin = try Self.makeFerroTwin(i, ferro)
         }
-        apply = StrokeApply(mode: brush.engine == "eraser" ? .erase : .paint, color: i.color, background: i.background, opacity: brush.tip.opacity, blend: brush.tip.blend, lockTransparency: i.lockTransparency, selection: i.selection, offset: i.offset)
-        buildEngine(i)
     }
 
     /**
@@ -605,7 +662,7 @@ final class PaintStrokeSession: PaintTileTarget {
         if openings[index] != nil { return }
         openings[index] = from
         openEngineCopy(index, from)
-        for twin in [lightTwin, ferroTwin, fluorTwin, thermoTwin, chromaTwin] { twin?.openCopy(index, from) }
+        for twin in [lightTwin, ferroTwin, fluorTwin, thermoTwin, chromaTwin, phosphorTwin] { twin?.openCopy(index, from) }
     }
 
     /// The portal exits the stroke has opened so far, as recorded (#1011).
@@ -651,6 +708,7 @@ final class PaintStrokeSession: PaintTileTarget {
         let fRects = try fluorTwin?.push(filtered) ?? []
         _ = try thermoTwin?.push(filtered)
         _ = try chromaTwin?.push(filtered)
+        _ = try phosphorTwin?.push(filtered)
         if invisibleDaylight {
             for r in fRects { bounds = unionRect(bounds, r) }
             return fRects
@@ -762,6 +820,8 @@ final class PaintStrokeSession: PaintTileTarget {
             let tEnd = try thermoTwin.flatMap { $0.open ? try $0.end() : $0.result }
             let cEnd = try chromaTwin.flatMap { $0.open ? try $0.end() : $0.result }
             if let cb = cEnd?.bounds { bounds = unionRect(bounds, cb) }
+            let pEnd = try phosphorTwin.flatMap { $0.open ? try $0.end() : $0.result }
+            if let pb = pEnd?.bounds { bounds = unionRect(bounds, pb) }
             if let fb = fEnd?.bounds { bounds = unionRect(bounds, fb) }
             if let tb = tEnd?.bounds { bounds = unionRect(bounds, tb) }
             let twinChanged =
@@ -769,7 +829,8 @@ final class PaintStrokeSession: PaintTileTarget {
                 ferroTwin?.surfaceAfter != nil ||
                 fluorTwin?.surfaceAfter != nil ||
                 thermoTwin?.surfaceAfter != nil ||
-                chromaTwin?.surfaceAfter != nil
+                chromaTwin?.surfaceAfter != nil ||
+                phosphorTwin?.surfaceAfter != nil
             let changed = vEnd.surface != nil || twinChanged
             surfaceAfter = vEnd.surface ?? (twinChanged ? base : nil)
             let vs = v.vortexResult()
@@ -803,9 +864,10 @@ final class PaintStrokeSession: PaintTileTarget {
         let fEnd = try fluorTwin.flatMap { $0.open ? try $0.end() : $0.result }
         let tEnd = try thermoTwin.flatMap { $0.open ? try $0.end() : $0.result }
         let cEnd = try chromaTwin.flatMap { $0.open ? try $0.end() : $0.result }
+        let pEnd = try phosphorTwin.flatMap { $0.open ? try $0.end() : $0.result }
         if invisibleDaylight {
             if let fb = fEnd?.bounds { bounds = unionRect(bounds, fb) }
-            let changed = fluorTwin?.surfaceAfter != nil || chromaTwin?.surfaceAfter != nil
+            let changed = fluorTwin?.surfaceAfter != nil || chromaTwin?.surfaceAfter != nil || phosphorTwin?.surfaceAfter != nil
             surfaceAfter = changed ? base : nil
             let r = PaintStrokeResult(layerId: layerId, bounds: changed ? bounds : nil, dabs: fEnd?.dabs ?? 0, strokeId: nil)
             result = r
@@ -814,6 +876,7 @@ final class PaintStrokeSession: PaintTileTarget {
         if let fb = fEnd?.bounds { bounds = unionRect(bounds, fb) }
         if let tb = tEnd?.bounds { bounds = unionRect(bounds, tb) }
         if let cb = cEnd?.bounds { bounds = unionRect(bounds, cb) }
+        if let pb = pEnd?.bounds { bounds = unionRect(bounds, pb) }
         let ch = base.channels
         var tiles = base.tiles
         var changed = false
@@ -825,7 +888,7 @@ final class PaintStrokeSession: PaintTileTarget {
         }
         // An impasto stroke can change only the relief (a knife on dry colour).
         if let t = thickDriver, t.dabCount > 0 { changed = true }
-        if fluorTwin?.surfaceAfter != nil || thermoTwin?.surfaceAfter != nil || chromaTwin?.surfaceAfter != nil { changed = true }
+        if fluorTwin?.surfaceAfter != nil || thermoTwin?.surfaceAfter != nil || chromaTwin?.surfaceAfter != nil || phosphorTwin?.surfaceAfter != nil { changed = true }
         surfaceAfter = changed ? TiledSurface(channels: ch, tiles: tiles, defaultValue: base.defaultValue) : nil
         let dabs = dry?.dabCount ?? thickDriver?.dabCount ?? spray?.dabCount ?? wet!.dabCount
         var r = PaintStrokeResult(layerId: layerId, bounds: changed ? bounds : nil, dabs: dabs, strokeId: nil)

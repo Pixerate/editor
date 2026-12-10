@@ -93,7 +93,7 @@
             }
           ],
           "host": "paint",
-          "total": 32
+          "total": 33
         }
       }
     },
@@ -624,27 +624,12 @@
       },
       "expect": {
         "result": {
-          "brush": {
-            "dynamics": {
-              "minSize": 0.25,
-              "pressureSmoothing": 0.4,
-              "smoothing": 0.5,
-              "velocitySize": -0.45
-            },
-            "family": "ink",
-            "id": "glow-pen",
-            "kind": "mark",
-            "medium": "ink",
-            "name": "Ink pen copy",
-            "tip": {
-              "shape": "round",
-              "size": 4,
-              "spacing": 0.05
-            },
-            "variety": "pen"
-          },
-          "id": "glow-pen"
-        }
+          "error": {
+            "code": "tool_failed",
+            "message": "\"glow-pen\" is a built-in brush and can't be overwritten; duplicate it first (duplicate_brush) and change the copy."
+          }
+        },
+        "isError": true
       }
     },
     {
@@ -657,35 +642,12 @@
       },
       "expect": {
         "result": {
-          "brush": {
-            "dynamics": {
-              "minSize": 0.25,
-              "pressureSmoothing": 0.4,
-              "smoothing": 0.5,
-              "velocitySize": -0.45
-            },
-            "id": "glow-pen",
-            "kind": "mark",
-            "light": {
-              "amount": 1
-            },
-            "medium": "ink",
-            "name": "Ink pen copy",
-            "tip": {
-              "shape": "round",
-              "size": 4,
-              "spacing": 0.05
-            },
-            "variety": "pen"
-          },
-          "changed": [
-            "family",
-            "light"
-          ],
-          "id": "glow-pen",
-          "problems": [],
-          "warnings": []
-        }
+          "error": {
+            "code": "tool_failed",
+            "message": "\"glow-pen\" is a built-in brush and can't be changed; duplicate_brush makes a copy you can change."
+          }
+        },
+        "isError": true
       }
     },
     {
@@ -726,28 +688,36 @@
       "expect": {
         "result": {
           "brush": {
-            "dynamics": {
-              "minSize": 0.25,
-              "pressureSmoothing": 0.4,
-              "smoothing": 0.5,
-              "velocitySize": -0.45
+            "colour": {
+              "default": "#e0eef2",
+              "palette": [
+                "#e0eef2",
+                "#e6f2dc"
+              ]
             },
+            "dynamics": {
+              "minSize": 0.35,
+              "smoothing": 0.35
+            },
+            "family": "glow",
             "id": "glow-pen",
             "kind": "mark",
-            "light": {
-              "amount": 1
-            },
             "medium": "ink",
-            "name": "Ink pen copy",
-            "tip": {
-              "shape": "round",
-              "size": 4,
-              "spacing": 0.05
+            "name": "Glow pen",
+            "phosphor": {
+              "amount": 1,
+              "color": "#5ce1ff"
             },
-            "variety": "pen"
+            "tip": {
+              "hardness": 0.95,
+              "shape": "round",
+              "size": 6,
+              "spacing": 0.04
+            },
+            "variety": "glow-in-the-dark"
           },
-          "builtin": false,
-          "category": "light",
+          "builtin": true,
+          "category": "ink",
           "check": {
             "issues": [],
             "ok": true
@@ -764,8 +734,12 @@
       },
       "expect": {
         "result": {
-          "removed": "glow-pen"
-        }
+          "error": {
+            "code": "tool_failed",
+            "message": "\"glow-pen\" is a built-in brush and can't be removed; duplicate it first (duplicate_brush) and change the copy."
+          }
+        },
+        "isError": true
       }
     },
     {

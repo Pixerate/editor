@@ -233,33 +233,72 @@ public func computeUvSpill(_ fluor: TiledSurface, _ strength: Double) -> TiledSu
     return computeSpill(fluor, intensity, LightSpill(radius: 20, strength: Swift.min(2, 0.9 * strength)))
 }
 
+/// What `UvCache.render` draws besides daylight paint and fluorescent ink: glow-in-the-dark phosphor
+/// (`doc.phosphor[id]`, `[R, G, B, amount]`) emitting at `gain` (`glowGain`), and the layer's light
+/// paint (`doc.light[id]`), which keeps its own brightness as the room dims.
+public struct UvGlowInput {
+    public var phosphor: TiledSurface?
+    public var gain: Double
+    public var light: TiledSurface?
+
+    public init(phosphor: TiledSurface?, gain: Double, light: TiledSurface?) {
+        self.phosphor = phosphor
+        self.gain = gain
+        self.light = light
+    }
+}
+
+/// A 1-channel tile at full size.
+private func expand1(_ t: Tile) -> [UInt8] {
+    if t.data.count == TILE * TILE { return t.data }
+    return [UInt8](repeating: UInt8((t.uniform ?? 0) & 255), count: TILE * TILE)
+}
+
 /// Tile cache for UV blacklight rendering on one layer.
 public final class UvCache {
-    private var tiles: [TileKey: (cId: ObjectIdentifier?, fId: ObjectIdentifier?, uv: UvLightSettings, tile: Tile)] = [:]
+    private struct Inputs: Equatable {
+        var cId: ObjectIdentifier?
+        var fId: ObjectIdentifier?
+        var uv: UvLightSettings
+        var pId: ObjectIdentifier?
+        var pg: Double
+        var lId: ObjectIdentifier?
+    }
+
+    private var tiles: [TileKey: (inputs: Inputs, tile: Tile)] = [:]
     private var spillCache: (fluorId: ObjectIdentifier, strength: Double, surface: TiledSurface?)?
+    private var glowSpillCache: (phosphorId: ObjectIdentifier, gain: Double, surface: TiledSurface?)?
 
     public init() {}
 
-    public func render(_ color: TiledSurface, _ fluor: TiledSurface?, _ uv: UvLightSettings) -> TiledSurface {
+    /// The layer under `uv` (`sceneUv`); `glow` adds phosphor and light paint (pixel-identical without it).
+    public func render(_ color: TiledSurface, _ fluor: TiledSurface?, _ uv: UvLightSettings, glow: UvGlowInput? = nil) -> TiledSurface {
         if !uv.on { return color }
+        let phosphor = glow?.phosphor != nil && glow!.gain > 0 ? glow!.phosphor : nil
+        let pg = phosphor != nil ? glow!.gain : 0
+        let light = glow?.light != nil && uv.ambient < 1 ? glow!.light : nil
         var keys = color.tiles.keys
-        if let fluor {
-            for k in fluor.tiles.keys where !keys.contains(k) { keys.append(k) }
+        var keySet = Set(keys)
+        for extra in [fluor, phosphor] {
+            guard let extra else { continue }
+            for k in extra.tiles.keys where keySet.insert(k).inserted { keys.append(k) }
         }
         var out = OrderedMap<TileKey, Tile>()
-        let keySet = Set(keys)
         for key in keys {
             let cTile = color.tiles.get(key)
             let fTile = fluor?.tiles.get(key)
-            if cTile == nil && (fTile == nil || uv.strength <= 0) { continue }
-            let cId = cTile.map(ObjectIdentifier.init)
-            let fId = fTile.map(ObjectIdentifier.init)
-            if let cached = tiles[key], cached.cId == cId, cached.fId == fId, cached.uv == uv {
+            let pTile = phosphor?.tiles.get(key)
+            let lTile = light?.tiles.get(key)
+            if cTile == nil && (fTile == nil || uv.strength <= 0) && pTile == nil { continue }
+            let inputs = Inputs(cId: cTile.map(ObjectIdentifier.init), fId: fTile.map(ObjectIdentifier.init), uv: uv, pId: pTile.map(ObjectIdentifier.init), pg: pg, lId: lTile.map(ObjectIdentifier.init))
+            if let cached = tiles[key], cached.inputs == inputs {
                 out.set(key, cached.tile)
                 continue
             }
             let cd = cTile.map(expand4)
             let fd = (fTile != nil && uv.strength > 0) ? expand4(fTile!) : nil
+            let pd = pTile.map(expand4)
+            let ld = lTile.map(expand1)
             var dst = [UInt8](repeating: 0, count: TILE * TILE * 4)
             let amb = uv.ambient
             let str = uv.strength
@@ -268,18 +307,27 @@ public final class UvCache {
                 defer { i += 4 }
                 let ca = cd?[i + 3] ?? 0
                 let fa = fd?[i + 3] ?? 0
-                if ca == 0 && fa == 0 { continue }
+                let pa = pd?[i + 3] ?? 0
+                if ca == 0 && fa == 0 && pa == 0 { continue }
                 let fGain = (Double(fa) / 255) * str
                 let fCov = Swift.min(1, fGain)
+                let pGain = (Double(pa) / 255) * pg
+                let pCov = Swift.min(1, pGain)
+                // Light paint gives its own light: it keeps its brightness as the room dims.
+                let lit = ld.map { Swift.min(1, (Double($0[i >> 2]) / 255) * 1.5) } ?? 0
+                let a = amb + (1 - amb) * lit
+                let cov = Swift.max(fCov, pCov)
                 for c in 0..<3 {
-                    let baseLin = ca > 0 ? SRGB_TO_LINEAR[Int(cd![i + c])] * amb : 0
-                    let emLin = fa > 0 ? SRGB_TO_LINEAR[Int(fd![i + c])] * (1 + 1.15 * fGain) : 0
-                    dst[i + c] = UInt8(linearToSrgb8(baseLin * (1 - fCov * 0.5) + emLin * fCov))
+                    let baseLin = ca > 0 ? SRGB_TO_LINEAR[Int(cd![i + c])] * a : 0
+                    let emLin = fa > 0 ? SRGB_TO_LINEAR[Int(fd![i + c])] * (1 + 1.15 * fGain) * fCov : 0
+                    // Phosphor glows softer than fluorescent ink under UV: it keeps its colour at full charge.
+                    let phLin = pa > 0 ? SRGB_TO_LINEAR[Int(pd![i + c])] * (1 + 0.3 * pGain) * pCov : 0
+                    dst[i + c] = UInt8(linearToSrgb8(baseLin * (1 - cov * 0.5) + emLin + phLin))
                 }
-                dst[i + 3] = UInt8(Swift.min(255, Swift.max(Int(ca), Int(JS.round(Double(fa) * Swift.min(1, str))))))
+                dst[i + 3] = UInt8(Swift.min(255, Swift.max(Int(ca), Int(JS.round(Double(fa) * Swift.min(1, str))), Int(JS.round(Double(pa) * Swift.min(1, pg))))))
             }
             if let ft = finishTile(dst, 4, 0) {
-                tiles[key] = (cId, fId, uv, ft)
+                tiles[key] = (inputs, ft)
                 out.set(key, ft)
             }
         }
@@ -293,6 +341,17 @@ public final class UvCache {
         if let sc = spillCache, sc.fluorId == fid, sc.strength == uv.strength { return sc.surface }
         let s = computeUvSpill(fluor, uv.strength)
         spillCache = (fid, uv.strength, s)
+        return s
+    }
+
+    /// The halo of glowing phosphor (`glowGain` `gain`), as the UV spill of fluorescent ink.
+    public func glowSpill(_ phosphor: TiledSurface?, _ gain: Double) -> TiledSurface? {
+        guard let phosphor, !phosphor.tiles.isEmpty, gain > 0 else { return nil }
+        let g = JS.round(gain * 1000) / 1000
+        let pid = ObjectIdentifier(phosphor)
+        if let sc = glowSpillCache, sc.phosphorId == pid, sc.gain == g { return sc.surface }
+        let s = computeUvSpill(phosphor, g)
+        glowSpillCache = (pid, g, s)
         return s
     }
 }
