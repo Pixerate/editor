@@ -529,6 +529,39 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     thermochromic: { hotColor: '#ff7a18', threshold: 0.45 },
     colour: { default: '#1e3a8a', palette: ['#1e3a8a', '#312e81', '#065f46', '#7f1d1d'] },
   },
+  // --- Chromic inks: photochromic (UV or sunlight) and hydrochromic (wet paper) -------------
+  // Sun ink: near the paper's colour in the shade, a deep violet in the sun or under UV.
+  {
+    id: 'sun-ink', name: 'Sun ink', kind: 'mark', medium: 'ink', variety: 'photochromic', family: 'reactive',
+    tip: { shape: 'round', size: 14, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    photochromic: { uvColor: '#6d28d9', threshold: 0.25 },
+    colour: { default: '#efe9dc', palette: ['#efe9dc', '#e7eef6', '#f3e8ee'] },
+  },
+  // Sun tint: a soft pale-blue wash marker that deepens to cobalt in strong light.
+  {
+    id: 'sun-tint', name: 'Sun tint', kind: 'mark', medium: 'ink', variety: 'photochromic', family: 'reactive',
+    tip: { shape: 'round', size: 34, hardness: 0.4, spacing: 0.06, opacity: 0.85 },
+    dynamics: { smoothing: 0.3, minSize: 0.6 },
+    photochromic: { uvColor: '#1d4ed8', threshold: 0.5 },
+    colour: { default: '#c7d7ee', palette: ['#c7d7ee', '#f5d0c5', '#d9ead3'] },
+  },
+  // Magic water ink: near the paper's colour when dry, bright blue wherever the paper is wet.
+  {
+    id: 'magic-water-ink', name: 'Magic water ink', kind: 'mark', medium: 'ink', variety: 'hydrochromic', family: 'reactive',
+    tip: { shape: 'round', size: 14, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.4 },
+    hydrochromic: { wetColor: '#0284c7', threshold: 0.2 },
+    colour: { default: '#efe9dc', palette: ['#efe9dc', '#eef0f2'] },
+  },
+  // Rain reveal: a broad pale marker that blushes crimson where water lands and fades as it dries.
+  {
+    id: 'rain-reveal', name: 'Rain reveal', kind: 'mark', medium: 'ink', variety: 'hydrochromic', family: 'reactive',
+    tip: { shape: 'round', size: 30, hardness: 0.55, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.6 },
+    hydrochromic: { wetColor: '#be123c', threshold: 0.4 },
+    colour: { default: '#e9e4ea', palette: ['#e9e4ea', '#e6ece4'] },
+  },
   // --- Structural colour (thin-film iridescence) ---------------------------------------
   // Scarab lacquer: thick metallic impasto under a high-index chitin-like thin film.
   {

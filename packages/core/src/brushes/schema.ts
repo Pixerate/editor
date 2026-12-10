@@ -288,6 +288,16 @@ const THERMOCHROMIC = object('Thermochromic ink: shifts smoothly toward hotColor
   threshold: num(0.05, 0.95, 'Temperature 0.05..0.95 at which the colour shift is halfway (default 0.5).'),
 });
 
+const PHOTOCHROMIC = object('Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.', {
+  uvColor: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Colour (#rrggbb) the ink turns under UV.' },
+  threshold: num(0.05, 0.95, 'UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3).'),
+});
+
+const HYDROCHROMIC = object('Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for "magic water" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).', {
+  wetColor: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Colour (#rrggbb) the ink turns where wet.' },
+  threshold: num(0.05, 0.95, 'Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3).'),
+});
+
 const IRIDESCENCE = object('Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.', {
   thickness: num(100, 1000, 'Film thickness in nanometres, 100..1000 (default 400).'),
   pressureToThickness: unit('How much pen pressure shifts the film thickness per dab, 0..1 (default 0: uniform thickness).'),
@@ -480,6 +490,8 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     light: LIGHT,
     fluorescence: FLUORESCENCE,
     thermochromic: THERMOCHROMIC,
+    photochromic: PHOTOCHROMIC,
+    hydrochromic: HYDROCHROMIC,
     iridescence: IRIDESCENCE,
     glitter: GLITTER,
     puff: PUFF,
@@ -512,6 +524,8 @@ export const BRUSH_FACET_SCHEMAS = {
   light: LIGHT,
   fluorescence: FLUORESCENCE,
   thermochromic: THERMOCHROMIC,
+  photochromic: PHOTOCHROMIC,
+  hydrochromic: HYDROCHROMIC,
   iridescence: IRIDESCENCE,
   glitter: GLITTER,
   puff: PUFF,

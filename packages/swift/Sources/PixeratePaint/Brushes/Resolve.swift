@@ -108,6 +108,8 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("light", "light", ["amount", "pressure"])
     out += each("fluorescence", "fluorescence", ["amount", "invisible"])
     out += each("thermochromic", "thermochromic", ["hotColor", "threshold"])
+    out += each("photochromic", "photochromic", ["uvColor", "threshold"], CHROMIC_ENGINES)
+    out += each("hydrochromic", "hydrochromic", ["wetColor", "threshold"], CHROMIC_ENGINES)
     out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
     out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
     out += each("puff", "puff", ["expansion", "threshold", "foam"], ["impasto"])
@@ -265,7 +267,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     let marks = brush.path("marks.kind")?.stringValue
     if marks == "antimatter" || marks == "vortex" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
     if brush["ghost"] != nil || brush["undead"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
-    if brush["thermochromic"] != nil || brush["ferro"] != nil || brush["puff"] != nil { return "reactive" }
+    if brush["thermochromic"] != nil || brush["photochromic"] != nil || brush["hydrochromic"] != nil || brush["ferro"] != nil || brush["puff"] != nil { return "reactive" }
     if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil || brush["shy"] != nil || brush["infection"] != nil || brush["elastic"] != nil { return "living" }
     if brush["iridescence"] != nil { return "iridescent" }
     if brush["glitter"] != nil { return "metallic" }

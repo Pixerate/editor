@@ -665,6 +665,11 @@ extension PaintEditorController {
             if let saved = thermoToJSON(th) { thermo[id] = saved }
         }
         if !thermo.isEmpty { out["thermo"] = .object(thermo) }
+        var chroma = JSONObject()
+        for (id, c) in doc.chroma ?? OrderedMap() where findLayer(doc.layers, id) != nil {
+            if let saved = chromaToJSON(c) { chroma[id] = saved }
+        }
+        if !chroma.isEmpty { out["chroma"] = .object(chroma) }
         if let heat = doc.heat, let savedHeat = heatToJSON(heat) { out["heat"] = savedHeat }
         if uvLight != DEFAULT_UV_LIGHT { out["uvLight"] = uvLight.json }
         if let docAge = doc.age { out["age"] = docAge.json }
@@ -838,6 +843,25 @@ extension PaintEditorController {
             let cache = thermoCaches[id] ?? ThermoCache()
             thermoCaches[id] = cache
             let shifted = cache.render(l.pixelSurface, th, l.pixelOffset, heat)
+            if shifted !== l.pixelSurface { out = mapLayer(out, id) { $0.withSurface(shifted) } }
+        }
+        return out
+    }
+
+    /**
+     * The layers with photochromic ink shifted toward its UV colour while the UV light is on, and
+     * hydrochromic ink toward its wet colour where the paper is wet (`Chromic.swift`).
+     */
+    func chromaLayers(_ layers: [PaintLayer]) -> [PaintLayer] {
+        guard let chroma = doc.chroma else { return layers }
+        let wetLayers: PaintWetLayers = wet
+        let light = ChromaLight(uv: chromaUv(uvLight), wetness: { wetLayers.wetnessTile($0, $1) }, wetRevision: wet.clock * 1_000_000 + documentRevision)
+        var out = layers
+        for (id, ch) in chroma {
+            guard !ch.tiles.isEmpty, let l = findLayer(out, id)?.layer, l.isPixel else { continue }
+            let cache = chromaCaches[id] ?? ChromaCache()
+            chromaCaches[id] = cache
+            let shifted = cache.render(l.pixelSurface, ch, l.pixelOffset, light)
             if shifted !== l.pixelSurface { out = mapLayer(out, id) { $0.withSurface(shifted) } }
         }
         return out

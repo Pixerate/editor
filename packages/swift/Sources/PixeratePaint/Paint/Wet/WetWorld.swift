@@ -1931,6 +1931,32 @@ public final class WetWorld {
         return surface
     }
 
+    /**
+     * How wet each pixel of a document tile is, 0 (dry) .. 1 (soaked): the larger of the surface
+     * water (`min(1, depth * 2.5)`) and the damp paper (`min(1, paperWater * 4)`), row-major
+     * `WET_TILE * WET_TILE`; nil where nothing on the tile is wet. Hydrochromic ink reads it.
+     */
+    public func wetnessTile(_ id: String, _ tx: Int, _ ty: Int) -> [Float]? {
+        guard let lane = try? laneOf(id) else { return nil }
+        if tx < 0 || ty < 0 || tx >= layout.tilesX || ty >= layout.tilesY { return nil }
+        let slot = slotOf(lane.index * layout.perLane + ty * layout.tilesX + tx)
+        if slot < 0 { return nil }
+        let cur = slotPtr(slot) + parity * SET_PLANES * PL
+        var out = [Float](repeating: 0, count: WET_TILE * WET_TILE)
+        var any = false
+        for y in 0..<WET_TILE {
+            for x in 0..<WET_TILE {
+                let c = (y + 1) * S + x + 1
+                let w = Swift.max(Swift.min(1, Double(cur[P_RHO * PL + c]) * 2.5), Swift.min(1, Double(cur[P_SW * PL + c]) * 4))
+                if w > 0.002 {
+                    out[y * WET_TILE + x] = Float(w)
+                    any = true
+                }
+            }
+        }
+        return any ? out : nil
+    }
+
     /// The water as an overlay tile (RGBA, blue, alpha from surface depth and damp paper), or nil where nothing is wet.
     public func waterOverlay(_ id: String, _ tx: Int, _ ty: Int) -> [UInt8]? {
         guard let lane = try? laneOf(id) else { return nil }

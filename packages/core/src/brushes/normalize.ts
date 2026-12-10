@@ -13,6 +13,9 @@ import { BRUSH_ID } from '../paint-editor/brushes';
 import { BRUSH_FACET_SCHEMAS, BRUSH_JSON_SCHEMA, MAX_BRUSH_PALETTE } from './schema';
 import { isBrushSourceRef } from './sources';
 import { resolveEngine } from './resolve';
+
+/** Engines that lay photochromic and hydrochromic ink (their twin stroke paints the chroma channel; keep in step with `resolve.ts`). */
+const CHROMIC_ENGINES: readonly string[] = ['dab', 'mixer', 'impasto', 'particle', 'bristle', 'vortex'];
 import { BRUSH_TOOLS, type Brush, type BrushKind, type BrushPaint, type BrushTool } from './types';
 
 /** The tools that work on the wet layer. */
@@ -137,11 +140,13 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   if (typeof rest.fluorescence === 'number' && Number.isFinite(rest.fluorescence)) rest.fluorescence = { amount: rest.fluorescence };
   const out = readObject(rest, BRUSH_JSON_SCHEMA, 'brush', problems) as Partial<Brush>;
   if (out.thermochromic?.hotColor) out.thermochromic.hotColor = out.thermochromic.hotColor.toLowerCase();
+  if (out.photochromic?.uvColor) out.photochromic.uvColor = out.photochromic.uvColor.toLowerCase();
+  if (out.hydrochromic?.wetColor) out.hydrochromic.wetColor = out.hydrochromic.wetColor.toLowerCase();
   const brush: Brush = { id: raw.id, name, ...out, kind, ...(tool ? { tool } : {}), tip: out.tip ?? { shape: 'round' } } as Brush;
   // Keep the key order of a hand-written brush: identity, what it is, then the facets.
   const ordered = (): Brush => {
-    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
-    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
+    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
+    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, iridescence, glitter, puff, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
     return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as unknown as Brush;
   };
 
@@ -220,6 +225,12 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
       drop('puff', 'tools lay no puff paint');
       delete brush.puff;
     }
+    for (const ink of ['photochromic', 'hydrochromic'] as const) {
+      if (brush[ink]) {
+        drop(ink, `tools lay no ${ink} ink`);
+        delete brush[ink];
+      }
+    }
     if (brush.culture) {
       drop('culture', 'tools lay no spores');
       delete brush.culture;
@@ -296,6 +307,24 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   if (brush.puff && brush.kind !== 'tool' && resolveEngine(brush) !== 'impasto') {
     drop('puff', 'puff paint is thick paint: set behaviour.surface to "thick" (continuous marks, a round or flat tip)');
     delete brush.puff;
+  }
+  if (brush.kind !== 'tool') {
+    for (const [ink, key] of [['photochromic', 'uvColor'], ['hydrochromic', 'wetColor']] as const) {
+      const f = brush[ink] as Record<string, unknown> | undefined;
+      if (!f) continue;
+      const engine = resolveEngine(brush);
+      if (typeof f[key] !== 'string') {
+        drop(ink, `it needs ${key} (#rrggbb), the colour the ink turns`);
+        delete brush[ink];
+      } else if (!CHROMIC_ENGINES.includes(engine)) {
+        drop(ink, engine === 'wet' ? `${ink} ink is laid dry: use a dab, Mixer Brush, impasto, particle or bristle brush (not behaviour.surface "wet")` : `${engine} marks lay no ${ink} ink; use a dab, Mixer Brush, impasto, particle or bristle brush`);
+        delete brush[ink];
+      }
+    }
+    if (brush.photochromic && brush.hydrochromic) {
+      drop('hydrochromic', 'a brush lays one chromic ink; photochromic is kept');
+      delete brush.hydrochromic;
+    }
   }
   if (brush.culture && brush.marks?.kind === 'objects') {
     drop('culture', 'object marks are stickers, not living ink');

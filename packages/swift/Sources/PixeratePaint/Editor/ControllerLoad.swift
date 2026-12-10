@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "chroma", "heat", "uvLight", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -251,6 +251,7 @@ extension PaintEditorController {
         litCaches.removeAll()
         uvCaches.removeAll()
         thermoCaches.removeAll()
+        chromaCaches.removeAll()
         xrayNodeCache = nil
         if let raw = ext["stickers"]?.objectValue {
             var stickers = OrderedMap<String, [Sticker]>()
@@ -325,6 +326,7 @@ extension PaintEditorController {
         if let light = channels("light", "light paint", "without light", lightFromJSON) { state = state.with { $0.light = light } }
         if let fluor = channels("fluor", "fluorescent ink", "without fluorescence", fluorFromJSON) { state = state.with { $0.fluor = fluor } }
         if let thermo = channels("thermo", "thermochromic ink", "without thermochromic shift", thermoFromJSON) { state = state.with { $0.thermo = thermo } }
+        if let chroma = channels("chroma", "photochromic or hydrochromic ink", "without its colour shift", chromaFromJSON) { state = state.with { $0.chroma = chroma } }
         if let raw = ext["heat"] {
             if let heat = heatFromJSON(raw, width: state.canvas.width, height: state.canvas.height) { state = state.with { $0.heat = heat } } else { problems.append("The heat field could not be read; the canvas loads cool.") }
         }

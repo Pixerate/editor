@@ -1,0 +1,300 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "chromic",
+  "description": "Photochromic and hydrochromic ink: a dab stroke with photochromic lays a chroma code beside its pale paint and shifts toward its uvColor once set_uv_light's strength passes its threshold (sunlight with ambient 1), back when the light goes off; a hydrochromic stroke shifts toward its wetColor where add-water wets the paper and back once the paint is dried; covering paint erases the ink under it.",
+  "setup": {
+    "width": 64,
+    "height": 64,
+    "paper": "smooth"
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "sun-ink",
+        "color": "#efe9dc",
+        "seed": 21,
+        "points": [
+          {
+            "x": 6,
+            "y": 16,
+            "pressure": 0.9
+          },
+          {
+            "x": 32,
+            "y": 16,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 16,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 20,
+            "width": 72,
+            "x": -4,
+            "y": 6
+          },
+          "dabs": 80,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/chromic.1.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "75a65292c338b5abaac09995ff32d3588578e6cf265595899c4cc3aea5a0ba3f",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "magic-water-ink",
+        "color": "#efe9dc",
+        "seed": 22,
+        "points": [
+          {
+            "x": 6,
+            "y": 44,
+            "pressure": 0.9
+          },
+          {
+            "x": 32,
+            "y": 44,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 44,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 20,
+            "width": 72,
+            "x": -4,
+            "y": 34
+          },
+          "dabs": 80,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s2"
+        },
+        "pixels": {
+          "file": "png/chromic.2.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "0f5978b54d2f439cb508cf3adbb350e9cf79da7ace54686729a84b82330edfcc",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_uv_light",
+      "arguments": {
+        "on": true,
+        "strength": 1,
+        "ambient": 1
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "ambient": 1,
+          "fluorescentLayerIds": [],
+          "on": true,
+          "strength": 1
+        },
+        "pixels": {
+          "file": "png/chromic.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "977d587d854092692c9e644aa9ad2df85465dc25f0d1b834768db3219097dd23",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_uv_light",
+      "arguments": {
+        "on": false
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "ambient": 1,
+          "fluorescentLayerIds": [],
+          "on": false,
+          "strength": 1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "add-water",
+        "seed": 23,
+        "brush": {
+          "tip": {
+            "size": 24
+          }
+        },
+        "points": [
+          {
+            "x": 34,
+            "y": 44,
+            "pressure": 1
+          },
+          {
+            "x": 47,
+            "y": 44,
+            "pressure": 1
+          },
+          {
+            "x": 60,
+            "y": 44,
+            "pressure": 1
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 38,
+            "width": 64,
+            "x": 15,
+            "y": 25
+          },
+          "dabs": 10,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3",
+          "wet": true
+        },
+        "pixels": {
+          "file": "png/chromic.5.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "4a34aba7150034586ee88a03523c373aa7fc5496ab8235d2b4414b2505ade67b",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "dry_paint",
+      "arguments": {},
+      "pixels": true,
+      "expect": {
+        "result": {
+          "dried": [
+            {
+              "bounds": {
+                "height": 64,
+                "width": 64,
+                "x": 0,
+                "y": 0
+              },
+              "layerId": "@1"
+            }
+          ],
+          "stillWet": false
+        },
+        "pixels": {
+          "file": "png/chromic.6.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "bbf3c6eade283b1441291ba0bc3c3e29d076e4581bf95fa33cc2c46829b2d8fd",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "color": "#1f2937",
+        "seed": 24,
+        "brush": {
+          "tip": {
+            "size": 10
+          }
+        },
+        "points": [
+          {
+            "x": 40,
+            "y": 16,
+            "pressure": 0.9
+          },
+          {
+            "x": 49,
+            "y": 16,
+            "pressure": 0.9
+          },
+          {
+            "x": 58,
+            "y": 16,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": false,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 18,
+            "width": 36,
+            "x": 31,
+            "y": 7
+          },
+          "dabs": 37,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s4"
+        }
+      }
+    },
+    {
+      "tool": "set_uv_light",
+      "arguments": {
+        "on": true,
+        "strength": 1,
+        "ambient": 1
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "ambient": 1,
+          "fluorescentLayerIds": [],
+          "on": true,
+          "strength": 1
+        },
+        "pixels": {
+          "file": "png/chromic.8.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "ee394fa647520df0fd3d735da73969bd7d67516eb5bc3686724d52c5e8d9f858",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}

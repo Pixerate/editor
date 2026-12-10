@@ -225,10 +225,12 @@ describe('specialty brushes', () => {
   const sectionOf = (brush: Brush, id: string, profile = PAINT_PROFILE) => brushEditorSections(brush, profile).find((s) => s.id === id);
 
   it('names the specialty kinds of a brush from its facets', () => {
-    expect(BRUSH_SPECIALTIES.map((s) => s.id)).toEqual(['ferro', 'fluorescence', 'thermochromic', 'iridescence', 'glitter', 'puff', 'ghost', 'mutation', 'livePatterns']);
+    expect(BRUSH_SPECIALTIES.map((s) => s.id)).toEqual(['ferro', 'fluorescence', 'thermochromic', 'photochromic', 'hydrochromic', 'iridescence', 'glitter', 'puff', 'ghost', 'mutation', 'livePatterns']);
     expect(brushSpecialties(preset('ferrofluid'))).toEqual(['ferro']);
     expect(brushSpecialties(preset('uv-marker'))).toEqual(['fluorescence']);
     expect(brushSpecialties(preset('thermo-ink'))).toEqual(['thermochromic']);
+    expect(brushSpecialties(preset('sun-ink'))).toEqual(['photochromic']);
+    expect(brushSpecialties(preset('magic-water-ink'))).toEqual(['hydrochromic']);
     expect(brushSpecialties(preset('scarab-lacquer'))).toEqual(['iridescence']);
     expect(brushSpecialties(preset('gold-glitter'))).toEqual(['glitter']);
     expect(brushSpecialties(preset('colourshift-flake'))).toEqual(['iridescence', 'glitter']);
@@ -248,7 +250,7 @@ describe('specialty brushes', () => {
     const groups = brushLibraryGroups(entries);
     const specialty = groups.find((g) => g.id === 'specialty')!;
     expect(specialty.title).toBe('Specialty');
-    expect(specialty.varieties.map((v) => v.title)).toEqual(['Live patterns', 'UV-fluorescent', 'Thermochromic', 'Iridescence', 'Glitter', 'Puff paint', 'Ghost paint', 'Mutation paint', 'Ferrofluid']);
+    expect(specialty.varieties.map((v) => v.title)).toEqual(['Live patterns', 'UV-fluorescent', 'Thermochromic', 'Photochromic', 'Hydrochromic', 'Iridescence', 'Glitter', 'Puff paint', 'Ghost paint', 'Mutation paint', 'Ferrofluid']);
     expect(specialty.varieties.find((v) => v.variety === 'ferro')!.entries.map((e) => e.brush.id)).toEqual(['ferrofluid', 'ferro-ink']);
     const standard = groups.filter((g) => g.id !== 'specialty').flatMap((g) => g.varieties.flatMap((v) => v.entries));
     expect(standard.some((e) => isSpecialtyBrush(e.brush))).toBe(false);
@@ -269,7 +271,7 @@ describe('specialty brushes', () => {
     expect(specialty.controls.every((c) => c.hint === undefined)).toBe(true);
     expect(control(wash, 'livePatterns.pattern')).toMatchObject({ kind: 'choice', value: 'none' });
     // Dry brushes have no ghost paint or live patterns; tools have no specialty section.
-    expect(sectionOf(preset('pencil-6b'), 'specialty')!.controls.map((c) => c.path)).toEqual(['ferro.enabled', 'fluorescence.enabled', 'thermochromic.enabled', 'iridescence', 'glitter', 'mutation.enabled']);
+    expect(sectionOf(preset('pencil-6b'), 'specialty')!.controls.map((c) => c.path)).toEqual(['ferro.enabled', 'fluorescence.enabled', 'thermochromic.enabled', 'photochromic.enabled', 'hydrochromic.enabled', 'iridescence', 'glitter', 'mutation.enabled']);
     expect(sectionOf(preset('blender'), 'specialty')).toBeUndefined();
     // Other hosts paint none of them.
     expect(sectionOf(preset('pencil-6b'), 'specialty', CANVAS_PROFILE)).toBeUndefined();
@@ -296,6 +298,10 @@ describe('specialty brushes', () => {
     expect(on(preset('uv-marker'), 'fluorescence.enabled', false).fluorescence).toBeUndefined();
     expect(on(preset('ink-pen'), 'thermochromic.enabled', true).thermochromic).toEqual({ hotColor: '#f97316', threshold: 0.5 });
     expect(on(preset('ink-pen'), 'ferro.enabled', true).ferro).toEqual({ amount: 0.8 });
+    expect(on(preset('ink-pen'), 'photochromic.enabled', true).photochromic).toEqual({ uvColor: '#7c3aed', threshold: 0.3 });
+    expect(on(preset('ink-pen'), 'hydrochromic.enabled', true).hydrochromic).toEqual({ wetColor: '#0ea5e9', threshold: 0.3 });
+    expect(on(preset('sun-ink'), 'photochromic.enabled', false).photochromic).toBeUndefined();
+    expect(sectionOf(preset('magic-water-ink'), 'specialty')!.controls.map((c) => c.path)).toEqual(expect.arrayContaining(['hydrochromic.wetColor', 'hydrochromic.threshold']));
     expect(brushSpecialties(on(preset('watercolor-wash'), 'ghost.enabled', true))).toEqual(['ghost']);
     expect(brushSpecialties(on(preset('ink-pen'), 'mutation.enabled', true))).toEqual(['mutation']);
     expect(on(preset('ink-pen'), 'iridescence', true).iridescence).toEqual({ thickness: 400 });

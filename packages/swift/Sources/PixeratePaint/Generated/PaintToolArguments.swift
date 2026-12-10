@@ -822,6 +822,8 @@ public struct SetBrushArguments: Sendable {
         case light
         case fluorescence
         case thermochromic
+        case photochromic
+        case hydrochromic
         case iridescence
         case glitter
         case puff
@@ -874,6 +876,10 @@ public struct SetBrushArguments: Sendable {
     public var fluorescence: JSONValue?
     /// Thermochromic ink: shifts smoothly toward hotColor where the canvas heat field warms it past threshold.
     public var thermochromic: JSONValue?
+    /// Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off.
+    public var photochromic: JSONValue?
+    /// Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries.
+    public var hydrochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -931,6 +937,8 @@ public struct SetBrushArguments: Sendable {
         light = args.argument("light")
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
+        photochromic = args.argument("photochromic")
+        hydrochromic = args.argument("hydrochromic")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")
@@ -4116,6 +4124,10 @@ public struct CreateBrushArguments: Sendable {
     public var fluorescence: JSONValue?
     /// Thermochromic ink: shifts smoothly toward hotColor where the canvas heat field warms it past threshold.
     public var thermochromic: JSONValue?
+    /// Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off.
+    public var photochromic: JSONValue?
+    /// Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries.
+    public var hydrochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -4172,6 +4184,8 @@ public struct CreateBrushArguments: Sendable {
         light = args.argument("light")
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
+        photochromic = args.argument("photochromic")
+        hydrochromic = args.argument("hydrochromic")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")
@@ -4254,6 +4268,8 @@ public struct UpdateBrushArguments: Sendable {
         case light
         case fluorescence
         case thermochromic
+        case photochromic
+        case hydrochromic
         case iridescence
         case glitter
         case puff
@@ -4306,6 +4322,10 @@ public struct UpdateBrushArguments: Sendable {
     public var fluorescence: JSONValue?
     /// Thermochromic ink: shifts smoothly toward hotColor where the canvas heat field warms it past threshold.
     public var thermochromic: JSONValue?
+    /// Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off.
+    public var photochromic: JSONValue?
+    /// Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries.
+    public var hydrochromic: JSONValue?
     /// Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt.
     public var iridescence: JSONValue?
     /// Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes.
@@ -4363,6 +4383,8 @@ public struct UpdateBrushArguments: Sendable {
         light = args.argument("light")
         fluorescence = args.argument("fluorescence")
         thermochromic = args.argument("thermochromic")
+        photochromic = args.argument("photochromic")
+        hydrochromic = args.argument("hydrochromic")
         iridescence = args.argument("iridescence")
         glitter = args.argument("glitter")
         puff = args.argument("puff")

@@ -128,6 +128,54 @@ public struct ThermochromicSettings: Equatable, Sendable {
 
 public let DEFAULT_THERMOCHROMIC = ThermochromicSettings(hotColor: nil, threshold: 0.5)
 
+/// Photochromic ink: paint that shifts toward `uvColor` while the UV light is on (`doc.chroma`, `Chromic.swift`).
+public struct PhotochromicSettings: Equatable, Sendable {
+    /// Colour (#rrggbb) the ink turns under UV.
+    public var uvColor: String
+    /// UV light strength 0.05..0.95 at which the shift is halfway (default 0.3).
+    public var threshold: Double
+
+    public init(uvColor: String, threshold: Double = 0.3) {
+        self.uvColor = uvColor
+        self.threshold = threshold
+    }
+
+    var json: JSONValue { ["uvColor": .string(uvColor), "threshold": .number(threshold)] }
+}
+
+/// Hydrochromic ink: paint that shifts toward `wetColor` where the paper under it is wet (`doc.chroma`, `Chromic.swift`).
+public struct HydrochromicSettings: Equatable, Sendable {
+    /// Colour (#rrggbb) the ink turns where wet.
+    public var wetColor: String
+    /// Wetness 0.05..0.95 at which the shift is halfway (default 0.3).
+    public var threshold: Double
+
+    public init(wetColor: String, threshold: Double = 0.3) {
+        self.wetColor = wetColor
+        self.threshold = threshold
+    }
+
+    var json: JSONValue { ["wetColor": .string(wetColor), "threshold": .number(threshold)] }
+}
+
+/// A chromic ink facet (`readChromic`): `null` removes it, a non-object keeps `base`, and it needs a colour.
+private func readChromic(_ raw: JSONValue?, _ key: String, _ base: (color: String, threshold: Double)?) -> (color: String, threshold: Double)? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let given = r[key]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let color = given.flatMap({ isHexColor($0) ? $0.lowercased() : nil }) ?? base?.color else { return base }
+    return (color, rangeValue(r["threshold"], 0.05, 0.95, base?.threshold ?? 0.3))
+}
+
+func readPhotochromic(_ raw: JSONValue?, _ base: PhotochromicSettings?) -> PhotochromicSettings? {
+    readChromic(raw, "uvColor", base.map { ($0.uvColor, $0.threshold) }).map { PhotochromicSettings(uvColor: $0.color, threshold: $0.threshold) }
+}
+
+func readHydrochromic(_ raw: JSONValue?, _ base: HydrochromicSettings?) -> HydrochromicSettings? {
+    readChromic(raw, "wetColor", base.map { ($0.wetColor, $0.threshold) }).map { HydrochromicSettings(wetColor: $0.color, threshold: $0.threshold) }
+}
+
 /// Thin-film iridescence: interference coat whose hue shifts with the light and view angle.
 public struct IridescenceSettings: Equatable, Sendable {
     /// Film thickness at full pressure in nanometres (100..1000).
@@ -682,6 +730,10 @@ public struct PaintBrush: Equatable, Sendable {
     public var glitter: GlitterSettings? = nil
     /// Puff paint: swells into a raised matte foam where heated (nil: none).
     public var puff: PuffSettings? = nil
+    /// Photochromic ink: shifts toward `uvColor` under the UV light (nil: none).
+    public var photochromic: PhotochromicSettings? = nil
+    /// Hydrochromic ink: shifts toward `wetColor` where the paper is wet (nil: none).
+    public var hydrochromic: HydrochromicSettings? = nil
     public var ghost: GhostSettings? = nil
     public var mutation: MutationSettings? = nil
     public var ferro: FerroSettings = DEFAULT_FERRO
@@ -742,6 +794,8 @@ public struct PaintBrush: Equatable, Sendable {
         if let iridescence { o["iridescence"] = iridescence.json }
         if let glitter { o["glitter"] = glitter.json }
         if let puff { o["puff"] = puff.json }
+        if let photochromic { o["photochromic"] = photochromic.json }
+        if let hydrochromic { o["hydrochromic"] = hydrochromic.json }
         if let ghost { o["ghost"] = ghost.json }
         if let mutation { o["mutation"] = mutation.json }
         o["ferro"] = ferro.json
@@ -990,6 +1044,8 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         iridescence: readIridescence(raw["iridescence"], b.iridescence),
         glitter: readGlitter(raw["glitter"], b.glitter),
         puff: readPuff(raw["puff"], b.puff),
+        photochromic: readPhotochromic(raw["photochromic"], b.photochromic),
+        hydrochromic: readHydrochromic(raw["hydrochromic"], b.hydrochromic),
         ghost: ghost,
         mutation: mutation,
         ferro: normalizeFerro(raw["ferro"]?.objectValue ?? (raw["ferro"]?.numberValue.map { ["amount": .number($0)] } ?? [:]), b.ferro),

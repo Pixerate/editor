@@ -213,6 +213,11 @@ export const PAINT_DOCUMENT_JSON_SCHEMA: JsonSchema = {
           description: 'Per-layer thermochromic ink channels (layerId → bounds + PNG data URL).',
           additionalProperties: { type: 'object' },
         },
+        chroma: {
+          type: 'object',
+          description: 'Per-layer photochromic and hydrochromic ink channels (layerId → bounds + PNG data URL).',
+          additionalProperties: { type: 'object' },
+        },
         heat: {
           type: 'object',
           description: 'Coarse document heat field (width, height, png) when the canvas is warm.',

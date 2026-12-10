@@ -1607,6 +1607,24 @@ export class PaintWetLayers {
     this.stepsOwed = 0;
   }
 
+  /**
+   * How wet each pixel of document tile `(tx, ty)` is (0..1, row-major `TILE * TILE`), the wettest
+   * of every wet layer there (water soaks the paper, whichever layer it was painted on); `null`
+   * where nothing is wet. Hydrochromic ink reads it.
+   */
+  wetnessTile(tx: number, ty: number): Float32Array | null {
+    const w = this.world;
+    if (!w) return null;
+    let merged: Float32Array | null = null;
+    for (const id of w.laneIds()) {
+      const t = w.wetnessTile(id, tx, ty);
+      if (!t) continue;
+      if (!merged) merged = t;
+      else for (let i = 0; i < t.length; i++) if (t[i] > merged[i]) merged[i] = t[i];
+    }
+    return merged;
+  }
+
   /** Water overlay tiles (RGBA) over a document rectangle, for the view. */
   waterOverlay(rect: RasterRect): Array<{ tx: number; ty: number; data: Uint8ClampedArray }> {
     const w = this.world;

@@ -29,6 +29,8 @@ const EXCHANGE: readonly PaintBrushEngine[] = ['dab', 'wet', 'impasto'];
 /** Engines that lay dabs from the pen dab walker: tip grain, count and flip apply. */
 const DABS: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'scraper'];
 /** Mark engines that can deposit a thin-film iridescence channel. */
+/** Engines that lay photochromic and hydrochromic ink (keep in step with `normalize.ts`). */
+const CHROMIC: readonly PaintBrushEngine[] = ['dab', 'mixer', 'impasto', 'particle', 'bristle', 'vortex'];
 const FILM: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle', 'vortex'];
 /** Engines whose strokes seed biopaint spores: a vortex warps paint already down and carries none. */
 const CULTURE_ENGINES: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle'];
@@ -110,6 +112,8 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('light', 'light', ['amount', 'pressure']),
   ...each('fluorescence', 'fluorescence', ['amount', 'invisible']),
   ...each('thermochromic', 'thermochromic', ['hotColor', 'threshold']),
+  ...each('photochromic', 'photochromic', ['uvColor', 'threshold'], CHROMIC),
+  ...each('hydrochromic', 'hydrochromic', ['wetColor', 'threshold'], CHROMIC),
   ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
   ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
   ...each('puff', 'puff', ['expansion', 'threshold', 'foam'], ['impasto']),
@@ -276,7 +280,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   const marks = brush.marks?.kind;
   if (marks === 'antimatter' || marks === 'vortex' || marks === 'portal' || brush.gravity) return 'volatile';
   if (brush.ghost || brush.undead || (brush.fluorescence?.amount ?? 0) > 0) return 'ethereal';
-  if (brush.thermochromic || brush.ferro || brush.puff) return 'reactive';
+  if (brush.thermochromic || brush.photochromic || brush.hydrochromic || brush.ferro || brush.puff) return 'reactive';
   if (brush.culture || brush.mutation || brush.livePatterns || brush.shy || brush.infection || brush.elastic) return 'living';
   if (brush.iridescence) return 'iridescent';
   if (brush.glitter) return 'metallic';

@@ -98,6 +98,8 @@ public final class PaintDocumentState {
     public var fluor: OrderedMap<String, TiledSurface>?
     /// Thermochromic ink: each layer's 4-channel RGBA `[hotR, hotG, hotB, thresholdByte]` surface in layer space.
     public var thermo: OrderedMap<String, TiledSurface>?
+    /// Photochromic and hydrochromic ink: each layer's 4-channel `[R, G, B, code]` chroma surface in layer space (`Chromic.swift`).
+    public var chroma: OrderedMap<String, TiledSurface>?
     /// Coarse 1/4-resolution document heat field (`HEAT_SCALE = 4`).
     public var heat: HeatField?
     /// Ferrofluid paint: each layer's liquid ferrofluid channel (layers without ferrofluid are missing).
@@ -177,6 +179,7 @@ public final class PaintDocumentState {
         d.light = light
         d.fluor = fluor
         d.thermo = thermo
+        d.chroma = chroma
         d.heat = heat.map(cloneHeatField)
         d.ferro = ferro
         d.ferroSettings = ferroSettings

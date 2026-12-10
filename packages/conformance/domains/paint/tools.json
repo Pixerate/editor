@@ -3238,6 +3238,42 @@
                 },
                 "additionalProperties": false
               },
+              "photochromic": {
+                "type": "object",
+                "description": "Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.",
+                "properties": {
+                  "uvColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$",
+                    "description": "Colour (#rrggbb) the ink turns under UV."
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 0.95,
+                    "description": "UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "hydrochromic": {
+                "type": "object",
+                "description": "Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for \"magic water\" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).",
+                "properties": {
+                  "wetColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$",
+                    "description": "Colour (#rrggbb) the ink turns where wet."
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 0.95,
+                    "description": "Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                  }
+                },
+                "additionalProperties": false
+              },
               "iridescence": {
                 "type": "object",
                 "description": "Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.",
@@ -4369,6 +4405,8 @@
                     "light",
                     "fluorescence",
                     "thermochromic",
+                    "photochromic",
+                    "hydrochromic",
                     "iridescence",
                     "glitter",
                     "puff",
@@ -5927,6 +5965,42 @@
                         "minimum": 0.05,
                         "maximum": 0.95,
                         "description": "Temperature 0.05..0.95 at which the colour shift is halfway (default 0.5)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "photochromic": {
+                    "type": "object",
+                    "description": "Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.",
+                    "properties": {
+                      "uvColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns under UV."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "hydrochromic": {
+                    "type": "object",
+                    "description": "Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for \"magic water\" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).",
+                    "properties": {
+                      "wetColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns where wet."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3)."
                       }
                     },
                     "additionalProperties": false
@@ -8371,6 +8445,42 @@
                         "minimum": 0.05,
                         "maximum": 0.95,
                         "description": "Temperature 0.05..0.95 at which the colour shift is halfway (default 0.5)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "photochromic": {
+                    "type": "object",
+                    "description": "Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.",
+                    "properties": {
+                      "uvColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns under UV."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "hydrochromic": {
+                    "type": "object",
+                    "description": "Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for \"magic water\" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).",
+                    "properties": {
+                      "wetColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns where wet."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3)."
                       }
                     },
                     "additionalProperties": false
@@ -10880,6 +10990,42 @@
                         "minimum": 0.05,
                         "maximum": 0.95,
                         "description": "Temperature 0.05..0.95 at which the colour shift is halfway (default 0.5)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "photochromic": {
+                    "type": "object",
+                    "description": "Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.",
+                    "properties": {
+                      "uvColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns under UV."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "hydrochromic": {
+                    "type": "object",
+                    "description": "Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for \"magic water\" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).",
+                    "properties": {
+                      "wetColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns where wet."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3)."
                       }
                     },
                     "additionalProperties": false
@@ -14901,7 +15047,7 @@
         {
           "name": "get_specialty_guides",
           "title": "Read how to use the brush’s specialty paint",
-          "description": "Reads guides for the specialty paint the active brush lays (ferro: ferrofluid, fluorescence: UV-fluorescent ink, thermochromic ink, iridescence: thin-film, glitter, puff paint, ghost paint, mutation paint, livePatterns: reaction-diffusion), one per kind, empty for standard brushes and tools: title, howToUse (how strokes behave), status (whether the canvas is set up now: UV blacklight, heat, magnets, view tilt, a mutation agent, wet time), ready (the effect shows right away) and actions, the quick setups that apply now, each with the tool to call and its arguments (set_uv_light, paint_heat, advance_heat, clear_heat, add_magnet, cure_ferrofluid, set_view_tilt, seed_live_patterns). Call it after set_brush with a specialty brush, run an action’s tool with its arguments, then call it again to check ready. Changes nothing. Returns brushId, specialties and guides.",
+          "description": "Reads guides for the specialty paint the active brush lays (ferro: ferrofluid, fluorescence: UV-fluorescent ink, thermochromic ink, photochromic ink (shifts under UV or sunlight), hydrochromic ink (shifts where wet), iridescence: thin-film, glitter, puff paint, ghost paint, mutation paint, livePatterns: reaction-diffusion), one per kind, empty for standard brushes and tools: title, howToUse (how strokes behave), status (whether the canvas is set up now: UV blacklight, heat, magnets, view tilt, a mutation agent, wet time), ready (the effect shows right away) and actions, the quick setups that apply now, each with the tool to call and its arguments (set_uv_light, set_brush, paint_heat, advance_heat, clear_heat, add_magnet, cure_ferrofluid, set_view_tilt, seed_live_patterns). Call it after set_brush with a specialty brush, run an action’s tool with its arguments, then call it again to check ready. Changes nothing. Returns brushId, specialties and guides.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -15148,7 +15294,7 @@
         {
           "name": "set_uv_light",
           "title": "Set UV blacklight",
-          "description": "Switches the virtual UV blacklight (on) and sets its glow strength (0..2, default 1) and ambient daylight level (0..1, default 0.15). When on, the paper and daylight paint dim to ambient and fluorescent strokes (fluorescence.amount > 0, including invisible UV ink) glow and spill in their own colour. Saved with the document, not an undo step. Returns the UV light settings and fluorescentLayerIds.",
+          "description": "Switches the virtual UV blacklight (on) and sets its glow strength (0..2, default 1) and ambient daylight level (0..1, default 0.15). When on, the paper and daylight paint dim to ambient and fluorescent strokes (fluorescence.amount > 0, including invisible UV ink) glow and spill in their own colour, and photochromic ink shifts toward its uvColor once strength passes its threshold (with ambient 1 the light is sunlight: no dimming). Saved with the document, not an undo step. Returns the UV light settings and fluorescentLayerIds.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -18125,6 +18271,42 @@
                               "minimum": 0.05,
                               "maximum": 0.95,
                               "description": "Temperature 0.05..0.95 at which the colour shift is halfway (default 0.5)."
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "photochromic": {
+                          "type": "object",
+                          "description": "Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.",
+                          "properties": {
+                            "uvColor": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$",
+                              "description": "Colour (#rrggbb) the ink turns under UV."
+                            },
+                            "threshold": {
+                              "type": "number",
+                              "minimum": 0.05,
+                              "maximum": 0.95,
+                              "description": "UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "hydrochromic": {
+                          "type": "object",
+                          "description": "Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for \"magic water\" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).",
+                          "properties": {
+                            "wetColor": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}$",
+                              "description": "Colour (#rrggbb) the ink turns where wet."
+                            },
+                            "threshold": {
+                              "type": "number",
+                              "minimum": 0.05,
+                              "maximum": 0.95,
+                              "description": "Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3)."
                             }
                           },
                           "additionalProperties": false
@@ -23778,6 +23960,42 @@
                 },
                 "additionalProperties": false
               },
+              "photochromic": {
+                "type": "object",
+                "description": "Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.",
+                "properties": {
+                  "uvColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$",
+                    "description": "Colour (#rrggbb) the ink turns under UV."
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 0.95,
+                    "description": "UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "hydrochromic": {
+                "type": "object",
+                "description": "Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for \"magic water\" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).",
+                "properties": {
+                  "wetColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$",
+                    "description": "Colour (#rrggbb) the ink turns where wet."
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 0.95,
+                    "description": "Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                  }
+                },
+                "additionalProperties": false
+              },
               "iridescence": {
                 "type": "object",
                 "description": "Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.",
@@ -26017,6 +26235,42 @@
                 },
                 "additionalProperties": false
               },
+              "photochromic": {
+                "type": "object",
+                "description": "Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.",
+                "properties": {
+                  "uvColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$",
+                    "description": "Colour (#rrggbb) the ink turns under UV."
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 0.95,
+                    "description": "UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "hydrochromic": {
+                "type": "object",
+                "description": "Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for \"magic water\" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).",
+                "properties": {
+                  "wetColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$",
+                    "description": "Colour (#rrggbb) the ink turns where wet."
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 0.95,
+                    "description": "Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                  }
+                },
+                "additionalProperties": false
+              },
               "iridescence": {
                 "type": "object",
                 "description": "Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.",
@@ -27148,6 +27402,8 @@
                     "light",
                     "fluorescence",
                     "thermochromic",
+                    "photochromic",
+                    "hydrochromic",
                     "iridescence",
                     "glitter",
                     "puff",

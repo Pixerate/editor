@@ -11,7 +11,7 @@ import type { PaintBrush } from './brush-model';
 import type { PaintEditorController, PaintEditorState } from './controller';
 
 /** A quick action of a specialty guide. */
-export type BrushSpecialtyActionId = 'uv-on' | 'uv-off' | 'warm-canvas' | 'step-heat' | 'cool-canvas' | 'add-magnet' | 'cure-ferrofluid' | 'tilt-view' | 'reset-tilt' | 'seed-pattern';
+export type BrushSpecialtyActionId = 'uv-on' | 'uv-off' | 'sun-on' | 'pick-water' | 'warm-canvas' | 'step-heat' | 'cool-canvas' | 'add-magnet' | 'cure-ferrofluid' | 'tilt-view' | 'reset-tilt' | 'seed-pattern';
 
 /** One click that sets the canvas up for a specialty: a button label and the agent tool call that does it. */
 export interface BrushSpecialtyAction {
@@ -19,7 +19,7 @@ export interface BrushSpecialtyAction {
   /** Button label (`Turn on UV blacklight`, `Add magnet`…). */
   label: string;
   /** The paint agent tool that does the same (`set_uv_light`, `add_magnet`…). */
-  tool: 'set_uv_light' | 'paint_heat' | 'advance_heat' | 'clear_heat' | 'add_magnet' | 'cure_ferrofluid' | 'set_view_tilt' | 'seed_live_patterns';
+  tool: 'set_uv_light' | 'set_brush' | 'paint_heat' | 'advance_heat' | 'clear_heat' | 'add_magnet' | 'cure_ferrofluid' | 'set_view_tilt' | 'seed_live_patterns';
   /** That tool's arguments (document pixels). */
   arguments: Record<string, unknown>;
 }
@@ -45,6 +45,8 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
   if (brush.ferro.amount > 0) out.push('ferro');
   if (brush.fluorescence.amount > 0) out.push('fluorescence');
   if (brush.thermochromic.hotColor !== null) out.push('thermochromic');
+  if (brush.photochromic) out.push('photochromic');
+  if (brush.hydrochromic) out.push('hydrochromic');
   if (brush.iridescence) out.push('iridescence');
   if (brush.glitter && brush.glitter.amount > 0) out.push('glitter');
   if (brush.puff && brush.puff.expansion > 0 && brush.engine === 'impasto') out.push('puff');
@@ -120,6 +122,26 @@ export function brushSpecialtyGuides(state: BrushSpecialtyGuideState, options: {
               : `Canvas is warm (max ${percent(max)}%)`;
         return guide(kind, status, max >= threshold, actions);
       }
+      case 'photochromic': {
+        const { uvColor, threshold } = brush.photochromic!;
+        const uv = state.uvLight;
+        const level = uv.on ? Math.min(1, uv.strength) : 0;
+        if (uv.on) {
+          const where = uv.ambient >= 1 ? 'In sunlight' : `UV blacklight is on`;
+          const status = level < threshold ? `${where} (${percent(uv.strength)}%), below the ink's ${percent(threshold)}% threshold` : `${where} (${percent(uv.strength)}%) — the ink shows ${uvColor}`;
+          return guide(kind, status, level >= threshold, [{ id: 'uv-off', label: 'Back to the shade', tool: 'set_uv_light', arguments: { on: false } }]);
+        }
+        return guide(kind, `In the shade — put the canvas in the sun to shift toward ${uvColor}`, false, [
+          { id: 'sun-on', label: 'Sunlight', tool: 'set_uv_light', arguments: { on: true, strength: 1, ambient: 1 } },
+          { id: 'uv-on', label: 'UV blacklight', tool: 'set_uv_light', arguments: { on: true } },
+        ]);
+      }
+      case 'hydrochromic': {
+        const { wetColor } = brush.hydrochromic!;
+        const wet = state.wet.wet;
+        const status = wet ? `The paper is wet in places — the ink shows ${wetColor} there, and fades back as it dries` : `The paper is dry — paint, then brush water over the ink to shift it toward ${wetColor}`;
+        return guide(kind, status, wet, [{ id: 'pick-water', label: 'Pick up Add water', tool: 'set_brush', arguments: { id: 'add-water' } }]);
+      }
       case 'iridescence': {
         const flat = state.viewTilt.x === 0 && state.viewTilt.y === 0;
         return flat
@@ -178,6 +200,8 @@ export function runBrushSpecialtyAction(controller: PaintEditorController, actio
   switch (action.tool) {
     case 'set_uv_light':
       return controller.setUvLight(a);
+    case 'set_brush':
+      return controller.setBrush(a);
     case 'paint_heat':
       return controller.paintHeat(a);
     case 'advance_heat':

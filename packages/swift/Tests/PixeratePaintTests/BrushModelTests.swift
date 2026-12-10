@@ -53,6 +53,29 @@ final class BrushModelTests: XCTestCase {
         XCTAssertNotNil(lacquer["iridescence"])
     }
 
+    func testChromicInksAreKeptOnDryMarksOnly() throws {
+        func normalized(_ extra: JSONObject) throws -> (Brush, [String]) {
+            var problems: [String] = []
+            var raw: JSONObject = ["id": "ink", "name": "Ink", "kind": "mark", "tip": ["shape": "round", "size": 12]]
+            for (k, v) in extra { raw[k] = v }
+            return (try normalizeBrushSpec(.object(raw), &problems), problems)
+        }
+        let (both, bothProblems) = try normalized(["photochromic": ["uvColor": "#6D28D9"], "hydrochromic": ["wetColor": "#0284c7"]])
+        XCTAssertEqual(both.path("photochromic.uvColor"), "#6d28d9")
+        XCTAssertNil(both["hydrochromic"])
+        XCTAssertTrue(bothProblems.contains("hydrochromic dropped: a brush lays one chromic ink; photochromic is kept."), "\(bothProblems)")
+        let (wet, wetProblems) = try normalized(["behaviour": ["surface": "wet"], "hydrochromic": ["wetColor": "#0284c7"]])
+        XCTAssertNil(wet["hydrochromic"])
+        XCTAssertTrue(wetProblems.contains { $0.hasPrefix("hydrochromic dropped: hydrochromic ink is laid dry") }, "\(wetProblems)")
+        let (bare, bareProblems) = try normalized(["photochromic": ["threshold": 0.4]])
+        XCTAssertNil(bare["photochromic"])
+        XCTAssertTrue(bareProblems.contains("photochromic dropped: it needs uvColor (#rrggbb), the colour the ink turns."), "\(bareProblems)")
+        let resolved = resolveBrush(both)
+        XCTAssertEqual(resolved.photochromic, PhotochromicSettings(uvColor: "#6d28d9", threshold: 0.3))
+        XCTAssertEqual(resolved.family, "reactive")
+        XCTAssertEqual(chromaTwinBrush(resolved).photochromic, nil)
+    }
+
     func testMigrationsMatchTheContracts() throws {
         let list = try XCTUnwrap(JSONValue.parse(ConformanceContracts.data("domains/brushes/migrations.json")).arrayValue)
         for item in list {
