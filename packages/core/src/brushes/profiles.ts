@@ -233,6 +233,8 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   feature(profile.iridescence ?? 'none', !!brush.glitter, 'glitter', 'glitter flakes', 'Remove glitter.');
   // Puff paint puffs in the paint editor's heat field, which only the paint host has.
   feature(smartInks, !!brush.puff, 'puff', 'puff paint', 'Remove puff.');
+  // Wax melts in the paint editor's heat field too.
+  feature(smartInks, !!brush.encaustic, 'encaustic', 'encaustic wax', 'Remove encaustic.');
   feature(profile.surfaces.includes('wet') && profile.light === 'full' ? 'full' : 'none', !!brush.ghost, 'ghost', 'ghost paint', 'Remove ghost.');
   if (brush.mutation) {
     if (profile.id !== 'paint') feature('none', true, 'mutation', 'mutation paint', 'Remove mutation.');
@@ -397,6 +399,9 @@ export function degrade(brush: Brush, profile: BrushHostProfile, options: { igno
         break;
       case 'puff':
         delete b.puff;
+        break;
+      case 'encaustic':
+        delete b.encaustic;
         break;
       case 'ferro':
         delete b.ferro;

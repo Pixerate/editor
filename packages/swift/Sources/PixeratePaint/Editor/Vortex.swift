@@ -809,6 +809,7 @@ final class VortexStrokeDriver {
             var material = relief.material
             var film = preFilm ?? relief.film
             var puff = relief.puff
+            var wax = relief.wax
             if let field, field.maxDisplacement > 1e-4 {
                 let wHeight = warpTiledSurfaceChannel(height, field, warpOpts)
                 let wMat = warpTiledSurfaceNearest(material, field, warpOpts)
@@ -821,15 +822,21 @@ final class VortexStrokeDriver {
                     puff = wPuff.surface
                     warpBounds = unionRectOpt(warpBounds, wPuff.bounds)
                 }
+                if let w = wax {
+                    let wWax = warpTiledSurfaceNearest(w, field, warpOpts)
+                    wax = wWax.surface
+                    warpBounds = unionRectOpt(warpBounds, wWax.bounds)
+                }
                 warpBounds = unionRectOpt(warpBounds, unionRectOpt(wHeight.bounds, unionRectOpt(wMat.bounds, wFilm.bounds)))
             }
             reliefChanged =
                 surfaceDiffers(height, relief.height) ||
                 surfaceDiffers(material, relief.material) ||
                 surfaceDiffers(film, relief.film) ||
-                (puff != nil && surfaceDiffers(puff!, relief.puff!))
+                (puff != nil && surfaceDiffers(puff!, relief.puff!)) ||
+                (wax != nil && surfaceDiffers(wax!, relief.wax!))
             if reliefChanged {
-                warpedRelief = ThickChannels(height: height, material: material, film: film, puff: puff)
+                warpedRelief = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax)
             }
         }
 

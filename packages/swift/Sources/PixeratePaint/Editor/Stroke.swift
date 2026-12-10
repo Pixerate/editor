@@ -75,6 +75,8 @@ struct StrokeSessionInit {
     var film: TiledSurface? = nil
     /// Erasers on a layer with unpuffed puff paint: the layer's puff channel before the stroke.
     var puff: TiledSurface? = nil
+    /// Erasers on a layer with encaustic wax: the layer's wax channel before the stroke.
+    var wax: TiledSurface? = nil
     /// The art of image sources, for stamp tips and tip grain.
     var stampArt: StampArtLookup? = nil
     /// Antimatter brushes: every visible layer that supplies fuel (and is edited if editable).
@@ -166,6 +168,8 @@ final class PaintStrokeSession: PaintTileTarget {
     private var filmBuffer: FilmBuffer?
     /// The eraser's view of the layer's unpuffed puff paint.
     private var puffBuffer: PuffBuffer?
+    /// The eraser's view of the layer's encaustic wax.
+    private var waxBuffer: PuffBuffer?
     private let apply: StrokeApply
     private(set) var bounds: RasterRect?
     private var closed = false
@@ -289,6 +293,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.thick = nil
         t.relief = nil
         t.puff = nil
+        t.wax = nil
         t.stickerNextId = nil
         t.film = nil
         return try PaintStrokeSession(t)
@@ -313,6 +318,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.thick = nil
         t.relief = nil
         t.puff = nil
+        t.wax = nil
         t.stickerNextId = nil
         return try PaintStrokeSession(t)
     }
@@ -348,6 +354,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.thick = nil
         t.relief = nil
         t.puff = nil
+        t.wax = nil
         t.stickerNextId = nil
         return try PaintStrokeSession(t)
     }
@@ -378,6 +385,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.thick = nil
         t.relief = nil
         t.puff = nil
+        t.wax = nil
         t.stickerNextId = nil
         return try PaintStrokeSession(t)
     }
@@ -409,6 +417,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.thick = nil
         t.relief = nil
         t.puff = nil
+        t.wax = nil
         t.stickerNextId = nil
         return try PaintStrokeSession(t)
     }
@@ -442,6 +451,7 @@ final class PaintStrokeSession: PaintTileTarget {
         t.thick = nil
         t.relief = nil
         t.puff = nil
+        t.wax = nil
         t.film = nil
         return try PaintStrokeSession(t)
     }
@@ -509,6 +519,9 @@ final class PaintStrokeSession: PaintTileTarget {
         }
         if let p = i.puff, brush.engine == "eraser" {
             puffBuffer = PuffBuffer(p, i.offset, i.selection)
+        }
+        if let w = i.wax, brush.engine == "eraser" {
+            waxBuffer = PuffBuffer(w, i.offset, i.selection)
         }
         if let s = i.scraper {
             dry = nil
@@ -602,6 +615,7 @@ final class PaintStrokeSession: PaintTileTarget {
             wet?.film = fb
         }
         if let pb = puffBuffer { (dry as? DryStroke)?.puff = pb }
+        if let wb = waxBuffer { (dry as? DryStroke)?.wax = wb }
     }
 
     // MARK: PaintTileTarget
@@ -650,6 +664,9 @@ final class PaintStrokeSession: PaintTileTarget {
 
     /// Eraser strokes on a layer with puff paint: the layer's puff channel so far.
     func puffChannel() -> TiledSurface? { puffBuffer?.surface() }
+
+    /// Eraser strokes on a layer with encaustic wax: the layer's wax channel so far.
+    func waxChannel() -> TiledSurface? { waxBuffer?.surface() }
 
     /// Opens exit copy `index` at raw sample `from` in the stroke's engine (#1011).
     private func openEngineCopy(_ index: Int, _ from: Int) {

@@ -10,7 +10,7 @@
 import type { Brush } from './types';
 
 /** A kind of specialty paint, by the facet that makes it. */
-export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'iridescence' | 'glitter' | 'puff' | 'ghost' | 'mutation' | 'livePatterns';
+export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'ghost' | 'mutation' | 'livePatterns';
 
 /** One specialty kind, as the library browser, brush editor and guides describe it. */
 export interface BrushSpecialtyInfo {
@@ -98,6 +98,13 @@ export const BRUSH_SPECIALTIES: readonly BrushSpecialtyInfo[] = [
     howToUse: 'Paint lines or dots, then heat them (the heat brush, or a heated surface): where the heat passes the paint\'s threshold it puffs up into a matte, slightly paler foam, for good. Heat part of a stroke to puff just that part. A low threshold puffs with a little warmth; a high one needs the heat right on it.',
   },
   {
+    id: 'encaustic',
+    label: 'Encaustic wax',
+    group: 'Encaustic wax',
+    summary: 'Hot wax paint that melts, flows and blends when you heat it, then sets.',
+    howToUse: 'Paint thick strokes of wax, then heat them (the heat brush, or let time pass while it is warm): where the heat passes the wax\'s melt point it goes molten, its ridges slump and level, neighbouring colours run into each other, and it ends glossier. It sets as it cools, and melts again whenever you reheat it. Wax flows only into other wax, so paint a block of colours side by side and melt them together.',
+  },
+  {
     id: 'ghost',
     label: 'Ghost paint',
     group: 'Ghost paint',
@@ -134,6 +141,7 @@ export function brushSpecialties(brush: Brush): BrushSpecialtyKind[] {
     iridescence: brush.iridescence !== undefined,
     glitter: brush.glitter !== undefined && (brush.glitter.amount ?? 0.6) > 0,
     puff: brush.puff !== undefined && (brush.puff.expansion ?? 0.7) > 0,
+    encaustic: brush.encaustic !== undefined,
     ghost: brush.ghost !== undefined,
     mutation: brush.mutation !== undefined,
     livePatterns: brush.livePatterns !== undefined && (brush.livePatterns.pattern as string | undefined) !== 'none',

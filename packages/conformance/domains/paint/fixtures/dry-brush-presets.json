@@ -1541,6 +1541,66 @@
             },
             {
               "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "encaustic-wax",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Encaustic wax",
+              "size": 26,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "encaustic"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "wax-glaze",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Wax glaze",
+              "size": 34,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "encaustic"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "beeswax-impasto",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Beeswax impasto",
+              "size": 30,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "encaustic"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "wax-stick",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Wax stick",
+              "size": 9,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "encaustic"
+            },
+            {
+              "builtin": true,
               "category": "watercolor",
               "engine": "wet",
               "family": "ethereal",
@@ -2096,7 +2156,7 @@
             }
           ],
           "host": "paint",
-          "total": 140
+          "total": 144
         }
       }
     },

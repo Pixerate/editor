@@ -449,6 +449,7 @@
           "hotCells": 192,
           "max": 0.899,
           "mean": 0.85,
+          "melted": [],
           "puffed": [],
           "steps": 40
         }
@@ -924,6 +925,7 @@
           "hotCells": 60,
           "max": 0.769,
           "mean": 0.113,
+          "melted": [],
           "puffed": [],
           "steps": 3
         }
@@ -1041,6 +1043,7 @@
           "hotCells": 59,
           "max": 0.363,
           "mean": 0.061,
+          "melted": [],
           "puffed": [],
           "steps": 20
         }

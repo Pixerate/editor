@@ -115,6 +115,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
     out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
     out += each("puff", "puff", ["expansion", "threshold", "foam"], ["impasto"])
+    out += each("encaustic", "encaustic", ["melt", "flow", "blend"], ["impasto"])
     out += each("ferro", "ferro", ["amount", "wavelength", "threshold"])
     out += each("culture", "culture", ["species", "reach", "branching", "wander", "appetite", "digest", "fuse", "thickness", "glow"], CULTURE_ENGINES)
     out += each("echo", "echo", ["count", "delay", "decay", "dx", "dy", "rotate", "scale"], ECHO_ENGINES)
@@ -270,7 +271,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     let marks = brush.path("marks.kind")?.stringValue
     if marks == "antimatter" || marks == "vortex" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
     if brush["ghost"] != nil || brush["undead"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
-    if brush["thermochromic"] != nil || brush["photochromic"] != nil || brush["hydrochromic"] != nil || brush["ferro"] != nil || brush["puff"] != nil { return "reactive" }
+    if brush["thermochromic"] != nil || brush["photochromic"] != nil || brush["hydrochromic"] != nil || brush["ferro"] != nil || brush["puff"] != nil || brush["encaustic"] != nil { return "reactive" }
     if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil || brush["shy"] != nil || brush["infection"] != nil || brush["elastic"] != nil { return "living" }
     if brush["iridescence"] != nil { return "iridescent" }
     if brush["glitter"] != nil { return "metallic" }
@@ -305,6 +306,7 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     if brush["iridescence"] != nil && FILM.contains(engine) { input["iridescence"] = .object(input["iridescence"]?.objectValue ?? [:]) }
     if brush["glitter"] != nil && FILM.contains(engine) { input["glitter"] = .object(input["glitter"]?.objectValue ?? [:]) }
     if brush["puff"] != nil && brush["kind"]?.stringValue != "tool" && engine == "impasto" { input["puff"] = .object(input["puff"]?.objectValue ?? [:]) }
+    if brush["encaustic"] != nil && brush["kind"]?.stringValue != "tool" && engine == "impasto" { input["encaustic"] = .object(input["encaustic"]?.objectValue ?? [:]) }
     if engine == "wet" {
         let tool = brush["kind"]?.stringValue == "tool" ? WET_TOOL_OF.first { $0.0 == brush["tool"]?.stringValue }?.1 : marksKind == "vortex" ? "vortex" : "paint"
         setPath(&input, "wet.tool", tool.map { .string($0) } ?? .null)

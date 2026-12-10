@@ -483,6 +483,16 @@ export interface BrushGlitter {
   holographic?: boolean;
 }
 
+/** Encaustic wax: thick paint that melts where the canvas is hot, flows and blends while molten, then sets. */
+export interface BrushEncaustic {
+  /** Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre). */
+  melt?: number;
+  /** How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6). */
+  flow?: number;
+  /** How much neighbouring colours mix when molten, 0..1 (default 0.5). */
+  blend?: number;
+}
+
 /** Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas is heated. */
 export interface BrushPuff {
   /** How high it puffs, 0..1 (default 0.7). */
@@ -759,6 +769,7 @@ export interface Brush {
   iridescence?: BrushIridescence;
   glitter?: BrushGlitter;
   puff?: BrushPuff;
+  encaustic?: BrushEncaustic;
   ghost?: BrushGhost;
   mutation?: BrushMutation;
   ferro?: BrushFerro;

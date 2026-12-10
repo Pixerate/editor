@@ -43,6 +43,7 @@ public func paintBrushSpecialties(_ b: PaintBrush) -> [String] {
     if b.iridescence != nil { out.append("iridescence") }
     if let g = b.glitter, g.amount > 0 { out.append("glitter") }
     if let p = b.puff, p.expansion > 0, b.engine == "impasto" { out.append("puff") }
+    if b.encaustic != nil, b.engine == "impasto" { out.append("encaustic") }
     if b.ghost != nil && b.mutation == nil { out.append("ghost") }
     if b.mutation != nil { out.append("mutation") }
     if b.livePatterns != nil { out.append("livePatterns") }
@@ -63,6 +64,7 @@ public func brushSpecialties(_ brush: Brush) -> [String] {
     if brush["iridescence"] != nil { out.append("iridescence") }
     if brush["glitter"] != nil && (brush.path("glitter.amount")?.numberValue ?? 0.6) > 0 { out.append("glitter") }
     if brush["puff"] != nil && (brush.path("puff.expansion")?.numberValue ?? 0.7) > 0 { out.append("puff") }
+    if brush["encaustic"] != nil { out.append("encaustic") }
     if brush["ghost"] != nil { out.append("ghost") }
     if brush["mutation"] != nil { out.append("mutation") }
     if brush["livePatterns"] != nil { out.append("livePatterns") }
@@ -186,6 +188,19 @@ extension PaintEditorController {
                         ? "Canvas is warm (max \(percent(max))%), below the paint's \(percent(threshold))% puff threshold"
                         : "Canvas is hot (max \(percent(max))%) — heat or step the heat over fresh strokes to puff them"
                 return guide(kind, status, max >= threshold, actions)
+            case "encaustic":
+                let melt = (b.encaustic ?? DEFAULT_ENCAUSTIC).melt
+                let max = heatStats(doc.heat).max
+                let heat = warmCanvasHeat(width: doc.canvas.width, height: doc.canvas.height)
+                var actions = [BrushSpecialtyAction(id: "warm-canvas", label: "Melt the wax", tool: "paint_heat", arguments: ["points": .array(heat.points.map { point($0.x, $0.y) }), "radius": .number(heat.radius), "temperature": .number(heat.temperature)])]
+                if max > 0 { actions.append(BrushSpecialtyAction(id: "step-heat", label: "Let it flow", tool: "advance_heat", arguments: ["steps": 10])) }
+                if max > 0 { actions.append(BrushSpecialtyAction(id: "cool-canvas", label: "Cool it", tool: "clear_heat", arguments: [:])) }
+                let status = max <= 0
+                    ? "Canvas is cool — paint wax, then heat it past \(percent(melt))% to melt it"
+                    : max < melt
+                        ? "Canvas is warm (max \(percent(max))%), below the wax's \(percent(melt))% melt point — it stays set"
+                        : "Canvas is hot (max \(percent(max))%) — the wax there is molten: let it flow, or cool it to set it"
+                return guide(kind, status, max >= melt, actions)
             case "ghost":
                 let ghost = b.ghost ?? DEFAULT_GHOST
                 let status = ghost.trigger == "agent" ? "Smears existing paint on this layer, then its own pigment fades once an agent claims the stroke" : "Smears existing paint on this layer, then its own pigment fades away over \(jsText(ghost.linger))s"

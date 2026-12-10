@@ -5543,3 +5543,15 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: The `chromic` paint scenario passed on its own but failed in a full `swift test` run (step 8, `set_uv_light`: pixels off by up to 162), once unrelated changes elsewhere shifted the heap.
 - **Root Cause**: `ChromaCache`, `ThermoCache` and `UvCache` remembered their source tiles and surfaces only by `ObjectIdentifier`. When a source tile was freed, a new tile could be allocated at the same address, and the cache returned the old shaded tile for it. TypeScript caches the tile objects themselves, which keeps them alive, so it never sees this.
 - **Solution / Workaround**: Each cache entry also holds the objects it was keyed on (`keep`, `src`), so an identifier can't be reused while the entry exists. Any new identity-keyed cache must do the same: store the object, not only its `ObjectIdentifier`.
+
+### [core/paint-editor] Molten Wax Levels Only About √passes Pixels: Too Few Passes Look Like Nothing Happened
+
+- **Issue / Symptom**: The first encaustic melt (2 passes per `paint_heat`, flux 0.125) changed the relief so little that a lit render looked the same before and after heating.
+- **Root Cause**: Each pass exchanges height only between four-neighbour pairs, like a diffusion step, so after `n` passes the relief is smoothed over a radius of roughly √n pixels. Brush ridges a few pixels wide need tens of passes to level, and the flux can't go past 0.25 without the explicit step overshooting.
+- **Solution / Workaround**: `meltWax` uses flux 0.24 and 12 passes per `paint_heat` (up to `MAX_WAX_PASSES` 32 for `advance_heat`, two per step); at about 10 ms per heat call that is cheap. A new heat-driven flow effect should be tuned by looking at a lit render, not at pixel deltas, and its pass count chosen for the feature size it must level.
+
+### [swift/paint] A New Thick-Paint Channel Must Be Named at Every `ThickChannels(` Site in Swift
+
+- **Issue / Symptom**: A new optional thick channel (puff's, then encaustic wax's) silently vanished after a vortex stroke, a scrape, ferrofluid, antimatter, a layer move or a live-stroke film rebuild in Swift.
+- **Root Cause**: Swift rebuilds `ThickChannels` by naming each field at about nine sites (antimatter, scraper, ferro, vortex, the two layer translates, the two live-stroke film rebuilds, the impasto `channels()`), where TypeScript mostly spreads the old channels; any site that doesn't name the new field drops it.
+- **Solution / Workaround**: When adding a channel, grep `ThickChannels(` in `packages/swift/Sources/PixeratePaint` and pass it at every site, and give the scenario a step that moves or warps the layer after laying it.

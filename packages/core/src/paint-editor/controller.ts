@@ -192,6 +192,7 @@ import { PixelWebGL } from '../effects/pixel-webgl.js';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
 import { bakePuff } from './puff';
+import { meltWax, MAX_WAX_PASSES } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
@@ -562,6 +563,12 @@ export interface PuffedLayer {
   bounds: RasterRect;
   pixels: number;
 }
+
+/** A layer whose encaustic wax melted: where (document pixels) and how many pixels were molten. */
+export type MeltedLayer = PuffedLayer;
+
+/** Wax relaxation passes per `paint_heat` call. */
+const WAX_PASSES_PER_HEAT = 12;
 
 export interface PaintEditorState {
   document: PaintDocumentState;
@@ -2337,6 +2344,7 @@ export class PaintEditorController {
                 material: translateSurface(tc.material, ox, oy),
                 film: translateSurface(tc.film, ox, oy),
                 ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}),
+                ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}),
               },
             },
           };
@@ -5345,7 +5353,7 @@ export class PaintEditorController {
         const moveThick = (t: PaintDocumentState['thick']) => {
           const tc = t?.[layer.id];
           if (!tc) return t;
-          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}) } };
+          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}) } };
         };
         this.doc = { ...this.doc, layers: mapLayer(this.doc.layers, layer.id, () => moved), ...(this.doc.thick?.[layer.id] ? { thick: moveThick(this.doc.thick) } : {}) };
         if (doc !== this.doc) doc = { ...doc, layers: mapLayer(doc.layers, layer.id, () => moved), ...(doc.thick?.[layer.id] ? { thick: moveThick(doc.thick) } : {}) };
@@ -5439,7 +5447,7 @@ export class PaintEditorController {
     const copySet = this.strokeCopySet(doc, init, brush);
     const copies = copySet.affine;
     const hasThick = Boolean(doc.thick?.[layer.id]);
-    const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence || brush.glitter || brush.puff) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
+    const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence || brush.glitter || brush.puff || brush.encaustic) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
     const needRelief = brush.engine === 'vortex' && hasThick;
     const isSpecialEngine = brush.engine === 'sticker' || brush.engine === 'antimatter';
     const gradient = effect ? null : this.strokeGradient(init, brush, color);
@@ -7851,7 +7859,7 @@ export class PaintEditorController {
    * temperature reaches `HEAT_DRY_THRESHOLD` (0.5), any wet paint on those tiles dries at once.
    * One undo step.
    */
-  paintHeat(options: { points: readonly { x: number; y: number }[]; radius?: number; temperature?: number }): HeatStats & { bounds: RasterRect | null; dried: Array<{ layerId: string; bounds: RasterRect | null }>; puffed: PuffedLayer[] } {
+  paintHeat(options: { points: readonly { x: number; y: number }[]; radius?: number; temperature?: number }): HeatStats & { bounds: RasterRect | null; dried: Array<{ layerId: string; bounds: RasterRect | null }>; puffed: PuffedLayer[]; melted: MeltedLayer[] } {
     this.requireIdle('painting heat');
     this.requireWetIdle('painting heat');
     const points = this.checkPoints(options.points);
@@ -7870,10 +7878,10 @@ export class PaintEditorController {
     const dried = this.dryWetFromHeat(field);
     const heated: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
     if (stats.max === 0) delete heated.heat;
-    const { doc: next, puffed } = this.puffFromHeat(heated, field);
-    if (next !== before || this.wetOp) this.commit(puffed.length ? 'Puff paint' : 'Paint heat', this.withWetEvents(next), before);
+    const { doc: next, puffed, melted } = this.heatReactions(heated, field, WAX_PASSES_PER_HEAT);
+    if (next !== before || this.wetOp) this.commit(puffed.length ? 'Puff paint' : melted.length ? 'Melt wax' : 'Paint heat', this.withWetEvents(next), before);
     else this.emit([]);
-    return { ...stats, dried, puffed };
+    return { ...stats, dried, puffed, melted };
   }
 
   /**
@@ -7881,7 +7889,7 @@ export class PaintEditorController {
    * neighbouring cells and cools towards 0 by Newtonian cooling. Newly heated tiles above the dry
    * threshold dry any wet paint on them. Not an undo step (time passing never is).
    */
-  advanceHeat(stepsOrOptions: number | { steps?: number } = 10): HeatStats & { steps: number; dried: Array<{ layerId: string; bounds: RasterRect | null }>; puffed: PuffedLayer[] } {
+  advanceHeat(stepsOrOptions: number | { steps?: number } = 10): HeatStats & { steps: number; dried: Array<{ layerId: string; bounds: RasterRect | null }>; puffed: PuffedLayer[]; melted: MeltedLayer[] } {
     this.requireIdle('advancing heat');
     this.requireWetIdle('advancing heat');
     const rawSteps = typeof stepsOrOptions === 'number' ? stepsOrOptions : stepsOrOptions?.steps;
@@ -7891,19 +7899,19 @@ export class PaintEditorController {
     }
     const sources = surfaceHeatSources(this.doc.surface?.settings as SurfaceSettings | undefined);
     if ((!this.doc.heat || heatStats(this.doc.heat).max === 0) && !sources.length) {
-      return { steps, max: 0, mean: 0, hotCells: 0, bounds: null, dried: [], puffed: [] };
+      return { steps, max: 0, mean: 0, hotCells: 0, bounds: null, dried: [], puffed: [], melted: [] };
     }
     const field = this.doc.heat ? cloneHeatField(this.doc.heat) : createHeatField(this.doc.canvas.width, this.doc.canvas.height);
     const stats = advanceHeatField(field, steps, sources);
     const dried = this.dryWetFromHeat(field);
     const heated: PaintDocumentState = { ...this.doc, ...(stats.max > 0 ? { heat: field } : {}) };
     if (stats.max === 0) delete heated.heat;
-    // Puff paint the heat reaches puffs as time passes (not an undo step, like drying).
-    const { doc: next, puffed } = this.puffFromHeat(heated, field);
+    // Puff paint the heat reaches puffs, and molten wax flows, as time passes (not an undo step, like drying).
+    const { doc: next, puffed, melted } = this.heatReactions(heated, field, Math.min(MAX_WAX_PASSES, steps * 2));
     this.doc = this.withWetEvents(next);
     this.docRevision++;
     this.emit('all');
-    return { steps, ...stats, dried, puffed };
+    return { steps, ...stats, dried, puffed, melted };
   }
 
   /** Cools the whole canvas heat field to 0 at once (one undo step when anything was warm). */
@@ -7921,6 +7929,33 @@ export class PaintEditorController {
    * Puffs the puff paint on every unlocked pixel layer where `field` passes its threshold: bakes it
    * into raised matte foam (`bakePuff`). Returns `doc` itself when nothing puffed.
    */
+  private heatReactions(doc: PaintDocumentState, field: HeatField, waxPasses: number): { doc: PaintDocumentState; puffed: PuffedLayer[]; melted: MeltedLayer[] } {
+    const { doc: puffedDoc, puffed } = this.puffFromHeat(doc, field);
+    const { doc: next, melted } = this.waxFromHeat(puffedDoc, field, waxPasses);
+    return { doc: next, puffed, melted };
+  }
+
+  /**
+   * Melts the encaustic wax on every unlocked pixel layer where `field` passes its melt point and
+   * lets it flow for `passes` passes (`meltWax`). Returns `doc` itself when nothing melted.
+   */
+  private waxFromHeat(doc: PaintDocumentState, field: HeatField, passes: number): { doc: PaintDocumentState; melted: MeltedLayer[] } {
+    const thick = doc.thick;
+    if (!thick || field.max <= 0) return { doc, melted: [] };
+    let next = doc;
+    const melted: MeltedLayer[] = [];
+    for (const [id, ch] of Object.entries(thick)) {
+      if (!ch.wax?.tiles.size) continue;
+      const layer = findLayer(next.layers, id)?.layer;
+      if (!isPixelLayer(layer) || isLayerLocked(layer, 'pixels')) continue;
+      const m = meltWax(layer.surface, next.thick![id]!, layer.offset, field, passes);
+      if (!m) continue;
+      next = { ...next, layers: mapLayer(next.layers, id, (l) => ({ ...(l as PaintPixelLayer), surface: m.color })), thick: { ...next.thick, [id]: m.thick } };
+      melted.push({ layerId: id, bounds: m.bounds, pixels: m.pixels });
+    }
+    return { doc: next, melted };
+  }
+
   private puffFromHeat(doc: PaintDocumentState, field: HeatField): { doc: PaintDocumentState; puffed: PuffedLayer[] } {
     const thick = doc.thick;
     if (!thick || field.max <= 0) return { doc, puffed: [] };

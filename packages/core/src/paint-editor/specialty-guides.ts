@@ -53,6 +53,7 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
   if (brush.iridescence) out.push('iridescence');
   if (brush.glitter && brush.glitter.amount > 0) out.push('glitter');
   if (brush.puff && brush.puff.expansion > 0 && brush.engine === 'impasto') out.push('puff');
+  if (brush.encaustic && brush.engine === 'impasto') out.push('encaustic');
   if (brush.ghost && !brush.mutation) out.push('ghost');
   if (brush.mutation) out.push('mutation');
   if (brush.livePatterns) out.push('livePatterns');
@@ -199,6 +200,20 @@ export function brushSpecialtyGuides(state: BrushSpecialtyGuideState, options: {
               ? `Canvas is warm (max ${percent(max)}%), below the paint's ${percent(threshold)}% puff threshold`
               : `Canvas is hot (max ${percent(max)}%) — heat or step the heat over fresh strokes to puff them`;
         return guide(kind, status, max >= threshold, actions);
+      }
+      case 'encaustic': {
+        const { melt } = brush.encaustic!;
+        const max = state.heat.max;
+        const actions: BrushSpecialtyAction[] = [{ id: 'warm-canvas', label: 'Melt the wax', tool: 'paint_heat', arguments: warmCanvasHeat(state.document.canvas) }];
+        if (max > 0) actions.push({ id: 'step-heat', label: 'Let it flow', tool: 'advance_heat', arguments: { steps: 10 } });
+        if (max > 0) actions.push({ id: 'cool-canvas', label: 'Cool it', tool: 'clear_heat', arguments: {} });
+        const status =
+          max <= 0
+            ? `Canvas is cool — paint wax, then heat it past ${percent(melt)}% to melt it`
+            : max < melt
+              ? `Canvas is warm (max ${percent(max)}%), below the wax's ${percent(melt)}% melt point — it stays set`
+              : `Canvas is hot (max ${percent(max)}%) — the wax there is molten: let it flow, or cool it to set it`;
+        return guide(kind, status, max >= melt, actions);
       }
       case 'ghost': {
         const ghost = brush.ghost!;
