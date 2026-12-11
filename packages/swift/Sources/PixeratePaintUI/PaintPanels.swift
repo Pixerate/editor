@@ -390,6 +390,20 @@ public struct PaintColorPanel: View {
                     .onChange(of: color) { _, c in hexDraft = c }
                 Button("Swap") { model.swapColors() }.help("Swap colours (X)")
             }
+            if let image = model.imagePaint, let status = model.imagePaintStatusLabel {
+                HStack {
+                    Text(status.label)
+                        .lineLimit(1)
+                        .foregroundStyle(status.ready ? Color.primary : Color.orange)
+                        .help(image.blocked ?? status.label)
+                        .accessibilityIdentifier("image-paint-status")
+                    Picker("Image fit", selection: Binding(get: { image.fit }, set: { model.setImagePaintFit($0) })) {
+                        ForEach(model.imagePaintFits, id: \.id) { f in Text(f.label).tag(f.id) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            }
             PanelHeading("Swatches")
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(22), spacing: 4), count: 8), alignment: .leading, spacing: 4) {
                 ForEach(Array(model.swatches.enumerated()), id: \.offset) { i, s in
@@ -405,6 +419,27 @@ public struct PaintColorPanel: View {
             }
         }
     }
+}
+
+@MainActor
+private func imagePaintPreviewModel(ready: Bool) -> PaintEditorModel {
+    let model = try! PaintEditorModel(controller: PaintEditorController(width: 160, height: 120))
+    model.echoClockRunning = false
+    _ = try? model.controller.prepareImageSource(id: "render", name: "Render", progress: 0.4)
+    _ = try? model.controller.setImagePaint(image: "render")
+    if ready {
+        let red = [UInt8](repeating: 0, count: 64).enumerated().map { $0.offset % 4 == 0 || $0.offset % 4 == 3 ? UInt8(255) : 0 }
+        _ = try? model.controller.addImageSource(png: pngDataUrl(4, 4, red), id: "render")
+    }
+    return model
+}
+
+#Preview("Image paint preparing") {
+    PaintColorPanel(model: imagePaintPreviewModel(ready: false)).padding().frame(width: 280)
+}
+
+#Preview("Image paint ready") {
+    PaintColorPanel(model: imagePaintPreviewModel(ready: true)).padding().frame(width: 280)
 }
 
 // MARK: - Paper

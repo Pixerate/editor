@@ -63,6 +63,7 @@ import {
   PARTICLE_RENDER_LABELS,
   RIBBON_PAIR_LABELS,
   STAMP_LABELS,
+  IMAGE_PAINT_FIT_LABELS,
   STICKER_SLIDERS,
   STROKE_SLIDERS,
   UV_LIGHT_SLIDERS,
@@ -308,6 +309,7 @@ function uiTables() {
       dotRotations: DOT_ROTATION_LABELS,
       invertModes: INVERT_MODE_LABELS,
       stamps: STAMP_LABELS,
+      imagePaintFits: IMAGE_PAINT_FIT_LABELS,
     },
   };
 }

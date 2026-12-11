@@ -131,6 +131,8 @@ export interface PaintDocumentState {
   paperEffect?: PaintPaperEffect;
   /** Authored effects: effects written at run time, kept with their source (`authored.<name>` ids). */
   authoredEffects?: Readonly<Record<string, PaintAuthoredEffect>>;
+  /** Image paint (#1092): the reference images brushes paint into view (`image.<id>` effect paint), by id. See `image-paint.ts`. */
+  paintImages?: Readonly<Record<string, import('./image-paint').PaintImage>>;
   /**
    * Where this document's (0, 0) is in the coordinates of the canvas it grew from (missing = 0, 0).
    * `extendCanvas({ left: 100 })` moves it to x −100; a host maps its own coordinates with it.

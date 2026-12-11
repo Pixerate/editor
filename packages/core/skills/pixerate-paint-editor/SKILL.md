@@ -106,25 +106,10 @@ Live layer styles on a paint layer, drawn from its pixels so they follow later p
 
 ## Procedural brushes, bristles, stickers and stencils
 
-- **Particle brushes** (category `procedural`; ribbons, flames and bokeh are in `light`):
-  `hair-strands`, `spring-ink`, `orbit-curls`, `flow-fur`, `sparkle-dust`, `bead-trail`. Tune
-  with `marks` (kind `particles`): physics (string, spring, orbit, flow, elastic, fuzzy), render
-  (dot, line, sequence, ribbon), waves and textured dots (`tip.stamps`); read [references/particle-brushes.md](references/particle-brushes.md).
-  Draw slowly and with varying direction: the particles react to movement.
-- **Antimatter paint** (`marks.kind: "antimatter"`, presets `antimatter`, `antimatter-flare`,
-  `antimatter-charge`): does nothing on bare canvas, and detonates wherever it touches paint across
-  every visible layer — inverting colours (`rgb` or `oklab`), removing alpha (`annihilate`), burning
-  a soot ring (`scorch`), carving craters into impasto relief (`crater`), clearing core light and
-  throwing sparks in the brush colour on the active layer, all in one undo step. Read
-  [references/antimatter.md](references/antimatter.md).
-- **Bristle brushes** (category `bristle`): `bristle-round`, `bristle-flat`, `dry-brush`. Every
-  bristle draws its own line: press harder to splay the tuft, tilt to flatten it; soft bristles
-  bend into curves at turns; a low `tip.bristle.load` runs dry into broken streaks.
-- **Vortex paint** (`marks.kind: "vortex"`, presets `vortex`, `ink-vortex`, `whirlpool`, `wet-vortex`):
-  the stroke you draw becomes the shape of a vortex (`point` whirlpool, `open` racetrack, or
-  `closed` loop) that pulls in and winds surrounding paint around it (`reach`, `turns`, `pull`,
-  `direction`, `ink`, `duration`). On wet layers (`wet-vortex` or any vortex brush over wet paint)
-  it spins the wet fluid directly. Read [references/vortex.md](references/vortex.md).
+- **Particle brushes** (category `procedural`; ribbons, flames and bokeh are in `light`): `hair-strands`, `spring-ink`, `orbit-curls`, `flow-fur`, `sparkle-dust`, `bead-trail`. Tune with `marks` (kind `particles`): physics (string, spring, orbit, flow, elastic, fuzzy), render (dot, line, sequence, ribbon), waves and textured dots (`tip.stamps`); read [references/particle-brushes.md](references/particle-brushes.md). Draw slowly and with varying direction: the particles react to movement.
+- **Antimatter paint** (`marks.kind: "antimatter"`, presets `antimatter`, `antimatter-flare`, `antimatter-charge`): does nothing on bare canvas, and detonates wherever it touches paint across every visible layer — inverting colours (`rgb` or `oklab`), removing alpha (`annihilate`), burning a soot ring (`scorch`), carving craters into impasto relief (`crater`), clearing core light and throwing sparks in the brush colour on the active layer, all in one undo step. Read [references/antimatter.md](references/antimatter.md).
+- **Bristle brushes** (category `bristle`): `bristle-round`, `bristle-flat`, `dry-brush`. Every bristle draws its own line: press harder to splay the tuft, tilt to flatten it; soft bristles bend into curves at turns; a low `tip.bristle.load` runs dry into broken streaks.
+- **Vortex paint** (`marks.kind: "vortex"`, presets `vortex`, `ink-vortex`, `whirlpool`, `wet-vortex`): the stroke you draw becomes the shape of a vortex (`point` whirlpool, `open` racetrack, or `closed` loop) that pulls in and winds surrounding paint around it (`reach`, `turns`, `pull`, `direction`, `ink`, `duration`). On wet layers (`wet-vortex` or any vortex brush over wet paint) it spins the wet fluid directly. Read [references/vortex.md](references/vortex.md).
 - **Sticker spray** (category `sticker`): stickers by ref (`editor:star`, `editor:leaf`… or any
   from the host's library: `find_stickers`; tintable ones paint as a flat silhouette in the paint
   colour, shaped by the art's alpha, and others keep their own pixels) sprayed onto an
@@ -187,6 +172,11 @@ for the controls and presets.
 | The effect inside an exact shape, unchanged by water | Paint the shape, dry it, then `fill_layer_with_effect` with `lockTransparency: true` |
 | The effect over the whole sheet | `set_paper_effect` or `add_effect_layer` |
 | A pattern that follows the stroke, or paint that moves | `map: { by: "stroke" }` (bends any effect as a strip), or `map: { by: "path" }` for effects with a path control (`accepts: ["path"]`: beams, trails, signatures); `live: true` on a stroke layer |
+| A photo or a picture made elsewhere, painted into view | Image paint: `add_image_source`, then `set_image_paint` (below) |
+
+## Image paint
+
+Image paint is effect paint whose picture is a reference image instead of an effect: brushes reveal the image's pixels as if it lay under the canvas. `add_image_source` puts the image (a PNG, or a URL the host allows) into the painting, which keeps it, so replays and reloads paint the same pixels; `set_image_paint` with its `image` id and `fit` (`fill` covers the canvas and crops, the default; `fit` shows all of it; `stretch`; `none` keeps its own pixels from the top left) makes it the paint. Everything about effect paint holds: wet and impasto brushes drag through it, transparency paints nothing, `set_color` goes back to colour. When the host is still making the picture it shows as `preparing` (`list_image_sources`, `get_image_paint`): strokes are refused with the reason until it is `ready`, so check `blocked` before painting. To give the host something to make a picture from, `get_canvas_snapshot` returns the canvas (or `belowActive` layers) as a PNG with a `hash`; compare hashes later to tell whether the canvas changed since. Details: [references/image-paint.md](references/image-paint.md).
 
 ## Canvas-hosted layer
 
@@ -427,6 +417,13 @@ Listing, saving, sharing and previewing brushes are the brush library's tools (`
 | `add_effect_layer` | Add a layer drawn by a generator, overlay or title effect (`values`, `name`, `aboveId`, `opacity`, `blend`, `time`); it becomes active. Returns the layer and its effect. |
 | `fill_layer_with_effect` | Composite a generator, overlay or title effect onto a layer (`layerId`, `values`, `opacity`, `lockTransparency`, `time`). One undo step. Returns the layer id and the effect. |
 | `set_effect_paint` | Paint with a generator, overlay or title effect (`effect`, `values`, `time` ms default 0): rendered once at the canvas size, strokes take each pixel's colour from it; `map` `{ by: "stroke", length, repeat }` bends a strip along each stroke, or `{ by: "path" }` passes the stroke's centreline to an effect with a path control (`format: "svg-path"`, `accepts: ["path"]`); `live` keeps it playing on stroke layers. An effect with a `paint` hint starts from it (map, values, the two colours in its `colors` controls, live); what you pass wins. With a provider that declares `paintHints`, an effect without a hint is refused (use `add_effect_layer` or `fill_layer_with_effect`). Call after `search_effects` `place: "paint"` and `describe_effect`, then `paint_stroke`. Editor state, not an undo step. Returns `effectPaint`. |
+| `add_image_source` | Add a reference image for image paint (`png`: base64, a data URL, or a URL the host allows; `id`; `name`). With the `id` of an image being prepared it supplies the pixels and it becomes ready; with the id of an unused ready image it replaces it. Saved with the painting. One undo step. Returns the image (`id`, `name`, `state`, `width`, `height`, `strokes`, `paint`). Then `set_image_paint`. |
+| `prepare_image_source` | Register an image the host is still making (`id`, `name`, `progress` 0..1; call again to update progress) so `set_image_paint` can choose it now; strokes with it are refused until `add_image_source` supplies it under the same id. Not saved, not an undo step. Returns the image, state `preparing`. |
+| `fail_image_source` | Mark a preparing image failed (`id`, `reason`); strokes with it report the reason. Returns the image, state `failed`. |
+| `list_image_sources` | List the reference images: `id`, `name`, `state` (`ready`, `preparing`, `failed`), size, `progress`, `reason`, `strokes` using it and whether the `paint` is it. Changes nothing. |
+| `remove_image_source` | Remove an image no stroke or paint uses (refused, saying which, while one does). One undo step for a saved image. Returns `removed` and `name`. |
+| `set_image_paint` | Paint with a reference image (`image` id, `fit` `fill` / `fit` / `stretch` / `none`, default `fill`): strokes take each pixel's colour from it, fixed to the canvas. An image still preparing can be chosen; strokes wait (refused) until it is ready. Editor state, not an undo step. Returns the image paint with `state` and `blocked`. Then `paint_stroke`. |
+| `get_image_paint` | The image paint: `image`, `name`, `fit`, `state`, `progress` / `reason`, `blocked` (why a stroke can't paint now, or null); `image: null` when the paint is not an image. Changes nothing. |
 | `set_effect_playback` | Play or pause live effect paint in the view (`playing`) and cap its frame rate (`fps` 1..60). Editor state. Returns `playing`, `fps`, `time` and `animation` (what plays, or null). Export a moment with `export_image` / `export_psd` `time`. |
 
 ### Guides
@@ -455,6 +452,7 @@ Listing, saving, sharing and previewing brushes are the brush library's tools (`
 | `set_view` | Rotate (degrees), mirror or zoom the view, or `reset` it. View state only: pixels never resample. Mirroring is a quick check of a drawing's proportions. |
 | `set_hand` | Say which hand holds the pen (`right` / `left`) for palm rejection. |
 | `render_preview` | See the painting (or `layerIds`) as a PNG, longest side `maxSide` (16..2048, default 512), with or without the `paper`. Render after each block of work. |
+| `get_canvas_snapshot` | The canvas, the layers below the active one (`belowActive`) or `layerIds`, as a PNG data URL (longest side `maxSide`, default 1024; `paper` default true; wet paint dried), with `hash` (8 hex digits of the full-size pixels) to tell later whether they changed. For a host making a reference image from the painting. Changes nothing. |
 | `export_image` | Export PNG (default), JPEG or WebP as base64, at `quality` and `scale` (≤ 1); `paper: false` gives a transparent PNG. JPEG / WebP need a browser canvas. |
 | `export_psd` | Export a PSD with every layer, the paper as a locked bottom layer, and the composite. Pigment and painterly modes are written as their nearest standard mode (`list_blend_modes` `psd`). Returns base64, size, `psb` and `warnings`. |
 | `export_time_lapse` | Repaint the painting from its recorded strokes and events as a time-lapse: `frames` (about how many), `fps`, `maxSide`, `wetStepsPerFrame` (frames while wet paint flows), `holdMs`. Returns a contact sheet image, the frame count, size, duration, a video project of the frames and the ffmpeg command that renders `timelapse.mp4`; `includeFrames` adds every frame as base64 PNG. Changes nothing. |

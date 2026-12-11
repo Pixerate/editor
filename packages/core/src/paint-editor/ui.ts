@@ -1096,3 +1096,22 @@ export function quickStencil(kind: 'ruler' | 'circle' | 'ellipse-mask' | 'edge-m
       return { kind: 'line', from: { x: w / 2, y: 0 }, to: { x: w / 2, y: h } };
   }
 }
+
+// --- Image paint (#1092) ---------------------------------------------------------
+
+import type { ImagePaintFit, PaintImagePaintInfo } from './image-paint';
+
+/** The image paint fits, in menu order, with their labels. */
+export const IMAGE_PAINT_FIT_LABELS: Readonly<Record<ImagePaintFit, string>> = { fill: 'Fill', fit: 'Fit', stretch: 'Stretch', none: 'Actual size' };
+
+/**
+ * What the paint well says about image paint: a label (`Image paint: Render`, `… — preparing 40%`,
+ * `… — failed: reason`) and whether strokes can paint with it now. `null` when the paint is not an image.
+ */
+export function imagePaintStatus(info: PaintImagePaintInfo | null): { label: string; ready: boolean; state: PaintImagePaintInfo['state'] } | null {
+  if (!info) return null;
+  const base = `Image paint: ${info.name}`;
+  if (info.state === 'preparing') return { label: `${base} — preparing${info.progress !== undefined ? ` ${Math.round(info.progress * 100)}%` : ''}`, ready: false, state: 'preparing' };
+  if (info.state === 'failed') return { label: `${base} — failed${info.reason ? `: ${info.reason}` : ''}`, ready: false, state: 'failed' };
+  return { label: base, ready: info.blocked === null, state: 'ready' };
+}

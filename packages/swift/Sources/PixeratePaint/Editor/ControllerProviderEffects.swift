@@ -442,6 +442,10 @@ extension PaintEditorController {
     /// Paints with a provider effect: rendered once, then strokes take each pixel's colour from it. Editor state, not an undo step.
     public func setEffectPaint(_ effect: String, values: JSONObject? = nil, time: Double? = nil, map rawMap: JSONValue? = nil, live: Bool? = nil) async throws -> PaintEffectPaint {
         if effect.isEmpty { throw PaintEditorError("effect is missing; pass an effect id from search_effects (use generator, overlay or title).") }
+        if isImagePaintEffectId(effect) {
+            _ = try setImagePaint(image: imagePaintImageId(effect), fit: values?["fit"]?.stringValue)
+            return getEffectPaint()!
+        }
         try checkTime(time)
         var map = try readEffectStrokeMap(rawMap)
         paintEpoch += 1
@@ -483,6 +487,8 @@ extension PaintEditorController {
 
     /// The rendered pixels of an effect paint at the current canvas size, or nil.
     func effectPaintImage(_ p: PaintEffectPaint) -> EffectPaintPixels? {
+        // Image paint is drawn from the painting's own image, on demand and synchronously.
+        if isImagePaintEffectId(p.effect) { return imagePaintImage(p) }
         let key = p.key
         guard let img = effectPaintPixels.get(key) else { return nil }
         let size = p.size(doc.canvas)
@@ -507,6 +513,7 @@ extension PaintEditorController {
 
     /// Renders an effect paint at the canvas size without keeping it.
     func renderEffectPaintPixels(_ p: PaintEffectPaint) async throws -> EffectPaintPixels {
+        if isImagePaintEffectId(p.effect) { return try renderImagePaint(p) }
         let what = "the effect \"\(p.effect)\"\(p.provider.isEmpty ? "" : " from provider \"\(p.provider)\"")"
         let authored = isAuthoredEffectId(p.effect)
         guard let provider = authored ? authoredProvider() : effectsProvider else { throw PaintEditorError("Effect paint needs \(what), but no effects provider is registered; register it (setEffectsProvider) and try again.") }
@@ -534,6 +541,7 @@ extension PaintEditorController {
     /// Renders an effect paint synchronously when its provider supports synchronous rendering (`SyncEffectRenderer`).
     func renderEffectPaintSync(_ p: PaintEffectPaint) -> EffectPaintPixels? {
         if let have = effectPaintImage(p) { return have }
+        if isImagePaintEffectId(p.effect) { return nil }
         guard let provider = isAuthoredEffectId(p.effect) ? authoredProvider() : effectsProvider, p.provider.isEmpty || provider.id == p.provider else { return nil }
         let size = p.size(doc.canvas)
         guard let made = try? provider.createRenderer(p.effect, width: size.width, height: size.height) else { return nil }
@@ -591,10 +599,14 @@ extension PaintEditorController {
             guard let s = readPaintEffectPaint(p) else { throw PaintEditorError("The stroke's effect paint needs an effect id and values (getEffectPaint returns one).") }
             source = s
         } else if i.color == nil && brush.paint == nil {
-            if let pending = effectPaintPending { throw PaintEditorError("The effect paint \"\(pending.effect)\" is still rendering; wait for set_effect_paint to finish, then paint.") }
+            if let pending = effectPaintPending {
+                if isImagePaintEffectId(pending.effect) { throw PaintEditorError(imageBlocked(imagePaintImageId(pending.effect)) ?? "The image \"\(imagePaintImageId(pending.effect))\" is not ready yet.") }
+                throw PaintEditorError("The effect paint \"\(pending.effect)\" is still rendering; wait for set_effect_paint to finish, then paint.")
+            }
             source = effectPaint
         }
         guard var source else { return nil }
+        if isImagePaintEffectId(source.effect), let blocked = imageBlocked(imagePaintImageId(source.effect)) { throw PaintEditorError(blocked) }
         source = strokeEffectWithPath(source, i.points)
         guard let pixels = effectPaintImage(source) ?? renderEffectPaintSync(source) else {
             throw PaintEditorError("The effect paint \"\(source.effect)\"\(source.provider.isEmpty ? "" : " from provider \"\(source.provider)\"") is not rendered at this canvas size; call \(source.map?.by == "path" ? "prepareStrokePathEffect (the paint_stroke tool does this) or prepareEditStrokePointsEffect" : "set_effect_paint (or prepareEffectPaints)") first.")
@@ -654,6 +666,7 @@ extension PaintEditorController {
             out["paperEffect"] = .object(o)
         }
         if let authored = authoredEffectsToJSON(d.authoredEffects) { out["authoredEffects"] = .object(authored) }
+        if let images = paintImagesToJSON(d.paintImages) { out["paintImages"] = .object(images) }
         return out
     }
 }

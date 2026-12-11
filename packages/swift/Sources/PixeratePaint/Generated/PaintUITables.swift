@@ -775,6 +775,21 @@ public struct PaintUILabelsStamps: Equatable, Sendable {
     }
 }
 
+public struct PaintUILabelsImagePaintFits: Equatable, Sendable {
+    public var fill: String
+    public var fit: String
+    public var stretch: String
+    public var none: String
+
+    public init(json: JSONValue) throws {
+        let o = try ContractTable.object(json, "PaintUILabelsImagePaintFits")
+        fill = try ContractTable.field(o["fill"]?.stringValue, "fill", "PaintUILabelsImagePaintFits")
+        fit = try ContractTable.field(o["fit"]?.stringValue, "fit", "PaintUILabelsImagePaintFits")
+        stretch = try ContractTable.field(o["stretch"]?.stringValue, "stretch", "PaintUILabelsImagePaintFits")
+        none = try ContractTable.field(o["none"]?.stringValue, "none", "PaintUILabelsImagePaintFits")
+    }
+}
+
 public struct PaintUILabels: Equatable, Sendable {
     public var wetTools: PaintUILabelsWetTools
     public var wetMedia: PaintUILabelsWetMedia
@@ -788,6 +803,7 @@ public struct PaintUILabels: Equatable, Sendable {
     public var dotRotations: PaintUILabelsDotRotations
     public var invertModes: PaintUILabelsInvertModes
     public var stamps: PaintUILabelsStamps
+    public var imagePaintFits: PaintUILabelsImagePaintFits
 
     public init(json: JSONValue) throws {
         let o = try ContractTable.object(json, "PaintUILabels")
@@ -803,6 +819,7 @@ public struct PaintUILabels: Equatable, Sendable {
         dotRotations = try ContractTable.field(try o["dotRotations"].map(PaintUILabelsDotRotations.init(json:)), "dotRotations", "PaintUILabels")
         invertModes = try ContractTable.field(try o["invertModes"].map(PaintUILabelsInvertModes.init(json:)), "invertModes", "PaintUILabels")
         stamps = try ContractTable.field(try o["stamps"].map(PaintUILabelsStamps.init(json:)), "stamps", "PaintUILabels")
+        imagePaintFits = try ContractTable.field(try o["imagePaintFits"].map(PaintUILabelsImagePaintFits.init(json:)), "imagePaintFits", "PaintUILabels")
     }
 }
 

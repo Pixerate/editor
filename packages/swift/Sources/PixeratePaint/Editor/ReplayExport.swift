@@ -146,6 +146,7 @@ extension PaintEditorController {
         target.doc = PaintDocumentState(canvas: target.doc.canvas, paper: paper, layers: emptiedLayers(doc.layers), activeLayerId: doc.activeLayerId, strokes: [])
         // Authored effects travel with the painting, so strokes that paint with them repaint (the TS target leaves them out).
         target.doc.authoredEffects = doc.authoredEffects
+        target.doc.paintImages = doc.paintImages
         target.authoredEffectsGPU = false
         target.lighting = lighting
         target.uvLight = uvLight

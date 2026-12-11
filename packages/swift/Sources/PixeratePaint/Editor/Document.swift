@@ -146,6 +146,8 @@ public final class PaintDocumentState {
     public var paperEffect: PaintPaperEffect?
     /// Authored effects: effects written at run time, kept with their source (`authored.<name>` ids).
     public var authoredEffects: OrderedMap<String, PaintAuthoredEffect>?
+    /// Image paint (#1092): the reference images brushes paint into view (`image.<id>` effect paint), by id.
+    public var paintImages: OrderedMap<String, PaintImage>?
     /// Sticker layers: each layer's stickers, bottom first (its pixels are drawn from them).
     public var stickers: OrderedMap<String, [Sticker]>?
     /// Thick paint: each layer's height and material channels (layers without relief are missing).
@@ -207,6 +209,7 @@ public final class PaintDocumentState {
         d.effectLayers = effectLayers
         d.paperEffect = paperEffect
         d.authoredEffects = authoredEffects
+        d.paintImages = paintImages
         d.stickers = stickers
         d.thick = thick
         d.wetEvents = wetEvents

@@ -17,7 +17,7 @@ import {
   type HarmonyKind,
   type PaintEditorController,
 } from '@pixerate/editor/paint-editor';
-import { DEFAULT_PAINT_GRADIENT, paintSourceCss } from '@pixerate/editor/paint-editor';
+import { DEFAULT_PAINT_GRADIENT, IMAGE_PAINT_FIT_LABELS, IMAGE_PAINT_FITS, imagePaintStatus, paintSourceCss, type ImagePaintFit } from '@pixerate/editor/paint-editor';
 import { PaintGradientEditor } from './PaintGradientEditor';
 import { usePaintEditorState } from './usePaintEditor';
 import { ErrorLine, PixelCanvas, button, chip, panel, useAttempt } from './shared';
@@ -55,6 +55,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({ controller, wheelSize = 
   const [r, g, b] = parseHexColor(color);
   const hsv = rgbToHsv(r, g, b);
   // Effect paint shows as a thumbnail of the effect in the paint well.
+  const imageStatus = imagePaintStatus(state.imagePaint);
   const effectWell = useMemo(() => (state.effectPaint && !state.effectPaintRendering ? controller.effectPaintThumbnail(64) : null), [controller, state.effectPaint, state.effectPaintRendering]);
   const pad = useMemo(() => ({ width: MIXING_PAD_WIDTH, height: MIXING_PAD_HEIGHT, data: controller.mixingPad.pixels() }), [controller, state.mixingPadVersion]);
   const R = wheelSize / 2;
@@ -113,7 +114,7 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({ controller, wheelSize = 
       <div className="flex items-center gap-2" data-testid="paint-source">
         <span
           className="h-5 flex-1 rounded ring-1 ring-slate-700"
-          aria-label={state.effectPaint ? `Effect paint: ${state.effectPaint.effect}` : state.paint.type === 'gradient' ? 'Gradient paint' : 'Paint colour'}
+          aria-label={imageStatus ? imageStatus.label : state.effectPaint ? `Effect paint: ${state.effectPaint.effect}` : state.paint.type === 'gradient' ? 'Gradient paint' : 'Paint colour'}
           data-testid="paint-well"
           data-effect-paint={state.effectPaint ? state.effectPaint.effect : undefined}
           style={{ background: effectWell ? `center / cover no-repeat url("${effectWell}")` : paintSourceCss(state.paint, { paint: color, secondary: state.secondaryColor }) }}
@@ -128,6 +129,25 @@ export const ColorPanel: React.FC<ColorPanelProps> = ({ controller, wheelSize = 
           Gradient
         </button>
       </div>
+      {state.imagePaint && imageStatus && (
+        <div className="flex items-center gap-2" data-testid="image-paint-status" data-state={imageStatus.state}>
+          <span className={`flex-1 truncate ${imageStatus.ready ? 'text-slate-300' : 'text-amber-400'}`} role="status" title={state.imagePaint.blocked ?? undefined}>
+            {imageStatus.label}
+          </span>
+          <select
+            aria-label="Image fit"
+            value={state.imagePaint.fit}
+            onChange={(e) => attempt(() => controller.setImagePaint({ image: state.imagePaint!.image, fit: e.target.value as ImagePaintFit }))}
+            className="rounded bg-slate-800 px-1 py-0.5"
+          >
+            {IMAGE_PAINT_FITS.map((f) => (
+              <option key={f} value={f}>
+                {IMAGE_PAINT_FIT_LABELS[f]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {state.paint.type === 'gradient' && (
         <PaintGradientEditor value={state.paint} colors={{ paint: color, secondary: state.secondaryColor }} onChange={(g) => attempt(() => controller.setPaint(g))} />
       )}
