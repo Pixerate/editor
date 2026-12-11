@@ -429,6 +429,8 @@ final class DryStroke {
     var film: FilmBuffer? = nil
     /// Unpuffed puff paint the eraser takes away with the paint.
     var puff: PuffBuffer? = nil
+    /// Encaustic wax the eraser takes away with the paint.
+    var wax: PuffBuffer? = nil
 
     /// `stampArt`: the art of image sources (stamp tips and tip grain); without it such a tip paints round, and the grain is left out.
     init(_ brush: PaintBrush, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], effect: EffectPaintPixels? = nil, stampArt: StampArtLookup? = nil) {
@@ -531,6 +533,7 @@ final class DryStroke {
             }
         }
         if let puff, brush.engine == "eraser" { puff.erase(rect, buf, m.opacity * brush.tip.opacity) }
+        if let wax, brush.engine == "eraser" { wax.erase(rect, buf, m.opacity * brush.tip.opacity) }
         rects.append(rect)
         dabCount += 1
     }

@@ -365,6 +365,34 @@ func readPuff(_ raw: JSONValue?, _ base: PuffSettings?) -> PuffSettings? {
     return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam))
 }
 
+/// Encaustic wax (#1082): thick paint that melts where the canvas is hot, flows and blends, then sets (see `Wax.swift`).
+public struct EncausticSettings: Equatable, Sendable {
+    /// Canvas temperature 0.05..0.95 at which it melts (default 0.4).
+    public var melt: Double
+    /// How runny it is when molten: how fast the relief levels (0..1, default 0.6).
+    public var flow: Double
+    /// How much neighbouring colours mix when molten (0..1, default 0.5).
+    public var blend: Double
+
+    public init(melt: Double = 0.4, flow: Double = 0.6, blend: Double = 0.5) {
+        self.melt = melt
+        self.flow = flow
+        self.blend = blend
+    }
+
+    var json: JSONValue { ["melt": .number(melt), "flow": .number(flow), "blend": .number(blend)] }
+}
+
+public let DEFAULT_ENCAUSTIC = EncausticSettings(melt: 0.4, flow: 0.6, blend: 0.5)
+
+func readEncaustic(_ raw: JSONValue?, _ base: EncausticSettings?) -> EncausticSettings? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let b = base ?? DEFAULT_ENCAUSTIC
+    return EncausticSettings(melt: rangeValue(r["melt"], 0.05, 0.95, b.melt), flow: unitValue(r["flow"], b.flow), blend: unitValue(r["blend"], b.blend))
+}
+
 /// Ghost paint: wet paint whose colour vanishes after `linger` seconds, leaving only what it smeared.
 public struct GhostSettings: Equatable, Sendable {
     public var linger: Double
@@ -795,6 +823,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var glitter: GlitterSettings? = nil
     /// Puff paint: swells into a raised matte foam where heated (nil: none).
     public var puff: PuffSettings? = nil
+    /// Encaustic wax: melts, flows and blends where heated, then sets (nil: none).
+    public var encaustic: EncausticSettings? = nil
     /// Photochromic ink: shifts toward `uvColor` under the UV light (nil: none).
     public var photochromic: PhotochromicSettings? = nil
     /// Hydrochromic ink: shifts toward `wetColor` where the paper is wet (nil: none).
@@ -863,6 +893,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let iridescence { o["iridescence"] = iridescence.json }
         if let glitter { o["glitter"] = glitter.json }
         if let puff { o["puff"] = puff.json }
+        if let encaustic { o["encaustic"] = encaustic.json }
         if let photochromic { o["photochromic"] = photochromic.json }
         if let hydrochromic { o["hydrochromic"] = hydrochromic.json }
         if let phosphor { o["phosphor"] = phosphor.json }
@@ -1115,6 +1146,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         iridescence: readIridescence(raw["iridescence"], b.iridescence),
         glitter: readGlitter(raw["glitter"], b.glitter),
         puff: readPuff(raw["puff"], b.puff),
+        encaustic: readEncaustic(raw["encaustic"], b.encaustic),
         photochromic: readPhotochromic(raw["photochromic"], b.photochromic),
         hydrochromic: readHydrochromic(raw["hydrochromic"], b.hydrochromic),
         phosphor: readPhosphor(raw["phosphor"], b.phosphor),

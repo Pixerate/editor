@@ -109,6 +109,7 @@ export function engineChanges(base: PaintBrush, next: PaintBrush): Omit<Partial<
   if (base.iridescence && !next.iridescence) rest.iridescence = null;
   if (base.glitter && !next.glitter) rest.glitter = null;
   if (base.puff && !next.puff) rest.puff = null;
+  if (base.encaustic && !next.encaustic) rest.encaustic = null;
   if (base.photochromic && !next.photochromic) rest.photochromic = null;
   if (base.hydrochromic && !next.hydrochromic) rest.hydrochromic = null;
   if (base.phosphor && !next.phosphor) rest.phosphor = null;

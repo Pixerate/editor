@@ -347,6 +347,7 @@ export class ScraperStrokeDriver {
           material: entry.baseThick.material,
           film: entry.baseThick.film,
           ...(entry.baseThick.puff ? { puff: entry.baseThick.puff } : {}),
+          ...(entry.baseThick.wax ? { wax: entry.baseThick.wax } : {}),
         };
         if (hasThickChannels(ch)) nextThick[entry.layer.id] = ch;
         else delete nextThick[entry.layer.id];

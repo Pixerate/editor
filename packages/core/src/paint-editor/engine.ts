@@ -419,6 +419,8 @@ export interface DryStrokeOptions {
   film?: FilmBuffer | null;
   /** Unpuffed puff paint the eraser takes away with the paint. */
   puff?: PuffBuffer | null;
+  /** Encaustic wax the eraser takes away with the paint. */
+  wax?: PuffBuffer | null;
 }
 
 /**
@@ -541,6 +543,7 @@ export class DryStroke {
       else this.options.film.depositFor(this.brush, rect, vals, m.opacity * this.brush.tip.opacity, d.pressure);
     }
     if (this.options.puff && this.brush.engine === 'eraser') this.options.puff.erase(rect, vals, m.opacity * this.brush.tip.opacity);
+    if (this.options.wax && this.brush.engine === 'eraser') this.options.wax.erase(rect, vals, m.opacity * this.brush.tip.opacity);
     rects.push(rect);
     this.dabCount++;
   }

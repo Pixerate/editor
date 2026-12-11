@@ -129,6 +129,7 @@
           "hotCells": 143,
           "max": 0.983,
           "mean": 0.31,
+          "melted": [],
           "puffed": [
             {
               "bounds": {
@@ -209,6 +210,7 @@
           "hotCells": 146,
           "max": 0.852,
           "mean": 0.275,
+          "melted": [],
           "puffed": [
             {
               "bounds": {

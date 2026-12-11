@@ -322,6 +322,12 @@ const GLITTER = object('Glitter: small mirror flakes in the paint, each tilted a
   holographic: { type: 'boolean', description: 'Rainbow (holographic) flakes instead of flakes in the paint colour (default false).' },
 });
 
+const ENCAUSTIC = object('Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface "thick"). Paint editor only.', {
+  melt: num(0.05, 0.95, 'Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre, falling off to its radius).'),
+  flow: unit('How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6).'),
+  blend: unit('How much neighbouring colours mix when molten, 0..1 (default 0.5).'),
+});
+
 const PUFF = object('Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface "thick". Missing fields take their defaults.', {
   expansion: unit('How high it puffs, 0..1 (default 0.7).'),
   threshold: num(0.05, 0.95, 'Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius).'),
@@ -509,6 +515,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     iridescence: IRIDESCENCE,
     glitter: GLITTER,
     puff: PUFF,
+    encaustic: ENCAUSTIC,
     ghost: GHOST,
     mutation: MUTATION,
     ferro: FERRO,
@@ -545,6 +552,7 @@ export const BRUSH_FACET_SCHEMAS = {
   iridescence: IRIDESCENCE,
   glitter: GLITTER,
   puff: PUFF,
+  encaustic: ENCAUSTIC,
   ghost: GHOST,
   mutation: MUTATION,
   ferro: FERRO,

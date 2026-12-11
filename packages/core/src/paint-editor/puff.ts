@@ -84,7 +84,11 @@ export function puffFoamAt(x: number, y: number): number {
   return Math.max(0, 1 - best / 0.5);
 }
 
-/** Live puff-paint buffer for a stroke: deposits or erases unpuffed charge in `ThickChannels.puff`. */
+/**
+ * Live buffer for a stroke over a charge channel: deposits or erases unpuffed charge in
+ * `ThickChannels.puff`, or encaustic wax in `ThickChannels.wax` (the same layout: R amount and three
+ * setting bytes).
+ */
 export class PuffBuffer {
   private readonly tiles = new Map<TileKey, Uint8ClampedArray>();
   private static readonly outside = new Uint8ClampedArray(TILE * TILE * 4);
@@ -121,10 +125,14 @@ export class PuffBuffer {
    * by the share of the charge it adds.
    */
   deposit(rect: RasterRect, coverage: ArrayLike<number>, strength: number, puff: PuffSettings, dab?: { x: number; y: number; radius: number }): void {
-    if (strength <= 0 || puff.expansion <= 0) return;
-    const g = Math.round(puff.expansion * 255);
-    const b = puffThresholdByte(puff.threshold);
-    const a = Math.round(puff.foam * 255);
+    if (puff.expansion <= 0) return;
+    this.depositBytes(rect, coverage, strength, [Math.round(puff.expansion * 255), puffThresholdByte(puff.threshold), Math.round(puff.foam * 255)], dab);
+  }
+
+  /** `deposit` with the three setting bytes (G, B, A) given directly. */
+  depositBytes(rect: RasterRect, coverage: ArrayLike<number>, strength: number, bytes: readonly [number, number, number], dab?: { x: number; y: number; radius: number }): void {
+    if (strength <= 0) return;
+    const [g, b, a] = bytes;
     for (let yy = 0, p = 0; yy < rect.height; yy++) {
       for (let xx = 0; xx < rect.width; xx++, p++) {
         const wx = rect.x + xx;

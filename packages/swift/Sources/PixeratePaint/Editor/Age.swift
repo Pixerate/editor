@@ -861,7 +861,8 @@ public final class ScraperStrokeDriver {
                     height: TiledSurface(channels: 1, tiles: hTiles, defaultValue: 0),
                     material: entry.baseThick.material,
                     film: entry.baseThick.film,
-                    puff: entry.baseThick.puff
+                    puff: entry.baseThick.puff,
+                    wax: entry.baseThick.wax
                 )
                 if hasThickChannels(ch) { nextThick.set(entry.layer.id, ch) } else { _ = nextThick.delete(entry.layer.id) }
             }

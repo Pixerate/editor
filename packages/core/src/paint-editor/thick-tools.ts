@@ -33,7 +33,7 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       name: 'get_specialty_guides',
       title: 'Read how to use the brush’s specialty paint',
       description:
-        'Reads guides for the specialty paint the active brush lays (ferro: ferrofluid, fluorescence: UV-fluorescent ink, thermochromic ink, photochromic ink (shifts under UV or sunlight), hydrochromic ink (shifts where wet), phosphor: glow-in-the-dark paint, marbling: drops and combs on a bath, iridescence: thin-film, glitter, puff paint, ghost paint, mutation paint, livePatterns: reaction-diffusion), one per kind, empty for standard brushes and tools: title, howToUse (how strokes behave), status (whether the canvas is set up now: UV blacklight, room light, heat, magnets, view tilt, a mutation agent, wet time), ready (the effect shows right away) and actions, the quick setups that apply now, each with the tool to call and its arguments (set_uv_light, set_brush, set_room_light, advance_glow, start_marbling, apply_marbling_pattern, print_marbling, paint_heat, advance_heat, clear_heat, add_magnet, cure_ferrofluid, set_view_tilt, seed_live_patterns). Call it after set_brush with a specialty brush, run an action’s tool with its arguments, then call it again to check ready. Changes nothing. Returns brushId, specialties and guides.',
+        'Reads guides for the specialty paint the active brush lays (ferro: ferrofluid, fluorescence: UV-fluorescent ink, thermochromic ink, photochromic ink (shifts under UV or sunlight), hydrochromic ink (shifts where wet), phosphor: glow-in-the-dark paint, marbling: drops and combs on a bath, iridescence: thin-film, glitter, puff paint, encaustic wax, ghost paint, mutation paint, livePatterns: reaction-diffusion), one per kind, empty for standard brushes and tools: title, howToUse (how strokes behave), status (whether the canvas is set up now: UV blacklight, room light, heat, magnets, view tilt, a mutation agent, wet time), ready (the effect shows right away) and actions, the quick setups that apply now, each with the tool to call and its arguments (set_uv_light, set_brush, set_room_light, advance_glow, start_marbling, apply_marbling_pattern, print_marbling, paint_heat, advance_heat, clear_heat, add_magnet, cure_ferrofluid, set_view_tilt, seed_live_patterns). Call it after set_brush with a specialty brush, run an action’s tool with its arguments, then call it again to check ready. Changes nothing. Returns brushId, specialties and guides.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { title: 'Read how to use the brush’s specialty paint', ...READ },
       handler: () => {
@@ -318,7 +318,7 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       name: 'paint_heat',
       title: 'Warm or cool the canvas',
       description:
-        'Applies a heat brush along points on the document’s coarse heat field (radius in document pixels, default 24; temperature 0 cools .. 1 warms, default 1). Thermochromic strokes (thermochromic.hotColor) shift smoothly toward their hot colour where local temperature crosses their threshold, wet paint under hot tiles (temperature >= 0.5) dries in place, and puff paint (the puff brush facet) puffs where the heat passes its threshold, swelling into raised matte foam for good. One undo step. Returns the heat field stats (max, mean, hotCells, bounds), any dried wet layers, and puffed: the layers whose puff paint puffed, each with layerId, bounds (document pixels) and pixels.',
+        'Applies a heat brush along points on the document’s coarse heat field (radius in document pixels, default 24; temperature 0 cools .. 1 warms, default 1). Thermochromic strokes (thermochromic.hotColor) shift smoothly toward their hot colour where local temperature crosses their threshold, wet paint under hot tiles (temperature >= 0.5) dries in place, and puff paint (the puff brush facet) puffs where the heat passes its threshold, swelling into raised matte foam for good, and encaustic wax (the encaustic brush facet) melts where the heat passes its melt point: its relief slumps and levels and neighbouring wax colours blend, ending glossier (it sets again as it cools and melts again when reheated). One undo step. Returns the heat field stats (max, mean, hotCells, bounds), any dried wet layers, puffed: the layers whose puff paint puffed, and melted: the layers whose wax melted, each with layerId, bounds (document pixels) and pixels.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -343,14 +343,14 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
         additionalProperties: false,
       },
       annotations: { title: 'Warm or cool the canvas', ...WRITE },
-      coordinates: { in: ['points'], out: ['bounds', 'dried[].bounds', 'puffed[].bounds'] },
+      coordinates: { in: ['points'], out: ['bounds', 'dried[].bounds', 'puffed[].bounds', 'melted[].bounds'] },
       handler: ({ points, radius, temperature }) => c.paintHeat({ points, radius, temperature }),
     },
     {
       name: 'advance_heat',
       title: 'Spread and cool heat',
       description:
-        'Advances the document’s heat field by steps (1..200, default 10) of thermal diffusion and Newtonian cooling, so warm patches spread outward and fade back toward cold paint; the surface’s heat sources (set_surface heat, the hotplate surface) stay warm, so the canvas settles around them instead of going cold. Any wet paint under hot cells dries, and puff paint puffs where the heat now passes its threshold (fresh puff strokes on a warm canvas puff on the next step). Not an undo step (time passing never is). Returns steps, the updated heat stats (max, mean, hotCells, bounds), any dried wet layers and puffed (layerId, bounds, pixels per layer that puffed).',
+        'Advances the document’s heat field by steps (1..200, default 10) of thermal diffusion and Newtonian cooling, so warm patches spread outward and fade back toward cold paint; the surface’s heat sources (set_surface heat, the hotplate surface) stay warm, so the canvas settles around them instead of going cold. Any wet paint under hot cells dries, puff paint puffs where the heat now passes its threshold (fresh puff strokes on a warm canvas puff on the next step), and encaustic wax that is still past its melt point keeps flowing and blending (more steps, more flow; it sets once the heat falls below its melt point). Not an undo step (time passing never is). Returns steps, the updated heat stats (max, mean, hotCells, bounds), any dried wet layers, puffed (layerId, bounds, pixels per layer that puffed) and melted (the same, per layer whose wax was molten).',
       inputSchema: {
         type: 'object',
         properties: {
@@ -359,7 +359,7 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
         additionalProperties: false,
       },
       annotations: { title: 'Spread and cool heat', ...SET },
-      coordinates: { out: ['bounds', 'dried[].bounds', 'puffed[].bounds'] },
+      coordinates: { out: ['bounds', 'dried[].bounds', 'puffed[].bounds', 'melted[].bounds'] },
       handler: ({ steps }) => c.advanceHeat(steps),
     },
     {

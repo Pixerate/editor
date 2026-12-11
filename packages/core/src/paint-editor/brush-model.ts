@@ -424,6 +424,26 @@ export const DEFAULT_PUFF: Readonly<PuffSettings> = { expansion: 0.7, threshold:
 
 const withPuff = (p: PuffSettings | null): { puff?: PuffSettings } => (p ? { puff: p } : {});
 
+/** Encaustic wax (#1082): thick paint that melts where the canvas is hot, flows and blends, then sets (see `wax.ts`). */
+export interface EncausticSettings {
+  /** Canvas temperature 0.05..0.95 at which it melts (default 0.4). */
+  melt: number;
+  /** How runny it is when molten: how fast the relief levels (0..1, default 0.6). */
+  flow: number;
+  /** How much neighbouring colours mix when molten (0..1, default 0.5). */
+  blend: number;
+}
+
+export const DEFAULT_ENCAUSTIC: Readonly<EncausticSettings> = { melt: 0.4, flow: 0.6, blend: 0.5 };
+
+function readEncaustic(raw: unknown, base: EncausticSettings | null): { encaustic?: EncausticSettings } {
+  if (raw === null) return {};
+  if (!raw || typeof raw !== 'object') return base ? { encaustic: base } : {};
+  const r = raw as Partial<EncausticSettings>;
+  const b = base ?? DEFAULT_ENCAUSTIC;
+  return { encaustic: { melt: range(r.melt, 0.05, 0.95, b.melt), flow: unit(r.flow, b.flow), blend: unit(r.blend, b.blend) } };
+}
+
 function readPuff(raw: unknown, base: PuffSettings | null): PuffSettings | null {
   if (raw === null) return null;
   if (!raw || typeof raw !== 'object') return base;
@@ -750,6 +770,8 @@ export interface PaintBrush {
   glitter?: GlitterSettings;
   /** Puff paint: swells into a raised matte foam where heated (missing: none). */
   puff?: PuffSettings;
+  /** Encaustic wax: melts, flows and blends where heated, then sets (missing: none). */
+  encaustic?: EncausticSettings;
   /** Photochromic ink: shifts toward `uvColor` under the UV light (missing: none). */
   photochromic?: PhotochromicSettings;
   /** Hydrochromic ink: shifts toward `wetColor` where the paper is wet (missing: none). */
@@ -978,7 +1000,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -1017,6 +1039,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   glitter?: Partial<GlitterSettings> | null;
   /** Puff paint (`null` removes it). */
   puff?: Partial<PuffSettings> | null;
+  /** Encaustic wax (`null` removes it). */
+  encaustic?: Partial<EncausticSettings> | null;
   /** Photochromic ink (`null` removes it). */
   photochromic?: Partial<PhotochromicSettings> | null;
   /** Hydrochromic ink (`null` removes it). */
@@ -1211,6 +1235,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withIridescence(readIridescence(raw.iridescence, b.iridescence ?? null)),
     ...withGlitter(readGlitter(raw.glitter, b.glitter ?? null)),
     ...withPuff(readPuff(raw.puff, b.puff ?? null)),
+    ...readEncaustic(raw.encaustic, b.encaustic ?? null),
     ...((p) => (p ? { photochromic: p } : {}))(readChromic(raw.photochromic, b.photochromic ?? null, 'uvColor')),
     ...((h) => (h ? { hydrochromic: h } : {}))(readChromic(raw.hydrochromic, b.hydrochromic ?? null, 'wetColor')),
     ...((p) => (p ? { phosphor: p } : {}))(readPhosphor(raw.phosphor, b.phosphor ?? null)),

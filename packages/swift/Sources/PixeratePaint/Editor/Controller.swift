@@ -721,7 +721,7 @@ public final class PaintEditorController {
                     if let m = next.groundMemory?.get(id), dx != 0 || dy != 0 { var g = next.groundMemory!; g.set(id, translateSurface(m, dx, dy)); d.groundMemory = g }
                     if let ch = next.thick?.get(id), (dx != 0 || dy != 0) {
                         var t = next.thick!
-                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }))
+                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }))
                         d.thick = t
                     }
                 }
@@ -2042,7 +2042,7 @@ public final class PaintEditorController {
                     o.layers = mapLayer(doc.layers, moved.id) { _ in moved }
                     if let ch = doc.thick?.get(moved.id) {
                         var t = doc.thick!
-                        t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }))
+                        t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }))
                         o.thick = t
                     }
                     if let c = doc.cultures?.get(moved.id) {
@@ -2165,6 +2165,8 @@ public final class PaintEditorController {
             }
             // The eraser takes unpuffed puff paint away with the paint.
             if brush.engine == "eraser", let puff = d.thick?.get(layer.id)?.puff { withLight.puff = puff }
+            // And encaustic wax.
+            if brush.engine == "eraser", let wax = d.thick?.get(layer.id)?.wax { withLight.wax = wax }
         }
         if brush.engine == "sticker" {
             withLight.stickerNextId = nextStickerNumber(d)
@@ -2417,10 +2419,12 @@ public final class PaintEditorController {
             var thick = session.thickChannels()
             let nextFilm = session.filmChannel() ?? session.initValues.wet?.driver.initValues.film?.surface()
             let nextPuff = session.puffChannel()
-            if thick == nil, nextFilm != nil || nextPuff != nil {
+            let nextWax = session.waxChannel()
+            if thick == nil, nextFilm != nil || nextPuff != nil || nextWax != nil {
                 var ch = d.thick?.get(session.layerId) ?? emptyThickChannels()
                 if let nextFilm { ch.film = nextFilm }
                 if let nextPuff { ch.puff = nextPuff }
+                if let nextWax { ch.wax = nextWax }
                 thick = ch
             }
             if wetStroke, let f = wet.patterns.get(session.layerId), f.enabled {
@@ -2621,10 +2625,12 @@ public final class PaintEditorController {
             if let ch = l.shown.thickChannels() { return (l.layerId, ch) }
             let f = l.shown.filmChannel() ?? l.shown.initValues.wet?.driver.initValues.film?.surface()
             let p = l.shown.puffChannel()
-            if f != nil || p != nil {
+            let w = l.shown.waxChannel()
+            if f != nil || p != nil || w != nil {
                 var ch = doc.thick?.get(l.layerId) ?? emptyThickChannels()
                 if let f { ch.film = f }
                 if let p { ch.puff = p }
+                if let w { ch.wax = w }
                 return (l.layerId, ch)
             }
             return nil

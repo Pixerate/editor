@@ -725,6 +725,39 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     puff: { expansion: 0.6, threshold: 0.2, foam: 0.25 },
     colour: { default: '#a855f7', palette: ['#a855f7', '#ef4444', '#0ea5e9', '#111111'] },
   },
+  // --- Encaustic wax: thick wax paint that melts, flows and blends when heated, then sets ---
+  {
+    id: 'encaustic-wax', name: 'Encaustic wax', kind: 'mark', medium: 'paint', variety: 'encaustic', family: 'reactive',
+    tip: { shape: 'round', size: 26, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.35, minSize: 0.6 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.7, gloss: 0.45, load: 1, drag: 0.2 } },
+    encaustic: {},
+    colour: { default: '#c2410c', palette: ['#c2410c', '#facc15', '#0f766e', '#1e3a8a', '#f5f5f4'] },
+  },
+  {
+    id: 'wax-glaze', name: 'Wax glaze', kind: 'mark', medium: 'paint', variety: 'encaustic', family: 'reactive',
+    tip: { shape: 'round', size: 34, hardness: 0.7, spacing: 0.05 },
+    dynamics: { smoothing: 0.4, minSize: 0.5 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.35, gloss: 0.6, load: 0.8, drag: 0.15 } },
+    encaustic: { melt: 0.25, flow: 0.9, blend: 0.85 },
+    colour: { default: '#d97706', palette: ['#d97706', '#be123c', '#4338ca', '#15803d'] },
+  },
+  {
+    id: 'beeswax-impasto', name: 'Beeswax impasto', kind: 'mark', medium: 'paint', variety: 'encaustic', family: 'reactive',
+    tip: { shape: 'round', size: 30, hardness: 0.9, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.7 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.9, gloss: 0.35, load: 1, drag: 0.35 } },
+    encaustic: { melt: 0.6, flow: 0.3, blend: 0.25 },
+    colour: { default: '#eab308', palette: ['#eab308', '#78350f', '#fef3c7', '#7c2d12'] },
+  },
+  {
+    id: 'wax-stick', name: 'Wax stick', kind: 'mark', medium: 'paint', variety: 'encaustic', family: 'reactive',
+    tip: { shape: 'round', size: 9, hardness: 0.95, spacing: 0.05 },
+    dynamics: { smoothing: 0.45, minSize: 0.6 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', load: 1, drag: 0.1 } },
+    encaustic: { melt: 0.45, flow: 0.45, blend: 0.4 },
+    colour: { default: '#1e3a8a', palette: ['#1e3a8a', '#b91c1c', '#111111', '#f5f5f4'] },
+  },
   // --- Ghost paint: wet paint whose colour vanishes, leaving only what it smeared ---
   {
     id: 'ghost-wash', name: 'Ghost wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'ethereal',

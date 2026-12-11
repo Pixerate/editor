@@ -755,15 +755,16 @@ extension PaintEditorController {
         let painted = paintHeatField(field, points, radius: radius, temperature: temperature)
         let dried = try dryWetFromHeat(field)
         let heated = doc.with { $0.heat = painted.stats.max > 0 ? field : nil }
-        let (next, puffed) = puffFromHeat(heated, field)
-        if painted.stats.max > 0 || before.heat != nil || wetOp != nil || !puffed.isEmpty {
-            commit(puffed.isEmpty ? "Paint heat" : "Puff paint", withWetEvents(next), before: before)
+        let (next, puffed, melted) = heatReactions(heated, field, waxPasses: WAX_PASSES_PER_HEAT)
+        if painted.stats.max > 0 || before.heat != nil || wetOp != nil || !puffed.isEmpty || !melted.isEmpty {
+            commit(!puffed.isEmpty ? "Puff paint" : !melted.isEmpty ? "Melt wax" : "Paint heat", withWetEvents(next), before: before)
         } else {
             emit()
         }
         var out = painted.stats.json
         out["dried"] = .array(dried)
         out["puffed"] = .array(puffed)
+        out["melted"] = .array(melted)
         return out
     }
 
@@ -776,14 +777,14 @@ extension PaintEditorController {
         }
         let sources = surfaceHeatSources(doc.surface)
         if (doc.heat.map { heatStats($0).max == 0 } ?? true) && sources.isEmpty {
-            return ["steps": .number(Double(steps)), "max": .number(0), "mean": .number(0), "hotCells": .number(0), "bounds": .null, "dried": .array([]), "puffed": .array([])]
+            return ["steps": .number(Double(steps)), "max": .number(0), "mean": .number(0), "hotCells": .number(0), "bounds": .null, "dried": .array([]), "puffed": .array([]), "melted": .array([])]
         }
         let field = doc.heat.map(cloneHeatField) ?? createHeatField(doc.canvas.width, doc.canvas.height)
         let stats = advanceHeatField(field, steps: steps, sources: sources)
         let dried = try dryWetFromHeat(field)
         let heated = doc.with { $0.heat = stats.max > 0 ? field : nil }
-        // Puff paint the heat reaches puffs as time passes (not an undo step, like drying).
-        let (next, puffed) = puffFromHeat(heated, field)
+        // Puff paint the heat reaches puffs, and molten wax flows, as time passes (not an undo step, like drying).
+        let (next, puffed, melted) = heatReactions(heated, field, waxPasses: Swift.min(MAX_WAX_PASSES, steps * 2))
         documentRevision += 1
         doc = withWetEvents(next)
         emit()
@@ -791,6 +792,7 @@ extension PaintEditorController {
         out["steps"] = JSONValue.number(Double(steps))
         out["dried"] = JSONValue.array(dried)
         out["puffed"] = JSONValue.array(puffed)
+        out["melted"] = JSONValue.array(melted)
         return out
     }
 
@@ -827,6 +829,38 @@ extension PaintEditorController {
             puffed.append(["layerId": .string(id), "bounds": baked.bounds.json, "pixels": .number(Double(baked.pixels))])
         }
         return (next, puffed)
+    }
+
+    /// Puff paint then encaustic wax: what `field` does to the thick paint of `d` (`puffFromHeat`, then `waxFromHeat`).
+    func heatReactions(_ d: PaintDocumentState, _ field: HeatField, waxPasses: Int) -> (PaintDocumentState, [JSONValue], [JSONValue]) {
+        let (puffedDoc, puffed) = puffFromHeat(d, field)
+        let (next, melted) = waxFromHeat(puffedDoc, field, passes: waxPasses)
+        return (next, puffed, melted)
+    }
+
+    /**
+     * Melts the encaustic wax on every unlocked pixel layer where `field` passes its melt point and
+     * lets it flow for `passes` passes (`meltWax`). Returns `d` itself when nothing melted, and one
+     * `{ layerId, bounds, pixels }` per layer whose wax melted.
+     */
+    func waxFromHeat(_ d: PaintDocumentState, _ field: HeatField, passes: Int) -> (PaintDocumentState, [JSONValue]) {
+        guard let thick = d.thick, field.max > 0 else { return (d, []) }
+        var next = d
+        var melted: [JSONValue] = []
+        for (id, ch) in thick {
+            guard let wax = ch.wax, !wax.tiles.isEmpty else { continue }
+            guard let layer = findLayer(next.layers, id)?.layer, layer.isPixel, !isLayerLocked(layer.locks, .pixels) else { continue }
+            guard let current = next.thick?.get(id), let m = meltWax(layer.pixelSurface, current, layer.pixelOffset, field, passes: Double(passes)) else { continue }
+            let prev = next
+            next = prev.with { o in
+                o.layers = mapLayer(prev.layers, id) { $0.withSurface(m.color) }
+                var t = prev.thick ?? OrderedMap()
+                t.set(id, m.thick)
+                o.thick = t
+            }
+            melted.append(["layerId": .string(id), "bounds": m.bounds.json, "pixels": .number(Double(m.pixels))])
+        }
+        return (next, melted)
     }
 
     func dryWetFromHeat(_ field: HeatField) throws -> [JSONValue] {

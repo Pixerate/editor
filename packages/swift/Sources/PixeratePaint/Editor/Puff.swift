@@ -67,7 +67,11 @@ public func puffFoamAt(_ x: Int, _ y: Int) -> Double {
     return Swift.max(0, 1 - best / 0.5)
 }
 
-/// Live puff-paint buffer for a stroke: deposits or erases unpuffed charge in `ThickChannels.puff`.
+/**
+ * Live buffer for a stroke over a charge channel: deposits or erases unpuffed charge in
+ * `ThickChannels.puff`, or encaustic wax in `ThickChannels.wax` (the same layout: R amount and three
+ * setting bytes).
+ */
 public final class PuffBuffer {
     private var tiles = OrderedMap<TileKey, ByteTile>()
     private let base: TiledSurface
@@ -105,10 +109,14 @@ public final class PuffBuffer {
      * by the share of the charge it adds.
      */
     public func deposit(_ rect: RasterRect, _ coverage: [Float], _ strength: Double, _ puff: PuffSettings, dab: (x: Double, y: Double, radius: Double)? = nil) {
-        if strength <= 0 || puff.expansion <= 0 { return }
-        let g = JS.round(puff.expansion * 255)
-        let b = puffThresholdByte(puff.threshold)
-        let a = JS.round(puff.foam * 255)
+        if puff.expansion <= 0 { return }
+        depositBytes(rect, coverage, strength, (JS.round(puff.expansion * 255), puffThresholdByte(puff.threshold), JS.round(puff.foam * 255)), dab: dab)
+    }
+
+    /// `deposit` with the three setting bytes (G, B, A) given directly.
+    public func depositBytes(_ rect: RasterRect, _ coverage: [Float], _ strength: Double, _ bytes: (Double, Double, Double), dab: (x: Double, y: Double, radius: Double)? = nil) {
+        if strength <= 0 { return }
+        let (g, b, a) = bytes
         var p = 0
         for yy in 0..<rect.height {
             for xx in 0..<rect.width {
