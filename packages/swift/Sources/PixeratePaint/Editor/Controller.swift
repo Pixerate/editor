@@ -1320,7 +1320,7 @@ public final class PaintEditorController {
             d.layers = mapLayer(doc.layers, l.id) { $0.withSurface(surface) }
             if let lit { d.settingLight(l.id, scaleLight(lit, 1 - opacity)) }
             if let fl { d.settingFluor(l.id, scaleFluor(fl, 1 - opacity)) }
-            if opacity >= 1 { d.removingThermo([l.id]) }
+            if opacity >= 0.5 { d.removingThermo([l.id]) }
             if opacity >= 0.5 { d.removingChroma([l.id]) }
             if opacity >= 0.5 { d.removingPhosphor([l.id]) }
             if let fer { d.settingFerro(l.id, scaleFerro(fer, 1 - opacity), settings: ferSettings) }
@@ -1884,8 +1884,10 @@ public final class PaintEditorController {
     /// A wet stroke's film buffer (iridescence, glitter, flock), when its brush lays or keeps any. Out of `sessionFor`, whose frame must stay small (512 KB conformance stack).
     @inline(never) private func wetFilmBuffer(_ d: PaintDocumentState, _ id: String, _ brush: PaintBrush, _ mask: PaintSelection?) -> FilmBuffer? {
         let need = ((brush.iridescence != nil || brush.glitter != nil) && (brush.wet.tool == "paint" || (brush.wet.tool == "vortex" && brushVortex(brush).ink > 0))) || (brush.flock != nil && brush.wet.tool == "paint")
-        guard need else { return nil }
         let ch = d.thick?.get(id)
+        // A blot lifts the film and flocked pile that wet strokes laid, as it lifts the wet paint.
+        let blotsFilm = brush.wet.tool == "blot" && ((ch?.film.tiles.isEmpty == false) || (ch?.flock?.tiles.isEmpty == false))
+        guard need || blotsFilm else { return nil }
         return FilmBuffer(ch?.film ?? emptySurface(4, 0), LayerOffset(x: 0, y: 0), mask, ch?.flock)
     }
 

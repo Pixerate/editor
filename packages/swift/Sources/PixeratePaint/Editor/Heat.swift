@@ -72,7 +72,16 @@ func fluorTwinBrush(_ brush: PaintBrush) -> PaintBrush {
     base.fluorescence = DEFAULT_FLUORESCENCE
     base.thermochromic = DEFAULT_THERMOCHROMIC
     base.tip.blend = .normal
-    if brush.engine == "eraser" || brush.engine == "smudge" || brush.engine == "blender" || brush.engine == "vortex" { return base }
+    if brush.engine == "eraser" || brush.engine == "smudge" || brush.engine == "blender" { return base }
+    if brush.engine == "vortex" {
+        // A vortex swirls the fluorescent ink already there, and adds its own only when it carries some.
+        var v = brushVortex(brush)
+        if !(f > 0) { v.ink = 0 }
+        var tip = base.tip.json.objectValue!
+        tip["opacity"] = .number(f > 0 ? brush.tip.opacity * f : brush.tip.opacity)
+        tip["blend"] = "normal"
+        return normalizePaintBrush(["tip": .object(tip), "vortex": v.json], base)
+    }
     let move = brush.engine == "impasto" ? (brush.impasto.tool == "knife" ? "smudge" : "dab") : brush.engine
     if f > 0 {
         var tip = base.tip.json.objectValue!
@@ -97,7 +106,13 @@ func thermoTwinBrush(_ brush: PaintBrush) -> PaintBrush {
     base.thermochromic = DEFAULT_THERMOCHROMIC
     base.paint = nil
     base.tip.blend = .normal
-    if brush.engine == "eraser" || brush.engine == "smudge" || brush.engine == "blender" || brush.engine == "vortex" { return base }
+    if brush.engine == "eraser" || brush.engine == "smudge" || brush.engine == "blender" { return base }
+    if brush.engine == "vortex" {
+        // A vortex swirls the thermochromic ink already there, and adds its own only when it carries some.
+        var v = brushVortex(brush)
+        if !active { v.ink = 0 }
+        return normalizePaintBrush(["vortex": v.json], base)
+    }
     let move = brush.engine == "impasto" ? (brush.impasto.tool == "knife" ? "smudge" : "dab") : brush.engine
     if active {
         var behavior = base.behavior.json.objectValue!

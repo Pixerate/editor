@@ -1,0 +1,885 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "wet-blot-film",
+  "description": "A wet Blot stroke lifts wet paint and, with it, the thin film and flocked pile that wet strokes laid: glitter and velvet painted with a watercolour brush are cleared where the blot passes, and the layer saves without them.",
+  "setup": {
+    "width": 64,
+    "height": 64,
+    "paper": "smooth"
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "watercolor-round",
+        "color": "#c9a227",
+        "seed": 5,
+        "brush": {
+          "glitter": {
+            "amount": 0.8
+          }
+        },
+        "points": [
+          {
+            "x": 6,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 10.73,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 15.45,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 20.18,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 24.91,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 29.64,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 34.36,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 39.09,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 43.82,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 48.55,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 53.27,
+            "y": 18,
+            "pressure": 0.8
+          },
+          {
+            "x": 58,
+            "y": 18,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 36,
+            "width": 86,
+            "x": -12,
+            "y": 0
+          },
+          "dabs": 18,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#c9a227"
+          },
+          "portalExits": [],
+          "strokeId": "s1",
+          "wet": true
+        },
+        "pixels": {
+          "file": "png/wet-blot-film.1.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "89c87d2f7940eaf53069ea9ff0003f82c45cde60c1a78bfa1fd7f22ffe5fe748",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "watercolor-round",
+        "color": "#7f1d1d",
+        "seed": 6,
+        "brush": {
+          "flock": {}
+        },
+        "points": [
+          {
+            "x": 6,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 10.73,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 15.45,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 20.18,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 24.91,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 29.64,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 34.36,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 39.09,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 43.82,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 48.55,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 53.27,
+            "y": 44,
+            "pressure": 0.8
+          },
+          {
+            "x": 58,
+            "y": 44,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 36,
+            "width": 86,
+            "x": -12,
+            "y": 26
+          },
+          "dabs": 18,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#7f1d1d"
+          },
+          "portalExits": [],
+          "strokeId": "s2",
+          "wet": true
+        },
+        "pixels": {
+          "file": "png/wet-blot-film.2.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "5a025b983b68159adc8798034780b985f847f9d47a6fd6c5852d6782f6a02622",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_view_tilt",
+      "arguments": {
+        "x": 0.5,
+        "y": -0.2
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "x": 0.5,
+          "y": -0.2
+        },
+        "pixels": {
+          "file": "png/wet-blot-film.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "30e0e72839a379ebddd5bf4634ae8bb9612311ea20512a783fd82baf09287a4b",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "blot",
+        "seed": 7,
+        "points": [
+          {
+            "x": 32,
+            "y": 4,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 9.09,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 14.18,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 19.27,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 24.36,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 29.45,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 34.55,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 39.64,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 44.73,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 49.82,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 54.91,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 60,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 112,
+            "width": 60,
+            "x": 2,
+            "y": -26
+          },
+          "dabs": 12,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3",
+          "wet": true
+        },
+        "pixels": {
+          "file": "png/wet-blot-film.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "869667732e7de99063db68ff0fec5931c2d10ddc24b886b7ba49641fd3821ec9",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_layers",
+      "arguments": {},
+      "reload": true,
+      "document": true,
+      "pixels": true,
+      "expect": {
+        "result": {
+          "activeLayerId": "@1",
+          "layers": [
+            {
+              "active": true,
+              "blend": "normal",
+              "bounds": {
+                "height": 56,
+                "width": 64,
+                "x": 0,
+                "y": 3
+              },
+              "clipped": false,
+              "depth": 0,
+              "id": "@1",
+              "locks": {},
+              "name": "Layer 1",
+              "opacity": 1,
+              "parentId": null,
+              "type": "pixel",
+              "visible": true
+            }
+          ]
+        },
+        "loaded": [],
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:6wa-mx25zuyxcl"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 64,
+            "layerChannels": {
+              "@1": {
+                "film": "pixerate-asset:1qi-r435krgjdz",
+                "flock": "pixerate-asset:33e-x3fbcesjmp",
+                "height": "<binary>",
+                "material": "pixerate-asset:me-14toifgedh8",
+                "rect": {
+                  "height": 256,
+                  "width": 512,
+                  "x": -256,
+                  "y": 0
+                }
+              }
+            },
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 3
+              }
+            ],
+            "paper": {
+              "absorption": 0.3,
+              "color": "#ffffff",
+              "depth": 0,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "smooth",
+              "name": "Smooth bristol",
+              "pattern": "smooth",
+              "permeability": 0.2,
+              "preset": "smooth",
+              "roughness": 0.05,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "exchange": {
+                      "pickup": 0.55
+                    },
+                    "surface": "wet",
+                    "wet": {
+                      "rewet": 0.2,
+                      "water": 0.55
+                    }
+                  },
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "pressureOpacity": true,
+                    "smoothing": 0.25
+                  },
+                  "family": "wet",
+                  "glitter": {
+                    "amount": 0.8
+                  },
+                  "id": "watercolor-round",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Watercolour round",
+                  "tip": {
+                    "hardness": 0.6,
+                    "shape": "round",
+                    "size": 28,
+                    "spacing": 0.12
+                  },
+                  "variety": "watercolor"
+                },
+                "color": "#c9a227",
+                "id": "s1",
+                "layerId": "@1",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.788235294117647,
+                    0.6352941176470588,
+                    0.15294117647058825
+                  ]
+                },
+                "points": [
+                  {
+                    "pressure": 0.8,
+                    "x": 6,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 10.73,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 15.45,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20.18,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 24.91,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 29.64,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 34.36,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 39.09,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 43.82,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 48.55,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 53.27,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 58,
+                    "y": 18
+                  }
+                ],
+                "seed": 5,
+                "steps": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "brush": {
+                  "behaviour": {
+                    "exchange": {
+                      "pickup": 0.55
+                    },
+                    "surface": "wet",
+                    "wet": {
+                      "rewet": 0.2,
+                      "water": 0.55
+                    }
+                  },
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "pressureOpacity": true,
+                    "smoothing": 0.25
+                  },
+                  "flock": {},
+                  "id": "watercolor-round",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Watercolour round",
+                  "tip": {
+                    "hardness": 0.6,
+                    "shape": "round",
+                    "size": 28,
+                    "spacing": 0.12
+                  },
+                  "variety": "watercolor"
+                },
+                "color": "#7f1d1d",
+                "id": "s2",
+                "layerId": "@1",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.4980392156862745,
+                    0.11372549019607843,
+                    0.11372549019607843
+                  ]
+                },
+                "points": [
+                  {
+                    "pressure": 0.8,
+                    "x": 6,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 10.73,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 15.45,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20.18,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 24.91,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 29.64,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 34.36,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 39.09,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 43.82,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 48.55,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 53.27,
+                    "y": 44
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 58,
+                    "y": 44
+                  }
+                ],
+                "seed": 6,
+                "steps": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "brush": {
+                  "behaviour": {
+                    "strength": 0.7
+                  },
+                  "dynamics": {
+                    "pressureOpacity": true,
+                    "pressureSize": false,
+                    "smoothing": 0.2
+                  },
+                  "id": "blot",
+                  "kind": "tool",
+                  "name": "Blot (erase wet)",
+                  "tip": {
+                    "hardness": 0.5,
+                    "shape": "round",
+                    "size": 40,
+                    "spacing": 0.12
+                  },
+                  "tool": "blot"
+                },
+                "color": "#1f2937",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 4
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 9.09
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 14.18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 19.27
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 24.36
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 29.45
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 34.55
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 39.64
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 44.73
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 49.82
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 54.91
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 60
+                  }
+                ],
+                "seed": 7,
+                "steps": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "wet": {
+              "clock": 0,
+              "layers": {
+                "@1": {
+                  "flow": {
+                    "angle": 0,
+                    "clockwise": true,
+                    "kind": "none",
+                    "scale": 120,
+                    "seed": 1,
+                    "strength": 0.5
+                  },
+                  "params": {
+                    "bleed": 0.3,
+                    "bloom": 0.4,
+                    "edgeDarkening": 0.5,
+                    "evaporation": 0.45,
+                    "fixture": 0.2,
+                    "granulation": 0.4,
+                    "pickup": 0.2,
+                    "pigmentWeight": 0.3,
+                    "viscosity": 0.3
+                  }
+                }
+              },
+              "tilt": {
+                "angle": 0,
+                "direction": 0
+              }
+            },
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        },
+        "pixels": {
+          "file": "png/wet-blot-film.5.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "869667732e7de99063db68ff0fec5931c2d10ddc24b886b7ba49641fd3821ec9",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}

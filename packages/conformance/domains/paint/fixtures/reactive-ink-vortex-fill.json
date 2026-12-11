@@ -1,0 +1,1363 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "reactive-ink-vortex-fill",
+  "description": "Reactive inks under a vortex and a fill: a vortex stroke that carries no thermochromic or fluorescent ink swirls the ink already there without adding any, and a fill of opacity 0.5 or more covers the layer and takes its thermochromic ink away, so heat no longer shifts it.",
+  "setup": {
+    "width": 64,
+    "height": 64
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "thermo-ink",
+        "color": "#1e3a8a",
+        "seed": 21,
+        "points": [
+          {
+            "x": 6,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 10.73,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 15.45,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 20.18,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 24.91,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 29.64,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 34.36,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 39.09,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 43.82,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 48.55,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 53.27,
+            "y": 32,
+            "pressure": 0.8
+          },
+          {
+            "x": 58,
+            "y": 32,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 18,
+            "width": 70,
+            "x": -3,
+            "y": 23
+          },
+          "dabs": 99,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.1.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "6d562ad3e94ad55d1841fe7e6edb4ca16cd2ba020cd462ce2a224ca31eb124cb",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_heat",
+      "arguments": {
+        "points": [
+          {
+            "x": 32,
+            "y": 32
+          }
+        ],
+        "radius": 24,
+        "temperature": 1
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 40,
+            "width": 40,
+            "x": 12,
+            "y": 12
+          },
+          "dried": [],
+          "hotCells": 88,
+          "max": 0.962,
+          "mean": 0.133,
+          "melted": [],
+          "puffed": []
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.2.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "2ebeeb1fabdccc909044dcab9168318ef1662614987d5bdc38fd8736354c427a",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-vortex",
+        "color": "#16a34a",
+        "seed": 22,
+        "points": [
+          {
+            "x": 32,
+            "y": 8,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 12.36,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 16.73,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 21.09,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 25.45,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 29.82,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 34.18,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 38.55,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 42.91,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 47.27,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 51.64,
+            "pressure": 0.8
+          },
+          {
+            "x": 32,
+            "y": 56,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 73,
+            "width": 53,
+            "x": 6,
+            "y": -5
+          },
+          "dabs": 12,
+          "layerId": "@1",
+          "strokeId": "s2",
+          "vortex": {
+            "maxDisplacement": 43.24,
+            "shape": "open"
+          }
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "00189655af4c49b67c584dff9bfff4f8867b75e9b74e596415ae9ef1d2918734",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "get_heat",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 40,
+            "width": 40,
+            "x": 12,
+            "y": 12
+          },
+          "hotCells": 88,
+          "max": 0.962,
+          "mean": 0.133,
+          "samples": [],
+          "thermochromicLayerIds": [
+            "@1"
+          ]
+        }
+      }
+    },
+    {
+      "tool": "fill_layer",
+      "arguments": {
+        "color": "#f5f5f4",
+        "opacity": 0.7
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 64,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "layerId": "@1"
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.5.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "85bef95d338089b8dfa842ccb9683ca7aa5d893d0382e87781f5e34ffc5b5095",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "get_heat",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 40,
+            "width": 40,
+            "x": 12,
+            "y": 12
+          },
+          "hotCells": 88,
+          "max": 0.962,
+          "mean": 0.133,
+          "samples": [],
+          "thermochromicLayerIds": []
+        }
+      }
+    },
+    {
+      "tool": "paint_heat",
+      "arguments": {
+        "points": [
+          {
+            "x": 32,
+            "y": 32
+          }
+        ],
+        "radius": 24,
+        "temperature": 1
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 40,
+            "width": 40,
+            "x": 12,
+            "y": 12
+          },
+          "dried": [],
+          "hotCells": 88,
+          "max": 0.999,
+          "mean": 0.189,
+          "melted": [],
+          "puffed": []
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.7.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "85bef95d338089b8dfa842ccb9683ca7aa5d893d0382e87781f5e34ffc5b5095",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "uv-marker",
+        "color": "#22d3ee",
+        "seed": 23,
+        "points": [
+          {
+            "x": 6,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 10.73,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 15.45,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 20.18,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 24.91,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 29.64,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 34.36,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 39.09,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 43.82,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 48.55,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 53.27,
+            "y": 50,
+            "pressure": 0.8
+          },
+          {
+            "x": 58,
+            "y": 50,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 24,
+            "width": 76,
+            "x": -6,
+            "y": 38
+          },
+          "dabs": 54,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3"
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.8.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "85bef95d338089b8dfa842ccb9683ca7aa5d893d0382e87781f5e34ffc5b5095",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_uv_light",
+      "arguments": {
+        "on": true,
+        "strength": 1.2,
+        "ambient": 0.15
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "ambient": 0.15,
+          "fluorescentLayerIds": [
+            "@1"
+          ],
+          "on": true,
+          "strength": 1.2
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.9.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "8072ef409187dcfbf1bcb616c86a71cbfc40a93c30fee5672f682280b8475211",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-vortex",
+        "color": "#16a34a",
+        "seed": 24,
+        "points": [
+          {
+            "x": 20,
+            "y": 40,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 41.82,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 43.64,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 45.45,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 47.27,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 49.09,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 50.91,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 52.73,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 54.55,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 56.36,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 58.18,
+            "pressure": 0.8
+          },
+          {
+            "x": 20,
+            "y": 60,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 58,
+            "width": 52,
+            "x": -5,
+            "y": 14
+          },
+          "dabs": 12,
+          "layerId": "@1",
+          "strokeId": "s4",
+          "vortex": {
+            "maxDisplacement": 27.01,
+            "shape": "open"
+          }
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.10.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "8b634de4db8860ee239b055c4e851a5cd5e5952857169b3b70478335fb6d8a32",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_layers",
+      "arguments": {},
+      "reload": true,
+      "document": true,
+      "pixels": true,
+      "expect": {
+        "result": {
+          "activeLayerId": "@1",
+          "layers": [
+            {
+              "active": true,
+              "blend": "normal",
+              "bounds": {
+                "height": 72,
+                "width": 72,
+                "x": -4,
+                "y": 0
+              },
+              "clipped": false,
+              "depth": 0,
+              "id": "@1",
+              "locks": {},
+              "name": "Layer 1",
+              "opacity": 1,
+              "parentId": null,
+              "type": "pixel",
+              "visible": true
+            }
+          ]
+        },
+        "loaded": [],
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:52a-2db4hjnyb41"
+            },
+            "dpi": 300,
+            "fluor": {
+              "@1": {
+                "fluor": "pixerate-asset:2ey-18ckoe3vldw",
+                "rect": {
+                  "height": 256,
+                  "width": 512,
+                  "x": -256,
+                  "y": 0
+                }
+              }
+            },
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 32,
+                  "y": 32
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "heat": {
+              "cells": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.0144,
+                0.0356,
+                0.0356,
+                0.0144,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.0144,
+                0.1066,
+                0.2136,
+                0.2794,
+                0.2794,
+                0.2136,
+                0.1066,
+                0.0144,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.0144,
+                0.1558,
+                0.3521,
+                0.5141,
+                0.6,
+                0.6,
+                0.5141,
+                0.3521,
+                0.1558,
+                0.0144,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.1066,
+                0.3521,
+                0.6,
+                0.7707,
+                0.8493,
+                0.8493,
+                0.7707,
+                0.6,
+                0.3521,
+                0.1066,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.0144,
+                0.2136,
+                0.5141,
+                0.7707,
+                0.9179,
+                0.9705,
+                0.9705,
+                0.9179,
+                0.7707,
+                0.5141,
+                0.2136,
+                0.0144,
+                0,
+                0,
+                0,
+                0,
+                0.0356,
+                0.2794,
+                0.6,
+                0.8493,
+                0.9705,
+                0.9985,
+                0.9985,
+                0.9705,
+                0.8493,
+                0.6,
+                0.2794,
+                0.0356,
+                0,
+                0,
+                0,
+                0,
+                0.0356,
+                0.2794,
+                0.6,
+                0.8493,
+                0.9705,
+                0.9985,
+                0.9985,
+                0.9705,
+                0.8493,
+                0.6,
+                0.2794,
+                0.0356,
+                0,
+                0,
+                0,
+                0,
+                0.0144,
+                0.2136,
+                0.5141,
+                0.7707,
+                0.9179,
+                0.9705,
+                0.9705,
+                0.9179,
+                0.7707,
+                0.5141,
+                0.2136,
+                0.0144,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.1066,
+                0.3521,
+                0.6,
+                0.7707,
+                0.8493,
+                0.8493,
+                0.7707,
+                0.6,
+                0.3521,
+                0.1066,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.0144,
+                0.1558,
+                0.3521,
+                0.5141,
+                0.6,
+                0.6,
+                0.5141,
+                0.3521,
+                0.1558,
+                0.0144,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.0144,
+                0.1066,
+                0.2136,
+                0.2794,
+                0.2794,
+                0.2136,
+                0.1066,
+                0.0144,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0.0144,
+                0.0356,
+                0.0356,
+                0.0144,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "gridHeight": 16,
+              "gridWidth": 16
+            },
+            "height": 64,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": -1,
+                "y": 0
+              }
+            ],
+            "paintEvents": [
+              {
+                "at": 2,
+                "data": {
+                  "blend": "normal",
+                  "color": "#f5f5f4",
+                  "grain": 0,
+                  "opacity": 0.7,
+                  "pressure": 0.5
+                },
+                "kind": "fill",
+                "layerId": "@1"
+              }
+            ],
+            "paper": {
+              "absorption": 0.7,
+              "color": "#f7f3ea",
+              "depth": 0.5,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Cold pressed watercolour",
+              "pattern": "cold-pressed",
+              "permeability": 0.5,
+              "preset": "cold-pressed",
+              "roughness": 0.6,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.4,
+                    "smoothing": 0.3
+                  },
+                  "id": "thermo-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Thermochromic ink",
+                  "thermochromic": {
+                    "hotColor": "#ff7a18",
+                    "threshold": 0.45
+                  },
+                  "tip": {
+                    "hardness": 0.85,
+                    "shape": "round",
+                    "size": 12,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#1e3a8a",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.8,
+                    "x": 6,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 10.73,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 15.45,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20.18,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 24.91,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 29.64,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 34.36,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 39.09,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 43.82,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 48.55,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 53.27,
+                    "y": 32
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 58,
+                    "y": 32
+                  }
+                ],
+                "seed": 21
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "smoothing": 0.3
+                  },
+                  "id": "ink-vortex",
+                  "kind": "mark",
+                  "marks": {
+                    "ink": 0.85,
+                    "kind": "vortex"
+                  },
+                  "medium": "paint",
+                  "name": "Ink vortex",
+                  "tip": {
+                    "hardness": 0.75,
+                    "shape": "round"
+                  }
+                },
+                "color": "#16a34a",
+                "id": "s2",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 8
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 12.36
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 16.73
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 21.09
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 25.45
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 29.82
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 34.18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 38.55
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 42.91
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 47.27
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 51.64
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 32,
+                    "y": 56
+                  }
+                ],
+                "seed": 22
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.5,
+                    "smoothing": 0.3
+                  },
+                  "fluorescence": {
+                    "amount": 0.9,
+                    "invisible": true
+                  },
+                  "id": "uv-marker",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "UV marker",
+                  "tip": {
+                    "hardness": 0.75,
+                    "opacity": 0.9,
+                    "shape": "round",
+                    "size": 18,
+                    "spacing": 0.06
+                  }
+                },
+                "color": "#22d3ee",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.8,
+                    "x": 6,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 10.73,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 15.45,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20.18,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 24.91,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 29.64,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 34.36,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 39.09,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 43.82,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 48.55,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 53.27,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 58,
+                    "y": 50
+                  }
+                ],
+                "seed": 23
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.35,
+                    "smoothing": 0.3
+                  },
+                  "id": "ink-vortex",
+                  "kind": "mark",
+                  "marks": {
+                    "ink": 0.85,
+                    "kind": "vortex"
+                  },
+                  "medium": "paint",
+                  "name": "Ink vortex",
+                  "tip": {
+                    "hardness": 0.75,
+                    "shape": "round"
+                  }
+                },
+                "color": "#16a34a",
+                "id": "s4",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 40
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 41.82
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 43.64
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 45.45
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 47.27
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 49.09
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 50.91
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 52.73
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 54.55
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 56.36
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 58.18
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 20,
+                    "y": 60
+                  }
+                ],
+                "seed": 24
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "uvLight": {
+              "ambient": 0.15,
+              "on": true,
+              "strength": 1.2
+            },
+            "version": 2,
+            "width": 64
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        },
+        "pixels": {
+          "file": "png/reactive-ink-vortex-fill.11.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "8b634de4db8860ee239b055c4e851a5cd5e5952857169b3b70478335fb6d8a32",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}
