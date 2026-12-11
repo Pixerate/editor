@@ -34,6 +34,11 @@
     controller: ImageEditorController;
     /** Thumbnail size in px (default 32). */
     thumbnailSize?: number;
+    /**
+     * How a pixel layer's thumbnail is framed: `'canvas'` (default) shows it over the whole canvas;
+     * `'content'` frames its own pixels, so a small subject on a large layer stays visible.
+     */
+    thumbnailFit?: 'canvas' | 'content';
     /** Show Open PSD / Export PSD (default true). */
     psd?: boolean;
     /** Base name of exported PSD files (default `image`). */
@@ -45,7 +50,7 @@
     class?: string;
   }
 
-  let { controller, thumbnailSize = 32, psd = true, psdFileName = 'image', effects = true, smartObjects = true, class: className = '' }: Props = $props();
+  let { controller, thumbnailSize = 32, thumbnailFit = 'canvas', psd = true, psdFileName = 'image', effects = true, smartObjects = true, class: className = '' }: Props = $props();
 
   let tick = $state(0);
   $effect(() => {
@@ -154,7 +159,7 @@
 
   function thumb(layer: ImageLayer): PixelBuffer | null {
     void tick;
-    return layerHasThumbnail(layer) || layer.type === 'smart' ? controller.getLayerThumbnail(layer.id, { maxSide: 64 }) : null;
+    return layerHasThumbnail(layer) || layer.type === 'smart' ? controller.getLayerThumbnail(layer.id, { maxSide: 64, fit: thumbnailFit }) : null;
   }
   function vectorThumb(layer: ImageLayer): PixelBuffer | null {
     void tick;
@@ -401,7 +406,7 @@
                   attempt(() => layerThumbnailClick(controller, layer, e));
                 }
               }}
-              style="width: {thumbnailSize}px; height: {thumbnailSize}px"
+              style="width: {thumbnailSize}px; height: {thumbnailSize}px; object-fit: contain"
               class={thumbClass(row.active && snapshot.activeTarget === 'pixels' && Boolean(layer.mask))}
             ></canvas>
             {#if layer.type !== 'pixel'}
@@ -429,7 +434,7 @@
                   attempt(() => layerThumbnailClick(controller, layer, e));
                 }
               }}
-              style="width: {thumbnailSize}px; height: {thumbnailSize}px"
+              style="width: {thumbnailSize}px; height: {thumbnailSize}px; object-fit: contain"
               class={thumbClass(row.active && snapshot.activeTarget === 'pixels' && Boolean(layer.mask))}
             ></canvas>
             <span
@@ -441,7 +446,7 @@
         {:else}
           <span
             class="shrink-0 grid place-items-center rounded bg-muted text-[9px] text-muted-foreground ring-1 ring-border"
-            style="width: {thumbnailSize}px; height: {thumbnailSize}px">{layerBadge(layer)}</span>
+            style="width: {thumbnailSize}px; height: {thumbnailSize}px; object-fit: contain">{layerBadge(layer)}</span>
         {/if}
         {#if layer.mask && !layer.mask.source && (layer.type === 'pixel' || layer.type === 'smart')}
           <button
@@ -464,7 +469,7 @@
             aria-label={`${row.label} mask${layer.mask.enabled === false ? ' (disabled)' : ''}${snapshot.maskView?.layerId === layer.id ? ' (shown)' : ''}`}
             title="Alt-click: show the mask alone · Alt+Shift-click: as an overlay"
             data-testid="layer-mask-thumbnail"
-            style="width: {thumbnailSize}px; height: {thumbnailSize}px"
+            style="width: {thumbnailSize}px; height: {thumbnailSize}px; object-fit: contain"
             class={thumbClass(row.active && snapshot.activeTarget === 'mask')}
             onclick={(e) => {
               e.stopPropagation();
@@ -480,7 +485,7 @@
             aria-label={`${row.label} vector mask${layer.vectorMask.enabled === false ? ' (disabled)' : ''}`}
             title="Ctrl/⌘-click: load the path as the selection · Shift-click: turn it off or on"
             data-testid="layer-vector-mask-thumbnail"
-            style="width: {thumbnailSize}px; height: {thumbnailSize}px"
+            style="width: {thumbnailSize}px; height: {thumbnailSize}px; object-fit: contain"
             class={thumbClass(false)}
             onclick={(e) => {
               e.stopPropagation();

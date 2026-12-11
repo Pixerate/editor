@@ -1,5 +1,24 @@
 # @pixerate/editor-svelte
 
+## 0.259.0
+
+### Minor Changes
+
+- e80c2df: `getLayerThumbnail` / `getLayerThumbnailDataURL` take `fit: 'content'`, which frames a pixel layer's own pixels (its content bounds with a small margin) instead of the whole canvas, so a small subject on a large layer stays visible. `LayersPanel` takes `thumbnailFit` to use it, and keeps a thumbnail's aspect ratio inside its square.
+
+### Patch Changes
+
+- Updated dependencies [e80c2df]
+  - @pixerate/editor@0.407.0
+
+## 0.258.9
+
+### Patch Changes
+
+- 670bcfd: Encaustic wax. The new `encaustic` brush facet (`melt`, `flow`, `blend`) on thick paint marks its strokes as wax: where `paint_heat` passes the wax's melt point it melts, its relief slumps and levels, neighbouring wax colours run together and it ends glossier. It keeps flowing on each `advance_heat` step while it stays hot, sets as it cools, and melts again whenever it is reheated. Wax flows only into other wax. Presets Encaustic wax, Wax glaze, Beeswax impasto and Wax stick, a Specialty guide, and `melted` in the results of `paint_heat` and `advance_heat`.
+- Updated dependencies [670bcfd]
+  - @pixerate/editor@0.406.0
+
 ## 0.258.8
 
 ### Patch Changes
