@@ -4696,11 +4696,21 @@ export class ImageEditorController {
    * A small RGBA preview of a pixel layer or smart object over the canvas (or of its mask with
    * `mask: true`, or a smart object's filter mask with `filterMask: true`),
    * longest side `maxSide` px, point-sampled; `null` for layers without pixels.
+   * `fit: 'content'` frames a pixel layer's own pixels (its content bounds on the canvas, with a
+   * small margin) instead of the whole canvas, so a small subject on a large layer stays visible;
+   * masks, and layers that are empty or not pixel layers, are always shown over the canvas.
    */
-  public getLayerThumbnail(id: string, options: { maxSide?: number; mask?: boolean; filterMask?: boolean } = {}): PixelBuffer | null {
+  public getLayerThumbnail(
+    id: string,
+    options: { maxSide?: number; mask?: boolean; filterMask?: boolean; fit?: 'canvas' | 'content' } = {}
+  ): PixelBuffer | null {
     const layer = this.getLayer(id);
     if (!layer) return null;
-    const { width, height } = this.naturalSize;
+    const canvas = this.naturalSize;
+    const region = options.fit === 'content' && !options.mask && !options.filterMask && layer.type === 'pixel'
+      ? this.thumbnailContentRegion(id, canvas.width, canvas.height)
+      : { x: 0, y: 0, width: canvas.width, height: canvas.height };
+    const { width, height } = region;
     const side = Math.max(4, Math.min(256, Math.round(options.maxSide ?? 48)));
     const k = Math.min(1, side / Math.max(width, height));
     const tw = Math.max(1, Math.round(width * k));
@@ -4719,15 +4729,15 @@ export class ImageEditorController {
     if (!surface) return null;
     const ox = layer.type === 'pixel' ? layer.offset.x : 0;
     const oy = layer.type === 'pixel' ? layer.offset.y : 0;
-    const key = `${tw}x${th}:${ox},${oy}`;
+    const key = `${tw}x${th}:${ox},${oy}:${region.x},${region.y},${width}x${height}`;
     let byKey = this.thumbCache.get(surface);
     const hit = byKey?.get(key);
     if (hit) return hit;
     const out = new Uint8ClampedArray(tw * th * 4);
     for (let y = 0; y < th; y++) {
-      const dy = Math.min(height - 1, Math.floor(((y + 0.5) * height) / th)) - oy;
+      const dy = region.y + Math.min(height - 1, Math.floor(((y + 0.5) * height) / th)) - oy;
       for (let x = 0; x < tw; x++) {
-        const dx = Math.min(width - 1, Math.floor(((x + 0.5) * width) / tw)) - ox;
+        const dx = region.x + Math.min(width - 1, Math.floor(((x + 0.5) * width) / tw)) - ox;
         const v = readPixel(surface, dx, dy);
         const i = (y * tw + x) * 4;
         if (surface.channels === 1) {
@@ -4746,10 +4756,29 @@ export class ImageEditorController {
   }
 
   /**
-   * A small PNG data URL preview of a pixel or smart layer over the canvas (or of its mask with `mask: true`),
-   * longest side `maxSide` px; `null` for layers without pixels.
+   * The part of the canvas a `fit: 'content'` thumbnail shows: the layer's content bounds with a
+   * margin of 6% of their longer side, within the canvas; the whole canvas when the layer is empty.
    */
-  public getLayerThumbnailDataURL(id: string, options: { maxSide?: number; mask?: boolean } = {}): string | null {
+  private thumbnailContentRegion(id: string, canvasWidth: number, canvasHeight: number): CropBox {
+    const whole = { x: 0, y: 0, width: canvasWidth, height: canvasHeight };
+    const b = this.getLayerBounds(id);
+    if (!b) return whole;
+    const pad = Math.ceil(Math.max(b.width, b.height) * 0.06);
+    const x0 = Math.max(0, b.x - pad);
+    const y0 = Math.max(0, b.y - pad);
+    const x1 = Math.min(canvasWidth, b.x + b.width + pad);
+    const y1 = Math.min(canvasHeight, b.y + b.height + pad);
+    return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : whole;
+  }
+
+  /**
+   * A small PNG data URL preview of a pixel or smart layer over the canvas (or of its mask with `mask: true`),
+   * longest side `maxSide` px; `null` for layers without pixels. `fit` as for `getLayerThumbnail`.
+   */
+  public getLayerThumbnailDataURL(
+    id: string,
+    options: { maxSide?: number; mask?: boolean; fit?: 'canvas' | 'content' } = {}
+  ): string | null {
     const thumb = this.getLayerThumbnail(id, options);
     if (!thumb) return null;
     return pngDataUrl(thumb.width, thumb.height, thumb.data, 4);

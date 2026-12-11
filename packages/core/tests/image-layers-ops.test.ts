@@ -188,6 +188,30 @@ describe('layer operations', () => {
     expect((c.getLayer('background') as PixelLayer).filters?.[0]).toMatchObject({ contrast: 0 });
   });
 
+  it("fit: 'content' thumbnails frame a small subject instead of the canvas", () => {
+    const { c } = setup();
+    // A 2 × 2 red subject on an otherwise transparent full-canvas layer.
+    const data = new Uint8ClampedArray(W * H * 4);
+    for (const [x, y] of [[10, 10], [11, 10], [10, 11], [11, 11]]) data.set([255, 0, 0, 255], (y * W + x) * 4);
+    const id = c.addPixelLayer({ pixels: { width: W, height: H, data } });
+
+    const overCanvas = c.getLayerThumbnail(id, { maxSide: 8 })!;
+    expect(Array.from(overCanvas.data).some((v, i) => i % 4 === 3 && v > 0)).toBe(false);
+
+    const framed = c.getLayerThumbnail(id, { maxSide: 8, fit: 'content' })!;
+    // The 2 px subject plus a 1 px margin each side, shown at its own size (never enlarged).
+    expect([framed.width, framed.height]).toEqual([4, 4]);
+    expect(Array.from(framed.data.slice((1 * 4 + 1) * 4, (1 * 4 + 1) * 4 + 4))).toEqual([255, 0, 0, 255]);
+    expect(Array.from(framed.data.slice(3, 4))).toEqual([0]);
+
+    // Masks and empty layers keep the canvas framing.
+    expect(c.getLayerThumbnail(id, { maxSide: 8, fit: 'content', mask: true })).toBeNull();
+    const empty = c.addPixelLayer({});
+    const emptyThumb = c.getLayerThumbnail(empty, { maxSide: 8, fit: 'content' })!;
+    expect([emptyThumb.width, emptyThumb.height]).toEqual([overCanvas.width, overCanvas.height]);
+    expect(c.getLayerThumbnailDataURL(id, { maxSide: 8, fit: 'content' })).toMatch(/^data:image\/png;base64,/);
+  });
+
   it('thumbnails sample the layer over the canvas', () => {
     const { c } = setup();
     const t = c.getLayerThumbnail('background', { maxSide: 8 })!;
