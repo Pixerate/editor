@@ -1,5 +1,16 @@
 # @pixerate/editor-svelte
 
+## 0.259.0
+
+### Minor Changes
+
+- e80c2df: `getLayerThumbnail` / `getLayerThumbnailDataURL` take `fit: 'content'`, which frames a pixel layer's own pixels (its content bounds with a small margin) instead of the whole canvas, so a small subject on a large layer stays visible. `LayersPanel` takes `thumbnailFit` to use it, and keeps a thumbnail's aspect ratio inside its square.
+
+### Patch Changes
+
+- Updated dependencies [e80c2df]
+  - @pixerate/editor@0.407.0
+
 ## 0.258.9
 
 ### Patch Changes

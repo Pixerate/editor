@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.407.0
+
+### Minor Changes
+
+- e80c2df: `getLayerThumbnail` / `getLayerThumbnailDataURL` take `fit: 'content'`, which frames a pixel layer's own pixels (its content bounds with a small margin) instead of the whole canvas, so a small subject on a large layer stays visible. `LayersPanel` takes `thumbnailFit` to use it, and keeps a thumbnail's aspect ratio inside its square.
+
 ## 0.406.0
 
 ### Minor Changes
