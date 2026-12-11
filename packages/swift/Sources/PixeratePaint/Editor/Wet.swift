@@ -433,10 +433,10 @@ final class WetStrokeDriver {
                 var field = [Float](repeating: 0, count: ec.count * 3)
                 effectDabField(effect, rect, &ec, centre, paintColor, &field, COVERAGE_STEPS, d)
                 try medium.deposit(rect, ec, Swift.min(1, total) * k, paintColor, field: field)
-                initValues.film?.depositFor(brush, rect, ec, Swift.min(1, total) * k, d.pressure)
+                initValues.film?.depositFor(brush, rect, ec, Swift.min(1, total) * k, d.pressure, d.direction)
             } else if total > 0 && flow > 0 {
                 try medium.deposit(rect, cov, Swift.min(1, total) * k * flow, paintColor)
-                initValues.film?.depositFor(brush, rect, cov, Swift.min(1, total) * k * flow, d.pressure)
+                initValues.film?.depositFor(brush, rect, cov, Swift.min(1, total) * k * flow, d.pressure, d.direction)
             } else {
                 try world.paint(laneId, rect, cov, water: medium.options.water * k, pigment: nil)
             }

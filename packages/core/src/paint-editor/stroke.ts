@@ -356,8 +356,8 @@ export class PaintStrokeSession {
         relief: init.relief?.channels ?? init.thick?.channels ?? null,
       });
     } else {
-      if (init.thick && (brush.iridescence || brush.glitter || brush.engine === 'eraser')) {
-        this.filmBuffer = new FilmBuffer(init.thick.channels.film, init.offset, init.selection ?? null);
+      if (init.thick && (brush.iridescence || brush.glitter || brush.flock || brush.engine === 'eraser')) {
+        this.filmBuffer = new FilmBuffer(init.thick.channels.film, init.offset, init.selection ?? null, init.thick.channels.flock ?? null);
       }
       if (init.thick?.channels.puff && brush.engine === 'eraser') this.puffBuffer = new PuffBuffer(init.thick.channels.puff, init.offset, init.selection ?? null);
       if (init.thick?.channels.wax && brush.engine === 'eraser') this.waxBuffer = new PuffBuffer(init.thick.channels.wax, init.offset, init.selection ?? null);
@@ -801,7 +801,8 @@ export class PaintStrokeSession {
     if (this.antimatter) return this.antimatter.layerOutputs().find((o) => o.id === this.layerId)?.thick ?? null;
     const f = this.filmBuffer ?? this.wetDriver?.init.film ?? null;
     if ((f || this.puffBuffer || this.waxBuffer) && this.init.thick) {
-      return { ...this.init.thick.channels, ...(f ? { film: f.surface() } : {}), ...(this.puffBuffer ? { puff: this.puffBuffer.surface() } : {}), ...(this.waxBuffer ? { wax: this.waxBuffer.surface() } : {}) };
+      const flock = f?.flockSurface() ?? null;
+      return { ...this.init.thick.channels, ...(f ? { film: f.surface() } : {}), ...(flock ? { flock } : {}), ...(this.puffBuffer ? { puff: this.puffBuffer.surface() } : {}), ...(this.waxBuffer ? { wax: this.waxBuffer.surface() } : {}) };
     }
     return null;
   }

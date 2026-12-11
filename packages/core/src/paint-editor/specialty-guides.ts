@@ -54,6 +54,7 @@ export function paintBrushSpecialties(brush: PaintBrush): BrushSpecialtyKind[] {
   if (brush.glitter && brush.glitter.amount > 0) out.push('glitter');
   if (brush.puff && brush.puff.expansion > 0 && brush.engine === 'impasto') out.push('puff');
   if (brush.encaustic && brush.engine === 'impasto') out.push('encaustic');
+  if (brush.flock && brush.engine !== 'vortex') out.push('flock');
   if (brush.ghost && !brush.mutation) out.push('ghost');
   if (brush.mutation) out.push('mutation');
   if (brush.livePatterns) out.push('livePatterns');
@@ -214,6 +215,12 @@ export function brushSpecialtyGuides(state: BrushSpecialtyGuideState, options: {
               ? `Canvas is warm (max ${percent(max)}%), below the wax's ${percent(melt)}% melt point — it stays set`
               : `Canvas is hot (max ${percent(max)}%) — the wax there is molten: let it flow, or cool it to set it`;
         return guide(kind, status, max >= melt, actions);
+      }
+      case 'flock': {
+        const flat = state.viewTilt.x === 0 && state.viewTilt.y === 0;
+        return flat
+          ? guide(kind, 'Velvet looks matte face-on — tilt the view or move the light to sweep its sheen across the pile', true, [{ id: 'tilt-view', label: 'Tilt view', tool: 'set_view_tilt', arguments: { x: 0.4, y: -0.2 } }])
+          : guide(kind, 'View is tilted — the sheen moves with the angle, light along the pile and darker against it', true, [{ id: 'reset-tilt', label: 'Reset tilt', tool: 'set_view_tilt', arguments: { x: 0, y: 0 } }]);
       }
       case 'ghost': {
         const ghost = brush.ghost!;

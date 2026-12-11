@@ -536,7 +536,8 @@ public func bakeFerroIntoThick(
             material: TiledSurface(channels: 4, tiles: materialTiles, defaultValue: 0),
             film: baseThick.film,
             puff: baseThick.puff,
-            wax: baseThick.wax
+            wax: baseThick.wax,
+            flock: baseThick.flock
         ),
         maxSpikeHeight: maxSpikeHeight,
         spikePixels: spikePixels,

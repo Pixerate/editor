@@ -322,6 +322,12 @@ const GLITTER = object('Glitter: small mirror flakes in the paint, each tilted a
   holographic: { type: 'boolean', description: 'Rainbow (holographic) flakes instead of flakes in the paint colour (default false).' },
 });
 
+const FLOCK = object('Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it). Lies in the layer\'s film channel like glitter, so on the same brushes (not vortex marks). Missing fields take their defaults.', {
+  pile: unit('Pile length, 0..1 (default 0.5): longer pile lies flatter and gives a wider, softer sheen.'),
+  sheen: unit('How bright the sheen gets, 0..1 (default 0.6).'),
+  crush: unit('How much the pile direction varies in patches, 0..1 (default 0; crushed velvet is high).'),
+});
+
 const ENCAUSTIC = object('Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface "thick"). Paint editor only.', {
   melt: num(0.05, 0.95, 'Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre, falling off to its radius).'),
   flow: unit('How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6).'),
@@ -516,6 +522,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
     glitter: GLITTER,
     puff: PUFF,
     encaustic: ENCAUSTIC,
+    flock: FLOCK,
     ghost: GHOST,
     mutation: MUTATION,
     ferro: FERRO,
@@ -553,6 +560,7 @@ export const BRUSH_FACET_SCHEMAS = {
   glitter: GLITTER,
   puff: PUFF,
   encaustic: ENCAUSTIC,
+  flock: FLOCK,
   ghost: GHOST,
   mutation: MUTATION,
   ferro: FERRO,

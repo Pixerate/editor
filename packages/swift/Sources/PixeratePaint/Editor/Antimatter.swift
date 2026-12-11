@@ -639,7 +639,7 @@ public final class AntimatterStrokeDriver {
                 }
                 if heightChanged {
                     changed = true
-                    thickOut = ThickChannels(height: TiledSurface(channels: 1, tiles: hTiles, defaultValue: 0), material: baseThick.material, film: baseThick.film, puff: baseThick.puff, wax: baseThick.wax)
+                    thickOut = ThickChannels(height: TiledSurface(channels: 1, tiles: hTiles, defaultValue: 0), material: baseThick.material, film: baseThick.film, puff: baseThick.puff, wax: baseThick.wax, flock: baseThick.flock)
                 }
             }
             outList.append(AntimatterLayerOutput(

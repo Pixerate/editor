@@ -540,7 +540,7 @@ export class DryStroke {
     this.coverage.accumulate(rect, vals, m.opacity, null, field, limits);
     if (this.options.film) {
       if (this.brush.engine === 'eraser') this.options.film.erase(rect, vals, m.opacity * this.brush.tip.opacity);
-      else this.options.film.depositFor(this.brush, rect, vals, m.opacity * this.brush.tip.opacity, d.pressure);
+      else this.options.film.depositFor(this.brush, rect, vals, m.opacity * this.brush.tip.opacity, d.pressure, d.direction);
     }
     if (this.options.puff && this.brush.engine === 'eraser') this.options.puff.erase(rect, vals, m.opacity * this.brush.tip.opacity);
     if (this.options.wax && this.brush.engine === 'eraser') this.options.wax.erase(rect, vals, m.opacity * this.brush.tip.opacity);

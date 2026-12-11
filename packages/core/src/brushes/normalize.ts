@@ -19,6 +19,9 @@ const CHROMIC_ENGINES: readonly string[] = ['dab', 'mixer', 'impasto', 'particle
 import { BRUSH_TOOLS, type Brush, type BrushKind, type BrushPaint, type BrushTool } from './types';
 
 /** The tools that work on the wet layer. */
+/** Engines that lay flocked velvet: the film channel's engines but vortex. */
+const FLOCK_ENGINES: readonly string[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle'];
+
 export const WET_BRUSH_TOOLS: readonly BrushTool[] = ['water', 'dryer', 'blow', 'blot', 'wet-blend', 'wet-drag'];
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -146,8 +149,8 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   const brush: Brush = { id: raw.id, name, ...out, kind, ...(tool ? { tool } : {}), tip: out.tip ?? { shape: 'round' } } as Brush;
   // Keep the key order of a hand-written brush: identity, what it is, then the facets.
   const ordered = (): Brush => {
-    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, marbling, iridescence, glitter, puff, encaustic, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
-    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, marbling, iridescence, glitter, puff, encaustic, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
+    const { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, marbling, iridescence, glitter, puff, encaustic, flock, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour } = brush;
+    const all = { id, name: n, description, tags, kind: k, medium, variety, family, tool: t, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, marbling, iridescence, glitter, puff, encaustic, flock, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, time, infection, elastic, weathering, colour };
     return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as unknown as Brush;
   };
 
@@ -229,6 +232,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
     if (brush.encaustic) {
       drop('encaustic', 'tools lay no wax');
       delete brush.encaustic;
+    }
+    if (brush.flock) {
+      drop('flock', 'tools lay no flock');
+      delete brush.flock;
     }
     if (brush.marbling) {
       drop('marbling', 'tools do not marble a bath; use a mark brush');
@@ -316,6 +323,10 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   if (brush.puff && brush.kind !== 'tool' && resolveEngine(brush) !== 'impasto') {
     drop('puff', 'puff paint is thick paint: set behaviour.surface to "thick" (continuous marks, a round or flat tip)');
     delete brush.puff;
+  }
+  if (brush.flock && brush.kind !== 'tool' && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || !FLOCK_ENGINES.includes(resolveEngine(brush)))) {
+    drop('flock', brush.marks?.kind === 'objects' ? 'object marks are stickers, not flock' : brush.marks?.kind === 'antimatter' ? 'antimatter marks detonate paint, not flock' : 'flock is laid by painting brushes (dab, mixer, wet, thick, particle or bristle marks), not vortex, sticker, scraper or portal marks');
+    delete brush.flock;
   }
   if (brush.encaustic && brush.kind !== 'tool' && resolveEngine(brush) !== 'impasto') {
     drop('encaustic', 'encaustic wax is thick paint: set behaviour.surface to "thick" (continuous marks, a round or flat tip)');

@@ -1,0 +1,431 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "flock",
+  "description": "Flocked velvet: strokes with the flock brush facet lay a pile in the flock channel that lies the way each stroke went (crushed velvet turns it in smooth patches). The lighting pass shows it matte face-on, and set_view_tilt sweeps a sheen across it: bands painted in opposite directions read light and dark and swap as the view tilts the other way. The eraser takes the pile away, and it is saved with the document.",
+  "setup": {
+    "width": 64,
+    "height": 64,
+    "paper": "smooth"
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "velvet",
+        "color": "#7f1d1d",
+        "seed": 3,
+        "brush": {
+          "tip": {
+            "size": 12
+          }
+        },
+        "points": [
+          {
+            "x": 6,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 10,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 14,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 18,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 22,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 26,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 30,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 34,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 38,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 42,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 46,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 50,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 54,
+            "y": 14,
+            "pressure": 0.8
+          },
+          {
+            "x": 58,
+            "y": 14,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 18,
+            "width": 70,
+            "x": -3,
+            "y": 5
+          },
+          "dabs": 81,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "velvet",
+        "color": "#7f1d1d",
+        "seed": 4,
+        "brush": {
+          "tip": {
+            "size": 12
+          }
+        },
+        "points": [
+          {
+            "x": 58,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 54,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 50,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 46,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 42,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 38,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 34,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 30,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 26,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 22,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 18,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 14,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 10,
+            "y": 28,
+            "pressure": 0.8
+          },
+          {
+            "x": 6,
+            "y": 28,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 18,
+            "width": 70,
+            "x": -3,
+            "y": 19
+          },
+          "dabs": 81,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s2"
+        },
+        "pixels": {
+          "file": "png/flock.2.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "d8705b5419d1cf12fba8eb020a718cd80489a6875b413bed4d641c6b49837bd3",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "crushed-velvet",
+        "color": "#4c1d95",
+        "seed": 5,
+        "brush": {
+          "tip": {
+            "size": 14
+          }
+        },
+        "points": [
+          {
+            "x": 6,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 10,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 14,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 18,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 22,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 26,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 30,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 34,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 38,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 42,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 46,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 50,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 54,
+            "y": 46,
+            "pressure": 0.8
+          },
+          {
+            "x": 58,
+            "y": 46,
+            "pressure": 0.8
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 20,
+            "width": 72,
+            "x": -4,
+            "y": 36
+          },
+          "dabs": 69,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3"
+        },
+        "pixels": {
+          "file": "png/flock.3.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "52f7bd512971a14bd08af098d51b129d7705971f51558a29389f76b88a14861f",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "eraser-hard",
+        "seed": 6,
+        "brush": {
+          "tip": {
+            "size": 8
+          }
+        },
+        "points": [
+          {
+            "x": 50,
+            "y": 4
+          },
+          {
+            "x": 50,
+            "y": 60
+          }
+        ]
+      },
+      "pixels": true,
+      "reload": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 72,
+            "width": 16,
+            "x": 42,
+            "y": -4
+          },
+          "dabs": 113,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s4"
+        },
+        "loaded": [],
+        "pixels": {
+          "file": "png/flock.4.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "7a2ca51749de026f2ba071f026d0a45e1f9a202260396911929b0adc5fc4a6ed",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_view_tilt",
+      "arguments": {
+        "x": 0.7,
+        "y": 0
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "x": 0.7,
+          "y": 0
+        },
+        "pixels": {
+          "file": "png/flock.5.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "729042ac62e0b7d5e224c7f541de936f71e3957019f220adf8c315486a0748ec",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_view_tilt",
+      "arguments": {
+        "x": -0.7,
+        "y": 0.3
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "x": -0.7,
+          "y": 0.3
+        },
+        "pixels": {
+          "file": "png/flock.6.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "b4b0749ddf2e57c0726f97ec8d63c0df90c6dab643c2c54f22fd9bfc8b03c375",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_view_tilt",
+      "arguments": {
+        "x": 0,
+        "y": 0
+      },
+      "expect": {
+        "result": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    }
+  ]
+}

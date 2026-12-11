@@ -202,6 +202,8 @@ public func checkBrush(_ brush: Brush, _ profile: BrushHostProfile) -> BrushChec
     feature(profile.iridescence ?? "none", brush["iridescence"] != nil, "iridescence", "thin-film iridescence", "Remove iridescence.")
     // Glitter lives in the same per-layer film channel as iridescence, so a host that lays film lays glitter.
     feature(profile.iridescence ?? "none", brush["glitter"] != nil, "glitter", "glitter flakes", "Remove glitter.")
+    // Flock lies in the film channel too.
+    feature(profile.iridescence ?? "none", brush["flock"] != nil, "flock", "flocked velvet", "Remove flock.")
     // Puff paint puffs in the paint editor's heat field, which only the paint host has.
     feature(smartInks, brush["puff"] != nil, "puff", "puff paint", "Remove puff.")
     // Wax melts in the paint editor's heat field too.
@@ -291,6 +293,7 @@ public func degrade(_ brush: Brush, _ profile: BrushHostProfile, ignored: Bool =
         case "glitter": b["glitter"] = nil
         case "puff": b["puff"] = nil
         case "encaustic": b["encaustic"] = nil
+        case "flock": b["flock"] = nil
         case "ferro": b["ferro"] = nil
         case "culture": b["culture"] = nil
         case "echo": b["echo"] = nil

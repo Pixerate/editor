@@ -529,7 +529,7 @@ final class DryStroke {
             if brush.engine == "eraser" {
                 film.erase(rect, buf, m.opacity * brush.tip.opacity)
             } else {
-                film.depositFor(brush, rect, buf, m.opacity * brush.tip.opacity, d.pressure)
+                film.depositFor(brush, rect, buf, m.opacity * brush.tip.opacity, d.pressure, d.direction)
             }
         }
         if let puff, brush.engine == "eraser" { puff.erase(rect, buf, m.opacity * brush.tip.opacity) }

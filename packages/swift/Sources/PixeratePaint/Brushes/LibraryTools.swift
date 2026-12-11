@@ -45,7 +45,7 @@ private func paintWetTestStroke(_ brush: PaintBrush, _ paper: PaperSettings, _ c
             try w.paint("thumb", RasterRect(x: 0, y: 0, width: width, height: half), nil, water: 0.4, pigment: pigmentOf(rgb, 0).map { $0 * 0.05 })
             try w.paint("thumb", RasterRect(x: 0, y: half, width: width, height: height - half), nil, water: 0.4, pigment: pigmentOf([232.0 / 255, 196.0 / 255, 64.0 / 255], 0).map { $0 * 0.05 })
         }
-        let film = (brush.iridescence != nil || brush.glitter != nil) && brush.wet.tool == "paint" ? FilmBuffer(emptySurface(4, 0)) : nil
+        let film = (brush.iridescence != nil || brush.glitter != nil || brush.flock != nil) && brush.wet.tool == "paint" ? FilmBuffer(emptySurface(4, 0)) : nil
         let driver = WetStrokeDriver(WetStrokeInit(
             world: w, laneId: "thumb", brush: brush, color: rgb, load: brushLoadForStroke(brush, EMPTY_MIXER_LOAD, rgb), grain: paperGrain(paper),
             paperDepth: paper.depth, paperColor: hexToRgb8(paper.color), seed: 7, copies: [IDENTITY_COPY], mask: nil, paint: nil, effect: nil, film: film
@@ -58,6 +58,7 @@ private func paintWetTestStroke(_ brush: PaintBrush, _ paper: PaperSettings, _ c
         if let film {
             var ch = emptyThickChannels()
             ch.film = film.surface()
+            if let fl = film.flockSurface() { ch.flock = fl }
             return LitCache().lit(surf, ch, DEFAULT_LIGHTING)
         }
         return surf
@@ -116,7 +117,7 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
             affineCopies: [], copies: [IDENTITY_COPY], mixerLoad: brushLoadForStroke(b, EMPTY_MIXER_LOAD, rgb.map { Double($0) / 255 }), secondary: nil, selection: nil, paint: nil
         )
         if b.engine == "impasto" { i.thick = emptyThickChannels() }
-        else if b.iridescence != nil || b.glitter != nil { i.film = emptySurface(4, 0) }
+        else if b.iridescence != nil || b.glitter != nil || b.flock != nil { i.film = emptySurface(4, 0) }
         if b.engine == "scraper" {
             let thumbLayer = RasterLayer(id: "thumbnail", name: "thumbnail", content: .pixel(surface: surface, offset: LayerOffset(x: 0, y: 0), fillOpacity: nil))
             i.scraper = ScraperStrokeDriver(ScraperStrokeInit(brush: b, seed: 7, copies: [IDENTITY_COPY], selection: nil, inputFilter: nil), scrapeLayers: [thumbLayer], thickMap: nil)
@@ -129,7 +130,7 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
         _ = try session.end()
         let beforeCulture = surface
         surface = session.surfaceAfter ?? surface
-        var thick = session.thickChannels() ?? session.filmChannel().map { ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: $0) }
+        var thick = session.thickChannels() ?? session.filmChannel().map { ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: $0, flock: session.flockChannel()) }
         light = session.lightChannel
         if let c = b.culture {
             let seeded = seedCultureFromStroke(

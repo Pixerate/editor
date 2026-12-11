@@ -44,6 +44,7 @@ public func paintBrushSpecialties(_ b: PaintBrush) -> [String] {
     if let g = b.glitter, g.amount > 0 { out.append("glitter") }
     if let p = b.puff, p.expansion > 0, b.engine == "impasto" { out.append("puff") }
     if b.encaustic != nil, b.engine == "impasto" { out.append("encaustic") }
+    if b.flock != nil, b.engine != "vortex" { out.append("flock") }
     if b.ghost != nil && b.mutation == nil { out.append("ghost") }
     if b.mutation != nil { out.append("mutation") }
     if b.livePatterns != nil { out.append("livePatterns") }
@@ -65,6 +66,7 @@ public func brushSpecialties(_ brush: Brush) -> [String] {
     if brush["glitter"] != nil && (brush.path("glitter.amount")?.numberValue ?? 0.6) > 0 { out.append("glitter") }
     if brush["puff"] != nil && (brush.path("puff.expansion")?.numberValue ?? 0.7) > 0 { out.append("puff") }
     if brush["encaustic"] != nil { out.append("encaustic") }
+    if brush["flock"] != nil { out.append("flock") }
     if brush["ghost"] != nil { out.append("ghost") }
     if brush["mutation"] != nil { out.append("mutation") }
     if brush["livePatterns"] != nil { out.append("livePatterns") }
@@ -201,6 +203,11 @@ extension PaintEditorController {
                         ? "Canvas is warm (max \(percent(max))%), below the wax's \(percent(melt))% melt point — it stays set"
                         : "Canvas is hot (max \(percent(max))%) — the wax there is molten: let it flow, or cool it to set it"
                 return guide(kind, status, max >= melt, actions)
+            case "flock":
+                if viewTilt.x == 0 && viewTilt.y == 0 {
+                    return guide(kind, "Velvet looks matte face-on — tilt the view or move the light to sweep its sheen across the pile", true, [BrushSpecialtyAction(id: "tilt-view", label: "Tilt view", tool: "set_view_tilt", arguments: ["x": 0.4, "y": -0.2])])
+                }
+                return guide(kind, "View is tilted — the sheen moves with the angle, light along the pile and darker against it", true, [BrushSpecialtyAction(id: "reset-tilt", label: "Reset tilt", tool: "set_view_tilt", arguments: ["x": 0, "y": 0])])
             case "ghost":
                 let ghost = b.ghost ?? DEFAULT_GHOST
                 let status = ghost.trigger == "agent" ? "Smears existing paint on this layer, then its own pigment fades once an agent claims the stroke" : "Smears existing paint on this layer, then its own pigment fades away over \(jsText(ghost.linger))s"

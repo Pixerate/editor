@@ -5555,3 +5555,15 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: A new optional thick channel (puff's, then encaustic wax's) silently vanished after a vortex stroke, a scrape, ferrofluid, antimatter, a layer move or a live-stroke film rebuild in Swift.
 - **Root Cause**: Swift rebuilds `ThickChannels` by naming each field at about nine sites (antimatter, scraper, ferro, vortex, the two layer translates, the two live-stroke film rebuilds, the impasto `channels()`), where TypeScript mostly spreads the old channels; any site that doesn't name the new field drops it.
 - **Solution / Workaround**: When adding a channel, grep `ThickChannels(` in `packages/swift/Sources/PixeratePaint` and pass it at every site, and give the scenario a step that moves or warps the layer after laying it.
+
+### [core/paint-editor] A New Lit Channel Must Be Counted in Every "Does This Layer Need Lighting?" Check
+
+- **Issue / Symptom**: Flocked velvet was laid (the layer's `ThickChannels.flock` had tiles) but the composite showed plain paint: no sheen, no change with the view tilt.
+- **Root Cause**: The lighting pass is skipped for layers that need none, and that is decided in more than one place: `LitCache.lit` returns the colour unlit without relief or film, and the controller's composite (`hasThick` before `cache.lit`) checks height, material and film tiles only. A layer whose only lit channel is new never reaches `lightTile`.
+- **Solution / Workaround**: When a channel changes how a layer is lit, add it to `hasThickChannels`, to `LitCache.lit`'s early return and cache inputs, and to the controller's `hasThick` check, and test the render of a layer that has only that channel.
+
+### [swift/paint] Each New Brush Facet Grows Every `PaintBrush` Copy, and `sessionFor` Can Overflow the Conformance Stack
+
+- **Issue / Symptom**: After adding the `flock` facet, `testPaintScenarios` crashed with signal 10 on an `update_stroke` step (`drawLiveStroke` → `sessionFor` → `PaintStrokeSession.init` → twins → `DryStroke.init`), though no flock code ran there.
+- **Root Cause**: `PaintBrush` grew by 32 bytes, and debug builds keep many copies of it in each frame, so `sessionFor` alone reached about 213 KB and the path passed the 512 KB conformance task stack. Each new facet shrinks the headroom left by the ones before.
+- **Solution / Workaround**: Move whole branches of `sessionFor` into `@inline(never)` helpers (`scraperSessionDriver`, `wetSessionDriver`, `wetFilmBuffer`, `addFilmInputs`). To find the big frames, print each frame's size under lldb: `PIXERATE_PAINT_PROBE=all lldb --batch -o run -k "script [print(f.idx, f.GetSP()-lldb.thread.GetFrameAtIndex(f.idx-1).GetSP() if f.idx else 0, f.GetFunctionName()) for f in lldb.thread]" -- xctest -XCTest PixeratePaintTests.PaintScenarioProbeTests/testProbe .build/out/Products/Debug/PixeratePaintTests.xctest`.

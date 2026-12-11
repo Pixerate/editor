@@ -833,6 +833,7 @@ public struct SetBrushArguments: Sendable {
         case glitter
         case puff
         case encaustic
+        case flock
         case ghost
         case mutation
         case ferro
@@ -898,6 +899,8 @@ public struct SetBrushArguments: Sendable {
     public var puff: JSONValue?
     /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
+    /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
+    public var flock: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -957,6 +960,7 @@ public struct SetBrushArguments: Sendable {
         glitter = args.argument("glitter")
         puff = args.argument("puff")
         encaustic = args.argument("encaustic")
+        flock = args.argument("flock")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
@@ -4322,6 +4326,8 @@ public struct CreateBrushArguments: Sendable {
     public var puff: JSONValue?
     /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
+    /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
+    public var flock: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -4380,6 +4386,7 @@ public struct CreateBrushArguments: Sendable {
         glitter = args.argument("glitter")
         puff = args.argument("puff")
         encaustic = args.argument("encaustic")
+        flock = args.argument("flock")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")
@@ -4467,6 +4474,7 @@ public struct UpdateBrushArguments: Sendable {
         case glitter
         case puff
         case encaustic
+        case flock
         case ghost
         case mutation
         case ferro
@@ -4532,6 +4540,8 @@ public struct UpdateBrushArguments: Sendable {
     public var puff: JSONValue?
     /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
+    /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
+    public var flock: JSONValue?
     /// Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").
     public var ghost: JSONValue?
     /// Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).
@@ -4591,6 +4601,7 @@ public struct UpdateBrushArguments: Sendable {
         glitter = args.argument("glitter")
         puff = args.argument("puff")
         encaustic = args.argument("encaustic")
+        flock = args.argument("flock")
         ghost = args.argument("ghost")
         mutation = args.argument("mutation")
         ferro = args.argument("ferro")

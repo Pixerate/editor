@@ -758,6 +758,38 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     encaustic: { melt: 0.45, flow: 0.45, blend: 0.4 },
     colour: { default: '#1e3a8a', palette: ['#1e3a8a', '#b91c1c', '#111111', '#f5f5f4'] },
   },
+  // --- Flocked velvet: a matte pile laid the way the stroke went, whose sheen moves with the view tilt ---
+  {
+    id: 'velvet', name: 'Velvet', kind: 'mark', medium: 'paint', variety: 'flock', family: 'wet',
+    tip: { shape: 'round', size: 28, hardness: 0.7, spacing: 0.06 },
+    dynamics: { smoothing: 0.35, minSize: 0.5 },
+    flock: {},
+    colour: { default: '#7f1d1d', palette: ['#7f1d1d', '#1e3a8a', '#14532d', '#4c1d95', '#111111'] },
+  },
+  // Crushed velvet: long pile whose direction turns in patches.
+  {
+    id: 'crushed-velvet', name: 'Crushed velvet', kind: 'mark', medium: 'paint', variety: 'flock', family: 'wet',
+    tip: { shape: 'round', size: 36, hardness: 0.65, spacing: 0.06 },
+    dynamics: { smoothing: 0.35, minSize: 0.5 },
+    flock: { pile: 0.75, crush: 0.8 },
+    colour: { default: '#4c1d95', palette: ['#4c1d95', '#831843', '#134e4a', '#78350f'] },
+  },
+  // Flock powder: a short, fine pile, like flocking on a card.
+  {
+    id: 'flock-powder', name: 'Flock powder', kind: 'mark', medium: 'paint', variety: 'flock', family: 'wet',
+    tip: { shape: 'round', size: 30, hardness: 0.5, spacing: 0.06 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    flock: { pile: 0.2, sheen: 0.4 },
+    colour: { default: '#e7e5e4', palette: ['#e7e5e4', '#fbcfe8', '#bfdbfe', '#166534'] },
+  },
+  // Velvet ink: a thin pen for velvet lines and lettering.
+  {
+    id: 'velvet-ink', name: 'Velvet ink', kind: 'mark', medium: 'paint', variety: 'flock', family: 'wet',
+    tip: { shape: 'round', size: 7, hardness: 0.95, spacing: 0.05 },
+    dynamics: { smoothing: 0.45, minSize: 0.5 },
+    flock: { pile: 0.35, sheen: 0.7 },
+    colour: { default: '#111111', palette: ['#111111', '#7f1d1d', '#1e3a8a'] },
+  },
   // --- Ghost paint: wet paint whose colour vanishes, leaving only what it smeared ---
   {
     id: 'ghost-wash', name: 'Ghost wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'ethereal',

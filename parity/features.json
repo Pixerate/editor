@@ -2555,6 +2555,13 @@
           "swift": "✅ `EncausticSettings`, `ThickChannels.wax`, `meltWax`, `WaxMelt`, `waxBytes`, `PuffBuffer.depositBytes`, and `melted` from `paintHeat` and `advanceHeat` on `PaintEditorController`, matching the TypeScript pixels (`encaustic` scenario); presets in the brush list; the guide in `PaintSpecialtyPanel`"
         },
         {
+          "feature": "Flocked velvet (#1083: the `flock` brush facet (`pile`, `sheen`, `crush`) lays a fuzzy, matte pile in the layer's flock channel (`ThickChannels.flock`, laid by the film buffer with glitter, so on every film engine but vortex; saved, moved, warped, scraped and erased with the layer) that lies the way each stroke went; the lighting pass shades it with a hair-style sheen and a tone that is lighter along the pile and darker against it, so `set_view_tilt` and `set_lighting` sweep the sheen across it and strokes painted in opposite directions read light and dark; crushed velvet turns the pile in smooth patches; presets `velvet`, `crushed-velvet`, `flock-powder`, `velvet-ink`; a Flocked velvet specialty kind whose guide offers Tilt view and Reset tilt; agents use `set_brush` with `set_view_tilt`)",
+          "core": "`velvetShade`, `flockDirection`, `layFlockPixel` (`/paint-editor`); the `flock` facet in `/brushes`",
+          "react": "`<BrushEditor>` Flocked velvet controls (Specialty: pile length, sheen, crush); `<SpecialtyPanel>` velvet guide (`/paint-editor`)",
+          "svelte": "`<BrushEditor>` Flocked velvet controls (Specialty: pile length, sheen, crush); `<SpecialtyPanel>` velvet guide (`/paint-editor`)",
+          "swift": "✅ `FlockSettings`, `ThickChannels.flock`, `FilmBuffer.depositFlock`, `velvetShade`, `flockDirection`, lit with the view tilt on `PaintEditorController`, matching the TypeScript pixels (`flock` scenario); presets in the brush list; the guide in `PaintSpecialtyPanel`"
+        },
+        {
           "feature": "Weathering Paint (#861, surface-aware deposit: the `weathering` brush facet, `recess`, `ridge` and `metal` weights 0..1, on dab, mixer, particle and bristle mark brushes on pixel layers, presets `grime-wash`, `dry-brush-edge` and `rust-bloom`; when a stroke is committed each pixel it changed keeps the product of (1 - w + w x share) of the change, the relief share from the layer's thick-paint height against the mean of a 9x9 box (integer sums) and the metal share from its metallic channel; `paint_stroke` reports `weathering.kept`)",
           "core": "`normalizeWeathering`, `applyWeathering`, `scaleStrokeChange` (`/paint-editor`); the `weathering` facet in `/brushes`",
           "react": "`<BrushEditor>` weathering controls (Weathers by the surface, Into recesses, Onto ridges, Onto metal) (`/paint-editor`)",

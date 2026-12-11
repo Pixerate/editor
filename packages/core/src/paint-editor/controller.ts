@@ -2345,6 +2345,7 @@ export class PaintEditorController {
                 film: translateSurface(tc.film, ox, oy),
                 ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}),
                 ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}),
+                ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}),
               },
             },
           };
@@ -5353,7 +5354,7 @@ export class PaintEditorController {
         const moveThick = (t: PaintDocumentState['thick']) => {
           const tc = t?.[layer.id];
           if (!tc) return t;
-          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}) } };
+          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}) } };
         };
         this.doc = { ...this.doc, layers: mapLayer(this.doc.layers, layer.id, () => moved), ...(this.doc.thick?.[layer.id] ? { thick: moveThick(this.doc.thick) } : {}) };
         if (doc !== this.doc) doc = { ...doc, layers: mapLayer(doc.layers, layer.id, () => moved), ...(doc.thick?.[layer.id] ? { thick: moveThick(doc.thick) } : {}) };
@@ -5372,8 +5373,8 @@ export class PaintEditorController {
       const seedW = init.seed ?? mix32((this.seedCounter * 0x9e3779b1) >>> 0) & 0x7fffffff;
       const copiesW = this.strokeCopySet(doc, init, brush).engine;
       const wetMask = init.maskStencils ? this.stencilSelection(init.maskStencils) : init.stencils !== false ? this.stencilSelection() : null;
-      const needWetFilm = Boolean((brush.wet.tool === 'paint' && (brush.iridescence || brush.glitter)) || (brush.wet.tool === 'blot' && doc.thick?.[id]?.film.tiles.size));
-      const wetFilm = needWetFilm ? new FilmBuffer((doc.thick?.[id] ?? emptyThickChannels()).film, layer.offset, wetMask) : null;
+      const needWetFilm = Boolean((brush.wet.tool === 'paint' && (brush.iridescence || brush.glitter || brush.flock)) || (brush.wet.tool === 'blot' && (doc.thick?.[id]?.film.tiles.size || doc.thick?.[id]?.flock?.tiles.size)));
+      const wetFilm = needWetFilm ? new FilmBuffer((doc.thick?.[id] ?? emptyThickChannels()).film, layer.offset, wetMask, doc.thick?.[id]?.flock ?? null) : null;
       const driver = new WetStrokeDriver({
         world,
         laneId: id,
@@ -5447,7 +5448,7 @@ export class PaintEditorController {
     const copySet = this.strokeCopySet(doc, init, brush);
     const copies = copySet.affine;
     const hasThick = Boolean(doc.thick?.[layer.id]);
-    const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence || brush.glitter || brush.puff || brush.encaustic) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
+    const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence || brush.glitter || brush.flock || brush.puff || brush.encaustic) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
     const needRelief = brush.engine === 'vortex' && hasThick;
     const isSpecialEngine = brush.engine === 'sticker' || brush.engine === 'antimatter';
     const gradient = effect ? null : this.strokeGradient(init, brush, color);
@@ -9636,7 +9637,7 @@ export class PaintEditorController {
       const ch = (liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id])) ?? emptyThickChannels();
       const fSurf = liveFerro?.layerId === id ? liveFerro.surface : ferro?.[id];
       const fSet = (liveFerro?.layerId === id ? liveFerro.settings : this.doc.ferroSettings?.[id]) ?? DEFAULT_FERRO;
-      const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0;
+      const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0;
       const hasFerro = Boolean(fSurf && fSurf.tiles.size > 0);
       const hasCracks = Boolean(ageCracks && l.surface.tiles.size > 0);
       if (!hasThick && !hasFerro && !hasCracks) continue;
@@ -11432,7 +11433,7 @@ export class PaintEditorController {
     const id = s.layerId;
     const l = findLayer(prev.layers, id)?.layer;
     const brush = s.init.brush;
-    if (!isPixelLayer(l) || liveStrokeRefusal(brush) || brush.iridescence || brush.glitter || s.init.wet || s.init.scraper) return false;
+    if (!isPixelLayer(l) || liveStrokeRefusal(brush) || brush.iridescence || brush.glitter || brush.flock || s.init.wet || s.init.scraper) return false;
     if (l.offset.x || l.offset.y || isLayerLocked(l, 'pixels') || isLayerLocked(l, 'transparency') || this.tempLayerTargets.has(id)) return false;
     if (prev.liveStrokes?.[id] || prev.stickers?.[id]?.length || prev.effectLayers?.[id] || prev.cultures?.[id]) return false;
     if (prev.thick?.[id] || prev.ferro?.[id] || prev.fluor?.[id] || prev.thermo?.[id] || prev.chroma?.[id] || prev.phosphor?.[id] || this.wet.wetLayerIds().includes(id)) return false;
@@ -11711,7 +11712,7 @@ export class PaintEditorController {
     const record = options.record !== false;
     if (record && isLayerLocked(layer, 'pixels')) throw new PaintEditorError(`Layer "${layer.name}" has its pixels locked; unlock it (update_layer locks) first.`);
     const current = findLayer(doc.layers, layer.id)?.layer as PaintPixelLayer | undefined;
-    const hasFilm = list.some((s) => Boolean(s.brush.iridescence || s.brush.glitter)) || Boolean(doc.thick?.[layer.id]);
+    const hasFilm = list.some((s) => Boolean(s.brush.iridescence || s.brush.glitter || s.brush.flock)) || Boolean(doc.thick?.[layer.id]);
     // Light is drawn with the strokes while any of them lays it (each stroke's twin dims or erases it too).
     const lit = list.some((s) => s.brush.light.amount > 0);
     const drawn = this.drawLiveLayer(current ?? layer, list, hasFilm ? null : dirty, lit ? (doc.light?.[layer.id] ?? null) : undefined);
@@ -11724,7 +11725,7 @@ export class PaintEditorController {
       const plain: PaintPixelLayer = { ...(current ?? layer), visible: true, locks: undefined, offset: { x: 0, y: 0 } };
       const plainDoc: PaintDocumentState = { ...doc, liveStrokes: undefined, stickers: undefined };
       let s = emptySurface(4);
-      let ch: ThickChannels | null = list.some((st) => Boolean(st.brush.iridescence || st.brush.glitter)) ? emptyThickChannels() : null;
+      let ch: ThickChannels | null = list.some((st) => Boolean(st.brush.iridescence || st.brush.glitter || st.brush.flock)) ? emptyThickChannels() : null;
       if (ch) {
         for (const st of list) {
           const step = this.drawLiveStroke(plainDoc, plain, s, st, ch);

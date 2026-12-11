@@ -32,6 +32,8 @@ const DABS: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 
 /** Engines that lay photochromic and hydrochromic ink (keep in step with `normalize.ts`). */
 const CHROMIC: readonly PaintBrushEngine[] = ['dab', 'mixer', 'impasto', 'particle', 'bristle', 'vortex'];
 const FILM: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle', 'vortex'];
+/** Flock lies in the film channel but a vortex only swirls it, so every film engine but vortex. */
+const FLOCK: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle'];
 /** Engines whose strokes seed biopaint spores: a vortex warps paint already down and carries none. */
 const CULTURE_ENGINES: readonly PaintBrushEngine[] = ['dab', 'mixer', 'wet', 'impasto', 'particle', 'bristle'];
 /** Engines whose strokes echo (#838). */
@@ -120,6 +122,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
   ...each('puff', 'puff', ['expansion', 'threshold', 'foam'], ['impasto']),
   ...each('encaustic', 'encaustic', ['melt', 'flow', 'blend'], ['impasto']),
+  ...each('flock', 'flock', ['pile', 'sheen', 'crush'], FLOCK),
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),
   ...each('echo', 'echo', ['count', 'delay', 'decay', 'dx', 'dy', 'rotate', 'scale'], ECHO_ENGINES),
   ...each('gravity', 'gravity', ['mass', 'reach', 'sign', 'override'], GRAVITY_ENGINES),
@@ -323,6 +326,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   if (brush.iridescence && FILM.includes(engine)) input.iridescence = { ...((input.iridescence as object | undefined) ?? {}) };
   if (brush.glitter && FILM.includes(engine)) input.glitter = { ...((input.glitter as object | undefined) ?? {}) };
   if (brush.puff && brush.kind !== 'tool' && engine === 'impasto') input.puff = { ...((input.puff as object | undefined) ?? {}) };
+  if (brush.flock && brush.kind !== 'tool' && FLOCK.includes(engine)) input.flock = { ...((input.flock as object | undefined) ?? {}) };
   if (brush.encaustic && brush.kind !== 'tool' && engine === 'impasto') input.encaustic = { ...((input.encaustic as object | undefined) ?? {}) };
   if (brush.culture && brush.kind !== 'tool' && CULTURE_ENGINES.includes(engine)) input.culture = { ...((input.culture as object | undefined) ?? {}) };
   if (brush.echo && brush.kind !== 'tool' && ECHO_ENGINES.includes(engine)) input.echo = { ...((input.echo as object | undefined) ?? {}) };

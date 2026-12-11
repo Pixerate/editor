@@ -721,7 +721,7 @@ public final class PaintEditorController {
                     if let m = next.groundMemory?.get(id), dx != 0 || dy != 0 { var g = next.groundMemory!; g.set(id, translateSurface(m, dx, dy)); d.groundMemory = g }
                     if let ch = next.thick?.get(id), (dx != 0 || dy != 0) {
                         var t = next.thick!
-                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }))
+                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }))
                         d.thick = t
                     }
                 }
@@ -1877,6 +1877,125 @@ public final class PaintEditorController {
         return brushColourHex(d, colorScheme)
     }
 
+    /// A wet stroke's film buffer (iridescence, glitter, flock), when its brush lays or keeps any. Out of `sessionFor`, whose frame must stay small (512 KB conformance stack).
+    @inline(never) private func wetFilmBuffer(_ d: PaintDocumentState, _ id: String, _ brush: PaintBrush, _ mask: PaintSelection?) -> FilmBuffer? {
+        let need = ((brush.iridescence != nil || brush.glitter != nil) && (brush.wet.tool == "paint" || (brush.wet.tool == "vortex" && brushVortex(brush).ink > 0))) || (brush.flock != nil && brush.wet.tool == "paint")
+        guard need else { return nil }
+        let ch = d.thick?.get(id)
+        return FilmBuffer(ch?.film ?? emptySurface(4, 0), LayerOffset(x: 0, y: 0), mask, ch?.flock)
+    }
+
+    /// A dry stroke's film, flock, puff and wax inputs from the layer's thick channels `ch`. Out of `sessionFor`, whose frame must stay small (512 KB conformance stack).
+    @inline(never) private func addFilmInputs(_ i: inout StrokeSessionInit, _ ch: ThickChannels?, _ brush: PaintBrush) {
+        let existingFilm = ch?.film
+        let existingFlock = ch?.flock
+        let erasesFilm = brush.engine == "eraser" && ((existingFilm != nil && !existingFilm!.tiles.isEmpty) || (existingFlock != nil && !existingFlock!.tiles.isEmpty))
+        if brush.iridescence != nil || brush.glitter != nil || brush.flock != nil || erasesFilm {
+            i.film = existingFilm ?? emptySurface(4, 0)
+            // Flocked velvet rides with the film buffer.
+            i.flock = existingFlock
+        }
+        // The eraser takes unpuffed puff paint away with the paint.
+        if brush.engine == "eraser", let puff = ch?.puff { i.puff = puff }
+        // And encaustic wax.
+        if brush.engine == "eraser", let wax = ch?.wax { i.wax = wax }
+    }
+
+    /// `sessionFor`'s scraper set-up (the layers it cuts and its driver). Out of `sessionFor`, whose frame must stay small (512 KB conformance stack).
+    @inline(never) private func scraperSessionDriver(_ d: PaintDocumentState, _ i: inout PaintStrokeInit, _ layer: inout PaintLayer, _ brush: PaintBrush) throws -> ScraperStrokeDriver {
+        let (scrapeLayers, stoppedAtLocked) = i.scrapeLayerIds.map { (scrapeLayersByIds(d, $0), nil) } ?? collectScrapeableLayers(d)
+        let wetIds = wet.wetLayerIds()
+        let wetLayerId = scrapeLayers.first(where: { wetIds.contains($0.id) })?.id ?? (wetIds.contains(layer.id) ? layer.id : nil)
+        if let wetLayerId {
+            let w = findLayer(d.layers, wetLayerId)?.layer
+            throw PaintEditorError("Layer \"\(w?.name ?? wetLayerId)\" holds wet paint; dry it first (dry_paint) before scraping.")
+        }
+        if scrapeLayers.isEmpty {
+            if let locked = stoppedAtLocked {
+                throw PaintEditorError("Layer \"\(locked.name)\" is locked; unlock it (update_layer locks) before scraping.")
+            }
+            throw PaintEditorError("There are no visible unlocked pixel layers to scrape.")
+        }
+        layer = scrapeLayers[0]
+        let scrapeMask = i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil)
+        let seedSc = i.seed ?? Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
+        let copiesSc = (i.copies ?? strokeCopies()).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
+        let perspectiveSc = guides.perspective
+        let snapperSc = i.snapToPerspective == true && perspectiveSc.enabled && perspectiveSc.snap ? PerspectiveSnapper(perspectiveSc) : nil
+        let useStencilsSc = i.stencils != false
+        let stencilSnapperSc = useStencilsSc && guides.stencils.contains(where: { $0.enabled && $0.mode == "guide" }) ? StencilSnapper(guides.stencils) : nil
+        var filterSc: ((PenPoint) -> PenPoint)? = nil
+        if snapperSc != nil || stencilSnapperSc != nil {
+            filterSc = { p in
+                let q = snapperSc?.snap(p) ?? p
+                return stencilSnapperSc?.snap(q) ?? q
+            }
+        }
+        if useStencilsSc, let warp = surfaceWarpFilter() {
+            let snap = filterSc
+            filterSc = { p in warp(snap?(p) ?? p) }
+        }
+        let driver = ScraperStrokeDriver(
+            ScraperStrokeInit(
+                brush: brush,
+                seed: seedSc,
+                copies: ([IDENTITY_AFFINE] + copiesSc).map(affineCopy),
+                selection: scrapeMask,
+                inputFilter: filterSc
+            ),
+            scrapeLayers: scrapeLayers,
+            thickMap: d.thick
+        )
+        i.seed = seedSc
+        return driver
+    }
+
+    /// `sessionFor`'s wet set-up (the lane, and the driver that paints it). Out of `sessionFor`, whose frame must stay small (512 KB conformance stack).
+    @inline(never) private func wetSessionDriver(_ d: PaintDocumentState, _ i: inout PaintStrokeInit, _ layer: inout PaintLayer, _ brush: PaintBrush, _ effect: (source: PaintEffectPaint, pixels: EffectPaintPixels)?) throws -> (driver: WetStrokeDriver, surface: () -> TiledSurface) {
+        // A preview is rolled back, and the wet simulation can't be: refuse before it is touched.
+        if previewing { throw PaintEditorError("Wet paint can't be previewed; the \(brush.name) brush paints wet media. Suggest it with a dry brush.") }
+        if !wet.wetLayerIds().contains(layer.id) && wet.wetLayerIds().count >= MAX_WET_LANES {
+            throw PaintEditorError("At most \(MAX_WET_LANES) layers can hold wet paint at once; dry one first (dry_paint).")
+        }
+        if layer.pixelOffset.x != 0 || layer.pixelOffset.y != 0 {
+            // The wet simulation works in canvas space: move the pixels into it (same picture, not an undo step).
+            let dx = Double(layer.pixelOffset.x), dy = Double(layer.pixelOffset.y)
+            let moved = layer.withSurface(translateSurface(layer.pixelSurface, dx, dy), offset: LayerOffset(x: 0, y: 0))
+            doc = doc.with { o in
+                o.layers = mapLayer(doc.layers, moved.id) { _ in moved }
+                if let ch = doc.thick?.get(moved.id) {
+                    var t = doc.thick!
+                    t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }))
+                    o.thick = t
+                }
+                if let c = doc.cultures?.get(moved.id) {
+                    o.settingCulture(moved.id, translateLayerCulture(c, dx, dy, doc.canvas.width, doc.canvas.height))
+                }
+            }
+            layer = moved
+        }
+        beginWetOp()
+        let world = try wet.ensureLane(layer.id, brush.wet.medium)
+        let id = layer.id
+        let wetColor = try i.color.map { try parseColor(.string($0)) } ?? (ownColour(i.brushId) ?? self.color)
+        let c8 = hexToRgb8(wetColor)
+        let rgb = [Double(c8[0]) / 255, Double(c8[1]) / 255, Double(c8[2]) / 255]
+        let wetGradient = effect != nil ? nil : try strokeGradient(i, brush, wetColor)
+        let load = i.load ?? brushLoadForStroke(brush, mixerLoad, rgb)
+        let seedW = i.seed ?? Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
+        let copiesW = strokeCopySet(d, i, brush).engine
+        let wetMask = i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil)
+        let wetFilm = wetFilmBuffer(d, id, brush, wetMask)
+        let driver = WetStrokeDriver(WetStrokeInit(
+            world: world, laneId: id, brush: brush, color: rgb, load: load, grain: paperGrain(d.paper), paperDepth: d.paper.depth, paperColor: hexToRgb8(d.paper.color),
+            seed: seedW, copies: copiesW, mask: i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil),
+            paint: wetGradient, effect: effect?.pixels, film: wetFilm, speed: wet.speed
+        ))
+        i.seed = seedW
+        i.load = load
+        return (driver, { (try? world.displayGpu(id).surface) ?? emptySurface(4) })
+    }
+
     func sessionFor(_ d: PaintDocumentState, _ iIn: PaintStrokeInit) throws -> PaintStrokeSession {
         var i = iIn
         // A light / dark pair paints the scheme's side and is recorded with the stroke.
@@ -1984,93 +2103,9 @@ public final class PaintEditorController {
         var didDry = false
         var scraperDriver: ScraperStrokeDriver? = nil
         if brush.engine == "scraper" {
-            let (scrapeLayers, stoppedAtLocked) = i.scrapeLayerIds.map { (scrapeLayersByIds(d, $0), nil) } ?? collectScrapeableLayers(d)
-            let wetIds = wet.wetLayerIds()
-            let wetLayerId = scrapeLayers.first(where: { wetIds.contains($0.id) })?.id ?? (wetIds.contains(layer.id) ? layer.id : nil)
-            if let wetLayerId {
-                let w = findLayer(d.layers, wetLayerId)?.layer
-                throw PaintEditorError("Layer \"\(w?.name ?? wetLayerId)\" holds wet paint; dry it first (dry_paint) before scraping.")
-            }
-            if scrapeLayers.isEmpty {
-                if let locked = stoppedAtLocked {
-                    throw PaintEditorError("Layer \"\(locked.name)\" is locked; unlock it (update_layer locks) before scraping.")
-                }
-                throw PaintEditorError("There are no visible unlocked pixel layers to scrape.")
-            }
-            layer = scrapeLayers[0]
-            let scrapeMask = i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil)
-            let seedSc = i.seed ?? Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
-            let copiesSc = (i.copies ?? strokeCopies()).filter { m in m.enumerated().contains { $0.element != IDENTITY_AFFINE[$0.offset] } }
-            let perspectiveSc = guides.perspective
-            let snapperSc = i.snapToPerspective == true && perspectiveSc.enabled && perspectiveSc.snap ? PerspectiveSnapper(perspectiveSc) : nil
-            let useStencilsSc = i.stencils != false
-            let stencilSnapperSc = useStencilsSc && guides.stencils.contains(where: { $0.enabled && $0.mode == "guide" }) ? StencilSnapper(guides.stencils) : nil
-            var filterSc: ((PenPoint) -> PenPoint)? = nil
-            if snapperSc != nil || stencilSnapperSc != nil {
-                filterSc = { p in
-                    let q = snapperSc?.snap(p) ?? p
-                    return stencilSnapperSc?.snap(q) ?? q
-                }
-            }
-            if useStencilsSc, let warp = surfaceWarpFilter() {
-                let snap = filterSc
-                filterSc = { p in warp(snap?(p) ?? p) }
-            }
-            scraperDriver = ScraperStrokeDriver(
-                ScraperStrokeInit(
-                    brush: brush,
-                    seed: seedSc,
-                    copies: ([IDENTITY_AFFINE] + copiesSc).map(affineCopy),
-                    selection: scrapeMask,
-                    inputFilter: filterSc
-                ),
-                scrapeLayers: scrapeLayers,
-                thickMap: d.thick
-            )
-            i.seed = seedSc
+            scraperDriver = try scraperSessionDriver(d, &i, &layer, brush)
         } else if isWetBrush(brush) {
-            // A preview is rolled back, and the wet simulation can't be: refuse before it is touched.
-            if previewing { throw PaintEditorError("Wet paint can't be previewed; the \(brush.name) brush paints wet media. Suggest it with a dry brush.") }
-            if !wet.wetLayerIds().contains(layer.id) && wet.wetLayerIds().count >= MAX_WET_LANES {
-                throw PaintEditorError("At most \(MAX_WET_LANES) layers can hold wet paint at once; dry one first (dry_paint).")
-            }
-            if layer.pixelOffset.x != 0 || layer.pixelOffset.y != 0 {
-                // The wet simulation works in canvas space: move the pixels into it (same picture, not an undo step).
-                let dx = Double(layer.pixelOffset.x), dy = Double(layer.pixelOffset.y)
-                let moved = layer.withSurface(translateSurface(layer.pixelSurface, dx, dy), offset: LayerOffset(x: 0, y: 0))
-                doc = doc.with { o in
-                    o.layers = mapLayer(doc.layers, moved.id) { _ in moved }
-                    if let ch = doc.thick?.get(moved.id) {
-                        var t = doc.thick!
-                        t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }))
-                        o.thick = t
-                    }
-                    if let c = doc.cultures?.get(moved.id) {
-                        o.settingCulture(moved.id, translateLayerCulture(c, dx, dy, doc.canvas.width, doc.canvas.height))
-                    }
-                }
-                layer = moved
-            }
-            beginWetOp()
-            let world = try wet.ensureLane(layer.id, brush.wet.medium)
-            let id = layer.id
-            let wetColor = try i.color.map { try parseColor(.string($0)) } ?? (ownColour(i.brushId) ?? self.color)
-            let c8 = hexToRgb8(wetColor)
-            let rgb = [Double(c8[0]) / 255, Double(c8[1]) / 255, Double(c8[2]) / 255]
-            let wetGradient = effect != nil ? nil : try strokeGradient(i, brush, wetColor)
-            let load = i.load ?? brushLoadForStroke(brush, mixerLoad, rgb)
-            let seedW = i.seed ?? Int(PixerateRandom.mix32(UInt32(truncatingIfNeeded: seedCounter &* 0x9E37_79B1)) & 0x7FFF_FFFF)
-            let copiesW = strokeCopySet(d, i, brush).engine
-            let wetMask = i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil)
-            let wetFilm = (brush.iridescence != nil || brush.glitter != nil) && (brush.wet.tool == "paint" || (brush.wet.tool == "vortex" && brushVortex(brush).ink > 0)) ? FilmBuffer(d.thick?.get(id)?.film ?? emptySurface(4, 0), LayerOffset(x: 0, y: 0), wetMask) : nil
-            let driver = WetStrokeDriver(WetStrokeInit(
-                world: world, laneId: id, brush: brush, color: rgb, load: load, grain: paperGrain(d.paper), paperDepth: d.paper.depth, paperColor: hexToRgb8(d.paper.color),
-                seed: seedW, copies: copiesW, mask: i.maskStencils.map { stencilSelection($0) } ?? (i.stencils != false ? stencilSelection() : nil),
-                paint: wetGradient, effect: effect?.pixels, film: wetFilm, speed: wet.speed
-            ))
-            i.seed = seedW
-            i.load = load
-            wetInit = (driver, { (try? world.displayGpu(id).surface) ?? emptySurface(4) })
+            wetInit = try wetSessionDriver(d, &i, &layer, brush, effect)
         } else if brush.engine == "antimatter" {
             var targetIds = Set(antimatterTargets(d, i.targets).map(\.id))
             targetIds.insert(layer.id)
@@ -2159,14 +2194,7 @@ public final class PaintEditorController {
         } else if brush.engine == "vortex" {
             withLight.relief = d.thick?.get(layer.id)
         } else if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" {
-            let existingFilm = d.thick?.get(layer.id)?.film
-            if brush.iridescence != nil || brush.glitter != nil || (brush.engine == "eraser" && existingFilm != nil && !existingFilm!.tiles.isEmpty) {
-                withLight.film = existingFilm ?? emptySurface(4, 0)
-            }
-            // The eraser takes unpuffed puff paint away with the paint.
-            if brush.engine == "eraser", let puff = d.thick?.get(layer.id)?.puff { withLight.puff = puff }
-            // And encaustic wax.
-            if brush.engine == "eraser", let wax = d.thick?.get(layer.id)?.wax { withLight.wax = wax }
+            addFilmInputs(&withLight, d.thick?.get(layer.id), brush)
         }
         if brush.engine == "sticker" {
             withLight.stickerNextId = nextStickerNumber(d)
@@ -2420,9 +2448,11 @@ public final class PaintEditorController {
             let nextFilm = session.filmChannel() ?? session.initValues.wet?.driver.initValues.film?.surface()
             let nextPuff = session.puffChannel()
             let nextWax = session.waxChannel()
+            let nextFlock = session.flockChannel() ?? session.initValues.wet?.driver.initValues.film?.flockSurface()
             if thick == nil, nextFilm != nil || nextPuff != nil || nextWax != nil {
                 var ch = d.thick?.get(session.layerId) ?? emptyThickChannels()
                 if let nextFilm { ch.film = nextFilm }
+                if let nextFlock { ch.flock = nextFlock }
                 if let nextPuff { ch.puff = nextPuff }
                 if let nextWax { ch.wax = nextWax }
                 thick = ch
@@ -2629,6 +2659,7 @@ public final class PaintEditorController {
             if f != nil || p != nil || w != nil {
                 var ch = doc.thick?.get(l.layerId) ?? emptyThickChannels()
                 if let f { ch.film = f }
+                if let fl = l.shown.flockChannel() ?? l.shown.initValues.wet?.driver.initValues.film?.flockSurface() { ch.flock = fl }
                 if let p { ch.puff = p }
                 if let w { ch.wax = w }
                 return (l.layerId, ch)

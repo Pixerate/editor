@@ -529,6 +529,7 @@ export function bakeFerroIntoThick(
       film: baseThick.film,
       ...(baseThick.puff ? { puff: baseThick.puff } : {}),
       ...(baseThick.wax ? { wax: baseThick.wax } : {}),
+      ...(baseThick.flock ? { flock: baseThick.flock } : {}),
     },
     maxSpikeHeight,
     spikePixels,
