@@ -10,7 +10,7 @@
 import type { Brush } from './types';
 
 /** A kind of specialty paint, by the facet that makes it. */
-export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'ghost' | 'mutation' | 'livePatterns';
+export type BrushSpecialtyKind = 'ferro' | 'fluorescence' | 'thermochromic' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'flock' | 'ghost' | 'mutation' | 'livePatterns';
 
 /** One specialty kind, as the library browser, brush editor and guides describe it. */
 export interface BrushSpecialtyInfo {
@@ -105,6 +105,13 @@ export const BRUSH_SPECIALTIES: readonly BrushSpecialtyInfo[] = [
     howToUse: 'Paint thick strokes of wax, then heat them (the heat brush, or let time pass while it is warm): where the heat passes the wax\'s melt point it goes molten, its ridges slump and level, neighbouring colours run into each other, and it ends glossier. It sets as it cools, and melts again whenever you reheat it. Wax flows only into other wax, so paint a block of colours side by side and melt them together.',
   },
   {
+    id: 'flock',
+    label: 'Flocked velvet',
+    group: 'Flocked velvet',
+    summary: 'A soft, fuzzy velvet pile whose sheen moves as you tilt the view.',
+    howToUse: 'Paint strokes: the pile lies the way each stroke went. Face-on it looks deep and matte; tilt the view (or move the light, or turn on device tilt) and a soft sheen sweeps across it. Pile brushed different ways catches the light differently, so strokes painted in opposite directions show as light and dark bands, and circles make a swirl. Longer pile gives a wider, softer sheen; crushed velvet varies the direction in patches. Dark or rich colours look most like velvet.',
+  },
+  {
     id: 'ghost',
     label: 'Ghost paint',
     group: 'Ghost paint',
@@ -142,6 +149,7 @@ export function brushSpecialties(brush: Brush): BrushSpecialtyKind[] {
     glitter: brush.glitter !== undefined && (brush.glitter.amount ?? 0.6) > 0,
     puff: brush.puff !== undefined && (brush.puff.expansion ?? 0.7) > 0,
     encaustic: brush.encaustic !== undefined,
+    flock: brush.flock !== undefined,
     ghost: brush.ghost !== undefined,
     mutation: brush.mutation !== undefined,
     livePatterns: brush.livePatterns !== undefined && (brush.livePatterns.pattern as string | undefined) !== 'none',

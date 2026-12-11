@@ -306,7 +306,7 @@ export class PaintDabStroke {
       const dep = Math.min(1, total) * d.alpha * brush.tip.opacity * d.opacity * flow;
       if (this.coverage) this.depositWithCeiling(d, rect, laid, field, ex, flow);
       else if (dep > 0) this.medium.deposit(rect, laid, dep, this.paint, ex.paintPigment, field);
-      if (this.options.film && dep > 0) this.options.film.depositFor(brush, rect, laid, dep, d.pressure);
+      if (this.options.film && dep > 0) this.options.film.depositFor(brush, rect, laid, dep, d.pressure, d.direction);
     }
     // 3. Drain.
     ex.drain();

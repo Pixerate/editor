@@ -1582,6 +1582,31 @@
             },
             "additionalProperties": false
           },
+          "flock": {
+            "type": "object",
+            "description": "Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it). Lies in the layer's film channel like glitter, so on the same brushes (not vortex marks). Missing fields take their defaults.",
+            "properties": {
+              "pile": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Pile length, 0..1 (default 0.5): longer pile lies flatter and gives a wider, softer sheen."
+              },
+              "sheen": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How bright the sheen gets, 0..1 (default 0.6)."
+              },
+              "crush": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How much the pile direction varies in patches, 0..1 (default 0; crushed velvet is high)."
+              }
+            },
+            "additionalProperties": false
+          },
           "ghost": {
             "type": "object",
             "description": "Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface \"wet\").",
@@ -3933,6 +3958,31 @@
             },
             "additionalProperties": false
           },
+          "flock": {
+            "type": "object",
+            "description": "Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it). Lies in the layer's film channel like glitter, so on the same brushes (not vortex marks). Missing fields take their defaults.",
+            "properties": {
+              "pile": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Pile length, 0..1 (default 0.5): longer pile lies flatter and gives a wider, softer sheen."
+              },
+              "sheen": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How bright the sheen gets, 0..1 (default 0.6)."
+              },
+              "crush": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "How much the pile direction varies in patches, 0..1 (default 0; crushed velvet is high)."
+              }
+            },
+            "additionalProperties": false
+          },
           "ghost": {
             "type": "object",
             "description": "Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface \"wet\").",
@@ -4999,6 +5049,7 @@
                 "glitter",
                 "puff",
                 "encaustic",
+                "flock",
                 "ghost",
                 "mutation",
                 "ferro",

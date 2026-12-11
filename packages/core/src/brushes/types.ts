@@ -483,6 +483,16 @@ export interface BrushGlitter {
   holographic?: boolean;
 }
 
+/** Flocked velvet: a fuzzy matte pile laid in the stroke's direction, whose sheen shifts as the view tilts. */
+export interface BrushFlock {
+  /** Pile length, 0..1 (default 0.5): longer pile lies flatter and gives a wider, softer sheen. */
+  pile?: number;
+  /** How bright the sheen gets, 0..1 (default 0.6). */
+  sheen?: number;
+  /** How much the pile direction varies in patches, 0..1 (default 0; crushed velvet is high). */
+  crush?: number;
+}
+
 /** Encaustic wax: thick paint that melts where the canvas is hot, flows and blends while molten, then sets. */
 export interface BrushEncaustic {
   /** Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre). */
@@ -770,6 +780,7 @@ export interface Brush {
   glitter?: BrushGlitter;
   puff?: BrushPuff;
   encaustic?: BrushEncaustic;
+  flock?: BrushFlock;
   ghost?: BrushGhost;
   mutation?: BrushMutation;
   ferro?: BrushFerro;

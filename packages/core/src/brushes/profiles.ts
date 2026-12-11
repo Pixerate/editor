@@ -231,6 +231,8 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   feature(profile.iridescence ?? 'none', !!brush.iridescence, 'iridescence', 'thin-film iridescence', 'Remove iridescence.');
   // Glitter lives in the same per-layer film channel as iridescence, so a host that lays film lays glitter.
   feature(profile.iridescence ?? 'none', !!brush.glitter, 'glitter', 'glitter flakes', 'Remove glitter.');
+  // Flock lies in the film channel too.
+  feature(profile.iridescence ?? 'none', !!brush.flock, 'flock', 'flocked velvet', 'Remove flock.');
   // Puff paint puffs in the paint editor's heat field, which only the paint host has.
   feature(smartInks, !!brush.puff, 'puff', 'puff paint', 'Remove puff.');
   // Wax melts in the paint editor's heat field too.
@@ -402,6 +404,9 @@ export function degrade(brush: Brush, profile: BrushHostProfile, options: { igno
         break;
       case 'encaustic':
         delete b.encaustic;
+        break;
+      case 'flock':
+        delete b.flock;
         break;
       case 'ferro':
         delete b.ferro;

@@ -393,6 +393,34 @@ func readEncaustic(_ raw: JSONValue?, _ base: EncausticSettings?) -> EncausticSe
     return EncausticSettings(melt: rangeValue(r["melt"], 0.05, 0.95, b.melt), flow: unitValue(r["flow"], b.flow), blend: unitValue(r["blend"], b.blend))
 }
 
+/// Flocked velvet (#1083): a matte pile of fibres laid in the stroke's direction, with a sheen that shifts with the view tilt (see `Flock.swift`).
+public struct FlockSettings: Equatable, Sendable {
+    /// Pile length 0..1 (default 0.5): longer pile lies flatter and gives a wider, softer sheen.
+    public var pile: Double
+    /// How bright the sheen gets, 0..1 (default 0.6).
+    public var sheen: Double
+    /// How much the pile direction varies in patches, 0..1 (default 0; crushed velvet is high).
+    public var crush: Double
+
+    public init(pile: Double = 0.5, sheen: Double = 0.6, crush: Double = 0) {
+        self.pile = pile
+        self.sheen = sheen
+        self.crush = crush
+    }
+
+    var json: JSONValue { ["pile": .number(pile), "sheen": .number(sheen), "crush": .number(crush)] }
+}
+
+public let DEFAULT_FLOCK = FlockSettings(pile: 0.5, sheen: 0.6, crush: 0)
+
+func readFlock(_ raw: JSONValue?, _ base: FlockSettings?) -> FlockSettings? {
+    guard let raw else { return base }
+    if raw == .null { return nil }
+    guard let r = raw.objectValue else { return base }
+    let b = base ?? DEFAULT_FLOCK
+    return FlockSettings(pile: unitValue(r["pile"], b.pile), sheen: unitValue(r["sheen"], b.sheen), crush: unitValue(r["crush"], b.crush))
+}
+
 /// Ghost paint: wet paint whose colour vanishes after `linger` seconds, leaving only what it smeared.
 public struct GhostSettings: Equatable, Sendable {
     public var linger: Double
@@ -825,6 +853,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var puff: PuffSettings? = nil
     /// Encaustic wax: melts, flows and blends where heated, then sets (nil: none).
     public var encaustic: EncausticSettings? = nil
+    /// Flocked velvet: a pile laid in the stroke direction whose sheen shifts with the view tilt (nil: none).
+    public var flock: FlockSettings? = nil
     /// Photochromic ink: shifts toward `uvColor` under the UV light (nil: none).
     public var photochromic: PhotochromicSettings? = nil
     /// Hydrochromic ink: shifts toward `wetColor` where the paper is wet (nil: none).
@@ -894,6 +924,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let glitter { o["glitter"] = glitter.json }
         if let puff { o["puff"] = puff.json }
         if let encaustic { o["encaustic"] = encaustic.json }
+        if let flock { o["flock"] = flock.json }
         if let photochromic { o["photochromic"] = photochromic.json }
         if let hydrochromic { o["hydrochromic"] = hydrochromic.json }
         if let phosphor { o["phosphor"] = phosphor.json }
@@ -1147,6 +1178,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         glitter: readGlitter(raw["glitter"], b.glitter),
         puff: readPuff(raw["puff"], b.puff),
         encaustic: readEncaustic(raw["encaustic"], b.encaustic),
+        flock: readFlock(raw["flock"], b.flock),
         photochromic: readPhotochromic(raw["photochromic"], b.photochromic),
         hydrochromic: readHydrochromic(raw["hydrochromic"], b.hydrochromic),
         phosphor: readPhosphor(raw["phosphor"], b.phosphor),

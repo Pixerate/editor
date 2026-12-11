@@ -634,7 +634,7 @@ extension PaintEditorController {
                 ? FerroLayerInput(surface: ferroSurf!, magnets: magnets, settings: ferroSettings, offset: l.pixelOffset)
                 : nil
             let hasCracks = ageCracks != nil && !l.pixelSurface.tiles.isEmpty
-            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && ferroInput == nil && !hasCracks { continue }
+            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && ferroInput == nil && !hasCracks { continue }
             let cache = litCaches[id] ?? LitCache()
             litCaches[id] = cache
             let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset)

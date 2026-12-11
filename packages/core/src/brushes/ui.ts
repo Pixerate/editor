@@ -376,13 +376,15 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
       // Puff paint puffs in the paint editor's heat field; it is thick paint (Behaviour → surface thick).
       puff: profile.id === 'paint' && lays && engine === 'impasto',
       encaustic: profile.id === 'paint' && lays && engine === 'impasto',
+      // Flock lies in the film channel like glitter, but a vortex only swirls it.
+      flock: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter' && engine !== 'vortex',
       ghost: engine === 'wet' && profile.surfaces.includes('wet') && full(profile.light) && !brush.mutation,
       mutation: profile.id === 'paint' && ['dab', 'wet', 'impasto', 'particle', 'bristle'].includes(engine) && marks !== 'objects' && marks !== 'antimatter' && !reservoir,
       livePatterns: engine === 'wet' && full(profile.livePatterns ?? 'none'),
     };
-    const LABELS: Record<BrushSpecialtyKind, string> = { fluorescence: 'UV fluorescence', thermochromic: 'Thermochromic ink', photochromic: 'Photochromic ink', hydrochromic: 'Hydrochromic ink', phosphor: 'Glow-in-the-dark', marbling: 'Marbling', iridescence: 'Thin-film iridescence', glitter: 'Glitter', puff: 'Puff paint', encaustic: 'Encaustic wax', ferro: 'Ferrofluid', ghost: 'Ghost paint', mutation: 'Mutation paint', livePatterns: 'Live pattern' };
-    const ARIAS: Record<BrushSpecialtyKind, string> = { fluorescence: 'Brush UV fluorescence', thermochromic: 'Brush thermochromic ink', photochromic: 'Brush photochromic ink', hydrochromic: 'Brush hydrochromic ink', phosphor: 'Brush glow-in-the-dark paint', marbling: 'Brush marbling', iridescence: 'Brush thin-film iridescence', glitter: 'Brush glitter', puff: 'Brush puff paint', encaustic: 'Brush encaustic wax', ferro: 'Brush ferrofluid', ghost: 'Brush ghost paint', mutation: 'Brush mutation paint', livePatterns: 'Live pattern' };
-    const PATHS: Record<BrushSpecialtyKind, string> = { fluorescence: 'fluorescence.enabled', thermochromic: 'thermochromic.enabled', photochromic: 'photochromic.enabled', hydrochromic: 'hydrochromic.enabled', phosphor: 'phosphor.enabled', marbling: 'marbling.enabled', iridescence: 'iridescence', glitter: 'glitter', puff: 'puff', encaustic: 'encaustic', ferro: 'ferro.enabled', ghost: 'ghost.enabled', mutation: 'mutation.enabled', livePatterns: 'livePatterns.pattern' };
+    const LABELS: Record<BrushSpecialtyKind, string> = { fluorescence: 'UV fluorescence', thermochromic: 'Thermochromic ink', photochromic: 'Photochromic ink', hydrochromic: 'Hydrochromic ink', phosphor: 'Glow-in-the-dark', marbling: 'Marbling', iridescence: 'Thin-film iridescence', glitter: 'Glitter', puff: 'Puff paint', encaustic: 'Encaustic wax', flock: 'Flocked velvet', ferro: 'Ferrofluid', ghost: 'Ghost paint', mutation: 'Mutation paint', livePatterns: 'Live pattern' };
+    const ARIAS: Record<BrushSpecialtyKind, string> = { fluorescence: 'Brush UV fluorescence', thermochromic: 'Brush thermochromic ink', photochromic: 'Brush photochromic ink', hydrochromic: 'Brush hydrochromic ink', phosphor: 'Brush glow-in-the-dark paint', marbling: 'Brush marbling', iridescence: 'Brush thin-film iridescence', glitter: 'Brush glitter', puff: 'Brush puff paint', encaustic: 'Brush encaustic wax', flock: 'Brush flocked velvet', ferro: 'Brush ferrofluid', ghost: 'Brush ghost paint', mutation: 'Brush mutation paint', livePatterns: 'Live pattern' };
+    const PATHS: Record<BrushSpecialtyKind, string> = { fluorescence: 'fluorescence.enabled', thermochromic: 'thermochromic.enabled', photochromic: 'photochromic.enabled', hydrochromic: 'hydrochromic.enabled', phosphor: 'phosphor.enabled', marbling: 'marbling.enabled', iridescence: 'iridescence', glitter: 'glitter', puff: 'puff', encaustic: 'encaustic', flock: 'flock', ferro: 'ferro.enabled', ghost: 'ghost.enabled', mutation: 'mutation.enabled', livePatterns: 'livePatterns.pattern' };
     const hint = (kind: BrushSpecialtyKind) => (on.has(kind) ? { hint: brushSpecialtyInfo(kind).howToUse } : {});
     const facetSlider = (path: string, label: string, min: number, max: number, step: number, fallback: number): BrushEditorControl => {
       const v = value(path);
@@ -415,6 +417,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
       iridescence: () => [facetSlider('iridescence.thickness', 'Film (nm)', 100, 1000, 5, 400), facetSlider('iridescence.ior', 'Film IOR', 1.2, 2, 0.01, 1.5), facetSlider('iridescence.pressureToThickness', 'Pressure → film', 0, 1, 0.01, 0)],
       glitter: () => [facetSlider('glitter.amount', 'Flakes', 0, 1, 0.01, 0.6), facetSlider('glitter.size', 'Flake size (px)', 1.5, 10, 0.5, 3), toggle('glitter.holographic', 'Holographic')],
       puff: () => [facetSlider('puff.expansion', 'Puff height', 0, 1, 0.01, 0.7), facetSlider('puff.threshold', 'Puff heat', 0.05, 0.95, 0.01, 0.5), facetSlider('puff.foam', 'Foam', 0, 1, 0.01, 0.5)],
+      flock: () => [facetSlider('flock.pile', 'Pile length', 0, 1, 0.01, 0.5), facetSlider('flock.sheen', 'Sheen', 0, 1, 0.01, 0.6), facetSlider('flock.crush', 'Crush', 0, 1, 0.01, 0)],
       encaustic: () => [facetSlider('encaustic.melt', 'Melt heat', 0.05, 0.95, 0.01, 0.4), facetSlider('encaustic.flow', 'Flow', 0, 1, 0.01, 0.6), facetSlider('encaustic.blend', 'Blend', 0, 1, 0.01, 0.5)],
       ferro: () => [facetSlider('ferro.amount', 'Ferrofluid', 0, 1, 0.01, 0.8), facetSlider('ferro.wavelength', 'Spike spacing', 4, 64, 1, 16), facetSlider('ferro.threshold', 'Spike threshold', 0.01, 0.95, 0.01, 0.12)],
       ghost: () => [facetSlider('ghost.linger', 'Linger (s)', 0.5, 60, 0.5, 4), facetSlider('ghost.smear', 'Smear', 0, 1, 0.01, 0.3)],
@@ -521,6 +524,8 @@ function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
       return 'puff paint';
     case 'encaustic':
       return 'encaustic wax';
+    case 'flock':
+      return 'flocked velvet';
     case 'ghost':
       return 'ghost paint';
     case 'mutation':
@@ -685,6 +690,7 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
       delete next.glitter;
       delete next.puff;
       delete next.encaustic;
+      delete next.flock;
       delete next.ghost;
       delete next.mutation;
       delete next.ferro;
@@ -717,6 +723,9 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
       // Puff paint is thick paint.
       if (resolveEngine(next) !== 'impasto') next.behaviour = { ...next.behaviour, surface: 'thick' };
     } else delete next.puff;
+  } else if (path === 'flock') {
+    if (value) next.flock = next.flock ?? {};
+    else delete next.flock;
   } else if (path === 'encaustic') {
     if (value) {
       next.encaustic = next.encaustic ?? {};

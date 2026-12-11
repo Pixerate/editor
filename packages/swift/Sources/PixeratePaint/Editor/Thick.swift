@@ -27,13 +27,16 @@ public struct ThickChannels {
     public var puff: TiledSurface?
     /// Encaustic wax per pixel (4 channels: R amount, G melt point, B flow, A blend; see `Wax.swift`), when any.
     public var wax: TiledSurface?
+    /// Flocked velvet per pixel (4 channels: R amount, G/B pile direction x/y, A pile length and sheen; see `Flock.swift`), when any.
+    public var flock: TiledSurface?
 
-    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0), puff: TiledSurface? = nil, wax: TiledSurface? = nil) {
+    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0), puff: TiledSurface? = nil, wax: TiledSurface? = nil, flock: TiledSurface? = nil) {
         self.height = height
         self.material = material
         self.film = film
         self.puff = puff
         self.wax = wax
+        self.flock = flock
     }
 }
 
@@ -41,10 +44,10 @@ public func emptyThickChannels() -> ThickChannels {
     ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: emptySurface(4, 0))
 }
 
-/// Whether a layer's thick channels carry any relief, thin-film coat, unpuffed puff paint or wax.
+/// Whether a layer's thick channels carry any relief, thin-film coat, unpuffed puff paint, wax or flock.
 public func hasThickChannels(_ ch: ThickChannels?) -> Bool {
     guard let ch else { return false }
-    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty || !(ch.puff?.tiles.isEmpty ?? true) || !(ch.wax?.tiles.isEmpty ?? true)
+    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty || !(ch.puff?.tiles.isEmpty ?? true) || !(ch.wax?.tiles.isEmpty ?? true) || !(ch.flock?.tiles.isEmpty ?? true)
 }
 
 /// Viewer tilt for thin-film iridescence and specular highlights (`-1..1` on each axis; `{ 0, 0 }` is straight-on).
@@ -192,10 +195,10 @@ public func glitterFlakeAt(_ x: Int, _ y: Int, _ g: Int) -> GlitterFlake? {
  * thin-film channels of the tile, and the height of its neighbours for the slopes at the border.
  * Returns a new RGBA tile.
  */
-func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) -> [UInt8]?, _ material: [UInt8]?, _ light: PaintLighting, _ film: [UInt8]? = nil, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ origin: (x: Int, y: Int) = (0, 0)) -> [UInt8] {
+func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) -> [UInt8]?, _ material: [UInt8]?, _ light: PaintLighting, _ film: [UInt8]? = nil, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ origin: (x: Int, y: Int) = (0, 0), _ flock: [UInt8]? = nil) -> [UInt8] {
     var out = color
     let hasHeight = height != nil && light.relief > 0
-    if !hasHeight && film == nil { return out }
+    if !hasHeight && film == nil && flock == nil { return out }
     let (lx, ly, lz) = lightVector(light)
     let (vx, vy, vz) = viewVector(viewTilt)
     let hl = JS.hypot(lx + vx, ly + vy, lz + vz)
@@ -226,7 +229,8 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
             let gy = hasHeight ? (read(x, y + 1) - read(x, y - 1)) * 0.5 : 0
             let hasSlope = hasHeight && (h != 0 || gx != 0 || gy != 0)
             let gb = film.map { Int($0[i + 2]) } ?? 0
-            if !hasSlope && fa <= 0 && gb == 0 { continue }
+            let va = flock.map { Double($0[i]) / 255 } ?? 0
+            if !hasSlope && fa <= 0 && gb == 0 && va <= 0 { continue }
             var nx = 0.0, ny = 0.0, nz = 1.0
             if hasSlope {
                 nx = -gx * k
@@ -259,7 +263,11 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
                 let nh = Swift.max(0, nx * hx + ny * hy + nz * hz)
                 // Only slopes catch a highlight: subtract what a flat surface would show.
                 spec = Swift.max(0, JS.pow(nh, shininess) - JS.pow(hz, shininess)) * (0.25 + 0.75 * gloss) * light.relief
+                // Velvet's pile hides the paint's gloss.
+                spec *= 1 - va
             }
+            // Flocked velvet: a matte pile whose tone and sheen follow the fibres' direction (see `Flock.swift`).
+            let velvet = va > 0 ? velvetShade(flock!, i, origin.x + x, origin.y + y, nx, ny, nz, vx, vy, vz, hx, hy, hz) : nil
             // Glitter: a mirror flake tilted from the paint's surface flashes where its tilt sends the light to the viewer.
             let flake = gb != 0 ? glitterFlakeAt(origin.x + x, origin.y + y, gb) : nil
             var flash = 0.0
@@ -294,6 +302,10 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
                 } else {
                     v = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a)
                 }
+                if let velvet {
+                    let vv = v * velvet.tone + velvet.sheen * (0.12 + 0.6 * a) * (0.5 + 0.5 * shade)
+                    v += (vv - v) * va
+                }
                 if let flake {
                     // The flake's colour: rainbow, the film's colour on a film, or the paint's own, deeper (metallic).
                     // Holographic flakes are silver until they catch the light, then split it into a rainbow.
@@ -324,7 +336,7 @@ private func expandTile(_ t: Tile, _ channels: Int) -> [UInt8] {
 
 /// Cache of lit tiles for one layer, by the identity of their inputs (`LitCache`).
 final class LitCache {
-    private var tiles: [TileKey: (inputs: [ObjectIdentifier?], light: PaintLighting, viewTilt: PaintViewTilt, ferroKey: String, tile: Tile)] = [:]
+    private var tiles: [TileKey: (inputs: [ObjectIdentifier?], keep: [Tile], light: PaintLighting, viewTilt: PaintViewTilt, ferroKey: String, tile: Tile)] = [:]
 
     /// The layer's pixels lit (tiles without relief, thin film or ferrofluid nearby are the colour tiles themselves).
     /// Without ferrofluid this is the thick-paint / thin-film pass; with it, `litFerro` (see `thick.ts`).
@@ -333,34 +345,46 @@ final class LitCache {
         let hasCracks = age != nil && isAgeActive(age!) && age!.cracks > 0 && light.relief > 0
         let hasHeight = (!ch.height.tiles.isEmpty || hasCracks) && light.relief > 0
         let hasFilm = !ch.film.tiles.isEmpty
-        if !hasHeight && !hasFilm { return color }
+        let flockTiles = ch.flock?.tiles
+        let hasFlock = !(flockTiles?.isEmpty ?? true)
+        if !hasHeight && !hasFilm && !hasFlock { return color }
         let ck = hasCracks ? "\(ageKey(age!))|\(layerCount)|\(offset.x),\(offset.y)" : ""
         var out = color.tiles
         var keys = Set<TileKey>()
-        var work: [(key: TileKey, tile: Tile, material: Tile?, film: Tile?, inputs: [ObjectIdentifier?])] = []
+        var work: [(key: TileKey, tile: Tile, material: Tile?, film: Tile?, flock: Tile?, inputs: [ObjectIdentifier?], keep: [Tile])] = []
         for (key, tile) in color.tiles {
             keys.insert(key)
             let (tx, ty) = tileCoord(key)
             func around(_ dx: Int, _ dy: Int) -> Tile? { hasHeight ? ch.height.tiles.get(tileKeyIn(tx + dx, ty + dy)) : nil }
             let f = ch.film.tiles.get(key)
-            var any = f != nil || hasCracks
+            let fk = hasFlock ? flockTiles!.get(key) : nil
+            var any = f != nil || fk != nil || hasCracks
             if hasHeight && !any {
                 for dy in -1...1 where !any { for dx in -1...1 where !any { if around(dx, dy) != nil { any = true } } }
             }
             if !any { continue }
             let m = hasHeight ? ch.material.tiles.get(key) : nil
-            var inputs: [ObjectIdentifier?] = [ObjectIdentifier(tile), m.map(ObjectIdentifier.init), f.map(ObjectIdentifier.init)]
+            var inputs: [ObjectIdentifier?] = [ObjectIdentifier(tile), m.map(ObjectIdentifier.init), f.map(ObjectIdentifier.init), fk.map(ObjectIdentifier.init)]
+            // The tiles the identifiers stand for, held while the entry lives so an identifier can't be reused.
+            var keep: [Tile] = [tile]
+            for t in [m, f, fk] { if let t { keep.append(t) } }
             for dy in -1...1 {
                 for dx in -1...1 {
-                    inputs.append(around(dx, dy).map(ObjectIdentifier.init))
-                    if hasCracks { inputs.append(color.tiles.get(tileKeyIn(tx + dx, ty + dy)).map(ObjectIdentifier.init)) }
+                    let a = around(dx, dy)
+                    inputs.append(a.map(ObjectIdentifier.init))
+                    if let a { keep.append(a) }
+                    if hasCracks {
+                        let c = color.tiles.get(tileKeyIn(tx + dx, ty + dy))
+                        inputs.append(c.map(ObjectIdentifier.init))
+                        if let c { keep.append(c) }
+                    }
                 }
             }
             if let cached = tiles[key], cached.inputs == inputs, cached.light == light, cached.viewTilt == viewTilt, cached.ferroKey == ck {
                 out.set(key, cached.tile)
                 continue
             }
-            work.append((key, tile, m, f, inputs))
+            work.append((key, tile, m, f, fk, inputs, keep))
         }
         // Each tile is lit from the surfaces alone (its own tiles and the heights around it): light the stale ones on every core.
         var litTiles = [Tile?](repeating: nil, count: work.count)
@@ -379,13 +403,13 @@ final class LitCache {
                     return carveAgeCrackHeightTile(ct, baseH, ntx, nty, offset, age!, layerCount)
                 }
                 let hd = hasHeight ? heightTileAt(tx, ty) : nil
-                let data = lightTile(cd, hd, { dx, dy in heightTileAt(tx + dx, ty + dy) }, w.material.map { expandTile($0, 4) }, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE))
+                let data = lightTile(cd, hd, { dx, dy in heightTileAt(tx + dx, ty + dy) }, w.material.map { expandTile($0, 4) }, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE), w.flock.map { expandTile($0, 4) })
                 buf[i] = Tile(data: data, uniform: nil)
             }
         }
         for (i, w) in work.enumerated() {
             let litTile = litTiles[i]!
-            tiles[w.key] = (w.inputs, light, viewTilt, ck, litTile)
+            tiles[w.key] = (w.inputs, w.keep, light, viewTilt, ck, litTile)
             out.set(w.key, litTile)
         }
         for key in Array(tiles.keys) where !keys.contains(key) { tiles[key] = nil }
@@ -404,7 +428,7 @@ final class LitCache {
         for k in ferro.surface.tiles.keys { keys.set(k, true) }
         // Tiles in key order: a cached tile, or the index of its work item (lit afterwards, on every core).
         var order: [(key: TileKey, cached: Tile?, work: Int?)] = []
-        var work: [(key: TileKey, tile: Tile?, material: Tile?, ferro: Tile?, film: Tile?, inputs: [ObjectIdentifier?])] = []
+        var work: [(key: TileKey, tile: Tile?, material: Tile?, ferro: Tile?, film: Tile?, inputs: [ObjectIdentifier?], keep: [Tile])] = []
         for (key, _) in keys {
             let tile = color.tiles.get(key)
             let (tx, ty) = tileCoord(key)
@@ -424,12 +448,15 @@ final class LitCache {
             var inputs: [ObjectIdentifier?] = [tile.map(ObjectIdentifier.init), m.map(ObjectIdentifier.init), film.map(ObjectIdentifier.init)]
             for dy in -1...1 { for dx in -1...1 { inputs.append(aroundH(dx, dy).map(ObjectIdentifier.init)) } }
             for dy in -1...1 { for dx in -1...1 { inputs.append(aroundF(dx, dy).map(ObjectIdentifier.init)) } }
+            // The tiles the identifiers stand for, held while the entry lives so an identifier can't be reused.
+            var keep: [Tile] = [tile, m, film].compactMap { $0 }
+            for dy in -1...1 { for dx in -1...1 { if let a = aroundH(dx, dy) { keep.append(a) }; if let a = aroundF(dx, dy) { keep.append(a) } } }
             if let cached = tiles[key], cached.inputs == inputs, cached.light == light, cached.viewTilt == viewTilt, cached.ferroKey == fk {
                 order.append((key, cached.tile, nil))
                 continue
             }
             order.append((key, nil, work.count))
-            work.append((key, tile, m, f, film, inputs))
+            work.append((key, tile, m, f, film, inputs, keep))
         }
         // Each tile is lit from the surfaces and magnets alone (its own tiles and the heights around it): light the stale ones on every core (#824).
         func buildHeightTile(_ ntx: Int, _ nty: Int) -> [UInt8]? {
@@ -498,7 +525,7 @@ final class LitCache {
             }
             let w = work[o.work!]
             let litTile = litTiles[o.work!]!
-            tiles[o.key] = (w.inputs, light, viewTilt, fk, litTile)
+            tiles[o.key] = (w.inputs, w.keep, light, viewTilt, fk, litTile)
             out.set(o.key, litTile)
         }
         for key in Array(tiles.keys) where !keys.has(key) { tiles[key] = nil }
@@ -516,11 +543,61 @@ public final class FilmBuffer {
     private let base: TiledSurface
     private let offset: LayerOffset
     private let mask: PaintSelection?
+    /// Flocked velvet laid or erased by this stroke (it rides with the film: see `Flock.swift`).
+    private var flockTiles = OrderedMap<TileKey, ByteTile>()
+    /// The layer's flock channel before the stroke, when any.
+    private let flockBase: TiledSurface?
 
-    public init(_ base: TiledSurface, _ offset: LayerOffset = LayerOffset(x: 0, y: 0), _ mask: PaintSelection? = nil) {
+    public init(_ base: TiledSurface, _ offset: LayerOffset = LayerOffset(x: 0, y: 0), _ mask: PaintSelection? = nil, _ flockBase: TiledSurface? = nil) {
         self.base = base
         self.offset = offset
         self.mask = mask
+        self.flockBase = flockBase
+    }
+
+    private func flockTile(_ tx: Int, _ ty: Int, _ create: Bool) -> ByteTile? {
+        let key = tileKeyIn(tx, ty)
+        if key < 0 { return nil }
+        if let t = flockTiles.get(key) { return t }
+        let b = flockBase?.tiles.get(key)
+        if b == nil && !create { return nil }
+        let t = ByteTile(b.map { expandTile($0, 4) } ?? [UInt8](repeating: 0, count: TILE * TILE * 4))
+        flockTiles.set(key, t)
+        return t
+    }
+
+    /**
+     * Lays flocked velvet over `rect` with per-pixel coverage `cov` (0..1) scaled by `opacity` (0..1)
+     * (`depositFlock`): the pile lies along the dab's `direction` (radians counter-clockwise, y up),
+     * turned in patches by `flock.crush`.
+     */
+    public func depositFlock(_ rect: RasterRect, _ cov: [Float], _ opacity: Double, _ flock: FlockSettings, _ direction: Double) {
+        if !(opacity > 0) { return }
+        let pileByte = flockPileByte(flock)
+        let off = offset
+        var p = 0
+        for yy in 0..<rect.height {
+            for xx in 0..<rect.width {
+                defer { p += 1 }
+                let wx = rect.x + xx, wy = rect.y + yy
+                let c = Swift.min(1, Double(cov[p]) * opacity * maskAt(wx, wy))
+                if !(c > 0) { continue }
+                let lx = wx - off.x, ly = wy - off.y
+                guard let t = flockTile(lx >> 8, ly >> 8, true) else { continue }
+                let (dx, dy) = flockDirection(direction, flock.crush, lx, ly)
+                layFlockPixel(&t.data, ((ly & 255) * TILE + (lx & 255)) * 4, c, dx, dy, pileByte)
+            }
+        }
+    }
+
+    /// The flock channel with this stroke, or nil when the layer has none and the stroke laid none.
+    public func flockSurface() -> TiledSurface? {
+        if flockTiles.isEmpty { return flockBase }
+        var out = flockBase?.tiles ?? OrderedMap<TileKey, Tile>()
+        for (k, d) in flockTiles {
+            if let t = finishTile(d.data, 4, 0) { out.set(k, t) } else { _ = out.delete(k) }
+        }
+        return TiledSurface(channels: 4, tiles: out, defaultValue: 0)
     }
 
     public var changed: Bool { !tiles.isEmpty }
@@ -596,10 +673,11 @@ public final class FilmBuffer {
         }
     }
 
-    /// Lays what `brush` puts in this channel (iridescence, glitter or both) over `rect` (`depositFor`).
-    public func depositFor(_ brush: PaintBrush, _ rect: RasterRect, _ cov: [Float], _ opacity: Double, _ pressure: Double = 0.5) {
+    /// Lays what `brush` puts in this channel (iridescence, glitter, flock) over `rect` (`depositFor`); `direction` is the dab's direction of travel (radians CCW, y up), for flock.
+    public func depositFor(_ brush: PaintBrush, _ rect: RasterRect, _ cov: [Float], _ opacity: Double, _ pressure: Double = 0.5, _ direction: Double = 0) {
         if let ir = brush.iridescence { deposit(rect, cov, opacity, pressure, ir) }
         if let g = brush.glitter { depositGlitter(rect, cov, opacity, g) }
+        if let f = brush.flock { depositFlock(rect, cov, opacity, f, direction) }
     }
 
     /// Erases the thin-film coat over `rect` (document pixels) with coverage `cov` and weight `opacity`.
@@ -615,9 +693,10 @@ public final class FilmBuffer {
                 if !(c > 0) { continue }
                 let lx = wx - off.x, ly = wy - off.y
                 let key = tileKeyIn(lx >> 8, ly >> 8)
+                let i = ((ly & 255) * TILE + (lx & 255)) * 4
+                if flockBase != nil, let ft = flockTile(lx >> 8, ly >> 8, false) { eraseFlockPixel(&ft.data, i, c) }
                 if !tiles.has(key) && !base.tiles.has(key) { continue }
                 let t = tile(lx >> 8, ly >> 8)
-                let i = ((ly & 255) * TILE + (lx & 255)) * 4
                 let a1 = JS.u8c(JS.round(Double(t.data[i + 3]) * (1 - c)))
                 t.data[i + 3] = a1
                 if a1 == 0 {
@@ -715,7 +794,7 @@ final class ThickStrokeDriver {
         for (k, c) in copies.enumerated() where c.from == 0 { states[k] = make(k) }
         makeState = make
         medium = TileMedium(i.target, blend: nil)
-        film = b.iridescence != nil || b.glitter != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection) : nil
+        film = b.iridescence != nil || b.glitter != nil || b.flock != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection, i.channels.flock) : nil
         puff = b.puff != nil ? PuffBuffer(i.channels.puff ?? emptyPuff(), i.target.offset) : nil
         wax = b.encaustic != nil ? PuffBuffer(i.channels.wax ?? emptyWax(), i.target.offset) : nil
         waxSettingBytes = b.encaustic.map(waxBytes)
@@ -746,7 +825,7 @@ final class ThickStrokeDriver {
         var m = initValues.channels.material.tiles
         for (k, d) in height { if let t = finishTile(d.data, 1, 0) { h.set(k, t) } else { _ = h.delete(k) } }
         for (k, d) in material { if let t = finishTile(d.data, 4, 0) { m.set(k, t) } else { _ = m.delete(k) } }
-        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: puff?.surface() ?? initValues.channels.puff, wax: wax?.surface() ?? initValues.channels.wax)
+        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: puff?.surface() ?? initValues.channels.puff, wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock)
     }
 
     /// A tile nothing keeps: material writes past the surface range land here and are dropped (#852).
@@ -855,7 +934,7 @@ final class ThickStrokeDriver {
             st.smudge!.dab(medium, SmudgeDab(x: d.dab.x, y: d.dab.y, radius: d.dab.radius, opacity: k), rect, tip)
             knifeHeight(st, d, rect, tip, k, im.drag)
             paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity)
-            film?.depositFor(b, rect, tip, k * 0.6, d.pressure)
+            film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction)
             if let puff, let ps = b.puff { puff.deposit(rect, tip, k * 0.6, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
             if let wax, let wb = waxSettingBytes { wax.depositBytes(rect, tip, k * 0.6, wb, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
             return
@@ -927,7 +1006,7 @@ final class ThickStrokeDriver {
             }
         }
         paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity)
-        film?.depositFor(b, rect, tip, k, d.pressure)
+        film?.depositFor(b, rect, tip, k, d.pressure, d.direction)
         if let puff, let ps = b.puff { puff.deposit(rect, tip, k, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
         if let wax, let wb = waxSettingBytes { wax.depositBytes(rect, tip, k, wb, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
     }
@@ -1000,9 +1079,9 @@ func reliefInfo(_ ch: ThickChannels) -> (bounds: RasterRect?, maxHeight: Int, ti
     )
 }
 
-/// Channels → saved form (`{ rect, height, material, film?, puff?, wax? }`, PNG data URLs), or nil when there is no relief, film, puff or wax.
+/// Channels → saved form (`{ rect, height, material, film?, puff?, wax?, flock? }`, PNG data URLs), or nil when there is no relief, film, puff, wax or flock.
 func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
-    guard let b = unionRectOpt(unionRectOpt(unionRectOpt(ch.height.bounds, ch.film.bounds), ch.puff?.bounds), ch.wax?.bounds) else { return nil }
+    guard let b = unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(ch.height.bounds, ch.film.bounds), ch.puff?.bounds), ch.wax?.bounds), ch.flock?.bounds) else { return nil }
     var out: JSONObject = [
         "rect": b.json,
         "height": .string(pngDataUrl(b.width, b.height, readRegion(ch.height, b), 1)),
@@ -1016,6 +1095,9 @@ func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
     }
     if let wax = ch.wax, wax.bounds != nil {
         out["wax"] = .string(pngDataUrl(b.width, b.height, readRegion(wax, b), 4))
+    }
+    if let flock = ch.flock, flock.bounds != nil {
+        out["flock"] = .string(pngDataUrl(b.width, b.height, readRegion(flock, b), 4))
     }
     return .object(out)
 }
@@ -1138,12 +1220,19 @@ func thickFromJSON(_ raw: JSONValue) throws -> ThickChannels {
         let surface = try surfaceAtSavedRect(r["rect"], width: p.width, height: p.height, data: p.data, channels: 4)
         if !surface.tiles.isEmpty { wax = surface }
     }
+    var flock: TiledSurface? = nil
+    if let flockUrl = r["flock"]?.stringValue {
+        let p = try decode(flockUrl, false)
+        let surface = try surfaceAtSavedRect(r["rect"], width: p.width, height: p.height, data: p.data, channels: 4)
+        if !surface.tiles.isEmpty { flock = surface }
+    }
     return ThickChannels(
         height: try surfaceAtSavedRect(r["rect"], width: h.width, height: h.height, data: hd, channels: 1),
         material: try surfaceAtSavedRect(r["rect"], width: m.width, height: m.height, data: m.data, channels: 4),
         film: film,
         puff: puff,
-        wax: wax
+        wax: wax,
+        flock: flock
     )
 }
 

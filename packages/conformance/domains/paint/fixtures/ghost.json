@@ -34,7 +34,7 @@
             "code": "invalid_arguments",
             "details": [
               {
-                "message": "Unknown property \"preset\". Allowed: id, name, description, tags, kind, medium, variety, family, tool, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, marbling, iridescence, glitter, puff, encaustic, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, infection, elastic, weathering, time, colour, unset.",
+                "message": "Unknown property \"preset\". Allowed: id, name, description, tags, kind, medium, variety, family, tool, tip, marks, dynamics, behaviour, light, fluorescence, thermochromic, photochromic, hydrochromic, phosphor, marbling, iridescence, glitter, puff, encaustic, flock, ghost, mutation, ferro, motion, livePatterns, culture, echo, gravity, undead, shy, infection, elastic, weathering, time, colour, unset.",
                 "path": "/preset"
               }
             ],

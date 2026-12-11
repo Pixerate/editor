@@ -73,6 +73,8 @@ struct StrokeSessionInit {
     var relief: ThickChannels? = nil
     /// Non-impasto brushes with `iridescence` (or an eraser on a layer with film): the layer's film before the stroke.
     var film: TiledSurface? = nil
+    /// With `film`: the layer's flocked velvet before the stroke, when any (it rides with the film buffer).
+    var flock: TiledSurface? = nil
     /// Erasers on a layer with unpuffed puff paint: the layer's puff channel before the stroke.
     var puff: TiledSurface? = nil
     /// Erasers on a layer with encaustic wax: the layer's wax channel before the stroke.
@@ -515,7 +517,7 @@ final class PaintStrokeSession: PaintTileTarget {
         }
         let copies = i.copies.isEmpty ? [IDENTITY_COPY] : i.copies
         if let f = i.film {
-            filmBuffer = FilmBuffer(f, i.offset, i.selection)
+            filmBuffer = FilmBuffer(f, i.offset, i.selection, i.flock)
         }
         if let p = i.puff, brush.engine == "eraser" {
             puffBuffer = PuffBuffer(p, i.offset, i.selection)
@@ -661,6 +663,9 @@ final class PaintStrokeSession: PaintTileTarget {
 
     /// Non-impasto strokes that write or erase thin film: the layer's film surface so far.
     func filmChannel() -> TiledSurface? { filmBuffer?.surface() }
+
+    /// Strokes with a film buffer: the layer's flock channel so far (nil when it has none and the stroke laid none).
+    func flockChannel() -> TiledSurface? { filmBuffer?.flockSurface() }
 
     /// Eraser strokes on a layer with puff paint: the layer's puff channel so far.
     func puffChannel() -> TiledSurface? { puffBuffer?.surface() }

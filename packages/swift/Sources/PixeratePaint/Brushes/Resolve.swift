@@ -20,6 +20,8 @@ private let EXCHANGE = ["dab", "wet", "impasto"]
 private let DABS = ["dab", "eraser", "mixer", "blender", "smudge", "scraper"]
 /// Engines that can deposit a thin-film iridescence coat.
 private let FILM = ["dab", "mixer", "wet", "impasto", "particle", "bristle", "vortex"]
+/// Flock lies in the film channel but a vortex only swirls it, so every film engine but vortex.
+private let FLOCK = ["dab", "mixer", "wet", "impasto", "particle", "bristle"]
 /// Engines whose strokes seed biopaint spores: a vortex warps paint already down and carries none.
 private let CULTURE_ENGINES = ["dab", "mixer", "wet", "impasto", "particle", "bristle"]
 
@@ -116,6 +118,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
     out += each("puff", "puff", ["expansion", "threshold", "foam"], ["impasto"])
     out += each("encaustic", "encaustic", ["melt", "flow", "blend"], ["impasto"])
+    out += each("flock", "flock", ["pile", "sheen", "crush"], FLOCK)
     out += each("ferro", "ferro", ["amount", "wavelength", "threshold"])
     out += each("culture", "culture", ["species", "reach", "branching", "wander", "appetite", "digest", "fuse", "thickness", "glow"], CULTURE_ENGINES)
     out += each("echo", "echo", ["count", "delay", "decay", "dx", "dy", "rotate", "scale"], ECHO_ENGINES)
@@ -307,6 +310,7 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     if brush["glitter"] != nil && FILM.contains(engine) { input["glitter"] = .object(input["glitter"]?.objectValue ?? [:]) }
     if brush["puff"] != nil && brush["kind"]?.stringValue != "tool" && engine == "impasto" { input["puff"] = .object(input["puff"]?.objectValue ?? [:]) }
     if brush["encaustic"] != nil && brush["kind"]?.stringValue != "tool" && engine == "impasto" { input["encaustic"] = .object(input["encaustic"]?.objectValue ?? [:]) }
+    if brush["flock"] != nil && brush["kind"]?.stringValue != "tool" && FLOCK.contains(engine) { input["flock"] = .object(input["flock"]?.objectValue ?? [:]) }
     if engine == "wet" {
         let tool = brush["kind"]?.stringValue == "tool" ? WET_TOOL_OF.first { $0.0 == brush["tool"]?.stringValue }?.1 : marksKind == "vortex" ? "vortex" : "paint"
         setPath(&input, "wet.tool", tool.map { .string($0) } ?? .null)

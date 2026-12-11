@@ -223,7 +223,7 @@ final class PaintDabStroke {
             }
             if let film {
                 let dep = Swift.min(1, total) * d.dab.alpha * brush.tip.opacity * d.dab.opacity * flow
-                if dep > 0 { film.depositFor(brush, rect, laid, dep, d.pressure) }
+                if dep > 0 { film.depositFor(brush, rect, laid, dep, d.pressure, d.direction) }
             }
         }
         // 3. Drain.

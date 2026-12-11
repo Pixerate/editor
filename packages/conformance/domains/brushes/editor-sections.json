@@ -813,6 +813,13 @@
           },
           {
             "kind": "toggle",
+            "path": "flock",
+            "label": "Flocked velvet",
+            "ariaLabel": "Brush flocked velvet",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "mutation.enabled",
             "label": "Mutation paint",
             "ariaLabel": "Brush mutation paint",
@@ -3112,6 +3119,13 @@
           },
           {
             "kind": "toggle",
+            "path": "flock",
+            "label": "Flocked velvet",
+            "ariaLabel": "Brush flocked velvet",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "mutation.enabled",
             "label": "Mutation paint",
             "ariaLabel": "Brush mutation paint",
@@ -5238,6 +5252,13 @@
             "path": "glitter",
             "label": "Glitter",
             "ariaLabel": "Brush glitter",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "flock",
+            "label": "Flocked velvet",
+            "ariaLabel": "Brush flocked velvet",
             "value": false
           },
           {
@@ -7205,6 +7226,13 @@
           },
           {
             "kind": "toggle",
+            "path": "flock",
+            "label": "Flocked velvet",
+            "ariaLabel": "Brush flocked velvet",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "mutation.enabled",
             "label": "Mutation paint",
             "ariaLabel": "Brush mutation paint",
@@ -8981,6 +9009,13 @@
             "path": "glitter",
             "label": "Glitter",
             "ariaLabel": "Brush glitter",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "flock",
+            "label": "Flocked velvet",
+            "ariaLabel": "Brush flocked velvet",
             "value": false
           }
         ]
@@ -12014,6 +12049,13 @@
             "path": "glitter",
             "label": "Glitter",
             "ariaLabel": "Brush glitter",
+            "value": false
+          },
+          {
+            "kind": "toggle",
+            "path": "flock",
+            "label": "Flocked velvet",
+            "ariaLabel": "Brush flocked velvet",
             "value": false
           },
           {

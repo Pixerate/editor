@@ -97,6 +97,7 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
     if b.glitter != nil { brush["glitter"] = [:] }
     if b.puff != nil { brush["puff"] = [:] }
     if b.encaustic != nil { brush["encaustic"] = [:] }
+    if b.flock != nil { brush["flock"] = [:] }
     if b.mutation != nil { brush["mutation"] = [:] }
     if b.culture != nil { brush["culture"] = [:] }
     if b.echo != nil { brush["echo"] = [:] }
