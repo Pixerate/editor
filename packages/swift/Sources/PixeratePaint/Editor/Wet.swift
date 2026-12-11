@@ -469,6 +469,7 @@ final class WetStrokeDriver {
             if let last = st.last { try world.drag(laneId, rect, cov, dx: d.dab.x - last.dab.x, dy: d.dab.y - last.dab.y, strength: wet.strength * k) }
         case "blot":
             try world.remove(laneId, rect, cov, water: wet.strength * 0.8 * k, suspended: wet.strength * 0.6 * k, settled: wet.strength * 0.15 * k, paperWater: wet.strength * 0.5 * k)
+            initValues.film?.erase(rect, cov, wet.strength * 0.6 * k)
         default:
             break
         }
