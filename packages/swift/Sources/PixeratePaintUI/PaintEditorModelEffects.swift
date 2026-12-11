@@ -67,6 +67,24 @@ extension PaintEditorModel {
     /// Whether the effect paint is still rendering.
     public var effectPaintRendering: Bool { track(); return controller.effectPaintRendering }
 
+    /// The reference image the brush paints with and its state (`imagePaint`), or nil when the paint is not an image.
+    public var imagePaint: PaintImagePaintInfo? { track(); return controller.getImagePaint() }
+
+    /// What the paint well says about image paint (`imagePaintStatus`), or nil.
+    public var imagePaintStatusLabel: (label: String, ready: Bool, state: String)? { imagePaintStatus(imagePaint) }
+
+    /// The image paint fit labels, in menu order (`IMAGE_PAINT_FIT_LABELS`).
+    public var imagePaintFits: [(id: String, label: String)] {
+        let l = tables.labels.imagePaintFits
+        return [("fill", l.fill), ("fit", l.fit), ("stretch", l.stretch), ("none", l.none)]
+    }
+
+    /// Lays the image paint on the canvas with another fit.
+    public func setImagePaintFit(_ fit: String) {
+        guard let p = imagePaint else { return }
+        attempt { try controller.setImagePaint(image: p.image, fit: fit) }
+    }
+
     /// The effect the active layer is drawn from, or nil when it is not an effect layer.
     public var activeEffectLayer: PaintEffectSource? { activeLayer.flatMap { controller.getEffectLayer($0.id) } }
 

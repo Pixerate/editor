@@ -75,6 +75,8 @@ export * from './colourshift';
 export * from './colourshift-tools';
 export * from './shy';
 export * from './shy-tools';
+export * from './image-paint';
+export * from './image-paint-tools';
 export * from './time';
 export * from './replay';
 export * from './replay-tools';

@@ -189,6 +189,24 @@ import type { EffectAuthoringSession } from '../effects/authoring.js';
 import { createPixelEffectProvider, isPixelDocument } from '../effects/pixel-provider.js';
 import { PIXEL_TEMPLATES } from '../effects/pixel-provider.js';
 import { PixelWebGL } from '../effects/pixel-webgl.js';
+import {
+  fnv1aHex,
+  IMAGE_ID_PATTERN,
+  IMAGE_PAINT_FITS,
+  IMAGE_PAINT_PROVIDER,
+  imagePaintCanvas,
+  imagePaintEffectId,
+  imagePaintImageId,
+  imagePaintPlacement,
+  isImagePaintEffectId,
+  paintImagesToJSON,
+  readImagePaintFit,
+  readPaintImages,
+  type ImagePaintFit,
+  type PaintImage,
+  type PaintImageInfo,
+  type PaintImagePaintInfo,
+} from './image-paint';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
 import { bakePuff } from './puff';
@@ -598,6 +616,12 @@ export interface PaintEditorState {
   effectPaint: PaintEffectPaint | null;
   /** The effect paint is still rendering: strokes that would paint with it wait (they throw). */
   effectPaintRendering: boolean;
+  /**
+   * Image paint (`setImagePaint`): the reference image strokes paint into view, with its state
+   * (`ready`, `preparing` with progress, `failed` with a reason) and why a stroke can't paint with it
+   * now (`blocked`); `null` when the paint is not an image. It is also `effectPaint` (`image.<id>`).
+   */
+  imagePaint: PaintImagePaintInfo | null;
   /** What the Mixer Brush carries between strokes. */
   mixerLoad: MixerLoad;
   view: PaintView;
@@ -1042,6 +1066,10 @@ export class PaintEditorController {
   private effectPaintPending: PaintEffectPaint | null = null;
   /** Changes whenever the paint is chosen, so an effect paint that finishes rendering late does not take over. */
   private paintEpoch = 0;
+  /** Image paint (#1092): images the host is still preparing, or that failed, by id (editor state, not the document's). */
+  private readonly imageStates = new Map<string, { state: 'preparing'; name: string; progress?: number } | { state: 'failed'; name: string; reason: string }>();
+  /** The image source (`PaintImage.src`) each cached image paint render was drawn from, by `effectPaintKey`. */
+  private readonly imagePaintSrcs = new Map<string, string>();
   /** Rendered effect paints by `effectPaintKey` (most recently used last). */
   private readonly effectPaintPixels = new Map<string, EffectPaintPixels>();
   /** Primary path control name (`format: 'svg-path'`) per effect id, learned from `describeEffect`. */
@@ -1572,6 +1600,7 @@ export class PaintEditorController {
       paint: this.gradient ?? { type: 'color', color: this.color },
       effectPaint: this.effectPaintPending ?? this.effectPaint,
       effectPaintRendering: Boolean(this.effectPaintPending || this.pathStroke),
+      imagePaint: this.getImagePaint(),
       mixerLoad: this.mixerLoad,
       view: this.view,
       viewTilt: { ...this.viewTilt },
@@ -4047,6 +4076,10 @@ export class PaintEditorController {
    */
   async setEffectPaint(source: { effect: string; values?: Record<string, EffectValue | null>; time?: number; map?: unknown; live?: boolean }): Promise<PaintEffectPaint> {
     if (!source || typeof source.effect !== 'string' || !source.effect) throw new PaintEditorError('effect is missing; pass an effect id from search_effects (use generator, overlay or title).');
+    if (isImagePaintEffectId(source.effect)) {
+      this.setImagePaint({ image: imagePaintImageId(source.effect), fit: source.values?.fit as ImagePaintFit | undefined });
+      return this.getEffectPaint()!;
+    }
     this.checkTime(source.time);
     const readMap = (raw: unknown) => {
       try {
@@ -4094,6 +4127,18 @@ export class PaintEditorController {
     const key = effectPaintKey(p);
     const img = this.effectPaintPixels.get(key);
     const size = effectPaintSize(p, this.doc.canvas);
+    if (isImagePaintEffectId(p.effect)) {
+      // Image paint is drawn from the painting's own image, on demand and synchronously.
+      const src = this.doc.paintImages?.[imagePaintImageId(p.effect)]?.src;
+      if (!src) return null;
+      if (!img || img.width !== size.width || img.height !== size.height || this.imagePaintSrcs.get(key) !== src) {
+        try {
+          return this.cacheEffectPaintImage(p, this.renderImagePaint(p));
+        } catch {
+          return null;
+        }
+      }
+    }
     if (!img || img.width !== size.width || img.height !== size.height) return null;
     this.effectPaintPixels.delete(key);
     this.effectPaintPixels.set(key, img);
@@ -4121,7 +4166,7 @@ export class PaintEditorController {
   /** Renders an effect paint on the caller's stack when its renderer is warm and has `renderSync`; otherwise `null`. */
   private renderEffectPaintSync(p: PaintEffectPaint): EffectPaintPixels | null {
     const have = this.effectPaintImage(p);
-    if (have) return have;
+    if (have || isImagePaintEffectId(p.effect)) return have;
     const provider = isAuthoredEffectId(p.effect) ? this.authoredProvider() : this.effects.provider;
     if (!provider || (p.provider && provider.id !== p.provider)) return null;
     const size = effectPaintSize(p, this.doc.canvas);
@@ -4143,6 +4188,7 @@ export class PaintEditorController {
 
   /** Renders an effect paint at the canvas size without keeping it. */
   private async renderEffectPaintPixels(p: PaintEffectPaint): Promise<EffectPaintPixels> {
+    if (isImagePaintEffectId(p.effect)) return this.renderImagePaint(p);
     const provider = isAuthoredEffectId(p.effect) ? this.authoredProvider() : this.effects.provider;
     const what = `the effect "${p.effect}"${p.provider ? ` from provider "${p.provider}"` : ''}`;
     if (!provider) throw new PaintEditorError(`Effect paint needs ${what}, but no effects provider is registered; register it (setEffectsProvider) and try again.`);
@@ -4309,15 +4355,277 @@ export class PaintEditorController {
       source = readPaintEffectPaint(init.paint);
       if (!source) throw new PaintEditorError('The stroke\'s effect paint needs an effect id and values (getEffectPaint returns one).');
     } else if (init.color === undefined && !brush.paint) {
-      if (this.effectPaintPending) throw new PaintEditorError(`The effect paint "${this.effectPaintPending.effect}" is still rendering; wait for set_effect_paint to finish, then paint.`);
+      if (this.effectPaintPending) {
+        const pending = this.effectPaintPending.effect;
+        if (isImagePaintEffectId(pending)) throw new PaintEditorError(this.imageBlocked(imagePaintImageId(pending)) ?? `The image "${imagePaintImageId(pending)}" is not ready yet.`);
+        throw new PaintEditorError(`The effect paint "${pending}" is still rendering; wait for set_effect_paint to finish, then paint.`);
+      }
       source = this.effectPaint;
     }
     if (!source) return null;
+    if (isImagePaintEffectId(source.effect)) {
+      const blocked = this.imageBlocked(imagePaintImageId(source.effect));
+      if (blocked) throw new PaintEditorError(blocked);
+    }
     const path = source.map?.by === 'path';
     if (path && points?.length) source = withStrokePath(source, points, this.effectPathControls.get(source.effect));
     const pixels = this.effectPaintImage(source) ?? (path ? this.renderEffectPaintSync(source) : null);
     if (!pixels) throw new PaintEditorError(`The effect paint "${source.effect}"${source.provider ? ` from provider "${source.provider}"` : ''} is not rendered at this canvas size; call ${path ? 'prepareStrokePathEffect (the paint_stroke tool does this) or prepareStrokeEdit' : 'set_effect_paint (or prepareEffectPaints)'} first.`);
     return { source, pixels };
+  }
+
+  // --- Image paint (#1092) ---------------------------------------------------------
+
+  /** An image paint's pixels: the painting's image laid on the canvas with the paint's fit. Throws why when it can't be drawn. */
+  private renderImagePaint(p: PaintEffectPaint): EffectPaintPixels {
+    const id = imagePaintImageId(p.effect);
+    const img = this.doc.paintImages?.[id];
+    if (!img) throw new PaintEditorError(this.imageBlocked(id) ?? `The painting has no image "${id}".`);
+    let fit: ImagePaintFit;
+    try {
+      fit = readImagePaintFit(p.values.fit);
+    } catch (e) {
+      throw new PaintEditorError((e as Error).message);
+    }
+    const pixels = this.decodeImage(img.src, `Image "${img.name}"`);
+    const { width, height } = this.doc.canvas;
+    const place = imagePaintPlacement(pixels.width, pixels.height, width, height, fit);
+    const scaled = place.width === pixels.width && place.height === pixels.height ? pixels : resampleImage(pixels, place.width, place.height);
+    this.imagePaintSrcs.set(effectPaintKey(p), img.src);
+    if (this.imagePaintSrcs.size > 64) this.imagePaintSrcs.delete(this.imagePaintSrcs.keys().next().value!);
+    return { width, height, data: imagePaintCanvas(scaled, place, width, height) };
+  }
+
+  /** Why a stroke can't paint with image `id` now (preparing, failed or unknown), or `null` when it can. */
+  private imageBlocked(id: string): string | null {
+    if (this.doc.paintImages?.[id]) return null;
+    const st = this.imageStates.get(id);
+    if (st?.state === 'preparing') {
+      const pct = st.progress !== undefined ? ` (${Math.round(st.progress * 100)}%)` : '';
+      return `The image "${st.name}" is still being prepared${pct}; paint with it once it is ready (list_image_sources shows its state), or choose other paint.`;
+    }
+    if (st?.state === 'failed') return `The image "${st.name}" could not be prepared: ${st.reason}. Supply it again (add_image_source with id "${id}") or choose other paint.`;
+    return `The painting has no image "${id}"; add it with add_image_source (list_image_sources lists the images).`;
+  }
+
+  /** Every image id the painting or the editor knows. */
+  private imageIds(): string[] {
+    return [...new Set([...Object.keys(this.doc.paintImages ?? {}), ...this.imageStates.keys()])];
+  }
+
+  private requireImageId(id: unknown, what = 'id'): string {
+    if (typeof id !== 'string' || !IMAGE_ID_PATTERN.test(id)) throw new PaintEditorError(`${what} ${JSON.stringify(id)} is not an image id; use 1..64 letters, digits, - or _.`);
+    return id;
+  }
+
+  private unknownImage(id: string): PaintEditorError {
+    const ids = this.imageIds();
+    return new PaintEditorError(`There is no image "${id}"; the images are ${ids.map((i) => `"${i}"`).join(', ') || 'none'} (list_image_sources).`);
+  }
+
+  /** A fresh image id (`img1`, `img2`, …). */
+  private newImageId(): string {
+    const taken = new Set(this.imageIds());
+    let n = taken.size + 1;
+    while (taken.has(`img${n}`)) n++;
+    return `img${n}`;
+  }
+
+  /** Where an image is used: by how many recorded strokes, and whether the editor's paint is it. */
+  private imageUses(id: string): { strokes: number; paint: boolean } {
+    const effect = imagePaintEffectId(id);
+    let strokes = 0;
+    const count = (list: readonly { paint?: unknown }[] | undefined) => {
+      for (const st of list ?? []) if ((st.paint as PaintEffectPaint | undefined)?.effect === effect) strokes++;
+    };
+    count(this.doc.strokes);
+    for (const list of Object.values(this.doc.liveStrokes ?? {})) count(list);
+    return { strokes, paint: (this.effectPaintPending ?? this.effectPaint)?.effect === effect };
+  }
+
+  /** One image paint source and its state, or `null` for an unknown id. */
+  getImageSource(id: string): PaintImageInfo | null {
+    const img = this.doc.paintImages?.[id];
+    const uses = this.imageUses(id);
+    if (img) return { id, name: img.name, state: 'ready', width: img.width, height: img.height, ...uses };
+    const st = this.imageStates.get(id);
+    if (!st) return null;
+    return st.state === 'preparing'
+      ? { id, name: st.name, state: 'preparing', ...(st.progress !== undefined ? { progress: st.progress } : {}), ...uses }
+      : { id, name: st.name, state: 'failed', reason: st.reason, ...uses };
+  }
+
+  /** The images brushes can paint with (ready ones first, in the order they were added), with their state and uses. */
+  listImageSources(): PaintImageInfo[] {
+    return this.imageIds().map((id) => this.getImageSource(id)!);
+  }
+
+  /**
+   * Adds a reference image to the painting for image paint, from a PNG (base64 or a data URL) or
+   * RGBA pixels, up to 8192 px a side. With the `id` of an image registered as preparing (or
+   * failed), this supplies its pixels: it becomes ready, and image paint waiting on it can paint.
+   * With the id of a ready image no stroke paints with, it replaces it. One undo step; the pixels are
+   * saved with the painting. Returns the image.
+   */
+  addImageSource(options: { id?: string; png?: string; pixels?: PixelImage; name?: string }): PaintImageInfo {
+    this.requireIdle('adding an image');
+    const id = options.id === undefined ? this.newImageId() : this.requireImageId(options.id);
+    if (options.name !== undefined && (typeof options.name !== 'string' || !options.name.trim())) throw new PaintEditorError('name must be a non-empty string.');
+    const was = this.doc.paintImages?.[id];
+    if (was) {
+      const u = this.imageUses(id).strokes;
+      if (u) throw new PaintEditorError(`The image "${id}" (${was.name}) is already painted with by ${u} stroke${u === 1 ? '' : 's'}, which replay with its pixels; add the new image under another id.`);
+    }
+    const { src, pixels } = this.importImage(options, 'The image');
+    const pending = this.imageStates.get(id);
+    const name = options.name?.trim() || pending?.name || was?.name || `Image ${Object.keys(this.doc.paintImages ?? {}).length + 1}`;
+    const image: PaintImage = { id, name, src, width: pixels.width, height: pixels.height };
+    this.imageStates.delete(id);
+    const effect = imagePaintEffectId(id);
+    if (this.effectPaintPending?.effect === effect) {
+      this.effectPaint = this.effectPaintPending;
+      this.effectPaintPending = null;
+    }
+    this.commit(was ? 'Replace paint image' : 'Add paint image', { ...this.doc, paintImages: { ...(this.doc.paintImages ?? {}), [id]: image } });
+    return this.getImageSource(id)!;
+  }
+
+  /**
+   * Registers an image the host is still making (`preparing`), so brushes can choose it before its
+   * pixels exist; call it again to report `progress` (0..1). Strokes that paint with it are refused,
+   * saying it is being prepared, until `addImageSource` supplies the pixels (or `failImageSource`
+   * says why it can't). Editor state, not an undo step and not saved. Returns the image.
+   */
+  prepareImageSource(options: { id?: string; name?: string; progress?: number } = {}): PaintImageInfo {
+    const id = options.id === undefined ? this.newImageId() : this.requireImageId(options.id);
+    if (this.doc.paintImages?.[id]) throw new PaintEditorError(`The image "${id}" is ready already; remove it first (remove_image_source) or prepare another id.`);
+    if (options.name !== undefined && (typeof options.name !== 'string' || !options.name.trim())) throw new PaintEditorError('name must be a non-empty string.');
+    if (options.progress !== undefined && !(typeof options.progress === 'number' && options.progress >= 0 && options.progress <= 1)) throw new PaintEditorError(`progress ${options.progress} is out of range; use 0..1.`);
+    const was = this.imageStates.get(id);
+    const name = options.name?.trim() || was?.name || `Image ${this.imageIds().length + (was ? 0 : 1)}`;
+    const progress = options.progress ?? (was?.state === 'preparing' ? was.progress : undefined);
+    this.imageStates.set(id, { state: 'preparing', name, ...(progress !== undefined ? { progress } : {}) });
+    this.emit([]);
+    return this.getImageSource(id)!;
+  }
+
+  /** Marks a preparing image as failed with `reason`, which strokes that paint with it report. Editor state. Returns the image. */
+  failImageSource(id: string, reason: string): PaintImageInfo {
+    this.requireImageId(id);
+    if (typeof reason !== 'string' || !reason.trim()) throw new PaintEditorError('reason must say why the image could not be prepared.');
+    if (this.doc.paintImages?.[id]) throw new PaintEditorError(`The image "${id}" is ready; only an image still being prepared can fail.`);
+    const st = this.imageStates.get(id);
+    if (!st) throw this.unknownImage(id);
+    this.imageStates.set(id, { state: 'failed', name: st.name, reason: reason.trim() });
+    this.emit([]);
+    return this.getImageSource(id)!;
+  }
+
+  /**
+   * Removes an image: one the painting keeps (refused while strokes or the paint use it; one undo
+   * step), or one still preparing or failed (refused while the paint is it). Returns its id and name.
+   */
+  removeImageSource(id: string): { removed: string; name: string } {
+    this.requireImageId(id);
+    const img = this.doc.paintImages?.[id];
+    const st = this.imageStates.get(id);
+    if (!img && !st) throw this.unknownImage(id);
+    const u = this.imageUses(id);
+    const name = (img ?? st)!.name;
+    if (u.strokes) throw new PaintEditorError(`The image "${id}" (${name}) is still painted with by ${u.strokes} stroke${u.strokes === 1 ? '' : 's'}, which replay with its pixels; remove those strokes first (remove_strokes), then remove it.`);
+    if (u.paint) throw new PaintEditorError(`The image "${id}" (${name}) is the paint; choose other paint first (set_color, set_paint or set_image_paint), then remove it.`);
+    if (img) {
+      this.requireIdle('removing an image');
+      const { [id]: _gone, ...rest } = this.doc.paintImages!;
+      const { paintImages: _p, ...doc } = this.doc;
+      this.imageStates.delete(id);
+      this.commit('Remove paint image', Object.keys(rest).length ? { ...doc, paintImages: rest } : doc);
+      return { removed: id, name: img.name };
+    }
+    this.imageStates.delete(id);
+    this.emit([]);
+    return { removed: id, name: st!.name };
+  }
+
+  /**
+   * Paints with a reference image: brushes take each pixel's colour (and alpha) from the image laid
+   * on the canvas with `fit` (`fill`: cover the canvas, cropping, the default; `fit`: the whole image
+   * inside it; `stretch`: to the canvas size; `none`: its own pixels from the top left), as if
+   * painting a hidden picture into view. Wet and impasto brushes drag through it. An image still
+   * being prepared can be chosen: strokes are refused, saying so, until it is ready. `setColor` and
+   * `setPaint` go back to colour. Editor state, not an undo step. Returns the image paint.
+   */
+  setImagePaint(options: { image: string; fit?: ImagePaintFit }): PaintImagePaintInfo {
+    const id = this.requireImageId(options?.image, 'image');
+    let fit: ImagePaintFit;
+    try {
+      fit = readImagePaintFit(options.fit);
+    } catch (e) {
+      throw new PaintEditorError((e as Error).message);
+    }
+    if (!this.doc.paintImages?.[id] && !this.imageStates.has(id)) throw this.unknownImage(id);
+    const paint: PaintEffectPaint = { type: 'effect', effect: imagePaintEffectId(id), provider: IMAGE_PAINT_PROVIDER, values: { fit }, time: 0 };
+    this.paintEpoch++;
+    this.gradient = null;
+    if (this.doc.paintImages?.[id]) {
+      if (!this.effectPaintImage(paint)) this.renderImagePaint(paint);
+      this.effectPaint = paint;
+      this.effectPaintPending = null;
+    } else {
+      this.effectPaint = null;
+      this.effectPaintPending = paint;
+    }
+    this.emit([]);
+    return this.getImagePaint()!;
+  }
+
+  /** The image paint strokes use, with its state and why a stroke can't paint with it now; `null` when the paint is not an image. */
+  getImagePaint(): PaintImagePaintInfo | null {
+    const p = this.effectPaintPending ?? this.effectPaint;
+    if (!p || !isImagePaintEffectId(p.effect)) return null;
+    const id = imagePaintImageId(p.effect);
+    const info = this.getImageSource(id);
+    const fit = (IMAGE_PAINT_FITS.includes(p.values.fit as ImagePaintFit) ? p.values.fit : 'fill') as ImagePaintFit;
+    if (!info) return { image: id, name: id, fit, state: 'failed', reason: 'The image is no longer in the painting.', blocked: this.imageBlocked(id) };
+    return {
+      image: id,
+      name: info.name,
+      fit,
+      state: info.state,
+      ...(info.progress !== undefined ? { progress: info.progress } : {}),
+      ...(info.reason !== undefined ? { reason: info.reason } : {}),
+      blocked: this.imageBlocked(id),
+    };
+  }
+
+  /**
+   * The canvas for a host to send somewhere: all layers, the layers below the active one
+   * (`'below-active'`), or the given layer ids, composited with the paper unless `paper` is false,
+   * dried where wet, as a PNG whose longest side is at most `maxSide` (default 1024), with a content
+   * hash of the full-size pixels (8 hex digits) that changes whenever they do.
+   */
+  canvasSnapshot(options: { layers?: 'all' | 'below-active' | readonly string[]; maxSide?: number; paper?: boolean } = {}): { png: string; width: number; height: number; hash: string; layerIds: string[] | null } {
+    const sel = options.layers ?? 'all';
+    let layerIds: string[] | null = null;
+    if (sel === 'below-active') {
+      const all = flattenLayers(this.doc.layers);
+      const at = all.findIndex((l) => l.id === this.doc.activeLayerId);
+      layerIds = (at < 0 ? [] : all.slice(0, at)).filter((l) => l.type !== 'group').map((l) => l.id);
+    } else if (Array.isArray(sel)) {
+      for (const id of sel) if (!this.getLayer(id)) throw new PaintEditorError(`Unknown layer "${id}". Call list_layers for the ids.`);
+      layerIds = [...sel];
+    } else if (sel !== 'all') throw new PaintEditorError(`layers ${JSON.stringify(sel)} is not a selection; use "all", "below-active" or a list of layer ids.`);
+    const maxSide = options.maxSide ?? 1024;
+    if (!(Number.isInteger(maxSide) && maxSide >= 16 && maxSide <= 4096)) throw new PaintEditorError(`maxSide ${maxSide} is out of range; use 16..4096 px.`);
+    const full = this.compositePixels({ paper: options.paper, ...(layerIds ? { layerIds } : {}), wet: 'dried' });
+    // Seeded with the size, so canvases with the same bytes in another shape differ.
+    const size = [full.width & 0xff, (full.width >> 8) & 0xff, full.height & 0xff, (full.height >> 8) & 0xff];
+    const hash = fnv1aHex(full.data, parseInt(fnv1aHex(size), 16));
+    const k = Math.min(1, maxSide / Math.max(full.width, full.height));
+    const w = Math.max(1, Math.round(full.width * k));
+    const h = Math.max(1, Math.round(full.height * k));
+    const img = k >= 1 ? full : { width: w, height: h, data: downsampleRgba(full.data, full.width, full.height, w, h) };
+    return { png: pngDataUrl(img.width, img.height, img.data), width: img.width, height: img.height, hash, layerIds };
   }
 
   /**
@@ -8987,7 +9295,7 @@ export class PaintEditorController {
     target.brushEntries = this.brushEntries;
     target.brushSources.set(this.brushSources.all());
     const paper = { ...doc.paper, scale: Math.min(8, doc.paper.scale * scale) };
-    target.adopt({ state: { canvas: target.doc.canvas, paper, layers: emptiedLayers(doc.layers), activeLayerId: doc.activeLayerId, strokes: [], ...(doc.authoredEffects ? { authoredEffects: doc.authoredEffects } : {}) }, extensions: {}, problems: [] });
+    target.adopt({ state: { canvas: target.doc.canvas, paper, layers: emptiedLayers(doc.layers), activeLayerId: doc.activeLayerId, strokes: [], ...(doc.authoredEffects ? { authoredEffects: doc.authoredEffects } : {}), ...(doc.paintImages ? { paintImages: doc.paintImages } : {}) }, extensions: {}, problems: [] });
     target.lighting = { ...this.lighting };
     target.uvLight = { ...this.uvLight };
     target.roomLight = { ...this.roomLight };
@@ -9997,6 +10305,9 @@ export class PaintEditorController {
     const authored = authoredEffectsToJSON(this.doc.authoredEffects ?? {});
     if (authored) ext.authoredEffects = authored;
     else delete ext.authoredEffects;
+    const paintImages = paintImagesToJSON(this.doc.paintImages ?? {});
+    if (paintImages) ext.paintImages = paintImages;
+    else delete ext.paintImages;
     if (this.lighting.azimuth !== DEFAULT_LIGHTING.azimuth || this.lighting.elevation !== DEFAULT_LIGHTING.elevation || this.lighting.relief !== DEFAULT_LIGHTING.relief) ext.lighting = { ...this.lighting };
     else delete ext.lighting;
     const fluor: Record<string, unknown> = {};
@@ -10137,6 +10448,11 @@ export class PaintEditorController {
       const read = readAuthoredEffects(ext.authoredEffects);
       problems.push(...read.problems);
       if (Object.keys(read.effects).length) state = { ...state, authoredEffects: read.effects };
+    }
+    if (ext.paintImages !== undefined) {
+      const read = readPaintImages(ext.paintImages);
+      problems.push(...read.problems);
+      if (Object.keys(read.images).length) state = { ...state, paintImages: read.images };
     }
     if (ext.effectLayers && typeof ext.effectLayers === 'object') {
       const effectLayers: Record<string, PaintEffectSource> = {};

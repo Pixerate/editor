@@ -2861,6 +2861,121 @@ public struct CalmShyArguments: Sendable {
     }
 }
 
+/// Arguments of `add_image_source`.
+public struct AddImageSourceArguments: Sendable {
+    /// The image as a PNG, base64 or a data:image/png URL (up to 8192 px a side).
+    public var png: String
+    /// Its id: one being prepared to supply it, or a new one (default img1, img2, …).
+    public var id: String?
+    /// A name for people (default the prepared name, or "Image N").
+    public var name: String?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        png = try args.required(try args.string("png"), "png")
+        id = try args.string("id")
+        name = try args.string("name")
+    }
+}
+
+/// Arguments of `prepare_image_source`.
+public struct PrepareImageSourceArguments: Sendable {
+    /// Its id (default a new img1, img2, …); the same id again updates it.
+    public var id: String?
+    /// A name for people (default "Image N").
+    public var name: String?
+    /// How far along it is, 0..1 (default unknown).
+    public var progress: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        id = try args.string("id")
+        name = try args.string("name")
+        progress = try args.number("progress")
+    }
+}
+
+/// Arguments of `fail_image_source`.
+public struct FailImageSourceArguments: Sendable {
+    /// Image id from list_image_sources (1..64 letters, digits, - or _).
+    public var id: String
+    /// Why it could not be prepared, for people and agents.
+    public var reason: String
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        id = try args.required(try args.string("id"), "id")
+        reason = try args.required(try args.string("reason"), "reason")
+    }
+}
+
+/// Arguments of `list_image_sources`.
+public struct ListImageSourcesArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `remove_image_source`.
+public struct RemoveImageSourceArguments: Sendable {
+    /// Image id from list_image_sources (1..64 letters, digits, - or _).
+    public var id: String
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        id = try args.required(try args.string("id"), "id")
+    }
+}
+
+/// Arguments of `set_image_paint`.
+public struct SetImagePaintArguments: Sendable {
+    /// How it lies on the canvas: fill covers the canvas, cropping (default); fit shows the whole image inside it; stretch scales it to the canvas size; none keeps its own pixels from the top left.
+    public enum Fit: String, CaseIterable, Sendable {
+        case fill
+        case fit
+        case stretch
+        case none
+    }
+
+    /// The image id from list_image_sources (or add_image_source / prepare_image_source).
+    public var image: String
+    /// How it lies on the canvas: fill covers the canvas, cropping (default); fit shows the whole image inside it; stretch scales it to the canvas size; none keeps its own pixels from the top left.
+    public var fit: Fit?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        image = try args.required(try args.string("image"), "image")
+        fit = try args.enumeration("fit", as: Fit.self)
+    }
+}
+
+/// Arguments of `get_image_paint`.
+public struct GetImagePaintArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `get_canvas_snapshot`.
+public struct GetCanvasSnapshotArguments: Sendable {
+    /// Only the layers below the active one (default false).
+    public var belowActive: Bool?
+    /// Only these layers (default every layer).
+    public var layerIds: [String]?
+    /// Longest side of the PNG in pixels (default 1024; the hash is of the full size).
+    public var maxSide: Int?
+    /// Include the paper (default true).
+    public var paper: Bool?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        belowActive = try args.bool("belowActive")
+        layerIds = try args.strings("layerIds")
+        maxSide = try args.integer("maxSide")
+        paper = try args.bool("paper")
+    }
+}
+
 /// Arguments of `list_infections`.
 public struct ListInfectionsArguments: Sendable {
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
@@ -5036,6 +5151,14 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .sealUndead: try SealUndeadArguments(args)
     case .listShy: try ListShyArguments(args)
     case .calmShy: try CalmShyArguments(args)
+    case .addImageSource: try AddImageSourceArguments(args)
+    case .prepareImageSource: try PrepareImageSourceArguments(args)
+    case .failImageSource: try FailImageSourceArguments(args)
+    case .listImageSources: try ListImageSourcesArguments(args)
+    case .removeImageSource: try RemoveImageSourceArguments(args)
+    case .setImagePaint: try SetImagePaintArguments(args)
+    case .getImagePaint: try GetImagePaintArguments(args)
+    case .getCanvasSnapshot: try GetCanvasSnapshotArguments(args)
     case .listInfections: try ListInfectionsArguments(args)
     case .advanceInfection: try AdvanceInfectionArguments(args)
     case .cureInfection: try CureInfectionArguments(args)

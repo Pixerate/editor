@@ -3881,6 +3881,12 @@
       "splat": "Splat",
       "sparkle": "Sparkle",
       "ring": "Ring"
+    },
+    "imagePaintFits": {
+      "fill": "Fill",
+      "fit": "Fit",
+      "stretch": "Stretch",
+      "none": "Actual size"
     }
   }
 }

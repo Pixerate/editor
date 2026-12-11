@@ -41,6 +41,7 @@ import { createEchoTools } from './echo-tools';
 import { createGravityTools } from './gravity-tools';
 import { createUndeadTools } from './undead-tools';
 import { createShyTools } from './shy-tools';
+import { createImagePaintTools } from './image-paint-tools';
 import { createInfectionTools } from './infection-tools';
 import { createElasticTools } from './elastic-tools';
 import { createColourshiftTools } from './colourshift-tools';
@@ -1623,6 +1624,7 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
   tools.push(...createGravityTools(c));
   tools.push(...createUndeadTools(c));
   tools.push(...createShyTools(c));
+  tools.push(...createImagePaintTools(c));
   tools.push(...createInfectionTools(c));
   tools.push(...createElasticTools(c));
   tools.push(...createColourshiftTools());

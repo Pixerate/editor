@@ -352,6 +352,10 @@ public final class PaintEditorController {
     var effectPaintPending: PaintEffectPaint?
     /// Rendered effect paints by key, most recently used last.
     var effectPaintPixels = OrderedMap<String, EffectPaintPixels>()
+    /// Image paint (#1092): images the host is still preparing, or that failed, by id (editor state, not the document's).
+    var imageStates = OrderedMap<String, PaintImageState>()
+    /// The image source each cached image paint render was drawn from, by effect paint key.
+    var imagePaintSrcs = OrderedMap<String, String>()
     /// Each described effect's path control name (`format: "svg-path"`), when it has one.
     var effectPathControls: [String: String] = [:]
     /// How many renders the running batch needs together (`prepareEffectPaints`; a synchronous replay reads them all).

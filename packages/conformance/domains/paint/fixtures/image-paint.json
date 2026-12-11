@@ -1,0 +1,734 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "image-paint",
+  "description": "Image paint (#1092): a reference image registered while it is still being prepared (strokes refused with the reason), supplied, painted into view with each fit by dab, oil and bristle brushes, a failed image, removal refused while strokes or the paint use an image, a canvas snapshot, and the image kept with the painting so strokes paint the same pixels after a reload.",
+  "setup": {
+    "width": 48,
+    "height": 32
+  },
+  "steps": [
+    {
+      "tool": "prepare_image_source",
+      "arguments": {
+        "id": "render",
+        "name": "Render",
+        "progress": 0.25
+      },
+      "expect": {
+        "result": {
+          "id": "render",
+          "name": "Render",
+          "paint": false,
+          "progress": 0.25,
+          "state": "preparing",
+          "strokes": 0
+        }
+      }
+    },
+    {
+      "tool": "set_image_paint",
+      "arguments": {
+        "image": "render"
+      },
+      "expect": {
+        "result": {
+          "blocked": "The image \"Render\" is still being prepared (25%); paint with it once it is ready (list_image_sources shows its state), or choose other paint.",
+          "fit": "fill",
+          "image": "render",
+          "name": "Render",
+          "progress": 0.25,
+          "state": "preparing"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "points": [
+          {
+            "x": 2,
+            "y": 8,
+            "pressure": 0.9
+          },
+          {
+            "x": 24,
+            "y": 9,
+            "pressure": 0.9
+          },
+          {
+            "x": 46,
+            "y": 8,
+            "pressure": 0.9
+          }
+        ],
+        "seed": 1
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "The image \"Render\" is still being prepared (25%); paint with it once it is ready (list_image_sources shows its state), or choose other paint."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "prepare_image_source",
+      "arguments": {
+        "id": "render",
+        "progress": 0.75
+      },
+      "expect": {
+        "result": {
+          "id": "render",
+          "name": "Render",
+          "paint": true,
+          "progress": 0.75,
+          "state": "preparing",
+          "strokes": 0
+        }
+      }
+    },
+    {
+      "tool": "get_image_paint",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "blocked": "The image \"Render\" is still being prepared (75%); paint with it once it is ready (list_image_sources shows its state), or choose other paint.",
+          "fit": "fill",
+          "image": "render",
+          "name": "Render",
+          "progress": 0.75,
+          "state": "preparing"
+        }
+      }
+    },
+    {
+      "tool": "add_image_source",
+      "arguments": {
+        "id": "render",
+        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAOElEQVR4AYXMMQ0AIAxE0RYtDDcjAWcYQwIDIhDB0q7XpEn/9pavDzCh5thMaUFJ+m889IPFLg8Or4AH/GdrlioAAAAASUVORK5CYII="
+      },
+      "expect": {
+        "result": {
+          "height": 4,
+          "id": "render",
+          "name": "Render",
+          "paint": true,
+          "state": "ready",
+          "strokes": 0,
+          "width": 8
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "points": [
+          {
+            "x": 2,
+            "y": 8,
+            "pressure": 0.9
+          },
+          {
+            "x": 24,
+            "y": 9,
+            "pressure": 0.9
+          },
+          {
+            "x": 46,
+            "y": 8,
+            "pressure": 0.9
+          }
+        ],
+        "seed": 1
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 10,
+            "width": 54,
+            "x": -3,
+            "y": 3
+          },
+          "dabs": 89,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/image-paint.7.png",
+          "width": 48,
+          "height": 32,
+          "sha256": "4f2c9a6b16f1bd400a758f0ae6a9bff89b03dcf42880da89efb46f34b4d398b9",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_image_paint",
+      "arguments": {
+        "image": "render",
+        "fit": "fit"
+      },
+      "expect": {
+        "result": {
+          "blocked": null,
+          "fit": "fit",
+          "image": "render",
+          "name": "Render",
+          "state": "ready"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "oil-round",
+        "points": [
+          {
+            "x": 2,
+            "y": 22,
+            "pressure": 0.9
+          },
+          {
+            "x": 24,
+            "y": 23,
+            "pressure": 0.9
+          },
+          {
+            "x": 46,
+            "y": 22,
+            "pressure": 0.9
+          }
+        ],
+        "seed": 2
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 33,
+            "width": 76,
+            "x": -14,
+            "y": 6
+          },
+          "dabs": 25,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 0.942,
+            "pickup": null,
+            "reservoir": "#1ea050"
+          },
+          "portalExits": [],
+          "strokeId": "s2",
+          "wet": true
+        },
+        "pixels": {
+          "file": "png/image-paint.9.png",
+          "width": 48,
+          "height": 32,
+          "sha256": "bcbc61925ed579a4949d96223796fc8e24a0830040b724d5562f6d652ff68ab3",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_image_paint",
+      "arguments": {
+        "image": "render",
+        "fit": "none"
+      },
+      "expect": {
+        "result": {
+          "blocked": null,
+          "fit": "none",
+          "image": "render",
+          "name": "Render",
+          "state": "ready"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "bristle-round",
+        "points": [
+          {
+            "x": 1,
+            "y": 4,
+            "pressure": 0.9
+          },
+          {
+            "x": 6.5,
+            "y": 5,
+            "pressure": 0.9
+          },
+          {
+            "x": 12,
+            "y": 4,
+            "pressure": 0.9
+          }
+        ],
+        "seed": 3
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 31,
+            "width": 36,
+            "x": -20,
+            "y": -11
+          },
+          "dabs": 910,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3"
+        },
+        "pixels": {
+          "file": "png/image-paint.11.png",
+          "width": 48,
+          "height": 32,
+          "sha256": "fce617a244c0f72fef1b2c3133d6710ba4414cfc12b745962ba629dc790205f2",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "add_image_source",
+      "arguments": {
+        "png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAKUlEQVR4AY3IsQ0AAAQF0S9RqwxjNCMawSRaKtEqrrhHGt5SwMaWNz8YjKoRwe1nHlMAAAAASUVORK5CYII=",
+        "name": "Spare"
+      },
+      "expect": {
+        "result": {
+          "height": 4,
+          "id": "img2",
+          "name": "Spare",
+          "paint": false,
+          "state": "ready",
+          "strokes": 0,
+          "width": 4
+        }
+      }
+    },
+    {
+      "tool": "prepare_image_source",
+      "arguments": {
+        "id": "later"
+      },
+      "expect": {
+        "result": {
+          "id": "later",
+          "name": "Image 3",
+          "paint": false,
+          "state": "preparing",
+          "strokes": 0
+        }
+      }
+    },
+    {
+      "tool": "fail_image_source",
+      "arguments": {
+        "id": "later",
+        "reason": "the render timed out"
+      },
+      "expect": {
+        "result": {
+          "id": "later",
+          "name": "Image 3",
+          "paint": false,
+          "reason": "the render timed out",
+          "state": "failed",
+          "strokes": 0
+        }
+      }
+    },
+    {
+      "tool": "set_image_paint",
+      "arguments": {
+        "image": "later",
+        "fit": "stretch"
+      },
+      "expect": {
+        "result": {
+          "blocked": "The image \"Image 3\" could not be prepared: the render timed out. Supply it again (add_image_source with id \"later\") or choose other paint.",
+          "fit": "stretch",
+          "image": "later",
+          "name": "Image 3",
+          "reason": "the render timed out",
+          "state": "failed"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "points": [
+          {
+            "x": 2,
+            "y": 28,
+            "pressure": 0.9
+          },
+          {
+            "x": 24,
+            "y": 29,
+            "pressure": 0.9
+          },
+          {
+            "x": 46,
+            "y": 28,
+            "pressure": 0.9
+          }
+        ],
+        "seed": 4
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "The image \"Image 3\" could not be prepared: the render timed out. Supply it again (add_image_source with id \"later\") or choose other paint."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "list_image_sources",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "images": [
+            {
+              "height": 4,
+              "id": "render",
+              "name": "Render",
+              "paint": false,
+              "state": "ready",
+              "strokes": 3,
+              "width": 8
+            },
+            {
+              "height": 4,
+              "id": "img2",
+              "name": "Spare",
+              "paint": false,
+              "state": "ready",
+              "strokes": 0,
+              "width": 4
+            },
+            {
+              "id": "later",
+              "name": "Image 3",
+              "paint": true,
+              "reason": "the render timed out",
+              "state": "failed",
+              "strokes": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "remove_image_source",
+      "arguments": {
+        "id": "render"
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "The image \"render\" (Render) is still painted with by 3 strokes, which replay with its pixels; remove those strokes first (remove_strokes), then remove it."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "remove_image_source",
+      "arguments": {
+        "id": "later"
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "The image \"later\" (Image 3) is the paint; choose other paint first (set_color, set_paint or set_image_paint), then remove it."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "set_image_paint",
+      "arguments": {
+        "image": "img2",
+        "fit": "stretch"
+      },
+      "expect": {
+        "result": {
+          "blocked": null,
+          "fit": "stretch",
+          "image": "img2",
+          "name": "Spare",
+          "state": "ready"
+        }
+      }
+    },
+    {
+      "tool": "remove_image_source",
+      "arguments": {
+        "id": "later"
+      },
+      "expect": {
+        "result": {
+          "name": "Image 3",
+          "removed": "later"
+        }
+      }
+    },
+    {
+      "tool": "set_image_paint",
+      "arguments": {
+        "image": "ghost"
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "There is no image \"ghost\"; the images are \"render\", \"img2\" (list_image_sources)."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "get_canvas_snapshot",
+      "arguments": {
+        "maxSide": 16,
+        "paper": false
+      },
+      "ignore": [
+        "/hash"
+      ],
+      "expect": {
+        "result": {
+          "height": 11,
+          "layerIds": null,
+          "png": "<binary>",
+          "width": 16
+        }
+      }
+    },
+    {
+      "tool": "add_layer",
+      "arguments": {
+        "name": "Top"
+      },
+      "expect": {
+        "result": {
+          "active": true,
+          "blend": "normal",
+          "bounds": null,
+          "clipped": false,
+          "depth": 0,
+          "id": "@2",
+          "locks": {},
+          "name": "Top",
+          "opacity": 1,
+          "parentId": null,
+          "type": "pixel",
+          "visible": true
+        }
+      }
+    },
+    {
+      "tool": "get_canvas_snapshot",
+      "arguments": {
+        "belowActive": true
+      },
+      "ignore": [
+        "/hash"
+      ],
+      "expect": {
+        "result": {
+          "height": 32,
+          "layerIds": [
+            "@1"
+          ],
+          "png": "<binary>",
+          "width": 48
+        }
+      }
+    },
+    {
+      "tool": "list_image_sources",
+      "arguments": {},
+      "reload": true,
+      "expect": {
+        "result": {
+          "images": [
+            {
+              "height": 4,
+              "id": "render",
+              "name": "Render",
+              "paint": false,
+              "state": "ready",
+              "strokes": 3,
+              "width": 8
+            },
+            {
+              "height": 4,
+              "id": "img2",
+              "name": "Spare",
+              "paint": true,
+              "state": "ready",
+              "strokes": 0,
+              "width": 4
+            }
+          ]
+        },
+        "loaded": []
+      }
+    },
+    {
+      "tool": "list_strokes",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "strokes": [
+            {
+              "bounds": {
+                "height": 5,
+                "width": 48,
+                "x": 0,
+                "y": 6
+              },
+              "brushId": "ink-pen",
+              "brushName": "Ink pen",
+              "color": "#1f2937",
+              "copies": 0,
+              "id": "s1",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 3,
+              "portalExits": 0,
+              "seed": 1
+            },
+            {
+              "bounds": {
+                "height": 25,
+                "width": 68,
+                "x": -10,
+                "y": 10
+              },
+              "brushId": "oil-round",
+              "brushName": "Wet oil round",
+              "color": "#1f2937",
+              "copies": 0,
+              "id": "s2",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 3,
+              "portalExits": 0,
+              "seed": 2
+            },
+            {
+              "bounds": {
+                "height": 31,
+                "width": 41,
+                "x": -14,
+                "y": -11
+              },
+              "brushId": "bristle-round",
+              "brushName": "Bristle round",
+              "color": "#1f2937",
+              "copies": 0,
+              "id": "s3",
+              "layerId": "@1",
+              "live": true,
+              "points": 3,
+              "portalExits": 0,
+              "seed": 3
+            }
+          ],
+          "total": 3
+        }
+      }
+    },
+    {
+      "tool": "set_image_paint",
+      "arguments": {
+        "image": "render",
+        "fit": "stretch"
+      },
+      "expect": {
+        "result": {
+          "blocked": null,
+          "fit": "stretch",
+          "image": "render",
+          "name": "Render",
+          "state": "ready"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "points": [
+          {
+            "x": 2,
+            "y": 28,
+            "pressure": 0.9
+          },
+          {
+            "x": 24,
+            "y": 29,
+            "pressure": 0.9
+          },
+          {
+            "x": 46,
+            "y": 28,
+            "pressure": 0.9
+          }
+        ],
+        "seed": 5
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 10,
+            "width": 54,
+            "x": -3,
+            "y": 23
+          },
+          "dabs": 89,
+          "layerId": "@2",
+          "portalExits": [],
+          "strokeId": "s4"
+        },
+        "pixels": {
+          "file": "png/image-paint.29.png",
+          "width": 48,
+          "height": 32,
+          "sha256": "d43a6d7df355078e810a758af74dac5b55933b31ceaeb92262d96c82273bd860",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}

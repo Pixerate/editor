@@ -18,7 +18,7 @@
     type PaintEditorController,
   } from '@pixerate/editor/paint-editor';
   import { untrack } from 'svelte';
-  import { DEFAULT_PAINT_GRADIENT, paintSourceCss } from '@pixerate/editor/paint-editor';
+  import { DEFAULT_PAINT_GRADIENT, IMAGE_PAINT_FIT_LABELS, IMAGE_PAINT_FITS, imagePaintStatus, paintSourceCss, type ImagePaintFit } from '@pixerate/editor/paint-editor';
   import PaintGradientEditor from './PaintGradientEditor.svelte';
   import PixelCanvas from './PixelCanvas.svelte';
   import { attempt, button, chip, paintEditorState, panel } from './paintEditorRune.svelte.js';
@@ -52,6 +52,7 @@
     return untrack(() => ({ width: MIXING_PAD_WIDTH, height: MIXING_PAD_HEIGHT, data: controller.mixingPad.pixels() }));
   });
   const R = $derived(wheelSize / 2);
+  const imageStatus = $derived(imagePaintStatus(snap.imagePaint));
   /** Effect paint shows as a thumbnail of the effect in the paint well. */
   const effectWell = $derived.by(() => {
     const fx = snap.effectPaint;
@@ -112,7 +113,7 @@
   <div class="flex items-center gap-2" data-testid="paint-source">
     <span
       class="h-5 flex-1 rounded ring-1 ring-slate-700"
-      aria-label={snap.effectPaint ? `Effect paint: ${snap.effectPaint.effect}` : snap.paint.type === 'gradient' ? 'Gradient paint' : 'Paint colour'}
+      aria-label={imageStatus ? imageStatus.label : snap.effectPaint ? `Effect paint: ${snap.effectPaint.effect}` : snap.paint.type === 'gradient' ? 'Gradient paint' : 'Paint colour'}
       data-testid="paint-well"
       data-effect-paint={snap.effectPaint ? snap.effectPaint.effect : undefined}
       style:background={effectWell ? `center / cover no-repeat url("${effectWell}")` : paintSourceCss(snap.paint, { paint: color, secondary: snap.secondaryColor })}
@@ -125,6 +126,22 @@
       onclick={() => run(() => (snap.paint.type === 'gradient' ? controller.setColor(color) : controller.setPaint(DEFAULT_PAINT_GRADIENT)))}>Gradient</button
     >
   </div>
+  {#if snap.imagePaint && imageStatus}
+    {@const image = snap.imagePaint}
+    <div class="flex items-center gap-2" data-testid="image-paint-status" data-state={imageStatus.state}>
+      <span class={`flex-1 truncate ${imageStatus.ready ? 'text-slate-300' : 'text-amber-400'}`} role="status" title={image.blocked ?? undefined}>{imageStatus.label}</span>
+      <select
+        aria-label="Image fit"
+        value={image.fit}
+        onchange={(e) => run(() => controller.setImagePaint({ image: image.image, fit: e.currentTarget.value as ImagePaintFit }))}
+        class="rounded bg-slate-800 px-1 py-0.5"
+      >
+        {#each IMAGE_PAINT_FITS as f (f)}
+          <option value={f}>{IMAGE_PAINT_FIT_LABELS[f]}</option>
+        {/each}
+      </select>
+    </div>
+  {/if}
   {#if snap.paint.type === 'gradient'}
     <PaintGradientEditor value={snap.paint} colors={{ paint: color, secondary: snap.secondaryColor }} onchange={(g) => run(() => controller.setPaint(g))} />
   {/if}

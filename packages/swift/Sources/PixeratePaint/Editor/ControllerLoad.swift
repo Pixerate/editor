@@ -84,7 +84,7 @@ extension PaintEditorController {
             if let n = idNumber(m.id, "mag"), n >= nextMagnetId { nextMagnetId = n + 1 }
         }
         for (_, list) in state.liveStrokes ?? OrderedMap() { for s in list { bumpStrokeCounter(s.id) } }
-        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "fluor", "thermo", "chroma", "phosphor", "marbling", "heat", "uvLight", "roomLight", "glow", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
+        for k in ["layerChannels", "light", "lightSpill", "ferro", "magnets", "portals", "echoes", "gravityWells", "undead", "shy", "infection", "elastic", "lighting", "stickers", "liveStrokes", "strokeTails", "unlogged", "unloggedComplete", "brushSources", "effectLayers", "paperEffect", "authoredEffects", "paintImages", "fluor", "thermo", "chroma", "phosphor", "marbling", "heat", "uvLight", "roomLight", "glow", "age", "cultures", "groundMemory", "groundTimeAt", "groundLife"] {
             extensions[k] = nil
         }
         viewCompositor = createPaintCompositor()
@@ -284,6 +284,11 @@ extension PaintEditorController {
             let read = readAuthoredEffects(raw)
             problems += read.problems
             if !read.effects.isEmpty { state = state.with { $0.authoredEffects = read.effects } }
+        }
+        if let raw = ext["paintImages"] {
+            let read = readPaintImages(raw)
+            problems += read.problems
+            if !read.images.isEmpty { state = state.with { $0.paintImages = read.images } }
         }
         if let raw = ext["effectLayers"]?.objectValue {
             var effectLayers = OrderedMap<String, PaintEffectSource>()
