@@ -234,6 +234,8 @@ public final class PaintEditorController {
     public var rasterizeSticker: StickerRasterizer = defaultStickerRasterizer
     /// Image sources strokes draw with: the brush library's and the open painting's (saved with it).
     public let brushSources = BrushSourceArtCache()
+    /// `trace_image_strokes` fields per image source and simplify settings.
+    let traceFields = TraceFieldCache()
     /// Art for stamp tips and tip grain: image sources from `brushSources`, or provider stickers from `stickerArt`.
     public var stampArt: StampArtLookup {
         { [weak self] ref in
