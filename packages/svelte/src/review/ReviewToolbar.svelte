@@ -37,7 +37,7 @@
 <div class={className} role="toolbar" aria-label="Review">
   <button
     type="button"
-    class={`${buttonClass} ${review.enabled ? "bg-primary/10 text-primary" : ""}`}
+    class={`${buttonClass} ${review.enabled ? "bg-primary/10 text-primary text-primary-text" : ""}`}
     aria-pressed={review.enabled}
     disabled={!editor}
     onclick={() => review.toggle()}

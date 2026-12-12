@@ -1,5 +1,11 @@
 # @pixerate/editor-svelte
 
+## 0.259.3
+
+### Patch Changes
+
+- c4ebede: Text drawn in the primary color (links, active toolbar buttons, formula hints, layer badges) now also carries `text-primary-text`. Hosts can define an optional `primary-text` theme color, such as a darker shade that passes WCAG AA, to recolor that text without changing `primary` fills. Hosts without it are unchanged.
+
 ## 0.259.2
 
 ### Patch Changes

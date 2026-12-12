@@ -58,7 +58,7 @@
 
   const keep = (e: MouseEvent) => e.preventDefault();
   const btn = (pressed: boolean) =>
-    `h-6 min-w-[1.5rem] px-1 rounded text-xs disabled:opacity-40 ${pressed ? 'bg-primary/15 text-primary' : 'hover:bg-muted'}`;
+    `h-6 min-w-[1.5rem] px-1 rounded text-xs disabled:opacity-40 ${pressed ? 'bg-primary/15 text-primary text-primary-text' : 'hover:bg-muted'}`;
 </script>
 
 <div role="toolbar" aria-label="Cell formatting" class="flex flex-wrap items-center gap-0.5 border-b border-border bg-muted/10 px-2 py-1 {className}">

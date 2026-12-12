@@ -1005,13 +1005,13 @@
           <div class="p-3 rounded-lg bg-muted/40 border border-border flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
               <span class="font-semibold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="w-3.5 h-3.5 text-primary text-primary-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
                 </svg>
                 Background Removal
               </span>
               {#if isRemovingBg}
-                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/15 text-primary animate-pulse">
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/15 text-primary text-primary-text animate-pulse">
                   Removing...
                 </span>
               {/if}
@@ -1043,14 +1043,14 @@
           <div class="p-3 rounded-lg bg-muted/40 border border-border flex flex-col gap-2.5">
             <div class="flex items-center justify-between">
               <span class="font-semibold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="w-3.5 h-3.5 text-primary text-primary-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="m21.64 3.64-1.28-1.28a1.2 1.2 0 0 0-1.7 0l-9.72 9.72-1.94 4.86 4.86-1.94 9.72-9.72a1.2 1.2 0 0 0 .06-1.64z"/>
                   <path d="m14 7 3 3"/>
                 </svg>
                 Generative Inpainting
               </span>
               {#if isInpainting}
-                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/15 text-primary animate-pulse">
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/15 text-primary text-primary-text animate-pulse">
                   Inpainting...
                 </span>
               {/if}
@@ -1078,7 +1078,7 @@
                   type="button"
                   onclick={() => inpaintMaskMode = 'annotations'}
                   class="px-2 py-1.5 rounded border text-[11px] font-medium text-left transition-colors {inpaintMaskMode === 'annotations'
-                    ? 'bg-primary/30 border-primary text-primary'
+                    ? 'bg-primary/30 border-primary text-primary text-primary-text'
                     : 'bg-background border-border text-muted-foreground hover:text-foreground'}"
                 >
                   Drawn Shapes ({editor.state.annotations.length})
@@ -1087,7 +1087,7 @@
                   type="button"
                   onclick={() => inpaintMaskMode = 'crop'}
                   class="px-2 py-1.5 rounded border text-[11px] font-medium text-left transition-colors {inpaintMaskMode === 'crop'
-                    ? 'bg-primary/30 border-primary text-primary'
+                    ? 'bg-primary/30 border-primary text-primary text-primary-text'
                     : 'bg-background border-border text-muted-foreground hover:text-foreground'}"
                 >
                   Crop Box ({editor.state.crop ? 'Selected' : 'Full'})

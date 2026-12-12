@@ -111,7 +111,7 @@
     {coordLabel}
   </div>
   <div class="flex items-center text-muted-foreground select-none">
-    <span class="italic font-serif font-bold text-sm text-primary">fx</span>
+    <span class="italic font-serif font-bold text-sm text-primary text-primary-text">fx</span>
   </div>
   <input
     type="text"

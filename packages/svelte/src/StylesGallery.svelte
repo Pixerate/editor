@@ -30,7 +30,7 @@
     preview = true,
     class: className = "relative inline-flex flex-wrap items-center gap-1 text-sm",
     itemClass = "rounded px-2 py-1 text-left text-xs text-foreground hover:bg-muted",
-    activeItemClass = "bg-primary/10 text-primary",
+    activeItemClass = "bg-primary/10 text-primary text-primary-text",
     onchange,
   }: Props = $props();
 

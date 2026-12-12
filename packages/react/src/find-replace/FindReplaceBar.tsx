@@ -19,7 +19,7 @@ const inputClass =
 const buttonClass =
   "rounded px-2 py-1 text-xs text-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent";
 const toggleClass = (on: boolean) =>
-  `${buttonClass} font-mono ${on ? "bg-primary/10 text-primary" : "text-muted-foreground"}`;
+  `${buttonClass} font-mono ${on ? "bg-primary/10 text-primary text-primary-text" : "text-muted-foreground"}`;
 
 const isMod = (e: React.KeyboardEvent) => e.metaKey || e.ctrlKey;
 
