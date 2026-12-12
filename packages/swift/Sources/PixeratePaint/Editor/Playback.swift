@@ -7,12 +7,12 @@ import PixerateCore
 // tool runs as it does without one.
 
 /// The tools a director acts out (`DIRECTED` in `paint-editor/playback.ts`).
-public let paintDirectedTools: Set<String> = ["paint_stroke", "stroke_path", "fill_layer", "fill_region", "replay_strokes"]
+public let paintDirectedTools: Set<String> = ["paint_stroke", "paint_strokes", "stroke_path", "fill_layer", "fill_region", "replay_strokes"]
 
 /**
  * The paint editor provider (`createPaintEditorToolProvider`) with its directed tools played by
- * `director` (`paintDirectedTools`): `paint_stroke` paints its stroke live, `stroke_path` each
- * subpath in turn (the whole path one undo step), `fill_layer` and `fill_region` rub and tap
+ * `director` (`paintDirectedTools`): `paint_stroke` paints its stroke live, `paint_strokes` each
+ * stroke in turn and `stroke_path` each subpath (each call one undo step), `fill_layer` and `fill_region` rub and tap
  * first, `replay_strokes` glides to what it copies. The cursor is the calling agent's
  * (`ToolCallContext.actor`), else `actor`. Results and errors are the tools' own.
  */
@@ -44,6 +44,26 @@ private func directedPaintCall(_ name: String, _ a: JSONObject, director: PaintD
         i.snapToPerspective = x.snapToPerspective
         try await c.prepareStrokePathEffect(i, points)
         command = .stroke(PaintAgentStroke(i, points: points))
+    case "paint_strokes":
+        let x = try PaintStrokesArguments(a)
+        let changes = try prepareDirectedBrush(c, brushId: x.brushId, brush: x.brush)
+        var shared = PaintStrokeInit(layerId: x.layerId, brushId: x.brushId, brush: changes)
+        shared.snapToPerspective = x.snapToPerspective
+        let items = x.strokes.map(PaintStrokesItem.init(json:))
+        for item in items where !item.points.isEmpty { try await c.prepareStrokePathEffect(shared, item.points) }
+        // Check every stroke before the director starts painting any of them.
+        if items.isEmpty { throw PaintEditorError("strokes is empty; give at least one stroke with points.") }
+        for (k, item) in items.enumerated() {
+            do { _ = try c.checkPoints(item.points) } catch let e as PaintEditorError { throw PaintEditorError("strokes[\(k)].\(e.message)") }
+        }
+        let base = x.brushId.flatMap { c.getBrush($0) } ?? c.brush
+        command = .strokes(items.map { item in
+            var s = shared
+            if let color = item.color { s.color = color }
+            if let paint = item.paint { s.paint = paint }
+            if let seed = item.seed { s.seed = seed }
+            return PaintAgentStroke(s, points: item.points)
+        }, label: "\(base.name) strokes")
     case "stroke_path":
         let x = try StrokePathArguments(a)
         let changes = try prepareDirectedBrush(c, brushId: x.brushId, brush: x.brush)

@@ -42,6 +42,27 @@ final class PaintDirectorModelTests: XCTestCase {
         XCTAssertEqual(presence.actor("claude")?.pressed, false)
     }
 
+    func testTheCursorPaintsAPaintStrokesCallStrokeByStroke() async throws {
+        let model = try model(director: true)
+        var trail: [PaintPresenceActor] = []
+        model.presence!.subscribe { actors in trail += actors }
+        let r = await model.registry.callTool("paint_strokes", ["strokes": [
+            ["points": [["x": 20, "y": 30], ["x": 100, "y": 30], ["x": 180, "y": 30]], "color": "#dc2626", "seed": 1],
+            ["points": [["x": 20, "y": 90], ["x": 100, "y": 90], ["x": 180, "y": 90]], "seed": 2],
+        ]])
+        XCTAssertFalse(r.isError, r.text ?? "")
+        XCTAssertEqual(r.structuredContent?["strokeIds"], ["s1", "s2"])
+        XCTAssertEqual(model.undoLabel, "6B pencil strokes", "the batch is one undo step")
+        let down = trail.filter(\.pressed)
+        XCTAssertEqual(down.map(\.y).filter { $0 == 30 }.count + down.map(\.y).filter { $0 == 90 }.count, down.count, "pen-down positions are the strokes' points")
+        let firstOfSecond = try XCTUnwrap(down.firstIndex { $0.y == 90 })
+        XCTAssertTrue(down[firstOfSecond...].allSatisfy { $0.y == 90 }, "one stroke after the other")
+        XCTAssertEqual(down.last.map { [$0.x, $0.y] }, [180, 90])
+        let bad = await model.registry.callTool("paint_strokes", ["strokes": [["points": [["x": 1, "y": 1]]], ["points": [["x": 1, "y": 1, "pressure": 2]]]]])
+        XCTAssertTrue(bad.isError)
+        XCTAssertEqual(model.controller.strokes.count, 2, "a bad stroke is refused before any is painted")
+    }
+
     func testFillsAndReplaysPlayAndOtherToolsRunAsBefore() async throws {
         let model = try model(director: true)
         var rubbed = false

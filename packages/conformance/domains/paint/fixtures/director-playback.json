@@ -1,7 +1,7 @@
 {
   "$schema": "../../../schema/fixture.schema.json",
   "id": "director-playback",
-  "description": "Agent playback (#1120): with a director on an instant clock, paint_stroke, stroke_path, fill_layer, fill_region and replay_strokes are acted out by the agent's cursor (strokes painted live through the live-stroke path) and paint what the tools paint at once.",
+  "description": "Agent playback (#1120): with a director on an instant clock, paint_stroke, paint_strokes, stroke_path, fill_layer, fill_region and replay_strokes are acted out by the agent's cursor (strokes painted live through the live-stroke path) and paint what the tools paint at once.",
   "setup": {
     "width": 160,
     "height": 120,
@@ -98,6 +98,84 @@
       }
     },
     {
+      "tool": "paint_strokes",
+      "arguments": {
+        "brushId": "ink-pen",
+        "strokes": [
+          {
+            "points": [
+              {
+                "x": 20,
+                "y": 40,
+                "pressure": 0.5
+              },
+              {
+                "x": 60,
+                "y": 36,
+                "pressure": 0.9
+              },
+              {
+                "x": 90,
+                "y": 44,
+                "pressure": 0.6
+              }
+            ],
+            "color": "#047857",
+            "seed": 11
+          },
+          {
+            "points": [
+              {
+                "x": 100,
+                "y": 38,
+                "pressure": 0.4,
+                "t": 0
+              },
+              {
+                "x": 130,
+                "y": 46,
+                "pressure": 1,
+                "t": 90
+              },
+              {
+                "x": 150,
+                "y": 40,
+                "pressure": 0.7,
+                "t": 300
+              }
+            ],
+            "color": "#7c3aed",
+            "seed": 12
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 14,
+            "width": 138,
+            "x": 16,
+            "y": 34
+          },
+          "dabs": 243,
+          "layerId": "@1",
+          "strokeIds": [
+            "s2",
+            "s3"
+          ]
+        },
+        "pixels": {
+          "file": "png/director-playback.3.png",
+          "width": 160,
+          "height": 120,
+          "sha256": "16a642236aaa21c91c1c3bba8c2923ffd2a29b7ea96ae90d77740275760dc1d3",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
       "tool": "stroke_path",
       "arguments": {
         "path": "M 40 50 L 120 50 L 120 100 L 40 100 Z M 20 110 C 60 70 100 130 150 104",
@@ -123,15 +201,15 @@
           "dabs": 786,
           "layerId": "@1",
           "strokeIds": [
-            "s2",
-            "s3"
+            "s4",
+            "s5"
           ]
         },
         "document": {
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:65q-1z0r4ucc4zt"
+              "@1": "pixerate-asset:7fa-16p0pgaw4m1"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -224,7 +302,9 @@
                 "ids": [
                   "s1",
                   "s2",
-                  "s3"
+                  "s3",
+                  "s4",
+                  "s5"
                 ]
               }
             },
@@ -311,8 +391,91 @@
                     "spacing": 0.05
                   }
                 },
-                "color": "#111827",
+                "color": "#047857",
                 "id": "s2",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.5,
+                    "x": 20,
+                    "y": 40
+                  },
+                  {
+                    "pressure": 0.9,
+                    "x": 60,
+                    "y": 36
+                  },
+                  {
+                    "pressure": 0.6,
+                    "x": 90,
+                    "y": 44
+                  }
+                ],
+                "seed": 11
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#7c3aed",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.4,
+                    "t": 0,
+                    "x": 100,
+                    "y": 38
+                  },
+                  {
+                    "pressure": 1,
+                    "t": 90,
+                    "x": 130,
+                    "y": 46
+                  },
+                  {
+                    "pressure": 0.7,
+                    "t": 300,
+                    "x": 150,
+                    "y": 40
+                  }
+                ],
+                "seed": 12
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#111827",
+                "id": "s4",
                 "layerId": "@1",
                 "points": [
                   {
@@ -992,7 +1155,7 @@
                   }
                 },
                 "color": "#111827",
-                "id": "s3",
+                "id": "s5",
                 "layerId": "@1",
                 "points": [
                   {
@@ -1400,10 +1563,10 @@
           "kind": "paint"
         },
         "pixels": {
-          "file": "png/director-playback.3.png",
+          "file": "png/director-playback.4.png",
           "width": 160,
           "height": 120,
-          "sha256": "20e9c545ec5fe4c8a5ffe9c966cd9281ca9dbe4933b4a0d1d64b66b59354e654",
+          "sha256": "100b4bd7c28de5894c7d41aa2202602331f1e300eccecb6641872f82a282ec8e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1447,10 +1610,10 @@
           ]
         },
         "pixels": {
-          "file": "png/director-playback.4.png",
+          "file": "png/director-playback.5.png",
           "width": 160,
           "height": 120,
-          "sha256": "185609e74c34ceee08d0e3ed26d3ea8a8fd9f34407caa36fead2180b045ac45e",
+          "sha256": "285a9bb1b5f5ef8452549f0bdb1b4e446c3db02e54a8289bb2e8ecdc81e653e4",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1478,14 +1641,14 @@
             "@1"
           ],
           "strokeIds": [
-            "s4"
+            "s6"
           ]
         },
         "pixels": {
-          "file": "png/director-playback.5.png",
+          "file": "png/director-playback.6.png",
           "width": 160,
           "height": 120,
-          "sha256": "baf28d6191f0c86068541ec89e9d3f5272798f6563ec45471ef93a00497b566c",
+          "sha256": "6504332389d98895af34887bbff40722c57cbebbb0ecb134910d7825a3b919c5",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1545,6 +1708,44 @@
             },
             {
               "bounds": {
+                "height": 12,
+                "width": 74,
+                "x": 18,
+                "y": 34
+              },
+              "brushId": "ink-pen",
+              "brushName": "Ink pen",
+              "color": "#047857",
+              "copies": 0,
+              "id": "s2",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 3,
+              "portalExits": 0,
+              "seed": 11
+            },
+            {
+              "bounds": {
+                "height": 12,
+                "width": 54,
+                "x": 98,
+                "y": 36
+              },
+              "brushId": "ink-pen",
+              "brushName": "Ink pen",
+              "color": "#7c3aed",
+              "copies": 0,
+              "id": "s3",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 3,
+              "portalExits": 0,
+              "seed": 12
+            },
+            {
+              "bounds": {
                 "height": 54,
                 "width": 84,
                 "x": 38,
@@ -1554,7 +1755,7 @@
               "brushName": "Ink pen",
               "color": "#111827",
               "copies": 0,
-              "id": "s2",
+              "id": "s4",
               "layerId": "@1",
               "live": false,
               "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
@@ -1573,7 +1774,7 @@
               "brushName": "Ink pen",
               "color": "#111827",
               "copies": 0,
-              "id": "s3",
+              "id": "s5",
               "layerId": "@1",
               "live": false,
               "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
@@ -1592,7 +1793,7 @@
               "brushName": "6B pencil",
               "color": "#be123c",
               "copies": 0,
-              "id": "s4",
+              "id": "s6",
               "layerId": "@1",
               "live": true,
               "points": 5,
@@ -1600,14 +1801,14 @@
               "seed": 3
             }
           ],
-          "total": 4
+          "total": 6
         },
         "loaded": [],
         "document": {
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:8cy-113rtgs1v8v"
+              "@1": "pixerate-asset:9ma-1teriq31uwg"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1663,7 +1864,7 @@
                 "layerId": "@1"
               },
               {
-                "at": 3,
+                "at": 5,
                 "data": {
                   "antialias": true,
                   "blend": "normal",
@@ -1712,7 +1913,7 @@
             "strokeTails": {
               "@1": {
                 "base": {
-                  "pixels": "pixerate-asset:6zm-rkbfguk5xc",
+                  "pixels": "pixerate-asset:8i6-27tiw1kbxlb",
                   "rect": {
                     "height": 256,
                     "width": 256,
@@ -1721,7 +1922,7 @@
                   }
                 },
                 "ids": [
-                  "s4"
+                  "s6"
                 ]
               }
             },
@@ -1808,8 +2009,91 @@
                     "spacing": 0.05
                   }
                 },
-                "color": "#111827",
+                "color": "#047857",
                 "id": "s2",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.5,
+                    "x": 20,
+                    "y": 40
+                  },
+                  {
+                    "pressure": 0.9,
+                    "x": 60,
+                    "y": 36
+                  },
+                  {
+                    "pressure": 0.6,
+                    "x": 90,
+                    "y": 44
+                  }
+                ],
+                "seed": 11
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#7c3aed",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.4,
+                    "t": 0,
+                    "x": 100,
+                    "y": 38
+                  },
+                  {
+                    "pressure": 1,
+                    "t": 90,
+                    "x": 130,
+                    "y": 46
+                  },
+                  {
+                    "pressure": 0.7,
+                    "t": 300,
+                    "x": 150,
+                    "y": 40
+                  }
+                ],
+                "seed": 12
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#111827",
+                "id": "s4",
                 "layerId": "@1",
                 "points": [
                   {
@@ -2489,7 +2773,7 @@
                   }
                 },
                 "color": "#111827",
-                "id": "s3",
+                "id": "s5",
                 "layerId": "@1",
                 "points": [
                   {
@@ -2873,7 +3157,7 @@
                   "variety": "pencil"
                 },
                 "color": "#be123c",
-                "id": "s4",
+                "id": "s6",
                 "layerId": "@1",
                 "points": [
                   {
@@ -2961,10 +3245,10 @@
           "kind": "paint"
         },
         "pixels": {
-          "file": "png/director-playback.7.png",
+          "file": "png/director-playback.8.png",
           "width": 160,
           "height": 120,
-          "sha256": "baf28d6191f0c86068541ec89e9d3f5272798f6563ec45471ef93a00497b566c",
+          "sha256": "6504332389d98895af34887bbff40722c57cbebbb0ecb134910d7825a3b919c5",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
