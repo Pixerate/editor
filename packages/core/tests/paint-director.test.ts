@@ -189,6 +189,25 @@ describe('paint tools with a director', () => {
     expect(c.getStrokes().map((s) => s.id)).toEqual(['s1', 's2', 's3']);
   });
 
+  it('acts out paint_strokes as one step, each stroke in its own colour', async () => {
+    const { c, r, seen } = setupTools();
+    const res = await r.callTool('paint_strokes', {
+      brushId: 'soft-pastel',
+      strokes: [
+        { points: line(10, 10, 100, 10, 12), color: '#aa3300' },
+        { points: line(10, 50, 100, 50, 12), color: '#1d4ed8' },
+      ],
+    });
+    expect(res.isError).toBeFalsy();
+    expect(c.getStrokes().map((s) => s.color)).toEqual(['#aa3300', '#1d4ed8']);
+    expect(seen.has('Bot')).toBe(true);
+    c.undo();
+    expect(c.getStrokes()).toHaveLength(0);
+    const bad = await r.callTool('paint_strokes', { strokes: [{ points: line(1, 1, 9, 9, 4) }, { points: [{ x: Number.NaN, y: 1 }] }] });
+    expect(bad.isError).toBe(true);
+    expect(c.getStrokes()).toHaveLength(0);
+  });
+
   it('turns director failures into tool errors that say what to fix', async () => {
     const { c, r } = setupTools();
     const res = await r.callTool('paint_stroke', { layerId: 'missing', points: [{ x: 1, y: 1 }] });
