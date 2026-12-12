@@ -1634,6 +1634,33 @@ public final class PaintEditorController {
 
     // MARK: - Brushes
 
+    /**
+     * A thumbnail of a brush: a test stroke on the current paper, as TypeScript's `brushThumbnail`. The
+     * active brush (the default) is drawn as it is now, unsaved edits included; another is drawn from
+     * the library. `color` (hex) defaults to the paint colour. Returns straight-alpha RGBA.
+     */
+    public func brushThumbnail(_ id: String? = nil, width: Int? = nil, height: Int? = nil, color: String? = nil) throws -> (width: Int, height: Int, data: [UInt8]) {
+        let b = id == nil || id == brush.id ? brush : try requireEntry(id!).brush
+        return try renderBrushThumbnail(b, paper: doc.paper, width: width, height: height, color: color ?? self.color, stampArt: stampArt)
+    }
+
+    /**
+     * The active brush's preview stroke as a job that can run off the main thread: the brush, paper,
+     * colour and the image art its tip and grain use are taken now, so later edits don't reach a job
+     * already running. The brush editor runs one after each edit (#1110).
+     */
+    public func brushPreviewJob(width: Int? = nil, height: Int? = nil, color: String? = nil) -> @Sendable () throws -> (width: Int, height: Int, data: [UInt8]) {
+        let b = brush, paper = doc.paper, colour = color ?? self.color
+        var refs = [b.stamp, b.tipGrain?.source].compactMap { $0 }
+        refs += (brushSpec.path("tip.stamps")?.arrayValue ?? []).compactMap(\.stringValue)
+        if let g = brushSpec.path("tip.grain.source")?.stringValue { refs.append(g) }
+        let lookup = stampArt
+        var art: [String: StampArt] = [:]
+        for ref in refs where art[ref] == nil { if let a = lookup(ref) { art[ref] = a } }
+        let snapshot = art
+        return { try renderBrushThumbnail(b, paper: paper, width: width, height: height, color: colour, stampArt: { snapshot[$0] }) }
+    }
+
     func findEntry(_ id: String) -> LibraryBrush? { brushEntries.first { $0.brush.id == id } }
 
     func requireEntry(_ id: String) throws -> LibraryBrush {
