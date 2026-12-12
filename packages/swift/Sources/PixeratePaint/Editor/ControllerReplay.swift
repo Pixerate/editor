@@ -140,6 +140,60 @@ extension PaintEditorController {
     }
 
     /**
+     * Paints many strokes from data as one undo step: one brush (and facets) and one layer for all
+     * of them (`shared`), each stroke with its own points and, optionally, its own colour or paint
+     * and seed. Every stroke behaves as `paintStroke`. All strokes are checked before any is painted;
+     * if one fails, none is kept.
+     */
+    public func paintStrokes(_ shared: PaintStrokeInit, strokes: [PaintStrokesItem]) throws -> JSONObject {
+        if strokes.isEmpty { throw PaintEditorError("strokes is empty; give at least one stroke with points.") }
+        if strokes.count > MAX_BATCH_STROKES {
+            throw PaintEditorError("strokes has \(strokes.count) strokes; send at most \(MAX_BATCH_STROKES) in one call and the rest in another.")
+        }
+        var total = 0
+        var checked: [PaintStrokesItem] = []
+        for (k, s) in strokes.enumerated() {
+            var item = s
+            do { item.points = try checkPoints(s.points) } catch let e as PaintEditorError {
+                throw PaintEditorError("strokes[\(k)].\(e.message)")
+            }
+            total += item.points.count
+            checked.append(item)
+        }
+        if total > MAX_BATCH_POINTS {
+            throw PaintEditorError("strokes has \(total) points in all; send at most \(MAX_BATCH_POINTS) in one call and the rest in another.")
+        }
+        let brushName = shared.brushId.flatMap { getBrush($0)?.name } ?? brush.name
+        return try group("\(brushName) strokes") {
+            var bounds: RasterRect? = nil
+            var dabs = 0
+            var strokeIds: [String] = []
+            var last: PaintStrokeResult? = nil
+            for item in checked {
+                var i = shared
+                if let c = item.color { i.color = c }
+                if let p = item.paint { i.paint = p }
+                if let s = item.seed { i.seed = s }
+                let r = try paintStroke(i, points: item.points)
+                last = r
+                bounds = unionRectOpt(bounds, r.bounds)
+                dabs += r.dabs
+                if let id = r.strokeId { strokeIds.append(id) }
+            }
+            var out: JSONObject = [
+                "layerId": .string(last?.layerId ?? shared.layerId ?? doc.activeLayerId ?? ""),
+                "bounds": rectJSON(bounds),
+                "dabs": .number(Double(dabs)),
+                "strokeIds": .array(strokeIds.map { .string($0) }),
+                "count": .number(Double(checked.count)),
+            ]
+            if let load = last?.mixerLoad { out["mixerLoad"] = loadResult(load) }
+            if let w = last?.wet { out["wet"] = .bool(w) }
+            return out
+        }
+    }
+
+    /**
      * Replays recorded strokes, varied (moved, scaled, rotated, flipped, recoloured, with another
      * brush or layer), `repeat` times: all of it one undo step. Returns the new strokes.
      */
@@ -228,5 +282,37 @@ extension PaintEditorController {
             }
         }
         try await prepareEffectPaints(paints)
+    }
+}
+
+/// The most strokes one `paintStrokes` call paints.
+public let MAX_BATCH_STROKES = 2000
+/// The most points, over all its strokes, one `paintStrokes` call takes.
+public let MAX_BATCH_POINTS = 200_000
+
+/// One stroke of a `paintStrokes` batch: its samples and what it paints with, if not the batch's.
+public struct PaintStrokesItem {
+    public var points: [PenPoint]
+    /// Default the editor colour, or the tracing image's colour at the first point when it samples colours.
+    public var color: String?
+    /// Colour or gradient paint for this stroke (wins over `color`).
+    public var paint: JSONValue?
+    /// Jitter seed (default: a new one).
+    public var seed: Int?
+
+    public init(points: [PenPoint], color: String? = nil, paint: JSONValue? = nil, seed: Int? = nil) {
+        self.points = points
+        self.color = color
+        self.paint = paint
+        self.seed = seed
+    }
+
+    /// From a `paint_strokes` stroke object (already validated against the tool's schema).
+    public init(json: JSONValue) {
+        let o = json.objectValue ?? [:]
+        points = (o["points"]?.arrayValue ?? []).compactMap(PenPoint.init(json:))
+        color = o["color"]?.stringValue
+        paint = o["paint"]
+        seed = o["seed"]?.numberValue.map { Int($0) }
     }
 }
