@@ -11,6 +11,7 @@ import { HARMONY_KINDS } from './color';
 import type { PaintEditorController } from './controller';
 import { SYMMETRY_MODES, symmetryCopies, type ReferenceImage, type TracingImage } from './guides';
 import type { PenPoint } from './engine';
+import { MAX_TRACE_POLYGONS, MAX_TRACE_POLYGON_POINTS, MAX_TRACE_STROKES, TRACE_MODES, type TraceMask, type TraceMode, type TracePressure } from './trace-strokes';
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
@@ -163,6 +164,77 @@ export function createPaintGuideTools(c: PaintEditorController): PaintAgentTool[
       handler: () => {
         c.clearTracingImage();
         return { tracing: null };
+      },
+    },
+    {
+      name: 'trace_image_strokes',
+      title: 'Trace an image into strokes',
+      description: `Traces an image, or a masked region of it, into painterly strokes that follow its forms and take its colours, and returns them without painting anything: pass strokes straight to paint_strokes with the brush, layer and colour treatment of the pass. The image is the tracing image (default, where it is placed), png (fitted to the canvas as set_tracing_image fits it, or at rect) or a layer's paint (layerId). mode flow grows each stroke both ways along the image's direction field from seeds on a jittered grid, stopping where it leaves the mask, where the colour drifts beyond colorTolerance from the seed's, or at length; fixed-angle does the same at one angle (a sea, a wash); contours returns outlines (edges inside the mask, longest first) for ink or pencil. The image is simplified first so strokes sample flat colour, not noise; its analysis is cached, so tracing one picture region by region is quick. The same image, settings and seed give the same strokes. At most ${MAX_TRACE_STROKES} strokes and 200000 points (one paint_strokes call). Returns strokes (each { points: [{ x, y, pressure, t }], color }), count, candidates (seeds or outlines there were), truncated (true when maxStrokes or the point limit cut it short), mode and rect (where the image lies, document pixels).`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          png: { ...PNG, description: 'The image to trace as a PNG, base64 or a data:image/png URL (default: the tracing image). Fitted to the canvas, keeping its shape, unless rect is given.' },
+          layerId: { type: 'string', minLength: 1, description: 'Trace this layer\'s paint instead (a layer id from list_layers), where it lies on the canvas.' },
+          rect: { ...RECT, description: 'Where png or the tracing image lies, in document pixels (default: png fitted to the canvas; the tracing image where it is placed). Not with layerId.' },
+          mode: { type: 'string', enum: [...TRACE_MODES], description: 'flow (default): along the forms; fixed-angle: every stroke at angle; contours: outlines.' },
+          mask: {
+            type: 'object',
+            description: 'Where strokes may go; every part given must hold. Default: everywhere the image is (not its clear pixels, not the canvas margins).',
+            properties: {
+              polygons: { type: 'array', minItems: 1, maxItems: MAX_TRACE_POLYGONS, description: 'Regions in document pixels; a point inside any of them is in.', items: { type: 'array', minItems: 3, maxItems: MAX_TRACE_POLYGON_POINTS, description: 'A polygon: its corners in order.', items: POINT } },
+              color: { ...COLOR, description: 'Only where the image is near this colour #rrggbb (Lab ΔE within colorTolerance).' },
+              colorTolerance: { type: 'number', minimum: 0, maximum: 200, description: 'ΔE in Lab for mask color (default 20; 10 is close, 40 loose).' },
+              minLightness: { type: 'number', minimum: 0, maximum: 100, description: 'Only where the image\'s Lab lightness is at least this, 0 black..100 white (default 0).' },
+              maxLightness: { type: 'number', minimum: 0, maximum: 100, description: 'Only where it is at most this (default 100).' },
+            },
+            additionalProperties: false,
+          },
+          spacing: { type: 'number', minimum: 1, maximum: 500, description: 'flow / fixed-angle: seed grid spacing in document pixels; smaller gives more, denser strokes (default 12).' },
+          length: { type: 'number', minimum: 1, maximum: 4000, description: 'Longest stroke in document pixels (default 60).' },
+          minLength: { type: 'number', minimum: 0, maximum: 4000, description: 'Shorter strokes are dropped, document pixels (default 2 × step).' },
+          step: { type: 'number', minimum: 0.5, maximum: 100, description: 'Distance between points in document pixels (default 3).' },
+          colorTolerance: { type: 'number', minimum: 0, maximum: 200, description: 'flow / fixed-angle: a stroke stops where the image differs from its seed\'s colour by more than this ΔE in Lab (default 18; lower keeps strokes inside flat areas).' },
+          angle: { type: 'number', minimum: -360, maximum: 360, description: 'Degrees clockwise from +x: every stroke\'s angle in fixed-angle; in flow, the direction where the image has none (flat areas; default 0, horizontal).' },
+          minCoherence: { type: 'number', minimum: 0, maximum: 1, description: 'flow: how clear the image\'s direction must be (0..1) for a stroke to turn with it; below it the stroke keeps its course (default 0.12).' },
+          wobble: { type: 'number', minimum: 0, maximum: 1, description: 'Sideways wander per step, 0 straight..1 shaky (default 0).' },
+          hueJitter: { type: 'number', minimum: 0, maximum: 180, description: 'Shift each stroke\'s hue by up to ± this many degrees (default 0).' },
+          valueJitter: { type: 'number', minimum: 0, maximum: 1, description: 'Shift each stroke\'s value (brightness) by up to ± this fraction (default 0).' },
+          warm: { type: 'number', minimum: -1, maximum: 1, description: 'Warm (+, towards orange) or cool (−, towards blue) every colour, -1..1 (default 0).' },
+          lighten: { type: 'number', minimum: 0, maximum: 1, description: 'Mix every colour towards white, 0..1 (default 0). Washes want about 0.4–0.6: wet paint reads stronger than planned.' },
+          color: { ...COLOR, description: 'One colour #rrggbb for every stroke instead of the image\'s, such as an ink for contours; jitter, warm and lighten still apply.' },
+          simplify: { type: 'integer', minimum: 0, maximum: 6, description: 'Edge-preserving smoothing passes before tracing, 0 none..6 posterised (default 2).' },
+          saturation: { type: 'number', minimum: 0, maximum: 3, description: 'Saturation of the simplified image, 1 unchanged (default 1.15).' },
+          pressure: {
+            type: 'object',
+            description: 'The pressure along each stroke: ramps up from start to peak, holds, tapers to end.',
+            properties: {
+              start: { type: 'number', minimum: 0, maximum: 1, description: 'Pressure at the start, 0..1 (default 0.35).' },
+              peak: { type: 'number', minimum: 0, maximum: 1, description: 'Pressure in the middle, 0..1 (default 1).' },
+              end: { type: 'number', minimum: 0, maximum: 1, description: 'Pressure at the end, 0..1 (default 0.15).' },
+              ramp: { type: 'number', minimum: 0, maximum: 1, description: 'Fraction of the stroke spent ramping up (default 0.2).' },
+              taper: { type: 'number', minimum: 0, maximum: 1, description: 'Fraction of the stroke spent tapering (default 0.3).' },
+            },
+            additionalProperties: false,
+          },
+          speed: { type: 'number', minimum: 1, maximum: 100000, description: 'Pen speed for the points\' t timings, document pixels per second (default 600).' },
+          edgeThreshold: { type: 'number', minimum: 0.01, maximum: 1, description: 'contours: how strong an edge must be, as a fraction of the strongest in the mask; lower finds fainter outlines (default 0.3).' },
+          tolerance: { type: 'number', minimum: 0, maximum: 50, description: 'contours: simplify outlines to within this many document pixels (default 1.5).' },
+          maxStrokes: { type: 'integer', minimum: 1, maximum: MAX_TRACE_STROKES, description: `Most strokes to return (default ${MAX_TRACE_STROKES}); flow seeds are shuffled, so a cap thins the region evenly, and contours keep the longest.` },
+          seed: { type: 'integer', minimum: 0, maximum: 4294967295, description: 'Random seed for seed placement, wobble and jitter (default 1); the same seed gives the same strokes.' },
+        },
+        additionalProperties: false,
+      },
+      image: 'png',
+      annotations: { title: 'Trace an image into strokes', ...READ },
+      coordinates: { in: ['rect', 'mask.polygons[].[]'], out: ['rect', 'strokes[].points[]'] },
+      handler: (a) => {
+        const r = c.traceImageStrokes({
+          ...(a as Record<string, unknown>),
+          mode: a.mode as TraceMode | undefined,
+          mask: a.mask as TraceMask | undefined,
+          pressure: a.pressure as TracePressure | undefined,
+        } as Parameters<PaintEditorController['traceImageStrokes']>[0]);
+        return { strokes: r.strokes, count: r.count, candidates: r.candidates, truncated: r.truncated, mode: (a.mode as string | undefined) ?? 'flow', rect: r.rect };
       },
     },
     {

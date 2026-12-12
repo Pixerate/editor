@@ -2341,6 +2341,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "`placeImage`, `transformLayer`, `resampleImage`, `MixingPad`, `colorHarmony`, colours and swatches in `PaintColorPanel` (wheel, harmonies, mixing pad and tracing views: Planned (#533))"
       },
       {
+        "feature": "Trace Image into Strokes (an image, or a masked region of it, traced into painterly strokes returned unpainted for `paint_strokes`: the tracing image, a PNG fitted as the tracing image is, or a layer; masks of polygons, a colour range and a lightness range; `flow` along a structure-tensor direction field of the simplified image with Lab colour tolerance, `fixed-angle`, and `contours` (Canny outlines chained, simplified and split into runs); jitter, warmth, lightening, wobble, pressure curve and timings; the image's analysis cached per image; the same seed gives the same strokes in TypeScript and Swift; `trace_image_strokes` agent tool)",
+        "core": "`traceImageStrokes`, `traceField`, `traceStrokes`",
+        "react": "`useAgentToolProvider` (agent tool, no panel)",
+        "svelte": "`useAgentToolProvider` (agent tool, no panel)",
+        "swift": "`traceImageStrokes`, `traceField`, `traceStrokes` (bit-identical strokes, checked by the `trace-image-strokes` scenario)"
+      },
+      {
         "feature": "Paint Documents & Export (JSON with PNG layer assets through the image editor's layer serializer, external asset stores holding the PNGs and, as content-addressed JSON runs, the stroke data (stroke log, events, stroke layers' strokes) so the document stays small, `strokes: 'replay'` to keep only the stroke log the colour-scheme replay needs, unknown fields kept for later phases; PNG in pure TypeScript, JPEG / WebP through a canvas or a host encoder, PSD through the shared PSD writer with the paper as a locked layer; `render_preview` (the whole canvas or one area, `rect`), `export_image`, `export_psd`, `get_paint_document`, `load_paint_document`, `new_canvas`, `set_canvas`, `undo_paint`, `redo_paint` agent tools; with the host's document store also `save_paint_document`, `list_saved_paint_documents`, `open_saved_paint_document`, `find_unreferenced_paint_assets`, `delete_unreferenced_paint_assets`)",
         "core": "`toJSON`, `loadJSON`, `toJSONExternal`, `loadJSONAsync`, `exportPng`, `exportImage`, `exportPsd`",
         "react": "`<PaintToolbar>` Save / Open / PNG / JPEG / PSD",

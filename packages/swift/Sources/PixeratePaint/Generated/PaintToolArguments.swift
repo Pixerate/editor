@@ -1559,6 +1559,99 @@ public struct ClearTracingImageArguments: Sendable {
     }
 }
 
+/// Arguments of `trace_image_strokes`.
+public struct TraceImageStrokesArguments: Sendable {
+    /// flow (default): along the forms; fixed-angle: every stroke at angle; contours: outlines.
+    public enum Mode: String, CaseIterable, Sendable {
+        case flow
+        case fixedAngle = "fixed-angle"
+        case contours
+    }
+
+    /// The image to trace as a PNG, base64 or a data:image/png URL (default: the tracing image).
+    public var png: String?
+    /// Trace this layer's paint instead (a layer id from list_layers), where it lies on the canvas.
+    public var layerId: String?
+    /// Where png or the tracing image lies, in document pixels (default: png fitted to the canvas; the tracing image where it is placed).
+    public var rect: JSONValue?
+    /// flow (default): along the forms; fixed-angle: every stroke at angle; contours: outlines.
+    public var mode: Mode?
+    /// Where strokes may go; every part given must hold.
+    public var mask: JSONValue?
+    /// flow / fixed-angle: seed grid spacing in document pixels; smaller gives more, denser strokes (default 12).
+    public var spacing: Double?
+    /// Longest stroke in document pixels (default 60).
+    public var length: Double?
+    /// Shorter strokes are dropped, document pixels (default 2 × step).
+    public var minLength: Double?
+    /// Distance between points in document pixels (default 3).
+    public var step: Double?
+    /// flow / fixed-angle: a stroke stops where the image differs from its seed's colour by more than this ΔE in Lab (default 18; lower keeps strokes inside flat areas).
+    public var colorTolerance: Double?
+    /// Degrees clockwise from +x: every stroke's angle in fixed-angle; in flow, the direction where the image has none (flat areas; default 0, horizontal).
+    public var angle: Double?
+    /// flow: how clear the image's direction must be (0..1) for a stroke to turn with it; below it the stroke keeps its course (default 0.12).
+    public var minCoherence: Double?
+    /// Sideways wander per step, 0 straight..1 shaky (default 0).
+    public var wobble: Double?
+    /// Shift each stroke's hue by up to ± this many degrees (default 0).
+    public var hueJitter: Double?
+    /// Shift each stroke's value (brightness) by up to ± this fraction (default 0).
+    public var valueJitter: Double?
+    /// Warm (+, towards orange) or cool (−, towards blue) every colour, -1..1 (default 0).
+    public var warm: Double?
+    /// Mix every colour towards white, 0..1 (default 0).
+    public var lighten: Double?
+    /// One colour #rrggbb for every stroke instead of the image's, such as an ink for contours; jitter, warm and lighten still apply.
+    public var color: String?
+    /// Edge-preserving smoothing passes before tracing, 0 none..6 posterised (default 2).
+    public var simplify: Int?
+    /// Saturation of the simplified image, 1 unchanged (default 1.15).
+    public var saturation: Double?
+    /// The pressure along each stroke: ramps up from start to peak, holds, tapers to end.
+    public var pressure: JSONValue?
+    /// Pen speed for the points' t timings, document pixels per second (default 600).
+    public var speed: Double?
+    /// contours: how strong an edge must be, as a fraction of the strongest in the mask; lower finds fainter outlines (default 0.3).
+    public var edgeThreshold: Double?
+    /// contours: simplify outlines to within this many document pixels (default 1.5).
+    public var tolerance: Double?
+    /// Most strokes to return (default 2000); flow seeds are shuffled, so a cap thins the region evenly, and contours keep the longest.
+    public var maxStrokes: Int?
+    /// Random seed for seed placement, wobble and jitter (default 1); the same seed gives the same strokes.
+    public var seed: Int?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        png = try args.string("png")
+        layerId = try args.string("layerId")
+        rect = args.argument("rect")
+        mode = try args.enumeration("mode", as: Mode.self)
+        mask = args.argument("mask")
+        spacing = try args.number("spacing")
+        length = try args.number("length")
+        minLength = try args.number("minLength")
+        step = try args.number("step")
+        colorTolerance = try args.number("colorTolerance")
+        angle = try args.number("angle")
+        minCoherence = try args.number("minCoherence")
+        wobble = try args.number("wobble")
+        hueJitter = try args.number("hueJitter")
+        valueJitter = try args.number("valueJitter")
+        warm = try args.number("warm")
+        lighten = try args.number("lighten")
+        color = try args.string("color")
+        simplify = try args.integer("simplify")
+        saturation = try args.number("saturation")
+        pressure = args.argument("pressure")
+        speed = try args.number("speed")
+        edgeThreshold = try args.number("edgeThreshold")
+        tolerance = try args.number("tolerance")
+        maxStrokes = try args.integer("maxStrokes")
+        seed = try args.integer("seed")
+    }
+}
+
 /// Arguments of `add_reference_image`.
 public struct AddReferenceImageArguments: Sendable {
     /// The image as a PNG, base64 or a data:image/png URL.
@@ -5095,6 +5188,7 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .setTracingImage: try SetTracingImageArguments(args)
     case .updateTracingImage: try UpdateTracingImageArguments(args)
     case .clearTracingImage: try ClearTracingImageArguments(args)
+    case .traceImageStrokes: try TraceImageStrokesArguments(args)
     case .addReferenceImage: try AddReferenceImageArguments(args)
     case .listReferenceImages: try ListReferenceImagesArguments(args)
     case .updateReferenceImage: try UpdateReferenceImageArguments(args)
