@@ -150,7 +150,7 @@ export const FormulaHints: React.FC<FormulaHintsProps> = ({ inputRef, value, onA
               <span
                 key={i}
                 data-active={part.active ? '' : undefined}
-                className={part.active ? 'font-bold text-primary underline' : ''}
+                className={part.active ? 'font-bold text-primary text-primary-text underline' : ''}
               >
                 {part.text}
               </span>

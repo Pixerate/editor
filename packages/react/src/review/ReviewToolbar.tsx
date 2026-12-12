@@ -40,7 +40,7 @@ export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
     <div className={className} role="toolbar" aria-label="Review">
       <button
         type="button"
-        className={`${buttonClass} ${review.enabled ? "bg-primary/10 text-primary" : ""}`}
+        className={`${buttonClass} ${review.enabled ? "bg-primary/10 text-primary text-primary-text" : ""}`}
         aria-pressed={review.enabled}
         disabled={!editor}
         onClick={review.toggle}

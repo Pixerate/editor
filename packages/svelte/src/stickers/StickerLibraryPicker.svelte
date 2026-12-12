@@ -62,7 +62,7 @@
     </div>
     <div class="flex items-center justify-between text-[10px] text-muted-foreground">
       <span>{s.loading ? 'Loading…' : `${s.items.length} of ${s.total}`}</span>
-      {#if s.hasMore}<button type="button" class="font-medium text-primary hover:underline" onclick={() => void browser.more()}>More</button>{/if}
+      {#if s.hasMore}<button type="button" class="font-medium text-primary text-primary-text hover:underline" onclick={() => void browser.more()}>More</button>{/if}
     </div>
     {#if s.error}<p role="alert" class="text-[11px] text-destructive">{s.error}</p>{/if}
   {/if}

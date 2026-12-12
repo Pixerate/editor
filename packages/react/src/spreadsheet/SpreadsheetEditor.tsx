@@ -702,7 +702,7 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
           {coordLabel}
         </div>
         <div className="flex items-center text-muted-foreground select-none">
-          <span className="italic font-serif font-bold text-sm text-primary">fx</span>
+          <span className="italic font-serif font-bold text-sm text-primary text-primary-text">fx</span>
         </div>
         <input
           ref={formulaBarRef}
@@ -791,7 +791,7 @@ export const SpreadsheetEditor: React.FC<SpreadsheetEditorProps> = ({
                   <div className="flex items-center justify-between gap-1 min-w-0 overflow-hidden truncate">
                     <span className="truncate font-semibold text-foreground text-xs min-w-0">{col.title}</span>
                     {filteredColIds.has(col.id) && (
-                      <span className="text-[10px] text-primary shrink-0" title="Filtered" data-filtered="true">⏷</span>
+                      <span className="text-[10px] text-primary text-primary-text shrink-0" title="Filtered" data-filtered="true">⏷</span>
                     )}
                     <span className="text-[10px] text-muted-foreground/70 font-mono font-normal shrink-0">({col.key})</span>
                   </div>

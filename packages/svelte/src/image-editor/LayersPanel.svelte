@@ -530,7 +530,7 @@
             data-testid="layer-fx-badge"
             aria-label={fxOn ? `Turn effects off for ${row.label}` : `Turn effects on for ${row.label}`}
             aria-pressed={fxOn}
-            class="text-[9px] italic font-semibold {fxOn ? 'text-primary' : 'text-muted-foreground/70 line-through'}"
+            class="text-[9px] italic font-semibold {fxOn ? 'text-primary text-primary-text' : 'text-muted-foreground/70 line-through'}"
             onclick={(e) => {
               e.stopPropagation();
               attempt(() => controller.setLayerEffectsEnabled(layer.id, !fxOn));

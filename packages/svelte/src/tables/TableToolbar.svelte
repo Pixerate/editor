@@ -23,7 +23,7 @@
     showWhenOutside = false,
     class: className = "flex flex-wrap items-center gap-1 text-xs",
     buttonClass = "rounded px-2 py-1 text-foreground hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent",
-    activeButtonClass = "bg-primary/10 text-primary",
+    activeButtonClass = "bg-primary/10 text-primary text-primary-text",
     separatorClass = "mx-1 h-4 w-px bg-border",
     onaction,
   }: Props = $props();
