@@ -171,6 +171,13 @@ public final class AgentToolProvider {
     }
 
     public var tools: [AgentTool] { readTools() }
+
+    /// The same provider (id, namespace, toolset, change signal and hidden tools) with each tool
+    /// passed through `transform`, e.g. to give some tools another handler (paint playback).
+    public func mapTools(_ transform: @escaping (AgentTool) -> AgentTool) -> AgentToolProvider {
+        let read = readTools
+        return AgentToolProvider(id: id, namespace: namespace, title: title, description: description, skill: skill, tools: { read().map(transform) }, subscribe: subscribe, unavailableTool: unavailableTool)
+    }
 }
 
 /// A tool call as a middleware sees it (arguments already validated).

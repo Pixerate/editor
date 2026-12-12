@@ -264,7 +264,8 @@ extension PaintEditorController {
     func emit(_ dirty: [RasterRect]? = nil) {
         syncSurfaceTilt()
         syncGravityWells()
-        if previewing || grouping != nil { return }
+        // A live group (`groupLive`) is shown as it is painted; a `group` once, at its end.
+        if previewing || (grouping != nil && liveGroup == nil) { return }
         if emitHold > 0 {
             emitHeld = true
             return
@@ -299,7 +300,9 @@ extension PaintEditorController {
 
     /// Why the editor can't start something now (a stroke is open), or nil.
     public func busyReason() -> String? {
-        liveStroke != nil ? "A stroke is in progress; end or cancel it first." : nil
+        if liveStroke != nil { return "A stroke is in progress; end or cancel it first." }
+        if let g = liveGroup, g.inside == 0 { return "\"\(g.label)\" is still being painted; wait for it to finish first." }
+        return nil
     }
 
     /**
@@ -309,6 +312,7 @@ extension PaintEditorController {
      */
     public func beginStroke(_ initIn: PaintStrokeInit = PaintStrokeInit()) throws -> PaintLiveStroke {
         if liveStroke != nil { throw PaintEditorError("A stroke is in progress; end or cancel it before starting another.") }
+        try requireNoLiveGroup("painting")
         flushCulturePreview()
         var i = initIn
         if i.snapToPerspective == nil { i.snapToPerspective = true }

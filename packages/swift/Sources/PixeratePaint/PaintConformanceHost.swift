@@ -9,11 +9,14 @@ import PixerateCore
  * envelope) and the composited pixels. Wet paint runs with the GPU engine off, as in the TS host. `setup` is the scenario's editor options (`width`,
  * `height`, `dpi`, `paper`, `brushId`, `color`, `authoredEffects`, `rawShaders`, `authoredEffectLimits`, `colorScheme`), and the house style
  * (`style`, `brushStyle`, `brand` and `readOnly`, as `PaintStyleSetup`). Provider effects come from `FakeEffectProvider` (with paint hints for `effectPaintHints: true`),
- * as the TS host uses the fake provider.
+ * as the TS host uses the fake provider. `director: true` acts the directed tools out through a
+ * `PaintDirector` on an instant clock (`withPaintPlayback`, #1120), as the TS host does.
  */
 public final class PaintConformanceHost: ConformanceHost {
     public let controller: PaintEditorController
     private let registry = ToolRegistry(validateArguments: true)
+    /// The director acting the directed tools out (`setup.director`), or nil.
+    public private(set) var director: PaintDirector?
 
     public init(setup: JSONObject) throws {
         let paper = setup["paper"]
@@ -34,7 +37,14 @@ public final class PaintConformanceHost: ConformanceHost {
         if setup["stickers"] == "fake", let p = try? combineStickerProviders([editorStickers(), createFakeStickerProvider()]) {
             controller.setStickersProvider(p)
         }
-        _ = try registry.register(createPaintEditorToolProvider(controller))
+        let editorTools = try createPaintEditorToolProvider(controller)
+        if setup["director"] == .bool(true) {
+            let director = PaintDirector(controller: controller, clock: InstantPresenceClock(), options: PaintDirectorOptions(linger: 0))
+            self.director = director
+            _ = try registry.register(withPaintPlayback(editorTools, director: director))
+        } else {
+            _ = try registry.register(editorTools)
+        }
         _ = try registry.register(createPaintEffectsToolProvider(controller))
         _ = try registry.register(createPaintEffectAuthoringToolProvider(controller))
         _ = try registry.register(createPaintBrushLibraryToolProvider(controller))

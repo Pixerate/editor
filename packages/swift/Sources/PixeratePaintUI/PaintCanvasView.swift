@@ -103,6 +103,8 @@ public struct PaintCanvasView: View {
                 }
                 .accessibilityLabel("Painting")
                 .accessibilityValue(ghosts.map(\.accessibilityLabel).joined(separator: ", "))
+                // Agents' cursors (`model.presence`, with a director): where each is painting.
+                if let presence = model.presence { PaintPresenceOverlay(presence: presence, transform: t) }
                 if interactive { PaintInputView(model: model) }
             }
             .onAppear {

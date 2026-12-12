@@ -1,0 +1,2974 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "director-playback",
+  "description": "Agent playback (#1120): with a director on an instant clock, paint_stroke, stroke_path, fill_layer, fill_region and replay_strokes are acted out by the agent's cursor (strokes painted live through the live-stroke path) and paint what the tools paint at once.",
+  "setup": {
+    "width": 160,
+    "height": 120,
+    "director": true
+  },
+  "steps": [
+    {
+      "tool": "fill_layer",
+      "arguments": {
+        "color": "#f1e6c8",
+        "opacity": 0.6
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 120,
+            "width": 160,
+            "x": 0,
+            "y": 0
+          },
+          "layerId": "@1"
+        },
+        "pixels": {
+          "file": "png/director-playback.1.png",
+          "width": 160,
+          "height": 120,
+          "sha256": "a42cdfdc38dc376f479a97243753d8db02b9733b3e7e0565547bbe3643f8a46f",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "color": "#1d4ed8",
+        "seed": 3,
+        "points": [
+          {
+            "x": 12,
+            "y": 20,
+            "pressure": 0.3,
+            "t": 0
+          },
+          {
+            "x": 40,
+            "y": 14,
+            "pressure": 0.7,
+            "t": 120
+          },
+          {
+            "x": 70,
+            "y": 26,
+            "pressure": 1,
+            "t": 260
+          },
+          {
+            "x": 104,
+            "y": 18,
+            "pressure": 0.8,
+            "t": 330
+          },
+          {
+            "x": 140,
+            "y": 30,
+            "pressure": 0.4,
+            "t": 600
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 27,
+            "width": 138,
+            "x": 7,
+            "y": 9
+          },
+          "dabs": 263,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        },
+        "pixels": {
+          "file": "png/director-playback.2.png",
+          "width": 160,
+          "height": 120,
+          "sha256": "aec7818482bd2e47084c20fe278d356700f1dfee82d6c6e14334e6e3548f4c90",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "stroke_path",
+      "arguments": {
+        "path": "M 40 50 L 120 50 L 120 100 L 40 100 Z M 20 110 C 60 70 100 130 150 104",
+        "brushId": "ink-pen",
+        "color": "#111827",
+        "pressure": [
+          0.4,
+          1,
+          0.6
+        ],
+        "seed": 7
+      },
+      "pixels": true,
+      "document": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 69,
+            "width": 138,
+            "x": 16,
+            "y": 46
+          },
+          "dabs": 786,
+          "layerId": "@1",
+          "strokeIds": [
+            "s2",
+            "s3"
+          ]
+        },
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:65q-1z0r4ucc4zt"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 80,
+                  "y": 60
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 120,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "paintEvents": [
+              {
+                "at": 0,
+                "data": {
+                  "blend": "normal",
+                  "color": "#f1e6c8",
+                  "grain": 0,
+                  "opacity": 0.6,
+                  "pressure": 0.5
+                },
+                "kind": "fill",
+                "layerId": "@1"
+              }
+            ],
+            "paper": {
+              "absorption": 0.7,
+              "color": "#f7f3ea",
+              "depth": 0.5,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Cold pressed watercolour",
+              "pattern": "cold-pressed",
+              "permeability": 0.5,
+              "preset": "cold-pressed",
+              "roughness": 0.6,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokeTails": {
+              "@1": {
+                "base": {
+                  "pixels": "pixerate-asset:n2-23unibvjcst",
+                  "rect": {
+                    "height": 256,
+                    "width": 256,
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                "ids": [
+                  "s1",
+                  "s2",
+                  "s3"
+                ]
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "grain": 0.7
+                  },
+                  "dynamics": {
+                    "minSize": 0.5,
+                    "pressureOpacity": true,
+                    "pressureSmoothing": 0.3,
+                    "smoothing": 0.2,
+                    "tiltOpacity": 0.35,
+                    "tiltRoundness": 0.75,
+                    "tiltSize": 1
+                  },
+                  "id": "pencil-6b",
+                  "kind": "mark",
+                  "medium": "dry",
+                  "name": "6B pencil",
+                  "tip": {
+                    "flow": 0.75,
+                    "hardness": 0.55,
+                    "shape": "round",
+                    "size": 7,
+                    "spacing": 0.07
+                  },
+                  "variety": "pencil"
+                },
+                "color": "#1d4ed8",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.3,
+                    "t": 0,
+                    "x": 12,
+                    "y": 20
+                  },
+                  {
+                    "pressure": 0.7,
+                    "t": 120,
+                    "x": 40,
+                    "y": 14
+                  },
+                  {
+                    "pressure": 1,
+                    "t": 260,
+                    "x": 70,
+                    "y": 26
+                  },
+                  {
+                    "pressure": 0.8,
+                    "t": 330,
+                    "x": 104,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.4,
+                    "t": 600,
+                    "x": 140,
+                    "y": 30
+                  }
+                ],
+                "seed": 3
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#111827",
+                "id": "s2",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.4,
+                    "x": 40,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.409,
+                    "x": 42,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.418,
+                    "x": 44,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.428,
+                    "x": 46,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.437,
+                    "x": 48,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.446,
+                    "x": 50,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.455,
+                    "x": 52,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.465,
+                    "x": 54,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.474,
+                    "x": 56,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.483,
+                    "x": 58,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.492,
+                    "x": 60,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.502,
+                    "x": 62,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.511,
+                    "x": 64,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.52,
+                    "x": 66,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.529,
+                    "x": 68,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.538,
+                    "x": 70,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.548,
+                    "x": 72,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.557,
+                    "x": 74,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.566,
+                    "x": 76,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.575,
+                    "x": 78,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.585,
+                    "x": 80,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.594,
+                    "x": 82,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.603,
+                    "x": 84,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.612,
+                    "x": 86,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.622,
+                    "x": 88,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.631,
+                    "x": 90,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.64,
+                    "x": 92,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.649,
+                    "x": 94,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.658,
+                    "x": 96,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.668,
+                    "x": 98,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.677,
+                    "x": 100,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.686,
+                    "x": 102,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.695,
+                    "x": 104,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.705,
+                    "x": 106,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.714,
+                    "x": 108,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.723,
+                    "x": 110,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.732,
+                    "x": 112,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.742,
+                    "x": 114,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.751,
+                    "x": 116,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.76,
+                    "x": 118,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.769,
+                    "x": 120,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.778,
+                    "x": 120,
+                    "y": 52
+                  },
+                  {
+                    "pressure": 0.788,
+                    "x": 120,
+                    "y": 54
+                  },
+                  {
+                    "pressure": 0.797,
+                    "x": 120,
+                    "y": 56
+                  },
+                  {
+                    "pressure": 0.806,
+                    "x": 120,
+                    "y": 58
+                  },
+                  {
+                    "pressure": 0.815,
+                    "x": 120,
+                    "y": 60
+                  },
+                  {
+                    "pressure": 0.825,
+                    "x": 120,
+                    "y": 62
+                  },
+                  {
+                    "pressure": 0.834,
+                    "x": 120,
+                    "y": 64
+                  },
+                  {
+                    "pressure": 0.843,
+                    "x": 120,
+                    "y": 66
+                  },
+                  {
+                    "pressure": 0.852,
+                    "x": 120,
+                    "y": 68
+                  },
+                  {
+                    "pressure": 0.862,
+                    "x": 120,
+                    "y": 70
+                  },
+                  {
+                    "pressure": 0.871,
+                    "x": 120,
+                    "y": 72
+                  },
+                  {
+                    "pressure": 0.88,
+                    "x": 120,
+                    "y": 74
+                  },
+                  {
+                    "pressure": 0.889,
+                    "x": 120,
+                    "y": 76
+                  },
+                  {
+                    "pressure": 0.898,
+                    "x": 120,
+                    "y": 78
+                  },
+                  {
+                    "pressure": 0.908,
+                    "x": 120,
+                    "y": 80
+                  },
+                  {
+                    "pressure": 0.917,
+                    "x": 120,
+                    "y": 82
+                  },
+                  {
+                    "pressure": 0.926,
+                    "x": 120,
+                    "y": 84
+                  },
+                  {
+                    "pressure": 0.935,
+                    "x": 120,
+                    "y": 86
+                  },
+                  {
+                    "pressure": 0.945,
+                    "x": 120,
+                    "y": 88
+                  },
+                  {
+                    "pressure": 0.954,
+                    "x": 120,
+                    "y": 90
+                  },
+                  {
+                    "pressure": 0.963,
+                    "x": 120,
+                    "y": 92
+                  },
+                  {
+                    "pressure": 0.972,
+                    "x": 120,
+                    "y": 94
+                  },
+                  {
+                    "pressure": 0.982,
+                    "x": 120,
+                    "y": 96
+                  },
+                  {
+                    "pressure": 0.991,
+                    "x": 120,
+                    "y": 98
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 120,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.994,
+                    "x": 118,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.988,
+                    "x": 116,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.982,
+                    "x": 114,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.975,
+                    "x": 112,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.969,
+                    "x": 110,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.963,
+                    "x": 108,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.957,
+                    "x": 106,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.951,
+                    "x": 104,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.945,
+                    "x": 102,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.938,
+                    "x": 100,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.932,
+                    "x": 98,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.926,
+                    "x": 96,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.92,
+                    "x": 94,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.914,
+                    "x": 92,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.908,
+                    "x": 90,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.902,
+                    "x": 88,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.895,
+                    "x": 86,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.889,
+                    "x": 84,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.883,
+                    "x": 82,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.877,
+                    "x": 80,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.871,
+                    "x": 78,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.865,
+                    "x": 76,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.858,
+                    "x": 74,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.852,
+                    "x": 72,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.846,
+                    "x": 70,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.84,
+                    "x": 68,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.834,
+                    "x": 66,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.828,
+                    "x": 64,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.822,
+                    "x": 62,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.815,
+                    "x": 60,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.809,
+                    "x": 58,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.803,
+                    "x": 56,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.797,
+                    "x": 54,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.791,
+                    "x": 52,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.785,
+                    "x": 50,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.778,
+                    "x": 48,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.772,
+                    "x": 46,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.766,
+                    "x": 44,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.76,
+                    "x": 42,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.754,
+                    "x": 40,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.748,
+                    "x": 40,
+                    "y": 98
+                  },
+                  {
+                    "pressure": 0.742,
+                    "x": 40,
+                    "y": 96
+                  },
+                  {
+                    "pressure": 0.735,
+                    "x": 40,
+                    "y": 94
+                  },
+                  {
+                    "pressure": 0.729,
+                    "x": 40,
+                    "y": 92
+                  },
+                  {
+                    "pressure": 0.723,
+                    "x": 40,
+                    "y": 90
+                  },
+                  {
+                    "pressure": 0.717,
+                    "x": 40,
+                    "y": 88
+                  },
+                  {
+                    "pressure": 0.711,
+                    "x": 40,
+                    "y": 86
+                  },
+                  {
+                    "pressure": 0.705,
+                    "x": 40,
+                    "y": 84
+                  },
+                  {
+                    "pressure": 0.698,
+                    "x": 40,
+                    "y": 82
+                  },
+                  {
+                    "pressure": 0.692,
+                    "x": 40,
+                    "y": 80
+                  },
+                  {
+                    "pressure": 0.686,
+                    "x": 40,
+                    "y": 78
+                  },
+                  {
+                    "pressure": 0.68,
+                    "x": 40,
+                    "y": 76
+                  },
+                  {
+                    "pressure": 0.674,
+                    "x": 40,
+                    "y": 74
+                  },
+                  {
+                    "pressure": 0.668,
+                    "x": 40,
+                    "y": 72
+                  },
+                  {
+                    "pressure": 0.662,
+                    "x": 40,
+                    "y": 70
+                  },
+                  {
+                    "pressure": 0.655,
+                    "x": 40,
+                    "y": 68
+                  },
+                  {
+                    "pressure": 0.649,
+                    "x": 40,
+                    "y": 66
+                  },
+                  {
+                    "pressure": 0.643,
+                    "x": 40,
+                    "y": 64
+                  },
+                  {
+                    "pressure": 0.637,
+                    "x": 40,
+                    "y": 62
+                  },
+                  {
+                    "pressure": 0.631,
+                    "x": 40,
+                    "y": 60
+                  },
+                  {
+                    "pressure": 0.625,
+                    "x": 40,
+                    "y": 58
+                  },
+                  {
+                    "pressure": 0.618,
+                    "x": 40,
+                    "y": 56
+                  },
+                  {
+                    "pressure": 0.612,
+                    "x": 40,
+                    "y": 54
+                  },
+                  {
+                    "pressure": 0.606,
+                    "x": 40,
+                    "y": 52
+                  },
+                  {
+                    "pressure": 0.6,
+                    "x": 40,
+                    "y": 50
+                  }
+                ],
+                "seed": 7
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#111827",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.4,
+                    "x": 20,
+                    "y": 110
+                  },
+                  {
+                    "pressure": 0.417,
+                    "x": 21.466,
+                    "y": 108.662
+                  },
+                  {
+                    "pressure": 0.435,
+                    "x": 22.932,
+                    "y": 107.324
+                  },
+                  {
+                    "pressure": 0.452,
+                    "x": 24.408,
+                    "y": 105.998
+                  },
+                  {
+                    "pressure": 0.47,
+                    "x": 25.999,
+                    "y": 104.811
+                  },
+                  {
+                    "pressure": 0.487,
+                    "x": 27.591,
+                    "y": 103.625
+                  },
+                  {
+                    "pressure": 0.504,
+                    "x": 29.227,
+                    "y": 102.507
+                  },
+                  {
+                    "pressure": 0.522,
+                    "x": 30.937,
+                    "y": 101.498
+                  },
+                  {
+                    "pressure": 0.539,
+                    "x": 32.647,
+                    "y": 100.489
+                  },
+                  {
+                    "pressure": 0.557,
+                    "x": 34.446,
+                    "y": 99.654
+                  },
+                  {
+                    "pressure": 0.574,
+                    "x": 36.258,
+                    "y": 98.845
+                  },
+                  {
+                    "pressure": 0.591,
+                    "x": 38.111,
+                    "y": 98.142
+                  },
+                  {
+                    "pressure": 0.609,
+                    "x": 40.004,
+                    "y": 97.545
+                  },
+                  {
+                    "pressure": 0.626,
+                    "x": 41.909,
+                    "y": 96.996
+                  },
+                  {
+                    "pressure": 0.643,
+                    "x": 43.857,
+                    "y": 96.614
+                  },
+                  {
+                    "pressure": 0.661,
+                    "x": 45.805,
+                    "y": 96.233
+                  },
+                  {
+                    "pressure": 0.678,
+                    "x": 47.782,
+                    "y": 96.055
+                  },
+                  {
+                    "pressure": 0.696,
+                    "x": 49.759,
+                    "y": 95.879
+                  },
+                  {
+                    "pressure": 0.713,
+                    "x": 51.742,
+                    "y": 95.852
+                  },
+                  {
+                    "pressure": 0.73,
+                    "x": 53.727,
+                    "y": 95.862
+                  },
+                  {
+                    "pressure": 0.748,
+                    "x": 55.707,
+                    "y": 95.969
+                  },
+                  {
+                    "pressure": 0.765,
+                    "x": 57.685,
+                    "y": 96.141
+                  },
+                  {
+                    "pressure": 0.783,
+                    "x": 59.656,
+                    "y": 96.364
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 61.617,
+                    "y": 96.67
+                  },
+                  {
+                    "pressure": 0.817,
+                    "x": 63.576,
+                    "y": 96.991
+                  },
+                  {
+                    "pressure": 0.835,
+                    "x": 65.517,
+                    "y": 97.405
+                  },
+                  {
+                    "pressure": 0.852,
+                    "x": 67.458,
+                    "y": 97.819
+                  },
+                  {
+                    "pressure": 0.87,
+                    "x": 69.383,
+                    "y": 98.302
+                  },
+                  {
+                    "pressure": 0.887,
+                    "x": 71.305,
+                    "y": 98.797
+                  },
+                  {
+                    "pressure": 0.904,
+                    "x": 73.219,
+                    "y": 99.323
+                  },
+                  {
+                    "pressure": 0.922,
+                    "x": 75.125,
+                    "y": 99.877
+                  },
+                  {
+                    "pressure": 0.939,
+                    "x": 77.03,
+                    "y": 100.437
+                  },
+                  {
+                    "pressure": 0.957,
+                    "x": 78.925,
+                    "y": 101.026
+                  },
+                  {
+                    "pressure": 0.974,
+                    "x": 80.82,
+                    "y": 101.616
+                  },
+                  {
+                    "pressure": 0.991,
+                    "x": 82.712,
+                    "y": 102.218
+                  },
+                  {
+                    "pressure": 0.994,
+                    "x": 84.602,
+                    "y": 102.824
+                  },
+                  {
+                    "pressure": 0.983,
+                    "x": 86.493,
+                    "y": 103.428
+                  },
+                  {
+                    "pressure": 0.971,
+                    "x": 88.384,
+                    "y": 104.029
+                  },
+                  {
+                    "pressure": 0.959,
+                    "x": 90.276,
+                    "y": 104.631
+                  },
+                  {
+                    "pressure": 0.948,
+                    "x": 92.174,
+                    "y": 105.211
+                  },
+                  {
+                    "pressure": 0.936,
+                    "x": 94.073,
+                    "y": 105.79
+                  },
+                  {
+                    "pressure": 0.925,
+                    "x": 95.977,
+                    "y": 106.349
+                  },
+                  {
+                    "pressure": 0.913,
+                    "x": 97.888,
+                    "y": 106.885
+                  },
+                  {
+                    "pressure": 0.901,
+                    "x": 99.799,
+                    "y": 107.422
+                  },
+                  {
+                    "pressure": 0.89,
+                    "x": 101.726,
+                    "y": 107.897
+                  },
+                  {
+                    "pressure": 0.878,
+                    "x": 103.654,
+                    "y": 108.371
+                  },
+                  {
+                    "pressure": 0.867,
+                    "x": 105.591,
+                    "y": 108.802
+                  },
+                  {
+                    "pressure": 0.855,
+                    "x": 107.536,
+                    "y": 109.195
+                  },
+                  {
+                    "pressure": 0.843,
+                    "x": 109.483,
+                    "y": 109.581
+                  },
+                  {
+                    "pressure": 0.832,
+                    "x": 111.447,
+                    "y": 109.871
+                  },
+                  {
+                    "pressure": 0.82,
+                    "x": 113.41,
+                    "y": 110.162
+                  },
+                  {
+                    "pressure": 0.809,
+                    "x": 115.382,
+                    "y": 110.38
+                  },
+                  {
+                    "pressure": 0.797,
+                    "x": 117.36,
+                    "y": 110.547
+                  },
+                  {
+                    "pressure": 0.786,
+                    "x": 119.339,
+                    "y": 110.7
+                  },
+                  {
+                    "pressure": 0.774,
+                    "x": 121.324,
+                    "y": 110.725
+                  },
+                  {
+                    "pressure": 0.762,
+                    "x": 123.308,
+                    "y": 110.75
+                  },
+                  {
+                    "pressure": 0.751,
+                    "x": 125.29,
+                    "y": 110.681
+                  },
+                  {
+                    "pressure": 0.739,
+                    "x": 127.271,
+                    "y": 110.547
+                  },
+                  {
+                    "pressure": 0.728,
+                    "x": 129.25,
+                    "y": 110.405
+                  },
+                  {
+                    "pressure": 0.716,
+                    "x": 131.212,
+                    "y": 110.099
+                  },
+                  {
+                    "pressure": 0.704,
+                    "x": 133.173,
+                    "y": 109.794
+                  },
+                  {
+                    "pressure": 0.693,
+                    "x": 135.118,
+                    "y": 109.409
+                  },
+                  {
+                    "pressure": 0.681,
+                    "x": 137.043,
+                    "y": 108.925
+                  },
+                  {
+                    "pressure": 0.67,
+                    "x": 138.968,
+                    "y": 108.44
+                  },
+                  {
+                    "pressure": 0.658,
+                    "x": 140.852,
+                    "y": 107.821
+                  },
+                  {
+                    "pressure": 0.646,
+                    "x": 142.723,
+                    "y": 107.158
+                  },
+                  {
+                    "pressure": 0.635,
+                    "x": 144.594,
+                    "y": 106.496
+                  },
+                  {
+                    "pressure": 0.623,
+                    "x": 146.398,
+                    "y": 105.669
+                  },
+                  {
+                    "pressure": 0.612,
+                    "x": 148.199,
+                    "y": 104.835
+                  },
+                  {
+                    "pressure": 0.6,
+                    "x": 150,
+                    "y": 104
+                  }
+                ],
+                "seed": 8
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 160
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        },
+        "pixels": {
+          "file": "png/director-playback.3.png",
+          "width": 160,
+          "height": 120,
+          "sha256": "20e9c545ec5fe4c8a5ffe9c966cd9281ca9dbe4933b4a0d1d64b66b59354e654",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "fill_region",
+      "arguments": {
+        "x": 80,
+        "y": 75,
+        "color": "#f59e0b",
+        "closeGap": 2
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 46,
+            "width": 76,
+            "x": 42,
+            "y": 52
+          },
+          "layerId": "@1",
+          "leaked": false,
+          "pixelCount": 3337,
+          "regions": [
+            {
+              "bounds": {
+                "height": 46,
+                "width": 76,
+                "x": 42,
+                "y": 52
+              },
+              "leaked": false,
+              "pixelCount": 3337,
+              "point": {
+                "x": 80,
+                "y": 75
+              }
+            }
+          ]
+        },
+        "pixels": {
+          "file": "png/director-playback.4.png",
+          "width": 160,
+          "height": 120,
+          "sha256": "185609e74c34ceee08d0e3ed26d3ea8a8fd9f34407caa36fead2180b045ac45e",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "replay_strokes",
+      "arguments": {
+        "strokeIds": [
+          "s1"
+        ],
+        "dy": 70,
+        "color": "#be123c"
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 27,
+            "width": 138,
+            "x": 7,
+            "y": 79
+          },
+          "layerIds": [
+            "@1"
+          ],
+          "strokeIds": [
+            "s4"
+          ]
+        },
+        "pixels": {
+          "file": "png/director-playback.5.png",
+          "width": 160,
+          "height": 120,
+          "sha256": "baf28d6191f0c86068541ec89e9d3f5272798f6563ec45471ef93a00497b566c",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "layerId": "no-such-layer",
+        "points": [
+          {
+            "x": 10,
+            "y": 10
+          },
+          {
+            "x": 30,
+            "y": 30
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown layer \"no-such-layer\". Call list_layers for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "list_strokes",
+      "reload": true,
+      "document": true,
+      "pixels": true,
+      "expect": {
+        "result": {
+          "strokes": [
+            {
+              "bounds": {
+                "height": 23,
+                "width": 135,
+                "x": 8,
+                "y": 10
+              },
+              "brushId": "pencil-6b",
+              "brushName": "6B pencil",
+              "color": "#1d4ed8",
+              "copies": 0,
+              "id": "s1",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 5,
+              "portalExits": 0,
+              "seed": 3
+            },
+            {
+              "bounds": {
+                "height": 54,
+                "width": 84,
+                "x": 38,
+                "y": 48
+              },
+              "brushId": "ink-pen",
+              "brushName": "Ink pen",
+              "color": "#111827",
+              "copies": 0,
+              "id": "s2",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 131,
+              "portalExits": 0,
+              "seed": 7
+            },
+            {
+              "bounds": {
+                "height": 19,
+                "width": 134,
+                "x": 18,
+                "y": 93
+              },
+              "brushId": "ink-pen",
+              "brushName": "Ink pen",
+              "color": "#111827",
+              "copies": 0,
+              "id": "s3",
+              "layerId": "@1",
+              "live": false,
+              "notEditable": "Painted before its layer was last flattened (by a stroke or change that can’t be redrawn exactly: wet paint, a smudge, blender or pick-up, a fill, a filter, a transform, an import), so its pixels are baked. Strokes painted after that stay editable.",
+              "points": 70,
+              "portalExits": 0,
+              "seed": 8
+            },
+            {
+              "bounds": {
+                "height": 23,
+                "width": 135,
+                "x": 8,
+                "y": 80
+              },
+              "brushId": "pencil-6b",
+              "brushName": "6B pencil",
+              "color": "#be123c",
+              "copies": 0,
+              "id": "s4",
+              "layerId": "@1",
+              "live": true,
+              "points": 5,
+              "portalExits": 0,
+              "seed": 3
+            }
+          ],
+          "total": 4
+        },
+        "loaded": [],
+        "document": {
+          "document": {
+            "activeLayerId": "@1",
+            "assets": {
+              "@1": "pixerate-asset:8cy-113rtgs1v8v"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 80,
+                  "y": 60
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 120,
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 0,
+                "y": 0
+              }
+            ],
+            "paintEvents": [
+              {
+                "at": 0,
+                "data": {
+                  "blend": "normal",
+                  "color": "#f1e6c8",
+                  "grain": 0,
+                  "opacity": 0.6,
+                  "pressure": 0.5
+                },
+                "kind": "fill",
+                "layerId": "@1"
+              },
+              {
+                "at": 3,
+                "data": {
+                  "antialias": true,
+                  "blend": "normal",
+                  "closeGap": 2,
+                  "color": "#f59e0b",
+                  "expand": 0,
+                  "grain": 0,
+                  "opacity": 1,
+                  "points": [
+                    {
+                      "x": 80,
+                      "y": 75
+                    }
+                  ],
+                  "pressure": 0.5,
+                  "reference": "layer",
+                  "tolerance": 32
+                },
+                "kind": "fill-region",
+                "layerId": "@1"
+              }
+            ],
+            "paper": {
+              "absorption": 0.7,
+              "color": "#f7f3ea",
+              "depth": 0.5,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "watercolor",
+              "name": "Cold pressed watercolour",
+              "pattern": "cold-pressed",
+              "permeability": 0.5,
+              "preset": "cold-pressed",
+              "roughness": 0.6,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0.5,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokeTails": {
+              "@1": {
+                "base": {
+                  "pixels": "pixerate-asset:6zm-rkbfguk5xc",
+                  "rect": {
+                    "height": 256,
+                    "width": 256,
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                "ids": [
+                  "s4"
+                ]
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "behaviour": {
+                    "grain": 0.7
+                  },
+                  "dynamics": {
+                    "minSize": 0.5,
+                    "pressureOpacity": true,
+                    "pressureSmoothing": 0.3,
+                    "smoothing": 0.2,
+                    "tiltOpacity": 0.35,
+                    "tiltRoundness": 0.75,
+                    "tiltSize": 1
+                  },
+                  "id": "pencil-6b",
+                  "kind": "mark",
+                  "medium": "dry",
+                  "name": "6B pencil",
+                  "tip": {
+                    "flow": 0.75,
+                    "hardness": 0.55,
+                    "shape": "round",
+                    "size": 7,
+                    "spacing": 0.07
+                  },
+                  "variety": "pencil"
+                },
+                "color": "#1d4ed8",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.3,
+                    "t": 0,
+                    "x": 12,
+                    "y": 20
+                  },
+                  {
+                    "pressure": 0.7,
+                    "t": 120,
+                    "x": 40,
+                    "y": 14
+                  },
+                  {
+                    "pressure": 1,
+                    "t": 260,
+                    "x": 70,
+                    "y": 26
+                  },
+                  {
+                    "pressure": 0.8,
+                    "t": 330,
+                    "x": 104,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 0.4,
+                    "t": 600,
+                    "x": 140,
+                    "y": 30
+                  }
+                ],
+                "seed": 3
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#111827",
+                "id": "s2",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.4,
+                    "x": 40,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.409,
+                    "x": 42,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.418,
+                    "x": 44,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.428,
+                    "x": 46,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.437,
+                    "x": 48,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.446,
+                    "x": 50,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.455,
+                    "x": 52,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.465,
+                    "x": 54,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.474,
+                    "x": 56,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.483,
+                    "x": 58,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.492,
+                    "x": 60,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.502,
+                    "x": 62,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.511,
+                    "x": 64,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.52,
+                    "x": 66,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.529,
+                    "x": 68,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.538,
+                    "x": 70,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.548,
+                    "x": 72,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.557,
+                    "x": 74,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.566,
+                    "x": 76,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.575,
+                    "x": 78,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.585,
+                    "x": 80,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.594,
+                    "x": 82,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.603,
+                    "x": 84,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.612,
+                    "x": 86,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.622,
+                    "x": 88,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.631,
+                    "x": 90,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.64,
+                    "x": 92,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.649,
+                    "x": 94,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.658,
+                    "x": 96,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.668,
+                    "x": 98,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.677,
+                    "x": 100,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.686,
+                    "x": 102,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.695,
+                    "x": 104,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.705,
+                    "x": 106,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.714,
+                    "x": 108,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.723,
+                    "x": 110,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.732,
+                    "x": 112,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.742,
+                    "x": 114,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.751,
+                    "x": 116,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.76,
+                    "x": 118,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.769,
+                    "x": 120,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.778,
+                    "x": 120,
+                    "y": 52
+                  },
+                  {
+                    "pressure": 0.788,
+                    "x": 120,
+                    "y": 54
+                  },
+                  {
+                    "pressure": 0.797,
+                    "x": 120,
+                    "y": 56
+                  },
+                  {
+                    "pressure": 0.806,
+                    "x": 120,
+                    "y": 58
+                  },
+                  {
+                    "pressure": 0.815,
+                    "x": 120,
+                    "y": 60
+                  },
+                  {
+                    "pressure": 0.825,
+                    "x": 120,
+                    "y": 62
+                  },
+                  {
+                    "pressure": 0.834,
+                    "x": 120,
+                    "y": 64
+                  },
+                  {
+                    "pressure": 0.843,
+                    "x": 120,
+                    "y": 66
+                  },
+                  {
+                    "pressure": 0.852,
+                    "x": 120,
+                    "y": 68
+                  },
+                  {
+                    "pressure": 0.862,
+                    "x": 120,
+                    "y": 70
+                  },
+                  {
+                    "pressure": 0.871,
+                    "x": 120,
+                    "y": 72
+                  },
+                  {
+                    "pressure": 0.88,
+                    "x": 120,
+                    "y": 74
+                  },
+                  {
+                    "pressure": 0.889,
+                    "x": 120,
+                    "y": 76
+                  },
+                  {
+                    "pressure": 0.898,
+                    "x": 120,
+                    "y": 78
+                  },
+                  {
+                    "pressure": 0.908,
+                    "x": 120,
+                    "y": 80
+                  },
+                  {
+                    "pressure": 0.917,
+                    "x": 120,
+                    "y": 82
+                  },
+                  {
+                    "pressure": 0.926,
+                    "x": 120,
+                    "y": 84
+                  },
+                  {
+                    "pressure": 0.935,
+                    "x": 120,
+                    "y": 86
+                  },
+                  {
+                    "pressure": 0.945,
+                    "x": 120,
+                    "y": 88
+                  },
+                  {
+                    "pressure": 0.954,
+                    "x": 120,
+                    "y": 90
+                  },
+                  {
+                    "pressure": 0.963,
+                    "x": 120,
+                    "y": 92
+                  },
+                  {
+                    "pressure": 0.972,
+                    "x": 120,
+                    "y": 94
+                  },
+                  {
+                    "pressure": 0.982,
+                    "x": 120,
+                    "y": 96
+                  },
+                  {
+                    "pressure": 0.991,
+                    "x": 120,
+                    "y": 98
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 120,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.994,
+                    "x": 118,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.988,
+                    "x": 116,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.982,
+                    "x": 114,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.975,
+                    "x": 112,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.969,
+                    "x": 110,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.963,
+                    "x": 108,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.957,
+                    "x": 106,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.951,
+                    "x": 104,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.945,
+                    "x": 102,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.938,
+                    "x": 100,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.932,
+                    "x": 98,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.926,
+                    "x": 96,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.92,
+                    "x": 94,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.914,
+                    "x": 92,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.908,
+                    "x": 90,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.902,
+                    "x": 88,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.895,
+                    "x": 86,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.889,
+                    "x": 84,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.883,
+                    "x": 82,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.877,
+                    "x": 80,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.871,
+                    "x": 78,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.865,
+                    "x": 76,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.858,
+                    "x": 74,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.852,
+                    "x": 72,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.846,
+                    "x": 70,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.84,
+                    "x": 68,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.834,
+                    "x": 66,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.828,
+                    "x": 64,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.822,
+                    "x": 62,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.815,
+                    "x": 60,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.809,
+                    "x": 58,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.803,
+                    "x": 56,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.797,
+                    "x": 54,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.791,
+                    "x": 52,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.785,
+                    "x": 50,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.778,
+                    "x": 48,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.772,
+                    "x": 46,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.766,
+                    "x": 44,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.76,
+                    "x": 42,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.754,
+                    "x": 40,
+                    "y": 100
+                  },
+                  {
+                    "pressure": 0.748,
+                    "x": 40,
+                    "y": 98
+                  },
+                  {
+                    "pressure": 0.742,
+                    "x": 40,
+                    "y": 96
+                  },
+                  {
+                    "pressure": 0.735,
+                    "x": 40,
+                    "y": 94
+                  },
+                  {
+                    "pressure": 0.729,
+                    "x": 40,
+                    "y": 92
+                  },
+                  {
+                    "pressure": 0.723,
+                    "x": 40,
+                    "y": 90
+                  },
+                  {
+                    "pressure": 0.717,
+                    "x": 40,
+                    "y": 88
+                  },
+                  {
+                    "pressure": 0.711,
+                    "x": 40,
+                    "y": 86
+                  },
+                  {
+                    "pressure": 0.705,
+                    "x": 40,
+                    "y": 84
+                  },
+                  {
+                    "pressure": 0.698,
+                    "x": 40,
+                    "y": 82
+                  },
+                  {
+                    "pressure": 0.692,
+                    "x": 40,
+                    "y": 80
+                  },
+                  {
+                    "pressure": 0.686,
+                    "x": 40,
+                    "y": 78
+                  },
+                  {
+                    "pressure": 0.68,
+                    "x": 40,
+                    "y": 76
+                  },
+                  {
+                    "pressure": 0.674,
+                    "x": 40,
+                    "y": 74
+                  },
+                  {
+                    "pressure": 0.668,
+                    "x": 40,
+                    "y": 72
+                  },
+                  {
+                    "pressure": 0.662,
+                    "x": 40,
+                    "y": 70
+                  },
+                  {
+                    "pressure": 0.655,
+                    "x": 40,
+                    "y": 68
+                  },
+                  {
+                    "pressure": 0.649,
+                    "x": 40,
+                    "y": 66
+                  },
+                  {
+                    "pressure": 0.643,
+                    "x": 40,
+                    "y": 64
+                  },
+                  {
+                    "pressure": 0.637,
+                    "x": 40,
+                    "y": 62
+                  },
+                  {
+                    "pressure": 0.631,
+                    "x": 40,
+                    "y": 60
+                  },
+                  {
+                    "pressure": 0.625,
+                    "x": 40,
+                    "y": 58
+                  },
+                  {
+                    "pressure": 0.618,
+                    "x": 40,
+                    "y": 56
+                  },
+                  {
+                    "pressure": 0.612,
+                    "x": 40,
+                    "y": 54
+                  },
+                  {
+                    "pressure": 0.606,
+                    "x": 40,
+                    "y": 52
+                  },
+                  {
+                    "pressure": 0.6,
+                    "x": 40,
+                    "y": 50
+                  }
+                ],
+                "seed": 7
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 4,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#111827",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.4,
+                    "x": 20,
+                    "y": 110
+                  },
+                  {
+                    "pressure": 0.417,
+                    "x": 21.466,
+                    "y": 108.662
+                  },
+                  {
+                    "pressure": 0.435,
+                    "x": 22.932,
+                    "y": 107.324
+                  },
+                  {
+                    "pressure": 0.452,
+                    "x": 24.408,
+                    "y": 105.998
+                  },
+                  {
+                    "pressure": 0.47,
+                    "x": 25.999,
+                    "y": 104.811
+                  },
+                  {
+                    "pressure": 0.487,
+                    "x": 27.591,
+                    "y": 103.625
+                  },
+                  {
+                    "pressure": 0.504,
+                    "x": 29.227,
+                    "y": 102.507
+                  },
+                  {
+                    "pressure": 0.522,
+                    "x": 30.937,
+                    "y": 101.498
+                  },
+                  {
+                    "pressure": 0.539,
+                    "x": 32.647,
+                    "y": 100.489
+                  },
+                  {
+                    "pressure": 0.557,
+                    "x": 34.446,
+                    "y": 99.654
+                  },
+                  {
+                    "pressure": 0.574,
+                    "x": 36.258,
+                    "y": 98.845
+                  },
+                  {
+                    "pressure": 0.591,
+                    "x": 38.111,
+                    "y": 98.142
+                  },
+                  {
+                    "pressure": 0.609,
+                    "x": 40.004,
+                    "y": 97.545
+                  },
+                  {
+                    "pressure": 0.626,
+                    "x": 41.909,
+                    "y": 96.996
+                  },
+                  {
+                    "pressure": 0.643,
+                    "x": 43.857,
+                    "y": 96.614
+                  },
+                  {
+                    "pressure": 0.661,
+                    "x": 45.805,
+                    "y": 96.233
+                  },
+                  {
+                    "pressure": 0.678,
+                    "x": 47.782,
+                    "y": 96.055
+                  },
+                  {
+                    "pressure": 0.696,
+                    "x": 49.759,
+                    "y": 95.879
+                  },
+                  {
+                    "pressure": 0.713,
+                    "x": 51.742,
+                    "y": 95.852
+                  },
+                  {
+                    "pressure": 0.73,
+                    "x": 53.727,
+                    "y": 95.862
+                  },
+                  {
+                    "pressure": 0.748,
+                    "x": 55.707,
+                    "y": 95.969
+                  },
+                  {
+                    "pressure": 0.765,
+                    "x": 57.685,
+                    "y": 96.141
+                  },
+                  {
+                    "pressure": 0.783,
+                    "x": 59.656,
+                    "y": 96.364
+                  },
+                  {
+                    "pressure": 0.8,
+                    "x": 61.617,
+                    "y": 96.67
+                  },
+                  {
+                    "pressure": 0.817,
+                    "x": 63.576,
+                    "y": 96.991
+                  },
+                  {
+                    "pressure": 0.835,
+                    "x": 65.517,
+                    "y": 97.405
+                  },
+                  {
+                    "pressure": 0.852,
+                    "x": 67.458,
+                    "y": 97.819
+                  },
+                  {
+                    "pressure": 0.87,
+                    "x": 69.383,
+                    "y": 98.302
+                  },
+                  {
+                    "pressure": 0.887,
+                    "x": 71.305,
+                    "y": 98.797
+                  },
+                  {
+                    "pressure": 0.904,
+                    "x": 73.219,
+                    "y": 99.323
+                  },
+                  {
+                    "pressure": 0.922,
+                    "x": 75.125,
+                    "y": 99.877
+                  },
+                  {
+                    "pressure": 0.939,
+                    "x": 77.03,
+                    "y": 100.437
+                  },
+                  {
+                    "pressure": 0.957,
+                    "x": 78.925,
+                    "y": 101.026
+                  },
+                  {
+                    "pressure": 0.974,
+                    "x": 80.82,
+                    "y": 101.616
+                  },
+                  {
+                    "pressure": 0.991,
+                    "x": 82.712,
+                    "y": 102.218
+                  },
+                  {
+                    "pressure": 0.994,
+                    "x": 84.602,
+                    "y": 102.824
+                  },
+                  {
+                    "pressure": 0.983,
+                    "x": 86.493,
+                    "y": 103.428
+                  },
+                  {
+                    "pressure": 0.971,
+                    "x": 88.384,
+                    "y": 104.029
+                  },
+                  {
+                    "pressure": 0.959,
+                    "x": 90.276,
+                    "y": 104.631
+                  },
+                  {
+                    "pressure": 0.948,
+                    "x": 92.174,
+                    "y": 105.211
+                  },
+                  {
+                    "pressure": 0.936,
+                    "x": 94.073,
+                    "y": 105.79
+                  },
+                  {
+                    "pressure": 0.925,
+                    "x": 95.977,
+                    "y": 106.349
+                  },
+                  {
+                    "pressure": 0.913,
+                    "x": 97.888,
+                    "y": 106.885
+                  },
+                  {
+                    "pressure": 0.901,
+                    "x": 99.799,
+                    "y": 107.422
+                  },
+                  {
+                    "pressure": 0.89,
+                    "x": 101.726,
+                    "y": 107.897
+                  },
+                  {
+                    "pressure": 0.878,
+                    "x": 103.654,
+                    "y": 108.371
+                  },
+                  {
+                    "pressure": 0.867,
+                    "x": 105.591,
+                    "y": 108.802
+                  },
+                  {
+                    "pressure": 0.855,
+                    "x": 107.536,
+                    "y": 109.195
+                  },
+                  {
+                    "pressure": 0.843,
+                    "x": 109.483,
+                    "y": 109.581
+                  },
+                  {
+                    "pressure": 0.832,
+                    "x": 111.447,
+                    "y": 109.871
+                  },
+                  {
+                    "pressure": 0.82,
+                    "x": 113.41,
+                    "y": 110.162
+                  },
+                  {
+                    "pressure": 0.809,
+                    "x": 115.382,
+                    "y": 110.38
+                  },
+                  {
+                    "pressure": 0.797,
+                    "x": 117.36,
+                    "y": 110.547
+                  },
+                  {
+                    "pressure": 0.786,
+                    "x": 119.339,
+                    "y": 110.7
+                  },
+                  {
+                    "pressure": 0.774,
+                    "x": 121.324,
+                    "y": 110.725
+                  },
+                  {
+                    "pressure": 0.762,
+                    "x": 123.308,
+                    "y": 110.75
+                  },
+                  {
+                    "pressure": 0.751,
+                    "x": 125.29,
+                    "y": 110.681
+                  },
+                  {
+                    "pressure": 0.739,
+                    "x": 127.271,
+                    "y": 110.547
+                  },
+                  {
+                    "pressure": 0.728,
+                    "x": 129.25,
+                    "y": 110.405
+                  },
+                  {
+                    "pressure": 0.716,
+                    "x": 131.212,
+                    "y": 110.099
+                  },
+                  {
+                    "pressure": 0.704,
+                    "x": 133.173,
+                    "y": 109.794
+                  },
+                  {
+                    "pressure": 0.693,
+                    "x": 135.118,
+                    "y": 109.409
+                  },
+                  {
+                    "pressure": 0.681,
+                    "x": 137.043,
+                    "y": 108.925
+                  },
+                  {
+                    "pressure": 0.67,
+                    "x": 138.968,
+                    "y": 108.44
+                  },
+                  {
+                    "pressure": 0.658,
+                    "x": 140.852,
+                    "y": 107.821
+                  },
+                  {
+                    "pressure": 0.646,
+                    "x": 142.723,
+                    "y": 107.158
+                  },
+                  {
+                    "pressure": 0.635,
+                    "x": 144.594,
+                    "y": 106.496
+                  },
+                  {
+                    "pressure": 0.623,
+                    "x": 146.398,
+                    "y": 105.669
+                  },
+                  {
+                    "pressure": 0.612,
+                    "x": 148.199,
+                    "y": 104.835
+                  },
+                  {
+                    "pressure": 0.6,
+                    "x": 150,
+                    "y": 104
+                  }
+                ],
+                "seed": 8
+              },
+              {
+                "brush": {
+                  "behaviour": {
+                    "grain": 0.7
+                  },
+                  "dynamics": {
+                    "minSize": 0.5,
+                    "pressureOpacity": true,
+                    "pressureSmoothing": 0.3,
+                    "smoothing": 0.2,
+                    "tiltOpacity": 0.35,
+                    "tiltRoundness": 0.75,
+                    "tiltSize": 1
+                  },
+                  "id": "pencil-6b",
+                  "kind": "mark",
+                  "medium": "dry",
+                  "name": "6B pencil",
+                  "tip": {
+                    "flow": 0.75,
+                    "hardness": 0.55,
+                    "shape": "round",
+                    "size": 7,
+                    "spacing": 0.07
+                  },
+                  "variety": "pencil"
+                },
+                "color": "#be123c",
+                "id": "s4",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 0.3,
+                    "t": 0,
+                    "x": 12,
+                    "y": 90
+                  },
+                  {
+                    "pressure": 0.7,
+                    "t": 120,
+                    "x": 40,
+                    "y": 84
+                  },
+                  {
+                    "pressure": 1,
+                    "t": 260,
+                    "x": 70,
+                    "y": 96
+                  },
+                  {
+                    "pressure": 0.8,
+                    "t": 330,
+                    "x": 104,
+                    "y": 88
+                  },
+                  {
+                    "pressure": 0.4,
+                    "t": 600,
+                    "x": 140,
+                    "y": 100
+                  }
+                ],
+                "seed": 3
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 160
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        },
+        "pixels": {
+          "file": "png/director-playback.7.png",
+          "width": 160,
+          "height": 120,
+          "sha256": "baf28d6191f0c86068541ec89e9d3f5272798f6563ec45471ef93a00497b566c",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}
