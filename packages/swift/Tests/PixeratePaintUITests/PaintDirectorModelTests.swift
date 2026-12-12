@@ -54,7 +54,8 @@ final class PaintDirectorModelTests: XCTestCase {
         XCTAssertEqual(r.structuredContent?["strokeIds"], ["s1", "s2"])
         XCTAssertEqual(model.undoLabel, "6B pencil strokes", "the batch is one undo step")
         let down = trail.filter(\.pressed)
-        XCTAssertEqual(down.map(\.y).filter { $0 == 30 }.count + down.map(\.y).filter { $0 == 90 }.count, down.count, "pen-down positions are the strokes' points")
+        let onStrokes = down.filter { (a: PaintPresenceActor) -> Bool in a.y == 30 || a.y == 90 }
+        XCTAssertEqual(onStrokes.count, down.count, "pen-down positions are the strokes' points")
         let firstOfSecond = try XCTUnwrap(down.firstIndex { $0.y == 90 })
         XCTAssertTrue(down[firstOfSecond...].allSatisfy { $0.y == 90 }, "one stroke after the other")
         XCTAssertEqual(down.last.map { [$0.x, $0.y] }, [180, 90])
