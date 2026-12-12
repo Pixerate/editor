@@ -32,6 +32,8 @@ import { createPaintEffectsToolProvider } from './effect-tools';
 import { createPaintEffectAuthoringToolProvider } from './effect-authoring-tools';
 import { PAINT_FORMAT, PAINT_SCHEMA_VERSION } from './serialize';
 import { createPaintEditorToolProvider } from './tools';
+import { PaintDirector, PaintPresence } from './presence';
+import { createInstantPresenceClock } from '../tools/presence';
 import { createPaintStyleToolProvider, paintStyleDomain, type PaintStyleProfile } from './style';
 import { brushStyleDomain, createBrushStyleToolProvider, type BrushStyleProfile } from '../brushes/style';
 import { createStyleResolver, memoryStyleStore } from '../tools/style';
@@ -422,18 +424,21 @@ const GENERATED_ID = /^(pl[0-9a-z]{9,}|[a-z]+_[0-9a-z]{8,}_[0-9a-z]+)$/;
  * the fake sticker library (`createFakeStickerProvider`, which has an animated sticker); `effects` is
  * the effect provider the effect tools use. `effectPaintHints: true` in a scenario's setup means the
  * caller passes the fake provider with paint hints (`createFakeEffectProvider({ paintHints: true })`).
+ * `director: true` acts the directed tools (strokes, fills, replays) out through a `PaintDirector`
+ * on an instant clock (#1120), so a scenario checks that playback paints what the tools paint at once.
  */
-export function createPaintConformanceHost(raw: Omit<PaintEditorOptions, 'stickers'> & PaintStyleSetup & { stickers?: StickerProvider | 'fake'; effectPaintHints?: boolean }, options: { effects: EffectProvider }): ConformanceHost {
-  // effectPaintHints asks the caller for the fake provider with paint hints; the house style and
-  // readOnly are the host's. The editor takes none of them.
-  const { effectPaintHints: _hints, style, brushStyle, brand, readOnly, ...setup } = raw;
+export function createPaintConformanceHost(raw: Omit<PaintEditorOptions, 'stickers'> & PaintStyleSetup & { stickers?: StickerProvider | 'fake'; effectPaintHints?: boolean; director?: boolean }, options: { effects: EffectProvider }): ConformanceHost {
+  // effectPaintHints asks the caller for the fake provider with paint hints; the house style,
+  // readOnly and director are the host's. The editor takes none of them.
+  const { effectPaintHints: _hints, style, brushStyle, brand, readOnly, director: directed, ...setup } = raw;
   const stickers = setup.stickers === 'fake' ? combineStickerProviders([editorStickers(), createFakeStickerProvider()]) : setup.stickers;
   // The TypeScript wet kernel on one thread is the reference; WebAssembly and the GPU load late.
   // Authored effects' live frames stay on the CPU too (no WebGL2 frames in recorded results).
   const controller = new PaintEditorController({ ...setup, stickers, wet: { kernel: 'typescript', threads: 0, gpu: 'off', ...setup.wet }, authoredEffectsGPU: false });
   controller.setEffectsProvider(options.effects);
   const registry = new ToolRegistry({ validateArguments: true });
-  registry.register(createPaintEditorToolProvider(controller));
+  const director = directed ? new PaintDirector(controller, new PaintPresence(), { clock: createInstantPresenceClock(), linger: 0 }) : undefined;
+  registry.register(createPaintEditorToolProvider(controller, { director }));
   registry.register(createPaintEffectsToolProvider(controller));
   registry.register(createPaintEffectAuthoringToolProvider(controller));
   registry.register(createPaintBrushLibraryToolProvider(controller));

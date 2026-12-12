@@ -9,12 +9,28 @@ public struct PaintPreview {
     public var composite: [UInt8]
 }
 
+/// An undo step being painted over time (`groupLive`).
+public final class PaintLiveGroup {
+    public let label: String
+    var inside = 0
+
+    init(_ label: String) { self.label = label }
+
+    /// Runs `step` as part of the group: painting it starts is not refused as "still being painted".
+    public func within<U>(_ step: () throws -> U) rethrows -> U {
+        inside += 1
+        defer { inside -= 1 }
+        return try step()
+    }
+}
+
 extension PaintEditorController {
     /**
      * Runs `fn` as one undo step named `label`: every change it makes is undone together. Nested
      * groups join the outer one. If `fn` throws, its changes are put back and nothing is recorded.
      */
     public func group<T>(_ label: String, _ fn: () throws -> T) throws -> T {
+        if let g = liveGroup, g.inside == 0 { throw PaintEditorError("\"\(g.label)\" is still being painted (one undo step); wait for it to finish before grouping changes.") }
         if grouping != nil { return try fn() }
         let before = doc
         let origin = currentOrigin
@@ -48,6 +64,70 @@ extension PaintEditorController {
             notifyCommit(PaintCommitEvent(kind: .execute, label: label, origin: origin))
         }
         // Listeners hear the group once, at its end.
+        emit()
+        return result
+    }
+
+    /// Throws when a live group (`groupLive`) is being painted and the caller is not inside it.
+    @inline(never)
+    func requireNoLiveGroup(_ what: String) throws {
+        if let g = liveGroup, g.inside == 0 {
+            throw PaintEditorError("\"\(g.label)\" is still being painted (one undo step); wait for it to finish before \(what).")
+        }
+    }
+
+    /**
+     * Runs `fn` as one undo step named `label` while it paints over time (`group` with an async
+     * function, as `group` in `controller.ts` takes a promise): a director's `strokes` paints each
+     * stroke live, and they undo together. Unlike `group`, listeners hear every change as it lands,
+     * so the canvas shows the strokes as they are painted. Until it ends, painting, undo and other
+     * groups are refused unless they run inside `g.within` (the work of `fn` itself). If `fn`
+     * throws, its changes are put back and nothing is recorded.
+     */
+    public func groupLive<T>(_ label: String, _ fn: (PaintLiveGroup) async throws -> T) async throws -> T {
+        if liveStroke != nil { throw PaintEditorError("A stroke is in progress; end or cancel it before \"\(label)\".") }
+        try requireNoLiveGroup("painting \"\(label)\"")
+        if grouping != nil { throw PaintEditorError("Another change is being grouped; \"\(label)\" can't start inside it.") }
+        let before = doc
+        let origin = currentOrigin
+        let g = PaintLiveGroup(label)
+        grouping = (label, before, false)
+        liveGroup = g
+        let result: T
+        do {
+            result = try await fn(g)
+        } catch {
+            if liveGroup === g { liveGroup = nil }
+            grouping = nil
+            liveStroke?.cancel()
+            if let op = wetOp {
+                wetOp = nil
+                pendingWetEvents = []
+                try? wet.restore(op.before)
+            }
+            if doc !== before {
+                documentRevision += 1
+                doc = before
+                wet.syncDisplays()
+            }
+            emit()
+            throw error
+        }
+        if liveGroup === g { liveGroup = nil }
+        let changed = grouping?.changed ?? false
+        grouping = nil
+        if (changed && doc !== before) || wetOp != nil {
+            let entry = HistoryEntry(label: label, origin: origin, before: before, after: doc)
+            if let op = wetOp {
+                entry.wet = (op.before, wet.snapshot(), false)
+                wetOp = nil
+            }
+            undoStack.append(entry)
+            if undoStack.count > historyLimit { undoStack.removeFirst() }
+            redoStack = []
+            trimWetHistory()
+            notifyCommit(PaintCommitEvent(kind: .execute, label: label, origin: origin))
+        }
         emit()
         return result
     }

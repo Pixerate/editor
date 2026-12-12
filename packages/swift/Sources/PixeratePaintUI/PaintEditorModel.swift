@@ -87,6 +87,10 @@ public final class PaintEditorModel {
     public let controller: PaintEditorController
     /// The editor's agent tools (`paint-editor` and `brushes` providers).
     public let registry: ToolRegistry
+    /// Acts out agents' strokes, fills and replays with their cursors (`PaintDirector`), when the host gave one.
+    public let director: PaintDirector?
+    /// The agents' cursors the canvas draws (the director's), or nil without a director.
+    public var presence: PaintPresence? { director?.presence }
     /// What the panels render (`ui.json`).
     public let tables: PaintUITables
     /// The keyboard commands (`commands.json`).
@@ -136,15 +140,23 @@ public final class PaintEditorModel {
      A model over `controller` (default a new 1024 × 768 painting), with its tools in `registry`
      (default a new one). With the host's `documentStore`, the agent can also save, list and open
      paintings and clean up their stored images (`save_paint_document`, …), as in the TS demo.
+     With a `director` over the same controller, agents' strokes, fills and replays called through
+     `registry` are painted live by their cursors (`withPaintPlayback`), each call returning when
+     its performance ends, and the canvas draws the cursors; without one they apply at once.
      */
-    public init(controller: PaintEditorController? = nil, registry: ToolRegistry? = nil, documentStore: EditorDocumentStore? = nil) throws {
-        let c = try controller ?? PaintEditorController(width: 1024, height: 768)
+    public init(controller: PaintEditorController? = nil, registry: ToolRegistry? = nil, documentStore: EditorDocumentStore? = nil, director: PaintDirector? = nil) throws {
+        let c = try director?.controller ?? controller ?? PaintEditorController(width: 1024, height: 768)
+        if let director, let controller, director.controller !== controller {
+            throw PaintEditorError("The director paints on another controller; make it with this model's controller.")
+        }
         self.controller = c
+        self.director = director
         let r = registry ?? ToolRegistry()
         self.registry = r
         tables = try PaintContracts.uiTables()
         commands = try PaintContracts.commands()
-        subscriptions.append(try r.register(createPaintEditorToolProvider(c)))
+        let editorTools = try createPaintEditorToolProvider(c)
+        subscriptions.append(try r.register(director.map { withPaintPlayback(editorTools, director: $0) } ?? editorTools))
         // Provider effects: their read tools say when no provider is set (`controller.setEffectsProvider`).
         subscriptions.append(try r.register(createPaintEffectsToolProvider(c)))
         // Effects written at run time (`open_effect_authoring`, `save_authored_effect`, the `effect_authoring_*` tools); the controller's `authoredEffects` policy decides what they may do.

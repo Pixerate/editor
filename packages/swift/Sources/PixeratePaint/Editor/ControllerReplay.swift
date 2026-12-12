@@ -68,6 +68,7 @@ extension PaintEditorController {
      * with an optional `pressure` profile along each. All of it is one undo step.
      */
     public func strokePath(_ path: String, spacing: Double?, pressure: [Double]?, speed: Double? = nil, _ i: PaintStrokeInit) throws -> JSONObject {
+        try requireNoLiveGroup("painting")
         if path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { throw PaintEditorError("path is empty; give SVG path data in document pixels, e.g. \"M 10 10 C 40 0 80 60 120 30\".") }
         let subpaths = try samplePath(path, spacing: spacing, pressure: pressure, speed: speed)
         let before = doc
@@ -198,6 +199,7 @@ extension PaintEditorController {
      * brush or layer), `repeat` times: all of it one undo step. Returns the new strokes.
      */
     public func replayStrokes(_ options: ReplayOptions) throws -> JSONObject {
+        try requireNoLiveGroup("replaying strokes")
         if options.strokeIds.isEmpty { throw PaintEditorError("strokeIds is empty; pass ids from list_strokes.") }
         let strokes = try options.strokeIds.map { id in
             guard let s = doc.strokes.first(where: { $0.id == id }) else { throw PaintEditorError("Unknown stroke \"\(id)\". Call list_strokes for the ids.") }

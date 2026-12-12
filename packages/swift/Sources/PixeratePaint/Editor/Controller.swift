@@ -302,6 +302,8 @@ public final class PaintEditorController {
     var stencilCache: (key: [Stencil], size: String, mask: PaintSelection?)?
     /// The undo step `group` is building, if any.
     var grouping: (label: String, before: PaintDocumentState, changed: Bool)?
+    /// The undo step `groupLive` is painting over time (a director's `strokes`), if any: it refuses other work until it ends.
+    var liveGroup: PaintLiveGroup?
     /// Where each stroke object painted (by `RecordedStroke.key`), as learnt when it was painted or drawn.
     var paintedBounds: [Int: RasterRect?] = [:]
     /// Each layer's light spill (missing: the default).
@@ -570,7 +572,7 @@ public final class PaintEditorController {
     }
 
     public func undo() -> String? {
-        if liveStroke != nil { return nil }
+        if liveStroke != nil || liveGroup != nil { return nil }
         flushCulturePreview()
         culturePaused = true
         clearBlastAnimation()
@@ -603,7 +605,7 @@ public final class PaintEditorController {
     }
 
     public func redo() -> String? {
-        if liveStroke != nil { return nil }
+        if liveStroke != nil || liveGroup != nil { return nil }
         flushCulturePreview()
         clearBlastAnimation()
         guard let e = redoStack.popLast() else { return nil }
@@ -1279,6 +1281,7 @@ public final class PaintEditorController {
      * grain (it catches the peaks, as pastel or charcoal rubbed across the sheet).
      */
     public func fillLayer(layerId: String? = nil, color colorIn: String? = nil, opacity opacityIn: Double? = nil, grain grainIn: Double? = nil, pressure pressureIn: Double? = nil, blend blendIn: String? = nil) throws -> JSONObject {
+        try requireNoLiveGroup("filling")
         let target = try paintTarget(layerId, "fill")
         if doc.stickers?.get(target.id)?.isEmpty == false { throw PaintEditorError("Layer \"\(target.name)\" is a sticker layer; fill another layer (add_layer).") }
         if doc.liveStrokes?.get(target.id) != nil { throw PaintEditorError("Layer \"\(target.name)\" is a stroke layer (its pixels are drawn from its strokes); fill another layer (add_layer), or rasterize it first (rasterize_stroke_layer).") }
@@ -1354,6 +1357,7 @@ public final class PaintEditorController {
         wet wetIn: Bool? = nil
     ) throws -> JSONObject {
         if liveStroke != nil { throw PaintEditorError("A stroke is in progress; end or cancel it before filling.") }
+        try requireNoLiveGroup("filling")
         let fillTarget = try paintTarget(layerId, "fill")
         if doc.stickers?.get(fillTarget.id)?.isEmpty == false { throw PaintEditorError("Layer \"\(fillTarget.name)\" is a sticker layer; fill another layer (add_layer).") }
         if doc.liveStrokes?.get(fillTarget.id) != nil { throw PaintEditorError("Layer \"\(fillTarget.name)\" is a stroke layer (its pixels are drawn from its strokes); fill another layer (add_layer), or rasterize it first (rasterize_stroke_layer).") }
@@ -2615,6 +2619,7 @@ public final class PaintEditorController {
     /// Paints one stroke from data (one undo step).
     public func paintStroke(_ i: PaintStrokeInit, points rawPoints: [PenPoint]) throws -> PaintStrokeResult {
         if liveStroke != nil { throw PaintEditorError("A stroke is in progress; end or cancel it before painting another.") }
+        try requireNoLiveGroup("painting")
         flushCulturePreview()
         let points = try checkPoints(rawPoints)
         clearBlastAnimation()
