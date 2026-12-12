@@ -300,6 +300,7 @@ import {
   type XrayResult,
 } from './age';
 import { collectScrapeableLayers, scrapeLayersByIds, ScraperStrokeDriver } from './scraper';
+import { traceField, traceStrokes, type TraceField, type TraceOptions, type TraceRect, type TraceResult } from './trace-strokes';
 import {
   applyCultureGrowReplay,
   clearOccupancyUnderStroke,
@@ -1190,6 +1191,8 @@ export class PaintEditorController {
   private tracingVersion = 1;
   private tracingCache: { key: number; node: ImageNode } | null = null;
   private readonly imagePixels = new Map<string, PixelImage>();
+  /** `trace_image_strokes` fields per image (held by the pixels they key on) and simplify settings. */
+  private readonly traceFields = new WeakMap<PixelImage, Map<string, TraceField>>();
   private nextReferenceId = 1;
   private readonly viewCompositor = createPaintCompositor();
   private readonly exportCompositor = createPaintCompositor();
@@ -11193,6 +11196,55 @@ export class PaintEditorController {
   clearTracingImage(): void {
     this.tracingVersion++;
     this.setGuides({ ...this.guides, tracing: null });
+  }
+
+  /**
+   * Traces an image into painterly strokes (`trace_image_strokes`): the tracing image (default), a
+   * PNG fitted to the canvas as `set_tracing_image` fits one (or placed at `rect`), or a layer's
+   * paint. Returns the strokes, not paint: pass them to `paintStrokes`. The image's analysis is
+   * cached per image, so tracing one picture region by region is quick.
+   */
+  traceImageStrokes(options: Omit<TraceOptions, 'rect' | 'canvas'> & { png?: string; pixels?: PixelImage; layerId?: string; rect?: TraceRect }): TraceResult & { rect: TraceRect } {
+    const { png, pixels, layerId, rect: at, ...settings } = options;
+    const given = [png !== undefined || pixels !== undefined, layerId !== undefined].filter(Boolean).length;
+    if (given > 1) throw new PaintEditorError('Pass png or layerId, not both (neither traces the tracing image).');
+    if (at && !(at.width > 0 && at.height > 0 && [at.x, at.y, at.width, at.height].every(Number.isFinite))) throw new PaintEditorError('rect needs finite x and y and a width and height above 0.');
+    const { width, height } = this.doc.canvas;
+    let image: PixelImage;
+    let rect: TraceRect;
+    let cache = true;
+    if (layerId !== undefined) {
+      if (at) throw new PaintEditorError('rect is for png or the tracing image; a layer is traced where its paint is.');
+      this.requireLayer(layerId);
+      image = this.compositePixels({ paper: false, layerIds: [layerId], wet: 'dried' });
+      rect = { x: 0, y: 0, width, height };
+      cache = false;
+    } else if (png !== undefined || pixels !== undefined) {
+      if (pixels) image = pixels;
+      else {
+        const p = (png ?? '').trim();
+        if (!p) throw new PaintEditorError('png is empty; pass a PNG as base64 or a data URL.');
+        image = this.decodeImage(p.startsWith('data:') ? p : `data:image/png;base64,${p}`, 'The image');
+      }
+      const k = Math.min(width / image.width, height / image.height);
+      rect = at ?? { x: (width - image.width * k) / 2, y: (height - image.height * k) / 2, width: image.width * k, height: image.height * k };
+    } else {
+      const t = this.guides.tracing;
+      if (!t) throw new PaintEditorError('There is no tracing image to trace; pass png or layerId, or set one with set_tracing_image first.');
+      image = this.decodeImage(t.src);
+      rect = at ?? { ...t.rect };
+    }
+    const key = `${settings.simplify ?? 2}|${settings.saturation ?? 1.15}`;
+    let byKey = cache ? this.traceFields.get(image) : undefined;
+    let field = byKey?.get(key);
+    if (!field) {
+      field = traceField(image, { simplify: settings.simplify, saturation: settings.saturation });
+      if (cache) {
+        if (!byKey) this.traceFields.set(image, (byKey = new Map()));
+        byKey.set(key, field);
+      }
+    }
+    return { ...traceStrokes(field, { ...settings, rect, canvas: { width, height } }), rect };
   }
 
   /** The tracing image's colour at a document pixel, or `null` outside it or where it is clear. */

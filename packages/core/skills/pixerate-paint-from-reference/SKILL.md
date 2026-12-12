@@ -1,6 +1,6 @@
 ---
 name: pixerate-paint-from-reference
-description: The paint-from-reference workflow in the Pixerate paint editor - turn a photo or picture into a loose, hand-painted interpretation by tracing it in passes with different paints (a wash underlayer, directional body strokes that follow the picture's forms, broken colour, ink accents, light, and a few unusual paints where they mean something). Use when asked to paint a photo, trace a reference, make a painting of an image, recreate a picture in paint, make a demo painting from a picture, or turn a picture into watercolour, oil or mixed media, or when set_tracing_image, paint_strokes or pick_reference_color are available. Load with pixerate-paint-editor, which lists every tool.
+description: The paint-from-reference workflow in the Pixerate paint editor - turn a photo or picture into a loose, hand-painted interpretation by tracing it in passes with different paints (a wash underlayer, directional body strokes that follow the picture's forms, broken colour, ink accents, light, and a few unusual paints where they mean something). Use when asked to paint a photo, trace a reference, make a painting of an image, recreate a picture in paint, make a demo painting from a picture, or turn a picture into watercolour, oil or mixed media, or when set_tracing_image, trace_image_strokes, paint_strokes or pick_reference_color are available. Load with pixerate-paint-editor, which lists every tool.
 metadata:
   kind: workflow
   reference: pixerate-paint-editor
@@ -14,7 +14,8 @@ fine, one layer each, with a paint chosen for what that part of the picture is (
 stone, foliage, buildings, light), and every stroke runs along the form it describes. The
 reference lies under the paint as a tracing image, and strokes take their colours from it,
 shifted a little, so the result reads as painted rather than filtered. A painting is a couple
-of thousand strokes: send each pass as one `paint_strokes` call.
+of thousand strokes: trace each zone with `trace_image_strokes` and send its strokes as one
+`paint_strokes` call.
 
 This skill is the method. `pixerate-paint-editor` has the full tool reference.
 
@@ -62,19 +63,25 @@ Ask when you cannot tell from the request; say what you assumed when you can.
    builds where strokes overlap, so a wash at the picture's colour and full pressure goes nearly
    black. Then `dry_paint`, so later passes glaze over it instead of mixing in.
    **Check:** `render_preview`: the value pattern is there, soft and light.
-6. **Body passes.** For each zone, generate its strokes and send them as one `paint_strokes`
-   call (`layerId` the zone's layer, one `brushId`, `brush: { tip: { size } }`):
-   - seed strokes on a jittered grid inside the zone, spaced about the tip size;
-   - from each seed, follow the picture's flow (along edges: perpendicular to the brightness
-     gradient, or a fixed angle such as level for water) both ways, stopping where the zone ends
-     or the colour changes;
-   - give each stroke points with `pressure` tapering in and out (about 0.35, 1, 0.4) and `t`;
-   - give each stroke a `color`: the reference colour where it starts, hue and value shifted a
-     few percent at random. (Leave `color` out to take the tracing colour unshifted.)
-   Tip size is a fifth to a tenth of the zone's smaller side; small shapes need smaller tips.
-   **Check:** `render_preview` after each pass, and `count` in the result matches what you sent.
-7. **Accents.** Ink contours only where an edge matters (rooflines, the horizon, rock crests),
-   broken: leave out about half. Light sources with `glow-wash` rings, a `light-ribbon` beam or a
+6. **Body passes.** For each zone, two calls: `trace_image_strokes` makes the strokes, and
+   `paint_strokes` paints them (`strokes` as returned, `layerId` the zone's layer, one `brushId`,
+   `brush: { tip: { size } }`). Do not write a tracer of your own. Per zone:
+   - `mask: { polygons: [zone] }` (add `color` / `colorTolerance` or `minLightness` /
+     `maxLightness` to narrow a polygon to the zone's own pixels);
+   - `mode: "flow"` for forms (strokes run along edges), `"fixed-angle"` with `angle` for water,
+     a wash or walls (0 level, 90 vertical);
+   - `spacing` about the tip size, `length` two to six tips, `step` a third of a tip;
+   - `colorTolerance` about 15–20 (lower keeps strokes inside flat areas);
+   - `hueJitter` 5–10 and `valueJitter` 0.05–0.1 so the colour is broken, `warm` or `lighten`
+     for the zone's treatment (washes about `lighten: 0.4`), `wobble` 0.1–0.2 for a looser hand;
+   - a different `seed` per zone, and the same seed to redo a pass identically.
+   The strokes carry tapering `pressure` and `t` already. Tip size is a fifth to a tenth of the
+   zone's smaller side; small shapes need smaller tips.
+   **Check:** `render_preview` after each pass; `count` in the `paint_strokes` result matches the
+   trace's `count`, and `truncated: false` (or split the zone, or raise `spacing`).
+7. **Accents.** Ink contours only where an edge matters (rooflines, the horizon, rock crests):
+   `trace_image_strokes` with `mode: "contours"`, `color` the ink and a polygon around the edge,
+   then paint every other outline (outlines alone read as tracing, not painting). Light sources with `glow-wash` rings, a `light-ribbon` beam or a
    few `twinkle-sparks`. Unusual paints where their behaviour means something (decision table);
    step living paint deliberately (`grow_cultures`).
 8. **Finish.** `clear_tracing_image`, `dry_paint` if anything is still wet, `render_preview` the
@@ -113,16 +120,20 @@ each; highlights last with small `impasto-brush` strokes.
 - **Copying instead of painting.** Strokes that cover every pixel at the picture's exact colour
   look like a filter. Keep the grid loose, shift each colour a little, and leave paper.
 - **Strokes across forms.** Following the gradient instead of the edge paints stripes across a
-  cliff. Strokes run along edges, perpendicular to the brightness gradient.
+  cliff. Strokes run along edges, perpendicular to the brightness gradient (`trace_image_strokes`
+  `flow` does this; where a zone has no clear direction, strokes keep `angle`).
 - **Layers out of order.** A wash made last sits over everything painted before it. Make every
   layer first, with `aboveId`.
 - **Wet passes bleeding.** A body pass over an undried wash mixes into it: `dry_paint` between.
   Wet body paints (`gouache`, oils) bleed together on small shapes; hard-edged shapes such as
   buildings want a dry, opaque paint.
 - **Strokes outside the picture.** The tracing image is fitted inside the canvas keeping its
-  aspect ratio, so on a canvas of another shape it leaves margins, and a stroke starting there
-  (or exactly on the far edge) takes the editor colour instead of the picture's. Make the canvas
-  the picture's shape, or give those strokes a `color`.
+  aspect ratio, so on a canvas of another shape it leaves margins, and a hand-made stroke
+  starting there (or exactly on the far edge) takes the editor colour instead of the picture's.
+  `trace_image_strokes` never seeds there and gives every stroke a `color`; for strokes of your
+  own, make the canvas the picture's shape or give them a `color`.
+- **A pass cut short.** A zone traced at a small `spacing` can pass 2000 strokes; the result
+  says `truncated: true`. Split the zone or raise `spacing` rather than painting half of it.
 - **Shaded colours.** Sampling a white wall on its shadow side paints it blue-grey. Lighten
   light subjects, or take their colour from the lit side with `pick_reference_color`.
 - **Ghost and light share a channel.** Ghost paint is refused on a layer that holds light paint;
@@ -136,6 +147,7 @@ each; highlights last with small `impasto-brush` strokes.
 - `set_tracing_image`, `get_guides`, `clear_tracing_image`: the reference under the paint.
 - `add_reference_image`, `pick_reference_color`: a floating reference and exact colours from it.
 - `add_layer`, `list_layers`: one layer per pass, in order.
+- `trace_image_strokes`: each zone's strokes (flow, fixed-angle or contours) from the reference.
 - `paint_strokes`: each pass in one call; `paint_stroke` for a single mark.
 - `dry_paint`, `grow_cultures`: setting washes before glazing, stepping living paint.
 - `render_preview`, `export_image`: checking each pass, and output.
