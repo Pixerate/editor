@@ -751,6 +751,17 @@ export interface PaintPreviewPlacement {
   bottom?: boolean;
 }
 
+/** One stroke of a `paintStrokes` batch: its samples and what it paints with, if not the batch's. */
+export interface PaintStrokesItem {
+  points: readonly PenPoint[];
+  /** Default the editor colour, or the tracing image's colour at the first point when it samples colours. */
+  color?: ColorValue;
+  /** Colour or gradient paint for this stroke (wins over `color`). */
+  paint?: PaintSource | string;
+  /** Jitter seed (default: a new one). */
+  seed?: number;
+}
+
 export interface PaintStrokeInit {
   /** Default the active layer. */
   layerId?: string;
@@ -997,6 +1008,10 @@ interface MutationEntry {
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
+/** The most strokes one `paintStrokes` call paints. */
+export const MAX_BATCH_STROKES = 2000;
+/** The most points, over all its strokes, one `paintStrokes` call takes. */
+export const MAX_BATCH_POINTS = 200_000;
 /** The most stickers one `addStickers` call places. */
 const MAX_ADD_STICKERS = 500;
 /** The eraser `beginErase` uses when neither it nor the active brush names one. */
@@ -6745,6 +6760,61 @@ export class PaintEditorController {
       ...(shyMoves.length ? { shyMoves } : {}),
       ...(wells.length ? { gravityWells: wells } : {}),
     };
+  }
+
+  /**
+   * Paints many strokes from data as one undo step: one brush (and facets) and one layer for all of
+   * them, each stroke with its own points and, optionally, its own colour or paint and seed. Every
+   * stroke behaves as `paintStroke` (wet, thick, pick-up, guides, a tracing image that samples
+   * colours). All strokes are checked before any is painted; if one fails, none is kept.
+   */
+  paintStrokes(init: Omit<PaintStrokeInit, 'color' | 'paint' | 'seed' | 'start' | 'copies' | 'load' | 'portalExits'> & { strokes: readonly PaintStrokesItem[] }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; count: number; mixerLoad?: MixerLoad; wet?: boolean } {
+    this.requireIdle('painting');
+    const { strokes, ...shared } = init;
+    if (!Array.isArray(strokes) || !strokes.length) throw new PaintEditorError('strokes is empty; give at least one stroke with points.');
+    if (strokes.length > MAX_BATCH_STROKES) throw new PaintEditorError(`strokes has ${strokes.length} strokes; send at most ${MAX_BATCH_STROKES} in one call and the rest in another.`);
+    let total = 0;
+    const checked = strokes.map((s, i) => {
+      if (!s || typeof s !== 'object') throw new PaintEditorError(`strokes[${i}] needs points.`);
+      let points: PenPoint[];
+      try {
+        points = this.checkPoints(s.points);
+      } catch (e) {
+        throw new PaintEditorError(`strokes[${i}].${e instanceof Error ? e.message : String(e)}`);
+      }
+      total += points.length;
+      return { ...s, points };
+    });
+    if (total > MAX_BATCH_POINTS) throw new PaintEditorError(`strokes has ${total} points in all; send at most ${MAX_BATCH_POINTS} in one call and the rest in another.`);
+    const brushName = (shared.brushId ? this.getBrush(shared.brushId)?.name : undefined) ?? this.getState().brush.name;
+    return this.group(`${brushName} strokes`, () => {
+      let bounds: RasterRect | null = null;
+      let dabs = 0;
+      const strokeIds: string[] = [];
+      let last: PaintStrokeResult | null = null;
+      for (const s of checked) {
+        last = this.paintStroke({
+          ...shared,
+          points: s.points,
+          ...(s.color !== undefined ? { color: s.color } : {}),
+          ...(s.paint !== undefined ? { paint: s.paint } : {}),
+          ...(s.seed !== undefined ? { seed: s.seed } : {}),
+        });
+        bounds = unionRect(bounds, last.bounds);
+        dabs += last.dabs;
+        if (last.strokeId) strokeIds.push(last.strokeId);
+      }
+      const done = last as PaintStrokeResult | null;
+      return {
+        layerId: done?.layerId ?? shared.layerId ?? this.doc.activeLayerId ?? '',
+        bounds,
+        dabs,
+        strokeIds,
+        count: checked.length,
+        ...(done?.mixerLoad ? { mixerLoad: done.mixerLoad } : {}),
+        ...(done?.wet !== undefined ? { wet: done.wet } : {}),
+      };
+    });
   }
 
   /** Checks stroke samples (finite x and y, pressure 0..1) and returns them; throws a sentence naming the bad point. */
