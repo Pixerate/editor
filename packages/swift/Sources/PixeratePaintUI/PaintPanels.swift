@@ -354,6 +354,9 @@ public struct PaintBrushPanel: View {
                 .font(.caption)
             }
             Toggle("Keep my colour when choosing a brush", isOn: Binding(get: { model.colorLocked }, set: { model.setColorLocked($0) })).font(.caption)
+            // Every facet of the brush, as the TypeScript `BrushEditor` lists them (`brushEditorSections`).
+            DisclosureGroup("Edit brush") { PaintBrushEditor(model: model).padding(.top, 4) }
+                .font(.caption)
         }
     }
 

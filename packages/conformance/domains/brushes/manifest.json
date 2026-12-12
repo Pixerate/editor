@@ -8,11 +8,13 @@
     "presets": 148,
     "profiles": 4,
     "migrations": 14,
-    "editorSections": 28
+    "editorSections": 126,
+    "editorEdits": 1781
   },
   "files": [
     "brush.schema.json",
     "checks.json",
+    "editor-edits.json",
     "editor-sections.json",
     "library-file.schema.json",
     "migrations.json",

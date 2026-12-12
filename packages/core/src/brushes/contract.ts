@@ -21,7 +21,8 @@ import { BRUSH_JSON_SCHEMA, MAX_BRUSH_PALETTE } from './schema';
 import { MAX_BRUSH_SOURCE_SIZE, MAX_BRUSH_SOURCES } from './sources';
 import { BRUSH_ID } from '../paint-editor/brush-model';
 import { createBrushLibraryTools } from './tools';
-import { brushEditorSections } from './ui';
+import { brushEditorScope, brushEditorSections, setBrushEditorValue, type BrushEditorControl } from './ui';
+import type { Brush } from './types';
 import { BRUSH_KINDS, BRUSH_MARKS_KINDS, BRUSH_SURFACES, BRUSH_TIP_SHAPES, BRUSH_TOOLS } from './types';
 
 /** Bumped when a contract file changes shape (not when its data changes). */
@@ -123,15 +124,100 @@ function migrationInputs(): PaintBrushInput[] {
   ];
 }
 
-/** The brush editor sections of a few presets on each host, as fixtures of `brushEditorSections`. */
+/**
+ * Preset / host pairs for the brush editor fixtures: the fewest that reach every section, control,
+ * choice list, note, hint and hidden facet the presets have (picked greedily, in preset order).
+ */
+function editorFixturePairs(): Array<{ brush: Brush; host: string }> {
+  const hosts = Object.keys(BRUSH_HOST_PROFILES);
+  const reach = (brush: Brush, host: string) => {
+    const keys = new Set<string>();
+    for (const section of brushEditorSections(brush, BRUSH_HOST_PROFILES[host])) {
+      keys.add(`${host}|section|${section.id}|${section.title}`);
+      for (const c of section.controls) {
+        keys.add(`${host}|${section.id}|${c.kind}|${c.path}|${c.note ? 'note' : ''}|${c.hint ? 'hint' : ''}`);
+        if (c.kind === 'choice') keys.add(`${host}|${c.path}|${c.options.map((o) => o.value).join(',')}`);
+      }
+    }
+    for (const h of brushEditorScope(brush, BRUSH_HOST_PROFILES[host]).hidden) keys.add(`${host}|hidden|${h.facet}`);
+    return keys;
+  };
+  const candidates = BRUSH_PRESETS.flatMap((brush) => hosts.map((host) => ({ brush, host, keys: reach(brush, host) })));
+  const covered = new Set<string>();
+  const total = new Set(candidates.flatMap((c) => [...c.keys])).size;
+  const chosen = new Set<(typeof candidates)[number]>();
+  while (covered.size < total) {
+    let best = candidates[0];
+    let gain = -1;
+    for (const c of candidates) {
+      if (chosen.has(c)) continue;
+      let g = 0;
+      for (const k of c.keys) if (!covered.has(k)) g++;
+      if (g > gain) [best, gain] = [c, g];
+    }
+    chosen.add(best);
+    for (const k of best.keys) covered.add(k);
+  }
+  return candidates.filter((c) => chosen.has(c)).map(({ brush, host }) => ({ brush, host }));
+}
+
+/** The brush editor's sections and scope for those pairs, as fixtures of `brushEditorSections` and `brushEditorScope`. */
 function editorSectionFixtures() {
-  const ids = ['highlighter', 'chalk', 'watercolor-wash', 'hair-strands', 'mixer-brush', 'blender', 'spray-can'];
-  return ids.flatMap((id) =>
-    Object.keys(BRUSH_HOST_PROFILES).map((host) => {
-      const brush = BRUSH_PRESETS.find((b) => b.id === id)!;
-      return { brush: id, host, sections: brushEditorSections(brush, BRUSH_HOST_PROFILES[host]) };
-    }),
-  );
+  return editorFixturePairs().map(({ brush, host }) => ({ brush: brush.id, host, sections: brushEditorSections(brush, BRUSH_HOST_PROFILES[host]), scope: brushEditorScope(brush, BRUSH_HOST_PROFILES[host]) }));
+}
+
+/** A value for a control that differs from its own, as a person would pick it. */
+function editedValue(c: BrushEditorControl): unknown {
+  switch (c.kind) {
+    case 'slider':
+      return c.max;
+    case 'toggle':
+      return !c.value;
+    case 'choice':
+      return (c.options.find((o) => o.value !== c.value) ?? c.options[0])?.value ?? '';
+    case 'text':
+      return c.value ? '' : 'edited';
+    case 'colour':
+      return c.value === '#336699' ? '#993366' : '#336699';
+    case 'palette':
+      return c.value.length ? [] : ['#336699', { light: '#112233', dark: '#ddeeff' }];
+    case 'stamps':
+      return c.value.length ? [] : ['editor:star'];
+  }
+}
+
+/**
+ * One edit per control of the paint-host fixture brushes, and edits that change a brush's shape
+ * (kind, marks, tip, clearing values, values out of range), as fixtures of `setBrushEditorValue`.
+ */
+function editorEditFixtures() {
+  const brushes = editorFixturePairs().filter((p) => p.host === 'paint').map((p) => p.brush);
+  const edits: Array<{ brush: string; path: string; value: unknown }> = [];
+  for (const brush of brushes) {
+    for (const section of brushEditorSections(brush, BRUSH_HOST_PROFILES.paint)) for (const c of section.controls) edits.push({ brush: brush.id, path: c.path, value: editedValue(c) });
+  }
+  const extra: Array<[string, string, unknown]> = [
+    ['ink-pen', 'kind', 'tool'],
+    ['smudge', 'kind', 'mark'],
+    ['ink-pen', 'marks.kind', 'objects'],
+    ['bristle-round', 'marks.kind', 'particles'],
+    ['ink-pen', 'tip.shape', 'stamp'],
+    ['bristle-round', 'tip.shape', 'round'],
+    ['ink-pen', 'tip.size', 100000],
+    ['ink-pen', 'tip.opacity', -3],
+    ['ink-pen', 'tip.grain.source', 'canvas'],
+    ['ink-pen', 'variety', ''],
+    ['ink-pen', 'colour.default', 'not a colour'],
+    ['heavy-wash', 'livePatterns.pattern', 'spots'],
+    ['turing-wash', 'livePatterns.pattern', 'none'],
+    ['ink-pen', 'puff', true],
+    ['ink-pen', 'encaustic', true],
+  ];
+  for (const [brush, path, value] of extra) edits.push({ brush, path, value });
+  return edits.map((e) => {
+    const { brush, problems } = setBrushEditorValue(BRUSH_PRESETS.find((b) => b.id === e.brush)!, e.path, e.value);
+    return { ...e, result: brush, problems };
+  });
 }
 
 /**
@@ -176,12 +262,13 @@ export function brushContracts(): Record<string, unknown> {
     'migrations.json': migrations,
     'tools.json': toolDefinitions(),
     'editor-sections.json': editorSectionFixtures(),
+    'editor-edits.json': editorEditFixtures(),
   };
   files['manifest.json'] = {
     domain: 'brushes',
     formatVersion: BRUSH_CONTRACT_FORMAT_VERSION,
     limits: { maxPalette: MAX_BRUSH_PALETTE },
-    counts: { presets: presets.length, profiles: profiles.length, migrations: migrations.length, editorSections: (files['editor-sections.json'] as unknown[]).length },
+    counts: { presets: presets.length, profiles: profiles.length, migrations: migrations.length, editorSections: (files['editor-sections.json'] as unknown[]).length, editorEdits: (files['editor-edits.json'] as unknown[]).length },
     files: Object.keys(files).sort(),
   };
   return files;

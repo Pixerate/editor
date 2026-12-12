@@ -170,7 +170,7 @@ let CHROMIC_ENGINES = ["dab", "mixer", "impasto", "particle", "bristle", "vortex
 let FLOCK_ENGINES = ["dab", "mixer", "wet", "impasto", "particle", "bristle"]
 
 /// The facet order of a hand-written brush.
-let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "ghost", "mutation", "light", "fluorescence", "thermochromic", "photochromic", "hydrochromic", "phosphor", "marbling", "iridescence", "glitter", "puff", "encaustic", "flock", "ferro", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "motion", "colour", "livePatterns"]
+let BRUSH_KEY_ORDER = ["id", "name", "description", "tags", "kind", "medium", "variety", "family", "tool", "tip", "marks", "dynamics", "behaviour", "light", "fluorescence", "thermochromic", "photochromic", "hydrochromic", "phosphor", "marbling", "iridescence", "glitter", "puff", "encaustic", "flock", "ghost", "mutation", "ferro", "motion", "livePatterns", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "colour"]
 
 func orderedBrush(_ brush: JSONObject) -> Brush {
     var out = Brush()
@@ -562,8 +562,9 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
         behaviour = b
         brush["behaviour"] = .object(b)
     }
-    if brush["livePatterns"] != nil && (kind != "mark" || behaviour?["surface"] != "wet") {
-        drop("livePatterns", "it needs a wet mark brush (kind mark and behaviour.surface wet)")
+    let liveMarks = brush.path("marks.kind")?.stringValue
+    if brush["livePatterns"] != nil && (kind != "mark" || behaviour?["surface"] != "wet" || ["particles", "objects", "antimatter", "scraper", "vortex", "portal"].contains(liveMarks ?? "") || brush.path("tip.shape")?.stringValue == "bristle") {
+        drop("livePatterns", "only wet paint brushes grow live patterns (set behaviour.surface to wet)")
         brush["livePatterns"] = nil
     }
     if brush["ghost"] != nil {
@@ -583,24 +584,8 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             }
         }
     }
-    if brush["mutation"] != nil {
-        let marksKind = brush.path("marks.kind")?.stringValue
-        if kind == "tool" || marksKind == "objects" || marksKind == "antimatter" || marksKind == "vortex" || behaviour?["exchange"]?.objectValue?["reservoir"] != nil {
-            drop("mutation", "it needs a wet or dry mark brush (not a tool, sticker, antimatter, vortex or Mixer Brush)")
-            brush["mutation"] = nil
-        } else {
-            if behaviour?["surface"]?.stringValue == "wet" && brush["light"] != nil {
-                drop("light", "mutation wet paint uses ghost paint, which uses the wet light channel as its tracer")
-                brush["light"] = nil
-            }
-            if var b = behaviour, b["exchange"] != nil {
-                drop("behaviour.exchange", "mutation paint does not pick paint up")
-                b["exchange"] = nil
-                behaviour = b
-                brush["behaviour"] = .object(b)
-            }
-        }
-    }
+    // Mutation paint's rules (no tools, stickers, Mixer Brushes, pick-up or wet light) are the host
+    // check's (`checkBrush`), as in TypeScript: normalising keeps the brush as given.
     return orderedBrush(brush)
 }
 

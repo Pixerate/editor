@@ -1654,6 +1654,27 @@ public final class PaintEditorController {
     public func getBrushSpec(_ id: String? = nil) -> Brush? { id == nil ? brushSpec : findEntry(id!)?.spec }
 
     /**
+     * Makes `spec` (a whole facet brush, as the brush editor edits it) the active brush, keeping the
+     * active brush's id. Editor state, not an undo step. Returns it as the engine paints it, its
+     * facets, and what was clamped or dropped.
+     */
+    public func setBrushSpec(_ spec: Brush) throws -> (brush: PaintBrush, spec: Brush, problems: [String]) {
+        var problems: [String] = []
+        let next = try readBrushSpec(spec, &problems)
+        try useBrush(resolveBrush(next), next, false)
+        return (brush, brushSpec, problems)
+    }
+
+    /// `spec` normalised with the active brush's id; gradient paint is checked strictly.
+    @inline(never)
+    func readBrushSpec(_ spec: Brush, _ problems: inout [String]) throws -> Brush {
+        if let paint = spec.path("colour.default"), paint.objectValue?["type"] == "gradient" { _ = try readStrokePaint(paint) }
+        var raw = spec
+        raw["id"] = .string(brush.id)
+        do { return try normalizeBrushSpec(.object(raw), &problems) } catch { throw PaintEditorError(error.localizedDescription) }
+    }
+
+    /**
      * Chooses the active brush (`id`) and / or lays a facet patch over it. Editor state, not an
      * undo step. Returns the active brush as the engine paints it, its facets, and what was clamped.
      */
