@@ -10106,6 +10106,2638 @@
           }
         },
         {
+          "name": "paint_strokes",
+          "title": "Paint many brush strokes",
+          "description": "Paints many strokes in one call, as one undo step: a whole pass of a painting (a wash, a layer of directional body strokes, a scatter of highlights) with one brush on one pixel layer, each stroke with its own points and, if given, its own colour, paint and seed. Each stroke behaves as in paint_stroke (grain, pick-up, wet and thick paint, guides, culture, echo and other facets); with a tracing image that samples colours, a stroke without color takes the image colour at its first point. All strokes are checked before any is painted, and if one cannot be painted none is kept. At most 2000 strokes and 200000 points in all per call. With an agent cursor (a director), the strokes are painted live in turn. Returns the layer id, changed bounds, dab count, count (strokes painted) and the recorded strokeIds in order (for replay_strokes, update_stroke), wet for wet brushes, and mixerLoad for brushes that pick up paint.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "strokes": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2000,
+                "description": "The strokes, painted in order (later ones over earlier ones).",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "points": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 20000,
+                      "description": "The path in document pixels (raw samples; the brush smooths them). One point paints one dab.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "description": "Document x in pixels."
+                          },
+                          "y": {
+                            "type": "number",
+                            "description": "Document y in pixels."
+                          },
+                          "pressure": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Pen pressure 0..1 (default 1)."
+                          },
+                          "t": {
+                            "type": "number",
+                            "description": "Time in milliseconds (optional; drives velocity dynamics, e.g. an ink pen thinning on fast strokes)."
+                          },
+                          "tiltX": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90,
+                            "description": "Pen tilt in degrees towards +x (Pointer Events tiltX)."
+                          },
+                          "tiltY": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90,
+                            "description": "Pen tilt in degrees towards +y (Pointer Events tiltY)."
+                          },
+                          "altitude": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1.5708,
+                            "description": "Pen altitude in radians: 1.5708 upright, 0 lying flat (overrides tiltX / tiltY)."
+                          },
+                          "azimuth": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 6.2832,
+                            "description": "Where the pen leans, radians clockwise from +x (with altitude)."
+                          },
+                          "twist": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 359,
+                            "description": "Barrel rotation in degrees (brushes with rotation barrel)."
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$",
+                      "description": "Paint colour #rrggbb for this stroke (default the paint colour, or the tracing image colour where the stroke starts when it samples colours)."
+                    },
+                    "paint": {
+                      "description": "Colour or gradient paint for this stroke instead of color.",
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "description": "One colour: { \"type\": \"color\", \"color\": \"#rrggbb\" }.",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "color"
+                              ],
+                              "description": "Always \"color\"."
+                            },
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$",
+                              "description": "#rrggbb"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "color"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "description": "Gradient paint: the brush samples it dab by dab as the stroke goes. Example (blue to yellow over 300 px of stroke, and back): { \"type\": \"gradient\", \"stops\": [{ \"offset\": 0, \"color\": \"#1d4ed8\" }, { \"offset\": 1, \"color\": \"#facc15\" }], \"map\": { \"by\": \"distance\", \"length\": 300, \"repeat\": \"mirror\" } }.",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "gradient"
+                              ],
+                              "description": "Always \"gradient\"."
+                            },
+                            "stops": {
+                              "type": "array",
+                              "minItems": 2,
+                              "maxItems": 16,
+                              "items": {
+                                "type": "object",
+                                "description": "A gradient stop.",
+                                "properties": {
+                                  "offset": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "Where the stop is, 0..1 along the gradient. Stops must be sorted by offset."
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}|paint|secondary)$",
+                                    "description": "#rrggbb, or \"paint\" / \"secondary\": the editor's paint or second colour when the stroke starts."
+                                  },
+                                  "opacity": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "0..1 (default 1): multiplies the brush's flow where this colour is laid."
+                                  },
+                                  "midpoint": {
+                                    "type": "number",
+                                    "minimum": 0.05,
+                                    "maximum": 0.95,
+                                    "description": "Where between this stop and the next the colours are half mixed, 0.05..0.95 of the way (default 0.5)."
+                                  }
+                                },
+                                "required": [
+                                  "offset",
+                                  "color"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "2..16 stops sorted by offset."
+                            },
+                            "space": {
+                              "type": "string",
+                              "enum": [
+                                "pigment",
+                                "oklab",
+                                "srgb"
+                              ],
+                              "description": "How neighbouring stops mix: pigment (default; like paint, blue to yellow passes green), oklab (perceptual) or srgb (plain numbers)."
+                            },
+                            "map": {
+                              "type": "object",
+                              "description": "What moves the stroke along the gradient (default distance, 300 px, mirror).",
+                              "properties": {
+                                "by": {
+                                  "type": "string",
+                                  "enum": [
+                                    "distance",
+                                    "pressure",
+                                    "tilt",
+                                    "velocity",
+                                    "direction",
+                                    "time",
+                                    "across-tip",
+                                    "random"
+                                  ],
+                                  "description": "distance: px (or dabs) of stroke travelled; pressure: pen pressure 0..1; tilt: pen lean, upright 0 .. flat 1; velocity: pen speed, 0 .. 2.5 px/ms; direction: direction of travel, once round per 360°; time: ms since the stroke began (needs timed points); across-tip: left to right across the tip, looking along the stroke (a brush loaded with several colours); random: a random point per dab (seeded, so replays match)."
+                                },
+                                "length": {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 100000,
+                                  "description": "distance: px of travel (or dabs, with unit \"dabs\") per run through the gradient (default 300)."
+                                },
+                                "repeat": {
+                                  "type": "string",
+                                  "enum": [
+                                    "clamp",
+                                    "repeat",
+                                    "mirror"
+                                  ],
+                                  "description": "distance and time: past the end, clamp (hold the last colour), repeat (start again) or mirror (run back; default for distance, clamp for time)."
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "px",
+                                    "dabs"
+                                  ],
+                                  "description": "distance: px (default) or dabs."
+                                },
+                                "duration": {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 600000,
+                                  "description": "time: ms per run through the gradient (default 2000)."
+                                },
+                                "every": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 500,
+                                  "description": "random: dabs per random pick (default 1)."
+                                }
+                              },
+                              "required": [
+                                "by"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "softness": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1,
+                              "description": "How softly neighbouring stops blend: 1 smooth (default) .. 0 hard steps."
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "stops"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Jitter seed for this stroke (default a new one); the same seed and points give the same marks."
+                    }
+                  },
+                  "required": [
+                    "points"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "layerId": {
+                "type": "string",
+                "description": "Layer id from list_layers (default the active layer)."
+              },
+              "brushId": {
+                "type": "string",
+                "description": "Brush id from list_brush_presets for every stroke (default the active brush)."
+              },
+              "brush": {
+                "type": "object",
+                "description": "Facets to change for these strokes only, laid over brushId or the active brush (as set_brush takes them).",
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "What the brush is for, in a sentence."
+                  },
+                  "tags": {
+                    "type": "array",
+                    "maxItems": 16,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                      "description": "A tag: lowercase letters, digits and dashes."
+                    },
+                    "description": "Search tags."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "mark",
+                      "tool"
+                    ],
+                    "description": "mark: lays a material (see medium); tool: works on paint already down (see tool)."
+                  },
+                  "medium": {
+                    "type": "string",
+                    "enum": [
+                      "paint",
+                      "ink",
+                      "dry",
+                      "spray"
+                    ],
+                    "description": "Marks: what it lays. paint (dry, wet or thick), ink, dry (pencil, pastel, charcoal) or spray (airbrush). Descriptive: the tip, marks and behaviour decide how it renders."
+                  },
+                  "variety": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+                    "description": "What kind of the medium: oil, watercolor, gouache, pencil, pastel, charcoal, airbrush, marker, highlighter… A wet brush whose variety is watercolor, gouache or oil paints that medium."
+                  },
+                  "family": {
+                    "type": "string",
+                    "enum": [
+                      "dry",
+                      "ink",
+                      "wet",
+                      "thick",
+                      "metallic",
+                      "spray",
+                      "glow",
+                      "iridescent",
+                      "strands",
+                      "stickers",
+                      "living",
+                      "ethereal",
+                      "volatile",
+                      "reactive"
+                    ],
+                    "description": "Marks: what the paint does, for grouping a library by family instead of medium: dry, ink, wet, thick, metallic, spray, glow (light paint), iridescent, strands (hair, fur, curls, ribbons), stickers, living (grows or mutates), ethereal (ghost, invisible), volatile (antimatter, vortices) or reactive (heat, magnets). Default: derived from the other facets. Tools have none."
+                  },
+                  "tool": {
+                    "type": "string",
+                    "enum": [
+                      "eraser",
+                      "blender",
+                      "smudge",
+                      "water",
+                      "dryer",
+                      "blow",
+                      "blot",
+                      "wet-blend",
+                      "wet-drag",
+                      "knife"
+                    ],
+                    "description": "Tools: eraser removes paint; blender mixes the colours under the tip; smudge drags paint along; water lays clear water (lifts dried paint with behaviour.wet.rewet); dryer dries wet paint; blow pushes water along; blot takes wet paint up; wet-blend evens out wet pigment; wet-drag drags wet paint; knife scrapes and spreads thick paint already down without adding any (behaviour.thick.drag sets how far it carries)."
+                  },
+                  "tip": {
+                    "type": "object",
+                    "description": "The tip: its shape and the dab it lays. In a patch, shape may be left out to keep it.",
+                    "properties": {
+                      "shape": {
+                        "type": "string",
+                        "enum": [
+                          "round",
+                          "flat",
+                          "chisel",
+                          "bristle",
+                          "stamp"
+                        ],
+                        "description": "round, flat, chisel: an ellipse set by roundness and angle (the name is for people); bristle: a tuft of bristles (see bristle); stamp: dabs shaped like a stamp, a sticker or an image source (see stamps), also laid as sprays, objects or particles."
+                      },
+                      "size": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 2500,
+                        "description": "Diameter in px (default 20)."
+                      },
+                      "hardness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Edge hardness, 0 soft .. 1 hard (default 1). Image-source stamps fade towards their edges below 1."
+                      },
+                      "spacing": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 10,
+                        "description": "Dab spacing as a fraction of the diameter: 0.05 smooth, 1 dotted (default 0.1)."
+                      },
+                      "angle": {
+                        "type": "number",
+                        "minimum": -360,
+                        "maximum": 360,
+                        "description": "Tip angle in degrees, counter-clockwise; added to the stroke direction or barrel with dynamics.rotation (default 0)."
+                      },
+                      "roundness": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 1,
+                        "description": "Roundness: 1 round (default), lower a flat ellipse (pastel, chisel)."
+                      },
+                      "opacity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Stroke opacity ceiling: overlapping dabs never exceed it (default 1)."
+                      },
+                      "flow": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Build-up per dab towards the opacity: low flow builds softly, like an airbrush (default 1)."
+                      },
+                      "blend": {
+                        "type": "string",
+                        "enum": [
+                          "normal",
+                          "darken",
+                          "multiply",
+                          "color-burn",
+                          "linear-burn",
+                          "darker-color",
+                          "lighten",
+                          "screen",
+                          "color-dodge",
+                          "linear-dodge",
+                          "lighter-color",
+                          "overlay",
+                          "soft-light",
+                          "hard-light",
+                          "vivid-light",
+                          "linear-light",
+                          "pin-light",
+                          "hard-mix",
+                          "difference",
+                          "exclusion",
+                          "subtract",
+                          "divide",
+                          "hue",
+                          "saturation",
+                          "color",
+                          "luminosity",
+                          "pigment",
+                          "watercolor",
+                          "tint",
+                          "highlight",
+                          "shadow"
+                        ],
+                        "description": "How the stroke paints onto the layer (default normal). pigment mixes like real paint; multiply darkens like marker ink; watercolor glazes; tint, highlight and shadow recolour, light and shade."
+                      },
+                      "bristle": {
+                        "type": "object",
+                        "description": "Bristle tips: the tuft. Missing fields take their defaults.",
+                        "properties": {
+                          "count": {
+                            "type": "integer",
+                            "minimum": 3,
+                            "maximum": 128,
+                            "description": "Bristles in the tuft (default 32)."
+                          },
+                          "stiffness": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Stiff bristles follow the tip; soft ones lag and bend into curves at turns (default 0.5)."
+                          },
+                          "splay": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How far pressure spreads the tuft (default 0.5)."
+                          },
+                          "thickness": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Each bristle's line width as a fraction of the tip size (default 0.06)."
+                          },
+                          "load": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Paint per bristle: 1 never runs dry; lower, bristles run out along the stroke, a dry brush (default 0.6)."
+                          },
+                          "jitter": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Random variation between bristles: length, paint, position (default 0.4)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "stamps": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 16,
+                        "items": {
+                          "type": "string",
+                          "pattern": "^(?:[^:\\s]+:\\S+|dot|star|heart|leaf|flower|confetti|splat|sparkle|ring)$",
+                          "description": "A sticker ref provider:id (find_stickers lists them; the editor's own are editor:dot, editor:star, editor:heart, editor:leaf, editor:flower, editor:confetti, editor:splat, editor:sparkle, editor:ring), or an image source source:<id> (list_brush_sources lists them; add_brush_source makes one from an image). A bare editor stamp (star) means editor:star."
+                        },
+                        "description": "Stamp tips: stickers or image sources (source:<id>). Continuous dabs and sprays lay the first; objects take only stickers and pick one at random per mark (default editor:star; repeats count once); particles use the first 4 in marks.stampOrder, and repeats weight the order."
+                      },
+                      "grain": {
+                        "type": "object",
+                        "description": "Texture inside the tip (a grain source), separate from the paper's grain: each dab is multiplied by it. Continuous and scatter marks of round and stamp tips.",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "pattern": "^(?:source:[a-z0-9][a-z0-9-]{0,63}|cold-pressed|hot-pressed|rough|vellum|laid|ingres|sanded|canvas|linen|gesso)$",
+                            "description": "The texture: a built-in pattern (cold-pressed, hot-pressed, rough, vellum, laid, ingres, sanded, canvas, linen, gesso) or an image source source:<id> (list_brush_sources); light parts are peaks, which paint."
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "moving",
+                              "texturised"
+                            ],
+                            "description": "texturised (default): the grain stays put on the canvas, a texture under the paint; moving: it rolls along with the tip, turning with it."
+                          },
+                          "scale": {
+                            "type": "number",
+                            "minimum": 0.05,
+                            "maximum": 20,
+                            "description": "Grain size: 1 is the pattern's or image's own size, 2 twice as coarse (default 1)."
+                          },
+                          "depth": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much the grain takes out of each dab: 0 none, 1 only the peaks paint (default 0.6)."
+                          },
+                          "contrast": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 3,
+                            "description": "Height contrast around the middle: below 1 softer, above 1 harsher (default 1)."
+                          },
+                          "invert": {
+                            "type": "boolean",
+                            "description": "Swap peaks and valleys (default false)."
+                          }
+                        },
+                        "required": [
+                          "source"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "marks": {
+                    "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "description": "Dabs laid along the path (the default).",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "continuous",
+                            "description": "Always \"continuous\"."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "A spray (a spray can): each dab lays a seeded scatter of droplets across the tip; jitter and size come from dynamics and the tip. Missing fields take their defaults.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "scatter",
+                            "description": "Always \"scatter\"."
+                          },
+                          "density": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Droplets per dab: 1 + density × 31 (default 0.5)."
+                          },
+                          "size": {
+                            "type": "number",
+                            "minimum": 0.02,
+                            "maximum": 1,
+                            "description": "Droplet size as a fraction of the tip size (default 0.12)."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "Particles that move with the pen and draw as they go. Missing fields take their defaults.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "particles",
+                            "description": "Always \"particles\"."
+                          },
+                          "physics": {
+                            "type": "string",
+                            "enum": [
+                              "string",
+                              "spring",
+                              "orbit",
+                              "flow",
+                              "elastic",
+                              "fuzzy"
+                            ],
+                            "description": "How the particles move (default spring). string: strands dragged behind the pen (hair, fur); spring: on springs to the pen, overshooting; orbit: circling the pen (curls); flow: thrown into a swirling flow until they fade; elastic: links that stretch and snap back; fuzzy: winding strings waving out of step."
+                          },
+                          "render": {
+                            "type": "string",
+                            "enum": [
+                              "dot",
+                              "line",
+                              "sequence",
+                              "ribbon"
+                            ],
+                            "description": "How they draw (default line). dot: a mark per step; line: a continuous line each; sequence: beads spaced along each path; ribbon: the band between neighbouring paths filled."
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 64,
+                            "description": "Particles (flow: thrown per tip of travel). Default 12."
+                          },
+                          "size": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Mark size as a fraction of the tip size; ribbon: its edge width (default 0.08)."
+                          },
+                          "spread": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How far apart they start, as a fraction of the tip size; ribbon: its width (default 0.5)."
+                          },
+                          "stiffness": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Spring, string and elastic stiffness: stiff follows closely, soft swings wide (default 0.4)."
+                          },
+                          "damping": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How quickly motion dies down (default 0.25)."
+                          },
+                          "speed": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Orbit and flow speed (default 0.5)."
+                          },
+                          "gravity": {
+                            "type": "number",
+                            "minimum": -1,
+                            "maximum": 1,
+                            "description": "Pull downwards; negative pulls up (default 0)."
+                          },
+                          "life": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Flow particles: how long they live (default 0.5)."
+                          },
+                          "interval": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sequence: spacing of the beads (default 0.3)."
+                          },
+                          "ribbonFill": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Ribbon: fill opacity between the paths, relative to their edges (default 0.5; 0 only edges)."
+                          },
+                          "ribbonPairs": {
+                            "type": "string",
+                            "enum": [
+                              "adjacent",
+                              "first-last"
+                            ],
+                            "description": "Ribbon: adjacent (default) joins each particle to its neighbour; first-last makes one band between the outermost two."
+                          },
+                          "waveAmplitude": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Wave: sideways swing as a fraction of the tip size (default 0: no wave)."
+                          },
+                          "waveLength": {
+                            "type": "number",
+                            "minimum": 4,
+                            "maximum": 2000,
+                            "description": "Wave: wavelength in px of pen travel (default 60)."
+                          },
+                          "wavePhaseJitter": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Wave: how far out of step the particles' waves are; 0 in step, 1 random phases (default 0)."
+                          },
+                          "stampOrder": {
+                            "type": "string",
+                            "enum": [
+                              "sequence",
+                              "random"
+                            ],
+                            "description": "Stamp tips: sequence (default) uses the stamps in turn; random picks one per dot, seeded."
+                          },
+                          "stampRotation": {
+                            "type": "string",
+                            "enum": [
+                              "follow",
+                              "random",
+                              "fixed"
+                            ],
+                            "description": "Stamp tips: follow turns each with its particle's motion; random (default); fixed uses the tip angle."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "Each mark stays an editable object (a sticker) on a sticker layer; needs a stamp tip. Missing fields take their defaults.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "objects",
+                            "description": "Always \"objects\"."
+                          },
+                          "density": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "About density × 4 marks per tip diameter of travel; 0.25 ≈ one per diameter (default 0.4)."
+                          },
+                          "sizeJitter": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Random size change (default 0.4)."
+                          },
+                          "rotationJitter": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Random turn as a fraction of ±180° (default 1)."
+                          },
+                          "scatter": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2,
+                            "description": "How far from the path marks land, in tip diameters (default 0.5)."
+                          },
+                          "colourJitter": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Random colour change: at 1 up to ±40° of hue and ±0.15 OKLab lightness (default 0.2)."
+                          },
+                          "frameMode": {
+                            "type": "string",
+                            "enum": [
+                              "perform",
+                              "random"
+                            ],
+                            "description": "Animated stickers: perform (default) advances through the frames in real time as the stroke is drawn; random picks a seeded frame per mark."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "Antimatter paint: where the tip touches paint across any visible layer, it detonates — inverting colours in the core, removing alpha, burning a soot ring, denting thick relief, clearing core light, and throwing sparks on the active layer. Missing fields take their defaults.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "antimatter",
+                            "description": "Always \"antimatter\"."
+                          },
+                          "blastRadius": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 6,
+                            "description": "Blast size, in tip radii (default 2.5)."
+                          },
+                          "blastSpacing": {
+                            "type": "number",
+                            "minimum": 0.5,
+                            "maximum": 8,
+                            "description": "Stroke travel between blasts, in tip diameters (default 2)."
+                          },
+                          "threshold": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Paint needed under the tip to fire (default 0.1)."
+                          },
+                          "invert": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Strength of the colour inversion in the blast core (default 1)."
+                          },
+                          "invertMode": {
+                            "type": "string",
+                            "enum": [
+                              "rgb",
+                              "oklab"
+                            ],
+                            "description": "Colour inversion mode: rgb (default, channel complement) or oklab (flips lightness and hue so mid-grey changes too)."
+                          },
+                          "scorch": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Strength of the soot ring around the blast (default 0.6)."
+                          },
+                          "annihilate": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Paint destroyed at the centre — alpha removed, unless the layer has lockTransparency (default 0.25)."
+                          },
+                          "sparks": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How many sparks fly out from each blast on the active layer (default 0.5; 0: none)."
+                          },
+                          "sparkReach": {
+                            "type": "number",
+                            "minimum": 0.5,
+                            "maximum": 8,
+                            "description": "How far sparks fly, in tip diameters (default 3)."
+                          },
+                          "crater": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Depth of the crater dent and raised rim on layers with thick relief (default 0.5)."
+                          },
+                          "duration": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2,
+                            "description": "Seconds a blast plays on screen (default 0.7; 0 shows the result at once)."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "A scraper blade that cuts down through the visible paint stack layer by layer, removing alpha and thick height and carrying leftover depth into the layer below, stopping at locked layers or the paper. Missing fields take their defaults.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "scraper",
+                            "description": "Always \"scraper\"."
+                          },
+                          "depth": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Layers removed per full-pressure pass, 0..1 (default 0.5). Any depth left after emptying the top visible layer carries into the layer below."
+                          },
+                          "sharpness": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Blade edge sharpness, 0 feathered .. 1 razor-sharp (default 0.7)."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "Vortex paint: the stroke you draw is the shape of a vortex (a point whirlpool, an open racetrack, or a closed loop) that pulls in and winds surrounding paint at pen-up. Missing fields take their defaults.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "vortex",
+                            "description": "Always \"vortex\"."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 8,
+                            "description": "How far the vortex pulls from the stroke, in tip radii (default 3). Pressure scales the local reach."
+                          },
+                          "turns": {
+                            "type": "number",
+                            "minimum": 0.25,
+                            "maximum": 6,
+                            "description": "How far paint winds around the shape, in turns (default 1.5)."
+                          },
+                          "pull": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How strongly paint is drawn inward toward the stroke: 0 pure spin, 1 strong whirlpool contraction (default 0.3)."
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "follow",
+                              "cw",
+                              "ccw"
+                            ],
+                            "description": "Winding direction: follow (default: closed loops turn the way they were drawn; open strokes and points turn clockwise), cw (clockwise) or ccw (counter-clockwise)."
+                          },
+                          "ink": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much paint colour the stroke lays before winding: 0 is colourless and only moves existing paint; > 0 lays colour and winds it (default 0)."
+                          },
+                          "duration": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 3,
+                            "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "portal",
+                            "description": "Always \"portal\"."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "dynamics": {
+                    "type": "object",
+                    "description": "Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing. Every amount 0 (off) .. 1 unless noted; missing fields take their defaults.",
+                    "properties": {
+                      "pressureSize": {
+                        "type": "boolean",
+                        "description": "Pressure scales the size, down to minSize (default true)."
+                      },
+                      "pressureOpacity": {
+                        "type": "boolean",
+                        "description": "Pressure scales the opacity (default false)."
+                      },
+                      "smoothing": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.95,
+                        "description": "Position smoothing of the input (default 0)."
+                      },
+                      "pressureSmoothing": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.95,
+                        "description": "Pressure smoothing, separate from position smoothing (default 0)."
+                      },
+                      "rotation": {
+                        "type": "string",
+                        "enum": [
+                          "fixed",
+                          "stroke",
+                          "barrel"
+                        ],
+                        "description": "What turns the tip: fixed (tip.angle, default), stroke (direction of travel) or barrel (pen barrel rotation)."
+                      },
+                      "minSize": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Size at zero pressure as a fraction of the full size, with pressureSize (default 0)."
+                      },
+                      "pressureFlow": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much pressure scales flow (default 0)."
+                      },
+                      "tiltSize": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Laying the pen down widens the tip, up to 2.5× (default 0)."
+                      },
+                      "tiltRoundness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Laying the pen down flattens the tip along the tilt, side-of-the-pencil shading (default 0)."
+                      },
+                      "tiltOpacity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Laying the pen down lightens the mark (default 0)."
+                      },
+                      "velocitySize": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1,
+                        "description": "Positive grows the tip on fast strokes, negative thins it; needs timed points (default 0)."
+                      },
+                      "velocityOpacity": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1,
+                        "description": "Positive darkens fast marks, negative lightens them; needs timed points (default 0)."
+                      },
+                      "sizeJitter": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Random size change per dab (default 0)."
+                      },
+                      "angleJitter": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Random angle per dab, as a fraction of ±180° (default 0)."
+                      },
+                      "opacityJitter": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Random opacity drop per dab (default 0)."
+                      },
+                      "scatter": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 4,
+                        "description": "Random offset across the stroke, in diameters (default 0)."
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 16,
+                        "description": "Dabs laid at each spacing step, each with its own jitter and scatter (default 1). Dab brushes."
+                      },
+                      "flip": {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "x",
+                          "y",
+                          "xy"
+                        ],
+                        "description": "Mirror each dab at random across x, y or both (default none): variety for image and stamp tips."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "behaviour": {
+                    "type": "object",
+                    "description": "What the material does on the surface, and how tools work. Missing fields take their defaults.",
+                    "properties": {
+                      "surface": {
+                        "type": "string",
+                        "enum": [
+                          "dry",
+                          "wet",
+                          "thick"
+                        ],
+                        "description": "dry (default): stays where it lands; wet: flows, pools and dries (see wet); thick: stands up in relief (see thick)."
+                      },
+                      "grain": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Paper grain response: 0 ignores the grain, 1 catches only its peaks at light pressure (pencil, pastel, charcoal). Default 0."
+                      },
+                      "mixing": {
+                        "type": "string",
+                        "enum": [
+                          "pigment",
+                          "rgb"
+                        ],
+                        "description": "How colours mix: pigment (Kubelka-Munk, blue and yellow make green) or rgb (straight averages). Default pigment; a Mixer Brush and the smudge tool default to rgb."
+                      },
+                      "exchange": {
+                        "type": "object",
+                        "description": "Paint exchange with the canvas: picking up paint and mixing it into what the brush lays. Paint brushes on a dry, wet or thick surface and Mixer Brushes.",
+                        "properties": {
+                          "pickup": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Pick-up ratio: how much of the paint under each dab the brush lifts and carries (default 0; with a reservoir 0.5)."
+                          },
+                          "mix": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Mix ratio: how much of the carried paint goes into what the brush lays, against its own colour (default 0.5)."
+                          },
+                          "dirty": {
+                            "type": "boolean",
+                            "description": "Keep the carried paint after the stroke, so the next one starts with the last colour touched (default false)."
+                          },
+                          "reservoir": {
+                            "type": "object",
+                            "description": "A paint reservoir makes this a Mixer Brush (an empty object takes every default).",
+                            "properties": {
+                              "load": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "How much paint the reservoir holds; below 1 it drains per dab and long strokes run dry (default 0.5)."
+                              },
+                              "refill": {
+                                "type": "boolean",
+                                "description": "Refill with the paint colour before each stroke (default true)."
+                              },
+                              "loadsColour": {
+                                "type": "boolean",
+                                "description": "Load the current colour at all (default true; false: it only moves paint already down)."
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "wet": {
+                        "type": "object",
+                        "description": "Wet surface (watercolour, gouache, wet oil) and the wet tools. Missing fields take their defaults.",
+                        "properties": {
+                          "medium": {
+                            "type": "string",
+                            "enum": [
+                              "watercolor",
+                              "gouache",
+                              "oil"
+                            ],
+                            "description": "The wet medium; a layer takes the medium's wet settings the first time it holds wet paint (default: the variety when it is watercolor, gouache or oil, else watercolor)."
+                          },
+                          "water": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Wetness: water laid, 0.2 a damp brush .. 1 dripping (default 0.5)."
+                          },
+                          "pigment": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Pigment concentration: 0 clear water .. 1 straight from the tube (default 0.5)."
+                          },
+                          "body": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Body: 0 transparent watercolour .. 1 opaque gouache (default 0)."
+                          },
+                          "rewet": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much dried paint the water lifts again: 0 staining (default 0)."
+                          },
+                          "load": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Paint loading: 1 never runs out; lower, the brush runs dry along a long stroke (default 1)."
+                          },
+                          "thinner": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Thinner (water or solvent): more transparent, runnier paint (default 0)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "thick": {
+                        "type": "object",
+                        "description": "Thick surface (impasto: paint with relief, lit by the canvas lighting). Missing fields take their defaults.",
+                        "properties": {
+                          "applicator": {
+                            "type": "string",
+                            "enum": [
+                              "brush",
+                              "tube",
+                              "knife",
+                              "roller",
+                              "gloop"
+                            ],
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                          },
+                          "thickness": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "gloss": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Shine: 0 matte .. 1 wet-looking gloss (default 0.4)."
+                          },
+                          "metallic": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
+                          },
+                          "load": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Paint loading: 1 never runs out; lower, the stroke thins as the brush empties (default 0.9)."
+                          },
+                          "thinner": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Thinner: flatter, more transparent paint (default 0)."
+                          },
+                          "drag": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Knife and brush: how much of the paint under the tool is dragged along (default 0.4)."
+                          },
+                          "rim": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Light paint: light is stronger where the bead turns away, as on backlit glass (default 0)."
+                          },
+                          "clarity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Glassy paint: the middle of a bead lets the layers below show through (default 0)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Tools: how strongly the blender, smudge or wet tool works per dab (default 0.5; smudge 0.7)."
+                      },
+                      "distance": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Blender: how far away colours are mixed in, as a fraction of the tip diameter (default 0.35)."
+                      },
+                      "length": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Smudge: how far paint is dragged, the share of carried paint kept per dab (default 0.85)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "light": {
+                    "type": "object",
+                    "description": "Light the brush gives off with its colour (glow and spill). Give light brushes dark paper.",
+                    "properties": {
+                      "amount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Light per dab, scaled by its coverage and flow (default 0: none)."
+                      },
+                      "pressure": {
+                        "type": "boolean",
+                        "description": "Pressure scales the light (default false)."
+                      },
+                      "spill": {
+                        "type": "object",
+                        "description": "Suggested spill for the layer, applied when it has none of its own.",
+                        "properties": {
+                          "radius": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 512,
+                            "description": "How far the light reaches, px; 0 turns spill off (a highlighter)."
+                          },
+                          "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2,
+                            "description": "How strong the spill is."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "glow": {
+                        "type": "boolean",
+                        "description": "Suggest a glow layer effect for the layer (glow stays a layer effect)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "fluorescence": {
+                    "type": "object",
+                    "description": "UV-fluorescent ink: glows in its colour under the virtual UV blacklight (set_uv_light); invisible in normal light when invisible is true.",
+                    "properties": {
+                      "amount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Fluorescence intensity under UV blacklight, 0 (none) .. 1."
+                      },
+                      "invisible": {
+                        "type": "boolean",
+                        "description": "Invisible ink in normal light: lays no daylight paint and glows only under UV (default false)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "thermochromic": {
+                    "type": "object",
+                    "description": "Thermochromic ink: shifts smoothly toward hotColor where the canvas heat field warms it past threshold.",
+                    "properties": {
+                      "hotColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns when heated."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "Temperature 0.05..0.95 at which the colour shift is halfway (default 0.5)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "photochromic": {
+                    "type": "object",
+                    "description": "Photochromic ink: shifts smoothly toward uvColor while the UV light is on (set_uv_light; with ambient 1 it is sunlight, so the colour shows at full brightness) and back when it goes off. Lay it pale or near the paper colour for ink that appears in the sun. Needs uvColor.",
+                    "properties": {
+                      "uvColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns under UV."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "UV light strength 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "hydrochromic": {
+                    "type": "object",
+                    "description": "Hydrochromic ink: shifts smoothly toward wetColor where the paper under it is wet (water from the Add water tool or a wet wash, on any layer) and back as it dries. Lay it pale or near the paper colour for \"magic water\" ink that appears when wet. Needs wetColor; laid dry (not on wet brushes).",
+                    "properties": {
+                      "wetColor": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) the ink turns where wet."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "Wetness 0.05..0.95 at which the colour shift is halfway (default 0.3)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "phosphor": {
+                    "type": "object",
+                    "description": "Glow-in-the-dark paint: phosphor that charges in the light and glows in its own colour in the dark (set_room_light level 0; advance_glow lets the glow fade, light recharges it). The paint keeps its daylight colour; pale green or pale blue reads as real glow paint. Missing fields take their defaults.",
+                    "properties": {
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Colour (#rrggbb) it glows (default #7dff9a)."
+                      },
+                      "amount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much phosphor the paint carries, 0..1 (default 0.8): how brightly it glows when charged."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "marbling": {
+                    "type": "object",
+                    "description": "Marbling: on a marbling bath (start_marbling), the stroke drops ink of its colour along its path (action drop: tip-sized drops) or drags the floating ink like a stylus or comb (action drag: tines teeth spacing apart, reach half the tip size). It lays no paint of its own, and works only on a bath. Missing fields take their defaults.",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "drop",
+                          "drag"
+                        ],
+                        "description": "drop (default): drops of the stroke colour along the stroke; drag: a stylus or comb moves the bath."
+                      },
+                      "tines": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 40,
+                        "description": "Comb teeth across the stroke, 1..40 (default 1, a stylus)."
+                      },
+                      "spacing": {
+                        "type": "number",
+                        "minimum": 2,
+                        "maximum": 400,
+                        "description": "Distance between teeth, document pixels 2..400 (default 16); for drops, the gap between drops is the tip size x spacing / 16."
+                      },
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 3,
+                        "description": "How far the ink moves per pixel the stroke travels, 0.05..3 (default 1)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "iridescence": {
+                    "type": "object",
+                    "description": "Structural colour: a thin dielectric film over the paint whose interference hue shifts with the light and view tilt. Missing fields take their defaults.",
+                    "properties": {
+                      "thickness": {
+                        "type": "number",
+                        "minimum": 100,
+                        "maximum": 1000,
+                        "description": "Film thickness in nanometres, 100..1000 (default 400)."
+                      },
+                      "pressureToThickness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much pen pressure shifts the film thickness per dab, 0..1 (default 0: uniform thickness)."
+                      },
+                      "ior": {
+                        "type": "number",
+                        "minimum": 1.2,
+                        "maximum": 2,
+                        "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "glitter": {
+                    "type": "object",
+                    "description": "Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer's film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.",
+                    "properties": {
+                      "amount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much of the surface the flakes cover, 0..1 (default 0.6)."
+                      },
+                      "size": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 16,
+                        "description": "Flake size in pixels: 1.5 (fine), 3, 6 or 10 (chunky); other values snap to the nearest (default 3)."
+                      },
+                      "holographic": {
+                        "type": "boolean",
+                        "description": "Rainbow (holographic) flakes instead of flakes in the paint colour (default false)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "puff": {
+                    "type": "object",
+                    "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+                    "properties": {
+                      "expansion": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How high it puffs, 0..1 (default 0.7)."
+                      },
+                      "threshold": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius)."
+                      },
+                      "foam": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "encaustic": {
+                    "type": "object",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "properties": {
+                      "melt": {
+                        "type": "number",
+                        "minimum": 0.05,
+                        "maximum": 0.95,
+                        "description": "Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre, falling off to its radius)."
+                      },
+                      "flow": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                      },
+                      "blend": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much neighbouring colours mix when molten, 0..1 (default 0.5)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "flock": {
+                    "type": "object",
+                    "description": "Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it). Lies in the layer's film channel like glitter, so on the same brushes (not vortex marks). Missing fields take their defaults.",
+                    "properties": {
+                      "pile": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Pile length, 0..1 (default 0.5): longer pile lies flatter and gives a wider, softer sheen."
+                      },
+                      "sheen": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How bright the sheen gets, 0..1 (default 0.6)."
+                      },
+                      "crush": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much the pile direction varies in patches, 0..1 (default 0; crushed velvet is high)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "ghost": {
+                    "type": "object",
+                    "description": "Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface \"wet\").",
+                    "properties": {
+                      "linger": {
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 60,
+                        "description": "Seconds of simulated time before the ghost paint has fully faded (default 4)."
+                      },
+                      "smear": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much the ghost paint drags and lifts the paint it passes through: 0 none .. 1 full (default 0.3)."
+                      },
+                      "trigger": {
+                        "type": "string",
+                        "enum": [
+                          "immediate",
+                          "agent"
+                        ],
+                        "description": "When the fade starts: immediate (default) counts down as soon as the paint is laid; agent holds the fade until read_mutation claims the stroke."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "mutation": {
+                    "type": "object",
+                    "description": "Mutation paint: you paint something and pause; once an agent claims it with read_mutation, your paint sinks away and the agent paints its own answer (any wet or dry paint brush that lays its own colour without reading paint beneath).",
+                    "properties": {
+                      "settle": {
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 10,
+                        "description": "Seconds after the last stroke before it counts as finished and raises a mutation request (default 1.5)."
+                      },
+                      "patience": {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 300,
+                        "description": "Seconds to wait for an agent before giving up and keeping the paint as ordinary paint (default 45)."
+                      },
+                      "fade": {
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 10,
+                        "description": "Seconds the paint takes to sink away once claimed by read_mutation (default 2)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "ferro": {
+                    "description": "Liquid ferrofluid paint: 0..1 (amount), or { amount, wavelength, threshold }. Rises into glossy Rosensweig spikes near magnets until cured.",
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "How much liquid ferrofluid the brush lays per dab (0..1)."
+                      },
+                      {
+                        "type": "object",
+                        "description": "Liquid ferrofluid paint: rises into glossy Rosensweig spikes near magnets until cured.",
+                        "properties": {
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much liquid ferrofluid the brush lays per dab (default 0: none)."
+                          },
+                          "wavelength": {
+                            "type": "number",
+                            "minimum": 4,
+                            "maximum": 64,
+                            "description": "Capillary wavelength (spike-to-spike spacing) in pixels (default 16)."
+                          },
+                          "threshold": {
+                            "type": "number",
+                            "minimum": 0.01,
+                            "maximum": 0.95,
+                            "description": "Critical magnetic field |B| threshold where spikes begin to rise (default 0.12)."
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "motion": {
+                    "type": "object",
+                    "description": "Animation after painting.",
+                    "properties": {
+                      "live": {
+                        "type": "boolean",
+                        "description": "Effect paint keeps playing on stroke layers (default false)."
+                      },
+                      "fps": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 60,
+                        "description": "Suggested playback rate in frames per second."
+                      },
+                      "waveSpeed": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "livePatterns": {
+                    "type": "object",
+                    "description": "Gray-Scott reaction-diffusion patterns (spots, stripes, coral, maze, worms) that grow inside wet paint (behaviour.surface: wet) and freeze where the paint dries.",
+                    "properties": {
+                      "pattern": {
+                        "type": "string",
+                        "enum": [
+                          "spots",
+                          "stripes",
+                          "coral",
+                          "maze",
+                          "worms"
+                        ],
+                        "description": "Named Pearson feed/kill preset: spots (default, dividing mitosis spots), stripes (labyrinthine stripes), coral (branching dendrites), maze (winding channels) or worms (vermicular tracks)."
+                      },
+                      "feed": {
+                        "type": "number",
+                        "minimum": 0.01,
+                        "maximum": 0.1,
+                        "description": "Gray-Scott feed rate F (0.01..0.1; default from pattern)."
+                      },
+                      "kill": {
+                        "type": "number",
+                        "minimum": 0.03,
+                        "maximum": 0.08,
+                        "description": "Gray-Scott kill rate k (0.03..0.08; default from pattern)."
+                      },
+                      "scale": {
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 4,
+                        "description": "Spatial scale of the pattern (diffusion multiplier, 0.5..4, default 1)."
+                      },
+                      "contrast": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2,
+                        "description": "Visual contrast of the V concentration field (0..2, default 1)."
+                      },
+                      "secondColor": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "description": "Optional second colour (#rrggbb) that V blends the wet paint towards; null or omitted modulates pigment density/contrast."
+                      },
+                      "relief": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Impasto relief height written to the layer thick map as patterns grow (0..1, default 0)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "culture": {
+                    "description": "Biopaint: living mycelial ink that seeds spores along a brush stroke, grows outward as branching hyphal threads, steers towards paint on the layer and digests what it crosses. Pass null to remove the culture facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Biopaint: living mycelial ink that seeds spores along a brush stroke, grows outward as branching hyphal threads, steers towards paint on the layer and digests what it crosses.",
+                        "properties": {
+                          "species": {
+                            "type": "string",
+                            "enum": [
+                              "mycelium"
+                            ],
+                            "description": "Living species (default mycelium)."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "description": "How far a colony spreads on bare canvas in tip diameters (1..100, default 12)."
+                          },
+                          "branching": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How often threads fork (0..1, default 0.4)."
+                          },
+                          "wander": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much threads meander (0..1, default 0.35)."
+                          },
+                          "appetite": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How strongly threads steer towards paint on the layer (0..1, default 0.5)."
+                          },
+                          "digest": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much paint is consumed as threads cross it; 0 grows over paint without changing it (0..1, default 0.25)."
+                          },
+                          "fuse": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Chance a thread fuses into another thread it meets rather than deflecting (0..1, default 0.7)."
+                          },
+                          "thickness": {
+                            "type": "number",
+                            "minimum": 0.02,
+                            "maximum": 0.5,
+                            "description": "Thread width as a fraction of tip size (0.02..0.5, default 0.08)."
+                          },
+                          "glow": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Bioluminescence written to doc.light along grown threads (0..1, default 0)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the culture facet."
+                      }
+                    ]
+                  },
+                  "echo": {
+                    "description": "Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes. Pass null to remove the echo facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Echo paint: the stroke repeats after a delay, each echo smaller and fainter and moved on by the drift (dab, Mixer Brush, particle, bristle and impasto marks). advance_echoes runs the echo clock; silence_echoes stops pending echoes.",
+                        "properties": {
+                          "count": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 8,
+                            "description": "How many echoes follow the stroke (1..8, default 3)."
+                          },
+                          "delay": {
+                            "type": "number",
+                            "minimum": 0.1,
+                            "maximum": 10,
+                            "description": "Simulated seconds between echoes (0.1..10, default 1)."
+                          },
+                          "decay": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 0.9,
+                            "description": "How much size and opacity each echo loses against the one before (0..0.9, default 0.3)."
+                          },
+                          "dx": {
+                            "type": "number",
+                            "minimum": -500,
+                            "maximum": 500,
+                            "description": "How far each echo moves right of the one before, in px (-500..500, default 16)."
+                          },
+                          "dy": {
+                            "type": "number",
+                            "minimum": -500,
+                            "maximum": 500,
+                            "description": "How far each echo moves down from the one before, in px (-500..500, default 16)."
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90,
+                            "description": "How far each echo turns against the one before, in degrees clockwise about the stroke centre (-90..90, default 0)."
+                          },
+                          "scale": {
+                            "type": "number",
+                            "minimum": 0.5,
+                            "maximum": 1.5,
+                            "description": "How much each echo grows against the one before, about the stroke centre (0.5..1.5, default 1)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the echo facet."
+                      }
+                    ]
+                  },
+                  "gravity": {
+                    "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid. Pass null to remove the gravity facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Gravity paint: the stroke lays a gravity well along its path that pulls wet paint on its layer toward it, or pushes it away (dab, wet paint, Mixer Brush, impasto and bristle marks; tip.opacity 0 lays only the well). list_gravity_wells, update_gravity_well and remove_gravity_wells change wells after they are laid.",
+                        "properties": {
+                          "mass": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Strength of the pull at the path, 0..1 (default 0.5); pen pressure scales it."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "description": "How far the pull reaches, in tip radii (1..40, default 8), falling smoothly to nothing."
+                          },
+                          "sign": {
+                            "type": "string",
+                            "enum": [
+                              "attract",
+                              "repel"
+                            ],
+                            "description": "attract (default) pulls wet paint toward the path; repel pushes it away."
+                          },
+                          "override": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much of the canvas tilt the well cancels within its reach (0..1, default 0: tilt and well add; 1: only the well acts at the path)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the gravity facet."
+                      }
+                    ]
+                  },
+                  "undead": {
+                    "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest. Pass null to remove the undead facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_undead, advance_undead and seal_undead see, run and lay it to rest.",
+                        "properties": {
+                          "rise": {
+                            "type": "number",
+                            "minimum": 0.5,
+                            "maximum": 60,
+                            "description": "Simulated seconds after the stroke is erased or covered before it seeps back (0.5..60, default 5)."
+                          },
+                          "fade": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 0.9,
+                            "description": "How much opacity each return loses against the stroke (0..0.9, default 0.25; 0 comes back at full strength)."
+                          },
+                          "lives": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 9,
+                            "description": "How many times it comes back before it rests for good (1..9, default 3; rounded)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the undead facet."
+                      }
+                    ]
+                  },
+                  "shy": {
+                    "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                        "properties": {
+                          "reach": {
+                            "type": "number",
+                            "minimum": 4,
+                            "maximum": 120,
+                            "description": "How far away it notices a stroke, px from its edge (4..120, default 24)."
+                          },
+                          "speed": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 40,
+                            "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                          },
+                          "recover": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled)."
+                          },
+                          "afraid": {
+                            "type": "string",
+                            "enum": [
+                              "cursor",
+                              "paint",
+                              "both"
+                            ],
+                            "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the shy facet."
+                      }
+                    ]
+                  },
+                  "infection": {
+                    "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                        "properties": {
+                          "rate": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 60,
+                            "description": "How fast the front moves through paint, px per simulated second (1..60, default 8)."
+                          },
+                          "jump": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 12,
+                            "description": "How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded)."
+                          },
+                          "strength": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How far infected paint shifts toward the stroke's colour (0..1, default 0.75; 1 turns it the stroke's colour)."
+                          },
+                          "reach": {
+                            "type": "number",
+                            "minimum": 8,
+                            "maximum": 1000,
+                            "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the infection facet."
+                      }
+                    ]
+                  },
+                  "elastic": {
+                    "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it. Pass null to remove the elastic facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). list_elastic, pluck_elastic, advance_elastic and cure_elastic see, pluck, run and stop it.",
+                        "properties": {
+                          "tension": {
+                            "type": "number",
+                            "minimum": 0.05,
+                            "maximum": 1,
+                            "description": "How hard the stroke pulls toward straight (0.05..1, default 0.4; 1 snaps straight in about a second)."
+                          },
+                          "damping": {
+                            "type": "number",
+                            "minimum": 0.01,
+                            "maximum": 1,
+                            "description": "How quickly it settles (0.01..1, default 0.25; low values ring for a long time)."
+                          },
+                          "pins": {
+                            "type": "string",
+                            "enum": [
+                              "ends",
+                              "start",
+                              "none"
+                            ],
+                            "description": "Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the elastic facet."
+                      }
+                    ]
+                  },
+                  "weathering": {
+                    "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools. Pass null to remove the weathering facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer's thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.",
+                        "properties": {
+                          "recess": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much the paint keeps to recesses, lower than the paint around them (0..1, default 1; 1 lays it only in hollows)."
+                          },
+                          "ridge": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much it keeps to ridges and raised edges (0..1, default 0; 1 lays it only on ridges, like dry-brushing)."
+                          },
+                          "metal": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "How much it keeps to metallic paint (0..1, default 0; 1 lays it only on metal, like rust)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the weathering facet."
+                      }
+                    ]
+                  },
+                  "time": {
+                    "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it. Pass null to remove the time facet.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "description": "Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor's undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.",
+                        "properties": {
+                          "depth": {
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 50,
+                            "description": "How many undo steps back it brings the layer (1..50, default 5; rounded)."
+                          },
+                          "pressure": {
+                            "type": "boolean",
+                            "description": "Whether pressure scales the depth, so a light touch goes back less and a firm one the full depth (default true)."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null",
+                        "description": "Remove the time facet."
+                      }
+                    ]
+                  },
+                  "colour": {
+                    "type": "object",
+                    "description": "The brush's colours. The user's colour still wins unless own is set.",
+                    "properties": {
+                      "default": {
+                        "description": "The colour the brush starts with. A gradient is always painted (its paint / secondary stops take the user's colours); a solid colour or effect paint is suggested to the host.",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$",
+                            "description": "A solid colour: #rrggbb, #rrggbbaa or rgba(r, g, b, a)."
+                          },
+                          {
+                            "type": "object",
+                            "description": "A colour for each colour scheme; the host picks one when the stroke starts and records it.",
+                            "properties": {
+                              "light": {
+                                "type": "string",
+                                "pattern": "^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$",
+                                "description": "A solid colour: #rrggbb, #rrggbbaa or rgba(r, g, b, a)."
+                              },
+                              "dark": {
+                                "type": "string",
+                                "pattern": "^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$",
+                                "description": "A solid colour: #rrggbb, #rrggbbaa or rgba(r, g, b, a)."
+                              }
+                            },
+                            "required": [
+                              "light",
+                              "dark"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "description": "Gradient paint: the brush samples it dab by dab as the stroke goes. Example (blue to yellow over 300 px of stroke, and back): { \"type\": \"gradient\", \"stops\": [{ \"offset\": 0, \"color\": \"#1d4ed8\" }, { \"offset\": 1, \"color\": \"#facc15\" }], \"map\": { \"by\": \"distance\", \"length\": 300, \"repeat\": \"mirror\" } }.",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "gradient"
+                                ],
+                                "description": "Always \"gradient\"."
+                              },
+                              "stops": {
+                                "type": "array",
+                                "minItems": 2,
+                                "maxItems": 16,
+                                "items": {
+                                  "type": "object",
+                                  "description": "A gradient stop.",
+                                  "properties": {
+                                    "offset": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1,
+                                      "description": "Where the stop is, 0..1 along the gradient. Stops must be sorted by offset."
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}|paint|secondary)$",
+                                      "description": "#rrggbb, or \"paint\" / \"secondary\": the editor's paint or second colour when the stroke starts."
+                                    },
+                                    "opacity": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1,
+                                      "description": "0..1 (default 1): multiplies the brush's flow where this colour is laid."
+                                    },
+                                    "midpoint": {
+                                      "type": "number",
+                                      "minimum": 0.05,
+                                      "maximum": 0.95,
+                                      "description": "Where between this stop and the next the colours are half mixed, 0.05..0.95 of the way (default 0.5)."
+                                    }
+                                  },
+                                  "required": [
+                                    "offset",
+                                    "color"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "2..16 stops sorted by offset."
+                              },
+                              "space": {
+                                "type": "string",
+                                "enum": [
+                                  "pigment",
+                                  "oklab",
+                                  "srgb"
+                                ],
+                                "description": "How neighbouring stops mix: pigment (default; like paint, blue to yellow passes green), oklab (perceptual) or srgb (plain numbers)."
+                              },
+                              "map": {
+                                "type": "object",
+                                "description": "What moves the stroke along the gradient (default distance, 300 px, mirror).",
+                                "properties": {
+                                  "by": {
+                                    "type": "string",
+                                    "enum": [
+                                      "distance",
+                                      "pressure",
+                                      "tilt",
+                                      "velocity",
+                                      "direction",
+                                      "time",
+                                      "across-tip",
+                                      "random"
+                                    ],
+                                    "description": "distance: px (or dabs) of stroke travelled; pressure: pen pressure 0..1; tilt: pen lean, upright 0 .. flat 1; velocity: pen speed, 0 .. 2.5 px/ms; direction: direction of travel, once round per 360°; time: ms since the stroke began (needs timed points); across-tip: left to right across the tip, looking along the stroke (a brush loaded with several colours); random: a random point per dab (seeded, so replays match)."
+                                  },
+                                  "length": {
+                                    "type": "number",
+                                    "minimum": 1,
+                                    "maximum": 100000,
+                                    "description": "distance: px of travel (or dabs, with unit \"dabs\") per run through the gradient (default 300)."
+                                  },
+                                  "repeat": {
+                                    "type": "string",
+                                    "enum": [
+                                      "clamp",
+                                      "repeat",
+                                      "mirror"
+                                    ],
+                                    "description": "distance and time: past the end, clamp (hold the last colour), repeat (start again) or mirror (run back; default for distance, clamp for time)."
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "px",
+                                      "dabs"
+                                    ],
+                                    "description": "distance: px (default) or dabs."
+                                  },
+                                  "duration": {
+                                    "type": "number",
+                                    "minimum": 1,
+                                    "maximum": 600000,
+                                    "description": "time: ms per run through the gradient (default 2000)."
+                                  },
+                                  "every": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 500,
+                                    "description": "random: dabs per random pick (default 1)."
+                                  }
+                                },
+                                "required": [
+                                  "by"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "softness": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "How softly neighbouring stops blend: 1 smooth (default) .. 0 hard steps."
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "stops"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "description": "Effect paint: the brush paints an effect (search_effects).",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "effect",
+                                "description": "Always \"effect\"."
+                              },
+                              "effect": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "The effect id."
+                              },
+                              "provider": {
+                                "type": "string",
+                                "description": "The provider's id when it was chosen."
+                              },
+                              "values": {
+                                "type": "object",
+                                "description": "Every control value (number, string, boolean or a number list)."
+                              },
+                              "time": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "Which moment of an animated effect, ms."
+                              },
+                              "map": {
+                                "type": "object",
+                                "description": "Lay the effect along each stroke instead of fixing it to the canvas.",
+                                "properties": {
+                                  "by": {
+                                    "type": "string",
+                                    "const": "stroke",
+                                    "description": "Always \"stroke\"."
+                                  },
+                                  "length": {
+                                    "type": "number",
+                                    "minimum": 16,
+                                    "maximum": 4096,
+                                    "description": "Strip length: px of stroke per repeat of the effect."
+                                  },
+                                  "repeat": {
+                                    "type": "string",
+                                    "enum": [
+                                      "repeat",
+                                      "mirror",
+                                      "clamp"
+                                    ],
+                                    "description": "Past the strip end: start again, run back or hold."
+                                  }
+                                },
+                                "required": [
+                                  "by",
+                                  "length",
+                                  "repeat"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "live": {
+                                "type": "boolean",
+                                "description": "On a stroke layer the stroke keeps playing the effect."
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "effect",
+                              "provider",
+                              "values",
+                              "time"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "palette": {
+                        "type": "array",
+                        "maxItems": 16,
+                        "items": {
+                          "description": "A colour a brush can carry: a solid colour, a light / dark pair, a gradient or effect paint.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$",
+                              "description": "A solid colour: #rrggbb, #rrggbbaa or rgba(r, g, b, a)."
+                            },
+                            {
+                              "type": "object",
+                              "description": "A colour for each colour scheme; the host picks one when the stroke starts and records it.",
+                              "properties": {
+                                "light": {
+                                  "type": "string",
+                                  "pattern": "^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$",
+                                  "description": "A solid colour: #rrggbb, #rrggbbaa or rgba(r, g, b, a)."
+                                },
+                                "dark": {
+                                  "type": "string",
+                                  "pattern": "^(#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\\(\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*,\\s*\\d{1,3}\\s*(,\\s*(0|1|0?\\.\\d+)\\s*)?\\))$",
+                                  "description": "A solid colour: #rrggbb, #rrggbbaa or rgba(r, g, b, a)."
+                                }
+                              },
+                              "required": [
+                                "light",
+                                "dark"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "description": "Gradient paint: the brush samples it dab by dab as the stroke goes. Example (blue to yellow over 300 px of stroke, and back): { \"type\": \"gradient\", \"stops\": [{ \"offset\": 0, \"color\": \"#1d4ed8\" }, { \"offset\": 1, \"color\": \"#facc15\" }], \"map\": { \"by\": \"distance\", \"length\": 300, \"repeat\": \"mirror\" } }.",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "gradient"
+                                  ],
+                                  "description": "Always \"gradient\"."
+                                },
+                                "stops": {
+                                  "type": "array",
+                                  "minItems": 2,
+                                  "maxItems": 16,
+                                  "items": {
+                                    "type": "object",
+                                    "description": "A gradient stop.",
+                                    "properties": {
+                                      "offset": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1,
+                                        "description": "Where the stop is, 0..1 along the gradient. Stops must be sorted by offset."
+                                      },
+                                      "color": {
+                                        "type": "string",
+                                        "pattern": "^(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}|paint|secondary)$",
+                                        "description": "#rrggbb, or \"paint\" / \"secondary\": the editor's paint or second colour when the stroke starts."
+                                      },
+                                      "opacity": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1,
+                                        "description": "0..1 (default 1): multiplies the brush's flow where this colour is laid."
+                                      },
+                                      "midpoint": {
+                                        "type": "number",
+                                        "minimum": 0.05,
+                                        "maximum": 0.95,
+                                        "description": "Where between this stop and the next the colours are half mixed, 0.05..0.95 of the way (default 0.5)."
+                                      }
+                                    },
+                                    "required": [
+                                      "offset",
+                                      "color"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "description": "2..16 stops sorted by offset."
+                                },
+                                "space": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pigment",
+                                    "oklab",
+                                    "srgb"
+                                  ],
+                                  "description": "How neighbouring stops mix: pigment (default; like paint, blue to yellow passes green), oklab (perceptual) or srgb (plain numbers)."
+                                },
+                                "map": {
+                                  "type": "object",
+                                  "description": "What moves the stroke along the gradient (default distance, 300 px, mirror).",
+                                  "properties": {
+                                    "by": {
+                                      "type": "string",
+                                      "enum": [
+                                        "distance",
+                                        "pressure",
+                                        "tilt",
+                                        "velocity",
+                                        "direction",
+                                        "time",
+                                        "across-tip",
+                                        "random"
+                                      ],
+                                      "description": "distance: px (or dabs) of stroke travelled; pressure: pen pressure 0..1; tilt: pen lean, upright 0 .. flat 1; velocity: pen speed, 0 .. 2.5 px/ms; direction: direction of travel, once round per 360°; time: ms since the stroke began (needs timed points); across-tip: left to right across the tip, looking along the stroke (a brush loaded with several colours); random: a random point per dab (seeded, so replays match)."
+                                    },
+                                    "length": {
+                                      "type": "number",
+                                      "minimum": 1,
+                                      "maximum": 100000,
+                                      "description": "distance: px of travel (or dabs, with unit \"dabs\") per run through the gradient (default 300)."
+                                    },
+                                    "repeat": {
+                                      "type": "string",
+                                      "enum": [
+                                        "clamp",
+                                        "repeat",
+                                        "mirror"
+                                      ],
+                                      "description": "distance and time: past the end, clamp (hold the last colour), repeat (start again) or mirror (run back; default for distance, clamp for time)."
+                                    },
+                                    "unit": {
+                                      "type": "string",
+                                      "enum": [
+                                        "px",
+                                        "dabs"
+                                      ],
+                                      "description": "distance: px (default) or dabs."
+                                    },
+                                    "duration": {
+                                      "type": "number",
+                                      "minimum": 1,
+                                      "maximum": 600000,
+                                      "description": "time: ms per run through the gradient (default 2000)."
+                                    },
+                                    "every": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 500,
+                                      "description": "random: dabs per random pick (default 1)."
+                                    }
+                                  },
+                                  "required": [
+                                    "by"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "softness": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "How softly neighbouring stops blend: 1 smooth (default) .. 0 hard steps."
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "stops"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "description": "Effect paint: the brush paints an effect (search_effects).",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "const": "effect",
+                                  "description": "Always \"effect\"."
+                                },
+                                "effect": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "description": "The effect id."
+                                },
+                                "provider": {
+                                  "type": "string",
+                                  "description": "The provider's id when it was chosen."
+                                },
+                                "values": {
+                                  "type": "object",
+                                  "description": "Every control value (number, string, boolean or a number list)."
+                                },
+                                "time": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "description": "Which moment of an animated effect, ms."
+                                },
+                                "map": {
+                                  "type": "object",
+                                  "description": "Lay the effect along each stroke instead of fixing it to the canvas.",
+                                  "properties": {
+                                    "by": {
+                                      "type": "string",
+                                      "const": "stroke",
+                                      "description": "Always \"stroke\"."
+                                    },
+                                    "length": {
+                                      "type": "number",
+                                      "minimum": 16,
+                                      "maximum": 4096,
+                                      "description": "Strip length: px of stroke per repeat of the effect."
+                                    },
+                                    "repeat": {
+                                      "type": "string",
+                                      "enum": [
+                                        "repeat",
+                                        "mirror",
+                                        "clamp"
+                                      ],
+                                      "description": "Past the strip end: start again, run back or hold."
+                                    }
+                                  },
+                                  "required": [
+                                    "by",
+                                    "length",
+                                    "repeat"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "live": {
+                                  "type": "boolean",
+                                  "description": "On a stroke layer the stroke keeps playing the effect."
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "effect",
+                                "provider",
+                                "values",
+                                "time"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "description": "Up to 16 suggested colours."
+                      },
+                      "own": {
+                        "type": "boolean",
+                        "description": "The brush always paints its own colour (a rainbow marker); default false."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              "snapToPerspective": {
+                "type": "boolean",
+                "description": "Snap the points to the perspective guide, as pen strokes would (default false)."
+              }
+            },
+            "required": [
+              "strokes"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "title": "Paint many brush strokes",
+            "readOnlyHint": false,
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          }
+        },
+        {
           "name": "get_live_stroke",
           "title": "Get the stroke being painted",
           "description": "Reads the stroke the user is painting right now, if any: its layer, brush id and name, colour, and the pen samples so far (document pixels; at most the last `limit`). Returns live: false when no stroke is in progress. For agents that paint along with the user: hosts stream the same samples to them live (onStrokeSample); this is a snapshot.",

@@ -1138,6 +1138,29 @@ public struct StrokePathArguments: Sendable {
     }
 }
 
+/// Arguments of `paint_strokes`.
+public struct PaintStrokesArguments: Sendable {
+    /// The strokes, painted in order (later ones over earlier ones).
+    public var strokes: [JSONValue]
+    /// Layer id from list_layers (default the active layer).
+    public var layerId: String?
+    /// Brush id from list_brush_presets for every stroke (default the active brush).
+    public var brushId: String?
+    /// Facets to change for these strokes only, laid over brushId or the active brush (as set_brush takes them).
+    public var brush: JSONValue?
+    /// Snap the points to the perspective guide, as pen strokes would (default false).
+    public var snapToPerspective: Bool?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        strokes = try args.required(try args.array("strokes"), "strokes")
+        layerId = try args.string("layerId")
+        brushId = try args.string("brushId")
+        brush = args.argument("brush")
+        snapToPerspective = try args.bool("snapToPerspective")
+    }
+}
+
 /// Arguments of `get_live_stroke`.
 public struct GetLiveStrokeArguments: Sendable {
     /// Most recent samples to return (default 500).
@@ -5048,6 +5071,7 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .cleanMixerBrush: try CleanMixerBrushArguments(args)
     case .paintStroke: try PaintStrokeArguments(args)
     case .strokePath: try StrokePathArguments(args)
+    case .paintStrokes: try PaintStrokesArguments(args)
     case .getLiveStroke: try GetLiveStrokeArguments(args)
     case .listStrokes: try ListStrokesArguments(args)
     case .strokeAt: try StrokeAtArguments(args)

@@ -19,7 +19,7 @@ import { createPaintStickerTools } from './sticker-tools';
 import { MAX_CANVAS_SIDE } from './document';
 import { normalizePaintBrush } from './brushes';
 import { brushStickerRefs } from './stamp-tip';
-import { PaintEditorError, type PaintEditorController } from './controller';
+import { MAX_BATCH_POINTS, MAX_BATCH_STROKES, PaintEditorError, type PaintEditorController, type PaintStrokesItem } from './controller';
 import { BRUSH_PATCH_PROPERTIES, BRUSH_UNSET_PROPERTY, type BrushPatch, type UnsettableBrushFacet } from '../brushes/patch';
 import type { PenPoint } from './engine';
 import type { RecordedStroke } from './strokes';
@@ -1243,6 +1243,81 @@ export function createPaintEditorToolProvider(controller: PaintEditorController 
           };
         },
         () => c.strokePath(init)
+      );
+      return r.mixerLoad ? { ...r, mixerLoad: loadResult(r.mixerLoad) } : r;
+    },
+  });
+
+  add({
+    name: 'paint_strokes',
+    title: 'Paint many brush strokes',
+    description: `Paints many strokes in one call, as one undo step: a whole pass of a painting (a wash, a layer of directional body strokes, a scatter of highlights) with one brush on one pixel layer, each stroke with its own points and, if given, its own colour, paint and seed. Each stroke behaves as in paint_stroke (grain, pick-up, wet and thick paint, guides, culture, echo and other facets); with a tracing image that samples colours, a stroke without color takes the image colour at its first point. All strokes are checked before any is painted, and if one cannot be painted none is kept. At most ${MAX_BATCH_STROKES} strokes and ${MAX_BATCH_POINTS} points in all per call. With an agent cursor (a director), the strokes are painted live in turn. Returns the layer id, changed bounds, dab count, count (strokes painted) and the recorded strokeIds in order (for replay_strokes, update_stroke), wet for wet brushes, and mixerLoad for brushes that pick up paint.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        strokes: {
+          type: 'array',
+          minItems: 1,
+          maxItems: MAX_BATCH_STROKES,
+          description: 'The strokes, painted in order (later ones over earlier ones).',
+          items: {
+            type: 'object',
+            properties: {
+              points: POINTS,
+              color: { ...COLOR, description: 'Paint colour #rrggbb for this stroke (default the paint colour, or the tracing image colour where the stroke starts when it samples colours).' },
+              paint: { ...PAINT_SOURCE_JSON_SCHEMA, description: 'Colour or gradient paint for this stroke instead of color.' },
+              seed: { type: 'integer', minimum: 0, description: 'Jitter seed for this stroke (default a new one); the same seed and points give the same marks.' },
+            },
+            required: ['points'],
+            additionalProperties: false,
+          },
+        },
+        layerId: LAYER_ID,
+        brushId: { type: 'string', description: 'Brush id from list_brush_presets for every stroke (default the active brush).' },
+        brush: { type: 'object', description: 'Facets to change for these strokes only, laid over brushId or the active brush (as set_brush takes them).', properties: BRUSH_PATCH_PROPERTIES, additionalProperties: false },
+        snapToPerspective: { type: 'boolean', description: 'Snap the points to the perspective guide, as pen strokes would (default false).' },
+      },
+      required: ['strokes'],
+      additionalProperties: false,
+    },
+    annotations: { title: 'Paint many brush strokes', ...WRITE },
+    coordinates: { in: ['strokes[].points[]'], out: ['bounds'] },
+    handler: async (a) => {
+      await c.wetIdle();
+      const base = a.brushId ? c.getBrush(a.brushId as string) : c.getState().brush;
+      const brush = a.brush ? c.brushChanges(a.brush as BrushPatch, a.brushId as string | undefined) : undefined;
+      if (base) {
+        const refs = brushStickerRefs(normalizePaintBrush({ ...(brush ?? {}), id: base.id }, base));
+        if (refs.length) await c.prepareStickers(refs);
+      }
+      const shared = { layerId: a.layerId as string | undefined, brushId: a.brushId as string | undefined, brush, snapToPerspective: a.snapToPerspective as boolean | undefined };
+      const strokes = (Array.isArray(a.strokes) ? a.strokes : []) as PaintStrokesItem[];
+      const pointsList = strokes.map((s) => (s && Array.isArray(s.points) ? s.points : [])).filter((p) => p.length);
+      if (pointsList.length) await c.prepareStrokePathEffect(shared, pointsList);
+      const r = await act(
+        () => {
+          // Check every stroke before the director starts painting any of them.
+          if (!strokes.length) throw new PaintEditorError('strokes is empty; give at least one stroke with points.');
+          strokes.forEach((s, i) => {
+            try {
+              c.checkPoints(s?.points);
+            } catch (e) {
+              throw new PaintEditorError(`strokes[${i}].${e instanceof Error ? e.message : String(e)}`);
+            }
+          });
+          return {
+            kind: 'strokes' as const,
+            label: `${base?.name ?? 'Brush'} strokes`,
+            strokes: strokes.map((s) => ({
+              ...shared,
+              points: s.points,
+              ...(s.color !== undefined ? { color: s.color } : {}),
+              ...(s.paint !== undefined ? { paint: s.paint } : {}),
+              ...(s.seed !== undefined ? { seed: s.seed } : {}),
+            })),
+          };
+        },
+        () => c.paintStrokes({ ...shared, strokes })
       );
       return r.mixerLoad ? { ...r, mixerLoad: loadResult(r.mixerLoad) } : r;
     },

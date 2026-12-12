@@ -1,0 +1,456 @@
+{
+	"prompt": "Paint the water: at least a dozen short level strokes across the lower half with a bristle brush, each in the photo's colour where it starts, as a single undo step.",
+	"fixture": {
+		"editor": "paint",
+		"width": 64,
+		"height": 48,
+		"setup": [
+			{
+				"tool": "set_tracing_image",
+				"args": {
+					"png": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAHElEQVR42mPMX3HnPwMewMRAABBUwKifF0BjKwD8TwTpYFAvygAAAABJRU5ErkJggg==",
+					"opacity": 0.2,
+					"sampleColors": true
+				}
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "a dozen or more bristle strokes",
+			"tool": "list_strokes",
+			"expect": {
+				"total": {
+					"$min": 12
+				},
+				"strokes": {
+					"$every": {
+						"brushId": {
+							"$in": [
+								"bristle-round",
+								"bristle-flat",
+								"dry-brush"
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "in the photo's green",
+			"tool": "list_strokes",
+			"expect": {
+				"strokes": {
+					"$every": {
+						"color": {
+							"$expr": "(([r, g, b]) => g > r + 15 && g > b - 10)([1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)))"
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "in the lower half",
+			"tool": "list_strokes",
+			"expect": {
+				"strokes": {
+					"$every": {
+						"bounds": {
+							"$expr": "v.y + v.height / 2 > 24"
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "one undo step takes them all away",
+			"tool": "get_canvas_info",
+			"expect": {
+				"undo": {
+					"$match": [
+						"strokes$",
+						""
+					]
+				}
+			}
+		}
+	],
+	"solution": [
+		{
+			"tool": "paint_strokes",
+			"args": {
+				"brushId": "bristle-round",
+				"brush": {
+					"tip": {
+						"size": 6
+					}
+				},
+				"strokes": [
+					{
+						"points": [
+							{
+								"x": 2.0,
+								"y": 27,
+								"pressure": 0.4
+							},
+							{
+								"x": 7.3,
+								"y": 27,
+								"pressure": 0.8
+							},
+							{
+								"x": 12.7,
+								"y": 27,
+								"pressure": 0.8
+							},
+							{
+								"x": 18.0,
+								"y": 27,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 22.0,
+								"y": 27,
+								"pressure": 0.4
+							},
+							{
+								"x": 27.3,
+								"y": 27,
+								"pressure": 0.8
+							},
+							{
+								"x": 32.7,
+								"y": 27,
+								"pressure": 0.8
+							},
+							{
+								"x": 38.0,
+								"y": 27,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 42.0,
+								"y": 27,
+								"pressure": 0.4
+							},
+							{
+								"x": 47.3,
+								"y": 27,
+								"pressure": 0.8
+							},
+							{
+								"x": 52.7,
+								"y": 27,
+								"pressure": 0.8
+							},
+							{
+								"x": 58.0,
+								"y": 27,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 2.0,
+								"y": 31,
+								"pressure": 0.4
+							},
+							{
+								"x": 7.3,
+								"y": 31,
+								"pressure": 0.8
+							},
+							{
+								"x": 12.7,
+								"y": 31,
+								"pressure": 0.8
+							},
+							{
+								"x": 18.0,
+								"y": 31,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 22.0,
+								"y": 31,
+								"pressure": 0.4
+							},
+							{
+								"x": 27.3,
+								"y": 31,
+								"pressure": 0.8
+							},
+							{
+								"x": 32.7,
+								"y": 31,
+								"pressure": 0.8
+							},
+							{
+								"x": 38.0,
+								"y": 31,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 42.0,
+								"y": 31,
+								"pressure": 0.4
+							},
+							{
+								"x": 47.3,
+								"y": 31,
+								"pressure": 0.8
+							},
+							{
+								"x": 52.7,
+								"y": 31,
+								"pressure": 0.8
+							},
+							{
+								"x": 58.0,
+								"y": 31,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 2.0,
+								"y": 35,
+								"pressure": 0.4
+							},
+							{
+								"x": 7.3,
+								"y": 35,
+								"pressure": 0.8
+							},
+							{
+								"x": 12.7,
+								"y": 35,
+								"pressure": 0.8
+							},
+							{
+								"x": 18.0,
+								"y": 35,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 22.0,
+								"y": 35,
+								"pressure": 0.4
+							},
+							{
+								"x": 27.3,
+								"y": 35,
+								"pressure": 0.8
+							},
+							{
+								"x": 32.7,
+								"y": 35,
+								"pressure": 0.8
+							},
+							{
+								"x": 38.0,
+								"y": 35,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 42.0,
+								"y": 35,
+								"pressure": 0.4
+							},
+							{
+								"x": 47.3,
+								"y": 35,
+								"pressure": 0.8
+							},
+							{
+								"x": 52.7,
+								"y": 35,
+								"pressure": 0.8
+							},
+							{
+								"x": 58.0,
+								"y": 35,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 2.0,
+								"y": 39,
+								"pressure": 0.4
+							},
+							{
+								"x": 7.3,
+								"y": 39,
+								"pressure": 0.8
+							},
+							{
+								"x": 12.7,
+								"y": 39,
+								"pressure": 0.8
+							},
+							{
+								"x": 18.0,
+								"y": 39,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 22.0,
+								"y": 39,
+								"pressure": 0.4
+							},
+							{
+								"x": 27.3,
+								"y": 39,
+								"pressure": 0.8
+							},
+							{
+								"x": 32.7,
+								"y": 39,
+								"pressure": 0.8
+							},
+							{
+								"x": 38.0,
+								"y": 39,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 42.0,
+								"y": 39,
+								"pressure": 0.4
+							},
+							{
+								"x": 47.3,
+								"y": 39,
+								"pressure": 0.8
+							},
+							{
+								"x": 52.7,
+								"y": 39,
+								"pressure": 0.8
+							},
+							{
+								"x": 58.0,
+								"y": 39,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 2.0,
+								"y": 43,
+								"pressure": 0.4
+							},
+							{
+								"x": 7.3,
+								"y": 43,
+								"pressure": 0.8
+							},
+							{
+								"x": 12.7,
+								"y": 43,
+								"pressure": 0.8
+							},
+							{
+								"x": 18.0,
+								"y": 43,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 22.0,
+								"y": 43,
+								"pressure": 0.4
+							},
+							{
+								"x": 27.3,
+								"y": 43,
+								"pressure": 0.8
+							},
+							{
+								"x": 32.7,
+								"y": 43,
+								"pressure": 0.8
+							},
+							{
+								"x": 38.0,
+								"y": 43,
+								"pressure": 0.4
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 42.0,
+								"y": 43,
+								"pressure": 0.4
+							},
+							{
+								"x": 47.3,
+								"y": 43,
+								"pressure": 0.8
+							},
+							{
+								"x": 52.7,
+								"y": 43,
+								"pressure": 0.8
+							},
+							{
+								"x": 58.0,
+								"y": 43,
+								"pressure": 0.4
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"tool": "list_strokes"
+		}
+	]
+}

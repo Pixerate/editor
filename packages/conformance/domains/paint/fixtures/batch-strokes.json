@@ -1,0 +1,258 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "batch-strokes",
+  "description": "Many strokes in one call: one brush, each stroke its own colour, one undo step; a wrong stroke paints none.",
+  "setup": {
+    "width": 48,
+    "height": 32
+  },
+  "steps": [
+    {
+      "tool": "paint_strokes",
+      "arguments": {
+        "brushId": "marker",
+        "strokes": [
+          {
+            "points": [
+              {
+                "x": 4,
+                "y": 8,
+                "pressure": 0.6
+              },
+              {
+                "x": 16,
+                "y": 9
+              },
+              {
+                "x": 28,
+                "y": 8
+              },
+              {
+                "x": 44,
+                "y": 9,
+                "pressure": 0.4
+              }
+            ],
+            "color": "#1d4ed8",
+            "seed": 11
+          },
+          {
+            "points": [
+              {
+                "x": 4,
+                "y": 18
+              },
+              {
+                "x": 24,
+                "y": 20
+              },
+              {
+                "x": 44,
+                "y": 18
+              }
+            ],
+            "color": "#b91c1c",
+            "seed": 12
+          },
+          {
+            "points": [
+              {
+                "x": 6,
+                "y": 28
+              },
+              {
+                "x": 42,
+                "y": 26
+              }
+            ],
+            "color": "#065f46",
+            "seed": 13
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 58,
+            "width": 78,
+            "x": -15,
+            "y": -11
+          },
+          "count": 3,
+          "dabs": 122,
+          "layerId": "@1",
+          "strokeIds": [
+            "s1",
+            "s2",
+            "s3"
+          ]
+        },
+        "pixels": {
+          "file": "png/batch-strokes.1.png",
+          "width": 48,
+          "height": 32,
+          "sha256": "f383898652c63b8d1b40e913f994561536b2791242b2e89867a49ab6739817f7",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_strokes",
+      "expect": {
+        "result": {
+          "strokes": [
+            {
+              "bounds": {
+                "height": 25,
+                "width": 64,
+                "x": -8,
+                "y": -4
+              },
+              "brushId": "marker",
+              "brushName": "Chisel marker",
+              "color": "#1d4ed8",
+              "copies": 0,
+              "id": "s1",
+              "layerId": "@1",
+              "live": true,
+              "points": 4,
+              "portalExits": 0,
+              "seed": 11
+            },
+            {
+              "bounds": {
+                "height": 26,
+                "width": 64,
+                "x": -8,
+                "y": 6
+              },
+              "brushId": "marker",
+              "brushName": "Chisel marker",
+              "color": "#b91c1c",
+              "copies": 0,
+              "id": "s2",
+              "layerId": "@1",
+              "live": true,
+              "points": 3,
+              "portalExits": 0,
+              "seed": 12
+            },
+            {
+              "bounds": {
+                "height": 26,
+                "width": 60,
+                "x": -6,
+                "y": 14
+              },
+              "brushId": "marker",
+              "brushName": "Chisel marker",
+              "color": "#065f46",
+              "copies": 0,
+              "id": "s3",
+              "layerId": "@1",
+              "live": true,
+              "points": 2,
+              "portalExits": 0,
+              "seed": 13
+            }
+          ],
+          "total": 3
+        }
+      }
+    },
+    {
+      "tool": "paint_strokes",
+      "arguments": {
+        "strokes": [
+          {
+            "points": [
+              {
+                "x": 1,
+                "y": 1
+              }
+            ]
+          },
+          {
+            "points": [
+              {
+                "x": 2,
+                "y": 2,
+                "pressure": 3
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "invalid_arguments",
+            "details": [
+              {
+                "message": "Must be <= 1.",
+                "path": "/strokes/1/points/0/pressure"
+              }
+            ],
+            "message": "Invalid arguments for tool \"paint-editor__paint_strokes\"."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "paint_strokes",
+      "arguments": {
+        "layerId": "missing",
+        "strokes": [
+          {
+            "points": [
+              {
+                "x": 1,
+                "y": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "error": {
+            "code": "tool_failed",
+            "message": "Unknown layer \"missing\". Call list_layers for the ids."
+          }
+        },
+        "isError": true
+      }
+    },
+    {
+      "tool": "undo_paint",
+      "pixels": true,
+      "expect": {
+        "result": {
+          "nextRedo": "Chisel marker strokes",
+          "nextUndo": null,
+          "undone": "Chisel marker strokes"
+        },
+        "pixels": {
+          "file": "png/batch-strokes.5.png",
+          "width": 48,
+          "height": 32,
+          "sha256": "79604470456a156c07d14b16690283c2927033d2f7884da30e23a68c1c533285",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_strokes",
+      "expect": {
+        "result": {
+          "strokes": [],
+          "total": 0
+        }
+      }
+    }
+  ]
+}

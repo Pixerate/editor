@@ -261,6 +261,21 @@ func paintEditorHandlers(_ c: PaintEditorController) -> [String: PaintToolHandle
         }
         return .object(try c.strokePath(x.path, spacing: x.spacing, pressure: x.pressure, speed: x.speed, i))
     }
+    h["paint_strokes"] = { a in
+        let x = try PaintStrokesArguments(a)
+        let changes = try x.brush.map { try c.brushChanges($0.objectValue ?? [:], from: x.brushId) }
+        if let base = x.brushId != nil ? c.getBrush(x.brushId!) : c.brush {
+            var merged = changes ?? [:]
+            merged["id"] = .string(base.id)
+            let refs = brushStickerRefs(normalizePaintBrush(merged, base))
+            if !refs.isEmpty { try c.prepareStickers(refs) }
+        }
+        var shared = PaintStrokeInit(layerId: x.layerId, color: nil, paint: nil, brushId: x.brushId, brush: changes, seed: nil)
+        shared.snapToPerspective = x.snapToPerspective
+        let strokes = x.strokes.map(PaintStrokesItem.init(json:))
+        for s in strokes where !s.points.isEmpty { try await c.prepareStrokePathEffect(shared, s.points) }
+        return .object(try c.paintStrokes(shared, strokes: strokes))
+    }
     h["replay_strokes"] = { a in
         let o = a["origin"]?.objectValue
         let opts = ReplayOptions(
