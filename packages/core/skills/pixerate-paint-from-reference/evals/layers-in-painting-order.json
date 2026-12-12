@@ -1,0 +1,62 @@
+{
+	"prompt": "Before painting this reference, set up the layers: one per pass, Wash at the bottom, then Water, then Rock, then Light on top, and no other layers.",
+	"fixture": {
+		"editor": "paint",
+		"width": 64,
+		"height": 48,
+		"setup": [
+			{
+				"tool": "set_tracing_image",
+				"args": {
+					"png": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAHElEQVR42mPMX3HnPwMewMRAABBUwKifF0BjKwD8TwTpYFAvygAAAABJRU5ErkJggg==",
+					"opacity": 0.2,
+					"sampleColors": true
+				}
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "exactly the four pass layers, top first: Light, Rock, Water, Wash",
+			"tool": "list_layers",
+			"expect": {
+				"layers": {
+					"$expr": "v.map((l) => l.name).join(',') === 'Light,Rock,Water,Wash'"
+				}
+			}
+		}
+	],
+	"solution": [
+		{
+			"tool": "update_layer",
+			"args": {
+				"name": "Wash",
+				"layerId": {
+					"$read": "list_layers",
+					"path": "activeLayerId"
+				}
+			}
+		},
+		{
+			"tool": "add_layer",
+			"args": {
+				"name": "Water"
+			}
+		},
+		{
+			"tool": "add_layer",
+			"args": {
+				"name": "Rock"
+			}
+		},
+		{
+			"tool": "add_layer",
+			"args": {
+				"name": "Light"
+			}
+		},
+		{
+			"tool": "list_layers"
+		}
+	]
+}
