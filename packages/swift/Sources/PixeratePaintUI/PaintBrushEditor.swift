@@ -8,6 +8,31 @@ extension PaintEditorModel {
     /// The active brush as facets (`getBrushSpec`).
     public var brushSpec: Brush? { track(); return controller.getBrushSpec() }
 
+    /// What the preview stroke depends on: it redraws when any of these change.
+    struct BrushPreviewKey: Equatable {
+        var spec: Brush?
+        var paper: PaperSettings
+        var color: String
+    }
+
+    var brushPreviewKey: BrushPreviewKey { BrushPreviewKey(spec: brushSpec, paper: paper, color: brushPreviewColor) }
+
+    /// The preview's colour, as the TypeScript brush panel picks it: the brush's own default colour
+    /// when it has one (hex), else the paint colour.
+    var brushPreviewColor: String {
+        if let own = brushSpec?["colour"]?.objectValue?["default"]?.stringValue, own.range(of: "^#[0-9a-fA-F]{6}", options: .regularExpression) != nil {
+            return String(own.prefix(7)).lowercased()
+        }
+        return color
+    }
+
+    /// Renders the active brush's preview stroke (240 × 64, on the paper) off the main thread.
+    func renderBrushPreview() async -> CGImage? {
+        let job = controller.brushPreviewJob(width: 240, height: 64, color: brushPreviewColor)
+        guard let img = try? await Task.detached(priority: .userInitiated, operation: job).value else { return nil }
+        return brushPreviewImage(img.width, img.height, img.data)
+    }
+
     /// The library's image sources, offered as stamps and grain.
     var brushEditorSources: [(id: String, name: String)] { controller.brushLibrary.listSources().map { (id: $0.id, name: $0.name) } }
 
@@ -69,23 +94,63 @@ func brushIdFromName(_ name: String) -> String {
     return out.isEmpty ? "brush" : String(out.prefix(60))
 }
 
+/// Straight-alpha RGBA pixels as an image.
+func brushPreviewImage(_ width: Int, _ height: Int, _ data: [UInt8]) -> CGImage? {
+    guard width > 0, height > 0, data.count >= width * height * 4,
+          let provider = CGDataProvider(data: Data(data) as CFData),
+          let space = CGColorSpace(name: CGColorSpace.sRGB)
+    else { return nil }
+    return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
+                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+}
+
 // MARK: - View
+
+/// The preview stroke, 4:1 as the TypeScript editor shows it, with a placeholder while the first one renders.
+struct BrushPreviewStroke: View {
+    let image: CGImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().interpolation(.high)
+            } else {
+                Rectangle().fill(.quaternary).overlay(ProgressView().controlSize(.small))
+            }
+        }
+        .aspectRatio(4, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accessibilityElement()
+        .accessibilityLabel("Brush preview")
+        .accessibilityAddTraits(.isImage)
+    }
+}
 
 /**
  * Edits the active brush by its facets (`BrushEditor`): Medium, Shape, Tip grain, Marks, Feel,
  * Behaviour, Light, Specialty (each specialty paint an opt-in toggle, with how to use it once it
  * is on), Motion and Colour, from `brushEditorSections`, so every facet the TypeScript editor
- * shows gets its control here too. Each change is editor state, not an undo step. "Save as"
- * keeps the edited brush in the library.
+ * shows gets its control here too, under a live preview stroke of the brush as edited. Each change
+ * is editor state, not an undo step. "Save as" keeps the edited brush in the library.
  */
 public struct PaintBrushEditor: View {
     let model: PaintEditorModel
     @State private var saveName = ""
+    @State private var preview: CGImage?
     public init(model: PaintEditorModel) { self.model = model }
 
     public var body: some View {
         let sections = model.brushEditorSectionList
         VStack(alignment: .leading, spacing: 10) {
+            BrushPreviewStroke(image: preview)
+                // Redrawn after each edit, once a slider drag pauses; a newer edit cancels an older render.
+                .task(id: model.brushPreviewKey) {
+                    if preview != nil { try? await Task.sleep(for: .milliseconds(120)) }
+                    guard !Task.isCancelled else { return }
+                    let image = await model.renderBrushPreview()
+                    if !Task.isCancelled { preview = image }
+                }
             ForEach(sections) { section in
                 VStack(alignment: .leading, spacing: 6) {
                     PanelHeading(section.title)

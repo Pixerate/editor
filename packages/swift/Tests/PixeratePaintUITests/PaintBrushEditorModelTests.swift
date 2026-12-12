@@ -58,4 +58,41 @@ final class PaintBrushEditorModelTests: XCTestCase {
         XCTAssertNil(model.saveBrushAs("   "))
         XCTAssertEqual(brushIdFromName("  --Hello, World--  "), "hello-world")
     }
+
+    // MARK: Preview stroke (#1110)
+
+    func testThePreviewRedrawsAfterAnEdit() async throws {
+        let model = try PaintEditorModel(controller: PaintEditorController(width: 120, height: 80))
+        model.selectBrush("ink-pen")
+        let key = model.brushPreviewKey
+        let first = await model.renderBrushPreview()
+        XCTAssertEqual(first?.width, 240)
+        XCTAssertEqual(first?.height, 64)
+        model.setBrushEditorValue("tip.size", .number(30))
+        XCTAssertNotEqual(model.brushPreviewKey, key, "an edit changes what the preview depends on")
+        let second = await model.renderBrushPreview()
+        XCTAssertNotEqual(first?.dataProvider?.data as Data?, second?.dataProvider?.data as Data?)
+    }
+
+    func testThePreviewUsesTheBrushsOwnColour() throws {
+        let model = try PaintEditorModel(controller: PaintEditorController(width: 120, height: 80))
+        model.selectBrush("ink-pen")
+        XCTAssertEqual(model.brushPreviewColor, model.color)
+        model.setBrushEditorValue("colour.default", .string("#336699"))
+        XCTAssertEqual(model.brushPreviewColor, "#336699")
+    }
+
+    func testARunningPreviewKeepsTheBrushItStartedWith() throws {
+        let c = try PaintEditorController(width: 120, height: 80)
+        _ = try c.setBrushFacets(id: "ink-pen")
+        let job = c.brushPreviewJob(width: 120, height: 40)
+        let before = try job()
+        var spec = try XCTUnwrap(c.getBrushSpec())
+        var tip: JSONObject = spec["tip"]?.objectValue ?? [:]
+        tip["size"] = .number(30)
+        spec["tip"] = .object(tip)
+        _ = try c.setBrushSpec(spec)
+        XCTAssertEqual(try job().data, before.data, "the job took the brush when it was made")
+        XCTAssertNotEqual(try c.brushPreviewJob(width: 120, height: 40)().data, before.data)
+    }
 }
