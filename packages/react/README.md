@@ -135,6 +135,8 @@ The components are styled with [Tailwind CSS](https://tailwindcss.com) utility c
 
 `ImageEditor`, `ImageEditorCanvas` and the image panels use the same theme tokens (plus `accent`, `primary-foreground` and `accent-foreground`), so they follow your light or dark theme; their shared classes are in `image-editor/styles.ts`. Without Tailwind, the components work but render unstyled. Pass `className` to override.
 
+Text drawn in the primary color also carries `text-primary-text`. Define an optional `primary-text` color (for example a darker shade that passes WCAG AA on your background) and that text uses it instead, while fills keep `primary`. Without it, the text stays `text-primary`.
+
 ## License
 
 MIT

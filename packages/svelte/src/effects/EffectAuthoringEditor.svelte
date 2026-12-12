@@ -370,7 +370,7 @@
                 session?.setKeyframe(control, current.time);
               }
             }}
-            class="rounded px-1 text-xs transition-colors {hasKeyframeAtPlayhead ? 'text-primary font-bold' : isAnimated ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}"
+            class="rounded px-1 text-xs transition-colors {hasKeyframeAtPlayhead ? 'text-primary text-primary-text font-bold' : isAnimated ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}"
             title={hasKeyframeAtPlayhead ? 'Remove keyframe at playhead' : 'Add keyframe at playhead'}
           >
             {hasKeyframeAtPlayhead ? '◆' : '◇'}
@@ -456,7 +456,7 @@
                         aria-label="Seek to {control} keyframe at {kf.time}ms"
                         title="{control} @ {kf.time}ms"
                         style="left: {leftPct}%;"
-                        class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] text-primary hover:scale-125"
+                        class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] text-primary text-primary-text hover:scale-125"
                       >
                         ◆
                       </button>

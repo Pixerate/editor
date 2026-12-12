@@ -66,7 +66,7 @@ export const SpreadsheetFormatToolbar: React.FC<SpreadsheetFormatToolbarProps> =
       disabled={off}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`h-6 min-w-[1.5rem] px-1 rounded text-xs disabled:opacity-40 ${pressed ? 'bg-primary/15 text-primary' : 'hover:bg-muted'}`}
+      className={`h-6 min-w-[1.5rem] px-1 rounded text-xs disabled:opacity-40 ${pressed ? 'bg-primary/15 text-primary text-primary-text' : 'hover:bg-muted'}`}
       style={style}
     >
       {children}

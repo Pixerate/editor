@@ -530,7 +530,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({ controller, thumbnailS
                   data-testid="layer-fx-badge"
                   aria-label={layerEffectsBadge(layer) === 'on' ? `Turn effects off for ${row.label}` : `Turn effects on for ${row.label}`}
                   aria-pressed={layerEffectsBadge(layer) === 'on'}
-                  className={`text-[9px] italic font-semibold ${layerEffectsBadge(layer) === 'on' ? 'text-primary' : 'text-muted-foreground/70 line-through'}`}
+                  className={`text-[9px] italic font-semibold ${layerEffectsBadge(layer) === 'on' ? 'text-primary text-primary-text' : 'text-muted-foreground/70 line-through'}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     attempt(() => controller.setLayerEffectsEnabled(layer.id, layerEffectsBadge(layer) !== 'on'));

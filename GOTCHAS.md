@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [react|svelte] Primary-colored text fails contrast when a host's `primary` is a bright fill color
+
+- **Issue / Symptom**: Links and active states drawn with `text-primary` (for example the sticker picker's "More" link) fail WCAG AA (axe `color-contrast`) in hosts whose `primary` is a bold, light fill color such as rose-400 on white (2.6:1).
+- **Root Cause**: In Tailwind v4, `bg-primary` and `text-primary` read the same `--color-primary`, so a host cannot darken the text without repainting every fill.
+- **Solution / Workaround**: Text in the primary color carries both classes, `text-primary text-primary-text`. A host that defines `--color-primary-text` gets a `.text-primary-text` utility, which Tailwind emits after `.text-primary` (same property, so sorted by name) and therefore wins. A host without it generates no such utility and the text stays `text-primary`. Keep the pair together, with any variant on both halves (`hover:text-primary hover:text-primary-text`), when adding new primary-colored text.
+
 ### [core/vector] Image Nodes Are Not Paths: `expandVectorAppearance` Can Return One
 
 - **Issue / Symptom**: Code that expands a node and treats anything that is not a group as a path (`node.subpaths`, `node.fill`, `vectorPathWorldBezier(node)`) crashes or draws nothing on a `VectorImageNode` (`type: 'image'`), which SVG import now produces for every `<image>`.

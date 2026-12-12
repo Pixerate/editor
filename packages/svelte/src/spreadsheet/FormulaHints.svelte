@@ -115,7 +115,7 @@
       <div data-formula-signature="" class="px-2 py-1.5 border-b border-border bg-muted/30">
         <div class="font-mono">
           {#each hints.activeCall.parts as part, i (i)}
-            <span data-active={part.active ? '' : undefined} class={part.active ? 'font-bold text-primary underline' : ''}>{part.text}</span>
+            <span data-active={part.active ? '' : undefined} class={part.active ? 'font-bold text-primary text-primary-text underline' : ''}>{part.text}</span>
           {/each}
         </div>
         <div class="mt-0.5 text-muted-foreground">

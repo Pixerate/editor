@@ -35,7 +35,7 @@
   const buttonClass =
     "rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50";
   const primaryButtonClass =
-    "rounded px-2 py-1 text-xs bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50";
+    "rounded px-2 py-1 text-xs bg-primary/10 text-primary text-primary-text hover:bg-primary/20 disabled:opacity-50";
   const textareaClass =
     "w-full resize-y rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary";
 

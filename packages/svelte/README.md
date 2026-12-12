@@ -118,6 +118,8 @@ The components are styled with [Tailwind CSS](https://tailwindcss.com) utility c
 
 2. **Define the theme colors.** `SpreadsheetEditor`, `FormulaBar`, `TemplateRenderer` and the editor use [shadcn-svelte](https://www.shadcn-svelte.com)-style tokens: `background`, `foreground`, `muted`, `muted-foreground`, `border`, `input`, `primary`, `popover`, `popover-foreground` and `destructive`. Projects already using shadcn-svelte have these. Otherwise, define them as colors in your Tailwind theme.
 
+   Text drawn in the primary color also carries `text-primary-text`. Define an optional `primary-text` color (for example a darker shade that passes WCAG AA on your background) and that text uses it instead, while fills keep `primary`. Without it, the text stays `text-primary`.
+
 `ImageEditor`, `ImageEditorCanvas` and the image panels use the same tokens (plus `accent`, `primary-foreground` and `accent-foreground`), so they follow your light or dark theme; their shared classes are in `image-editor/styles.ts`. Component-scoped styles, such as the editor placeholder, are included automatically.
 
 ## License

@@ -40,7 +40,7 @@ export const StylesGallery: React.FC<StylesGalleryProps> = ({
   preview = true,
   className = "relative inline-flex flex-wrap items-center gap-1 text-sm",
   itemClassName = "rounded px-2 py-1 text-left text-xs text-foreground hover:bg-muted",
-  activeItemClassName = "bg-primary/10 text-primary",
+  activeItemClassName = "bg-primary/10 text-primary text-primary-text",
   onChange,
 }) => {
   const styles = useParagraphStyles(editor);

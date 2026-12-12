@@ -702,7 +702,7 @@
               <div class="flex items-center justify-between gap-1 min-w-0 overflow-hidden truncate">
                 <span class="truncate font-semibold text-foreground text-xs min-w-0">{col.title}</span>
                 {#if filteredColIds.has(col.id)}
-                  <span class="text-[10px] text-primary shrink-0" title="Filtered" data-filtered="true">⏷</span>
+                  <span class="text-[10px] text-primary text-primary-text shrink-0" title="Filtered" data-filtered="true">⏷</span>
                 {/if}
                 <span class="text-[10px] text-muted-foreground/70 font-mono font-normal shrink-0">({col.key})</span>
               </div>

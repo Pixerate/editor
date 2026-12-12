@@ -83,7 +83,7 @@ export const StickerLibraryPicker: React.FC<StickerLibraryPickerProps> = ({ prov
       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
         <span>{s.loading ? 'Loading…' : `${s.items.length} of ${s.total}`}</span>
         {s.hasMore && (
-          <button type="button" className="font-medium text-primary hover:underline" onClick={() => void browser.more()}>
+          <button type="button" className="font-medium text-primary text-primary-text hover:underline" onClick={() => void browser.more()}>
             More
           </button>
         )}
