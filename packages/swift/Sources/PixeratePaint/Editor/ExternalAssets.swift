@@ -153,16 +153,17 @@ func savesStrokeLog(_ d: PaintDocumentState, _ option: StrokeLogOption) -> Bool 
 /// The stroke log as `option` saves it, or `nil` for none (`savedStrokeLog`).
 func savedStrokeLog(_ d: PaintDocumentState, _ option: StrokeLogOption) -> JSONValue? {
     if option == .none || d.strokes.isEmpty { return nil }
-    if option == .all { return .array(d.strokes.map(strokeToJSON)) }
+    let migrations = BrushMigrations()
+    if option == .all { return .array(d.strokes.map { strokeToJSON($0, migrations: migrations) }) }
     // The stroke layers' strokes as the save writes them (`liveStrokes`).
     var live: [String: [JSONValue]] = [:]
-    for (id, list) in d.liveStrokes ?? OrderedMap() where findLayer(d.layers, id) != nil { live[id] = list.map(strokeToJSON) }
+    for (id, list) in d.liveStrokes ?? OrderedMap() where findLayer(d.layers, id) != nil { live[id] = list.map { strokeToJSON($0, migrations: migrations) } }
     // A replay rebuilds pixel layers only: without a light / dark stroke on one, no replay needs the log.
     let needed = d.strokes.contains { st in st.dualColor != nil && live[st.layerId] == nil && findLayer(d.layers, st.layerId)?.layer.isPixel == true }
     if !needed { return nil }
     var out: [JSONValue] = []
     for st in d.strokes {
-        let json = strokeToJSON(st)
+        let json = strokeToJSON(st, migrations: migrations)
         if let list = live[st.layerId], list.first(where: { $0["id"] == .string(st.id) }) == json {
             out.append(["liveStroke": .string(st.id), "layerId": .string(st.layerId)])
         } else {

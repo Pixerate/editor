@@ -4,12 +4,14 @@
   interface Props {
     /** Agent cursors to draw (see `PaintDirector`). */
     presence: PaintPresence;
+    /** Ids of actors whose cursor is left out: the host draws its own figure for them. */
+    hidden?: readonly string[];
     view: PaintView;
     canvas: { width: number; height: number };
     viewport: { width: number; height: number };
   }
 
-  let { presence, view, canvas, viewport }: Props = $props();
+  let { presence, hidden, view, canvas, viewport }: Props = $props();
 
   let current: PaintPresenceState = $state.raw({ actors: [] });
   $effect(() => {
@@ -22,7 +24,7 @@
 
 <!-- Agent cursors in document pixels, placed through the view; the cursors stay upright and unscaled. -->
 <div class="pointer-events-none absolute inset-0 overflow-hidden" data-paint-presence="" aria-hidden="true">
-  {#each current.actors as a (a.id)}
+  {#each hidden?.length ? current.actors.filter((x) => !hidden.includes(x.id)) : current.actors as a (a.id)}
     {@const p = documentToScreen(view, canvas, viewport, a.x, a.y)}
     <div class="absolute" style={`left: ${p.x}px; top: ${p.y}px`} data-actor={a.id}>
       <svg width="18" height="20" viewBox="0 0 18 20" class="drop-shadow-md" style={`transform-origin: 0 0; ${a.pressed ? 'transform: scale(0.85)' : ''}`}>

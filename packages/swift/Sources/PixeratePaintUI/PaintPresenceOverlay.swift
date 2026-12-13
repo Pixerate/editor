@@ -11,16 +11,21 @@ import SwiftUI
 public struct PaintPresenceOverlay: View {
     private let presence: PaintPresence
     private let transform: CGAffineTransform
+    private let hidden: Set<String>
 
     /// `transform` maps document pixels to the view (`paintViewMatrix`), as `PaintCanvasView` draws.
-    public init(presence: PaintPresence, transform: CGAffineTransform) {
+    /// The actors in `hidden` get no cursor: the host draws its own figure for them.
+    public init(presence: PaintPresence, transform: CGAffineTransform, hidden: Set<String> = []) {
         self.presence = presence
         self.transform = transform
+        self.hidden = hidden
     }
+
+    private var shown: [PaintPresenceActor] { hidden.isEmpty ? presence.actors : presence.actors.filter { !hidden.contains($0.id) } }
 
     public var body: some View {
         ZStack(alignment: .topLeading) {
-            ForEach(presence.actors) { actor in
+            ForEach(shown) { actor in
                 PaintPresenceCursor(actor: actor)
                     .position(CGPoint(x: actor.x, y: actor.y).applying(transform))
             }
@@ -28,7 +33,7 @@ public struct PaintPresenceOverlay: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(presence.actors.map { a in a.message.map { "\(a.name): \($0)" } ?? "\(a.name) is painting" }.joined(separator: ", "))
+        .accessibilityLabel(shown.map { a in a.message.map { "\(a.name): \($0)" } ?? "\(a.name) is painting" }.joined(separator: ", "))
     }
 }
 

@@ -29,9 +29,13 @@ public struct PaintCanvasView: View {
     private let interactive: Bool
     /// Follow device tilt (gyroscope on iPhone / iPad) to shift `viewTilt` for thin-film iridescence.
     private let deviceTilt: Bool
+    private let hiddenPresenceActors: Set<String>
 
-    public init(model: PaintEditorModel, showGuides: Bool = true, interactive: Bool = true, deviceTilt: Bool = false) {
+    /// `hiddenPresenceActors`: ids of `model.presence` actors whose cursor is left out, because the
+    /// host draws its own figure for them at their position. Their strokes still play.
+    public init(model: PaintEditorModel, showGuides: Bool = true, interactive: Bool = true, deviceTilt: Bool = false, hiddenPresenceActors: Set<String> = []) {
         self.model = model
+        self.hiddenPresenceActors = hiddenPresenceActors
         self.showGuides = showGuides
         self.interactive = interactive
         self.deviceTilt = deviceTilt
@@ -104,7 +108,7 @@ public struct PaintCanvasView: View {
                 .accessibilityLabel("Painting")
                 .accessibilityValue(ghosts.map(\.accessibilityLabel).joined(separator: ", "))
                 // Agents' cursors (`model.presence`, with a director): where each is painting.
-                if let presence = model.presence { PaintPresenceOverlay(presence: presence, transform: t) }
+                if let presence = model.presence { PaintPresenceOverlay(presence: presence, transform: t, hidden: hiddenPresenceActors) }
                 if interactive { PaintInputView(model: model) }
             }
             .onAppear {

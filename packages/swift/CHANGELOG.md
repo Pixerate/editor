@@ -1,5 +1,17 @@
 # @pixerate/swift
 
+## 0.136.0
+
+### Minor Changes
+
+- 37f1884: Paint canvases can leave out chosen agents' cursors: `hiddenPresenceActors` on `<PaintCanvas>` and `<PaintEditor>` (React, Svelte) and `PaintCanvasView(hiddenPresenceActors:)` / `PaintPresenceOverlay(hidden:)` (Swift). A host that draws its own figure for an agent at its `PaintPresence` position uses it so the agent isn't shown twice; the agent's strokes still play live.
+
+## 0.135.1
+
+### Patch Changes
+
+- 87104f7: Irregular papers (cold-pressed, hot-pressed, rough, vellum, ingres, sanded, gesso) no longer show a repeating tile: their grain blends a second, prime-sized tile over the first and repeats plainly instead of mirrored, which made a kaleidoscope pattern across large sheets (#1114). Woven and laid papers keep their exact repeat.
+
 ## 0.135.0
 
 ### Minor Changes

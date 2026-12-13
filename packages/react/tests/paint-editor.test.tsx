@@ -454,6 +454,22 @@ describe('React paint editor', () => {
     expect(container.querySelector('[data-paint-presence] [data-actor="agent"]')).not.toBeNull();
   });
 
+  it('hiddenPresenceActors leaves out the cursors a host draws itself', () => {
+    const controller = new PaintEditorController({ width: 200, height: 100 });
+    let made: ReturnType<typeof usePaintDirector> | null = null;
+    const Host = () => {
+      made = usePaintDirector(controller, { speed: Infinity, linger: 0 });
+      return <PaintEditor controller={controller} presence={made.presence} hiddenPresenceActors={['pixie']} />;
+    };
+    render(<Host />);
+    act(() => {
+      made!.presence.set({ id: 'pixie', name: 'Pixie', x: 50, y: 25 });
+      made!.presence.set({ id: 'agent', name: 'Agent', x: 80, y: 40 });
+    });
+    expect(container.querySelector('[data-paint-presence] [data-actor="pixie"]')).toBeNull();
+    expect(container.querySelector('[data-paint-presence] [data-actor="agent"]')).not.toBeNull();
+  });
+
   it('WetPanel shows wet paint and dries, pauses, tilts and tunes it; the brush panel picks the wet tool', async () => {
     const c = new PaintEditorController({ width: 300, height: 200, wet: { kernel: 'typescript' } });
     render(

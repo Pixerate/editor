@@ -1,5 +1,17 @@
 # @pixerate/editor
 
+## 0.411.3
+
+### Patch Changes
+
+- 3acad8d: The `pixerate-paint-from-reference` skill blends: forms whose colours melt (glossy, rounded or dripping ones, gradients, skies) keep their strokes on one layer and get a blending pass after their body pass (`blender` back and forth across the colour borders; `smudge` / `wet-smudge` at about 0.45 strength for streaks; or wet into wet, or a Mixer Brush), with a quality-bar line, a decision-table row, a pitfall and a new eval (`blend-where-colours-melt`) that checks the colours melt at the seam.
+
+## 0.411.2
+
+### Patch Changes
+
+- 87104f7: Irregular papers (cold-pressed, hot-pressed, rough, vellum, ingres, sanded, gesso) no longer show a repeating tile: their grain blends a second, prime-sized tile over the first and repeats plainly instead of mirrored, which made a kaleidoscope pattern across large sheets (#1114). Woven and laid papers keep their exact repeat.
+
 ## 0.411.1
 
 ### Patch Changes
