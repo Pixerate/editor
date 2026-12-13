@@ -162,6 +162,11 @@ export class WetStrokeDriver {
   private readonly grainResponse: number;
   private readonly depthAt: ((x: number, y: number) => number) | null;
   private readonly lightBase: number;
+  /**
+   * Starts this stroke's ghost again (an `immediate` ghost only): a stroke that outlasts its linger sees its ghost
+   * finish while it still paints, and its next tracer would otherwise land as light.
+   */
+  private readonly restartGhost: (() => void) | null = null;
 
   constructor(readonly init: WetStrokeInit) {
     const brush = init.brush;
@@ -185,7 +190,10 @@ export class WetStrokeDriver {
     });
     if ((wet.tool === 'paint' || vortexHasInk) && brush.ghost && pigRate > 0) {
       const one = pigmentOf(init.color, body);
-      init.world.startGhost(init.laneId, [one[0], one[1], one[2], one[3]], brush.ghost.linger, init.speed ?? 120, brush.ghost.trigger ?? 'immediate');
+      const ghost = brush.ghost;
+      const start = () => init.world.startGhost(init.laneId, [one[0], one[1], one[2], one[3]], ghost.linger, init.speed ?? 120, ghost.trigger ?? 'immediate');
+      start();
+      if ((ghost.trigger ?? 'immediate') === 'immediate') this.restartGhost = start;
     }
     // Light paint: wet paint brushes lay light with their pigment (thinned with it); it then flows with the paint.
     this.lightBase = (wet.tool === 'paint' || vortexHasInk) ? STROKE_LIGHT * brush.light.amount * (1 - 0.6 * thin) * perDab : 0;
@@ -458,6 +466,7 @@ export class WetStrokeDriver {
         if (brush.ghost) {
           const smear = brush.ghost.smear;
           if (wet.pigment > 0) {
+            if (this.restartGhost && !world.hasGhost(laneId)) this.restartGhost();
             this.medium.options.light = this.medium.options.mass;
             this.medium.deposit(rect, cov, k, this.init.color, null);
           } else {

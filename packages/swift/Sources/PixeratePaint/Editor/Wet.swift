@@ -131,6 +131,9 @@ final class WetStrokeDriver {
     private let grainResponse: Double
     private let depthAt: (@Sendable (Double, Double) -> Double)?
     private let lightBase: Double
+    /// Starts this stroke's ghost again (an `immediate` ghost only): a stroke that outlasts its linger sees its ghost
+    /// finish while it still paints, and its next tracer would otherwise land as light.
+    private var restartGhost: (() -> Void)?
     private let sampler: PaintGradientSampler?
     private var paintColor = [0.0, 0.0, 0.0]
     private var centre = [0.0, 0.0, 0.0]
@@ -159,7 +162,10 @@ final class WetStrokeDriver {
         ))
         if (wet.tool == "paint" || vortexHasInk), let ghost = brush.ghost, pigRate > 0 {
             let one = pigmentOf(i.color, body)
-            try? i.world.startGhost(i.laneId, pigment: one, linger: ghost.linger, stepsPerSecond: i.speed ?? 120, trigger: ghost.trigger ?? "immediate")
+            let world = i.world, laneId = i.laneId, speed = i.speed ?? 120, trigger = ghost.trigger ?? "immediate"
+            let start = { try? world.startGhost(laneId, pigment: one, linger: ghost.linger, stepsPerSecond: speed, trigger: trigger) }
+            start()
+            if trigger == "immediate" { restartGhost = { start() } }
         }
         lightBase = (wet.tool == "paint" || vortexHasInk) ? STROKE_LIGHT * brush.light.amount * (1 - 0.6 * thin) * perDab : 0
         let rates = exchangeRates(brush.behavior.pickup, brush.behavior.mix, wet.load, brush.behavior.mixing)
@@ -401,6 +407,7 @@ final class WetStrokeDriver {
             if let ghost = brush.ghost {
                 let smear = ghost.smear
                 if wet.pigment > 0 {
+                    if let restartGhost, world.getGhost(laneId) == nil { restartGhost() }
                     medium.options.light = medium.options.mass
                     try medium.deposit(rect, cov, k, initValues.color)
                 } else {
