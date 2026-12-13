@@ -16,6 +16,7 @@ export * from './ContentAwareFillWorkspace';
 export * from './ChannelsPanel';
 export * from './PathsPanel';
 export * from './LayersPanel';
+export * from './BlendModePicker';
 export * from './ColorProfilePanel';
 export * from './LayerEffectsPanel';
 export * from './EdgeColorPanel';

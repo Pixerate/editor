@@ -2119,6 +2119,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "Planned (#533)"
       },
       {
+        "feature": "Image Blend Mode Picker (a layer's blend mode as a disclosure: one row with a swatch of the current mode, opening to every image blend mode as a swatch tile in Photoshop's groups plus the painterly and image-only modes, Pass Through first for groups; hovering a tile with a mouse previews the mode on the canvas without history, choosing one is one undo step; an `actions` slot above the modes for a host's own ways to blend the layer; in Layer Properties (`layerPanels`' `properties` panel); swatches drawn by the editor's own blend maths; agents set the mode with `set_layer_properties { blend }` and list the modes with `list_controls`)",
+        "core": "`IMAGE_BLEND_MODE_GROUPS`, `renderBlendModeSwatch`, `imageBlendModeInfo` (`/image-editor`)",
+        "react": "`<BlendModePicker>`, `<BlendSwatch>`",
+        "svelte": "`<BlendModePicker>`, `<BlendSwatch>` (in `<LayerPanel panelId=\"properties\">`, with its `blendActions` snippet)",
+        "swift": "Planned (#533)"
+      },
+      {
         "feature": "Paint Layer Effects (the image editor's live layer styles on paint layers: outer and inner glow, drop and inner shadow, stroke, bevel & emboss, satin and overlays, with the same model, defaults and limits; drawn from the layer's pixels, so a glow follows every later stroke and can be recoloured or resized after painting; on pixel, stroke, sticker and group layers; one undo step each, a slider drag one; saved, duplicated with the layer and written to PSD as layer styles; the shared `list_layer_effects`, `add_layer_effect`, `update_layer_effect`, `remove_layer_effect`, `set_layer_effects_enabled` agent tools, no global light of its own)",
         "core": "`getLayerEffects`, `addLayerEffect`, `updateLayerEffect`, `removeLayerEffect`, `setLayerEffectsEnabled` (`/paint-editor`), `createLayerEffectTools`, `LayerEffectsController` (`/image-editor`)",
         "react": "`<LayerEffectsPanel>` in `<PaintLayersPanel>`",
