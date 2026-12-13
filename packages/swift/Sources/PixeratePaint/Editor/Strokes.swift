@@ -131,8 +131,40 @@ func loadJSON(_ l: MixerLoad) -> JSONValue {
     ["reservoir": l.reservoir.map { .array($0.map { .number($0) }) } ?? .null, "amount": .number(l.amount), "pickup": l.pickup.map { .array($0.map { .number($0) }) } ?? .null]
 }
 
+/// Facet brushes for a run of strokes, migrating each distinct brush once (`migrateBrushV1`). The
+/// strokes of one drag or one `paint_strokes` batch share a brush, and migrating it is most of the
+/// cost of saving a stroke, so a save of thousands of strokes would otherwise stall on it. Keeps the
+/// few brushes seen last, newest first: strokes with the same brush come together.
+final class BrushMigrations {
+    private var recent: [(brush: PaintBrush, facets: Brush)] = []
+    private let capacity: Int
+
+    init(capacity: Int = 8) { self.capacity = capacity }
+
+    func facets(_ brush: PaintBrush) -> Brush {
+        if let i = recent.firstIndex(where: { $0.brush == brush }) {
+            let hit = recent.remove(at: i)
+            recent.insert(hit, at: 0)
+            return hit.facets
+        }
+        let facets = migrateBrushV1(brush)
+        recent.insert((brush, facets), at: 0)
+        if recent.count > capacity { recent.removeLast() }
+        return facets
+    }
+}
+
 /// A recorded stroke as saved: plain JSON with its brush as a facet brush.
 func strokeToJSON(_ s: RecordedStroke) -> JSONValue {
+    strokeToJSON(s, brush: .object(migrateBrushV1(s.brush)))
+}
+
+/// A recorded stroke as saved, its facet brush from `migrations` (strokes saved together).
+func strokeToJSON(_ s: RecordedStroke, migrations: BrushMigrations) -> JSONValue {
+    strokeToJSON(s, brush: .object(migrations.facets(s.brush)))
+}
+
+private func strokeToJSON(_ s: RecordedStroke, brush: JSONValue) -> JSONValue {
     var o: JSONObject = ["id": .string(s.id), "layerId": .string(s.layerId), "color": .string(s.color), "points": .array(s.points.map(\.json)), "seed": .number(Double(s.seed))]
     if let dual = s.dualColor { o["dualColor"] = dual.json }
     if let copies = s.copies { o["copies"] = .array(copies.map { .array($0.map { .number($0) }) }) }
@@ -146,7 +178,7 @@ func strokeToJSON(_ s: RecordedStroke) -> JSONValue {
     if let ids = s.scrapeLayerIds { o["scrapeLayerIds"] = .array(ids.map { .string($0) }) }
     if let dep = s.deposit { o["deposit"] = dep.json }
     if let exits = s.portalExits { o["portalExits"] = .array(exits.map(\.json)) }
-    o["brush"] = .object(migrateBrushV1(s.brush))
+    o["brush"] = brush
     return .object(o)
 }
 
@@ -250,8 +282,8 @@ func normalizeBrushStroke(_ raw: JSONValue) -> RecordedStroke? {
 
 /// A recorded stroke as plain JSON with its engine brush (`JSON.parse(JSON.stringify(stroke))`), as paint events keep it.
 func recordedStrokeJSON(_ s: RecordedStroke) -> JSONValue {
-    var o = strokeToJSON(s).objectValue!
-    o["brush"] = .object(s.brush.json(builtin: false))
+    // Its engine brush, not the facet brush a save migrates to.
+    var o = strokeToJSON(s, brush: .object(s.brush.json(builtin: false))).objectValue!
     return .object(o)
 }
 
