@@ -36,7 +36,9 @@ function setup() {
   return { controller, id };
 }
 
-const summary = () => container.querySelector('button[aria-expanded]') as HTMLButtonElement;
+const summary = () => container.querySelector('button[data-blend-summary]') as HTMLButtonElement;
+/** The summary's accessible name: its text, with no aria-label overriding it. */
+const summaryName = () => summary().textContent!.replace(/\s+/g, ' ').trim();
 const tile = (mode: string) => container.querySelector(`[data-blend-mode="${mode}"]`) as HTMLButtonElement;
 function pointer(type: 'pointerover' | 'pointerout', el: Element, pointerType = 'mouse') {
   const e = new MouseEvent(type, { bubbles: true, relatedTarget: null });
@@ -50,7 +52,7 @@ describe('BlendModePicker (React)', () => {
   it('opens to every image blend mode and sets one in one undo step', () => {
     const { controller, id } = setup();
     act(() => root.render(<Host controller={controller} id={id} />));
-    expect(summary().getAttribute('aria-label')).toBe('Blend mode: Normal');
+    expect(summaryName()).toMatch(/^Blend mode: Normal /);
     act(() => summary().click());
     expect(container.querySelectorAll('[data-blend-mode]').length).toBe(IMAGE_BLEND_MODES.length);
     act(() => tile('multiply').click());

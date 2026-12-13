@@ -111,10 +111,12 @@
     type="button"
     class="flex w-full items-center gap-2.5 rounded-md border border-border bg-foreground/[0.03] p-1.5 text-left transition-colors hover:bg-foreground/[0.06] aria-expanded:border-primary/60"
     aria-expanded={open}
-    aria-label="Blend mode: {label}"
+    data-blend-summary
     onclick={() => (open ? close() : (open = true))}
   >
     <BlendSwatch mode={current} class="h-8 w-11 shrink-0" />
+    <!-- The visible text names the button (WCAG label-in-name); this prefix says what it is. -->
+    <span class="blend-picker-sr">Blend mode: </span>
     <span class="flex min-w-0 flex-1 flex-col">
       <span class="text-xs font-semibold text-foreground">{label}</span>
       <span class="truncate text-[11px] text-muted-foreground">{summary}</span>
@@ -179,6 +181,15 @@
   }
   .blend-picker[data-open] .blend-picker-chevron {
     transform: rotate(90deg);
+  }
+  .blend-picker-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .blend-picker-tile:active {
     transform: scale(0.97);

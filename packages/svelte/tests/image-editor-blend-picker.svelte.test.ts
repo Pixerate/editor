@@ -27,7 +27,9 @@ function setup(type: 'pixel' | 'group' = 'pixel') {
   return { controller, id };
 }
 
-const summary = () => target.querySelector('button[aria-expanded]') as HTMLButtonElement;
+const summary = () => target.querySelector('button[data-blend-summary]') as HTMLButtonElement;
+/** The summary's accessible name: its text, with no aria-label overriding it. */
+const summaryName = () => summary().textContent!.replace(/\s+/g, ' ').trim();
 const tile = (mode: string) => target.querySelector(`[data-blend-mode="${mode}"]`) as HTMLButtonElement;
 function hover(el: Element, pointerType = 'mouse') {
   const e = new Event('pointerenter') as PointerEvent;
@@ -42,7 +44,7 @@ describe('BlendModePicker', () => {
     component = mount(LayerPanel, { target, props: { controller, panelId: 'properties' } });
     flushSync();
     expect(summary().getAttribute('aria-expanded')).toBe('false');
-    expect(summary().getAttribute('aria-label')).toBe('Blend mode: Normal');
+    expect(summaryName()).toMatch(/^Blend mode: Normal /);
     expect(target.textContent).not.toContain('Blend Mode');
     summary().click();
     flushSync();
@@ -62,7 +64,7 @@ describe('BlendModePicker', () => {
     flushSync();
     expect(controller.getLayer(id)?.blend).toBe('multiply');
     expect(summary().getAttribute('aria-expanded')).toBe('false');
-    expect(summary().getAttribute('aria-label')).toBe('Blend mode: Multiply');
+    expect(summaryName()).toMatch(/^Blend mode: Multiply /);
     controller.undo();
     expect(controller.getLayer(id)?.blend).toBe('normal');
   });
@@ -118,7 +120,7 @@ describe('BlendModePicker', () => {
     const { controller } = setup('group');
     component = mount(LayerPanel, { target, props: { controller, panelId: 'properties' } });
     flushSync();
-    expect(summary().getAttribute('aria-label')).toBe('Blend mode: Pass Through');
+    expect(summaryName()).toMatch(/^Blend mode: Pass Through /);
     summary().click();
     flushSync();
     const tiles = [...target.querySelectorAll('[data-blend-mode]')].map((el) => el.getAttribute('data-blend-mode'));

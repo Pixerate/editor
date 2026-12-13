@@ -4,6 +4,16 @@ import { IMAGE_BLEND_MODE_GROUPS, imageBlendModeInfo, renderBlendModeSwatch } fr
 
 type LayerBlend = BlendMode | 'pass-through';
 
+const SR_ONLY: React.CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+};
+
 export interface BlendSwatchProps {
   /** The blend mode to picture; `pass-through` is pictured as Normal. */
   mode: LayerBlend;
@@ -112,12 +122,14 @@ export const BlendModePicker: React.FC<BlendModePickerProps> = ({ controller, la
         type="button"
         className="flex w-full items-center gap-2.5 rounded-md border border-border bg-foreground/[0.03] p-1.5 text-left transition-colors hover:bg-foreground/[0.06] aria-expanded:border-primary/60"
         aria-expanded={open}
-        aria-label={`Blend mode: ${label}`}
+        data-blend-summary=""
         onClick={() => (open ? close() : setOpen(true))}
       >
         <BlendSwatch mode={current} className="h-8 w-11 shrink-0" />
+        {/* The visible text names the button (WCAG label-in-name); this prefix says what it is. */}
+        <span style={SR_ONLY}>Blend mode: </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-xs font-semibold text-foreground">{label}</span>
+          <span className="text-xs font-semibold text-foreground">{label}</span>{' '}
           <span className="truncate text-[11px] text-muted-foreground">{summary}</span>
         </span>
         <span
