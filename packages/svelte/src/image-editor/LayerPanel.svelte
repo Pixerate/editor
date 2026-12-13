@@ -11,7 +11,9 @@
     type ShapeToolOptions,
     type TypeToolOptions,
   } from '@pixerate/editor/image-editor';
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
+  import BlendModePicker from './BlendModePicker.svelte';
+  import type { BlendModePickerActionsContext } from './blendModePicker.js';
   import CanvasSizePanel from './CanvasSizePanel.svelte';
   import ControlSlider from './ControlSlider.svelte';
   import LayerEffectsPanel from './LayerEffectsPanel.svelte';
@@ -46,6 +48,13 @@
      * (shape kinds); default true. Hide them when the host's toolbar offers the same choices.
      */
     showTools?: boolean;
+    /**
+     * More ways to blend the active layer, shown in the Properties panel's Blend section above the
+     * blend modes (an app's generative "fit into the scene" actions, for example).
+     */
+    blendActions?: Snippet<[BlendModePickerActionsContext]>;
+    /** The heading above the blend-mode tiles in Properties; default "Blend mode". */
+    blendModesLabel?: string;
     class?: string;
   }
 
@@ -56,6 +65,8 @@
     shapeOptions = $bindable({ ...DEFAULT_SHAPE_TOOL_OPTIONS }),
     typeOptions = $bindable({ ...DEFAULT_TYPE_TOOL_OPTIONS }),
     showTools = true,
+    blendActions,
+    blendModesLabel,
     class: className = '',
   }: Props = $props();
 
@@ -103,9 +114,11 @@
             <span class="text-muted-foreground">Type</span>
             <span class="capitalize">{activeLayer.type}</span>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-muted-foreground">Blend Mode</span>
-            <span class="capitalize">{activeLayer.blend}</span>
+          <div class="flex flex-col gap-1.5">
+            <span class="text-muted-foreground">Blend</span>
+            {#key activeLayer.id}
+              <BlendModePicker {controller} layer={activeLayer} actions={blendActions} modesLabel={blendModesLabel} />
+            {/key}
           </div>
           <ControlSlider
             spec={ADJUSTMENT_LAYER_OPACITY_CONTROL}

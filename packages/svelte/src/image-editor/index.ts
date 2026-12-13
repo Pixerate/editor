@@ -30,11 +30,16 @@ import type ImageProviderEffectsPanelComponent from "./ImageProviderEffectsPanel
 
 import type CanvasSizePanelComponent from "./CanvasSizePanel.svelte";
 import type LayerPanelComponent from "./LayerPanel.svelte";
+import type BlendModePickerComponent from "./BlendModePicker.svelte";
+import type BlendSwatchComponent from "./BlendSwatch.svelte";
 
 export { default as ImageEditor } from './ImageEditor.svelte';
 export { default as ImageEditorCanvas } from './ImageEditorCanvas.svelte';
 export { default as CanvasSizePanel } from './CanvasSizePanel.svelte';
 export { default as LayerPanel } from './LayerPanel.svelte';
+export { default as BlendModePicker } from './BlendModePicker.svelte';
+export type { BlendModePickerActionsContext } from './blendModePicker.js';
+export { default as BlendSwatch } from './BlendSwatch.svelte';
 export { default as ImageEffectControls } from './ImageEffectControls.svelte';
 export type { ImageEditorCanvasMode, ImageEditorCanvasErrorSource } from './canvasTypes.js';
 export { default as PaintGradientEditor } from './PaintGradientEditor.svelte';
@@ -83,6 +88,8 @@ export type ImageEditorProps = ComponentProps<typeof ImageEditorComponent>;
 export type ImageEditorCanvasProps = ComponentProps<typeof ImageEditorCanvasComponent>;
 export type CanvasSizePanelProps = ComponentProps<typeof CanvasSizePanelComponent>;
 export type LayerPanelPropsComponent = ComponentProps<typeof LayerPanelComponent>;
+export type BlendModePickerProps = ComponentProps<typeof BlendModePickerComponent>;
+export type BlendSwatchProps = ComponentProps<typeof BlendSwatchComponent>;
 export type ImageEffectControlsProps = ComponentProps<typeof ImageEffectControlsComponent>;
 export type HistogramProps = ComponentProps<typeof HistogramComponent>;
 export type AdjustmentLayersPanelProps = ComponentProps<typeof AdjustmentLayersPanelComponent>;
