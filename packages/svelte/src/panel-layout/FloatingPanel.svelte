@@ -384,7 +384,8 @@
 			{#if tuck.side === 'top'}<span class="h-1 w-5 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>{/if}
 		</button>
 	{:else}
-		<section
+		<div
+			role="group"
 			bind:this={card}
 			class="relative flex flex-col overflow-hidden rounded-[18px] border border-border bg-background/95 text-foreground shadow-xl backdrop-blur"
 			style:width="{width}px"
@@ -394,7 +395,8 @@
 			in:panelPresence={{ reduced, origin: growFrom }}
 		>
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			<header
+			<div
+				data-panel-header
 				class="flex shrink-0 touch-none items-center gap-2 pr-2 pl-1.5 select-none"
 				style:height="{HEADER}px"
 				onpointerdown={onHeaderPointerDown}
@@ -492,7 +494,7 @@
 						</svg>
 					</button>
 				</div>
-			</header>
+			</div>
 			<div
 				class="grid"
 				style:grid-template-rows={folded ? '0fr' : '1fr'}
@@ -517,6 +519,6 @@
 			{#if isTabTarget}
 				<div class="pointer-events-none absolute inset-0 rounded-[18px] bg-primary/5 ring-2 ring-primary ring-inset" aria-hidden="true"></div>
 			{/if}
-		</section>
+		</div>
 	{/if}
 </div>

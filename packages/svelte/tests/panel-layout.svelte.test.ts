@@ -108,7 +108,7 @@ describe('PanelWorkspace (Svelte)', () => {
 	it('double-clicking the title bar folds the panel', async () => {
 		const layout = createPanelLayoutState();
 		const { target } = await render(layout);
-		const header = target.querySelector('[data-panel-root="layers"] header')!;
+		const header = target.querySelector('[data-panel-root="layers"] [data-panel-header]')!;
 		header.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
 		flushSync();
 		expect(layout.isFolded('layers')).toBe(true);
