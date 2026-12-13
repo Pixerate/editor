@@ -217,6 +217,9 @@ final class WetLane {
     var lit: Bool
     /// Active ghost paint using the light mass channel as tracer.
     var ghost: WetGhostState?
+    /// The ghost was started by a stroke that has laid no tracer yet (a live stroke is begun before its first dab), so
+    /// finding no tracer on the tiles must not end it: its dabs would then land as light.
+    var ghostUnlaid = false
     var lightShaded = OrderedMap<TileKey, (stamp: Int, tile: Tile?)>()
     var lightDisplay: TiledSurface?
     var lightKey = -1
@@ -579,6 +582,7 @@ public final class WetWorld {
     public func setGhost(_ id: String, _ ghost: WetGhostState?) throws {
         let lane = try laneOf(id)
         lane.ghost = ghost
+        lane.ghostUnlaid = false
         if ghost != nil { lane.lit = false }
     }
 
@@ -597,6 +601,7 @@ public final class WetWorld {
         }
         let total = Swift.max(1, Int(JS.round((linger * stepsPerSecond) / Double(FREE_INTERVAL))))
         lane.ghost = WetGhostState(pigment: p, remaining: total, total: total, linger: linger, trigger: trigger == "agent" ? "agent" : nil)
+        lane.ghostUnlaid = true
         lane.lit = false
     }
 
@@ -1075,7 +1080,7 @@ public final class WetWorld {
         if !(light >= 0) { throw WetWorldError("light \(jsText(light)) must be 0 or more.") }
         if light > 0 {
             let l = try laneOf(id)
-            if l.ghost == nil { l.lit = true }
+            if l.ghost == nil { l.lit = true } else { l.ghostUnlaid = false }
         }
         let p0 = pigment?[0] ?? 0, p1 = pigment?[1] ?? 0, p2 = pigment?[2] ?? 0, p3 = pigment?[3] ?? 0
         let hasPigment = pigment != nil
@@ -1449,7 +1454,7 @@ public final class WetWorld {
         for key in keys {
             if fadeGhostKey(key, lane, amount) { anyRemaining = true }
         }
-        if !anyRemaining || amount >= 1 - 1e-6 { lane.ghost = nil }
+        if (!anyRemaining && !lane.ghostUnlaid) || amount >= 1 - 1e-6 { lane.ghost = nil }
         refreshHalos()
     }
 
@@ -1604,7 +1609,7 @@ public final class WetWorld {
             bounds = unionRectWet(bounds, RasterRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0))
             markEdited(lane, x0, y0, x1, y1)
         }
-        if lane.ghost != nil && !hasGhostTracer(lane) { lane.ghost = nil }
+        if lane.ghost != nil && !lane.ghostUnlaid && !hasGhostTracer(lane) { lane.ghost = nil }
         syncList()
         refreshHalos()
         lane.stamp += 1
@@ -1627,7 +1632,7 @@ public final class WetWorld {
             } else {
                 fadeGhostKey(key, lane, 1)
             }
-            if !hasGhostTracer(lane) { lane.ghost = nil }
+            if !lane.ghostUnlaid && !hasGhostTracer(lane) { lane.ghost = nil }
         }
         let tk = tileKeyOf(key)
         // Light first: its dimming reads the pigment over it, which the colour bake leaves in place.

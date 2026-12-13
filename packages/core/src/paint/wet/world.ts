@@ -185,6 +185,11 @@ interface Lane {
   lit: boolean;
   /** Active ghost paint using the light mass channel as tracer. */
   ghost: WetGhostState | null;
+  /**
+   * The ghost was started by a stroke that has laid no tracer yet (a live stroke is begun before its first dab), so
+   * finding no tracer on the tiles must not end it: its dabs would then land as light.
+   */
+  ghostUnlaid: boolean;
   /** Shaded light tiles by tile key, with the stamp they were shaded at. */
   lightShaded: Map<number, { stamp: number; tile: Tile | null }>;
   lightDisplay: TiledSurface | null;
@@ -232,6 +237,7 @@ function newLane(
     light: l,
     lit: !g && l.tiles.size > 0,
     ghost: g,
+    ghostUnlaid: false,
     lightShaded: new Map(),
     lightDisplay: null,
     lightKey: '',
@@ -670,6 +676,7 @@ export class WetWorld {
     this.requireIdle();
     const lane = this.laneOf(id);
     lane.ghost = cloneGhost(ghost);
+    lane.ghostUnlaid = false;
     if (lane.ghost) lane.lit = false;
   }
 
@@ -692,6 +699,7 @@ export class WetWorld {
     }
     const total = Math.max(1, Math.round((linger * stepsPerSecond) / FREE_INTERVAL));
     lane.ghost = { pigment: p, remaining: total, total, linger, ...(trigger === 'agent' ? { trigger: 'agent' } : {}) };
+    lane.ghostUnlaid = true;
     lane.lit = false;
   }
 
@@ -1309,6 +1317,7 @@ export class WetWorld {
     if (light > 0) {
       const l = this.laneOf(id);
       if (!l.ghost) l.lit = true;
+      else l.ghostUnlaid = false;
     }
     this.footprint(id, rect, cov, (c, w, x, y) => {
       const dw = Math.fround(water * w);
@@ -1747,7 +1756,7 @@ export class WetWorld {
     for (const key of keys) {
       if (this.fadeGhostKey(key, lane, amount)) anyRemaining = true;
     }
-    if (!anyRemaining || amount >= 1 - 1e-6) lane.ghost = null;
+    if ((!anyRemaining && !lane.ghostUnlaid) || amount >= 1 - 1e-6) lane.ghost = null;
     this.refreshHalos();
   }
 
@@ -1911,7 +1920,7 @@ export class WetWorld {
       bounds = unionRect(bounds, { x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
       this.markEdited(lane, x0, y0, x1, y1);
     }
-    if (lane.ghost && !this.hasGhostTracer(lane)) lane.ghost = null;
+    if (lane.ghost && !lane.ghostUnlaid && !this.hasGhostTracer(lane)) lane.ghost = null;
     this.syncList();
     this.refreshHalos();
     lane.stamp++;
@@ -1936,7 +1945,7 @@ export class WetWorld {
       } else {
         this.fadeGhostKey(key, lane, 1);
       }
-      if (!this.hasGhostTracer(lane)) lane.ghost = null;
+      if (!lane.ghostUnlaid && !this.hasGhostTracer(lane)) lane.ghost = null;
     }
     const [tx, ty] = this.tileXY(key);
     const tk = tileKey(tx, ty);

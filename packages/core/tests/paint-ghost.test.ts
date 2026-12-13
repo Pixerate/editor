@@ -344,6 +344,45 @@ describe('ghost paint', { timeout: 30_000 }, () => {
     expect(activeSurface(controller).tiles.size).toBe(0);
   });
 
+  it('keeps a second live ghost stroke in another colour a ghost while the first is still fading', async () => {
+    const { controller } = setup();
+    const layerId = controller.getActiveLayer()!.id;
+    let now = 0;
+    const frame = async () => {
+      now += 1000 / 30;
+      await controller.tickWet(now);
+    };
+    // Paints a stroke the way PaintDirector does: begin it, let the cursor glide to the start for half a second while the
+    // wet clock runs (no dabs yet), then a few points a frame.
+    const paintLive = async (color: string, y: number) => {
+      const session = controller.beginStroke({ brushId: 'ghost-wash', color, start: { x: 30, y } });
+      for (let i = 0; i < 15; i++) await frame();
+      for (let i = 0; i <= 12; i++) {
+        session.push([{ x: 30 + i * 10, y }]);
+        await frame();
+      }
+      session.end();
+      for (let i = 0; i < 6; i++) await frame();
+    };
+
+    await paintLive('#dc2626', 30);
+    expect(controller.wet.world!.getGhost(layerId)).not.toBeNull();
+    // The second colour starts while the first ghost is still fading.
+    await paintLive('#2563eb', 60);
+    await controller.wetIdle();
+    expect(controller.wet.world!.getGhost(layerId)).not.toBeNull();
+    expect(controller.wet.world!.isLit(layerId)).toBe(false);
+    // A third ghost stroke on the layer is still ghost paint, not refused as light.
+    await paintLive('#16a34a', 90);
+    await controller.wetIdle();
+    expect(controller.lightOf().hasLight).toBe(false);
+
+    // Every stroke fades away: the layer dries to bare paper and no light.
+    controller.dryPaint();
+    expect(activeSurface(controller).tiles.size).toBe(0);
+    expect(controller.lightOf().hasLight).toBe(false);
+  });
+
   it('refuses gradient, effect, and multi-colour paint on ghost brushes, and prevents ghost and light from sharing a layer', async () => {
     const { controller, call, callRaw } = setup();
 
