@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.136.0
+
+### Minor Changes
+
+- 37f1884: Paint canvases can leave out chosen agents' cursors: `hiddenPresenceActors` on `<PaintCanvas>` and `<PaintEditor>` (React, Svelte) and `PaintCanvasView(hiddenPresenceActors:)` / `PaintPresenceOverlay(hidden:)` (Swift). A host that draws its own figure for an agent at its `PaintPresence` position uses it so the agent isn't shown twice; the agent's strokes still play live.
+
 ## 0.135.1
 
 ### Patch Changes
