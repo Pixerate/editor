@@ -21,6 +21,18 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core|svelte/panel-layout] A Tucked Panel Measures Its Handle, Not Its Panel
+
+- **Issue / Symptom**: Taking a tucked panel out put it in the wrong place and at the wrong size, and the default column put other panels on top of it.
+- **Root Cause**: While tucked, the panel renders as a small handle, so its `ResizeObserver` reports the handle's size. Stored as the panel's size, that small size was then used to place the panel when it came out and to stack the column.
+- **Solution / Workaround**: `measure(id, size, { tucked: true })` keeps handle sizes in their own table, and frames use them only while tucked. `untuck`, snapping and stacking always use the full panel size. `FloatingPanel` passes `tucked` from what it is rendering.
+
+### [svelte/panel-layout] Two Pointer Events in the Same Millisecond Read as a Huge Fling
+
+- **Issue / Symptom**: A short drag in a test (or a burst of coalesced events) threw the panel to the workspace edge and tucked it there.
+- **Root Cause**: The release velocity divides the distance by the time between samples. Samples less than a millisecond apart give tens of thousands of pixels per second.
+- **Solution / Workaround**: The velocity window is at least one frame (1/60 s), and a release more than 60 ms after the last move has no fling. In jsdom tests, mock `performance.now` to space events, and stub `ResizeObserver`, `Element.prototype.animate` and `clientWidth`/`clientHeight` (`tests/panel-layout.svelte.test.ts`).
+
 ### [react|svelte] Primary-colored text fails contrast when a host's `primary` is a bright fill color
 
 - **Issue / Symptom**: Links and active states drawn with `text-primary` (for example the sticker picker's "More" link) fail WCAG AA (axe `color-contrast`) in hosts whose `primary` is a bold, light fill color such as rose-400 on white (2.6:1).

@@ -114,6 +114,16 @@
         "default": "./dist/canvas/index.cjs"
       }
     },
+    "./panel-layout": {
+      "import": {
+        "types": "./dist/panel-layout/index.d.ts",
+        "default": "./dist/panel-layout/index.js"
+      },
+      "require": {
+        "types": "./dist/panel-layout/index.d.cts",
+        "default": "./dist/panel-layout/index.cjs"
+      }
+    },
     "./agent": {
       "import": {
         "types": "./dist/agent/index.d.ts",
@@ -520,6 +530,9 @@
       ],
       "bridge": [
         "./dist/bridge/index.d.ts"
+      ],
+      "panel-layout": [
+        "./dist/panel-layout/index.d.ts"
       ]
     }
   },

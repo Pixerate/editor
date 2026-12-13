@@ -12,6 +12,7 @@ export default defineConfig({
     "animation-editor/index": "src/animation-editor/index.ts",
     "video-editor/index": "src/video-editor/index.ts",
     "canvas/index": "src/canvas/index.ts",
+    "panel-layout/index": "src/panel-layout/index.ts",
     "agent/index": "src/agent/index.ts",
     "tools/index": "src/tools/index.ts",
     "raster/index": "src/raster/index.ts",
