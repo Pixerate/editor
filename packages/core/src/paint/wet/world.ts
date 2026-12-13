@@ -666,6 +666,11 @@ export class WetWorld {
     lane.stamp++;
   }
 
+  /** Whether the layer has an active ghost (without copying its state, as `getGhost` does). */
+  hasGhost(id: string): boolean {
+    return this.laneOf(id).ghost !== null;
+  }
+
   /** Active ghost paint state on the layer, or `null`. */
   getGhost(id: string): WetGhostState | null {
     return cloneGhost(this.laneOf(id).ghost);

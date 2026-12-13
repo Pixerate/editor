@@ -43,4 +43,36 @@ final class PaintGhostLiveStrokeTests: XCTestCase {
         XCTAssertEqual(c.wet.world?.isLit(layerId) ?? false, false)
         XCTAssertEqual(try c.lightOf()["hasLight"], .bool(false))
     }
+
+    func testALiveGhostStrokeLongerThanItsLingerStaysAGhost() throws {
+        let c = try PaintEditorController(width: 180, height: 120)
+        let layerId = try XCTUnwrap(c.doc.activeLayerId)
+        var i = PaintStrokeInit(seed: 4)
+        i.brushId = "ghost-wash"
+        i.color = "#dc2626"
+        i.brush = ["ghost": ["linger": 1, "smear": 0.3]]
+        i.snapToPerspective = false
+        i.start = Point2(x: 20, y: 60)
+        // A slow hand: six seconds of points, a frame at a time, on a ghost that lingers one second.
+        let live = try c.beginStroke(i)
+        var now = 0.0
+        for k in 0..<180 {
+            live.push([PenPoint(x: 20 + Double(k) * 0.8, y: 60, pressure: 0.7)])
+            now += 1000.0 / 30
+            c.tickWet(now)
+            XCTAssertEqual(c.wet.world?.isLit(layerId), false, "lit at frame \(k)")
+            if c.wet.world?.isLit(layerId) == true { break }
+        }
+        _ = try live.end()
+        XCTAssertNotNil(c.wet.world?.getGhost(layerId))
+        XCTAssertEqual(try c.lightOf()["hasLight"], .bool(false))
+
+        var next = PaintStrokeInit(seed: 5)
+        next.brushId = "ghost-wash"
+        next.color = "#2563eb"
+        next.start = Point2(x: 20, y: 90)
+        try c.beginStroke(next).cancel()
+        _ = try c.dryPaint()
+        XCTAssertEqual(try c.lightOf()["hasLight"], .bool(false))
+    }
 }

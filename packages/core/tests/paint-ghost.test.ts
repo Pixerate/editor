@@ -383,6 +383,30 @@ describe('ghost paint', { timeout: 30_000 }, () => {
     expect(controller.lightOf().hasLight).toBe(false);
   });
 
+  it('keeps a live ghost stroke a ghost when it lasts longer than its linger', async () => {
+    const { controller } = setup();
+    const layerId = controller.getActiveLayer()!.id;
+    let now = 0;
+    // A slow hand: six seconds of points, a frame at a time, on a ghost that lingers one second.
+    const session = controller.beginStroke({ brushId: 'ghost-wash', color: '#dc2626', brush: { ghost: { linger: 1, smear: 0.3 } }, start: { x: 20, y: 60 } });
+    for (let i = 0; i < 180; i++) {
+      session.push([{ x: 20 + i * 0.8, y: 60 }]);
+      now += 1000 / 30;
+      await controller.tickWet(now);
+      expect(controller.wet.world!.isLit(layerId)).toBe(false);
+    }
+    session.end();
+    await controller.wetIdle();
+    expect(controller.wet.world!.getGhost(layerId)).not.toBeNull();
+    expect(controller.lightOf().hasLight).toBe(false);
+
+    // The next ghost stroke on the layer is accepted, and everything fades to bare paper with no light.
+    controller.beginStroke({ brushId: 'ghost-wash', color: '#2563eb', start: { x: 20, y: 90 } }).cancel();
+    controller.dryPaint();
+    expect(activeSurface(controller).tiles.size).toBe(0);
+    expect(controller.lightOf().hasLight).toBe(false);
+  });
+
   it('refuses gradient, effect, and multi-colour paint on ghost brushes, and prevents ghost and light from sharing a layer', async () => {
     const { controller, call, callRaw } = setup();
 
