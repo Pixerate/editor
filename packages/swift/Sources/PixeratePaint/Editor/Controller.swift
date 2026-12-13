@@ -2926,7 +2926,8 @@ public final class PaintEditorController {
         }
         if let live = d.liveStrokes {
             var ext = JSONObject()
-            for (id, list) in live where findLayer(d.layers, id) != nil { ext[id] = .array(list.map(strokeToJSON)) }
+            let migrations = BrushMigrations()
+            for (id, list) in live where findLayer(d.layers, id) != nil { ext[id] = .array(list.map { strokeToJSON($0, migrations: migrations) }) }
             if !ext.isEmpty { out["liveStrokes"] = .object(ext) }
         }
         // Layers a replay can't rebuild, whatever strokes the document holds now: dual-colour paint
