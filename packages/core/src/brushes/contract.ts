@@ -21,7 +21,7 @@ import { BRUSH_JSON_SCHEMA, MAX_BRUSH_PALETTE } from './schema';
 import { MAX_BRUSH_SOURCE_SIZE, MAX_BRUSH_SOURCES } from './sources';
 import { BRUSH_ID } from '../paint-editor/brush-model';
 import { createBrushLibraryTools } from './tools';
-import { brushEditorScope, brushEditorSections, setBrushEditorValue, type BrushEditorControl } from './ui';
+import { brushEditorScope, brushEditorSections, setBrushEditorValue, withBrushSource, type BrushEditorControl } from './ui';
 import type { Brush } from './types';
 import { BRUSH_KINDS, BRUSH_MARKS_KINDS, BRUSH_SURFACES, BRUSH_TIP_SHAPES, BRUSH_TOOLS } from './types';
 
@@ -221,6 +221,24 @@ function editorEditFixtures() {
 }
 
 /**
+ * `withBrushSource` (the brush editor's "Add image tip…" / "Add grain image…") on presets of every
+ * kind, as a tip and as a grain: the brush it returns and the problems it reports.
+ */
+function editorSourceFixtures() {
+  const ids = ['ink-pen', 'pencil-6b', 'bristle-round', 'watercolor-round', 'sticker-stars', 'smudge', 'eraser-soft', 'spray-can', 'bokeh-dots'];
+  const out: Array<{ brush: string; ref: string; as: 'tip' | 'grain'; result: unknown; problems: string[] }> = [];
+  for (const id of ids) {
+    const brush = BRUSH_PRESETS.find((b) => b.id === id);
+    if (!brush) continue;
+    for (const as of ['tip', 'grain'] as const) {
+      const r = withBrushSource(brush, 'source:leaf-photo', as);
+      out.push({ brush: id, ref: 'source:leaf-photo', as, result: r.brush, problems: r.problems });
+    }
+  }
+  return out;
+}
+
+/**
  * The library's agent tools as an MCP tool list (name, title, description, inputSchema,
  * annotations) for the paint host, with `preview_brush`; every other host has the same tools with
  * its own name in the descriptions (`hosts` lists them).
@@ -263,12 +281,13 @@ export function brushContracts(): Record<string, unknown> {
     'tools.json': toolDefinitions(),
     'editor-sections.json': editorSectionFixtures(),
     'editor-edits.json': editorEditFixtures(),
+    'editor-sources.json': editorSourceFixtures(),
   };
   files['manifest.json'] = {
     domain: 'brushes',
     formatVersion: BRUSH_CONTRACT_FORMAT_VERSION,
     limits: { maxPalette: MAX_BRUSH_PALETTE },
-    counts: { presets: presets.length, profiles: profiles.length, migrations: migrations.length, editorSections: (files['editor-sections.json'] as unknown[]).length, editorEdits: (files['editor-edits.json'] as unknown[]).length },
+    counts: { presets: presets.length, profiles: profiles.length, migrations: migrations.length, editorSections: (files['editor-sections.json'] as unknown[]).length, editorEdits: (files['editor-edits.json'] as unknown[]).length, editorSources: (files['editor-sources.json'] as unknown[]).length },
     files: Object.keys(files).sort(),
   };
   return files;

@@ -917,3 +917,16 @@ public func setBrushEditorValue(_ brush: Brush, _ path: String, _ value: JSONVal
         return (brush, [(error as? BrushSpecError)?.message ?? error.localizedDescription])
     }
 }
+
+/**
+ * The brush with an image source as its tip (`as: "tip"`: a stamp tip laying it) or as its grain
+ * (`as: "grain"`), normalised, as `setBrushEditorValue` returns it (`withBrushSource` in
+ * `brushes/ui.ts`). `ref` is a `source:<id>` ref.
+ */
+public func withBrushSource(_ brush: Brush, _ ref: String, as role: String) -> (brush: Brush, problems: [String]) {
+    if role == "grain" { return setBrushEditorValue(brush, "tip.grain.source", .string(ref)) }
+    let isStamp = brush["tip"]?.objectValue?["shape"]?.stringValue == "stamp"
+    let stamp = isStamp ? (brush: brush, problems: [String]()) : setBrushEditorValue(brush, "tip.shape", .string("stamp"))
+    let r = setBrushEditorValue(stamp.brush, "tip.stamps", .array([.string(ref)]))
+    return (r.brush, stamp.problems + r.problems)
+}

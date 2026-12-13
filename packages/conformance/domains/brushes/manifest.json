@@ -9,13 +9,15 @@
     "profiles": 4,
     "migrations": 14,
     "editorSections": 126,
-    "editorEdits": 1781
+    "editorEdits": 1781,
+    "editorSources": 18
   },
   "files": [
     "brush.schema.json",
     "checks.json",
     "editor-edits.json",
     "editor-sections.json",
+    "editor-sources.json",
     "library-file.schema.json",
     "migrations.json",
     "presets.json",
