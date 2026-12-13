@@ -1,8 +1,17 @@
 import PixerateCore
 import PixeratePaint
 import SwiftUI
+import UniformTypeIdentifiers
+#if os(iOS)
+import PhotosUI
+#endif
 
 // MARK: - Model
+
+/// Where a picked image goes on the brush: its tip (a stamp tip laying it) or its grain.
+public enum BrushImageRole: String, Sendable {
+    case tip, grain
+}
 
 extension PaintEditorModel {
     /// The active brush as facets (`getBrushSpec`).
@@ -61,6 +70,43 @@ extension PaintEditorModel {
         let problems = edit.problems + applied.problems
         if !problems.isEmpty { error = problems.joined(separator: " ") }
         return problems
+    }
+
+    /**
+     * Adds a picked image to the library and makes it the active brush's tip or grain (the brush
+     * editor's "Add image tip…" / "Add grain image…": `addBrushSource`, then `withBrushSource` and
+     * `setBrushSpec`). Editor state, not an undo step. Returns the source's `source:<id>` ref, or nil
+     * when the image can't be used: the reason is set as `error` and the brush is left as it was.
+     * What the brush's normalisation changed is also set as `error`.
+     */
+    @discardableResult
+    public func addBrushImage(_ data: Data, fileName: String? = nil, as role: BrushImageRole) -> String? {
+        guard let spec = controller.getBrushSpec() else { return nil }
+        error = nil
+        do {
+            let added = try addBrushSource(controller.brushLibrary, imageData: data, fileName: fileName)
+            let edit = withBrushSource(spec, added.ref, as: role.rawValue)
+            let applied = try controller.setBrushSpec(edit.brush)
+            let problems = added.result.problems + edit.problems + applied.problems
+            if !problems.isEmpty { error = problems.joined(separator: " ") }
+            return added.ref
+        } catch {
+            self.error = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+            return nil
+        }
+    }
+
+    /// `addBrushImage` from a picked file (read inside its security scope).
+    @discardableResult
+    public func addBrushImage(at url: URL, as role: BrushImageRole) -> String? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch {
+            self.error = "The file \"\(url.lastPathComponent)\" could not be read (\(error.localizedDescription))."
+            return nil
+        }
+        return addBrushImage(data, fileName: url.lastPathComponent, as: role)
     }
 
     /// Saves the active brush to the library as a new brush called `name`, then paints with it.
@@ -156,6 +202,8 @@ public struct PaintBrushEditor: View {
                     PanelHeading(section.title)
                     ForEach(section.controls) { control in
                         BrushEditorControlRow(control: control) { model.setBrushEditorValue(control.path, $0) }
+                        if control.path == "tip.stamps" { BrushAddImageButton(label: "Add image tip…", role: .tip, model: model) }
+                        if control.path == "tip.grain.source" { BrushAddImageButton(label: "Add grain image…", role: .grain, model: model) }
                     }
                 }
                 .accessibilityElement(children: .contain)
@@ -173,6 +221,49 @@ public struct PaintBrushEditor: View {
                 .font(.caption)
             }
         }
+    }
+}
+
+/**
+ * "Add image tip…" / "Add grain image…": picks an image file (and, on iOS, a photo), adds it to the
+ * library as a source and applies it to the active brush (`addBrushImage`). A failure shows in the
+ * editor's error and leaves the brush as it was.
+ */
+struct BrushAddImageButton: View {
+    let label: String
+    let role: BrushImageRole
+    let model: PaintEditorModel
+    @State private var importing = false
+    #if os(iOS)
+    @State private var photo: PhotosPickerItem?
+    #endif
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(label) { importing = true }
+                .fileImporter(isPresented: $importing, allowedContentTypes: [.image]) { result in
+                    switch result {
+                    case let .success(url): model.addBrushImage(at: url, as: role)
+                    case let .failure(error): model.error = "The image could not be opened (\(error.localizedDescription))."
+                    }
+                }
+            #if os(iOS)
+            PhotosPicker(selection: $photo, matching: .images) { Text("Photos…") }
+                .onChange(of: photo) { _, item in
+                    guard let item else { return }
+                    photo = nil
+                    Task {
+                        do {
+                            if let data = try await item.loadTransferable(type: Data.self) { model.addBrushImage(data, fileName: nil, as: role) }
+                            else { model.error = "The photo could not be read." }
+                        } catch { model.error = "The photo could not be read (\(error.localizedDescription))." }
+                    }
+                }
+            #endif
+        }
+        .buttonStyle(.borderless)
+        .font(.caption)
+        .accessibilityLabel(label)
     }
 }
 
@@ -349,6 +440,15 @@ private func brushEditorPreviewModel(_ brushId: String) -> PaintEditorModel {
 
 #Preview("Velvet") {
     ScrollView { PaintBrushEditor(model: brushEditorPreviewModel("velvet")).padding() }.frame(width: 300, height: 640)
+}
+
+#Preview("Add image buttons") {
+    let model = brushEditorPreviewModel("ink-pen")
+    VStack(alignment: .leading, spacing: 8) {
+        BrushAddImageButton(label: "Add image tip…", role: .tip, model: model)
+        BrushAddImageButton(label: "Add grain image…", role: .grain, model: model)
+    }
+    .padding()
 }
 
 #Preview("Eraser tool") {

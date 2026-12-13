@@ -1,5 +1,9 @@
+import CoreGraphics
+import ImageIO
 import PixerateCore
 import PixeratePaint
+import PixerateRaster
+import UniformTypeIdentifiers
 import XCTest
 @testable import PixeratePaintUI
 
@@ -20,6 +24,70 @@ final class PaintBrushEditorModelTests: XCTestCase {
         model.selectBrush("velvet")
         XCTAssertEqual(control(model, "flock")?.value, .bool(true))
         XCTAssertNotNil(control(model, "flock.sheen"))
+    }
+
+    /// A small opaque test image (a dark disc on white) as PNG or JPEG bytes.
+    private func image(_ type: UTType, size: Int = 48) throws -> Data {
+        var px = [UInt8](repeating: 255, count: size * size * 4)
+        for y in 0..<size { for x in 0..<size {
+            let dx = Double(x - size / 2), dy = Double(y - size / 2)
+            if dx * dx + dy * dy < Double(size * size) / 9 { let i = (y * size + x) * 4; px[i] = 20; px[i + 1] = 30; px[i + 2] = 40 }
+        } }
+        if type == .png { return Data(encodePng(size, size, px)) }
+        let provider = try XCTUnwrap(CGDataProvider(data: Data(px) as CFData))
+        let cg = try XCTUnwrap(CGImage(width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+        let out = NSMutableData()
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithData(out as CFMutableData, type.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(dest, cg, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+        return out as Data
+    }
+
+    func testAnAddedImageBecomesTheTipOrTheGrainWithoutAnUndoStep() throws {
+        let model = try PaintEditorModel(controller: PaintEditorController(width: 120, height: 80))
+        model.selectBrush("ink-pen")
+        let undo = model.undoLabel
+        let ref = try XCTUnwrap(model.addBrushImage(try image(.png), fileName: "Leaf scan.PNG", as: .tip))
+        XCTAssertEqual(ref, "source:leaf-scan")
+        XCTAssertEqual(model.controller.brushLibrary.listSources().first { $0.id == "leaf-scan" }?.name, "Leaf scan")
+        XCTAssertEqual(model.brushSpec?["tip"]?.objectValue?["shape"], .string("stamp"))
+        XCTAssertEqual(model.brushSpec?["tip"]?.objectValue?["stamps"], .array([.string(ref)]))
+        XCTAssertEqual(model.undoLabel, undo)
+        // A JPEG is converted to PNG and becomes the grain.
+        let grain = try XCTUnwrap(model.addBrushImage(try image(.jpeg), fileName: "paper.jpg", as: .grain))
+        XCTAssertEqual(grain, "source:paper")
+        XCTAssertEqual(model.brushSpec?["tip"]?.objectValue?["grain"]?.objectValue?["source"], .string(grain))
+        // The editor offers both as sources now.
+        XCTAssertTrue(model.brushEditorSources.contains { $0.id == "paper" })
+    }
+
+    func testAnImageThatCannotBeReadLeavesTheBrushAndLibraryAsTheyWere() throws {
+        let model = try PaintEditorModel(controller: PaintEditorController(width: 120, height: 80))
+        model.selectBrush("ink-pen")
+        let before = model.brushSpec
+        let sources = model.controller.brushLibrary.listSources().count
+        XCTAssertNil(model.addBrushImage(Data("not an image".utf8), fileName: "notes.txt", as: .tip))
+        XCTAssertEqual(model.error, "The file is not an image this device can read; pick a PNG, JPEG or HEIC image.")
+        XCTAssertEqual(model.brushSpec, before)
+        XCTAssertEqual(model.controller.brushLibrary.listSources().count, sources)
+        // A broken PNG is refused by the library with its own reason.
+        XCTAssertNil(model.addBrushImage(Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3]), fileName: "broken.png", as: .grain))
+        XCTAssertEqual(model.error?.hasPrefix("The image can't be read as a PNG"), true)
+        XCTAssertEqual(model.brushSpec, before)
+    }
+
+    func testAMissingFileReportsItsName() throws {
+        let model = try PaintEditorModel(controller: PaintEditorController(width: 120, height: 80))
+        model.selectBrush("ink-pen")
+        XCTAssertNil(model.addBrushImage(at: URL(fileURLWithPath: "/nonexistent/leaf.png"), as: .tip))
+        XCTAssertEqual(model.error?.hasPrefix("The file \"leaf.png\" could not be read"), true)
+    }
+
+    func testSourceNamesComeFromTheFileName() {
+        XCTAssertEqual(brushSourceName(fileName: "Leaf scan.PNG"), "Leaf scan")
+        XCTAssertEqual(brushSourceName(fileName: "photo.heic"), "photo")
+        XCTAssertEqual(brushSourceName(fileName: ".png"), "Image")
+        XCTAssertEqual(brushSourceName(fileName: nil), "Image")
     }
 
     func testEditsApplyToTheBrushWithoutAnUndoStep() throws {

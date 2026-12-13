@@ -59,6 +59,19 @@ final class BrushEditorSectionsTests: XCTestCase {
         XCTAssert(failures.isEmpty, "\(failures.count) of \(fixtures.count) edits differ:\n" + failures.prefix(12).joined(separator: "\n"))
     }
 
+    func testImageSourcesMatchTheContracts() throws {
+        let fixtures = try XCTUnwrap(JSONValue.parse(ConformanceContracts.data("domains/brushes/editor-sources.json")).arrayValue)
+        XCTAssertGreaterThan(fixtures.count, 0)
+        var failures: [String] = []
+        for f in fixtures {
+            let id = f["brush"]?.stringValue ?? "", ref = f["ref"]?.stringValue ?? "", role = f["as"]?.stringValue ?? ""
+            let r = withBrushSource(try preset(id), ref, as: role)
+            if let d = firstDifference(.object(r.brush), f["result"]) { failures.append("\(id) as \(role): result\(d)") }
+            if let d = firstDifference(.array(r.problems.map { .string($0) }), f["problems"]) { failures.append("\(id) as \(role): problems\(d)") }
+        }
+        XCTAssert(failures.isEmpty, "\(failures.count) of \(fixtures.count) differ:\n" + failures.joined(separator: "\n"))
+    }
+
     func testControlsSwitchOnTheirKind() throws {
         let sections = brushEditorSections(try preset("ink-pen"))
         let size = try XCTUnwrap(sections.flatMap(\.controls).first { $0.path == "tip.size" })
