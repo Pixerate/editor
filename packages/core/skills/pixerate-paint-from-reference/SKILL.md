@@ -28,6 +28,9 @@ This skill is the method. `pixerate-paint-editor` has the full tool reference.
 - Strokes have direction: they run along the forms (water level, stone along its planes, grass
   upward, walls vertical), with pressure tapering at their ends.
 - Some paper shows and some colour is broken: not every pixel is covered.
+- Where the reference's colours melt into each other (a glossy or rounded form, a gradient, a
+  drip, a sky), the painting's do too: the strokes of a form are blended where they meet, not
+  left as bands with hard seams. Hard edges are kept for real edges.
 - The tracing image is cleared at the end; nothing wet is left unless asked.
 
 ## Inputs to confirm
@@ -79,12 +82,32 @@ Ask when you cannot tell from the request; say what you assumed when you can.
    zone's smaller side; small shapes need smaller tips.
    **Check:** `render_preview` after each pass; `count` in the `paint_strokes` result matches the
    trace's `count`, and `truncated: false` (or split the zone, or raise `spacing`).
-7. **Accents.** Ink contours only where an edge matters (rooflines, the horizon, rock crests):
+7. **Blend.** Paint only mixes within a layer, so a form whose colours melt keeps its strokes,
+   and their blending, on one layer (a base and detail of the same form share it; a new layer is
+   for a new pass over a dry one). After its body pass, blend it where colours meet, along the
+   form, in one `paint_strokes` call:
+   - `brushId: "blender"`, tip about the body pass's: it mixes the colours under the tip as paint
+     does (red into blue goes violet), in short strokes back and forth across each border (one
+     way, the next the other way, a tip or two apart);
+   - `"smudge"` (dry paint) or `"wet-smudge"` (wet paint) instead to drag paint into a streak or a
+     drip, at `brush: { behaviour: { strength: 0.4–0.5 } }`: at full strength it drags one colour
+     over the other instead of melting them;
+   - the strokes can come from `trace_image_strokes` over the same polygon with a high
+     `colorTolerance` (50–70), so they cross the zone's colour borders instead of stopping there
+     (blending brushes ignore their colour);
+   - or paint the form wet into wet (`gouache`, oils), blending as it goes, and `dry_paint` only
+     once it is blended; or a `mixer-brush` with `loadEachStroke: false`, which carries what it
+     picks up into the next colour (`get_mixer_brush`);
+   - a soft seam can also take a glaze: a few low-opacity strokes of the colour between.
+   Leave real edges alone (a silhouette against the sky, the rim of a hard shape).
+   **Check:** `render_preview`: neighbouring colours of a form shade into each other; the form
+   still has its value pattern.
+8. **Accents.** Ink contours only where an edge matters (rooflines, the horizon, rock crests):
    `trace_image_strokes` with `mode: "contours"`, `color` the ink and a polygon around the edge,
    then paint every other outline (outlines alone read as tracing, not painting). Light sources with `glow-wash` rings, a `light-ribbon` beam or a
    few `twinkle-sparks`. Unusual paints where their behaviour means something (decision table);
    step living paint deliberately (`grow_cultures`).
-8. **Finish.** `clear_tracing_image`, `dry_paint` if anything is still wet, `render_preview` the
+9. **Finish.** `clear_tracing_image`, `dry_paint` if anything is still wet, `render_preview` the
    whole painting; `export_image` when asked.
 
 ## Decision table
@@ -103,6 +126,7 @@ Ask when you cannot tell from the request; say what you assumed when you can.
 | Rust, weathered metal | `rust-bloom` | dabs |
 | Lamps, sun, lit windows | `glow-wash`, `light-ribbon`, `twinkle-sparks`, on a "Light" layer | rings, beams |
 | Smoke | `smoke-ribbon` | slow, curving |
+| Glossy, rounded or melting forms | body paint, then `blender` on the same layer (`smudge` / `wet-smudge` at strength about 0.45 for streaks and drips) | back and forth across the colour borders, along the form |
 
 ## Recipes
 
@@ -124,6 +148,11 @@ each; highlights last with small `impasto-brush` strokes.
   `flow` does this; where a zone has no clear direction, strokes keep `angle`).
 - **Layers out of order.** A wash made last sits over everything painted before it. Make every
   layer first, with `aboveId`.
+- **Bands with hard seams.** A form painted as zone after zone of solid strokes, its base and
+  detail on separate layers, never blends: each stroke stops at its colour border, and a smudge
+  or dirty brush on one layer can't reach paint on another. Keep a form on one layer and give it
+  a blending pass (step 7). A smudge at full strength drags one colour over the next instead of
+  melting them: blend with `blender`, or lower the smudge's strength and work both ways.
 - **Wet passes bleeding.** A body pass over an undried wash mixes into it: `dry_paint` between.
   Wet body paints (`gouache`, oils) bleed together on small shapes; hard-edged shapes such as
   buildings want a dry, opaque paint.
@@ -150,4 +179,6 @@ each; highlights last with small `impasto-brush` strokes.
 - `trace_image_strokes`: each zone's strokes (flow, fixed-angle or contours) from the reference.
 - `paint_strokes`: each pass in one call; `paint_stroke` for a single mark.
 - `dry_paint`, `grow_cultures`: setting washes before glazing, stepping living paint.
+- `get_mixer_brush`: what a Mixer Brush carries, when blending with one (the `blender`,
+  `smudge`, `wet-smudge` and `mixer-brush` brushes blend a form's colours).
 - `render_preview`, `export_image`: checking each pass, and output.
