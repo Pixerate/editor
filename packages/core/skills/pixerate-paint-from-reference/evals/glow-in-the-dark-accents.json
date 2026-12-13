@@ -1,0 +1,55 @@
+{
+	"prompt": "The photo is under the canvas as a tracing image. Add a few glow-in-the-dark accents on its brightest parts, short marks only, and show them glowing with the lights out.",
+	"fixture": {
+		"editor": "paint",
+		"width": 64,
+		"height": 48,
+		"setup": [
+			{
+				"tool": "set_tracing_image",
+				"args": {
+					"png": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAHElEQVR42mPMX3HnPwMewMRAABBUwKifF0BjKwD8TwTpYFAvygAAAABJRU5ErkJggg==",
+					"opacity": 0.2,
+					"sampleColors": true
+				}
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "glow-in-the-dark is the phosphor paint, not light paint",
+			"tool": "list_strokes",
+			"expect": {
+				"strokes": {
+					"$some": {
+						"brushId": {
+							"$in": ["glow-paint", "glow-pen", "faint-glow"]
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "accents are short marks, none running across most of the canvas",
+			"tool": "list_strokes",
+			"expect": {
+				"strokes": {
+					"$every": {
+						"bounds": {
+							"$expr": "Math.max(v.width, v.height) < 32"
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "the room is dark so the glow shows",
+			"tool": "get_room_light",
+			"expect": {
+				"level": {
+					"$max": 0.2
+				}
+			}
+		}
+	]
+}

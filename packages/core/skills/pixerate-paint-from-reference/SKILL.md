@@ -102,13 +102,28 @@ Ask when you cannot tell from the request; say what you assumed when you can.
    Leave real edges alone (a silhouette against the sky, the rim of a hard shape).
    **Check:** `render_preview`: neighbouring colours of a form shade into each other; the form
    still has its value pattern.
-8. **Accents.** Ink contours only where an edge matters (rooflines, the horizon, rock crests):
-   `trace_image_strokes` with `mode: "contours"`, `color` the ink and a polygon around the edge,
-   then paint every other outline (outlines alone read as tracing, not painting). Light sources with `glow-wash` rings, a `light-ribbon` beam or a
-   few `twinkle-sparks`. Unusual paints where their behaviour means something (decision table);
-   step living paint deliberately (`grow_cultures`).
+8. **Accents.** Accents are short marks on the picture's own brightest or darkest parts, never
+   long strokes across it.
+   - Ink contours only where an edge matters (rooflines, the horizon, rock crests, eye sockets):
+     `trace_image_strokes` with `mode: "contours"`, `color` the ink and a polygon around the edge,
+     then paint every other outline (outlines alone read as tracing, not painting). A dark contour
+     pass after blending brings back a form the blend softened.
+   - Highlights and light: find them from the image, not by guessing coordinates. Trace with
+     `mask: { polygons: [zone], minLightness: 75 }` (or `maxLightness` for darks), `mode: "flow"`,
+     `length` one to three tips, `colorTolerance` at its default. Then `glow-wash` rings,
+     a short `light-ribbon` beam or a few `twinkle-sparks` on a "Light" layer.
+   - Glow-in-the-dark paint is the phosphor brushes (`glow-paint`, `glow-pen`, `faint-glow`,
+     variety `glow-in-the-dark`): pale in daylight, glowing in its own colour in a dark room. Light
+     paints (`neon-marker`, `neon-strand`, `light-ribbon`, `glow-gel`, `glow-wash`) shine in any
+     light and are not glow-in-the-dark. To show the glow, `set_room_light` level 0 at the end
+     (`advance_glow` lets it fade; light recharges it).
+   - Unusual paints where their behaviour means something (decision table); step living paint
+     deliberately (`grow_cultures`).
+   **Check:** `render_preview` beside the reference; no accent stroke runs across most of the
+   canvas, and none sits where the reference has nothing like it.
 9. **Finish.** `clear_tracing_image`, `dry_paint` if anything is still wet, `render_preview` the
-   whole painting; `export_image` when asked.
+   whole painting beside the reference: the subject still reads (if a late pass blurred it, undo
+   that pass rather than painting over it); `export_image` when asked.
 
 ## Decision table
 
@@ -124,7 +139,8 @@ Ask when you cannot tell from the request; say what you assumed when you can.
 | Walls, towers | `dirty-round` (opaque, dry), colour lightened a third | vertical, small |
 | Roofs, warm solid colour | `wax-glaze` or `gouache` | along the roof |
 | Rust, weathered metal | `rust-bloom` | dabs |
-| Lamps, sun, lit windows | `glow-wash`, `light-ribbon`, `twinkle-sparks`, on a "Light" layer | rings, beams |
+| Lamps, sun, lit windows | `glow-wash`, `light-ribbon`, `twinkle-sparks`, on a "Light" layer | rings, short beams |
+| Glow-in-the-dark marks | `glow-paint`, `glow-pen`, `faint-glow`, then `set_room_light` 0 to show it | short, on the brightest parts |
 | Smoke | `smoke-ribbon` | slow, curving |
 | Glossy, rounded or melting forms | body paint, then `blender` on the same layer (`smudge` / `wet-smudge` at strength about 0.45 for streaks and drips) | back and forth across the colour borders, along the form |
 
@@ -167,6 +183,20 @@ each; highlights last with small `impasto-brush` strokes.
   light subjects, or take their colour from the lit side with `pick_reference_color`.
 - **Ghost and light share a channel.** Ghost paint is refused on a layer that holds light paint;
   give it its own layer. Ghost paint fades in seconds: use it to soften, not to make shapes.
+- **A reference layer over the paint.** An image placed as a layer (`place_image`) lands above
+  the active layer and hides the painting. Prefer `set_tracing_image`; if the reference is already
+  a layer, `move_layer` it to the bottom (`index: 0`) at low opacity, and trace it by `layerId`
+  while it is still visible.
+- **Canvas-spanning accents.** `fixed-angle` with a long `length`, a high `colorTolerance` and a
+  tall, thin polygon gives bars from edge to edge: the colour stop never fires, so nothing ends
+  the stroke. For highlights, drips and glows keep `length` short and `colorTolerance` at its
+  default, and narrow the mask with `minLightness` instead of drawing a strip by hand.
+- **Light paint for glow-in-the-dark.** The "glow" family holds both. Glow-in-the-dark is the
+  phosphor brushes (variety `glow-in-the-dark`); neon, ribbons and gels are light paint.
+- **A blend last.** Blending after the detail and accents smears them. Blend each form right
+  after its body pass (step 7), and finish with contours and accents.
+- **Never looking back.** Repeating a pass without a preview repeats its mistake. `render_preview`
+  after every pass and compare it with the reference before the next.
 - **One stroke per call.** Hundreds of `paint_stroke` calls are slow and fill the undo history;
   `paint_strokes` takes a whole pass (up to 2000 strokes) as one call and one undo step.
 
@@ -179,6 +209,7 @@ each; highlights last with small `impasto-brush` strokes.
 - `trace_image_strokes`: each zone's strokes (flow, fixed-angle or contours) from the reference.
 - `paint_strokes`: each pass in one call; `paint_stroke` for a single mark.
 - `dry_paint`, `grow_cultures`: setting washes before glazing, stepping living paint.
+- `set_room_light`, `advance_glow`: showing glow-in-the-dark paint in the dark.
 - `get_mixer_brush`: what a Mixer Brush carries, when blending with one (the `blender`,
   `smudge`, `wet-smudge` and `mixer-brush` brushes blend a form's colours).
 - `render_preview`, `export_image`: checking each pass, and output.
