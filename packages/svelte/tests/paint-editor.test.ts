@@ -381,6 +381,17 @@ describe('Svelte paint editor', () => {
     expect(target.querySelector('[data-testid="paint-layers-panel"]')).not.toBeNull();
   });
 
+  it('hiddenPresenceActors leaves out the cursors a host draws itself', () => {
+    const controller = new PaintEditorController({ width: 200, height: 100 });
+    const { presence } = createPaintDirector(controller, { speed: Infinity, linger: 0 });
+    show(PaintEditor, { controller, presence, hiddenPresenceActors: ['pixie'] });
+    presence.set({ id: 'pixie', name: 'Pixie', x: 50, y: 25 });
+    presence.set({ id: 'agent', name: 'Agent', x: 80, y: 40 });
+    flushSync();
+    expect(target.querySelector('[data-paint-presence] [data-actor="pixie"]')).toBeNull();
+    expect(target.querySelector('[data-paint-presence] [data-actor="agent"]')).not.toBeNull();
+  });
+
   it('createPaintDirector paints agent strokes live with a cursor drawn through the view', async () => {
     const controller = new PaintEditorController({ width: 200, height: 100 });
     const { presence, director } = createPaintDirector(controller, { speed: Infinity, linger: 0 });

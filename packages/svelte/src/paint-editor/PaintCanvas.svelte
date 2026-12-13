@@ -43,6 +43,11 @@
     onerror?: (message: string | null) => void;
     /** Agent cursors to draw over the canvas (see `PaintDirector` and `createPaintDirector`). */
     presence?: PaintPresence;
+    /**
+     * Ids of `presence` actors whose cursor the canvas leaves out, because the host draws its own
+     * figure for them at their position (read it from `presence`). Their strokes still play.
+     */
+    hiddenPresenceActors?: readonly string[];
     /** Paint an agent suggests, drawn over the canvas as ghosts (see `createPaintProposalState`). */
     proposals?: PaintProposals;
     /** Strokes an agent is painting live alongside the user's, drawn as soft lines (see `createPaintAgentStrokes`). */
@@ -51,7 +56,7 @@
     deviceTilt?: boolean;
     class?: string;
   }
-  let { controller, tool = 'brush', fillOptions, showGuides = true, fitOnMount = true, onerror, presence, proposals, agentStrokes, deviceTilt = false, class: className = '' }: Props = $props();
+  let { controller, tool = 'brush', fillOptions, showGuides = true, fitOnMount = true, onerror, presence, hiddenPresenceActors, proposals, agentStrokes, deviceTilt = false, class: className = '' }: Props = $props();
   let agentLines = $state.raw<PaintAgentStrokesState>({ strokes: [] });
   $effect(() => {
     const store = agentStrokes;
@@ -292,7 +297,7 @@
     {/each}
   {/if}
   {#if proposals}<PaintProposalGhosts {proposals} {transform} zoom={snap.view.zoom} />{/if}
-  {#if presence}<PaintPresenceLayer {presence} view={snap.view} canvas={doc} viewport={size} />{/if}
+  {#if presence}<PaintPresenceLayer {presence} hidden={hiddenPresenceActors} view={snap.view} canvas={doc} viewport={size} />{/if}
   <div class="absolute bottom-1 right-2 text-[10px] text-slate-500 pointer-events-none" data-testid="paint-view-status">
     {Math.round(snap.view.zoom * 100)}% · {Math.round(snap.view.rotation)}°{snap.view.mirror ? ' · mirrored' : ''}
   </div>

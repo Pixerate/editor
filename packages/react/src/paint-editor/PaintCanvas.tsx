@@ -41,6 +41,11 @@ export interface PaintCanvasProps {
   onError?: (message: string | null) => void;
   /** Agent cursors to draw over the canvas (see `PaintDirector` and `usePaintDirector`). */
   presence?: PaintPresence;
+  /**
+   * Ids of `presence` actors whose cursor the canvas leaves out, because the host draws its own
+   * figure for them at their position (read it from `presence`). Their strokes still play.
+   */
+  hiddenPresenceActors?: readonly string[];
   /** Paint an agent suggests, drawn over the canvas as ghosts (see `usePaintProposals`). */
   proposals?: PaintProposals;
   /** Strokes an agent is painting live alongside the user's, drawn as soft lines (see `createPaintAgentStrokes`). */
@@ -57,7 +62,7 @@ export interface PaintCanvasProps {
  * tail drawn as a thin preview, palm rejection, middle-button pan, wheel zoom and Shift+wheel
  * rotation. Guides and floating reference images are drawn on top.
  */
-export const PaintCanvas: React.FC<PaintCanvasProps> = ({ controller, tool = 'brush', fillOptions, showGuides = true, fitOnMount = true, onError, presence, proposals, agentStrokes, deviceTilt = false, className }) => {
+export const PaintCanvas: React.FC<PaintCanvasProps> = ({ controller, tool = 'brush', fillOptions, showGuides = true, fitOnMount = true, onError, presence, hiddenPresenceActors, proposals, agentStrokes, deviceTilt = false, className }) => {
   const state = usePaintEditorState(controller);
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -269,7 +274,7 @@ export const PaintCanvas: React.FC<PaintCanvasProps> = ({ controller, tool = 'br
           );
         })}
       {proposals && <PaintProposalGhosts proposals={proposals} transform={transform} zoom={state.view.zoom} />}
-      {presence && <PaintPresenceLayer presence={presence} view={state.view} canvas={doc} viewport={size} />}
+      {presence && <PaintPresenceLayer presence={presence} hidden={hiddenPresenceActors} view={state.view} canvas={doc} viewport={size} />}
       <div className="absolute bottom-1 right-2 text-[10px] text-slate-500 pointer-events-none" data-testid="paint-view-status">
         {Math.round(state.view.zoom * 100)}% · {Math.round(state.view.rotation)}°{state.view.mirror ? ' · mirrored' : ''}
       </div>
@@ -281,8 +286,9 @@ export const PaintCanvas: React.FC<PaintCanvasProps> = ({ controller, tool = 'br
  * Agent cursors and notes over the canvas. Positions are document pixels, placed through the view
  * (zoom, pan, rotation, mirroring), while the cursors themselves stay upright and unscaled.
  */
-export const PaintPresenceLayer: React.FC<{ presence: PaintPresence; view: PaintView; canvas: { width: number; height: number }; viewport: { width: number; height: number } }> = ({ presence, view, canvas, viewport }) => {
-  const { actors } = useSyncExternalStore(presence.subscribe, presence.getState, presence.getState);
+export const PaintPresenceLayer: React.FC<{ presence: PaintPresence; hidden?: readonly string[]; view: PaintView; canvas: { width: number; height: number }; viewport: { width: number; height: number } }> = ({ presence, hidden, view, canvas, viewport }) => {
+  const { actors: all } = useSyncExternalStore(presence.subscribe, presence.getState, presence.getState);
+  const actors = hidden?.length ? all.filter((a) => !hidden.includes(a.id)) : all;
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" data-paint-presence="" aria-hidden="true">
       {actors.map((a) => {
