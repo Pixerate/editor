@@ -12,7 +12,8 @@
     type TypeToolOptions,
   } from '@pixerate/editor/image-editor';
   import { untrack, type Snippet } from 'svelte';
-  import BlendModePicker, { type BlendModePickerActionsContext } from './BlendModePicker.svelte';
+  import BlendModePicker from './BlendModePicker.svelte';
+  import type { BlendModePickerActionsContext } from './blendModePicker.js';
   import CanvasSizePanel from './CanvasSizePanel.svelte';
   import ControlSlider from './ControlSlider.svelte';
   import LayerEffectsPanel from './LayerEffectsPanel.svelte';

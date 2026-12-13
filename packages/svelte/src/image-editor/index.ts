@@ -38,7 +38,7 @@ export { default as ImageEditorCanvas } from './ImageEditorCanvas.svelte';
 export { default as CanvasSizePanel } from './CanvasSizePanel.svelte';
 export { default as LayerPanel } from './LayerPanel.svelte';
 export { default as BlendModePicker } from './BlendModePicker.svelte';
-export type { BlendModePickerActionsContext } from './BlendModePicker.svelte';
+export type { BlendModePickerActionsContext } from './blendModePicker.js';
 export { default as BlendSwatch } from './BlendSwatch.svelte';
 export { default as ImageEffectControls } from './ImageEffectControls.svelte';
 export type { ImageEditorCanvasMode, ImageEditorCanvasErrorSource } from './canvasTypes.js';

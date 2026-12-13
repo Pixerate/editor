@@ -1,13 +1,5 @@
-<script module lang="ts">
-  import type { ImageLayer as Layer } from '@pixerate/editor/image-editor';
-  /** What the `actions` snippet gets: the layer, and a way to close the picker. */
-  export interface BlendModePickerActionsContext {
-    layer: Layer;
-    close: () => void;
-  }
-</script>
-
 <script lang="ts">
+  import type { BlendModePickerActionsContext } from './blendModePicker.js';
   import {
     IMAGE_BLEND_MODE_GROUPS,
     imageBlendModeInfo,
