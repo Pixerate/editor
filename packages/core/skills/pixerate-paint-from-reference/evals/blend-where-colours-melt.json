@@ -1,0 +1,516 @@
+{
+	"prompt": "Paint a red band across the top half and a blue band across the bottom half of the canvas, on one layer called Form, then blend them where they meet so the colours melt into each other instead of meeting at a hard edge, without covering the bands with a third colour.",
+	"fixture": {
+		"editor": "paint",
+		"width": 64,
+		"height": 48
+	},
+	"checks": [
+		{
+			"why": "the bands and their blending are on the one Form layer",
+			"tool": "list_layers",
+			"expect": {
+				"layers": {
+					"$some": {
+						"name": "Form"
+					}
+				}
+			}
+		},
+		{
+			"why": "a blending pass: smudged, mixed or picked up, not a third colour painted over the seam",
+			"tool": "list_strokes",
+			"expect": {
+				"strokes": {
+					"$some": {
+						"brushId": {
+							"$in": [
+								"blender",
+								"smudge",
+								"wet-smudge",
+								"mixer-brush"
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"why": "the top stays red",
+			"tool": "pick_color",
+			"args": {
+				"x": 32,
+				"y": 6
+			},
+			"expect": {
+				"color": {
+					"$expr": "(([r, g, b]) => r > b + 60)([1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)))"
+				}
+			}
+		},
+		{
+			"why": "the bottom stays blue",
+			"tool": "pick_color",
+			"args": {
+				"x": 32,
+				"y": 42
+			},
+			"expect": {
+				"color": {
+					"$expr": "(([r, g, b]) => b > r + 60)([1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)))"
+				}
+			}
+		},
+		{
+			"why": "just above the seam, blue has been pulled into the red",
+			"tool": "pick_color",
+			"args": {
+				"x": 32,
+				"y": 21
+			},
+			"expect": {
+				"color": {
+					"$expr": "(([r, g, b]) => b > 60 && r > 60)([1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)))"
+				}
+			}
+		}
+	],
+	"solution": [
+		{
+			"tool": "update_layer",
+			"args": {
+				"name": "Form",
+				"layerId": {
+					"$read": "list_layers",
+					"path": "activeLayerId"
+				}
+			}
+		},
+		{
+			"tool": "paint_strokes",
+			"args": {
+				"brushId": "dirty-round",
+				"brush": {
+					"tip": {
+						"size": 10
+					}
+				},
+				"strokes": [
+					{
+						"color": "#d8402c",
+						"points": [
+							{
+								"x": 0,
+								"y": 4,
+								"pressure": 1
+							},
+							{
+								"x": 64,
+								"y": 4,
+								"pressure": 1
+							}
+						]
+					},
+					{
+						"color": "#d8402c",
+						"points": [
+							{
+								"x": 0,
+								"y": 10,
+								"pressure": 1
+							},
+							{
+								"x": 64,
+								"y": 10,
+								"pressure": 1
+							}
+						]
+					},
+					{
+						"color": "#d8402c",
+						"points": [
+							{
+								"x": 0,
+								"y": 16,
+								"pressure": 1
+							},
+							{
+								"x": 64,
+								"y": 16,
+								"pressure": 1
+							}
+						]
+					},
+					{
+						"color": "#d8402c",
+						"points": [
+							{
+								"x": 0,
+								"y": 22,
+								"pressure": 1
+							},
+							{
+								"x": 64,
+								"y": 22,
+								"pressure": 1
+							}
+						]
+					},
+					{
+						"color": "#2a5ee0",
+						"points": [
+							{
+								"x": 0,
+								"y": 26,
+								"pressure": 1
+							},
+							{
+								"x": 64,
+								"y": 26,
+								"pressure": 1
+							}
+						]
+					},
+					{
+						"color": "#2a5ee0",
+						"points": [
+							{
+								"x": 0,
+								"y": 32,
+								"pressure": 1
+							},
+							{
+								"x": 64,
+								"y": 32,
+								"pressure": 1
+							}
+						]
+					},
+					{
+						"color": "#2a5ee0",
+						"points": [
+							{
+								"x": 0,
+								"y": 38,
+								"pressure": 1
+							},
+							{
+								"x": 64,
+								"y": 38,
+								"pressure": 1
+							}
+						]
+					},
+					{
+						"color": "#2a5ee0",
+						"points": [
+							{
+								"x": 0,
+								"y": 44,
+								"pressure": 1
+							},
+							{
+								"x": 64,
+								"y": 44,
+								"pressure": 1
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"tool": "paint_strokes",
+			"args": {
+				"brushId": "blender",
+				"brush": {
+					"tip": {
+						"size": 8
+					}
+				},
+				"strokes": [
+					{
+						"points": [
+							{
+								"x": 6,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 6,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 9,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 9,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 12,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 12,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 15,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 15,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 18,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 18,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 21,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 21,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 24,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 24,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 27,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 27,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 30,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 30,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 33,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 33,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 36,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 36,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 39,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 39,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 42,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 42,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 45,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 45,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 48,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 48,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 51,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 51,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 54,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 54,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 57,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 57,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 60,
+								"y": 29,
+								"pressure": 0.6
+							},
+							{
+								"x": 60,
+								"y": 19,
+								"pressure": 0.6
+							}
+						]
+					},
+					{
+						"points": [
+							{
+								"x": 63,
+								"y": 19,
+								"pressure": 0.6
+							},
+							{
+								"x": 63,
+								"y": 29,
+								"pressure": 0.6
+							}
+						]
+					}
+				]
+			}
+		}
+	]
+}
