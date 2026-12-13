@@ -126,7 +126,7 @@
           "file": "png/time.3.png",
           "width": 64,
           "height": 64,
-          "sha256": "48b51b53c198ea24547c6d4e5b7c78a1ce5c19ac701b2076fd35e213823a662b",
+          "sha256": "02000367adb15215ea8397beb357fe44055ae957f8697d0db0eb9d0c9c0174be",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -173,7 +173,7 @@
           "file": "png/time.4.png",
           "width": 64,
           "height": 64,
-          "sha256": "bc80cff9dcde7a94286105d490b49e23c054b8d6d7b792b127dec9e03177ec8b",
+          "sha256": "955b935f4f424fae1ab4b9349c673e0a0c3073acd877aa485bc17d27a0521bf2",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -193,7 +193,7 @@
           "file": "png/time.5.png",
           "width": 64,
           "height": 64,
-          "sha256": "48b51b53c198ea24547c6d4e5b7c78a1ce5c19ac701b2076fd35e213823a662b",
+          "sha256": "02000367adb15215ea8397beb357fe44055ae957f8697d0db0eb9d0c9c0174be",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

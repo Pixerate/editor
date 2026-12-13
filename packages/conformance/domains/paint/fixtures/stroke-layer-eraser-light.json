@@ -150,7 +150,7 @@
           "file": "png/stroke-layer-eraser-light.4.png",
           "width": 64,
           "height": 40,
-          "sha256": "0c84868502f594bf1e8f051ad941a50ad465745665a1470260641fd714a3b41f",
+          "sha256": "3ecea29933936f51efad91f6c3e98bb52e13bd6f2d21fa50158e93222211767e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -302,7 +302,7 @@
           "file": "png/stroke-layer-eraser-light.7.png",
           "width": 64,
           "height": 40,
-          "sha256": "1f64c58b191d045a76b32fc6599ac36f1a0fcaf8d6229445d4b7a9d8f4d01913",
+          "sha256": "c02461ea2c741e2a288663169234423c8667c3cecf7b15fe648dc12460b1990c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -351,7 +351,7 @@
           "file": "png/stroke-layer-eraser-light.8.png",
           "width": 64,
           "height": 40,
-          "sha256": "4f0f9a50e61a62d736873e05ae244c01973a80b976ae95b130cd89db97aefc93",
+          "sha256": "552c21a2f2f9f31013c6d0c4da02b8aae34aff5b653c395911e2baba898969ae",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2287,7 +2287,7 @@
           "file": "png/stroke-layer-eraser-light.9.png",
           "width": 64,
           "height": 40,
-          "sha256": "97c2896753d6033d9ea85d996d43fdb0eb1988e03778841fa24e396706140e40",
+          "sha256": "11c8eebe5308d0fd88b65c2e805550fb51599591b6d8d7a2c8806d43e8428439",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -4465,7 +4465,7 @@
           "file": "png/stroke-layer-eraser-light.14.png",
           "width": 64,
           "height": 40,
-          "sha256": "7a13f271a9b5fcf99965cff013ef500eca3122775627b0d58c9ed188fab056c7",
+          "sha256": "265ecb3170ec7c67ddb0c21b72d977a2ed09735af8b08d869edc3d7bbedbfbe7",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

@@ -53,7 +53,7 @@
       },
       "expect": {
         "result": {
-          "bytes": 924,
+          "bytes": 925,
           "data": "<binary>",
           "height": 32,
           "mimeType": "image/png",
@@ -183,7 +183,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:xi-41wloe8akm"
+              "@1": "pixerate-asset:xy-1drzd6d2epl"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -361,7 +361,7 @@
           "file": "png/exports.5.png",
           "width": 24,
           "height": 16,
-          "sha256": "ef6340fcc3eca5b7d6933f41d583e45d032ca1ef18ed8954b5c9db327b9edd23",
+          "sha256": "a994ae8b22ba65a0a0fbc13c87091ab61cf2c5848d24bb00e188a789891514e4",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

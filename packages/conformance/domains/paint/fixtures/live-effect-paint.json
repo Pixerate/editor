@@ -148,7 +148,7 @@
           "file": "png/live-effect-paint.4.png",
           "width": 48,
           "height": 32,
-          "sha256": "f6598f9ab6e40fd3fcc22c825a31f3efcadea8df068a5e2dba8d83b5198a7c42",
+          "sha256": "5d1f975f04b2ce60c9397004bfe1ddc75143eafa8aca7d12f2aeed88c0b21575",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -435,7 +435,7 @@
           "file": "png/live-effect-paint.9.png",
           "width": 48,
           "height": 32,
-          "sha256": "d6c1e3e55dbe2f7c81c2a167fc7d0b49b97040baf638df895e9863f722ed914e",
+          "sha256": "1e94209b85054770d4b780f0adaf02617f34549ab9238606051a20581760f728",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -510,7 +510,7 @@
       },
       "expect": {
         "result": {
-          "bytes": 12397,
+          "bytes": 12318,
           "data": "<binary>",
           "psb": false,
           "warnings": []
@@ -1073,7 +1073,7 @@
           "file": "png/live-effect-paint.16.png",
           "width": 48,
           "height": 32,
-          "sha256": "d6c1e3e55dbe2f7c81c2a167fc7d0b49b97040baf638df895e9863f722ed914e",
+          "sha256": "1e94209b85054770d4b780f0adaf02617f34549ab9238606051a20581760f728",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

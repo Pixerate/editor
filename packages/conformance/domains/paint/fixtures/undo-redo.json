@@ -108,7 +108,7 @@
           "file": "png/undo-redo.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "73079345cf6a30c015d88ba17d08cda909180ac6dfb176b2966f115e985a1f64",
+          "sha256": "0962bdee905f519d67d49ec44f1c2ff91af942055df137edf0422dc65c35d1a4",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -138,7 +138,7 @@
           "document": {
             "activeLayerId": "@2",
             "assets": {
-              "@1": "pixerate-asset:1f6-27rh6n3hckg"
+              "@1": "pixerate-asset:1em-u3xylz5ab9"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -334,7 +334,7 @@
           "file": "png/undo-redo.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "878b1711e88ed88608ebbaf4ffa8beeaa91b5d5c35ce71b57387b11f685e0e03",
+          "sha256": "bdf913392ef6ab5a83f2878f684ee0b8120813bba759ce5c86b63efbda327232",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -524,7 +524,7 @@
           "file": "png/undo-redo.12.png",
           "width": 48,
           "height": 32,
-          "sha256": "79604470456a156c07d14b16690283c2927033d2f7884da30e23a68c1c533285",
+          "sha256": "127b6b7e20c564e7a725f1676f4371d6b5640e635fb47c6b71ae2529b94191e7",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

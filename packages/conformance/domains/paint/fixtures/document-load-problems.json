@@ -894,7 +894,7 @@
           "file": "png/document-load-problems.4.png",
           "width": 40,
           "height": 30,
-          "sha256": "16a1b14f0ac0d44acbd109846fb68d2b0648e116d35d985b78144586d20fc900",
+          "sha256": "53a7fc03ff4e9bffc3aed68377191349a33c2b7adc87d1ce6638bb2586adf505",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1261,7 +1261,7 @@
           "file": "png/document-load-problems.5.png",
           "width": 40,
           "height": 30,
-          "sha256": "16a1b14f0ac0d44acbd109846fb68d2b0648e116d35d985b78144586d20fc900",
+          "sha256": "53a7fc03ff4e9bffc3aed68377191349a33c2b7adc87d1ce6638bb2586adf505",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1481,7 +1481,7 @@
           "file": "png/document-load-problems.6.png",
           "width": 8,
           "height": 6,
-          "sha256": "35d38c57f36ea88f8fa9a583bdcd67bd1deab42d8cb26a7750f005368b7c0540",
+          "sha256": "b546823e7d575bcdbdc87da4b951ffd75d2ad93b9ae3fbe0080dd0cec6128577",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

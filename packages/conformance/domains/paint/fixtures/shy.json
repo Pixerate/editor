@@ -127,7 +127,7 @@
           "file": "png/shy.3.png",
           "width": 64,
           "height": 64,
-          "sha256": "7f6b2dde782690bf5b2681d3bab3d9a5c6b6865dc4fd719587af4a4246abe9d2",
+          "sha256": "e55d708f54e23a318560be36ecc4768423cefce0960b73ba052498908a72d03c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -186,7 +186,7 @@
           "file": "png/shy.4.png",
           "width": 64,
           "height": 64,
-          "sha256": "0c5d0b7a072d8a62be4d332bba71a62a05a90c59d4b5808c33a01d7df96a21ac",
+          "sha256": "c7df66bb7f2ef7831b22a9bdf04c76629980832a8cd3f8a88f8d217369a8c61f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -263,7 +263,7 @@
           "file": "png/shy.5.png",
           "width": 64,
           "height": 64,
-          "sha256": "16a6e751e8765023c8575395035c7472a78f3a12eddb2ca54cc85fd655c2bbe7",
+          "sha256": "aeec5af15c17b34951e415a945c5bc5dd2684ee0bed39eb44aaa23495d2f9e51",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -340,7 +340,7 @@
           "file": "png/shy.6.png",
           "width": 64,
           "height": 64,
-          "sha256": "1e80d31dee820389e36337c1c3f92c1e0c949e45dadfe8e8ff481fbc1e8e4d6f",
+          "sha256": "92998bad77e583b699966a9a3adaef7553cb616becd9e8040de4e3b0f6b2046d",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -484,7 +484,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2dq-sg8vkzbem0"
+              "@1": "pixerate-asset:2dq-1kouebus11q"
             },
             "dpi": 300,
             "format": "pixerate-paint",

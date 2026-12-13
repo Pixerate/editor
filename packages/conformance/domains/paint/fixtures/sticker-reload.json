@@ -373,7 +373,7 @@
           "file": "png/sticker-reload.3.png",
           "width": 96,
           "height": 48,
-          "sha256": "7c254a97e54e3043fb92d02d776bf17a78c8b667c2f53e20d0d3adbbab96f623",
+          "sha256": "47781e88cbf19dd0c4e51bccb0ef572153280c1aceaca858b4d4500089ab801e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -679,7 +679,7 @@
           "file": "png/sticker-reload.5.png",
           "width": 96,
           "height": 48,
-          "sha256": "572de4aeef7b4f7a99838017829a7567b164f7b85250352adeff53e2b01b72d6",
+          "sha256": "e498782b1914753299e3ccf5f454ce6617d8f66c8a493b78b72a7211ec19ecdd",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -712,7 +712,7 @@
           "file": "png/sticker-reload.7.png",
           "width": 96,
           "height": 48,
-          "sha256": "7c254a97e54e3043fb92d02d776bf17a78c8b667c2f53e20d0d3adbbab96f623",
+          "sha256": "47781e88cbf19dd0c4e51bccb0ef572153280c1aceaca858b4d4500089ab801e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1158,7 +1158,7 @@
           "file": "png/sticker-reload.10.png",
           "width": 96,
           "height": 48,
-          "sha256": "6f2a44e43c25decc7a42d9990d20ba171a9fca48e14fc0a73054a1426bcab5d8",
+          "sha256": "0ffe6293eda40405a0d84c5a792a94b0f8d5fa0631c119560d48060b04d91344",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1519,7 +1519,7 @@
           "file": "png/sticker-reload.12.png",
           "width": 48,
           "height": 32,
-          "sha256": "fa60ebe08e4c0f827c9f091d2f4076ba3e22862d37d47a07e0516740cc0649d4",
+          "sha256": "10fee2e50b5b6649a0ac22572195b8d2c2e0ab436a73d1c7c6422f540ba50cef",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1551,7 +1551,7 @@
           "file": "png/sticker-reload.13.png",
           "width": 48,
           "height": 32,
-          "sha256": "8c86dfac7057bbda71f64e266693eb036d2f99ad81219e003cb92d70c3ffcd9e",
+          "sha256": "1600d877a10bdb78685f214518fc8bb736eb636215ada9c377ca5de99189bc7e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

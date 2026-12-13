@@ -634,7 +634,7 @@
           "file": "png/effects.18.png",
           "width": 48,
           "height": 32,
-          "sha256": "dadadd2b8ad56a8e66f33d63bd7396ae50c8acb4cdc31e8a5cad1820b20915bf",
+          "sha256": "7b22ec4db05584e3f92951ed512caa0bb7e13c35e1b2d33ad99e8fa63d55e864",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -648,7 +648,7 @@
       },
       "expect": {
         "result": {
-          "bytes": 2677,
+          "bytes": 2663,
           "data": "<binary>",
           "height": 64,
           "mimeType": "image/png",
@@ -742,7 +742,7 @@
           "file": "png/effects.22.png",
           "width": 48,
           "height": 32,
-          "sha256": "ff422bc239d1bacf04bdf48ea05d390c8b5015c4bb4910c6d7db6ca6c4f26ea9",
+          "sha256": "9c9acc166661a8b03d8914786e992a32977bbf9a8447cc835745d70944c0506f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -821,7 +821,7 @@
             "activeLayerId": "@2",
             "assets": {
               "@1": "<binary>",
-              "@2": "pixerate-asset:1wu-1nlkrg17l8s"
+              "@2": "pixerate-asset:1wm-hf93u1brix"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1129,7 +1129,7 @@
           "file": "png/effects.24.png",
           "width": 48,
           "height": 32,
-          "sha256": "ff422bc239d1bacf04bdf48ea05d390c8b5015c4bb4910c6d7db6ca6c4f26ea9",
+          "sha256": "9c9acc166661a8b03d8914786e992a32977bbf9a8447cc835745d70944c0506f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

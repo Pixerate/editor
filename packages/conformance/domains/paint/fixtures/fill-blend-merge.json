@@ -52,7 +52,7 @@
           "file": "png/fill-blend-merge.2.png",
           "width": 48,
           "height": 32,
-          "sha256": "4cf7badc98e9dd856fe27fc9b33c666ef6907bd2d25e6a72a7def8d7c9b42588",
+          "sha256": "042046a79160e6673bfced0171d26aca2b2c2d8f849c140d82135ff7ce67e0be",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -103,7 +103,7 @@
           "file": "png/fill-blend-merge.4.png",
           "width": 48,
           "height": 32,
-          "sha256": "62e401931c0e2eb693de4ef4c4b41248ef44e66c1550f8fe93210c0e9e8d12b3",
+          "sha256": "249cc07c450295b33e0c4217b94d48ead33f56add908713e6dd3b6ede2871935",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -141,7 +141,7 @@
           "file": "png/fill-blend-merge.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "dd9f7ceb00b36300fe29d6c03051953f91766c7e759f8ff4e53fa18acf902c49",
+          "sha256": "f3db450bab4332c39184efbf5190fd80c1d6b2bc4584febfeda401b34804837f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -178,7 +178,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:166-wyzvv9wrdy"
+              "@1": "pixerate-asset:1a2-1wmxd7cc22h"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -326,7 +326,7 @@
           "file": "png/fill-blend-merge.6.png",
           "width": 48,
           "height": 32,
-          "sha256": "dac1bfe222591e4a3e650815ad2a7eb7348351e529b380e4eaca1d15a6ce6b86",
+          "sha256": "9b734672aa669c3c1d72ddef965bd47d32f36c01bf9808ada64effd94062a1f1",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -352,7 +352,7 @@
           "file": "png/fill-blend-merge.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "79604470456a156c07d14b16690283c2927033d2f7884da30e23a68c1c533285",
+          "sha256": "127b6b7e20c564e7a725f1676f4371d6b5640e635fb47c6b71ae2529b94191e7",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

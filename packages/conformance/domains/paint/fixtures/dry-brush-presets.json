@@ -2259,7 +2259,7 @@
           "file": "png/dry-brush-presets.2.png",
           "width": 48,
           "height": 32,
-          "sha256": "97a3f4d666197472939188a4765216a6d31ce164999c24ee88726a1a9b5f48a9",
+          "sha256": "4367a093606000c27d8edbd4733718e562bcff139e62e65a62011b477c73037d",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2304,7 +2304,7 @@
           "file": "png/dry-brush-presets.3.png",
           "width": 48,
           "height": 32,
-          "sha256": "46a5a18ac10218596deb9c3a97c9dcaa56e2d81bc544ba67a7e1e6ddd94bdfb5",
+          "sha256": "9525e750f776a3789af5748d36060df932cce6bd06162733aa7f3d8044f3abe4",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2349,7 +2349,7 @@
           "file": "png/dry-brush-presets.4.png",
           "width": 48,
           "height": 32,
-          "sha256": "d692727c5042f3e4487e2badbc95126278a26a54c6f9a439577f383cb60617a1",
+          "sha256": "162986cc9e6cc0150e7e0bef97fd661a94b8bc29f7ec01f080506353bdf03304",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2394,7 +2394,7 @@
           "file": "png/dry-brush-presets.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "02371ba7ca9e70072669f98a470cbeaa4826b0c0d9ad034040408852dcc1a7c1",
+          "sha256": "69c99f56e77b3e268719bc29d577e0445b503ba7aef3c5e07a0c0f450ba62854",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2439,7 +2439,7 @@
           "file": "png/dry-brush-presets.6.png",
           "width": 48,
           "height": 32,
-          "sha256": "0c30acc2d204cc585616494f78cae3c4be620424499f091dbd81dbf0ce37f975",
+          "sha256": "c5009dfee335e6bb9e2f84fe7b3cb825eaa176414f7a2af1ae3de29f878d8c83",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2484,7 +2484,7 @@
           "file": "png/dry-brush-presets.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "a6b94d1c42a9fd770333afb9a647531b6337032fec27bab108c0e0162214a27e",
+          "sha256": "00012bdcc989e2bf499ea5ebb48c3acc02db3a73298019d3af50553b45f8b723",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2529,7 +2529,7 @@
           "file": "png/dry-brush-presets.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "df16263e80b841d6c1b5b84aaa57e6f8905685fcc507ab900dcaa7bf1abf46ea",
+          "sha256": "b0502525d13789b1f4da2cb16d7050e101dfc09c5d8fa5a695c76e6906c05677",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2574,7 +2574,7 @@
           "file": "png/dry-brush-presets.9.png",
           "width": 48,
           "height": 32,
-          "sha256": "d3c6e92b2531f0261baaa105c9bb6a1447233d7455f63060e4cdc1a2bdcb31cb",
+          "sha256": "c5912b78adcf7e13fe115e861662fff45158855e59a5a8cb2e8ad9e4fd2fa85c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2624,7 +2624,7 @@
           "file": "png/dry-brush-presets.10.png",
           "width": 48,
           "height": 32,
-          "sha256": "27367a0ef353c99e0680e2a79bfb854ffa7aa1e2114d8c7a91d5cb58eb72a1f7",
+          "sha256": "1aaac139b85f03be9856d1689eaf7f6d57a6c311a1225f968af78af64f681322",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2674,7 +2674,7 @@
           "file": "png/dry-brush-presets.11.png",
           "width": 48,
           "height": 32,
-          "sha256": "c32927199eacded26bc385f96411a8d6a39516c200dd7ad66b2f910f13aefe79",
+          "sha256": "936351431c16124ccd141b2939358fef3d5ade5c9b85e1d2d78a8a81d32a2b6d",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2719,7 +2719,7 @@
           "file": "png/dry-brush-presets.12.png",
           "width": 48,
           "height": 32,
-          "sha256": "0edbb93df7bfb6be4aa4701b1bf7502aea64a755a017c6a911b74e99edbaa80a",
+          "sha256": "228cc5ef2df9b9b9956d4fd4a0302f69f4069efa3546a53c272d3a17362a9c88",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2764,7 +2764,7 @@
           "file": "png/dry-brush-presets.13.png",
           "width": 48,
           "height": 32,
-          "sha256": "75cd2386ad85a194ff39cfe2580a53b270d99efde880e787741ab3f374cc0ccd",
+          "sha256": "a51ba4bc16c9daf40fe53fe53fb8a5b4d6adf7712b33e02c1dfcd685ad517725",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2809,7 +2809,7 @@
           "file": "png/dry-brush-presets.14.png",
           "width": 48,
           "height": 32,
-          "sha256": "f92e58a229db198ec10ef6c961d0914231d48de3266c903654a4d8bab9ecf26f",
+          "sha256": "4c544bd42d20592877c7929a68471be2da7420fee0ea1d57105a00c49b39c13d",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2854,7 +2854,7 @@
           "file": "png/dry-brush-presets.15.png",
           "width": 48,
           "height": 32,
-          "sha256": "13b0ed8ebc98cd40290df5e55fe9f1bb4614dcad683bb66a4a276ec585a95e95",
+          "sha256": "c543ae0bb716556240e100a7a6e7b130c71bf4a6b2ec864c671aa890da65d81f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2899,7 +2899,7 @@
           "file": "png/dry-brush-presets.16.png",
           "width": 48,
           "height": 32,
-          "sha256": "3e547090b477f9e624867eb1b9ae139862eaa6991dd06f32ce24e2004fb6ba12",
+          "sha256": "c8439c88a62286aa6d181dd74115cfa4847a31c80f79cba506a1bc146f32408e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2940,7 +2940,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:b36-1kg0gw2sto6"
+              "@1": "pixerate-asset:b5y-15b64qd19qf"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -2984,7 +2984,7 @@
             ],
             "light": {
               "@1": {
-                "light": "pixerate-asset:ze-1idkq0buuih",
+                "light": "pixerate-asset:ze-28pc8nqhcbs",
                 "rect": {
                   "height": 512,
                   "width": 256,
@@ -3019,7 +3019,7 @@
             "strokeTails": {
               "@1": {
                 "base": {
-                  "pixels": "pixerate-asset:91m-1ux5fsghek",
+                  "pixels": "pixerate-asset:94i-1qn39kakiwx",
                   "rect": {
                     "height": 512,
                     "width": 512,
@@ -3781,7 +3781,7 @@
           "file": "png/dry-brush-presets.17.png",
           "width": 48,
           "height": 32,
-          "sha256": "eda32f97ae1efa45bb5d4265cea5741c0075cb5eda6f07ef67b6987c2eace1be",
+          "sha256": "92b2268c7a89455cb4bb2a4282e51db0b7287f52ce3d9788e478a19a0e149006",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

@@ -119,8 +119,14 @@ final class PaperRegionsTests: XCTestCase {
         let slot = try XCTUnwrap(w.snapshot().slots.first { $0.key == 0 })
         func soaked(_ x: Int, _ y: Int) -> Float { slot.planes[P_SW * WET_PLANE + (y + 1) * SLOT_SIDE + x + 1] }
         XCTAssertGreaterThan(w.waterAt("a", 80, 60), 0.1)
-        XCTAssertEqual(soaked(80, 60), 0)
-        XCTAssertGreaterThan(soaked(240, 60), 0.01)
+        // Averaged over the middle of each patch: one pixel's soak depends on the grain there.
+        func mean(_ cx: Int, _ cy: Int) -> Float {
+            var sum: Float = 0
+            for dy in -6...6 { for dx in -6...6 { sum += soaked(cx + dx, cy + dy) } }
+            return sum / 169
+        }
+        XCTAssertEqual(mean(80, 60), 0)
+        XCTAssertGreaterThan(mean(240, 60), 0.005)
     }
 
     private let wax: JSONObject = ["pattern": "patches", "seed": 3, "scale": 60, "coverage": 0.5, "softness": 0.1, "absorption": 0, "roughness": 0.05, "color": "#fbf6e4"]

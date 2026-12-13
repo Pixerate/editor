@@ -88,7 +88,7 @@
           "file": "png/proposals.3.png",
           "width": 48,
           "height": 32,
-          "sha256": "fe0822c8a6cb791917847a0913d2fad28c0da6aa280f0abc3feae026da7236e7",
+          "sha256": "6878345afef7a794b20ddd3f3e09d22de509f8263ddc33b8e3fffbca267e8326",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -229,7 +229,7 @@
           "document": {
             "activeLayerId": "@2",
             "assets": {
-              "@1": "pixerate-asset:pm-rbr7ci3pue"
+              "@1": "pixerate-asset:sy-2gjbxh9gvr5"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -374,7 +374,7 @@
           "file": "png/proposals.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "fe0822c8a6cb791917847a0913d2fad28c0da6aa280f0abc3feae026da7236e7",
+          "sha256": "6878345afef7a794b20ddd3f3e09d22de509f8263ddc33b8e3fffbca267e8326",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

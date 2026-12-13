@@ -76,7 +76,7 @@
           "file": "png/tracing-and-references.2.png",
           "width": 48,
           "height": 32,
-          "sha256": "0f24e51262c9ed8292c076670108e42f3a0bfb79492263867c85432c3ef5bfcc",
+          "sha256": "4d7a439331cf8a4073cf23c9b407a9a83ecf936e2ce8fba5285b7f7c7bbbda24",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -257,7 +257,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:w2-w7p5u1hhkx"
+              "@1": "pixerate-asset:we-2cz663bf0qd"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -435,7 +435,7 @@
           "file": "png/tracing-and-references.12.png",
           "width": 48,
           "height": 32,
-          "sha256": "0f24e51262c9ed8292c076670108e42f3a0bfb79492263867c85432c3ef5bfcc",
+          "sha256": "4d7a439331cf8a4073cf23c9b407a9a83ecf936e2ce8fba5285b7f7c7bbbda24",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

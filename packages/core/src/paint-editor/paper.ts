@@ -22,7 +22,7 @@ export {
   type PaperRegionPattern,
   type PaperRegionProperty,
 } from '../paint/paper-regions';
-export { GRAIN_PATTERNS, GRAIN_TILE, grainCatch, grainDepthAt, grainHeights, PaperGrain, type GrainPattern, type GrainTuning, type PaperGrainSettings, type PaperTiling } from '../paint/grain';
+export { BLENDED_GRAIN_PATTERNS, GRAIN_PATTERNS, GRAIN_TILE, GRAIN_TILE_2, grainCatch, grainDepthAt, grainHeights, PaperGrain, type GrainPattern, type GrainTuning, type PaperGrainSettings, type PaperTiling } from '../paint/grain';
 
 /** Paper families, as a library groups them. */
 export type PaperFamily = 'watercolor' | 'drawing' | 'pastel' | 'canvas' | 'panel' | 'smooth';

@@ -423,7 +423,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:4gm-csktlgte98"
+              "@1": "pixerate-asset:4h2-53c35t1804"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -700,7 +700,7 @@
           "file": "png/live-patterns.7.png",
           "width": 64,
           "height": 48,
-          "sha256": "8193d4981bcd08623a938c328da39a579fe7724857ca4471fa5f5db0f7a74e7d",
+          "sha256": "6abebe985361ca8811519de65651a9365ee74006ab1a3897c62b73f81f1f9bbd",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -860,7 +860,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:4gm-csktlgte98"
+              "@1": "pixerate-asset:4h2-53c35t1804"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1137,7 +1137,7 @@
           "file": "png/live-patterns.10.png",
           "width": 64,
           "height": 48,
-          "sha256": "8193d4981bcd08623a938c328da39a579fe7724857ca4471fa5f5db0f7a74e7d",
+          "sha256": "6abebe985361ca8811519de65651a9365ee74006ab1a3897c62b73f81f1f9bbd",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

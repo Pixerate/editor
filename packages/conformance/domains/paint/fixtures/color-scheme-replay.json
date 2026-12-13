@@ -370,7 +370,7 @@
           "file": "png/color-scheme-replay.2.png",
           "width": 48,
           "height": 32,
-          "sha256": "a329d46505e9bcbaefac93b9685b2e7bc56e6b8c61ef6624e7b4a7e01b3d6d3d",
+          "sha256": "c789d9597d758e4a23072f775269e7407e2109512caa6e5e956c6967e9a324fc",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -513,7 +513,7 @@
           "file": "png/color-scheme-replay.6.png",
           "width": 48,
           "height": 32,
-          "sha256": "f3a0ccf61d7b8e8520f040de3a38d596ed5e168c72968b380f43fefc7ea3ad7b",
+          "sha256": "3c346cadd8fba7d3b236c2365de9ddd4f1f84a7cf1693464f15b1f711e6c191c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -564,7 +564,7 @@
           "file": "png/color-scheme-replay.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "a329d46505e9bcbaefac93b9685b2e7bc56e6b8c61ef6624e7b4a7e01b3d6d3d",
+          "sha256": "c789d9597d758e4a23072f775269e7407e2109512caa6e5e956c6967e9a324fc",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -969,7 +969,7 @@
           "file": "png/color-scheme-replay.11.png",
           "width": 48,
           "height": 32,
-          "sha256": "3c0d458fdcf98ebd16aa1a7c137dc97dbd8982aa7a6bb0f1e074d6e4e45e72af",
+          "sha256": "808ccec71405ad6157df4f7c49aaf3ddf73b808be3af829232dfffee427b7b11",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

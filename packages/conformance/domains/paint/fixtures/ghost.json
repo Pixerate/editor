@@ -121,7 +121,7 @@
           "file": "png/ghost.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "74919ae4d9547db03200809cc416fae179fd39fe17fff6c12f1e4475446f5c21",
+          "sha256": "6b04bc1ee705415a61536ce6c7eb481cb3115bb2172a5aa6a4d9d8565c926d81",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -166,7 +166,7 @@
           "file": "png/ghost.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "74919ae4d9547db03200809cc416fae179fd39fe17fff6c12f1e4475446f5c21",
+          "sha256": "6b04bc1ee705415a61536ce6c7eb481cb3115bb2172a5aa6a4d9d8565c926d81",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -305,7 +305,7 @@
           "file": "png/ghost.10.png",
           "width": 48,
           "height": 32,
-          "sha256": "ff66f93affe9f1e5ea9284240916e8fbffd3aa47ffabcd7cdc9dbf71a280c453",
+          "sha256": "63613923243d1341b430bf2a55a1af96398c7c55051e650c31efa232d358571c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -334,7 +334,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:36q-o17zwyl483"
+              "@1": "pixerate-asset:36u-1bse07xv1fa"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -655,7 +655,7 @@
           "file": "png/ghost.11.png",
           "width": 48,
           "height": 32,
-          "sha256": "ff66f93affe9f1e5ea9284240916e8fbffd3aa47ffabcd7cdc9dbf71a280c453",
+          "sha256": "63613923243d1341b430bf2a55a1af96398c7c55051e650c31efa232d358571c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -784,7 +784,7 @@
           "file": "png/ghost.14.png",
           "width": 48,
           "height": 32,
-          "sha256": "ab9f351d9d221e6f082c1182952595826d9e7dee875c4bdcf05efbee60a705a5",
+          "sha256": "7e94f69ba0b1389d86c2317ffd7042ad84e318bdad867279fec30f4f1763aa0d",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -985,7 +985,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:3nm-20renxoifbp"
+              "@1": "pixerate-asset:3nq-rcyf9l7pyj"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1435,7 +1435,7 @@
           "file": "png/ghost.20.png",
           "width": 48,
           "height": 32,
-          "sha256": "5e69b2d55512d7bf4241ef1f71db19fc5572c429e8a2527c73b7887053952e72",
+          "sha256": "a674ea56723909b2c314474be578df1f76e261d5e76ec6ade8a64788f7b29a7f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

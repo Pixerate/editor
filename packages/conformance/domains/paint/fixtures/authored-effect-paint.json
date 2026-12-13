@@ -259,7 +259,7 @@
           "file": "png/authored-effect-paint.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "ab79fa67da79527c5658611c9bbf06f47fd63492e191902dfb50cfe3488254f7",
+          "sha256": "28cfa85438209b68cfc47ce25f0fdad3aafcd7a13f5c313af12bf34f2b5af0c9",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -335,7 +335,7 @@
           "file": "png/authored-effect-paint.10.png",
           "width": 48,
           "height": 32,
-          "sha256": "bbd41edb2a418596b3365e1fceb34a76e6a23b50baaa62dbab2b712d3ff4b295",
+          "sha256": "f2aa0eee9375fd832cd296921436490a1a838ad900d2dc12a1c4ffc153f5d96f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -405,7 +405,7 @@
           "file": "png/authored-effect-paint.12.png",
           "width": 48,
           "height": 32,
-          "sha256": "beb7963a39c9023b1a6345d90a3d3dd61f589b34168c5750a2012e2fa35eb273",
+          "sha256": "bbf321499934c8a76b3005ab32be5176004ffb2404c62b1b7711ace69f32704a",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -537,7 +537,7 @@
           "document": {
             "activeLayerId": "@2",
             "assets": {
-              "@1": "pixerate-asset:35y-4zuxabkn61",
+              "@1": "pixerate-asset:35u-1qubf5ridc2",
               "@2": "pixerate-asset:3g2-cscmf9lgxm"
             },
             "authoredEffects": {
@@ -858,7 +858,7 @@
           "file": "png/authored-effect-paint.16.png",
           "width": 48,
           "height": 32,
-          "sha256": "56c1fc50d0efdf90384bcf64f2cb4a938dbbb913addbb74a33eb8e45756287cd",
+          "sha256": "5c07c96b8b75ba5fcb1659a4b6abcbd0dae8323c3d0dee1564ebdddb24b25c88",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -923,7 +923,7 @@
           "file": "png/authored-effect-paint.18.png",
           "width": 48,
           "height": 32,
-          "sha256": "928319c8109b070d60eab32c1fd193c001f149b5ca62c7a9b1a1f614e40fe6a7",
+          "sha256": "03ac18c0bd8bb0f99d7dcd51df5c71c7183cb4c8c53280a77c3c1856ed3f45c7",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

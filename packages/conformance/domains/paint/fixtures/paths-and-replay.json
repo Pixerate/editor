@@ -39,7 +39,7 @@
           "file": "png/paths-and-replay.1.png",
           "width": 48,
           "height": 32,
-          "sha256": "8ba2c2ebdde9bd75a03f4b655d42ce1e6bc44e5b93bbd01e09e2a365dd7be08c",
+          "sha256": "5dd409fc90ddacd1598edc79016eda04671613454b19e6e0d6f8402232d07077",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -103,7 +103,7 @@
           "file": "png/paths-and-replay.3.png",
           "width": 48,
           "height": 32,
-          "sha256": "122cab461386da885995cf47c8a07000a953b6f32ed244fdf74d68d4e487ff29",
+          "sha256": "f2b8fb3e859afab228be63bfdbe77372e17176c6a4d6fac35028e392042db630",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -176,7 +176,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2ni-nqh15ogn52"
+              "@1": "pixerate-asset:2nm-2pucoz8mse"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1231,7 +1231,7 @@
           "file": "png/paths-and-replay.6.png",
           "width": 48,
           "height": 32,
-          "sha256": "122cab461386da885995cf47c8a07000a953b6f32ed244fdf74d68d4e487ff29",
+          "sha256": "f2b8fb3e859afab228be63bfdbe77372e17176c6a4d6fac35028e392042db630",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

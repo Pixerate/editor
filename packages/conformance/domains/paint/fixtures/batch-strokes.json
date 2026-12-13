@@ -92,7 +92,7 @@
           "file": "png/batch-strokes.1.png",
           "width": 48,
           "height": 32,
-          "sha256": "f383898652c63b8d1b40e913f994561536b2791242b2e89867a49ab6739817f7",
+          "sha256": "73035264ef6948d23003b189cc2a84fa0a429c2d1e600486cc7933961a63dd25",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -239,7 +239,7 @@
           "file": "png/batch-strokes.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "79604470456a156c07d14b16690283c2927033d2f7884da30e23a68c1c533285",
+          "sha256": "127b6b7e20c564e7a725f1676f4371d6b5640e635fb47c6b71ae2529b94191e7",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

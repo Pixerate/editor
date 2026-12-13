@@ -358,6 +358,12 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: The warp is a pen input filter. Replays call the stroke session with recorded points, which the warp has already bent.
 - **Solution / Workaround**: Compose the warp into the input filter only when `stencils !== false` (live and tool strokes); replays pass `stencils: false`. Mirror copies go through `strokeCopies()` and are recorded as the stroke's `copies`, so replay never reads the surface either.
 
+### [core/paint] Mirrored Noise Tiles Read as a Kaleidoscope, Not as Seamless Paper (#1114)
+
+- **Issue / Symptom**: Bare cold-pressed paper showed a repeating motif on a large sheet: a four-way symmetric pattern every 512 px, easy to pick out by eye where the paper shows through.
+- **Root Cause**: The grain is one generated 256 px tile, and paper presets use `tiling: 'mirror'` so seams vanish. The noise tile is already seamless, so mirroring added nothing but symmetry, and symmetry is what the eye locks onto. A second blended tile with less weight (0.8 / 0.6) still left the symmetry visible.
+- **Solution / Workaround**: Irregular papers (`BLENDED_GRAIN_PATTERNS`) blend a second tile of prime size (`GRAIN_TILE_2`, 379 px) at equal weight (`√½` each, around the first tile's mean, so contrast is kept) and repeat plainly whatever `tiling` says. Woven and laid papers keep one tile and their tiling, since their pattern is meant to repeat. Judge grain changes by rendering a whole sheet with the contrast exaggerated: a single tile looks fine, the repeat only shows across many. Any grain change re-records most paint scenarios (`node scripts/record-conformance.mjs`), and Swift's `Grain.swift` must change in step.
+
 ### [core/paint] A Gentle Push on Wet Paint Can Change Nothing You Can Measure by Bounds (#962)
 
 - **Issue / Symptom**: A test that compared `wetBounds` with and without a terrain (a basin at depth 1) found them identical, as if the terrain did nothing, while a linear current of similar strength moved the bottom edge.

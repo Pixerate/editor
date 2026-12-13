@@ -322,7 +322,7 @@
           "file": "png/canvas-and-paper.4.png",
           "width": 48,
           "height": 32,
-          "sha256": "7fd40648b29272241b8e39dd4fa348419e1f38d6da1bc979c1907fb2ced12a8c",
+          "sha256": "3ce475db66e8ebd1cd46b37d92416463c164fc45fa96b8d65b5d36ad4da3dabc",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -365,7 +365,7 @@
           "file": "png/canvas-and-paper.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "ed94190b1bab2be565409d6e08bf436004f8c86363c8c2ef556f20eedd438826",
+          "sha256": "31cef6da72e7d167824a5084d35ead51a84948397d55809f7e719042452a43a3",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -689,7 +689,7 @@
           "file": "png/canvas-and-paper.9.png",
           "width": 32,
           "height": 24,
-          "sha256": "df268d55203cd514245cbf0e87146c84c2c86c7af9a263f6718222a0e97fa884",
+          "sha256": "c2b0fdcc46b29ff4d5a090d495239f75a7af857a45c56104fa23f2fac20a5a34",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -860,7 +860,7 @@
           "file": "png/canvas-and-paper.11.png",
           "width": 32,
           "height": 24,
-          "sha256": "df268d55203cd514245cbf0e87146c84c2c86c7af9a263f6718222a0e97fa884",
+          "sha256": "c2b0fdcc46b29ff4d5a090d495239f75a7af857a45c56104fa23f2fac20a5a34",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

@@ -199,7 +199,7 @@
           "file": "png/weathering.5.png",
           "width": 96,
           "height": 72,
-          "sha256": "3bc5a4f90b15ef8190cbfaf114c1eb087c386ef859a60ae7c108e434b8f4aea8",
+          "sha256": "bd4e263147f1dd0b0ab7463981a75dc1e2884fb997fd2a9db92d9861c69827ec",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -244,7 +244,7 @@
           "file": "png/weathering.6.png",
           "width": 96,
           "height": 72,
-          "sha256": "6a6167fa641c9168d596de034b14799c93a7c9821951b6c483a0477ccbb76c4f",
+          "sha256": "ac20435e12e85149a979a87ba565f4dc81daf090b4db44f12dc7b61d5407b1d3",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -289,7 +289,7 @@
           "file": "png/weathering.7.png",
           "width": 96,
           "height": 72,
-          "sha256": "30a6799a5d96069f9fec495575979287c7d9552ccca7d83f184107aedfdc5962",
+          "sha256": "3d7fe367fdba947cca19f0bd5e4c46e4079e1c54a062cac7a62f06ef099f9edd",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

@@ -407,7 +407,7 @@
           "file": "png/portals.3.png",
           "width": 64,
           "height": 64,
-          "sha256": "75727cc49231a44227907aefc3b83aae7569c90cfefbcd183c4d9d53dd873bd4",
+          "sha256": "b4463dd330806134753771b85e66517c56c50ddda5228b26b08c1c6ed4db7651",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -488,7 +488,7 @@
           "file": "png/portals.4.png",
           "width": 64,
           "height": 64,
-          "sha256": "7632e48f705a389ca5b6674f8233840ab78aa116e0120f72e8942047ea65b052",
+          "sha256": "2daeb4fa422e604f0c527998dbc1212f2bccc8604992533b4b66c20d65d7079e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -692,7 +692,7 @@
           "file": "png/portals.9.png",
           "width": 64,
           "height": 64,
-          "sha256": "1c8d8d31da2b469c7515364d0e3ae2bfedc84be66496fec8e1d41d0096d8b7d3",
+          "sha256": "db5d2efd8984c0098c05294bca90109fb3d74e16e7f62a4624384cfe1f070aa1",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

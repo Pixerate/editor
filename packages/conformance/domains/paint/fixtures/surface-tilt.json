@@ -193,12 +193,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 42,
+                "height": 40,
                 "width": 56,
                 "x": 4,
-                "y": 0
+                "y": 1
               },
-              "wetCells": 1808
+              "wetCells": 1802
             }
           ],
           "steps": 40,
@@ -208,7 +208,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:3ka-1v89tt2hpfs"
+              "@1": "pixerate-asset:3je-19s5yraz33j"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -247,7 +247,7 @@
                 "type": "pixel",
                 "visible": true,
                 "x": 3,
-                "y": 0
+                "y": 1
               }
             ],
             "paper": {
@@ -553,12 +553,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 42,
+                "height": 40,
                 "width": 56,
                 "x": 4,
-                "y": 0
+                "y": 1
               },
-              "wetCells": 1808
+              "wetCells": 1802
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
@@ -673,12 +673,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 42,
+                "height": 40,
                 "width": 56,
                 "x": 4,
-                "y": 0
+                "y": 1
               },
-              "wetCells": 1808
+              "wetCells": 1802
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
@@ -765,12 +765,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 42,
+                "height": 40,
                 "width": 56,
                 "x": 4,
-                "y": 0
+                "y": 1
               },
-              "wetCells": 1808
+              "wetCells": 1802
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
@@ -927,12 +927,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 42,
+                "height": 40,
                 "width": 56,
                 "x": 4,
-                "y": 0
+                "y": 1
               },
-              "wetCells": 1808
+              "wetCells": 1802
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",

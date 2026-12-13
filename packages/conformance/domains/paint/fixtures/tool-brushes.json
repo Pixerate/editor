@@ -92,7 +92,7 @@
           "file": "png/tool-brushes.3.png",
           "width": 48,
           "height": 32,
-          "sha256": "ff5761ee544e8e60f72d61e4555ab4b62b1aee751bc36dca29b40ca293bda5d6",
+          "sha256": "d76dedcf6af757f0e74ace694703ca9a964b57d9cfc0d938b9aff75b5b6b4981",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -134,7 +134,7 @@
           "file": "png/tool-brushes.4.png",
           "width": 48,
           "height": 32,
-          "sha256": "348abbb151b16e025fad7809a17350d57d646f1feef4274fcd9b29176130d661",
+          "sha256": "607530b16dd30b03b78840a31f389e21e4c55fe9453c95fb45a32673bbb08c19",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -176,7 +176,7 @@
           "file": "png/tool-brushes.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "3276397c643d94ad6157054f6ad6972b8ac0e6fb76d2037b6718210e5eb36d5c",
+          "sha256": "cbbefd3cc3e4d92516d91ea63bb6a1750331d68e5d8b1d082ed76de6222cd31f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -218,7 +218,7 @@
           "file": "png/tool-brushes.6.png",
           "width": 48,
           "height": 32,
-          "sha256": "7072a74f03414850daa0ce44c87444b9c472bb54c8ce57551a2975fc8f833d91",
+          "sha256": "76f87633101dcf544cbdcb32159a8778f392ffabf5eadd854a3d829c2d17eb9f",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -259,7 +259,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:6ba-2860y8msg5d"
+              "@1": "pixerate-asset:6b6-shidnof6t2"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -569,7 +569,7 @@
           "file": "png/tool-brushes.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "9d3e30e2001dbd895d14b7965203b4b55ea40adb137817a28b2e4519635af5da",
+          "sha256": "d8765c899de38104a335b45a7fb0dccb991926ad59d336b5336899173542aaba",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

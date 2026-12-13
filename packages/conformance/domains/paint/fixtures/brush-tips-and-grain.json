@@ -183,7 +183,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:14m-1hh22p4t35a"
+              "@1": "pixerate-asset:14a-5lwnv0pn1i"
             },
             "brushSources": [
               {
@@ -380,7 +380,7 @@
           "file": "png/brush-tips-and-grain.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "88678f8fafbdde3f88bf0af460358005eef10d1f69f12ece510de398dfe6f357",
+          "sha256": "d9870bec9bcf45f8ca21cb1cd9dc22eaade08af5bcecb4bf90136cad67db573a",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -446,7 +446,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:14m-1hh22p4t35a"
+              "@1": "pixerate-asset:14a-5lwnv0pn1i"
             },
             "brushSources": [
               {
@@ -643,7 +643,7 @@
           "file": "png/brush-tips-and-grain.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "cb47b8145c45968e27511a41e173cff33faa225ddb4d4f14b9ff5f84529a6089",
+          "sha256": "5a2cb58d45d06eaa20d6d2581c7eed32ec4f8bb7520569ede3924e50e798621b",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

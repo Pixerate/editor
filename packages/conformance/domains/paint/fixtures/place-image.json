@@ -38,7 +38,7 @@
           "file": "png/place-image.1.png",
           "width": 48,
           "height": 32,
-          "sha256": "3cfb6670107faf4a2adc98bd44da408ee2935301c93d1b1a2bbe7775461eca8d",
+          "sha256": "cc6616696968c6106878e1fe8270908082ba3ab8ea0e2d9412b05fec143813c1",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -116,7 +116,7 @@
           "file": "png/place-image.3.png",
           "width": 48,
           "height": 32,
-          "sha256": "5f1ca4235fe3fbaee6a176b2362237d78bab1c326672b8b1f34ebb739dfa20ca",
+          "sha256": "e7ff4d8400115a3c6dab0d869096367597329e214e8286dc2107c47a9a02bf52",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

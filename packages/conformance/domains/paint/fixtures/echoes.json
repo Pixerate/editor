@@ -146,7 +146,7 @@
           "file": "png/echoes.4.png",
           "width": 64,
           "height": 64,
-          "sha256": "f897415d16d21fca08f25bb2d9f0b0e95eca888ba4ff752195f52b3af0cc256b",
+          "sha256": "3f9096a891117fb553233866018c9b868d3b1e4c25366d575cef5d6a0606fa70",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -187,7 +187,7 @@
           "file": "png/echoes.5.png",
           "width": 64,
           "height": 64,
-          "sha256": "fce925ca697fdc4fadafdee6f6d0ba0330bdf831f5103dd763cb7f70565adf0c",
+          "sha256": "aad67c86976eab2f2fb104f76aab9ac1257412ce9cec3df7f16ad2459bb58643",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -360,7 +360,7 @@
           "file": "png/echoes.8.png",
           "width": 64,
           "height": 64,
-          "sha256": "96d20e742fdaa07d5989e726aad1e01607d3f2f85b3fc2a9c24902b87eb4d6f2",
+          "sha256": "a7c075ef75ee5e5a4ded361e80a93641bd20294d9dd0cef83fd7b25ef4ba7180",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
