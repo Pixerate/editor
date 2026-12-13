@@ -254,7 +254,7 @@
                 "x": 0,
                 "y": 0
               },
-              "wetCells": 1291
+              "wetCells": 1288
             }
           ],
           "steps": 20,
@@ -264,7 +264,7 @@
           "file": "png/wet-paint.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "92bc9c5ec338a843c2ca28b68d30db29c2dd365390d36c4741e05fd53b535597",
+          "sha256": "a9ff176be4987720324842972faa18559deee2d40255d96cb808a3bdc3de8333",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -344,7 +344,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2n6-emf9lpblt0"
+              "@1": "pixerate-asset:2na-1tvud3tsza1"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -622,7 +622,7 @@
           "file": "png/wet-paint.13.png",
           "width": 48,
           "height": 32,
-          "sha256": "92bc9c5ec338a843c2ca28b68d30db29c2dd365390d36c4741e05fd53b535597",
+          "sha256": "a9ff176be4987720324842972faa18559deee2d40255d96cb808a3bdc3de8333",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -690,7 +690,7 @@
           "file": "png/wet-paint.15.png",
           "width": 48,
           "height": 32,
-          "sha256": "3b71780528c02df238b7038b9f22d09dbb7902703ccca065a53d2f26d3105440",
+          "sha256": "92f200bb0d18579c8f1552659f855de50484150bc4aad558e6523b203cf60848",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -758,7 +758,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:3ku-1rz37a5hzw1"
+              "@1": "pixerate-asset:3ka-7lldj3e38h"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1111,7 +1111,7 @@
           "file": "png/wet-paint.17.png",
           "width": 48,
           "height": 32,
-          "sha256": "3b71780528c02df238b7038b9f22d09dbb7902703ccca065a53d2f26d3105440",
+          "sha256": "92f200bb0d18579c8f1552659f855de50484150bc4aad558e6523b203cf60848",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

@@ -101,8 +101,14 @@ describe('paper regions in the wet simulation', { timeout: 30_000 }, () => {
       return w.rawFloats[c + P_SW * PLANE];
     };
     expect(w.waterAt('a', 80, 60)).toBeGreaterThan(0.1);
-    expect(soaked(80, 60)).toBe(0);
-    expect(soaked(240, 60)).toBeGreaterThan(0.01);
+    // Averaged over the middle of each patch: one pixel's soak depends on the grain there.
+    const mean = (cx: number, cy: number) => {
+      let sum = 0;
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) sum += soaked(cx + dx, cy + dy);
+      return sum / 169;
+    };
+    expect(mean(80, 60)).toBe(0);
+    expect(mean(240, 60)).toBeGreaterThan(0.005);
   });
 });
 

@@ -313,7 +313,7 @@
           "file": "png/infection.8.png",
           "width": 96,
           "height": 64,
-          "sha256": "cd864ce55813a3cb504001093dc6c6d6d17287ada8e3d1b29cfcabdc65a81c50",
+          "sha256": "c830aea48b32a0ed469da8f025c3b091aafdcbc7bdbda9537f9d12bb74fe3d69",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -389,7 +389,7 @@
           "file": "png/infection.11.png",
           "width": 96,
           "height": 64,
-          "sha256": "b725eecfc62c00f1414dee5822d9ddc947b11c8bc58d88d75d23e6cb652cf15a",
+          "sha256": "f9f44d585f091aaacee9ba2efc07f7f51ac21e6e87db26b77784b019a2128d9c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

@@ -209,10 +209,10 @@
           "more": 0,
           "referenced": 1,
           "refs": [
-            "pixerate-asset:xi-a3g39dw5nz"
+            "pixerate-asset:xy-12o3ujbmhpd"
           ],
           "unreferenced": 1,
-          "unreferencedChars": 1206
+          "unreferencedChars": 1222
         }
       }
     },
@@ -276,7 +276,7 @@
       "arguments": {},
       "expect": {
         "result": {
-          "freedChars": 1206,
+          "freedChars": 1222,
           "kept": 0,
           "remaining": 1,
           "removed": 1
@@ -356,7 +356,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:1mm-3de9tkktd"
+              "@1": "pixerate-asset:1mu-4rb5kjajaq"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -579,7 +579,7 @@
           "file": "png/document-store.20.png",
           "width": 48,
           "height": 32,
-          "sha256": "6c8eb82dc91c37dc520baf41c1b8310bac795a38aceb469281208989c728660b",
+          "sha256": "dc7843e478dbb69eaf1ae0d91845cca8a9850c012cd37237ae1ce3598b1d224a",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

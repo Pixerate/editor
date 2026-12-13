@@ -774,7 +774,7 @@
           "file": "png/stamp-tips.16.png",
           "width": 64,
           "height": 48,
-          "sha256": "445023c92c0455590fd952050ae97420efd1c434c0b4618472ca4904c9817988",
+          "sha256": "5dd35f0f9c1cbdd6fc3dc431ba4ff006d93977c232489bf2b438a7e1ebcadebc",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -898,7 +898,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:57u-99ifx29l64"
+              "@1": "pixerate-asset:55u-ibndl761nc"
             },
             "brushSources": [
               {
@@ -1317,7 +1317,7 @@
           "file": "png/stamp-tips.19.png",
           "width": 64,
           "height": 48,
-          "sha256": "65e6862165c57543c9d89be1fd9c85e8b72388fd133dd97afc53bb662c7f35b8",
+          "sha256": "97f10123352e8b01c5781126753bb52c2bb73678b582e8356c1192b4a45737e7",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1358,7 +1358,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:57u-99ifx29l64"
+              "@1": "pixerate-asset:55u-ibndl761nc"
             },
             "brushSources": [
               {
@@ -1777,7 +1777,7 @@
           "file": "png/stamp-tips.20.png",
           "width": 64,
           "height": 48,
-          "sha256": "314b66534441ade3112d69f7a59644e6820a73ef6415a4d208c229bce6e3a452",
+          "sha256": "5498a18637e8ad04633f21e71556a89fdcb0cc50d77654688bd0295ce6f6b4aa",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

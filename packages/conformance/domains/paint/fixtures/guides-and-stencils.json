@@ -92,7 +92,7 @@
           "file": "png/guides-and-stencils.3.png",
           "width": 48,
           "height": 32,
-          "sha256": "b28abb401904292740e501a359654a58b12d9ae860f6c370da60433c49ee6de7",
+          "sha256": "1ddf702ad35a12a657b7446dd42b7e7bec1d0614c83f6a216fb2b183de1eddb2",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -234,7 +234,7 @@
           "file": "png/guides-and-stencils.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "0502d303726b6328de68635027d1d14590c42b6d67f20bcc6d12ed72cdafc93f",
+          "sha256": "7ae536751edfd8988fc45cc0a2eea35fac416b263c5e418bd383905550abfe6c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -461,7 +461,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:1g6-1a979e7b5k0"
+              "@1": "pixerate-asset:1g2-227r0ncmnsn"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -708,7 +708,7 @@
           "file": "png/guides-and-stencils.15.png",
           "width": 48,
           "height": 32,
-          "sha256": "55755f9cec5bbf1adeb3031104e8129c512b8ea83f56810d1b81f3d41a1dd75b",
+          "sha256": "12b62ed920ab89da4414534a86b3a01fd3476339b18dc0ca4b1d01e137ab6d3c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

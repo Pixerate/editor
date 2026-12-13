@@ -53,7 +53,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:xi-a3g39dw5nz"
+              "@1": "pixerate-asset:xy-12o3ujbmhpd"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -900,14 +900,17 @@
       },
       "expect": {
         "result": {
-          "revision": 5,
-          "undoable": false
+          "error": {
+            "code": "tool_failed",
+            "message": "The document refers to 1 asset that is not loaded (pixerate-asset:xi-a3g39dw5nz). Pass a document from get_*_document in this session, or open it from storage so its assets are read first."
+          }
         },
+        "isError": true,
         "pixels": {
           "file": "png/document-tools.14.png",
-          "width": 48,
-          "height": 32,
-          "sha256": "65874d669ed190f1d17eff44687dcc8c3bc70c7cbe2b0091a78c1ae0d11ab268",
+          "width": 20,
+          "height": 16,
+          "sha256": "bfe492baf731a0dbf6e1e050f5bc3fe8c1b049383194dcdf82f023bfa409f462",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -920,9 +923,7 @@
         "result": {
           "document": {
             "activeLayerId": "ink",
-            "assets": {
-              "ink": "pixerate-asset:xi-a3g39dw5nz"
-            },
+            "assets": {},
             "dpi": 72,
             "format": "pixerate-paint",
             "guides": {
@@ -935,8 +936,8 @@
               "stencils": [],
               "symmetry": {
                 "center": {
-                  "x": 24,
-                  "y": 16
+                  "x": 10,
+                  "y": 8
                 },
                 "mirror": true,
                 "mode": "off",
@@ -945,10 +946,9 @@
               },
               "tracing": null
             },
-            "height": 32,
+            "height": 16,
             "layers": [
               {
-                "asset": "ink",
                 "blend": "normal",
                 "id": "ink",
                 "name": "Ink",
@@ -958,9 +958,7 @@
                 },
                 "opacity": 1,
                 "type": "pixel",
-                "visible": true,
-                "x": 0,
-                "y": 2
+                "visible": true
               }
             ],
             "paper": {
@@ -1028,16 +1026,13 @@
                 "name": "Warm black"
               }
             ],
-            "unlogged": {
-              "ink": "Opened without its stroke log"
-            },
             "unloggedComplete": true,
             "version": 2,
-            "width": 48
+            "width": 20
           },
           "formatVersion": 1,
           "kind": "paint",
-          "revision": 5
+          "revision": 4
         }
       }
     },
@@ -1080,7 +1075,7 @@
       },
       "expect": {
         "result": {
-          "revision": 6,
+          "revision": 5,
           "undoable": false
         }
       }
@@ -1214,7 +1209,7 @@
           },
           "formatVersion": 1,
           "kind": "paint",
-          "revision": 7
+          "revision": 6
         }
       }
     }

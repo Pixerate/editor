@@ -94,7 +94,7 @@
           "file": "png/reactive-ink-vortex-fill.1.png",
           "width": 64,
           "height": 64,
-          "sha256": "6d562ad3e94ad55d1841fe7e6edb4ca16cd2ba020cd462ce2a224ca31eb124cb",
+          "sha256": "4420bbc396b41ab59149223dfa9f7d7c2bbd565bbca6531105e5e92dd3e7b2ae",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -132,7 +132,7 @@
           "file": "png/reactive-ink-vortex-fill.2.png",
           "width": 64,
           "height": 64,
-          "sha256": "2ebeeb1fabdccc909044dcab9168318ef1662614987d5bdc38fd8736354c427a",
+          "sha256": "ec573e80feaf3736f58caf76bae4e29938ec94b6cfb84ac051be6a8c0e410378",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -228,7 +228,7 @@
           "file": "png/reactive-ink-vortex-fill.3.png",
           "width": 64,
           "height": 64,
-          "sha256": "00189655af4c49b67c584dff9bfff4f8867b75e9b74e596415ae9ef1d2918734",
+          "sha256": "e6ac89f9112d4ca00ffc72a201330d86ddeb1d0b4dc559dd3e8b2a8b003e5d49",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -276,7 +276,7 @@
           "file": "png/reactive-ink-vortex-fill.5.png",
           "width": 64,
           "height": 64,
-          "sha256": "85bef95d338089b8dfa842ccb9683ca7aa5d893d0382e87781f5e34ffc5b5095",
+          "sha256": "625fecf4d0017f09a499cd926627e735681d2147fa6b677ebcb8eb6646ca1598",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -333,7 +333,7 @@
           "file": "png/reactive-ink-vortex-fill.7.png",
           "width": 64,
           "height": 64,
-          "sha256": "85bef95d338089b8dfa842ccb9683ca7aa5d893d0382e87781f5e34ffc5b5095",
+          "sha256": "625fecf4d0017f09a499cd926627e735681d2147fa6b677ebcb8eb6646ca1598",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -426,7 +426,7 @@
           "file": "png/reactive-ink-vortex-fill.8.png",
           "width": 64,
           "height": 64,
-          "sha256": "85bef95d338089b8dfa842ccb9683ca7aa5d893d0382e87781f5e34ffc5b5095",
+          "sha256": "625fecf4d0017f09a499cd926627e735681d2147fa6b677ebcb8eb6646ca1598",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -453,7 +453,7 @@
           "file": "png/reactive-ink-vortex-fill.9.png",
           "width": 64,
           "height": 64,
-          "sha256": "8072ef409187dcfbf1bcb616c86a71cbfc40a93c30fee5672f682280b8475211",
+          "sha256": "85b910f68dc6441938b9f7de2c1be2229e578598cfe86f98c24e341945b6b118",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -549,7 +549,7 @@
           "file": "png/reactive-ink-vortex-fill.10.png",
           "width": 64,
           "height": 64,
-          "sha256": "8b634de4db8860ee239b055c4e851a5cd5e5952857169b3b70478335fb6d8a32",
+          "sha256": "197d3ad588e206d5ba43056777f2cf76ce3f4baa246c5e12bac19fa58caba82e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1353,7 +1353,7 @@
           "file": "png/reactive-ink-vortex-fill.11.png",
           "width": 64,
           "height": 64,
-          "sha256": "8b634de4db8860ee239b055c4e851a5cd5e5952857169b3b70478335fb6d8a32",
+          "sha256": "197d3ad588e206d5ba43056777f2cf76ce3f4baa246c5e12bac19fa58caba82e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

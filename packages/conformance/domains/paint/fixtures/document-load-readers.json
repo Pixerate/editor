@@ -1736,7 +1736,7 @@
           "file": "png/document-load-readers.1.png",
           "width": 24,
           "height": 20,
-          "sha256": "9a480b5f25abb70a659b311fdeddb11c1a1690b206a665ec19932399593b457e",
+          "sha256": "6c783111e27331ef7f5339d726e23d235874f5c17818bf3b567aab500ca9cae4",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2913,7 +2913,7 @@
           "file": "png/document-load-readers.4.png",
           "width": 24,
           "height": 20,
-          "sha256": "9a480b5f25abb70a659b311fdeddb11c1a1690b206a665ec19932399593b457e",
+          "sha256": "6c783111e27331ef7f5339d726e23d235874f5c17818bf3b567aab500ca9cae4",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

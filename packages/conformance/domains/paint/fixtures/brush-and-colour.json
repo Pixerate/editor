@@ -166,7 +166,7 @@
           "file": "png/brush-and-colour.5.png",
           "width": 48,
           "height": 32,
-          "sha256": "a7d188dfd19eda08d6c3c36bcc369855adb64c22fb72443feaaf99a25f851288",
+          "sha256": "23735154e7b52b2ac849b9479b71dfd3b317d4186a69329fea93e99460e358b4",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -181,7 +181,7 @@
       "expect": {
         "result": {
           "alpha": 1,
-          "color": "#b33939"
+          "color": "#b33938"
         }
       }
     },
@@ -282,7 +282,7 @@
           "file": "png/brush-and-colour.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "b94b9defbe0f600f3dbcc87c4405d9c7d32d2026393f836fa7de13283367f84c",
+          "sha256": "b59e719925638553944794d7154a39d0672e61606c5818d5206fee3ad8d10e47",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -611,7 +611,7 @@
           "file": "png/brush-and-colour.12.png",
           "width": 48,
           "height": 32,
-          "sha256": "b94b9defbe0f600f3dbcc87c4405d9c7d32d2026393f836fa7de13283367f84c",
+          "sha256": "b59e719925638553944794d7154a39d0672e61606c5818d5206fee3ad8d10e47",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

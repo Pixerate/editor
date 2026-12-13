@@ -134,12 +134,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 37,
+                "height": 36,
                 "width": 56,
                 "x": 4,
-                "y": 14
+                "y": 13
               },
-              "wetCells": 1684
+              "wetCells": 1681
             }
           ],
           "steps": 40,
@@ -149,7 +149,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:30i-21cktrnafam"
+              "@1": "pixerate-asset:2zu-1tsaie01nk7"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -478,12 +478,12 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 37,
-                "width": 59,
+                "height": 36,
+                "width": 60,
                 "x": 2,
-                "y": 14
+                "y": 13
               },
-              "wetCells": 1772
+              "wetCells": 1775
             }
           ],
           "steps": 20,
@@ -493,7 +493,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:31e-1l3h9k9vlan"
+              "@1": "pixerate-asset:346-2av99es3i4g"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -532,7 +532,7 @@
                 "type": "pixel",
                 "visible": true,
                 "x": 3,
-                "y": 14
+                "y": 13
               }
             ],
             "paper": {
@@ -832,10 +832,10 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 37,
+                "height": 36,
                 "width": 60,
                 "x": 2,
-                "y": 14
+                "y": 13
               },
               "wetCells": 1780
             }
@@ -847,7 +847,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2s6-spz7ictn5e"
+              "@1": "pixerate-asset:2uu-2bm1xi6o2ro"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -886,7 +886,7 @@
                 "type": "pixel",
                 "visible": true,
                 "x": 2,
-                "y": 14
+                "y": 13
               }
             ],
             "paper": {
@@ -1143,10 +1143,10 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 37,
+                "height": 36,
                 "width": 60,
                 "x": 2,
-                "y": 14
+                "y": 13
               },
               "wetCells": 1780
             }
@@ -1266,10 +1266,10 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 37,
+                "height": 36,
                 "width": 60,
                 "x": 2,
-                "y": 14
+                "y": 13
               },
               "wetCells": 1780
             }
@@ -1354,10 +1354,10 @@
               },
               "wet": true,
               "wetBounds": {
-                "height": 37,
+                "height": 36,
                 "width": 60,
                 "x": 2,
-                "y": 14
+                "y": 13
               },
               "wetCells": 1780
             }

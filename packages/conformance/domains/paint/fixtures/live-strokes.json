@@ -311,7 +311,7 @@
           "file": "png/live-strokes.9.png",
           "width": 48,
           "height": 32,
-          "sha256": "204d89202e898087e2a00c305ec119cdf1fe75311054a30b844920228d0024bb",
+          "sha256": "43f648316188732317dbe2d9265b3fcb1782174dfaf3cc520de7d022736551a0",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -368,7 +368,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:w2-1mpj7q2fk57"
+              "@1": "pixerate-asset:we-oz7aacg7av"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -2106,7 +2106,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:w2-1mpj7q2fk57"
+              "@1": "pixerate-asset:we-oz7aacg7av"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -3716,7 +3716,7 @@
           "file": "png/live-strokes.15.png",
           "width": 48,
           "height": 32,
-          "sha256": "2f92101d2615997b32a3d9f4b84c86b74ef415bf3c864034fa64e2fb658003d5",
+          "sha256": "fe293ea93d8a13d10fee4f7b3245d06c22bb425b9799b6e999d1418ca3708366",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -3730,7 +3730,7 @@
       },
       "expect": {
         "result": {
-          "bytes": 1912,
+          "bytes": 1907,
           "data": "<binary>",
           "height": 64,
           "mimeType": "image/png",

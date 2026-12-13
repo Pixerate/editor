@@ -243,7 +243,7 @@
           "file": "png/mutation.7.png",
           "width": 64,
           "height": 48,
-          "sha256": "42d9e730f6959c762c74485f9740121b84055adbc9273cc8be09afa3921c8edf",
+          "sha256": "425ecd6d487a9e627d84209260a41610090d90724d3d3c54fda537968fd154d0",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -775,7 +775,7 @@
           "file": "png/mutation.12.png",
           "width": 64,
           "height": 48,
-          "sha256": "1b7fe7acd8c628f8cfb17a74f52eaecb711bf5dc9406d71208370fd75fa5b103",
+          "sha256": "ebbfec9a2f0ea621bb4ae81c185a4b36d2a39a71423eda9a9094bf6fe6c52834",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

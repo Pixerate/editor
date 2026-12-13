@@ -382,7 +382,7 @@
           "file": "png/color-scheme-wet-clock.1.png",
           "width": 48,
           "height": 32,
-          "sha256": "ec8fa83e62887a4cd00346a0e34b97ff40d8a585b6c50ea40199628f63f3bed4",
+          "sha256": "192c7edc9b542d5e5811be4cb47290ac2459b71b9f7929ca2b1a5d94dbd33abb",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -774,7 +774,7 @@
           "file": "png/color-scheme-wet-clock.2.png",
           "width": 48,
           "height": 32,
-          "sha256": "265c2fce72f1921de19c91ef84a13ac41f7dca54de20cdc61934e1cb0c817673",
+          "sha256": "596ae2a0fcd1bc4c04ce9de1c9b133f5171d2ec7fb5a675144151a02b4b70762",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -808,7 +808,7 @@
           "file": "png/color-scheme-wet-clock.3.png",
           "width": 48,
           "height": 32,
-          "sha256": "ec8fa83e62887a4cd00346a0e34b97ff40d8a585b6c50ea40199628f63f3bed4",
+          "sha256": "192c7edc9b542d5e5811be4cb47290ac2459b71b9f7929ca2b1a5d94dbd33abb",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -954,7 +954,7 @@
           "file": "png/color-scheme-wet-clock.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "ad14a60aef8c8d06ad5a21a438736b0ffd2fbe3bad0d571fdb2d88a15bcdb6b1",
+          "sha256": "b513c0cbf0c7c10fd1eb21b0e3a7f94b41c006dbdd60a55f103c4460d24a56af",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -996,7 +996,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:2ka-a3j3yrmpg7"
+              "@1": "pixerate-asset:2ke-29ubqcpii4v"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1422,7 +1422,7 @@
           "file": "png/color-scheme-wet-clock.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "4dc2a3a706960aa92710515182eb81edc4f4b79cd7fc116c37b236be09ec3402",
+          "sha256": "12e939a0d0497cd02128f9bf664da947508c120d22d5268aac24cb3dcda393e6",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1456,7 +1456,7 @@
           "file": "png/color-scheme-wet-clock.9.png",
           "width": 48,
           "height": 32,
-          "sha256": "ad14a60aef8c8d06ad5a21a438736b0ffd2fbe3bad0d571fdb2d88a15bcdb6b1",
+          "sha256": "b513c0cbf0c7c10fd1eb21b0e3a7f94b41c006dbdd60a55f103c4460d24a56af",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -2003,7 +2003,7 @@
           "file": "png/color-scheme-wet-clock.10.png",
           "width": 48,
           "height": 32,
-          "sha256": "5c1ed0fd348f8f0cd53e6a2538c1090b711ea7c4e9c4d3983c6f943dd8a1abcf",
+          "sha256": "40c3cf61b71926eabce5350fe5893d8ccf71c5f86c444d63ed7f45019f67056c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

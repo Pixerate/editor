@@ -264,7 +264,7 @@
           "file": "png/stickers.4.png",
           "width": 48,
           "height": 32,
-          "sha256": "cd49e8ad2920790891a93d00e50335ffb3c49fa19fd58d911f40bc5bc008500b",
+          "sha256": "437b366b48d931c98ec83add7883fe7a4d8f07f5648e61372386f762b7e41b6a",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -371,7 +371,7 @@
           "file": "png/stickers.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "52a4baa9032e279ae77b5695edf6c5261734fad3e6da3547d693e7cc5f97995a",
+          "sha256": "9afb072451385b6d43b8301631eb2e02509552426a3de5e6f9e044db0bd2a3fd",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -747,7 +747,7 @@
           "file": "png/stickers.12.png",
           "width": 48,
           "height": 32,
-          "sha256": "e477a3fa37b0c78ecb8aec76bf96ceae7b4655ec53e99527fe00e1f28be1de3b",
+          "sha256": "a5948bd6209033d86eb2ecb1ff98a62eb666032e481296376e69bb9d358cb435",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

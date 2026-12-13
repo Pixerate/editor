@@ -52,6 +52,19 @@ export interface PaperGrainSettings {
 /** Side of the generated grain tile in pixels (at scale 1). */
 export const GRAIN_TILE = 256;
 
+/**
+ * Side of the second tile irregular papers blend over the first (a prime, so the two never line
+ * up): one 256 px tile alone repeats visibly across a large sheet (#1114).
+ */
+export const GRAIN_TILE_2 = 379;
+
+/** Irregular (noise) papers, which blend a second tile; woven and laid papers keep their exact repeat. */
+export const BLENDED_GRAIN_PATTERNS: readonly GrainPattern[] = ['cold-pressed', 'hot-pressed', 'rough', 'vellum', 'ingres', 'sanded', 'gesso'];
+const BLENDED: ReadonlySet<GrainPattern> = new Set(BLENDED_GRAIN_PATTERNS);
+
+/** Weight of each tile around their mean (2 × W² = 1, so the grain keeps its contrast). */
+const W = Math.SQRT1_2;
+
 // ---------------------------------------------------------------------------
 // Height maps
 // ---------------------------------------------------------------------------
@@ -180,6 +193,9 @@ export function grainHeights(pattern: GrainPattern, seed: number, size = GRAIN_T
 export class PaperGrain {
   readonly size = GRAIN_TILE;
   private readonly heights: Float32Array;
+  /** The second tile (`GRAIN_TILE_2` square) and the first tile's mean, for blended papers. */
+  private readonly heights2: Float32Array | null;
+  private readonly mean: number;
   private readonly scale: number;
   private readonly mirror: boolean;
   private readonly ox: number;
@@ -192,49 +208,65 @@ export class PaperGrain {
   depthAt: ((x: number, y: number) => number) | null = null;
 
   constructor(paper: PaperGrainSettings, media: 'dry' | 'wet' = 'dry') {
-    const raw = grainHeights(paper.pattern, paper.seed);
     const t = paper[media];
     this.flat = paper.pattern === 'smooth';
-    if (t.contrast === 1 && !t.invert) this.heights = raw;
-    else {
+    const tune = (raw: Float32Array): Float32Array => {
+      if (t.contrast === 1 && !t.invert) return raw;
       const out = new Float32Array(raw.length);
       for (let i = 0; i < raw.length; i++) {
         const v = clamp01((raw[i] - 0.5) * t.contrast + 0.5);
         out[i] = t.invert ? 1 - v : v;
       }
-      this.heights = out;
+      return out;
+    };
+    this.heights = tune(grainHeights(paper.pattern, paper.seed));
+    if (BLENDED.has(paper.pattern)) {
+      this.heights2 = tune(grainHeights(paper.pattern, paper.seed + 1, GRAIN_TILE_2));
+      let sum = 0;
+      for (let i = 0; i < this.heights.length; i++) sum += this.heights[i];
+      this.mean = sum / this.heights.length;
+    } else {
+      this.heights2 = null;
+      this.mean = 0.5;
     }
     this.scale = paper.scale;
-    this.mirror = paper.tiling === 'mirror';
+    // Noise tiles are seamless, so blended papers repeat plainly: mirrored tiles make a kaleidoscope.
+    this.mirror = paper.tiling === 'mirror' && !this.heights2;
     this.ox = paper.offset?.x ?? 0;
     this.oy = paper.offset?.y ?? 0;
   }
 
-  /** Tile cell index for a coordinate in grain pixels (mirrored on odd tiles when mirroring). */
-  private wrap(v: number): number {
-    const n = this.size;
+  /** Cell index in an `n`-pixel tile for a coordinate in grain pixels (mirrored on odd tiles when mirroring). */
+  private wrap(v: number, n = this.size): number {
     if (!this.mirror) return ((v % n) + n) % n;
     const p = ((v % (2 * n)) + 2 * n) % (2 * n);
     return p < n ? p : 2 * n - 1 - p;
+  }
+
+  /** Bilinear height of tile `h` (`n` square) at grain position (u, v). */
+  private sample(h: Float32Array, n: number, u: number, v: number): number {
+    const x0 = Math.floor(u);
+    const y0 = Math.floor(v);
+    const fx = u - x0;
+    const fy = v - y0;
+    const a = this.wrap(x0, n);
+    const b = this.wrap(x0 + 1, n);
+    const c = this.wrap(y0, n) * n;
+    const d = this.wrap(y0 + 1, n) * n;
+    const top = h[c + a] + (h[c + b] - h[c + a]) * fx;
+    const bot = h[d + a] + (h[d + b] - h[d + a]) * fx;
+    return top + (bot - top) * fy;
   }
 
   /** Height 0..1 at document position (x, y). */
   at(x: number, y: number): number {
     const u = (x - this.ox) / this.scale - 0.5;
     const v = (y - this.oy) / this.scale - 0.5;
-    const x0 = Math.floor(u);
-    const y0 = Math.floor(v);
-    const fx = u - x0;
-    const fy = v - y0;
-    const n = this.size;
-    const h = this.heights;
-    const a = this.wrap(x0);
-    const b = this.wrap(x0 + 1);
-    const c = this.wrap(y0) * n;
-    const d = this.wrap(y0 + 1) * n;
-    const top = h[c + a] + (h[c + b] - h[c + a]) * fx;
-    const bot = h[d + a] + (h[d + b] - h[d + a]) * fx;
-    return top + (bot - top) * fy;
+    const h1 = this.sample(this.heights, this.size, u, v);
+    const h2 = this.heights2;
+    if (!h2) return h1;
+    const m = this.mean;
+    return clamp01(m + W * (h1 - m) + W * (this.sample(h2, GRAIN_TILE_2, u, v) - m));
   }
 }
 

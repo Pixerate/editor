@@ -31,6 +31,16 @@ public struct GrainTuning: Equatable, Sendable {
 /// Side of the generated grain tile in pixels (at scale 1).
 public let GRAIN_TILE = 256
 
+/// Side of the second tile irregular papers blend over the first (a prime, so the two never line
+/// up): one 256 px tile alone repeats visibly across a large sheet (#1114).
+public let GRAIN_TILE_2 = 379
+
+/// Irregular (noise) papers, which blend a second tile; woven and laid papers keep their exact repeat.
+private let BLENDED: Set<String> = ["cold-pressed", "hot-pressed", "rough", "vellum", "ingres", "sanded", "gesso"]
+
+/// Weight of each tile around their mean (2 × W² = 1, so the grain keeps its contrast).
+private let W = 0.5.squareRoot()
+
 @inline(__always) private func clamp01(_ v: Double) -> Double { v < 0 ? 0 : v > 1 ? 1 : v }
 
 /// One pattern's raw height (0..1) at pixel (x, y) of a `n`-pixel tile.
@@ -151,6 +161,9 @@ public protocol PaperGrainSettings {
 public final class PaperGrain: @unchecked Sendable {
     public let size = GRAIN_TILE
     private let heights: [Float]
+    /// The second tile (`GRAIN_TILE_2` square) and the first tile's mean, for blended papers.
+    private let heights2: [Float]?
+    private let mean: Double
     private let scale: Double
     private let mirror: Bool
     private let ox: Double
@@ -162,26 +175,34 @@ public final class PaperGrain: @unchecked Sendable {
     public var depthAt: (@Sendable (Double, Double) -> Double)?
 
     public init(_ paper: some PaperGrainSettings, media: String = "dry") {
-        let raw = grainHeights(paper.pattern, paper.seed)
         let t = media == "wet" ? paper.wet : paper.dry
         flat = paper.pattern == "smooth"
-        if t.contrast == 1 && !t.invert {
-            heights = raw
-        } else {
-            heights = raw.map { r in
+        func tune(_ raw: [Float]) -> [Float] {
+            if t.contrast == 1 && !t.invert { return raw }
+            return raw.map { r in
                 let v = clamp01((Double(r) - 0.5) * t.contrast + 0.5)
                 return Float(t.invert ? 1 - v : v)
             }
         }
+        heights = tune(grainHeights(paper.pattern, paper.seed))
+        if BLENDED.contains(paper.pattern) {
+            heights2 = tune(grainHeights(paper.pattern, paper.seed + 1, GRAIN_TILE_2))
+            var sum = 0.0
+            for h in heights { sum += Double(h) }
+            mean = sum / Double(heights.count)
+        } else {
+            heights2 = nil
+            mean = 0.5
+        }
         scale = paper.scale
-        mirror = paper.tiling == "mirror"
+        // Noise tiles are seamless, so blended papers repeat plainly: mirrored tiles make a kaleidoscope.
+        mirror = paper.tiling == "mirror" && heights2 == nil
         ox = Double(paper.offset?.x ?? 0)
         oy = Double(paper.offset?.y ?? 0)
     }
 
-    /// Tile cell index for a coordinate in grain pixels (mirrored on odd tiles when mirroring).
-    @inline(__always) private func wrap(_ v: Int) -> Int {
-        let n = size
+    /// Cell index in an `n`-pixel tile for a coordinate in grain pixels (mirrored on odd tiles when mirroring).
+    @inline(__always) private func wrap(_ v: Int, _ n: Int) -> Int {
         if !mirror { return ((v % n) + n) % n }
         let p = ((v % (2 * n)) + 2 * n) % (2 * n)
         return p < n ? p : 2 * n - 1 - p
@@ -191,17 +212,23 @@ public final class PaperGrain: @unchecked Sendable {
     public func at(_ x: Double, _ y: Double) -> Double {
         let u = (x - ox) / scale - 0.5
         let v = (y - oy) / scale - 0.5
+        let h1 = sample(heights, size, u, v)
+        guard let h2 = heights2 else { return h1 }
+        let m = mean
+        return clamp01(m + W * (h1 - m) + W * (sample(h2, GRAIN_TILE_2, u, v) - m))
+    }
+
+    /// Bilinear height of tile `h` (`n` square) at grain position (u, v).
+    @inline(__always) private func sample(_ h: [Float], _ n: Int, _ u: Double, _ v: Double) -> Double {
         let x0 = JS.floor(u)
         let y0 = JS.floor(v)
         let fx = u - x0
         let fy = v - y0
-        let n = size
         let ix = Int(x0), iy = Int(y0)
-        let a = wrap(ix)
-        let b = wrap(ix + 1)
-        let c = wrap(iy) * n
-        let d = wrap(iy + 1) * n
-        let h = heights
+        let a = wrap(ix, n)
+        let b = wrap(ix + 1, n)
+        let c = wrap(iy, n) * n
+        let d = wrap(iy + 1, n) * n
         let top = Double(h[c + a]) + (Double(h[c + b]) - Double(h[c + a])) * fx
         let bot = Double(h[d + a]) + (Double(h[d + b]) - Double(h[d + a])) * fx
         return top + (bot - top) * fy

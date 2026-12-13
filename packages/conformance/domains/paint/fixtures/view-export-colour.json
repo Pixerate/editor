@@ -239,7 +239,7 @@
       "tool": "export_psd",
       "expect": {
         "result": {
-          "bytes": 6214,
+          "bytes": 6176,
           "data": "<binary>",
           "psb": false,
           "warnings": []

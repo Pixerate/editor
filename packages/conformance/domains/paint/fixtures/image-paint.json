@@ -164,7 +164,7 @@
           "file": "png/image-paint.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "4f2c9a6b16f1bd400a758f0ae6a9bff89b03dcf42880da89efb46f34b4d398b9",
+          "sha256": "1ffb7c5947875e22a92190520bd51181e31877314535bcb37045ae64f6ab05ad",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -233,7 +233,7 @@
           "file": "png/image-paint.9.png",
           "width": 48,
           "height": 32,
-          "sha256": "bcbc61925ed579a4949d96223796fc8e24a0830040b724d5562f6d652ff68ab3",
+          "sha256": "52a5bd5d451bfb290c77a5e137dac98f94d7963b73dcbd9f4633af2865ec3944",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -296,7 +296,7 @@
           "file": "png/image-paint.11.png",
           "width": 48,
           "height": 32,
-          "sha256": "fce617a244c0f72fef1b2c3133d6710ba4414cfc12b745962ba629dc790205f2",
+          "sha256": "959798a1ea07a3324e6846461121e9fc8cbe38d8e1f79329553d40d4ee3059fa",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -724,7 +724,7 @@
           "file": "png/image-paint.29.png",
           "width": 48,
           "height": 32,
-          "sha256": "d43a6d7df355078e810a758af74dac5b55933b31ceaeb92262d96c82273bd860",
+          "sha256": "7a4c08b6f33e3f608aff74acfb3dc16eae465ac1ee214c206f40b81f01278336",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

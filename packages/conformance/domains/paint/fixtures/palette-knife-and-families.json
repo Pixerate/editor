@@ -551,7 +551,7 @@
           "file": "png/palette-knife-and-families.6.png",
           "width": 48,
           "height": 32,
-          "sha256": "8645bd514be4ca1b05aed7067f590ea5211af251e4352dd54df7d1172424fadb",
+          "sha256": "36d3f5b1bb88b244ec2e89ffd9114f2df2e76d13a93b058120f367bf2ec4d05a",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -626,7 +626,7 @@
           "file": "png/palette-knife-and-families.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "14254e5b6bbf309000630ee31bf5f45116006840805ccd8e159178f773056848",
+          "sha256": "c2a90c271f8e143b8536a0dba8b2d3430fab9aed43b5a56485104ca1201438ed",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -966,7 +966,7 @@
           "file": "png/palette-knife-and-families.9.png",
           "width": 48,
           "height": 32,
-          "sha256": "14254e5b6bbf309000630ee31bf5f45116006840805ccd8e159178f773056848",
+          "sha256": "c2a90c271f8e143b8536a0dba8b2d3430fab9aed43b5a56485104ca1201438ed",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

@@ -56,7 +56,7 @@
           "file": "png/uv-thermo.2.png",
           "width": 64,
           "height": 64,
-          "sha256": "e0a0fd02d54c3a5e606c51504ac1c0eb784cba8749dfef6e6e6994abf286ebd5",
+          "sha256": "7cff9aa0dba1a9a564e5ab6002665e1c168d0908043948826af8d17f8f8dd1a7",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -83,7 +83,7 @@
           "file": "png/uv-thermo.3.png",
           "width": 64,
           "height": 64,
-          "sha256": "739a09afb57e000661d04a58efd99b2b5bfef474e6b5d8269420a2d0e70fcbde",
+          "sha256": "6647ea26b29dd9b0124b5703ad3669d2aa0863e01a7e021c3e158a9a261f2a8d",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -142,7 +142,7 @@
           "file": "png/uv-thermo.5.png",
           "width": 64,
           "height": 64,
-          "sha256": "f111654f91f07ddfde405086c6abd5c5e299f34118570bccf2d0919230ef9785",
+          "sha256": "04c7e9e78465b93285873365c7f34bee49aa161c44b5f4d89983f0d1909957ae",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -668,7 +668,7 @@
           "file": "png/uv-thermo.6.png",
           "width": 64,
           "height": 64,
-          "sha256": "38bcc95e493f2b5d968a0669b8f818ac2a194f5f49ee70de17b6fa5356b9142f",
+          "sha256": "217f84230fcb1a22182703af63933a3cf874dc3bcef23e89a21e642bb66141f8",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -743,7 +743,7 @@
           "file": "png/uv-thermo.8.png",
           "width": 64,
           "height": 64,
-          "sha256": "1f6c623f01e50bb65c45d9d72e602bfaa776e208cbcc19fb1e7bf415717068f6",
+          "sha256": "604c04302fc2475d86543023ada0d4990507ccd2ce2788b0bbc3b8fdf425bb9e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -761,7 +761,7 @@
           "file": "png/uv-thermo.9.png",
           "width": 64,
           "height": 64,
-          "sha256": "f111654f91f07ddfde405086c6abd5c5e299f34118570bccf2d0919230ef9785",
+          "sha256": "04c7e9e78465b93285873365c7f34bee49aa161c44b5f4d89983f0d1909957ae",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -1027,7 +1027,7 @@
           "file": "png/uv-thermo.10.png",
           "width": 64,
           "height": 64,
-          "sha256": "f111654f91f07ddfde405086c6abd5c5e299f34118570bccf2d0919230ef9785",
+          "sha256": "04c7e9e78465b93285873365c7f34bee49aa161c44b5f4d89983f0d1909957ae",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

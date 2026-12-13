@@ -104,7 +104,7 @@
           "file": "png/paper-regions.1.png",
           "width": 48,
           "height": 32,
-          "sha256": "1e29edf15d7080225a9e5be6a9ff88605acb7e6a1db191800f3afa942e05a221",
+          "sha256": "d5aed8421dd0d975233c5e8567656a537506b3497745c5c326ee932697e665cb",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -292,7 +292,7 @@
           "file": "png/paper-regions.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "b07b81a1c5b98ab1ccff06e5569eafba93ac38a46bce23969d9f7aea2c6206fe",
+          "sha256": "0e6f3a82be317969ebe07bf44523aa2490dc39e51ddb150f854fc596b96dc3ac",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -364,7 +364,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:qq-1h9xwp17r3p"
+              "@1": "pixerate-asset:14a-1mesewt4ryh"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -562,7 +562,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:qq-1h9xwp17r3p"
+              "@1": "pixerate-asset:14a-1mesewt4ryh"
             },
             "dpi": 300,
             "format": "pixerate-paint",

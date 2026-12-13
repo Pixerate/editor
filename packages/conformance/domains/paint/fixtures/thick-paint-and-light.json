@@ -69,7 +69,7 @@
           "file": "png/thick-paint-and-light.2.png",
           "width": 48,
           "height": 32,
-          "sha256": "d3bb55bb89397a37c6974ed90ea173f898c9e1a1a022f5b54be894eb7afe23de",
+          "sha256": "2927dadd0fb15025bce0137ef19fa1d20b9481b27b9fef9a572d947f9893a9c1",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -109,7 +109,7 @@
           "file": "png/thick-paint-and-light.4.png",
           "width": 48,
           "height": 32,
-          "sha256": "9a01c1b949c670da71b2d05a3174d2238b4fd55d931e624f41cd8968ff9f6014",
+          "sha256": "833ed08fa11559e913df7f2e93b731f145c6b7617fcbf35dfea2918ddd10545d",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -234,7 +234,7 @@
           "file": "png/thick-paint-and-light.9.png",
           "width": 48,
           "height": 32,
-          "sha256": "07f3b9da40c09cd049bbc762b1c6767ab355913a06377c04e081c7bae438c577",
+          "sha256": "6bbb33042bb50fd49d4b4565008478d07e6700848bb7eecfc72f0543ff276825",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -320,7 +320,7 @@
           "file": "png/thick-paint-and-light.13.png",
           "width": 48,
           "height": 32,
-          "sha256": "f32a3be182a2828dc954209821d709a5f8a31e663c5ca83cbee0d1a6a47a2166",
+          "sha256": "0b1c297471068b23848ea221b263f29d0dbbc27c344773becc5e625fb6993fb2",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -342,7 +342,7 @@
           "file": "png/thick-paint-and-light.14.png",
           "width": 48,
           "height": 32,
-          "sha256": "2afc5d918c6031c6465d394808184524fadd599fa2ded3fc838966c77aeb716b",
+          "sha256": "088c0229aaa1cba0d35abf60bb1f8371840950ef7fd9c08cd74d1b30cf910e8a",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -803,7 +803,7 @@
           "file": "png/thick-paint-and-light.15.png",
           "width": 48,
           "height": 32,
-          "sha256": "2afc5d918c6031c6465d394808184524fadd599fa2ded3fc838966c77aeb716b",
+          "sha256": "088c0229aaa1cba0d35abf60bb1f8371840950ef7fd9c08cd74d1b30cf910e8a",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

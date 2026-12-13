@@ -146,8 +146,11 @@ describe('sticker provider contract', () => {
 });
 
 describe('stickers in the paint editor', () => {
-  /** sticker-stars on cold-pressed paper, sprayed along a wave, with a heart placed on top: the pixels before stickers had refs (since sticker strokes end with a sticker at their end). */
-  const BEFORE_REFS = '6bb73d4b5cca';
+  /**
+   * sticker-stars on cold-pressed paper, sprayed along a wave, with a heart placed on top: the pixels before stickers had refs (since sticker strokes end with a sticker at their end).
+   * The paper shows through, so a change to its grain changes this digest (last: the blended grain tiles, #1114).
+   */
+  const BEFORE_REFS = '4eba7695a9a7';
   const wave = Array.from({ length: 81 }, (_, i) => ({ x: 30 + i * 4, y: 100 + Math.sin(i / 8) * 40, pressure: 0.5 + 0.5 * Math.sin(i / 20), t: i * 10 }));
 
   it('a saved brush with bare stamps reads as editor refs and paints exactly as before', () => {

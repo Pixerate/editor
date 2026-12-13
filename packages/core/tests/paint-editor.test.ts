@@ -10,7 +10,10 @@ import {
   createPaintBrushLibraryToolProvider,
   BUILTIN_BRUSHES,
   DryStroke,
+  BLENDED_GRAIN_PATTERNS,
   GRAIN_PATTERNS,
+  GRAIN_TILE,
+  GRAIN_TILE_2,
   PAPER_LIBRARY,
   PaintEditorController,
   PaintEditorError,
@@ -73,6 +76,8 @@ describe('paper', () => {
   it('every grain pattern stays in 0..1, varies (except smooth) and tiles seamlessly', () => {
     for (const pattern of GRAIN_PATTERNS) {
       const g = new PaperGrain(normalizePaper({ pattern, tiling: 'repeat' }));
+      // Irregular papers blend a 256 px and a 379 px tile, so they repeat only every 256 × 379 px.
+      const period = BLENDED_GRAIN_PATTERNS.includes(pattern) ? GRAIN_TILE * GRAIN_TILE_2 : GRAIN_TILE;
       let lo = 1;
       let hi = 0;
       for (let y = 0; y < 256; y += 3)
@@ -82,19 +87,37 @@ describe('paper', () => {
           hi = Math.max(hi, h);
           expect(h).toBeGreaterThanOrEqual(0);
           expect(h).toBeLessThanOrEqual(1);
-          expect(Math.abs(g.at(x + 256.5, y + 0.5) - h)).toBeLessThan(1e-6);
+          expect(Math.abs(g.at(x + period + 0.5, y + period + 0.5) - h)).toBeLessThan(1e-6);
         }
       if (pattern === 'smooth') expect(hi - lo).toBe(0);
       else expect(hi - lo, pattern).toBeGreaterThan(0.25);
     }
   });
 
-  it('mirror tiling reflects alternate tiles; a new seed is a new sheet', () => {
-    const g = new PaperGrain(normalizePaper({ pattern: 'cold-pressed', tiling: 'mirror' }));
+  it('mirror tiling reflects alternate tiles of woven papers; a new seed is a new sheet', () => {
+    const g = new PaperGrain(normalizePaper({ pattern: 'laid', tiling: 'mirror' }));
     expect(g.at(256 + 10.5, 40.5)).toBeCloseTo(g.at(256 - 10.5, 40.5), 5);
     const a = new PaperGrain(normalizePaper({ pattern: 'cold-pressed', seed: 1 }));
     const b = new PaperGrain(normalizePaper({ pattern: 'cold-pressed', seed: 2 }));
     expect(a.at(50, 50)).not.toBeCloseTo(b.at(50, 50), 4);
+  });
+
+  it('irregular papers show no repeat at the tile size, mirrored or not (#1114)', () => {
+    for (const tiling of ['repeat', 'mirror'] as const) {
+      const g = new PaperGrain(normalizePaper({ pattern: 'cold-pressed', tiling }));
+      let same = 0;
+      let mirrored = 0;
+      let n = 0;
+      for (let y = 0.5; y < 256; y += 7)
+        for (let x = 0.5; x < 256; x += 7) {
+          n++;
+          if (Math.abs(g.at(x + 256, y) - g.at(x, y)) < 0.02) same++;
+          if (Math.abs(g.at(512 - x, y) - g.at(x, y)) < 0.02) mirrored++;
+        }
+      // Unrelated heights agree within 0.02 only by chance (well under a fifth of samples).
+      expect(same / n, tiling).toBeLessThan(0.2);
+      expect(mirrored / n, tiling).toBeLessThan(0.2);
+    }
   });
 
   it('dry media catch the peaks: more pressure reaches the valleys, depth 0 ignores the grain', () => {

@@ -309,7 +309,7 @@
           "file": "png/procedural-brushes.7.png",
           "width": 48,
           "height": 32,
-          "sha256": "78db2b32ee342c32aa60e46cfa851d5dbc10b848132a8bbdeb45e10dc76377c3",
+          "sha256": "416df164601ab5332a2f7cb001de96b647cfbc55e8254086a7ad0e4cad0a41a1",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -353,7 +353,7 @@
           "file": "png/procedural-brushes.8.png",
           "width": 48,
           "height": 32,
-          "sha256": "38e4ab65073e98bec4086e473aad22477a67c4ff885f4e6633b8f260b29ed9f4",
+          "sha256": "65a13a2eef9df892a80e273edb85190a813531d8270e5165fc4bc0a38799a173",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -394,7 +394,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:5vi-1qqkn22od7h"
+              "@1": "pixerate-asset:5vi-1nfyv9umbr2"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -887,7 +887,7 @@
           "file": "png/procedural-brushes.9.png",
           "width": 48,
           "height": 32,
-          "sha256": "11463c673f20087c1e4dfb0e7ac9bd92dd0d48598dd405c36dde0d9d7e82463b",
+          "sha256": "e32178e9b2d81d21a490d4ac95d77162267a520d00ac25b16990385a31e0d5dd",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

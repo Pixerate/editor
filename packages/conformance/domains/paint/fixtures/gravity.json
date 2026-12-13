@@ -175,7 +175,7 @@
                 "x": 0,
                 "y": 3
               },
-              "wetCells": 2119
+              "wetCells": 2150
             }
           ],
           "steps": 60,
@@ -185,7 +185,7 @@
           "file": "png/gravity.4.png",
           "width": 64,
           "height": 64,
-          "sha256": "6cedcc1532c5e1a94b7eb7dd0a7eaab30de7a13f62660fcd76abacc6d9254c75",
+          "sha256": "64026e06bae054239e435d5396507a7076574ffce6d4e6a7f440aef90377fb01",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -253,7 +253,7 @@
                 "x": 0,
                 "y": 3
               },
-              "wetCells": 2119
+              "wetCells": 2150
             }
           ],
           "message": "Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.",
@@ -359,7 +359,7 @@
                 "x": 0,
                 "y": 3
               },
-              "wetCells": 2166
+              "wetCells": 2196
             }
           ],
           "steps": 40,
@@ -369,7 +369,7 @@
           "file": "png/gravity.8.png",
           "width": 64,
           "height": 64,
-          "sha256": "9cce5c38db24e378a616a30ec7897ec5a792380a73467536c1aabf47f935e190",
+          "sha256": "a3ca184de461b237f10d6948536904b5986e438c301f33862f0f627086b49767",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -525,7 +525,7 @@
                 "x": 0,
                 "y": 0
               },
-              "wetCells": 2468
+              "wetCells": 2491
             }
           ],
           "steps": 30,
@@ -535,7 +535,7 @@
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:5ha-1iwcdki3qfn"
+              "@1": "pixerate-asset:5jm-1ivsgc68zw4"
             },
             "dpi": 300,
             "format": "pixerate-paint",
