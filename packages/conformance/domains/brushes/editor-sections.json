@@ -29789,6 +29789,26 @@
             "value": 0.35
           },
           {
+            "kind": "slider",
+            "path": "iridescence.contour",
+            "label": "Oil contours",
+            "ariaLabel": "Brush oil contours",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
+          },
+          {
+            "kind": "slider",
+            "path": "iridescence.settle",
+            "label": "Settle time (s)",
+            "ariaLabel": "Brush settle time (s)",
+            "min": 0,
+            "max": 10,
+            "step": 0.1,
+            "value": 0
+          },
+          {
             "kind": "toggle",
             "path": "glitter",
             "label": "Glitter",
@@ -30677,6 +30697,26 @@
             "min": 0,
             "max": 1,
             "step": 0.01,
+            "value": 0
+          },
+          {
+            "kind": "slider",
+            "path": "iridescence.contour",
+            "label": "Oil contours",
+            "ariaLabel": "Brush oil contours",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
+          },
+          {
+            "kind": "slider",
+            "path": "iridescence.settle",
+            "label": "Settle time (s)",
+            "ariaLabel": "Brush settle time (s)",
+            "min": 0,
+            "max": 10,
+            "step": 0.1,
             "value": 0
           },
           {

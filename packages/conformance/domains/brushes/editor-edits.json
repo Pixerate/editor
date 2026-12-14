@@ -31098,6 +31098,102 @@
   },
   {
     "brush": "scarab-lacquer",
+    "path": "iridescence.contour",
+    "value": 1,
+    "result": {
+      "id": "scarab-lacquer",
+      "name": "Scarab lacquer",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "iridescent",
+      "family": "iridescent",
+      "tip": {
+        "shape": "round",
+        "size": 22,
+        "hardness": 0.75,
+        "spacing": 0.06
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "minSize": 0.3
+      },
+      "behaviour": {
+        "surface": "thick",
+        "thick": {
+          "thickness": 0.7,
+          "gloss": 0.85,
+          "metallic": 0.5
+        }
+      },
+      "iridescence": {
+        "thickness": 480,
+        "pressureToThickness": 0.35,
+        "ior": 1.65,
+        "contour": 1
+      },
+      "colour": {
+        "default": "#065f46",
+        "palette": [
+          "#065f46",
+          "#1e3a8a",
+          "#581c87",
+          "#7c2d12",
+          "#111827"
+        ]
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "scarab-lacquer",
+    "path": "iridescence.settle",
+    "value": 10,
+    "result": {
+      "id": "scarab-lacquer",
+      "name": "Scarab lacquer",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "iridescent",
+      "family": "iridescent",
+      "tip": {
+        "shape": "round",
+        "size": 22,
+        "hardness": 0.75,
+        "spacing": 0.06
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "minSize": 0.3
+      },
+      "behaviour": {
+        "surface": "thick",
+        "thick": {
+          "thickness": 0.7,
+          "gloss": 0.85,
+          "metallic": 0.5
+        }
+      },
+      "iridescence": {
+        "thickness": 480,
+        "pressureToThickness": 0.35,
+        "ior": 1.65,
+        "settle": 10
+      },
+      "colour": {
+        "default": "#065f46",
+        "palette": [
+          "#065f46",
+          "#1e3a8a",
+          "#581c87",
+          "#7c2d12",
+          "#111827"
+        ]
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "scarab-lacquer",
     "path": "glitter",
     "value": true,
     "result": {
@@ -33244,6 +33340,78 @@
         "thickness": 605,
         "ior": 1.8,
         "pressureToThickness": 1
+      },
+      "glitter": {
+        "amount": 0.55,
+        "size": 1.5
+      },
+      "colour": {
+        "default": "#111111"
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "colourshift-flake",
+    "path": "iridescence.contour",
+    "value": 1,
+    "result": {
+      "id": "colourshift-flake",
+      "name": "Colourshift flake",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "iridescent",
+      "family": "iridescent",
+      "tip": {
+        "shape": "round",
+        "size": 26,
+        "hardness": 0.6,
+        "spacing": 0.06
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.4
+      },
+      "iridescence": {
+        "thickness": 605,
+        "ior": 1.8,
+        "contour": 1
+      },
+      "glitter": {
+        "amount": 0.55,
+        "size": 1.5
+      },
+      "colour": {
+        "default": "#111111"
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "colourshift-flake",
+    "path": "iridescence.settle",
+    "value": 10,
+    "result": {
+      "id": "colourshift-flake",
+      "name": "Colourshift flake",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "iridescent",
+      "family": "iridescent",
+      "tip": {
+        "shape": "round",
+        "size": 26,
+        "hardness": 0.6,
+        "spacing": 0.06
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.4
+      },
+      "iridescence": {
+        "thickness": 605,
+        "ior": 1.8,
+        "settle": 10
       },
       "glitter": {
         "amount": 0.55,

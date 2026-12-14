@@ -118,7 +118,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('hydrochromic', 'hydrochromic', ['wetColor', 'threshold'], CHROMIC),
   ...each('phosphor', 'phosphor', ['color', 'amount'], CHROMIC),
   ...each('marbling', 'marbling', ['action', 'tines', 'spacing', 'strength'], CHROMIC),
-  ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
+  ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior', 'contour', 'settle'], FILM),
   ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
   ...each('puff', 'puff', ['expansion', 'threshold', 'foam'], ['impasto']),
   ...each('encaustic', 'encaustic', ['melt', 'flow', 'blend'], ['impasto']),
