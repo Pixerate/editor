@@ -22,6 +22,7 @@ import { MAX_STICKER_STAMPS, type StampKind } from './stickers';
 import type { StickerRef } from '../stickers/types';
 import type { WetEngineInfo, WetGpuMode } from './wet';
 import { vortexGuideSegments } from './vortex';
+import { rippleGuideSegments } from './ripple';
 import { isPalmTouch, pointerToPenPoint, type PointerSample } from './input';
 import { MAX_ZOOM, MIN_ZOOM, screenToDocument } from './view';
 import { hsvToRgb, parseHexColor, rgbToHexColor, rgbToHsv, wheelToHue, type ColorWheel } from './color';
@@ -533,7 +534,7 @@ export class PaintCanvasPresenter {
   }
 }
 
-export type GuideOverlayKind = 'symmetry' | 'perspective' | 'snap' | 'stencil' | 'sticker' | 'stroke' | 'vortex' | 'vortex-reach' | 'portal' | 'portal-angle';
+export type GuideOverlayKind = 'symmetry' | 'perspective' | 'snap' | 'stencil' | 'sticker' | 'stroke' | 'vortex' | 'vortex-reach' | 'ripple' | 'ripple-reach' | 'portal' | 'portal-angle';
 
 import { portalOutline } from './portals';
 
@@ -548,6 +549,11 @@ export function guideOverlay(controller: PaintEditorController, drag?: { id: str
   const active = controller.activeStroke;
   if (active?.open && (active.init.brush.engine === 'vortex' || (active.init.brush.engine === 'wet' && active.init.brush.wet.tool === 'vortex'))) {
     for (const seg of vortexGuideSegments(active.points, active.init.brush, active.init.copies)) {
+      out.push(seg);
+    }
+  }
+  if (active?.open && active.init.brush.engine === 'ripple') {
+    for (const seg of rippleGuideSegments(active.points, active.init.brush, active.init.copies)) {
       out.push(seg);
     }
   }
@@ -594,7 +600,7 @@ export function guideOverlay(controller: PaintEditorController, drag?: { id: str
   return out;
 }
 
-export { ANTIMATTER_SLIDERS, BRUSH_SLIDERS, brushEngineControls, CULTURE_SLIDERS, GHOST_SLIDERS, IRIDESCENCE_SLIDERS, multiColorSliders, MUTATION_SLIDERS, patchBrushValue, VORTEX_SLIDERS, type BrushEngineControls, type SliderControl } from './brush-controls';
+export { ANTIMATTER_SLIDERS, BRUSH_SLIDERS, brushEngineControls, CULTURE_SLIDERS, GHOST_SLIDERS, IRIDESCENCE_SLIDERS, multiColorSliders, MUTATION_SLIDERS, patchBrushValue, RIPPLE_SLIDERS, VORTEX_SLIDERS, type BrushEngineControls, type SliderControl } from './brush-controls';
 import type { SliderControl } from './brush-controls';
 import type { PaintSurface } from './surface';
 

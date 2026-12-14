@@ -469,6 +469,30 @@ public final class PaintEditorModel {
         attempt { _ = try controller.setBrushFacets(patchPath([:], "vortex.direction", .string(direction))) }
     }
 
+    /// The water-ripple sliders (`PaintUITables.sliders.ripple`).
+    public var rippleSliders: [PaintUISlidersRippleItem] { tables.sliders.ripple }
+
+    /// The value of a ripple slider (`ripple.reach`, `ripple.amplitude`, `ripple.wavelength`, `ripple.damping`, `ripple.sheen`, `ripple.duration`).
+    public func rippleValue(_ path: String) -> Double {
+        track()
+        let r = brushRipple(controller.brush)
+        switch path {
+        case "ripple.reach": return r.reach
+        case "ripple.amplitude": return r.amplitude
+        case "ripple.wavelength": return r.wavelength
+        case "ripple.damping": return r.damping
+        case "ripple.sheen": return r.sheen
+        case "ripple.duration": return r.duration
+        default: return 0
+        }
+    }
+
+    /// Sets a ripple slider (`set_brush` with `marks.<key>`; editor state, not an undo step).
+    public func setRippleValue(_ path: String, _ value: Double) {
+        let key = path.replacingOccurrences(of: "ripple.", with: "marks.")
+        attempt { _ = try controller.setBrushFacets(patchPath([:], key, .number(value))) }
+    }
+
     /// Sets an antimatter slider (`set_brush` with `marks.<key>`; editor state, not an undo step).
     public func setAntimatterValue(_ path: String, _ value: Double) {
         let key = path.replacingOccurrences(of: "antimatter.", with: "marks.")
@@ -1013,8 +1037,11 @@ public final class PaintEditorModel {
         let gpuBefore = controller.wet.world?.gpuActive
         isQuietFrameChange = true
         let ran = controller.tickWet(now, maxSteps: maxSteps)
-        // Vortex winding (`marks.duration`) plays in the view while no stroke is open.
-        if controller.activeStroke == nil { controller.stepVortexAnimations(now) }
+        // Vortex winding (`marks.duration`) and outward water ripples play in the view while no stroke is open.
+        if controller.activeStroke == nil {
+            controller.stepVortexAnimations(now)
+            controller.stepRippleAnimations(now)
+        }
         // Antimatter blasts expand on the same clock (view only; the document stays as committed).
         controller.tickBlastAnimation(now)
         isQuietFrameChange = false

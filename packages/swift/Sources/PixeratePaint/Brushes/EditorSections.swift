@@ -206,7 +206,7 @@ private let MEDIUM_LABELS = ["paint": "Paint", "ink": "Ink", "dry": "Dry media",
 private let TOOL_LABELS = ["eraser": "Eraser", "blender": "Blender", "smudge": "Smudge", "water": "Add water", "dryer": "Dry", "blow": "Blow", "blot": "Blot", "wet-blend": "Wet blend", "wet-drag": "Wet smudge", "knife": "Palette knife"]
 private let FAMILY_LABELS = ["dry": "Dry", "ink": "Ink", "wet": "Wet", "thick": "Thick", "metallic": "Metallic", "spray": "Spray", "glow": "Glow", "iridescent": "Iridescent", "strands": "Strands", "stickers": "Stickers", "living": "Living", "ethereal": "Ethereal", "volatile": "Volatile", "reactive": "Reactive"]
 private let SHAPE_LABELS = ["round": "Round", "flat": "Flat", "chisel": "Chisel", "bristle": "Bristle", "stamp": "Stamp"]
-private let MARKS_LABELS = ["continuous": "Continuous", "scatter": "Spray", "particles": "Particles", "objects": "Stickers", "antimatter": "Antimatter", "scraper": "Scraper", "vortex": "Vortex", "portal": "Portal"]
+private let MARKS_LABELS = ["continuous": "Continuous", "scatter": "Spray", "particles": "Particles", "objects": "Stickers", "antimatter": "Antimatter", "scraper": "Scraper", "vortex": "Vortex", "ripple": "Ripple", "portal": "Portal"]
 /// How an animated sticker's frames are picked along a stroke (`marks.frameMode`).
 private let STICKER_FRAME_MODE_LABELS = ["perform": "Play as drawn", "random": "Random frame"]
 private let VORTEX_DIRECTION_LABELS = ["follow": "Follow stroke", "cw": "Clockwise", "ccw": "Counter-clockwise"]
@@ -435,7 +435,7 @@ private func shapeControls(_ x: EditorContext) -> [BrushEditorControl?] {
 
 /// Whether the brush lays dabs that take tip grain, several dabs per step and flips.
 private func laysDabs(_ x: EditorContext) -> Bool {
-    DAB_ENGINES.contains(x.engine) && x.engineOk && x.shape != "bristle" && x.marks != "particles" && x.marks != "objects" && x.marks != "vortex"
+    DAB_ENGINES.contains(x.engine) && x.engineOk && x.shape != "bristle" && x.marks != "particles" && x.marks != "objects" && x.marks != "vortex" && x.marks != "ripple"
 }
 
 /// Tip grain: texture inside each dab, where the host has it and the brush lays dabs (nil: no section).
@@ -472,7 +472,7 @@ private func marksControls(_ x: EditorContext) -> [BrushEditorControl?] {
     if marks == "antimatter" { out.append(x.choice("marks.invertMode", "Inversion mode", options(ANTIMATTER_INVERT_MODES, ["rgb": "RGB", "oklab": "OKLab"]), "rgb")) }
     if marks == "objects" { out.append(x.choice("marks.frameMode", "Animated frames", options(STICKER_FRAME_MODES, STICKER_FRAME_MODE_LABELS), "perform")) }
     if marks == "vortex" { out.append(x.choice("marks.direction", "Direction", options(VORTEX_DIRECTIONS, VORTEX_DIRECTION_LABELS), "follow")) }
-    let laid = engineSliders("particles", "particle.") + engineSliders("objects", "sticker.") + engineSliders("antimatter", "antimatter.") + engineSliders("scraper", "scraper.") + engineSliders("vortex", "vortex.")
+    let laid = engineSliders("particles", "particle.") + engineSliders("objects", "sticker.") + engineSliders("antimatter", "antimatter.") + engineSliders("scraper", "scraper.") + engineSliders("vortex", "vortex.") + engineSliders("ripple", "ripple.")
     out += laid.map { x.slider($0) }
     return out
 }
@@ -498,7 +498,7 @@ private func feelControls(_ x: EditorContext) -> [BrushEditorControl?] {
     return out
 }
 
-private let SPECIAL_SLIDER_PREFIXES = ["bristle", "particle", "sticker", "antimatter", "scraper", "vortex", "iridescence", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "ghost", "mutation"]
+private let SPECIAL_SLIDER_PREFIXES = ["bristle", "particle", "sticker", "antimatter", "scraper", "vortex", "ripple", "iridescence", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "ghost", "mutation"]
 
 private func behaviourControls(_ x: EditorContext) -> [BrushEditorControl?] {
     let profile = x.profile
@@ -620,7 +620,7 @@ private func specialtySupport(_ x: EditorContext) -> [String: Bool] {
     let smartInks = x.profile.id == "paint" && lays
     let chromic = smartInks && CHROMIC_UI.contains(engine)
     let reservoir = x.brush.path("behaviour.exchange.reservoir").map(jsTruthy) ?? false
-    let film = x.full(x.profile.iridescence ?? "none") && x.engineControls?.iridescence == true && marks != "objects" && marks != "antimatter"
+    let film = x.full(x.profile.iridescence ?? "none") && x.engineControls?.iridescence == true && marks != "objects" && marks != "antimatter" && marks != "ripple"
     return [
         "fluorescence": smartInks,
         "thermochromic": smartInks,
@@ -639,7 +639,7 @@ private func specialtySupport(_ x: EditorContext) -> [String: Bool] {
         // Flock lies in the film channel like glitter, but a vortex only swirls it.
         "flock": film && engine != "vortex",
         "ghost": engine == "wet" && x.profile.surfaces.contains("wet") && x.full(x.profile.light) && !x.has("mutation"),
-        "mutation": x.profile.id == "paint" && ["dab", "wet", "impasto", "particle", "bristle"].contains(engine) && marks != "objects" && marks != "antimatter" && !reservoir,
+        "mutation": x.profile.id == "paint" && ["dab", "wet", "impasto", "particle", "bristle"].contains(engine) && marks != "objects" && marks != "antimatter" && marks != "ripple" && !reservoir,
         "livePatterns": engine == "wet" && x.full(x.profile.livePatterns ?? "none"),
     ]
 }
@@ -721,7 +721,7 @@ private func colourControls(_ x: EditorContext) -> [BrushEditorControl?] {
 
 // MARK: - Scope
 
-private let MARKS_WORDS = ["particles": "particle marks", "objects": "sticker marks", "continuous": "continuous marks", "antimatter": "antimatter marks", "scraper": "scraper marks", "vortex": "vortex marks", "portal": "portal marks"]
+private let MARKS_WORDS = ["particles": "particle marks", "objects": "sticker marks", "continuous": "continuous marks", "antimatter": "antimatter marks", "scraper": "scraper marks", "vortex": "vortex marks", "ripple": "ripple marks", "portal": "portal marks"]
 
 private let HIDDEN_WORDS: [String: String] = [
     "behaviour.exchange.reservoir": "a Mixer Brush reservoir", "behaviour.exchange": "paint pick-up", "behaviour.grain": "paper grain", "tip.grain": "tip grain",

@@ -290,7 +290,7 @@
       "additionalProperties": false
     },
     "marks": {
-      "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
+      "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), ripple (damped concentric water-refraction ripples outward through existing paint), or portal (makes a portal that strokes pass through to the other portals).",
       "oneOf": [
         {
           "type": "object",
@@ -684,6 +684,57 @@
               "minimum": 0,
               "maximum": 3,
               "description": "Seconds the view-only winding animation takes on screen; 0 shows the final result at once (default 1.2)."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Water-ripple distortion: the drawn path sends damped concentric refraction ripples and liquid crest sheen outward through the paint underneath at pen-up. Missing fields take their defaults.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "ripple",
+              "description": "Always \"ripple\"."
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 12,
+              "description": "How far ripples spread outward from the stroke, in tip radii (default 4). Pressure scales the local reach."
+            },
+            "amplitude": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Refraction strength of the ripples (default 0.55)."
+            },
+            "wavelength": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 4,
+              "description": "Distance between wave crests, in tip radii (default 1.1)."
+            },
+            "damping": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How quickly outer rings fade out (default 0.45)."
+            },
+            "sheen": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Liquid specular sheen on wave crests and troughs (default 0.35; 0 is pure colourless refraction)."
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3,
+              "description": "Seconds the outward-propagating ripple animation plays on screen; 0 shows the final result at once (default 1)."
             }
           },
           "required": [

@@ -205,6 +205,17 @@ public struct PaintCanvasView: View {
                     ))
                 }
             }
+            if b.engine == "ripple" {
+                for seg in active.rippleGuides {
+                    let isReach = seg.kind == "ripple-reach"
+                    out.append(GuideLine(
+                        from: seg.from,
+                        to: seg.to,
+                        color: Color(red: 0.024, green: 0.714, blue: 0.831).opacity(isReach ? 0.45 : 0.9),
+                        dashed: isReach
+                    ))
+                }
+            }
         }
         return out
     }

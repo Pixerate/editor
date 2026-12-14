@@ -78,6 +78,16 @@ export const VORTEX_SLIDERS: readonly SliderControl[] = [
   { path: 'vortex.duration', label: 'Duration', min: 0, max: 3, step: 0.1 },
 ];
 
+/** The water-ripple sliders (`ripple` engine). */
+export const RIPPLE_SLIDERS: readonly SliderControl[] = [
+  { path: 'ripple.reach', label: 'Reach', min: 1, max: 12, step: 0.1 },
+  { path: 'ripple.amplitude', label: 'Strength', min: 0, max: 1, step: 0.01 },
+  { path: 'ripple.wavelength', label: 'Wavelength', min: 0.3, max: 4, step: 0.05 },
+  { path: 'ripple.damping', label: 'Damping', min: 0, max: 1, step: 0.01 },
+  { path: 'ripple.sheen', label: 'Sheen', min: 0, max: 1, step: 0.01 },
+  { path: 'ripple.duration', label: 'Duration', min: 0, max: 3, step: 0.1 },
+];
+
 /** The thin-film iridescence sliders (appended when `brush.iridescence` is set). */
 export const IRIDESCENCE_SLIDERS: readonly SliderControl[] = [
   { path: 'iridescence.thickness', label: 'Film thickness (nm)', min: 100, max: 1000, step: 5 },
@@ -295,6 +305,15 @@ function engineControls(brush: Pick<PaintBrush, 'engine'> & { wet?: PaintBrush['
         multicolor: false,
         load: false,
         vortexDirection: true,
+      };
+    case 'ripple':
+      return {
+        title: 'Ripple',
+        sliders: [...RIPPLE_SLIDERS],
+        mixingPath: null,
+        dirty: false,
+        multicolor: false,
+        load: false,
       };
     case 'blender':
       return {

@@ -220,7 +220,7 @@ export function resolveVortexSpinSign(
   return sign;
 }
 
-function pointInPolygon(x: number, y: number, poly: readonly PenPoint[]): boolean {
+export function pointInPolygon(x: number, y: number, poly: readonly PenPoint[]): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const xi = poly[i]!.x;
@@ -233,7 +233,7 @@ function pointInPolygon(x: number, y: number, poly: readonly PenPoint[]): boolea
   return inside;
 }
 
-function smoothGrid3x3(src: Float32Array, cols: number, rows: number, passes = 2): Float32Array {
+export function smoothGrid3x3(src: Float32Array, cols: number, rows: number, passes = 2): Float32Array {
   let cur = new Float32Array(src);
   let tmp = new Float32Array(src.length);
   for (let p = 0; p < passes; p++) {
@@ -261,7 +261,7 @@ function smoothGrid3x3(src: Float32Array, cols: number, rows: number, passes = 2
   return cur;
 }
 
-function smoothstep(edge0: number, edge1: number, x: number): number {
+export function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
@@ -664,7 +664,7 @@ function sameTileContent(a: Tile | undefined, b: Tile | undefined): boolean {
   return true;
 }
 
-function surfaceDiffers(a: TiledSurface, b: TiledSurface): boolean {
+export function surfaceDiffers(a: TiledSurface, b: TiledSurface): boolean {
   if (a === b) return false;
   if (a.tiles.size !== b.tiles.size) return true;
   for (const [k, ta] of a.tiles) {

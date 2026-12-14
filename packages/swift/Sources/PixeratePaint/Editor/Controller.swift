@@ -345,6 +345,8 @@ public final class PaintEditorController {
     var lastShyMoves: [ShyMove] = []
     /// The antimatter blast expansion animation (view only; `ControllerBlastAnimation.swift`).
     let blastAnimation = BlastAnimationState()
+    /// The water-ripple outward propagation animation (view only; `ControllerRippleAnimation.swift`).
+    let ripplePlayback = RipplePlayback()
     /// The compositor the canvas view draws with: its per-tile cache makes redraws touch only changed tiles.
     lazy var viewCompositor = createPaintCompositor()
     /// The editor's own sticker library (find_stickers, describe_sticker).
@@ -576,6 +578,7 @@ public final class PaintEditorController {
         flushCulturePreview()
         culturePaused = true
         clearBlastAnimation()
+        clearRippleAnimation()
         guard let e = undoStack.popLast() else { return nil }
         redoStack.append(e)
         holdingEmits {
@@ -608,6 +611,7 @@ public final class PaintEditorController {
         if liveStroke != nil || liveGroup != nil { return nil }
         flushCulturePreview()
         clearBlastAnimation()
+        clearRippleAnimation()
         guard let e = redoStack.popLast() else { return nil }
         undoStack.append(e)
         holdingEmits {
@@ -662,6 +666,7 @@ public final class PaintEditorController {
         }
         resetMutations()
         clearBlastAnimation()
+        clearRippleAnimation()
         age = DEFAULT_AGE
         xrayView = false
         // A new sheet of the same paper stays on the same surface.
@@ -2166,6 +2171,14 @@ public final class PaintEditorController {
             scraperDriver = try scraperSessionDriver(d, &i, &layer, brush)
         } else if isWetBrush(brush) {
             wetInit = try wetSessionDriver(d, &i, &layer, brush, effect)
+        } else if brush.engine == "ripple" {
+            let targetIds = Set(rippleTargets(d, layer.id, i.targets).map(\.id))
+            let wetVis = wet.wetLayerIds().filter { targetIds.contains($0) }
+            if !wetVis.isEmpty {
+                dryLayersFirst(wetVis)
+                didDry = true
+                if let dried = findLayer(doc.layers, layer.id)?.layer { layer = dried }
+            }
         } else if brush.engine == "antimatter" {
             var targetIds = Set(antimatterTargets(d, i.targets).map(\.id))
             targetIds.insert(layer.id)
@@ -2253,7 +2266,7 @@ public final class PaintEditorController {
             withLight.thick = d.thick?.get(layer.id) ?? emptyThickChannels()
         } else if brush.engine == "vortex" {
             withLight.relief = d.thick?.get(layer.id)
-        } else if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" {
+        } else if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && brush.engine != "ripple" {
             addFilmInputs(&withLight, d.thick?.get(layer.id), brush)
         }
         if brush.engine == "sticker" {
@@ -2268,13 +2281,18 @@ public final class PaintEditorController {
             let sourceDoc = didDry ? doc : d
             withLight.antimatter = antimatterTargets(sourceDoc, i.targets)
         }
+        if brush.engine == "ripple" {
+            let sourceDoc = didDry ? doc : d
+            withLight.ripple = rippleTargets(sourceDoc, layer.id, i.targets)
+        }
         withLight.stampArt = stampArt
-        if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.light.amount > 0 || d.light?.get(layer.id) != nil) { withLight.light = d.light?.get(layer.id) ?? emptyLight() }
-        if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.ferro.amount > 0 || d.ferro?.get(layer.id) != nil) { withLight.ferro = d.ferro?.get(layer.id) ?? emptyFerro() }
-        if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.fluorescence.amount > 0 || d.fluor?.get(layer.id) != nil) { withLight.fluor = d.fluor?.get(layer.id) ?? emptyFluor() }
-        if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.thermochromic.hotColor != nil || d.thermo?.get(layer.id) != nil) { withLight.thermo = d.thermo?.get(layer.id) ?? emptyThermo() }
-        if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brushChroma(brush) != nil || d.chroma?.get(layer.id) != nil) { withLight.chroma = d.chroma?.get(layer.id) ?? emptyChroma() }
-        if wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && (brush.phosphor != nil || d.phosphor?.get(layer.id) != nil) { withLight.phosphor = d.phosphor?.get(layer.id) ?? emptyPhosphor() }
+        let noTwins = wetInit == nil && scraperDriver == nil && brush.engine != "sticker" && brush.engine != "antimatter" && brush.engine != "ripple"
+        if noTwins && (brush.light.amount > 0 || d.light?.get(layer.id) != nil) { withLight.light = d.light?.get(layer.id) ?? emptyLight() }
+        if noTwins && (brush.ferro.amount > 0 || d.ferro?.get(layer.id) != nil) { withLight.ferro = d.ferro?.get(layer.id) ?? emptyFerro() }
+        if noTwins && (brush.fluorescence.amount > 0 || d.fluor?.get(layer.id) != nil) { withLight.fluor = d.fluor?.get(layer.id) ?? emptyFluor() }
+        if noTwins && (brush.thermochromic.hotColor != nil || d.thermo?.get(layer.id) != nil) { withLight.thermo = d.thermo?.get(layer.id) ?? emptyThermo() }
+        if noTwins && (brushChroma(brush) != nil || d.chroma?.get(layer.id) != nil) { withLight.chroma = d.chroma?.get(layer.id) ?? emptyChroma() }
+        if noTwins && (brush.phosphor != nil || d.phosphor?.get(layer.id) != nil) { withLight.phosphor = d.phosphor?.get(layer.id) ?? emptyPhosphor() }
         let session = try PaintStrokeSession(withLight)
         session.maskStencils = i.maskStencils
         // A stroke layer redraws from its strokes, so the ground's deposit rule is for hand-painted layers.
@@ -2326,6 +2344,62 @@ public final class PaintEditorController {
             }
         }
         walk(d.layers, 1, true)
+        return out
+    }
+
+    /// Visible, non-temporary pixel layers at and below `activeLayerId` that a ripple stroke
+    /// distorts (or on replay, the recorded `targetIds`). Layers above `activeLayerId` stay untouched.
+    func rippleTargets(_ d: PaintDocumentState, _ activeLayerId: String, _ targetIds: [String]?) -> [RippleTarget] {
+        let targetSet: Set<String>? = targetIds.flatMap { $0.isEmpty ? nil : Set($0) }
+        var out: [RippleTarget] = []
+        var reachedActive = false
+        func hasForcedDescendant(_ list: [PaintLayer]) -> Bool {
+            guard let targetSet else { return false }
+            return list.contains { l in l.type == "group" ? hasForcedDescendant(l.children ?? []) : targetSet.contains(l.id) }
+        }
+        func walk(_ list: [PaintLayer], _ groupVisible: Bool) -> Bool {
+            for l in list {
+                if l.type == "group" {
+                    let vis = groupVisible && l.visible
+                    let children = l.children ?? []
+                    if vis || hasForcedDescendant(children) {
+                        if walk(children, vis) { return true }
+                    }
+                    continue
+                }
+                if !l.isPixel || l.temporary == true { continue }
+                let vis = groupVisible && l.visible
+                if let targetSet {
+                    if !targetSet.contains(l.id) { continue }
+                } else if !vis {
+                    if l.id == activeLayerId {
+                        reachedActive = true
+                        return true
+                    }
+                    continue
+                }
+                let canEdit = !isLayerLocked(l.locks, .pixels)
+                    && d.liveStrokes?.get(l.id) == nil
+                    && d.stickers?.get(l.id)?.isEmpty != false
+                    && d.effectLayers?.get(l.id) == nil
+                let base = wet.isWet(l.id) ? ((try? wet.world?.displayGpu(l.id).surface) ?? l.pixelSurface) : l.pixelSurface
+                out.append(RippleTarget(
+                    id: l.id,
+                    editable: canEdit,
+                    lockTransparency: isLayerLocked(l.locks, .transparency),
+                    offset: l.pixelOffset,
+                    base: base,
+                    baseLight: d.light?.get(l.id),
+                    baseThick: d.thick?.get(l.id)
+                ))
+                if targetSet == nil && l.id == activeLayerId {
+                    reachedActive = true
+                    return true
+                }
+            }
+            return reachedActive
+        }
+        _ = walk(d.layers, true)
         return out
     }
 
@@ -2432,6 +2506,7 @@ public final class PaintEditorController {
         }
         // The fuel layers the stroke read (visible pixel layers at the time, or the replayed ones): a replay reads fuel from exactly these.
         if s.antimatterDriver != nil, let fuel = i.antimatter, !fuel.isEmpty { stroke.targets = fuel.map(\.id) }
+        if s.rippleDriverInstance != nil, let rpTargets = i.ripple, !rpTargets.isEmpty { stroke.targets = rpTargets.map(\.id) }
         if let sc = i.scraper { stroke.scrapeLayerIds = sc.layerIds }
         if let dep = s.deposit { stroke.deposit = dep }
         let exits = s.portalExits()
@@ -2493,11 +2568,13 @@ public final class PaintEditorController {
         if portalTakes(session.initValues.brush) { result.portalExits = portalExitResults(session) }
         noteAntimatterDriver(session.antimatterDriver)
         var out = d
-        if var surface = session.surfaceAfter {
+        if let _ = session.surfaceAfter {
             let stroke = record(session)
             result.strokeId = stroke.id
             paintedBounds[stroke.key] = .some(redrawArea(session))
             noteVortexAnimation(session, strokeId: stroke.id)
+            noteRippleDriver(session, strokeId: stroke.id)
+            var surface = session.surfaceAfter!
             if let scraper = session.initValues.scraper {
                 let scraped = scraper.commitToDocument(d)
                 out = scraped.doc.with { $0.strokes = d.strokes + [stroke] }
@@ -2545,13 +2622,20 @@ public final class PaintEditorController {
                 surface = applySurfaceDeposit(dep, lb.pixelSurface, surface, offset: lb.pixelOffset, d.canvas.width, d.canvas.height)
             }
             // Weathering paint goes where the surface under it lets it (#861).
-            if let weathering = session.initValues.brush.weathering, !wetStroke, session.antimatterOutputs == nil, let lb = layerBefore, lb.isPixel {
+            if let weathering = session.initValues.brush.weathering, !wetStroke, session.antimatterOutputs == nil, session.rippleOutputs == nil, let lb = layerBefore, lb.isPixel {
                 let w = applyWeathering(weathering, lb.pixelSurface, surface, d.thick?.get(session.layerId))
                 surface = w.surface
                 result.weathering = w.report
             }
             var nextCultures: OrderedMap<String, LayerCultureState>?
-            if let amOutputs = session.antimatterOutputs {
+            if let rpOutputs = session.rippleOutputs, let rpDriver = session.rippleDriverInstance {
+                nextCultures = d.cultures
+                for ro in rpOutputs where ro.changed {
+                    guard var culture = nextCultures?.get(ro.id), let l = findLayer(baseLayers, ro.id)?.layer, l.isPixel else { continue }
+                    culture.occupancy = rpDriver.warpMask(culture.occupancy, offset: l.pixelOffset)
+                    nextCultures!.set(ro.id, culture)
+                }
+            } else if let amOutputs = session.antimatterOutputs {
                 // Biopaint threads a blast changed are no longer the culture's own, on every layer it changed.
                 nextCultures = d.cultures
                 for ao in amOutputs where ao.changed {
@@ -2562,7 +2646,21 @@ public final class PaintEditorController {
                 nextCultures = layerBefore.flatMap { applyStrokeCulture(d, session, $0, surface, &result) } ?? d.cultures
             }
             out = d.with { o in
-                if let amOutputs = session.antimatterOutputs {
+                if let rpOutputs = session.rippleOutputs {
+                    var nextLayers = baseLayers
+                    for ro in rpOutputs where ro.changed {
+                        nextLayers = mapLayer(nextLayers, ro.id) { $0.withSurface(ro.surface) }
+                    }
+                    o.layers = nextLayers
+                    for ro in rpOutputs {
+                        if let l = ro.light { o.settingLight(ro.id, l) }
+                        if let th = ro.thick {
+                            var t = o.thick ?? OrderedMap()
+                            if hasThickChannels(th) { t.set(ro.id, th) } else { _ = t.delete(ro.id) }
+                            o.thick = t.isEmpty ? nil : t
+                        }
+                    }
+                } else if let amOutputs = session.antimatterOutputs {
                     var nextLayers = baseLayers
                     for ao in amOutputs where ao.changed {
                         nextLayers = mapLayer(nextLayers, ao.id) { $0.withSurface(ao.surface) }
@@ -2605,8 +2703,8 @@ public final class PaintEditorController {
                     o.liveStrokes = live
                 }
             }
-            // A pixel layer keeps the strokes it can redraw editable (#902); a blast keeps none.
-            if session.antimatterOutputs == nil { out = withTailStroke(d.with { $0.layers = baseLayers }, out, session, stroke) }
+            // A pixel layer keeps the strokes it can redraw editable (#902); a blast or ripple keeps none.
+            if session.antimatterOutputs == nil && session.rippleOutputs == nil { out = withTailStroke(d.with { $0.layers = baseLayers }, out, session, stroke) }
         }
         if let well = wellOf(session, out) {
             out = out.with { $0.gravityWells = (out.gravityWells ?? []) + [well] }
@@ -2623,6 +2721,7 @@ public final class PaintEditorController {
         flushCulturePreview()
         let points = try checkPoints(rawPoints)
         clearBlastAnimation()
+        clearRippleAnimation()
         let before = doc
         var i = i
         if i.start == nil { i.start = Point2(x: points[0].x, y: points[0].y) }
@@ -2646,6 +2745,7 @@ public final class PaintEditorController {
             commit("\(run.brush.name) stroke", echoed.doc, before: before)
             if !lastShyMoves.isEmpty { result.shyMoves = lastShyMoves }
             queueVortexAnimation(after: run.result)
+            startPendingRippleAnimation(after: run.result)
             startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = doc.strokes.last(where: { $0.id == sid }) {
                 recordMutationStroke(stroke, run.result.bounds)
@@ -2709,7 +2809,8 @@ public final class PaintEditorController {
 
     /// `wet`: "display" shows wet paint as it is now; "dried" dries it where it is (saving and export).
     func renderLayers(paper: Bool? = nil, layerIds: [String]? = nil, wet wetMode: String = "display", view: Bool = false, age ageOpt: Bool? = nil, backlight withBacklight: Bool = true) -> [ViewLayer] {
-        let (shown, winding) = view ? vortexViewLayers(currentLayers()) : (currentLayers(), false)
+        let (vortexShown, winding) = view ? vortexViewLayers(currentLayers()) : (currentLayers(), false)
+        let (shown, rippling) = view ? rippleViewLayers(vortexShown) : (vortexShown, false)
         let base = wetMode == "dried" ? driedLayers(shown, scheme: true) : shown
         let live = liveStroke.flatMap { l -> (layerId: String, channels: ThickChannels)? in
             guard l.open else { return nil }
@@ -2745,7 +2846,7 @@ public final class PaintEditorController {
         let fieldBase = layerIds.map { ids in ids.compactMap { id in (findLayer(base, id)?.layer ?? getLayer(id))?.copy(visible: true) } } ?? base
         if useAge { top.append(ageNode(fieldBase, paintedLayerCount: paintedCount, liveThick: live)) }
         // Backlit paper shines through everything, the aged painting included: its light goes on top.
-        let baseIsCommitted = !winding && (liveStroke?.open != true || liveStroke!.isWet) && !hasActiveBlastAnimation && (wetMode != "dried" || wet.wetLayerIds().isEmpty)
+        let baseIsCommitted = !winding && !rippling && (liveStroke?.open != true || liveStroke!.isWet) && !hasActiveBlastAnimation && (wetMode != "dried" || wet.wetLayerIds().isEmpty)
         if withBacklight && paper != false && layerIds == nil, let backlight = backlightLayer(base, baseIsCommitted: baseIsCommitted, liveThick: live) { top.append(ViewLayer(backlight)) }
         let scene = sceneUv(roomLight, uvLight)
         let effectivePaper = scene.on ? uvPaper(doc.paper, scene) : doc.paper

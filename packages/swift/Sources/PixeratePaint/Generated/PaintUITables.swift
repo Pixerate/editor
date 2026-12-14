@@ -337,6 +337,23 @@ public struct PaintUISlidersVortexItem: Equatable, Sendable {
     }
 }
 
+public struct PaintUISlidersRippleItem: Equatable, Sendable {
+    public var path: String
+    public var label: String
+    public var min: Double
+    public var max: Double
+    public var step: Double
+
+    public init(json: JSONValue) throws {
+        let o = try ContractTable.object(json, "PaintUISlidersRippleItem")
+        path = try ContractTable.field(o["path"]?.stringValue, "path", "PaintUISlidersRippleItem")
+        label = try ContractTable.field(o["label"]?.stringValue, "label", "PaintUISlidersRippleItem")
+        min = try ContractTable.field(o["min"]?.numberValue, "min", "PaintUISlidersRippleItem")
+        max = try ContractTable.field(o["max"]?.numberValue, "max", "PaintUISlidersRippleItem")
+        step = try ContractTable.field(o["step"]?.numberValue, "step", "PaintUISlidersRippleItem")
+    }
+}
+
 public struct PaintUISlidersCultureItem: Equatable, Sendable {
     public var path: String
     public var label: String
@@ -469,6 +486,7 @@ public struct PaintUISliders: Equatable, Sendable {
     public var ghost: [PaintUISlidersGhostItem]
     public var mutation: [PaintUISlidersMutationItem]
     public var vortex: [PaintUISlidersVortexItem]
+    public var ripple: [PaintUISlidersRippleItem]
     public var culture: [PaintUISlidersCultureItem]
     public var livePatterns: [PaintUISlidersLivePatternsItem]
     public var stroke: [PaintUISlidersStrokeItem]
@@ -491,6 +509,7 @@ public struct PaintUISliders: Equatable, Sendable {
         ghost = try ContractTable.field(try o["ghost"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersGhostItem") { v in try v.map(PaintUISlidersGhostItem.init(json:)) } }, "ghost", "PaintUISliders")
         mutation = try ContractTable.field(try o["mutation"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersMutationItem") { v in try v.map(PaintUISlidersMutationItem.init(json:)) } }, "mutation", "PaintUISliders")
         vortex = try ContractTable.field(try o["vortex"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersVortexItem") { v in try v.map(PaintUISlidersVortexItem.init(json:)) } }, "vortex", "PaintUISliders")
+        ripple = try ContractTable.field(try o["ripple"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersRippleItem") { v in try v.map(PaintUISlidersRippleItem.init(json:)) } }, "ripple", "PaintUISliders")
         culture = try ContractTable.field(try o["culture"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersCultureItem") { v in try v.map(PaintUISlidersCultureItem.init(json:)) } }, "culture", "PaintUISliders")
         livePatterns = try ContractTable.field(try o["livePatterns"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersLivePatternsItem") { v in try v.map(PaintUISlidersLivePatternsItem.init(json:)) } }, "livePatterns", "PaintUISliders")
         stroke = try ContractTable.field(try o["stroke"]?.arrayValue?.map { try ContractTable.value($0, "PaintUISlidersStrokeItem") { v in try v.map(PaintUISlidersStrokeItem.init(json:)) } }, "stroke", "PaintUISliders")

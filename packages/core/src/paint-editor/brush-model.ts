@@ -56,17 +56,22 @@ import {
   type StickerSettings,
   type VortexDirection,
   type VortexSettings,
+  DEFAULT_RIPPLE,
+  normalizeRipple,
+  type RippleSettings,
 } from './mark-settings';
 
 export {
   DEFAULT_ANTIMATTER,
   DEFAULT_LIVE_PATTERNS,
+  DEFAULT_RIPPLE,
   DEFAULT_VORTEX,
   INVERT_MODES,
   LIVE_PATTERN_KINDS,
   LIVE_PATTERN_PRESETS,
   normalizeAntimatter,
   normalizeLivePatterns,
+  normalizeRipple,
   STICKER_FRAME_MODES,
   normalizeVortex,
   VORTEX_DIRECTIONS,
@@ -75,6 +80,7 @@ export {
   type LivePatternKind,
   type LivePatternsInput,
   type LivePatternsSettings,
+  type RippleSettings,
   type StickerFrameMode,
   type VortexDirection,
   type VortexSettings,
@@ -85,12 +91,13 @@ export { CULTURE_SPECIES, DEFAULT_CULTURE, normalizeCulture, type CultureSetting
  * How a brush makes marks: `dab` (dabs into a stroke buffer, or dab by dab through the pick-up /
  * mix exchange when its behaviour asks for it), `eraser` (removes alpha), `mixer` (the Mixer
  * Brush), `blender` (mixes the colours under and near the tip), `smudge` (drags paint along),
- * `antimatter` (animated blasts that invert, scorch and destroy paint across every visible layer) or
- * `vortex` (winds surrounding paint into a vortex around the drawn shape).
+ * `antimatter` (animated blasts that invert, scorch and destroy paint across every visible layer),
+ * `vortex` (winds surrounding paint into a vortex around the drawn shape) or
+ * `ripple` (sends damped concentric water refraction ripples outward through existing paint).
  */
-export type PaintBrushEngine = 'dab' | 'eraser' | 'mixer' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'portal';
+export type PaintBrushEngine = 'dab' | 'eraser' | 'mixer' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'ripple' | 'portal';
 
-export const PAINT_BRUSH_ENGINES: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'portal'];
+export const PAINT_BRUSH_ENGINES: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'ripple', 'portal'];
 
 export type PaintBrushCategory = 'pencil' | 'pastel' | 'charcoal' | 'airbrush' | 'marker' | 'ink' | 'paint' | 'eraser' | 'blender' | 'smudge' | 'mixer' | 'watercolor' | 'wet-tool' | 'oil' | 'impasto' | 'procedural' | 'bristle' | 'sticker' | 'light' | 'custom';
 
@@ -778,6 +785,8 @@ export interface PaintBrush {
   scraper: ScraperSettings;
   /** Vortex engine (or wet vortex tool): reach, turns, pull, direction, ink and winding duration. */
   vortex?: VortexSettings;
+  /** Ripple engine: reach, amplitude, wavelength, damping, sheen and outward wave duration. */
+  ripple?: RippleSettings;
   /** Light paint: the light it lays with its colour (amount 0: none). */
   light: LightSettings;
   /** UV-fluorescent ink: glows under the virtual UV blacklight (amount 0: none). */
@@ -1022,7 +1031,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'flock' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'ripple' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'flock' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -1089,11 +1098,17 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   sticker?: Partial<StickerSettings>;
   antimatter?: Partial<AntimatterSettings>;
   vortex?: Partial<VortexSettings>;
+  ripple?: Partial<RippleSettings>;
 };
 
 /** Returns a brush's vortex settings, falling back to `DEFAULT_VORTEX` when omitted. */
 export function brushVortex(brush: Pick<PaintBrush, 'vortex'>): VortexSettings {
   return brush.vortex ?? DEFAULT_VORTEX;
+}
+
+/** Returns a brush's ripple settings, falling back to `DEFAULT_RIPPLE` when omitted. */
+export function brushRipple(brush: Pick<PaintBrush, 'ripple'>): RippleSettings {
+  return brush.ripple ?? DEFAULT_RIPPLE;
 }
 
 /** Whether a brush can pick paint up from the canvas (the pick-up / mix ratios apply): dab, mixer and wet brushes. */
@@ -1116,7 +1131,7 @@ export function usesPaintExchange(brush: PaintBrush, gradient = brush.paint !== 
 
 /** Whether strokes of a brush paint colour, so gradient paint applies (not erasers, scrapers, blenders, smudges, the palette knife, colourless vortices or the wet tools other than paint). */
 export function brushTakesPaint(brush: Pick<PaintBrush, 'engine' | 'loadsColor' | 'wet' | 'vortex'>): boolean {
-  if (brush.engine === 'eraser' || brush.engine === 'scraper' || brush.engine === 'portal' || brush.engine === 'blender' || brush.engine === 'smudge') return false;
+  if (brush.engine === 'eraser' || brush.engine === 'scraper' || brush.engine === 'portal' || brush.engine === 'ripple' || brush.engine === 'blender' || brush.engine === 'smudge') return false;
   if (brush.engine === 'impasto') return brush.loadsColor;
   if (brush.engine === 'vortex') return (brush.vortex?.ink ?? 0) > 0;
   if (brush.engine === 'wet') return brush.wet.tool === 'paint' || (brush.wet.tool === 'vortex' && (brush.vortex?.ink ?? 0) > 0);
@@ -1209,11 +1224,16 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
   // `behavior.multicolor` is a read-only view of the gradient, for older readers.
   behavior = { ...behavior, multicolor: paintToMultiColor(paint) ?? { ...DEFAULT_MULTI_COLOR, colors: [] } };
   const wet = normalizeWetBrush(raw.wet ?? {}, b.wet ?? DEFAULT_WET_BRUSH);
-  const rawMarks = (raw as { marks?: { kind?: string } & Partial<VortexSettings> }).marks;
+  const rawMarks = (raw as { marks?: { kind?: string } & Partial<VortexSettings> & Partial<RippleSettings> }).marks;
   const rawVortex = raw.vortex ?? (rawMarks?.kind === 'vortex' ? rawMarks : undefined);
   const vortex =
     engine === 'vortex' || (engine === 'wet' && wet.tool === 'vortex') || rawVortex !== undefined || b.vortex !== undefined
       ? normalizeVortex(rawVortex ?? {}, b.vortex ?? DEFAULT_VORTEX)
+      : undefined;
+  const rawRipple = raw.ripple ?? (rawMarks?.kind === 'ripple' ? rawMarks : undefined);
+  const ripple =
+    engine === 'ripple' || rawRipple !== undefined || b.ripple !== undefined
+      ? normalizeRipple(rawRipple ?? {}, b.ripple ?? DEFAULT_RIPPLE)
       : undefined;
   const wantsLight = typeof raw.light?.amount === 'number' && raw.light.amount > 0;
   const canMutate = engine === 'dab' || (engine === 'wet' && wet.tool === 'paint') || engine === 'impasto' || engine === 'particle' || engine === 'bristle';
@@ -1253,6 +1273,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     antimatter: normalizeAntimatter(raw.antimatter ?? {}, b.antimatter ?? DEFAULT_ANTIMATTER),
     scraper: normalizeScraper(raw.scraper, b.scraper ?? DEFAULT_SCRAPER),
     ...(vortex ? { vortex } : {}),
+    ...(ripple ? { ripple } : {}),
     light: ghost && !wantsLight ? { ...DEFAULT_LIGHT } : normalizeLight(raw.light ?? {}, b.light ?? DEFAULT_LIGHT),
     fluorescence: normalizeFluorescence(raw.fluorescence ?? {}, b.fluorescence ?? DEFAULT_FLUORESCENCE),
     thermochromic: normalizeThermochromic(raw.thermochromic ?? {}, b.thermochromic ?? DEFAULT_THERMOCHROMIC),

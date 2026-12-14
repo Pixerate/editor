@@ -23,7 +23,7 @@ import {
 import { editorStampOf } from '../stickers/helpers';
 import type { Brush, BrushTool, ResolvedBrush } from './types';
 
-const ALL: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'portal'];
+const ALL: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'ripple', 'portal'];
 /** Engines that pick up and mix paint dab by dab (the exchange ratios apply). */
 const EXCHANGE: readonly PaintBrushEngine[] = ['dab', 'wet', 'impasto'];
 /** Engines that lay dabs from the pen dab walker: tip grain, count and flip apply. */
@@ -176,6 +176,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('marks', 'antimatter', ['blastRadius', 'blastSpacing', 'threshold', 'invert', 'invertMode', 'scorch', 'annihilate', 'sparks', 'sparkReach', 'crater', 'duration'], ['antimatter']),
   ...each('marks', 'scraper', ['depth', 'sharpness'], ['scraper']),
   ...each('marks', 'vortex', ['reach', 'turns', 'pull', 'direction', 'ink', 'duration'], ['vortex', 'wet']).map((field) => ({ ...field, marks: ['vortex'] })),
+  ...each('marks', 'ripple', ['reach', 'amplitude', 'wavelength', 'damping', 'sheen', 'duration'], ['ripple']),
   ...each('tip.bristle', 'bristle', ['count', 'stiffness', 'splay', 'thickness', 'load', 'jitter'], ['bristle']),
 ];
 
@@ -212,6 +213,7 @@ export function resolveEngine(brush: Pick<Brush, 'kind' | 'tool' | 'tip' | 'mark
   if (brush.kind === 'tool') return brush.tool === 'eraser' || brush.tool === 'blender' || brush.tool === 'smudge' ? brush.tool : brush.tool === 'knife' ? 'impasto' : 'wet';
   if (brush.marks?.kind === 'antimatter') return 'antimatter';
   if (brush.marks?.kind === 'vortex') return brush.behaviour?.surface === 'wet' ? 'wet' : 'vortex';
+  if (brush.marks?.kind === 'ripple') return 'ripple';
   if (brush.marks?.kind === 'particles') return 'particle';
   if (brush.marks?.kind === 'objects') return 'sticker';
   if (brush.marks?.kind === 'scraper') return 'scraper';
@@ -285,7 +287,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if (brush.family) return brush.family;
   if (brush.marbling) return 'ink';
   const marks = brush.marks?.kind;
-  if (marks === 'antimatter' || marks === 'vortex' || marks === 'portal' || brush.gravity) return 'volatile';
+  if (marks === 'antimatter' || marks === 'vortex' || marks === 'ripple' || marks === 'portal' || brush.gravity) return 'volatile';
   if (brush.ghost || brush.undead || (brush.fluorescence?.amount ?? 0) > 0) return 'ethereal';
   if (brush.thermochromic || brush.photochromic || brush.hydrochromic || brush.ferro || brush.puff || brush.encaustic) return 'reactive';
   if (brush.culture || brush.mutation || brush.livePatterns || brush.shy || brush.infection || brush.elastic) return 'living';
@@ -323,6 +325,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   // Spray marks: the dab engine with droplets (their settings come from the fields above).
   if (engine === 'dab' && brush.marks?.kind === 'scatter') input.spray = { ...((input.spray as object | undefined) ?? {}) };
   if (brush.marks?.kind === 'vortex') input.vortex = { ...((input.vortex as object | undefined) ?? {}) };
+  if (brush.marks?.kind === 'ripple') input.ripple = { ...((input.ripple as object | undefined) ?? {}) };
   if (brush.iridescence && FILM.includes(engine)) input.iridescence = { ...((input.iridescence as object | undefined) ?? {}) };
   if (brush.glitter && FILM.includes(engine)) input.glitter = { ...((input.glitter as object | undefined) ?? {}) };
   if (brush.puff && brush.kind !== 'tool' && engine === 'impasto') input.puff = { ...((input.puff as object | undefined) ?? {}) };
@@ -350,8 +353,8 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
     setPath(input, 'impasto.tool', 'knife');
     setPath(input, 'impasto.load', 0);
   }
-  // Blenders, smudges, scrapers and the knife only work on paint already down; portals lay none.
-  if (engine === 'blender' || engine === 'smudge' || engine === 'scraper' || engine === 'portal' || (brush.kind === 'tool' && brush.tool === 'knife')) input.loadsColor = false;
+  // Blenders, smudges, scrapers, ripples and the knife only work on paint already down; portals lay none.
+  if (engine === 'blender' || engine === 'smudge' || engine === 'scraper' || engine === 'ripple' || engine === 'portal' || (brush.kind === 'tool' && brush.tool === 'knife')) input.loadsColor = false;
   const paint = brush.colour?.default;
   if (paint && typeof paint === 'object' && 'type' in paint && paint.type === 'gradient') input.paint = copy(paint);
   return normalizePaintBrush({ ...(input as PaintBrushInput), ...(options.builtin ? { builtin: true } : {}) });

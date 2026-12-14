@@ -83,6 +83,8 @@ struct StrokeSessionInit {
     var stampArt: StampArtLookup? = nil
     /// Antimatter brushes: every visible layer that supplies fuel (and is edited if editable).
     var antimatter: [AntimatterTarget]? = nil
+    /// Water-ripple brushes: visible pixel layers at and below the active layer.
+    var ripple: [RippleTarget]? = nil
     /// Scraper brushes: the driver that cuts down through visible paint layers.
     var scraper: ScraperStrokeDriver? = nil
 }
@@ -106,6 +108,8 @@ public struct PaintStrokeResult {
     public var skippedStickers: [String]?
     /// Vortex brushes: the classified stroke shape and peak displacement in pixels.
     public var vortex: VortexStrokeSummary?
+    /// Water-ripple brushes: the classified stroke shape, peak displacement, and affected/skipped layers.
+    public var ripple: RippleStrokeSummary?
     /// Portal brushes (#1011): the portal the stroke made (`portalSummaryJSON`).
     public var portal: JSONValue?
     /// Other brushes: the portal exits the stroke opened (empty when it entered none).
@@ -167,6 +171,7 @@ final class PaintStrokeSession: PaintTileTarget {
     private var antimatter: AntimatterStrokeDriver?
     private var scraperDriver: ScraperStrokeDriver?
     private var vortexDriver: VortexStrokeDriver?
+    private var rippleDriver: RippleStrokeDriver?
     private var filmBuffer: FilmBuffer?
     /// The eraser's view of the layer's unpuffed puff paint.
     private var puffBuffer: PuffBuffer?
@@ -218,6 +223,12 @@ final class PaintStrokeSession: PaintTileTarget {
 
     /// Antimatter brushes: the driver instance, or nil.
     var antimatterDriver: AntimatterStrokeDriver? { antimatter }
+
+    /// Water-ripple brushes: the per-layer outputs after `end()`, or nil.
+    var rippleOutputs: [RippleLayerOutput]? { rippleDriver?.layerOutputs() }
+
+    /// Water-ripple brushes: the driver instance, or nil.
+    var rippleDriverInstance: RippleStrokeDriver? { rippleDriver }
 
     /// Light paint: the layer's light channel after the stroke, or nil when the stroke has no twin.
     var lightChannel: TiledSurface? { lightTwin?.surfaceAfter.map(shadowToLight) }
@@ -478,22 +489,23 @@ final class PaintStrokeSession: PaintTileTarget {
      */
     @inline(never)
     private func buildTwins(_ i: StrokeSessionInit) throws {
-        if let light = i.light, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
+        let special = i.brush.engine == "sticker" || i.brush.engine == "antimatter" || i.brush.engine == "ripple"
+        if let light = i.light, i.wet == nil, !special {
             lightTwin = try Self.makeLightTwin(i, light)
         }
-        if let fluor = i.fluor, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
+        if let fluor = i.fluor, i.wet == nil, !special {
             fluorTwin = try Self.makeFluorTwin(i, fluor)
         }
-        if let thermo = i.thermo, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
+        if let thermo = i.thermo, i.wet == nil, !special {
             thermoTwin = try Self.makeThermoTwin(i, thermo)
         }
-        if let chroma = i.chroma, i.wet == nil, i.scraper == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
+        if let chroma = i.chroma, i.wet == nil, i.scraper == nil, !special {
             chromaTwin = try Self.makeChromaTwin(i, chroma)
         }
-        if let phosphor = i.phosphor, i.wet == nil, i.scraper == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
+        if let phosphor = i.phosphor, i.wet == nil, i.scraper == nil, !special {
             phosphorTwin = try Self.makePhosphorTwin(i, phosphor)
         }
-        if let ferro = i.ferro, i.wet == nil, i.brush.engine != "sticker", i.brush.engine != "antimatter" {
+        if let ferro = i.ferro, i.wet == nil, !special {
             ferroTwin = try Self.makeFerroTwin(i, ferro)
         }
     }
@@ -558,6 +570,28 @@ final class PaintStrokeSession: PaintTileTarget {
                 effect: i.effect?.pixels,
                 stampArt: i.stampArt,
                 relief: i.relief ?? i.film.map { ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: $0) }
+            ))
+            filmBuffer = nil
+            return
+        }
+        if brush.engine == "ripple" {
+            dry = nil
+            let targets = i.ripple ?? [
+                RippleTarget(
+                    id: i.layerId,
+                    editable: true,
+                    lockTransparency: i.lockTransparency,
+                    offset: i.offset,
+                    base: i.surface,
+                    baseLight: i.light,
+                    baseThick: i.thick ?? i.relief
+                )
+            ]
+            rippleDriver = RippleStrokeDriver(RippleStrokeDriverInit(
+                brush: brush,
+                targets: targets,
+                selection: i.selection,
+                copies: copies
             ))
             filmBuffer = nil
             return
@@ -722,6 +756,9 @@ final class PaintStrokeSession: PaintTileTarget {
             for r in rects { bounds = unionRect(bounds, r) }
             return rects
         }
+        if let rp = rippleDriver {
+            return rp.push(filtered)
+        }
         if let am = antimatter {
             let rects = am.push(filtered)
             for r in rects { bounds = unionRect(bounds, r) }
@@ -865,6 +902,17 @@ final class PaintStrokeSession: PaintTileTarget {
                 strokeId: nil,
                 vortex: VortexStrokeSummary(shape: vs.shape, maxDisplacement: changed ? vs.maxDisplacement : 0)
             )
+            result = r
+            return r
+        }
+        if let rp = rippleDriver {
+            let rEnd = rp.finish()
+            if let rb = rEnd.bounds { bounds = unionRect(bounds, rb) }
+            closed = true
+            let changed = !rEnd.summary.layers.isEmpty
+            let activeOut = rEnd.outputs.first(where: { $0.id == layerId })
+            surfaceAfter = changed ? (activeOut?.surface ?? base) : nil
+            let r = PaintStrokeResult(layerId: layerId, bounds: changed ? bounds : nil, dabs: changed ? Swift.max(1, rp.dabCount) : 0, strokeId: nil, ripple: rEnd.summary)
             result = r
             return r
         }

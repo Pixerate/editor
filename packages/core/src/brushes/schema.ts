@@ -202,6 +202,20 @@ const VORTEX = object(
   ['kind'],
 );
 
+const RIPPLE = object(
+  'Water-ripple distortion: the drawn path sends damped concentric refraction ripples and liquid crest sheen outward through the paint underneath at pen-up. Missing fields take their defaults.',
+  {
+    kind: { type: 'string', const: 'ripple', description: 'Always "ripple".' },
+    reach: num(1, 12, 'How far ripples spread outward from the stroke, in tip radii (default 4). Pressure scales the local reach.'),
+    amplitude: unit('Refraction strength of the ripples (default 0.55).'),
+    wavelength: num(0.3, 4, 'Distance between wave crests, in tip radii (default 1.1).'),
+    damping: unit('How quickly outer rings fade out (default 0.45).'),
+    sheen: unit('Liquid specular sheen on wave crests and troughs (default 0.35; 0 is pure colourless refraction).'),
+    duration: num(0, 3, 'Seconds the outward-propagating ripple animation plays on screen; 0 shows the final result at once (default 1).'),
+  },
+  ['kind'],
+);
+
 const DYNAMICS = object('Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing. Every amount 0 (off) .. 1 unless noted; missing fields take their defaults.', {
   pressureSize: bool('Pressure scales the size, down to minSize (default true).'),
   pressureOpacity: bool('Pressure scales the opacity (default false).'),
@@ -508,7 +522,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
       'Tools: eraser removes paint; blender mixes the colours under the tip; smudge drags paint along; water lays clear water (lifts dried paint with behaviour.wet.rewet); dryer dries wet paint; blow pushes water along; blot takes wet paint up; wet-blend evens out wet pigment; wet-drag drags wet paint; knife scrapes and spreads thick paint already down without adding any (behaviour.thick.drag sets how far it carries).',
     ),
     tip: TIP,
-    marks: { description: 'How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).', oneOf: [CONTINUOUS, SCATTER, PARTICLES, OBJECTS, ANTIMATTER, SCRAPER, VORTEX, PORTAL] },
+    marks: { description: 'How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), ripple (damped concentric water-refraction ripples outward through existing paint), or portal (makes a portal that strokes pass through to the other portals).', oneOf: [CONTINUOUS, SCATTER, PARTICLES, OBJECTS, ANTIMATTER, SCRAPER, VORTEX, RIPPLE, PORTAL] },
     dynamics: DYNAMICS,
     behaviour: BEHAVIOUR,
     light: LIGHT,
@@ -546,7 +560,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
 export const BRUSH_FACET_SCHEMAS = {
   tip: TIP,
   tipGrain: TIP_GRAIN,
-  marks: { continuous: CONTINUOUS, scatter: SCATTER, particles: PARTICLES, objects: OBJECTS, antimatter: ANTIMATTER, scraper: SCRAPER, vortex: VORTEX, portal: PORTAL },
+  marks: { continuous: CONTINUOUS, scatter: SCATTER, particles: PARTICLES, objects: OBJECTS, antimatter: ANTIMATTER, scraper: SCRAPER, vortex: VORTEX, ripple: RIPPLE, portal: PORTAL },
   dynamics: DYNAMICS,
   behaviour: BEHAVIOUR,
   light: LIGHT,

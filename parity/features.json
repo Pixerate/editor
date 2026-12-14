@@ -2645,6 +2645,13 @@
           "react": "`<BrushPanel>` (`<BrushEditor>`) & vortex guide in `<PaintCanvas>`",
           "svelte": "`<BrushPanel>` (`<BrushEditor>`) & vortex guide in `<PaintCanvas>`",
           "swift": "✅ `VortexSettings`, `DEFAULT_VORTEX`, `VortexStrokeSummary`, `WetWorld.swirl`, `vortexGuideSegments`; vortex sliders and direction picker in `PaintBrushPanel`, vortex guide (with symmetry copies) in `PaintCanvasView`; the view-only winding animation (`duration`): `integrateVelocityFieldFrames` keyframes blended by `vortexWindingField` (`VortexWindingAnimation`), played on the editor clock (`PaintEditorModel.tick` → `stepVortexAnimations`) in `PaintCanvasView`, ending on the committed pixels and dropped by undo, redo or another stroke on the layer"
+        },
+        {
+          "feature": "Water-Ripple Distortion Paint (a `ripple` mark brush (`marks.kind: 'ripple'`, `engine: 'ripple'`; `reach`, `amplitude`, `wavelength`, `damping`, `sheen`, `duration`) that lays no pigment and radiates damped sinusoidal water waves outward from the stroke shape (`'point'`, `'open'`, or signed `'closed'`) across every visible unlocked pixel layer at and below the active layer in one undo step (`targets` recorded on the stroke; locked layers reported in `skippedLayers`, wet layers dried before warping); resamples RGBA, thick impasto height/gloss/wax/puff, light, chromic, ferrofluid, phosphor, culture and film channels coherently (`warpTiledSurfaceRgba` / `warpTiledSurfaceChannel`), adds grazing specular crest highlights + micro-relief when `sheen > 0`, and plays a view-only outward wavefront propagation animation when `duration > 0`; presets `water-ripple` and `shockwave-ripple`; `ripple` summary on `paint_stroke` / `stroke_path`)",
+          "core": "`RippleStrokeDriver`, `evaluateRippleField`, `applyRippleSheen`, `rippleGuideSegments`, `RIPPLE_SLIDERS`, `DEFAULT_RIPPLE`, `normalizeRipple` (`/paint-editor`)",
+          "react": "`<BrushPanel>` (`<BrushEditor>`) & ripple guide in `<PaintCanvas>`",
+          "svelte": "`<BrushPanel>` (`<BrushEditor>`) & ripple guide in `<PaintCanvas>`",
+          "swift": "✅ `RippleSettings`, `DEFAULT_RIPPLE`, `RippleStrokeSummary`, `evaluateRippleField`, `applyRippleSheen`, `stepRippleAnimations`; ripple sliders in `PaintBrushPanel`, ripple guide in `PaintCanvasView`, and view-only outward animation on `PaintEditorModel`"
         }
       ]
     },

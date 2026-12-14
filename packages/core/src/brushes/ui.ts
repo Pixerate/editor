@@ -80,7 +80,7 @@ const MEDIUM_LABELS: Readonly<Record<BrushMedium, string>> = { paint: 'Paint', i
 const TOOL_LABELS: Readonly<Record<BrushTool, string>> = { eraser: 'Eraser', blender: 'Blender', smudge: 'Smudge', water: 'Add water', dryer: 'Dry', blow: 'Blow', blot: 'Blot', 'wet-blend': 'Wet blend', 'wet-drag': 'Wet smudge', knife: 'Palette knife' };
 const FAMILY_LABELS: Readonly<Record<PaintFamily, string>> = { dry: 'Dry', ink: 'Ink', wet: 'Wet', thick: 'Thick', metallic: 'Metallic', spray: 'Spray', glow: 'Glow', iridescent: 'Iridescent', strands: 'Strands', stickers: 'Stickers', living: 'Living', ethereal: 'Ethereal', volatile: 'Volatile', reactive: 'Reactive' };
 const SHAPE_LABELS: Readonly<Record<string, string>> = { round: 'Round', flat: 'Flat', chisel: 'Chisel', bristle: 'Bristle', stamp: 'Stamp' };
-const MARKS_LABELS: Readonly<Record<string, string>> = { continuous: 'Continuous', scatter: 'Spray', particles: 'Particles', objects: 'Stickers', antimatter: 'Antimatter', scraper: 'Scraper', vortex: 'Vortex', portal: 'Portal' };
+const MARKS_LABELS: Readonly<Record<string, string>> = { continuous: 'Continuous', scatter: 'Spray', particles: 'Particles', objects: 'Stickers', antimatter: 'Antimatter', scraper: 'Scraper', vortex: 'Vortex', ripple: 'Ripple', portal: 'Portal' };
 /** How an animated sticker's frames are picked along a stroke (`marks.frameMode`). */
 const STICKER_FRAME_MODE_LABELS: Readonly<Record<string, string>> = { perform: 'Play as drawn', random: 'Random frame' };
 const VORTEX_DIRECTION_LABELS: Readonly<Record<string, string>> = { follow: 'Follow stroke', cw: 'Clockwise', ccw: 'Counter-clockwise' };
@@ -190,7 +190,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
   ]);
 
   // Tip grain: texture inside each dab, where the host has it and the brush lays dabs.
-  const dabs = DAB_ENGINES.has(engine) && engineOk && shape !== 'bristle' && marks !== 'particles' && marks !== 'objects' && marks !== 'vortex';
+  const dabs = DAB_ENGINES.has(engine) && engineOk && shape !== 'bristle' && marks !== 'particles' && marks !== 'objects' && marks !== 'vortex' && marks !== 'ripple';
   const grain = brush.tip.grain;
   if (dabs && full(profile.tipGrain ?? 'none')) {
     add('grain', 'Tip grain', [
@@ -209,6 +209,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
     const antimatter = marks === 'antimatter' && engineControls ? engineControls.sliders.filter((c) => c.path.startsWith('antimatter.')) : [];
     const scraper = marks === 'scraper' && engineControls ? engineControls.sliders.filter((c) => c.path.startsWith('scraper.')) : [];
     const vortex = marks === 'vortex' && engineControls ? engineControls.sliders.filter((c) => c.path.startsWith('vortex.')) : [];
+    const ripple = marks === 'ripple' && engineControls ? engineControls.sliders.filter((c) => c.path.startsWith('ripple.')) : [];
     const render = value('marks.render');
     add('marks', 'Marks', [
       choice('marks.kind', 'Laid as', options(profile.marks, MARKS_LABELS), 'continuous'),
@@ -225,6 +226,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
       ...antimatter.map((c) => slider(c)),
       ...scraper.map((c) => slider(c)),
       ...vortex.map((c) => slider(c)),
+      ...ripple.map((c) => slider(c)),
     ]);
   }
 
@@ -245,7 +247,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
   ]);
 
   const surfaces = profile.surfaces;
-  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|iridescence|culture|echo|gravity|undead|shy|time|infection|elastic|weathering|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
+  const engineSliders = (engineOk ? (engineControls?.sliders ?? []) : []).filter((c) => !/^(bristle|particle|sticker|antimatter|scraper|vortex|ripple|iridescence|culture|echo|gravity|undead|shy|time|infection|elastic|weathering|ghost|mutation)\./.test(c.path) && c.path !== 'light.amount' && c.path !== 'impasto.rim' && c.path !== 'impasto.clarity');
   // Echo paint: mark brushes that lay their marks from the pen path alone.
   // Gravity paint: continuous mark brushes lay a well along the stroke.
   const gravityOk = !isTool && full(profile.gravity ?? 'none') && marks === 'continuous';
@@ -369,17 +371,17 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
       hydrochromic: smartInks && CHROMIC_UI.includes(engine),
       phosphor: smartInks && CHROMIC_UI.includes(engine),
       marbling: smartInks && CHROMIC_UI.includes(engine),
-      iridescence: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter',
+      iridescence: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter' && marks !== 'ripple',
       // Glitter lies in the same film channel, so wherever a film can go.
-      glitter: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter',
+      glitter: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter' && marks !== 'ripple',
       ferro: full(profile.ferro ?? 'none') && lays,
       // Puff paint puffs in the paint editor's heat field; it is thick paint (Behaviour → surface thick).
       puff: profile.id === 'paint' && lays && engine === 'impasto',
       encaustic: profile.id === 'paint' && lays && engine === 'impasto',
       // Flock lies in the film channel like glitter, but a vortex only swirls it.
-      flock: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter' && engine !== 'vortex',
+      flock: full(profile.iridescence ?? 'none') && Boolean(engineControls?.iridescence) && marks !== 'objects' && marks !== 'antimatter' && marks !== 'ripple' && engine !== 'vortex',
       ghost: engine === 'wet' && profile.surfaces.includes('wet') && full(profile.light) && !brush.mutation,
-      mutation: profile.id === 'paint' && ['dab', 'wet', 'impasto', 'particle', 'bristle'].includes(engine) && marks !== 'objects' && marks !== 'antimatter' && !reservoir,
+      mutation: profile.id === 'paint' && ['dab', 'wet', 'impasto', 'particle', 'bristle'].includes(engine) && marks !== 'objects' && marks !== 'antimatter' && marks !== 'ripple' && !reservoir,
       livePatterns: engine === 'wet' && full(profile.livePatterns ?? 'none'),
     };
     const LABELS: Record<BrushSpecialtyKind, string> = { fluorescence: 'UV fluorescence', thermochromic: 'Thermochromic ink', photochromic: 'Photochromic ink', hydrochromic: 'Hydrochromic ink', phosphor: 'Glow-in-the-dark', marbling: 'Marbling', iridescence: 'Thin-film iridescence', glitter: 'Glitter', puff: 'Puff paint', encaustic: 'Encaustic wax', flock: 'Flocked velvet', ferro: 'Ferrofluid', ghost: 'Ghost paint', mutation: 'Mutation paint', livePatterns: 'Live pattern' };
@@ -477,7 +479,7 @@ export interface BrushEditorScope {
   note: string | null;
 }
 
-const MARKS_WORDS: Readonly<Record<string, string>> = { particles: 'particle marks', objects: 'sticker marks', continuous: 'continuous marks', antimatter: 'antimatter marks', scraper: 'scraper marks', vortex: 'vortex marks', portal: 'portal marks' };
+const MARKS_WORDS: Readonly<Record<string, string>> = { particles: 'particle marks', objects: 'sticker marks', continuous: 'continuous marks', antimatter: 'antimatter marks', scraper: 'scraper marks', vortex: 'vortex marks', ripple: 'ripple marks', portal: 'portal marks' };
 
 function hiddenLabel(issue: BrushIssue, b: Brush): string | null {
   switch (issue.facet) {

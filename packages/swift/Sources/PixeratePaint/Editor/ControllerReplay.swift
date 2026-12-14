@@ -117,7 +117,10 @@ extension PaintEditorController {
             echoes = echoed.scheduled
             commit("\(last?.brush.name ?? "Brush") path stroke", echoed.doc, before: before)
             shyMoves = lastShyMoves
-            if let run = last { queueVortexAnimation(after: run.result) }
+            if let run = last {
+                queueVortexAnimation(after: run.result)
+                startPendingRippleAnimation(after: run.result)
+            }
             for sid in strokeIds {
                 if let recorded = doc.strokes.first(where: { $0.id == sid }) {
                     recordMutationStroke(recorded, paintedBounds[recorded.key] ?? nil)
@@ -132,6 +135,7 @@ extension PaintEditorController {
         if let w = last?.result.wet { out["wet"] = .bool(w) }
         if let am = last?.result.antimatter { out["antimatter"] = am.json }
         if let v = last?.result.vortex { out["vortex"] = v.json }
+        if let rp = last?.result.ripple { out["ripple"] = rp.json }
         if !portals.isEmpty { out["portals"] = .array(portals) }
         if !wells.isEmpty { out["gravityWells"] = .array(wells) }
         if exitsTaken { out["portalExits"] = .array(portalExits) }

@@ -53374,6 +53374,899 @@
     "problems": []
   },
   {
+    "brush": "water-ripple",
+    "path": "kind",
+    "value": "tool",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "tool",
+      "tool": "eraser",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "medium",
+    "value": "",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "variety",
+    "value": "",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "family",
+    "value": "",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "tip.shape",
+    "value": "flat",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "flat",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "tip.size",
+    "value": 400,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 400,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "tip.opacity",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7,
+        "opacity": 1
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "tip.flow",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7,
+        "flow": 1
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "tip.hardness",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 1
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "tip.spacing",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7,
+        "spacing": 1
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "tip.roundness",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7,
+        "roundness": 1
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "tip.angle",
+    "value": 180,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7,
+        "angle": 180
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "marks.kind",
+    "value": "continuous",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "marks.reach",
+    "value": 12,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple",
+        "reach": 12
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "marks.amplitude",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple",
+        "amplitude": 1
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "marks.wavelength",
+    "value": 4,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple",
+        "wavelength": 4
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "marks.damping",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple",
+        "damping": 1
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "marks.sheen",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple",
+        "sheen": 1
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "marks.duration",
+    "value": 3,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple",
+        "duration": 3
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "dynamics.smoothing",
+    "value": 0.95,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.95,
+        "minSize": 0.35
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "dynamics.pressureSmoothing",
+    "value": 0.95,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35,
+        "pressureSmoothing": 0.95
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "dynamics.minSize",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 1
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "dynamics.tiltSize",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35,
+        "tiltSize": 1
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "dynamics.velocitySize",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35,
+        "velocitySize": 1
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "dynamics.pressureSize",
+    "value": false,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35,
+        "pressureSize": false
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "dynamics.pressureOpacity",
+    "value": true,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35,
+        "pressureOpacity": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "dynamics.rotation",
+    "value": "stroke",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35,
+        "rotation": "stroke"
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "behaviour.surface",
+    "value": "wet",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      },
+      "behaviour": {
+        "surface": "wet"
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "behaviour.grain",
+    "value": 1,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      },
+      "behaviour": {
+        "grain": 1
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "culture",
+    "value": true,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      }
+    },
+    "problems": [
+      "culture dropped: ripple marks refract paint, not living ink."
+    ]
+  },
+  {
+    "brush": "water-ripple",
+    "path": "colour.default",
+    "value": "#336699",
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      },
+      "colour": {
+        "default": "#336699"
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "colour.palette",
+    "value": [
+      "#336699",
+      {
+        "light": "#112233",
+        "dark": "#ddeeff"
+      }
+    ],
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      },
+      "colour": {
+        "palette": [
+          "#336699",
+          {
+            "light": "#112233",
+            "dark": "#ddeeff"
+          }
+        ]
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "water-ripple",
+    "path": "colour.own",
+    "value": true,
+    "result": {
+      "id": "water-ripple",
+      "name": "Water ripple",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "ripple",
+      "family": "volatile",
+      "tip": {
+        "shape": "round",
+        "size": 24,
+        "hardness": 0.7
+      },
+      "marks": {
+        "kind": "ripple"
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.35
+      },
+      "colour": {
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
     "brush": "wallflower",
     "path": "kind",
     "value": "tool",

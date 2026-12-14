@@ -19,6 +19,7 @@ import { PaintEditorError, type FillLayerOptions, type FillRegionOptions, type P
 import type { PenPoint } from './engine';
 import type { PaintStrokeResult } from './stroke';
 import type { VortexStrokeSummary } from './vortex';
+import type { RippleStrokeSummary } from './ripple';
 
 export type PaintPresenceActor = PresenceActor;
 export type PaintPresenceState = PresenceState;
@@ -35,6 +36,7 @@ export interface PaintStrokesResult {
   mixerLoad?: MixerLoad;
   wet?: boolean;
   vortex?: VortexStrokeSummary;
+  ripple?: RippleStrokeSummary;
 }
 
 /** What an agent asks for. Each command that paints commits as one undo step. */
@@ -335,6 +337,7 @@ export class PaintDirector {
         ...(last?.mixerLoad ? { mixerLoad: last.mixerLoad } : {}),
         ...(last?.wet !== undefined ? { wet: last.wet } : {}),
         ...(last?.vortex ? { vortex: last.vortex } : {}),
+        ...(last?.ripple ? { ripple: last.ripple } : {}),
       };
     });
   }
