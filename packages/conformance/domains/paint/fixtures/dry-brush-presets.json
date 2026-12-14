@@ -586,6 +586,51 @@
             },
             {
               "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "metallic",
+              "id": "liquid-metal",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Liquid metal",
+              "size": 32,
+              "surface": "thick",
+              "tip": "flat",
+              "variety": "metallic"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "metallic",
+              "id": "liquid-gold",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Liquid gold",
+              "size": 22,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "metallic"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "metallic",
+              "id": "liquid-chrome",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Liquid chrome",
+              "size": 26,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "metallic"
+            },
+            {
+              "builtin": true,
               "category": "procedural",
               "engine": "particle",
               "family": "strands",
@@ -2216,7 +2261,7 @@
             }
           ],
           "host": "paint",
-          "total": 148
+          "total": 151
         }
       }
     },

@@ -137,6 +137,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "gold-leaf", name: "Gold leaf", basedOn: "metallic-paint", colour: { default: "#d4a017" } } }],
   },
   {
+    id: "metallic-liquid-copper",
+    type: "metallic",
+    host: "paint",
+    brief: "A thick reflective liquid copper paint that mirrors surrounding canvas colours with high gloss and metallic highlights.",
+    checks: [
+      { why: "environment reflection", expect: { brush: { behaviour: { thick: { reflection: { $min: 0.7 } } } } } },
+      { why: "metallic", expect: { brush: { behaviour: { thick: { metallic: { $min: 0.8 } } } } } },
+      defaultColour("copper", "r > 170 && g > 80 && g < r && b < 80"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "liquid-copper", name: "Liquid copper", basedOn: "liquid-metal", colour: { default: "#d97706" }, behaviour: { thick: { reflection: 0.95 } } } }],
+  },
+  {
     id: "spray-stencil-pink",
     type: "spray",
     host: "paint",

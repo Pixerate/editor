@@ -10589,6 +10589,16 @@
           },
           {
             "kind": "slider",
+            "path": "behaviour.thick.reflection",
+            "label": "Reflection",
+            "ariaLabel": "Brush reflection",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
+          },
+          {
+            "kind": "slider",
             "path": "behaviour.thick.load",
             "label": "Load",
             "ariaLabel": "Brush load",
@@ -29572,6 +29582,16 @@
           },
           {
             "kind": "slider",
+            "path": "behaviour.thick.reflection",
+            "label": "Reflection",
+            "ariaLabel": "Brush reflection",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
+          },
+          {
+            "kind": "slider",
             "path": "behaviour.thick.load",
             "label": "Load",
             "ariaLabel": "Brush load",
@@ -32727,6 +32747,16 @@
           },
           {
             "kind": "slider",
+            "path": "behaviour.thick.reflection",
+            "label": "Reflection",
+            "ariaLabel": "Brush reflection",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
+          },
+          {
+            "kind": "slider",
             "path": "behaviour.thick.load",
             "label": "Load",
             "ariaLabel": "Brush load",
@@ -34578,6 +34608,16 @@
             "path": "behaviour.thick.metallic",
             "label": "Metallic",
             "ariaLabel": "Brush metallic",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
+          },
+          {
+            "kind": "slider",
+            "path": "behaviour.thick.reflection",
+            "label": "Reflection",
+            "ariaLabel": "Brush reflection",
             "min": 0,
             "max": 1,
             "step": 0.01,

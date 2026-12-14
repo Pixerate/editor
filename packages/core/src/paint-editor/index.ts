@@ -46,6 +46,7 @@ export * from './wet';
 export * from './vortex';
 export * from './wet-tools';
 export * from './thick';
+export * from './reflection';
 export * from './heat';
 export * from './chromic';
 export * from './glow';

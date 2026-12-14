@@ -256,6 +256,27 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     behaviour: { surface: 'thick', exchange: { pickup: 0.2, mix: 0.4 }, thick: { thickness: 0.45, gloss: 0.8, metallic: 1, load: 0.95, drag: 0.3 } },
   },
   {
+    id: 'liquid-metal', name: 'Liquid metal', kind: 'mark', medium: 'paint', variety: 'metallic', family: 'metallic',
+    tip: { shape: 'flat', size: 32, hardness: 0.85, spacing: 0.05, angle: 90, roundness: 0.65 },
+    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.5 },
+    behaviour: { surface: 'thick', exchange: { pickup: 0.15, mix: 0.3 }, thick: { thickness: 0.85, gloss: 0.96, metallic: 1, reflection: 0.92, load: 1, drag: 0.35 } },
+    colour: { default: '#d4dce6' },
+  },
+  {
+    id: 'liquid-gold', name: 'Liquid gold', kind: 'mark', medium: 'paint', variety: 'metallic', family: 'metallic',
+    tip: { shape: 'round', size: 22, hardness: 0.9, spacing: 0.05 },
+    dynamics: { smoothing: 0.4, minSize: 0.45 },
+    behaviour: { surface: 'thick', thick: { applicator: 'gloop', thickness: 0.95, gloss: 0.96, metallic: 1, reflection: 0.88, load: 1, drag: 0.15 } },
+    colour: { default: '#eab308' },
+  },
+  {
+    id: 'liquid-chrome', name: 'Liquid chrome', kind: 'mark', medium: 'paint', variety: 'metallic', family: 'metallic',
+    tip: { shape: 'round', size: 26, hardness: 0.92, spacing: 0.05 },
+    dynamics: { smoothing: 0.45, minSize: 0.45 },
+    behaviour: { surface: 'thick', thick: { applicator: 'gloop', thickness: 1, gloss: 1, metallic: 1, reflection: 1, load: 1, drag: 0.1 } },
+    colour: { default: '#e2e8f0' },
+  },
+  {
     id: 'hair-strands', name: 'Hair strands', kind: 'mark', medium: 'ink', variety: 'hair', family: 'strands',
     tip: { shape: 'round', size: 40, hardness: 0.8, opacity: 0.9, flow: 0.6 },
     marks: { kind: 'particles', physics: 'string', count: 22, size: 0.025, spread: 1, stiffness: 0.08, damping: 0.3 },

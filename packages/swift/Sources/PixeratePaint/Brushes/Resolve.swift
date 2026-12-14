@@ -152,7 +152,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("ghost", "ghost", ["linger", "smear"], ["wet"])
     out += each("mutation", "mutation", ["settle", "patience", "fade"], ["dab", "wet", "impasto", "particle", "bristle"])
     out.append(f("behaviour.thick.applicator", "impasto.tool", ["impasto"]))
-    out += each("behaviour.thick", "impasto", ["thickness", "gloss", "metallic", "load", "thinner", "drag", "rim", "clarity"], ["impasto"])
+    out += each("behaviour.thick", "impasto", ["thickness", "gloss", "metallic", "reflection", "load", "thinner", "drag", "rim", "clarity"], ["impasto"])
     out.append(f("marks.physics", "particle.kind", ["particle"]))
     out += each("marks", "particle", ["render", "count", "size", "spread", "stiffness", "damping", "speed", "gravity", "life", "interval", "ribbonFill", "ribbonPairs", "waveAmplitude", "waveLength", "wavePhaseJitter"], ["particle"])
     out.append(f("marks.stampOrder", "particle.dotTextureOrder", ["particle"]))
@@ -281,7 +281,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if (brush.path("light.amount")?.numberValue ?? 0) > 0 || brush["phosphor"] != nil { return "glow" }
     if engine == "sticker" { return "stickers" }
     if engine == "particle" { return "strands" }
-    if engine == "impasto" { return (brush.path("behaviour.thick.metallic")?.numberValue ?? 0) > 0 ? "metallic" : "thick" }
+    if engine == "impasto" { return ((brush.path("behaviour.thick.metallic")?.numberValue ?? 0) > 0 || (brush.path("behaviour.thick.reflection")?.numberValue ?? 0) > 0) ? "metallic" : "thick" }
     let medium = brush["medium"]?.stringValue
     if marks == "scatter" || medium == "spray" { return "spray" }
     if medium == "dry" { return "dry" }

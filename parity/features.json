@@ -2535,6 +2535,13 @@
           "swift": "✅ `GlitterSettings`, `glitterFlakeAt` and the flake lighting in `lightTile`, matching the TypeScript pixels (`glitter` scenario); presets in the brush list; the Glitter guide in `PaintSpecialtyPanel`; Glitter controls in `PaintBrushEditor` (Specialty)"
         },
         {
+          "feature": "Reflective Liquid Metal Paint (`behaviour.thick.reflection` 0..1 / `impasto.reflection` on thick impasto paint, laying a 1-channel reflection surface in `ThickChannels.reflection`, saved as `reflection`; compositing all visible surrounding canvas paint and paper into a cached 1/4-resolution `sharp` + `blur` mip environment map (`buildReflectionEnv`) that omits reflective strokes themselves so strokes reflect underlying and adjacent paint across every layer without self-occlusion, sampled by mirror ray + Fresnel + horizon contrast + studio specular highlight modulated by `gloss` and `metallic`; reacts live to edits on other layers, `set_lighting` and `set_view_tilt`; thumbnails render against a synthetic `studioReflectionEnv`; presets `liquid-metal`, `liquid-gold`, `liquid-chrome`)",
+          "core": "`ReflectionEnv`, `ReflectionLayerInput`, `buildReflectionEnv`, `studioReflectionEnv`, `sampleReflectionEnv`, `LitCache`, `ThickStrokeDriver` (`/paint-editor`)",
+          "react": "`<BrushPanel>` (`<BrushEditor>`) Reflection slider & presets (`liquid-metal`, `liquid-gold`, `liquid-chrome`)",
+          "svelte": "`<BrushPanel>` (`<BrushEditor>`) Reflection slider & presets (`liquid-metal`, `liquid-gold`, `liquid-chrome`)",
+          "swift": "✅ `ReflectionEnv`, `ReflectionLayerInput`, `buildReflectionEnv`, `studioReflectionEnv`, `sampleReflectionEnv`, `ImpastoSettings`, `ThickChannels`; reflection shading in LitCache/ThickStrokeDriver and Reflection slider & presets in `PaintBrushPanel`"
+        },
+        {
           "feature": "Puff paint (the `puff` brush facet on thick paint, `expansion`, `threshold` and `foam`; strokes lay an unpuffed charge in the layer's puff channel, and `paint_heat` / `advance_heat` puff it where the heat passes its threshold into a raised, matte, paler, bubbly bead baked into the relief, once and for good; both return `puffed`; presets `puff-paint`, `foamy-puff`, `quick-puff`; a Puff paint specialty kind whose guide offers heat; agents set it with `set_brush` and puff it with `paint_heat`)",
           "core": "`bakePuff`, `PuffBuffer`, `puffFoamAt`, `DEFAULT_PUFF` (`/paint-editor`); the `puff` facet in `/brushes`",
           "react": "`<BrushEditor>` Puff paint controls (Specialty: puff height, puff heat, foam); `<SpecialtyPanel>` heat (`/paint-editor`)",

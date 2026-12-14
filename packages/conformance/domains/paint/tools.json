@@ -3122,6 +3122,12 @@
                         "maximum": 1,
                         "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
                       },
+                      "reflection": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
                       "load": {
                         "type": "number",
                         "minimum": 0,
@@ -5958,6 +5964,12 @@
                             "maximum": 1,
                             "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
                           },
+                          "reflection": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
                           "load": {
                             "type": "number",
                             "minimum": 0,
@@ -8538,6 +8550,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
+                          },
+                          "reflection": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -11337,6 +11355,12 @@
                             "maximum": 1,
                             "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
                           },
+                          "reflection": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
                           "load": {
                             "type": "number",
                             "minimum": 0,
@@ -13816,6 +13840,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
+                          },
+                          "reflection": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -22134,6 +22164,12 @@
                                   "maximum": 1,
                                   "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
                                 },
+                                "reflection": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                                },
                                 "load": {
                                   "type": "number",
                                   "minimum": 0,
@@ -27920,6 +27956,12 @@
                         "maximum": 1,
                         "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
                       },
+                      "reflection": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
                       "load": {
                         "type": "number",
                         "minimum": 0,
@@ -30295,6 +30337,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
+                      },
+                      "reflection": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
                       },
                       "load": {
                         "type": "number",

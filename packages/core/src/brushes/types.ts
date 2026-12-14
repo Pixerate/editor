@@ -356,6 +356,8 @@ export interface BrushThick {
   gloss?: number;
   /** Metallic highlights (default 0). */
   metallic?: number;
+  /** Environment reflection strength: mirrors surrounding painted canvas and studio lighting (0..1, default 0). */
+  reflection?: number;
   /** Paint loading (default 0.9). */
   load?: number;
   /** Thinner (default 0). */

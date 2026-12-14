@@ -625,6 +625,51 @@ extension PaintEditorController {
         }
         let magnets = doc.magnets ?? []
         var out = layers
+        var env: ReflectionEnv? = nil
+        let needsEnv = ids.contains { id in
+            guard findLayer(out, id)?.layer.isPixel == true else { return false }
+            let ch = liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))
+            return !(ch?.reflection?.tiles.isEmpty ?? true)
+        }
+        if needsEnv {
+            let scene = sceneUv(roomLight, uvLight)
+            let effectivePaper = scene.on ? uvPaper(doc.paper, scene) : doc.paper
+            let rgbArr = hexToRgb8(effectivePaper.color)
+            let pRgb = (rgbArr[0], rgbArr[1], rgbArr[2])
+            var envInputs: [ReflectionLayerInput] = []
+            func collect(_ list: [PaintLayer], _ parentOpacity: Double) {
+                for layer in list {
+                    if !layer.visible || layer.opacity <= 0 { continue }
+                    let op = parentOpacity * layer.opacity
+                    if let children = layer.children {
+                        collect(children, op)
+                    } else if layer.isPixel && !layer.pixelSurface.tiles.isEmpty {
+                        let lCh = liveThick?.layerId == layer.id ? liveThick!.channels : blastViewThick(layer.id, thick?.get(layer.id))
+                        envInputs.append(ReflectionLayerInput(visible: true, opacity: op, surface: layer.pixelSurface, offset: layer.pixelOffset, reflection: lCh?.reflection))
+                    }
+                }
+            }
+            collect(out, 1)
+            var surfaces: [ObjectIdentifier?] = []
+            var keep: [TiledSurface] = []
+            var scalars: [Double] = [Double(doc.canvas.width), Double(doc.canvas.height), Double(pRgb.0), Double(pRgb.1), Double(pRgb.2)]
+            for e in envInputs {
+                surfaces.append(ObjectIdentifier(e.surface))
+                keep.append(e.surface)
+                surfaces.append(e.reflection.map(ObjectIdentifier.init))
+                if let r = e.reflection { keep.append(r) }
+                scalars.append(e.opacity)
+                scalars.append(Double(e.offset.x))
+                scalars.append(Double(e.offset.y))
+            }
+            if let cached = reflectionCache, cached.surfaces == surfaces, cached.scalars == scalars {
+                env = cached.env
+            } else {
+                let built = buildReflectionEnv(doc.canvas.width, doc.canvas.height, pRgb, envInputs)
+                reflectionCache = (surfaces, scalars, keep, built)
+                env = built
+            }
+        }
         for id in ids {
             guard let l = findLayer(out, id)?.layer, l.isPixel else { continue }
             let ch = (liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))) ?? emptyThickChannels()
@@ -634,10 +679,11 @@ extension PaintEditorController {
                 ? FerroLayerInput(surface: ferroSurf!, magnets: magnets, settings: ferroSettings, offset: l.pixelOffset)
                 : nil
             let hasCracks = ageCracks != nil && !l.pixelSurface.tiles.isEmpty
-            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && ferroInput == nil && !hasCracks { continue }
+            let hasRefl = !(ch.reflection?.tiles.isEmpty ?? true)
+            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && ferroInput == nil && !hasCracks { continue }
             let cache = litCaches[id] ?? LitCache()
             litCaches[id] = cache
-            let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset)
+            let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil)
             if lit !== l.pixelSurface { out = mapLayer(out, id) { $0.withSurface(lit) } }
         }
         return out
