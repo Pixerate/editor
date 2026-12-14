@@ -511,6 +511,8 @@ export interface BrushPuff {
   threshold?: number;
   /** How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5). */
   foam?: number;
+  /** Puff immediately when each stroke finishes without needing heat (default false). */
+  instant?: boolean;
 }
 
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */

@@ -812,6 +812,11 @@ export class PaintStrokeSession {
     return this.vortexDriver ? this.vortexDriver.windingAnimation() : null;
   }
 
+  /** Auto-puff strokes (`puff.instant: true`): the isolated stroke charge to bake on commit, or null. */
+  instantPuffChannel(): TiledSurface | null {
+    return this.thickDriver ? this.thickDriver.instantPuffChannel() : null;
+  }
+
   /** Dry vortex strokes: the driver, to move per-layer masks (biopaint occupancy) with the paint. */
   vortexWarp(): VortexStrokeDriver | null {
     return this.vortexDriver?.preWarpSurface() ? this.vortexDriver : null;

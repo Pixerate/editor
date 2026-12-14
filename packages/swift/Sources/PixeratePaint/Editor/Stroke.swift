@@ -661,6 +661,11 @@ final class PaintStrokeSession: PaintTileTarget {
         vortexDriver?.windingAnimation()
     }
 
+    /// Auto-puff strokes (`puff.instant: true`): the isolated stroke charge to bake on commit, or nil.
+    func instantPuffChannel() -> TiledSurface? {
+        thickDriver?.instantPuffChannel()
+    }
+
     /// Non-impasto strokes that write or erase thin film: the layer's film surface so far.
     func filmChannel() -> TiledSurface? { filmBuffer?.surface() }
 

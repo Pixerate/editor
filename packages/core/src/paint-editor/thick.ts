@@ -811,6 +811,7 @@ export class ThickStrokeDriver {
   private readonly material = new Map<TileKey, Uint8ClampedArray>();
   private readonly film: FilmBuffer | null;
   private readonly puff: PuffBuffer | null;
+  private readonly instantPuff: boolean;
   private readonly wax: PuffBuffer | null;
   private readonly waxBytes: [number, number, number] | null;
   private readonly paint: RgbTriple = [0, 0, 0];
@@ -838,7 +839,8 @@ export class ThickStrokeDriver {
     this.states = copies.map((c, i) => ((c.from ?? 0) === 0 ? this.makeState(i) : null));
     this.medium = new TileMedium(init.target, {});
     this.film = b.iridescence || b.glitter || b.flock ? new FilmBuffer(init.channels.film, init.target.offset, null, init.channels.flock ?? null) : null;
-    this.puff = b.puff ? new PuffBuffer(init.channels.puff ?? emptyPuff(), init.target.offset) : null;
+    this.instantPuff = Boolean(b.puff?.instant);
+    this.puff = b.puff ? new PuffBuffer(this.instantPuff ? emptyPuff() : (init.channels.puff ?? emptyPuff()), init.target.offset) : null;
     this.wax = b.encaustic ? new PuffBuffer(init.channels.wax ?? emptyWax(), init.target.offset) : null;
     this.waxBytes = b.encaustic ? waxBytes(b.encaustic) : null;
     // Across the tip makes no sense for a loaded impasto tip: the colour follows the dab instead.
@@ -866,6 +868,11 @@ export class ThickStrokeDriver {
     this.gate.open(index, from);
   }
 
+  /** Auto-puff (`puff.instant: true`) charge accumulated during this stroke, or null. */
+  instantPuffChannel(): TiledSurface | null {
+    return this.instantPuff && this.puff ? this.puff.surface() : null;
+  }
+
   /** The channels with the stroke so far (new objects whenever they changed). */
   channels(): ThickChannels {
     const h = new Map(this.init.channels.height.tiles);
@@ -885,7 +892,7 @@ export class ThickStrokeDriver {
       height: new TiledSurface(1, h, 0),
       material: new TiledSurface(4, m, 0),
       film: this.film ? this.film.surface() : this.init.channels.film,
-      ...(this.puff ? { puff: this.puff.surface() } : this.init.channels.puff ? { puff: this.init.channels.puff } : {}),
+      ...(!this.instantPuff && this.puff ? { puff: this.puff.surface() } : this.init.channels.puff ? { puff: this.init.channels.puff } : {}),
       ...(this.wax ? { wax: this.wax.surface() } : this.init.channels.wax ? { wax: this.init.channels.wax } : {}),
       ...((this.film?.flockSurface() ?? this.init.channels.flock) ? { flock: (this.film?.flockSurface() ?? this.init.channels.flock)! } : {}),
     };

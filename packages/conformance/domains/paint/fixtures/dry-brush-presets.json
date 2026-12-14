@@ -1544,6 +1544,36 @@
               "category": "impasto",
               "engine": "impasto",
               "family": "reactive",
+              "id": "cloud-puff",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Cloud puff",
+              "size": 26,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "sponge-puff",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Sponge puff",
+              "size": 32,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
               "id": "encaustic-wax",
               "kind": "mark",
               "marks": "continuous",
@@ -2216,7 +2246,7 @@
             }
           ],
           "host": "paint",
-          "total": 148
+          "total": 150
         }
       }
     },

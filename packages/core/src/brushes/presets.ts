@@ -725,6 +725,24 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     puff: { expansion: 0.6, threshold: 0.2, foam: 0.25 },
     colour: { default: '#a855f7', palette: ['#a855f7', '#ef4444', '#0ea5e9', '#111111'] },
   },
+  // Cloud puff: plump auto-puffing paint that swells immediately into pillowy marshmallow ridges.
+  {
+    id: 'cloud-puff', name: 'Cloud puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 26, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.35, minSize: 0.55 },
+    behaviour: { surface: 'thick', thick: { applicator: 'gloop', thickness: 0.55, gloss: 0.3, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.95, foam: 0.65, instant: true },
+    colour: { default: '#f472b6', palette: ['#f472b6', '#93c5fd', '#fde047', '#86efac', '#ffffff'] },
+  },
+  // Sponge puff: auto-puffing porous foam paint with deeply carved cellular pores and matte cavity shading.
+  {
+    id: 'sponge-puff', name: 'Sponge puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 32, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', thickness: 0.5, gloss: 0.3, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.9, foam: 1, instant: true },
+    colour: { default: '#fb923c', palette: ['#fb923c', '#38bdf8', '#a3e635', '#c084fc', '#f8fafc'] },
+  },
   // --- Encaustic wax: thick wax paint that melts, flows and blends when heated, then sets ---
   {
     id: 'encaustic-wax', name: 'Encaustic wax', kind: 'mark', medium: 'paint', variety: 'encaustic', family: 'reactive',

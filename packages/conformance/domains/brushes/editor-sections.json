@@ -32959,6 +32959,13 @@
           },
           {
             "kind": "toggle",
+            "path": "puff.instant",
+            "label": "Auto-puff",
+            "ariaLabel": "Brush auto-puff",
+            "value": false
+          },
+          {
+            "kind": "toggle",
             "path": "encaustic",
             "label": "Encaustic wax",
             "ariaLabel": "Brush encaustic wax",

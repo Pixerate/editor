@@ -158,7 +158,10 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
             if let gl = grown.lightSurface, !gl.tiles.isEmpty { light = gl }
         }
         // Puff paint is shown puffed, as it is once heated.
-        if let laid = thick, let puff = laid.puff, !puff.tiles.isEmpty {
+        if let laid = thick, let instantPuff = session.instantPuffChannel(), let baked = bakeInstantPuff(surface, laid, instantPuff) {
+            surface = baked.color
+            thick = baked.thick
+        } else if let laid = thick, let puff = laid.puff, !puff.tiles.isEmpty {
             let field = createHeatField(width, height)
             field.cells = [Double](repeating: 1, count: field.cells.count)
             field.max = 1

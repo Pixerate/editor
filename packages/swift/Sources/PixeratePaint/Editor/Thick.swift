@@ -768,6 +768,7 @@ final class ThickStrokeDriver {
     private var material = OrderedMap<TileKey, ByteTile>()
     private let film: FilmBuffer?
     private let puff: PuffBuffer?
+    private let instantPuff: Bool
     private let wax: PuffBuffer?
     private let waxSettingBytes: (Double, Double, Double)?
     private var paintColor = [0.0, 0.0, 0.0]
@@ -795,7 +796,8 @@ final class ThickStrokeDriver {
         makeState = make
         medium = TileMedium(i.target, blend: nil)
         film = b.iridescence != nil || b.glitter != nil || b.flock != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection, i.channels.flock) : nil
-        puff = b.puff != nil ? PuffBuffer(i.channels.puff ?? emptyPuff(), i.target.offset) : nil
+        instantPuff = b.puff?.instant == true
+        puff = b.puff != nil ? PuffBuffer(instantPuff ? emptyPuff() : (i.channels.puff ?? emptyPuff()), i.target.offset) : nil
         wax = b.encaustic != nil ? PuffBuffer(i.channels.wax ?? emptyWax(), i.target.offset) : nil
         waxSettingBytes = b.encaustic.map(waxBytes)
         if var g = i.paint {
@@ -819,13 +821,18 @@ final class ThickStrokeDriver {
     /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
     func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
 
+    /// Auto-puff (`puff.instant == true`) charge accumulated during this stroke, or nil.
+    func instantPuffChannel() -> TiledSurface? {
+        instantPuff ? puff?.surface() : nil
+    }
+
     /// The channels with the stroke so far.
     func channels() -> ThickChannels {
         var h = initValues.channels.height.tiles
         var m = initValues.channels.material.tiles
         for (k, d) in height { if let t = finishTile(d.data, 1, 0) { h.set(k, t) } else { _ = h.delete(k) } }
         for (k, d) in material { if let t = finishTile(d.data, 4, 0) { m.set(k, t) } else { _ = m.delete(k) } }
-        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: puff?.surface() ?? initValues.channels.puff, wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock)
+        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: instantPuff ? initValues.channels.puff : (puff?.surface() ?? initValues.channels.puff), wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock)
     }
 
     /// A tile nothing keeps: material writes past the surface range land here and are dropped (#852).

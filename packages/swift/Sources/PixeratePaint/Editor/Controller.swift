@@ -2517,6 +2517,10 @@ public final class PaintEditorController {
                 if let nextWax { ch.wax = nextWax }
                 thick = ch
             }
+            if let instantPuff = session.instantPuffChannel(), let ch = thick, let baked = bakeInstantPuff(surface, ch, instantPuff) {
+                surface = baked.color
+                thick = baked.thick
+            }
             if wetStroke, let f = wet.patterns.get(session.layerId), f.enabled {
                 var s = wet.settingsOf(session.layerId)
                 s.livePatterns = f.settings
