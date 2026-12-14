@@ -790,6 +790,8 @@ export interface ThickStrokeInit {
   paint?: PaintGradientSource | null;
   /** Effect paint: each pixel's colour is the effect's there (its alpha scales the coverage); the relief is unchanged. */
   effect?: EffectPaintPixels | null;
+  /** Cycle phase offset (turns) for post-stroke gradient colour cycling animation. */
+  paintPhase?: number;
 }
 
 interface CopyState {
@@ -842,7 +844,7 @@ export class ThickStrokeDriver {
     this.wax = b.encaustic ? new PuffBuffer(init.channels.wax ?? emptyWax(), init.target.offset) : null;
     this.waxBytes = b.encaustic ? waxBytes(b.encaustic) : null;
     // Across the tip makes no sense for a loaded impasto tip: the colour follows the dab instead.
-    this.sampler = init.paint ? new PaintGradientSampler(init.paint.map.by === 'across-tip' ? { ...init.paint, map: { by: 'distance', length: 300, repeat: 'mirror' } } : init.paint, init.seed) : null;
+    this.sampler = init.paint ? new PaintGradientSampler(init.paint.map.by === 'across-tip' ? { ...init.paint, map: { by: 'distance', length: 300, repeat: 'mirror' } } : init.paint, init.seed, init.paintPhase ?? 0) : null;
   }
 
   private readonly copies: readonly StrokeCopy[];

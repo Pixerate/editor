@@ -15,7 +15,7 @@ import { exportPsd, type PsdExportResult } from '../image-editor/psd/export';
 import type { ImageLayer } from '../image-editor/layers/model';
 import { applyStrokeToTile, CoverageMap, type StrokeApply } from '../paint/brush';
 import { cleanMixer, EMPTY_MIXER_LOAD, loadMixer, type MixerLoad } from '../paint/mixer';
-import { paintSourceColor, parsePaintSource, PaintSourceError, resolvePaintGradient, type PaintGradientSource, type PaintSource } from '../paint/gradient-paint';
+import { gradientCyclePhase, paintSourceColor, parsePaintSource, PaintSourceError, resolvePaintGradient, type PaintGradientSource, type PaintSource } from '../paint/gradient-paint';
 import { BLEND_MODES, isBlendMode, standardBlendMode, type BlendMode } from '../raster/blend';
 import { findLayer, flattenLayers, insertLayer, isLayerLocked, mapLayer, type LayerLocks } from '../raster/layers';
 import {
@@ -108,7 +108,7 @@ import {
   type SerializedPaintDocument,
   type StrokeLogOption,
 } from './serialize';
-import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost } from './stroke';
+import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost, type StrokeSessionInit } from './stroke';
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
@@ -1163,6 +1163,21 @@ export class PaintEditorController {
       selection: { width: number; height: number; data: ArrayLike<number> } | null;
       bounds: RasterRect | null;
       durationMs: number;
+      startAt: number | null;
+    }
+  >();
+  /** View-only post-stroke gradient colour cycling animations per layer. */
+  private gradientCycleAnimations = new Map<
+    string,
+    {
+      base: TiledSurface;
+      surface: TiledSurface;
+      init: StrokeSessionInit;
+      points: PenPoint[];
+      maskStencils: readonly import('./stencils').Stencil[] | null;
+      bounds: RasterRect | null;
+      durationMs: number;
+      turns: number;
       startAt: number | null;
     }
   >();
@@ -6140,9 +6155,11 @@ export class PaintEditorController {
         if (echoed.scheduled.length) s.result!.echoes = echoed.scheduled;
         this.commit(`${brush.name} stroke`, echoed.doc, before);
         const anim = s.vortexAnimation();
-        const committed = anim ? findLayer(this.doc.layers, l.id)?.layer : undefined;
+        const committed = findLayer(this.doc.layers, l.id)?.layer;
         if (anim && isPixelLayer(committed)) {
           this.queueVortexAnimation(l.id, committed.surface, l.offset, isLayerLocked(l, 'transparency'), s.init.selection ?? null, s.result?.bounds ?? null, anim);
+        } else if (isPixelLayer(committed)) {
+          this.queueGradientCycleAnimation(l.id, committed.surface, s, s.result?.bounds ?? null);
         }
         this.recordMutationStroke(stroke, s.result?.bounds ?? null);
         // After the commit, so a listener that paints in reply finds the editor idle.
@@ -6675,6 +6692,8 @@ export class PaintEditorController {
       const l = findLayer(this.doc.layers, session.layerId)?.layer;
       if (anim && isPixelLayer(l)) {
         this.queueVortexAnimation(l.id, l.surface, l.offset, isLayerLocked(l, 'transparency'), session.init.selection ?? null, result.bounds, anim);
+      } else if (isPixelLayer(l)) {
+        this.queueGradientCycleAnimation(l.id, l.surface, session, result.bounds);
       }
       const lastStroke = this.doc.strokes[this.doc.strokes.length - 1];
       if (lastStroke && lastStroke.id === result.strokeId) this.recordMutationStroke(lastStroke, result.bounds);
@@ -6741,6 +6760,8 @@ export class PaintEditorController {
         const l = findLayer(this.doc.layers, run.session.layerId)?.layer;
         if (anim && isPixelLayer(l)) {
           this.queueVortexAnimation(l.id, l.surface, l.offset, isLayerLocked(l, 'transparency'), run.session.init.selection ?? null, run.result.bounds, anim);
+        } else if (isPixelLayer(l)) {
+          this.queueGradientCycleAnimation(l.id, l.surface, run.session, run.result.bounds);
         }
       }
       for (const sid of strokeIds) {
@@ -9255,8 +9276,10 @@ export class PaintEditorController {
         cancel = clock.frame(tick);
         return;
       }
-      // A layer still winding a vortex or playing a blast waits: growing would change its pixels and cut the animation short.
-      const animating = this.hasActiveVortexAnimations() ? new Set([...this.vortexAnimations.keys(), ...this.blastLayers.keys()]) : new Set(this.blastLayers.keys());
+      // A layer still winding a vortex, cycling a rainbow stroke, or playing a blast waits: growing would change its pixels and cut the animation short.
+      const animating = new Set<string>(this.blastLayers.keys());
+      if (this.hasActiveVortexAnimations()) for (const k of this.vortexAnimations.keys()) animating.add(k);
+      if (this.hasActiveGradientCycleAnimations()) for (const k of this.gradientCycleAnimations.keys()) animating.add(k);
       const targetIds = flattenLayers(this.doc.layers)
         .filter(
           (l): l is PaintPixelLayer =>
@@ -12292,10 +12315,11 @@ export class PaintEditorController {
 
   // --- Live effect paint ------------------------------------------------------------
 
-  /** The view's layers: stroke layers playing live effects at `effectTime`, antimatter blast frames, and (in the view) vortex winding animations, the rest as they are. */
+  /** The view's layers: stroke layers playing live effects at `effectTime`, antimatter blast frames, and (in the view) vortex/gradient-cycle animations, the rest as they are. */
   private animatedView(view = false): PaintLayer[] {
     const useVortex = view && this.hasActiveVortexAnimations();
-    if (!this.animatedLayers.size && !this.blastLayers.size && !useVortex) return this.doc.layers;
+    const useCycle = view && this.hasActiveGradientCycleAnimations();
+    if (!this.animatedLayers.size && !this.blastLayers.size && !useVortex && !useCycle) return this.doc.layers;
     let layers = this.doc.layers;
     for (const frames of [this.animatedLayers, this.blastLayers]) {
       for (const [id, a] of frames) {
@@ -12308,6 +12332,13 @@ export class PaintEditorController {
         if (!this.playingClock && v.startAt === null) continue;
         const l = findLayer(layers, id)?.layer;
         if (isPixelLayer(l) && l.surface === v.base) layers = mapLayer(layers, id, () => ({ ...l, surface: v.surface }));
+      }
+    }
+    if (useCycle) {
+      for (const [id, c] of this.gradientCycleAnimations) {
+        if (!this.playingClock && c.startAt === null) continue;
+        const l = findLayer(layers, id)?.layer;
+        if (isPixelLayer(l) && l.surface === c.base) layers = mapLayer(layers, id, () => ({ ...l, surface: c.surface }));
       }
     }
     return layers;
@@ -12381,6 +12412,118 @@ export class PaintEditorController {
           }).surface
         : v.preInkSurface;
       if (v.bounds) dirty.push(v.bounds);
+      anyChanged = true;
+    }
+    if (anyChanged) this.emit(dirty.length ? dirty : 'all');
+    return anyChanged;
+  }
+
+  private renderGradientCycleFrame(
+    entry: {
+      init: StrokeSessionInit;
+      points: readonly PenPoint[];
+      maskStencils: readonly import('./stencils').Stencil[] | null;
+      durationMs: number;
+      turns: number;
+    },
+    elapsed: number,
+  ): TiledSurface {
+    const paintPhase = gradientCyclePhase(elapsed, entry.durationMs, entry.turns);
+    let out = entry.init.surface;
+    const host: StrokeSessionHost = {
+      update: () => {},
+      commit: (_s, drawn, cancelled) => {
+        if (!cancelled && drawn) out = drawn;
+      },
+    };
+    const s = new PaintStrokeSession(host, { ...entry.init, paintPhase });
+    if (entry.maskStencils) s.maskStencils = entry.maskStencils;
+    s.push(entry.points);
+    s.end();
+    return out;
+  }
+
+  private queueGradientCycleAnimation(
+    layerId: string,
+    committedSurface: TiledSurface,
+    session: PaintStrokeSession,
+    bounds: RasterRect | null,
+  ): void {
+    const b = session.init.brush;
+    const cycle = b.cycle;
+    if (this.previewing || !cycle || !(cycle.duration > 0) || !session.init.paint || session.init.wet || session.init.scraper || session.init.sticker || b.engine === 'antimatter' || !bounds || !session.points.length) {
+      return;
+    }
+    const durationMs = Math.round(cycle.duration * 1000);
+    if (durationMs <= 0) return;
+    const init: StrokeSessionInit = {
+      ...session.init,
+      inputFilter: undefined,
+      portals: null,
+      portalExits: session.portalExits(),
+      light: null,
+      fluor: null,
+      thermo: null,
+      chroma: null,
+      phosphor: null,
+      ferro: null,
+      relief: undefined,
+    };
+    const entry = {
+      base: committedSurface,
+      surface: committedSurface,
+      init,
+      points: session.points.map((p) => ({ ...p })),
+      maskStencils: session.maskStencils,
+      bounds: { ...bounds },
+      durationMs,
+      turns: cycle.turns,
+      startAt: this.playingClock ? this.playingClock.now() : null,
+    };
+    if (entry.startAt !== null) {
+      entry.surface = this.renderGradientCycleFrame(entry, 0);
+      this.emit(entry.bounds ? [entry.bounds] : 'all');
+    }
+    this.gradientCycleAnimations.set(layerId, entry);
+  }
+
+  /** Whether any layer has a view-only post-stroke gradient colour cycle animation in flight. */
+  hasActiveGradientCycleAnimations(): boolean {
+    if (!this.gradientCycleAnimations.size) return false;
+    for (const [id, c] of this.gradientCycleAnimations) {
+      const l = findLayer(this.doc.layers, id)?.layer;
+      if (!isPixelLayer(l) || l.surface !== c.base) this.gradientCycleAnimations.delete(id);
+    }
+    return this.gradientCycleAnimations.size > 0;
+  }
+
+  /** The view-only frame a layer's gradient cycle animation shows now, or `null` when idle. */
+  gradientCycleAnimationSurface(layerId: string): TiledSurface | null {
+    if (!this.hasActiveGradientCycleAnimations()) return null;
+    return this.gradientCycleAnimations.get(layerId)?.surface ?? null;
+  }
+
+  /** Advances view-only post-stroke gradient cycle animations to `now` (ms). Returns true when any animation stepped. */
+  stepGradientCycleAnimations(now: number): boolean {
+    if (!this.hasActiveGradientCycleAnimations()) return false;
+    const dirty: RasterRect[] = [];
+    let anyChanged = false;
+    for (const [id, c] of [...this.gradientCycleAnimations]) {
+      const l = findLayer(this.doc.layers, id)?.layer;
+      if (!isPixelLayer(l) || l.surface !== c.base) {
+        this.gradientCycleAnimations.delete(id);
+        continue;
+      }
+      if (c.startAt === null) c.startAt = now;
+      const elapsed = Math.max(0, now - c.startAt);
+      if (elapsed >= c.durationMs) {
+        this.gradientCycleAnimations.delete(id);
+        if (c.bounds) dirty.push(c.bounds);
+        anyChanged = true;
+        continue;
+      }
+      c.surface = this.renderGradientCycleFrame(c, elapsed);
+      if (c.bounds) dirty.push(c.bounds);
       anyChanged = true;
     }
     if (anyChanged) this.emit(dirty.length ? dirty : 'all');
@@ -12490,6 +12633,12 @@ export class PaintEditorController {
     for (const v of this.vortexAnimations.values()) {
       if (v.startAt === null) v.startAt = initNow;
     }
+    for (const c of this.gradientCycleAnimations.values()) {
+      if (c.startAt === null) {
+        c.startAt = initNow;
+        c.surface = this.renderGradientCycleFrame(c, 0);
+      }
+    }
     if (this.activeBlastAnim && !this.activeBlastAnim.ticked) {
       this.activeBlastAnim.driver.rebaseTime(initNow);
       this.stepBlastAnimation(initNow);
@@ -12503,6 +12652,9 @@ export class PaintEditorController {
       const now = clock.now();
       if (!this.session && this.hasActiveVortexAnimations()) {
         this.stepVortexAnimations(now);
+      }
+      if (!this.session && this.hasActiveGradientCycleAnimations()) {
+        this.stepGradientCycleAnimations(now);
       }
       const { playing, fps } = this.effectPlaybackState;
       if (this.activeBlastAnim && !this.session) {

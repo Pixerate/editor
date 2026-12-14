@@ -216,6 +216,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "ripple-pen", name: "Ripple pen", basedOn: "echo-ink", echo: { count: 5, dx: 20, dy: 0 } } }],
   },
   {
+    id: "ink-cycling-rainbow",
+    type: "ink",
+    host: "paint",
+    brief: "A rapid-cycling rainbow marker for the paint editor: as soon as you finish a stroke, the spectrum spins rapidly through several turns before slowing down and settling onto a rainbow line.",
+    checks: [
+      { why: "post-stroke colour cycle duration", expect: { brush: { motion: { cycleDuration: { $min: 0.5, $max: 4 } } } } },
+      { why: "spins several turns", expect: { brush: { motion: { cycleTurns: { $min: 2 } } } } },
+      { why: "gradient paint source", expect: { brush: { colour: { default: { type: "gradient" } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "cycling-rainbow", name: "Cycling rainbow", basedOn: "prism-sweep", motion: { cycleDuration: 2, cycleTurns: 5 } } }],
+  },
+  {
     id: "volatile-drain-wash",
     type: "volatile",
     host: "paint",

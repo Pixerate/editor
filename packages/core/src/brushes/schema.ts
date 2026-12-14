@@ -362,6 +362,8 @@ const MOTION = object('Animation after painting.', {
   live: bool('Effect paint keeps playing on stroke layers (default false).'),
   fps: int(1, 60, 'Suggested playback rate in frames per second.'),
   waveSpeed: unit('Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second.'),
+  cycleDuration: num(0, 10, 'Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0).'),
+  cycleTurns: num(0.25, 20, 'Full gradient cycles swept while decelerating to the settled stroke (default 3).'),
 });
 
 const LIVE_PATTERNS = object('Gray-Scott reaction-diffusion patterns (spots, stripes, coral, maze, worms) that grow inside wet paint (behaviour.surface: wet) and freeze where the paint dries.', {

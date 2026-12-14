@@ -160,6 +160,23 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { smoothing: 0.25, pressureSize: false, rotation: 'stroke' },
     colour: { default: { type: 'gradient', stops: [{ offset: 0, color: '#e11d48' }, { offset: 0.2, color: '#f59e0b' }, { offset: 0.4, color: '#facc15' }, { offset: 0.6, color: '#22c55e' }, { offset: 0.8, color: '#3b82f6' }, { offset: 1, color: '#8b5cf6' }], space: 'oklab', map: { by: 'distance', length: 600, repeat: 'repeat', unit: 'px' } }, own: true },
   },
+  // Rapidly cycling rainbow sweep: spins through the spectrum after the stroke before slowing and settling.
+  {
+    id: 'prism-sweep', name: 'Prism sweep', kind: 'mark', medium: 'ink', variety: 'marker', family: 'ink',
+    tip: { shape: 'flat', size: 22, hardness: 0.9, spacing: 0.04, angle: 90, roundness: 0.45 },
+    dynamics: { smoothing: 0.25, pressureSize: false, rotation: 'stroke' },
+    motion: { cycleDuration: 1.6, cycleTurns: 4 },
+    colour: { default: { type: 'gradient', stops: [{ offset: 0, color: '#ff1e56' }, { offset: 0.17, color: '#ff9f1c' }, { offset: 0.33, color: '#ffee32' }, { offset: 0.5, color: '#00f59b' }, { offset: 0.67, color: '#00bbf9' }, { offset: 0.83, color: '#7b2cbf' }, { offset: 1, color: '#ff1e56' }], space: 'oklab', map: { by: 'distance', length: 240, repeat: 'repeat', unit: 'px' } }, own: true },
+  },
+  // Thick acrylic prism brush: impasto ridges whose rainbow gradient cycles briskly before setting.
+  {
+    id: 'prism-paint', name: 'Prism paint', kind: 'mark', medium: 'paint', variety: 'acrylic', family: 'thick',
+    tip: { shape: 'flat', size: 32, hardness: 0.85, spacing: 0.05, angle: 90, roundness: 0.55 },
+    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.55 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.55, gloss: 0.55, load: 0.95, drag: 0.2 } },
+    motion: { cycleDuration: 1.8, cycleTurns: 4.5 },
+    colour: { default: { type: 'gradient', stops: [{ offset: 0, color: '#ff1e56' }, { offset: 0.17, color: '#ff9f1c' }, { offset: 0.33, color: '#ffee32' }, { offset: 0.5, color: '#00f59b' }, { offset: 0.67, color: '#00bbf9' }, { offset: 0.83, color: '#7b2cbf' }, { offset: 1, color: '#ff1e56' }], space: 'oklab', map: { by: 'distance', length: 280, repeat: 'repeat', unit: 'px' } }, own: true },
+  },
   {
     id: 'mixer-brush', name: 'Mixer Brush', kind: 'mark', medium: 'paint', variety: 'mixer', family: 'wet',
     tip: { shape: 'round', size: 30, hardness: 0.7, flow: 0.5 },

@@ -736,6 +736,7 @@ struct ThickStrokeInit {
     var copies: [StrokeCopy]
     var paint: PaintGradientSource?
     var effect: EffectPaintPixels?
+    var paintPhase: Double = 0
 }
 
 private final class ThickCopyState {
@@ -800,7 +801,7 @@ final class ThickStrokeDriver {
         waxSettingBytes = b.encaustic.map(waxBytes)
         if var g = i.paint {
             if g.map.by == "across-tip" { g.map = PaintGradientMapping(by: "distance", length: 300, repeat: "mirror") }
-            sampler = PaintGradientSampler(g, seed: i.seed)
+            sampler = PaintGradientSampler(g, seed: i.seed, phaseOffset: i.paintPhase)
         } else {
             sampler = nil
         }

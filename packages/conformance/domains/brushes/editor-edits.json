@@ -1691,6 +1691,4016 @@
     "problems": []
   },
   {
+    "brush": "prism-sweep",
+    "path": "kind",
+    "value": "tool",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "tool",
+      "tool": "eraser",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "medium",
+    "value": "",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "variety",
+    "value": "",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "family",
+    "value": "",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.shape",
+    "value": "round",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "round",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.size",
+    "value": 400,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 400,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.opacity",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45,
+        "opacity": 1
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.flow",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45,
+        "flow": 1
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.hardness",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 1,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.spacing",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 1,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.roundness",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 1
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.angle",
+    "value": 180,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 180,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.blend",
+    "value": "darken",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45,
+        "blend": "darken"
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "tip.grain.source",
+    "value": "cold-pressed",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45,
+        "grain": {
+          "source": "cold-pressed"
+        }
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "marks.kind",
+    "value": "scatter",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "marks": {
+        "kind": "scatter"
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "dynamics.smoothing",
+    "value": 0.95,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.95,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "dynamics.pressureSmoothing",
+    "value": 0.95,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke",
+        "pressureSmoothing": 0.95
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "dynamics.minSize",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke",
+        "minSize": 1
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "dynamics.tiltSize",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke",
+        "tiltSize": 1
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "dynamics.velocitySize",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke",
+        "velocitySize": 1
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "dynamics.pressureSize",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": true,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "dynamics.pressureOpacity",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke",
+        "pressureOpacity": true
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "dynamics.rotation",
+    "value": "fixed",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "fixed"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "behaviour.surface",
+    "value": "wet",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "behaviour": {
+        "surface": "wet"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "behaviour.grain",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "behaviour": {
+        "grain": 1
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "behaviour.exchange.pickup",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "behaviour": {
+        "exchange": {
+          "pickup": 1
+        }
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "behaviour.exchange.mix",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "behaviour": {
+        "exchange": {
+          "mix": 1
+        }
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "behaviour.mixing",
+    "value": "rgb",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "behaviour": {
+        "mixing": "rgb"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "behaviour.exchange.dirty",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "behaviour": {
+        "exchange": {
+          "dirty": true
+        }
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "culture",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "culture": {
+        "species": "mycelium"
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "echo",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "echo": {},
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "gravity",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "gravity": {},
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "undead",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "undead": {},
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "infection",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "infection": {},
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "weathering",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "weathering": {},
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "elastic",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "elastic": {},
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "shy",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "shy": {},
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "light.amount",
+    "value": 1,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "light": {
+        "amount": 1
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "ferro.enabled",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "ferro": {
+        "amount": 0.8
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "fluorescence.enabled",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "fluorescence": {
+        "amount": 0.8
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "thermochromic.enabled",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "thermochromic": {
+        "hotColor": "#f97316",
+        "threshold": 0.5
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "photochromic.enabled",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "photochromic": {
+        "uvColor": "#7c3aed",
+        "threshold": 0.3
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "hydrochromic.enabled",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "hydrochromic": {
+        "wetColor": "#0ea5e9",
+        "threshold": 0.3
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "phosphor.enabled",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "phosphor": {
+        "color": "#7dff9a",
+        "amount": 0.8
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "marbling.enabled",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "marbling": {
+        "action": "drop",
+        "tines": 1,
+        "spacing": 16,
+        "strength": 1
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "iridescence",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "iridescence": {
+        "thickness": 400
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "glitter",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "glitter": {
+        "amount": 0.6,
+        "size": 3
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "flock",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "flock": {},
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "mutation.enabled",
+    "value": true,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "mutation": {},
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "motion.cycleDuration",
+    "value": 10,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 10,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "motion.cycleTurns",
+    "value": 20,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 20
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "colour.default",
+    "value": "#336699",
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": "#336699",
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "colour.palette",
+    "value": [
+      "#336699",
+      {
+        "light": "#112233",
+        "dark": "#ddeeff"
+      }
+    ],
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "palette": [
+          "#336699",
+          {
+            "light": "#112233",
+            "dark": "#ddeeff"
+          }
+        ],
+        "own": true
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "prism-sweep",
+    "path": "colour.own",
+    "value": false,
+    "result": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "marker",
+      "family": "ink",
+      "tip": {
+        "shape": "flat",
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "rotation": "stroke"
+      },
+      "motion": {
+        "cycleDuration": 1.6,
+        "cycleTurns": 4
+      },
+      "colour": {
+        "default": {
+          "type": "gradient",
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#ff1e56"
+            },
+            {
+              "offset": 0.17,
+              "color": "#ff9f1c"
+            },
+            {
+              "offset": 0.33,
+              "color": "#ffee32"
+            },
+            {
+              "offset": 0.5,
+              "color": "#00f59b"
+            },
+            {
+              "offset": 0.67,
+              "color": "#00bbf9"
+            },
+            {
+              "offset": 0.83,
+              "color": "#7b2cbf"
+            },
+            {
+              "offset": 1,
+              "color": "#ff1e56"
+            }
+          ],
+          "space": "oklab",
+          "map": {
+            "by": "distance",
+            "length": 240,
+            "repeat": "repeat",
+            "unit": "px"
+          }
+        },
+        "own": false
+      }
+    },
+    "problems": []
+  },
+  {
     "brush": "mixer-brush",
     "path": "kind",
     "value": "tool",

@@ -90,6 +90,18 @@ export const DEFAULT_PAINT_GRADIENT_MAPPING: Readonly<PaintGradientMapping> = { 
 /** Speed (px/ms) at which `velocity` reaches the end of the gradient (the brush dynamics' full speed). */
 export const PAINT_GRADIENT_FULL_SPEED = 2.5;
 
+/**
+ * Post-stroke gradient cycle phase offset (in full turns) at `elapsedMs` of a `durationMs`
+ * settle animation: spins rapidly at first (`-turns` -> `0`) and decelerates smoothly with cubic
+ * ease-out so the final frame (`elapsedMs >= durationMs`) lands at exact phase `0`.
+ */
+export function gradientCyclePhase(elapsedMs: number, durationMs: number, turns: number): number {
+  if (!(durationMs > 0) || !(turns > 0) || elapsedMs >= durationMs) return 0;
+  const u = Math.max(0, Math.min(1, elapsedMs / durationMs));
+  const r = 1 - u;
+  return -turns * r * r * r;
+}
+
 /** Seed stream of `random` (the multi-colour brush's, so migrated brushes pick the same colours). */
 const RANDOM_STREAM = 11;
 
@@ -343,7 +355,8 @@ export class PaintGradientSampler {
 
   constructor(
     readonly source: PaintGradientSource,
-    private readonly seed = 0
+    private readonly seed = 0,
+    private readonly phaseOffset = 0
   ) {
     this.stops = source.stops.map((s) => {
       // Unresolved `paint` / `secondary` stops (call `resolvePaintGradient` first) read as black and white.
@@ -403,22 +416,27 @@ export class PaintGradientSampler {
   /** Sampled `travel / length` runs along, past the end as `repeat` says. */
   private along(travel: number, length: number, repeat: PaintGradientRepeat, out: PaintGradientSample): PaintGradientSample {
     const n = this.stops.length;
-    if (repeat === 'repeat' && this.uniform) {
+    if (this.phaseOffset === 0 && repeat === 'repeat' && this.uniform) {
       // Whole segments: the multi-colour brush's `(index / length) % colours`, to the bit.
       const segs = n - 1;
       const f = (travel / (length / segs)) % segs;
       const i = Math.min(segs - 1, Math.floor(f));
       return this.mix(this.stops[i], this.stops[i + 1], f - i, out);
     }
-    const x = travel / length;
+    const x = travel / length + this.phaseOffset;
     let t: number;
-    if (repeat === 'clamp') t = x;
-    else if (repeat === 'repeat') t = x - Math.floor(x);
-    else {
+    if (repeat === 'clamp' && this.phaseOffset === 0) t = x;
+    else if (repeat === 'mirror') {
       const m = x - 2 * Math.floor(x / 2);
       t = m <= 1 ? m : 2 - m;
-    }
+    } else t = x - Math.floor(x);
     return this.sample(t, out);
+  }
+
+  private sampleShifted(t: number, out: PaintGradientSample): PaintGradientSample {
+    if (this.phaseOffset === 0) return this.sample(t, out);
+    const w = t + this.phaseOffset;
+    return this.sample(w - Math.floor(w), out);
   }
 
   /** The colour of one dab (not for `across-tip`: see `tipTable`). */
@@ -428,28 +446,35 @@ export class PaintGradientSampler {
       case 'distance':
         return this.along(map.unit === 'dabs' ? d.index : d.travel, map.length, map.repeat, out);
       case 'pressure':
-        return this.sample(d.pressure, out);
+        return this.sampleShifted(d.pressure, out);
       case 'tilt':
-        return this.sample(d.lean, out);
+        return this.sampleShifted(d.lean, out);
       case 'velocity':
-        return this.sample(d.speed === null ? 0 : Math.min(1, d.speed / PAINT_GRADIENT_FULL_SPEED), out);
+        return this.sampleShifted(d.speed === null ? 0 : Math.min(1, d.speed / PAINT_GRADIENT_FULL_SPEED), out);
       case 'direction': {
         const turn = d.direction / (2 * Math.PI);
-        return this.sample(turn - Math.floor(turn), out);
+        return this.sampleShifted(turn - Math.floor(turn), out);
       }
       case 'time':
         return this.along(d.time ?? 0, map.duration, map.repeat ?? 'clamp', out);
       case 'random':
-        return this.sample(rand01(this.seed, Math.floor(d.index / (map.every ?? 1)), RANDOM_STREAM), out);
+        return this.sampleShifted(rand01(this.seed, Math.floor(d.index / (map.every ?? 1)), RANDOM_STREAM), out);
       default:
-        return this.sample(0.5, out);
+        return this.sampleShifted(0.5, out);
     }
   }
 
   /** `steps` colours from the left edge of the tip to the right (`across-tip`). */
   tipTable(steps: number): PaintGradientSample[] {
     const out: PaintGradientSample[] = [];
-    for (let j = 0; j < steps; j++) out.push(this.sample(j / (steps - 1)));
+    for (let j = 0; j < steps; j++) {
+      const base = j / (steps - 1);
+      if (this.phaseOffset === 0) out.push(this.sample(base));
+      else {
+        const w = base + this.phaseOffset;
+        out.push(this.sample(w - Math.floor(w)));
+      }
+    }
     return out;
   }
 }

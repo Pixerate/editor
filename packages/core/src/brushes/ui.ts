@@ -441,7 +441,16 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
     );
   }
 
-  if (full(profile.motion) && engineOk && marks === 'particles') add('motion', 'Motion', [slider({ path: 'particle.waveSpeed', label: 'Wave speed', min: 0, max: 1, step: 0.01 })]);
+  if (full(profile.motion) && engineOk && !isTool) {
+    const gradientDefault = typeof brush.colour?.default === 'object' && brush.colour.default !== null && 'type' in brush.colour.default && brush.colour.default.type === 'gradient';
+    const cycleDuration = brush.motion?.cycleDuration ?? 0;
+    const canCycle = ['dab', 'mixer', 'impasto', 'particle', 'bristle'].includes(engine) && (gradientDefault || cycleDuration > 0);
+    add('motion', 'Motion', [
+      marks === 'particles' && slider({ path: 'particle.waveSpeed', label: 'Wave speed', min: 0, max: 1, step: 0.01 }),
+      canCycle && withNote({ kind: 'slider', path: 'motion.cycleDuration', label: 'Colour cycle (s)', ariaLabel: 'Brush colour cycle duration', min: 0, max: 10, step: 0.1, value: cycleDuration }),
+      canCycle && cycleDuration > 0 && withNote({ kind: 'slider', path: 'motion.cycleTurns', label: 'Cycle turns', ariaLabel: 'Brush colour cycle turns', min: 0.25, max: 20, step: 0.25, value: brush.motion?.cycleTurns ?? 3 }),
+    ]);
+  }
 
   if (!isTool) {
     const own = brush.colour?.default;
@@ -766,6 +775,12 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
   } else if (path === 'shy') {
     if (value) next.shy = next.shy ?? {};
     else delete next.shy;
+  } else if (path === 'motion.cycleDuration' && (value === 0 || value === undefined || value === '')) {
+    if (next.motion) {
+      delete next.motion.cycleDuration;
+      delete next.motion.cycleTurns;
+      if (!Object.keys(next.motion).length) delete next.motion;
+    }
   } else if (path === 'tip.grain.source' && (value === undefined || value === '')) {
     delete next.tip.grain;
   } else if (path === 'livePatterns.pattern' && (value === undefined || value === '')) {

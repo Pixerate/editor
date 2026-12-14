@@ -400,7 +400,20 @@ public func brushEditorSections(_ brush: Brush, _ profile: BrushHostProfile = PA
     add(&sections, "behaviour", x.engineControls?.title ?? "Behaviour", behaviourControls(x) + livingControls(x))
     if !x.isTool && x.full(profile.light) && x.engineOk && x.engineControls?.light == true { add(&sections, "light", "Light", lightControls(x)) }
     if !x.isTool && x.engineOk { add(&sections, "specialty", "Specialty", specialtyControls(x)) }
-    if x.full(profile.motion) && x.engineOk && x.marks == "particles" { add(&sections, "motion", "Motion", [x.slider("particle.waveSpeed", "Wave speed", 0, 1, 0.01)]) }
+    if x.full(profile.motion) && x.engineOk && !x.isTool {
+        let gradientDefault = x.brush.path("colour.default")?.objectValue?["type"] == .string("gradient")
+        let cycleDuration = x.brush.path("motion.cycleDuration")?.numberValue ?? 0
+        let canCycle = ECHO_ENGINES.contains(x.engine) && (gradientDefault || cycleDuration > 0)
+        var controls: [BrushEditorControl?] = []
+        if x.marks == "particles" { controls.append(x.slider("particle.waveSpeed", "Wave speed", 0, 1, 0.01)) }
+        if canCycle {
+            controls.append(x.control("motion.cycleDuration", "Colour cycle (s)", "Brush colour cycle duration", .slider(min: 0, max: 10, step: 0.1, value: cycleDuration)))
+            if cycleDuration > 0 {
+                controls.append(x.control("motion.cycleTurns", "Cycle turns", "Brush colour cycle turns", .slider(min: 0.25, max: 20, step: 0.25, value: x.brush.path("motion.cycleTurns")?.numberValue ?? 3)))
+            }
+        }
+        add(&sections, "motion", "Motion", controls)
+    }
     if !x.isTool { add(&sections, "colour", "Colour", colourControls(x)) }
     return sections
 }
@@ -882,6 +895,12 @@ private func applyEditorValue(_ next: inout JSONObject, _ path: String, _ value:
             var o = next[toggle.facet]?.objectValue ?? [:]
             for (k, v) in toggle.fresh { o[k] = v }
             next[toggle.facet] = .object(o)
+        }
+    } else if path == "motion.cycleDuration" && (value == .number(0) || value == nil || value == .string("")) {
+        if var motion = next["motion"]?.objectValue {
+            motion["cycleDuration"] = nil
+            motion["cycleTurns"] = nil
+            next["motion"] = motion.isEmpty ? nil : .object(motion)
         }
     } else if path == "livePatterns.pattern" && (value == .string("none") || value == nil || value == .string("")) {
         next["livePatterns"] = nil

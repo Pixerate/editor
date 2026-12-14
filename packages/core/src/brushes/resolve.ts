@@ -167,6 +167,8 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   f('marks.stampRotation', 'particle.dotRotation', ['particle']),
   f('tip.stamps', 'particle.dotTextures', ['particle'], { shapes: ['stamp'], map: EDITOR_STAMPS }),
   f('motion.waveSpeed', 'particle.waveSpeed', ['particle']),
+  f('motion.cycleDuration', 'cycle.duration', ECHO_ENGINES),
+  f('motion.cycleTurns', 'cycle.turns', ECHO_ENGINES),
   f('tip.stamps', 'sticker.stamps', ['sticker'], { shapes: ['stamp'] }),
   f('tip.stamps', 'stamp', ['dab'], { shapes: ['stamp'], map: ONE_STAMP }),
   f('marks.density', 'spray.density', ['dab'], { marks: ['scatter'] }),

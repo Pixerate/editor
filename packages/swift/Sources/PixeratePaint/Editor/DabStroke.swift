@@ -62,7 +62,7 @@ final class PaintDabStroke {
     /// Thin-film coat buffer for iridescent dab and Mixer Brush strokes.
     var film: FilmBuffer? = nil
 
-    init(_ brush: PaintBrush, target: PaintTileTarget, load: MixerLoad, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], paint: PaintGradientSource?, effect: EffectPaintPixels? = nil, stampArt: StampArtLookup? = nil) {
+    init(_ brush: PaintBrush, target: PaintTileTarget, load: MixerLoad, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], paint: PaintGradientSource?, effect: EffectPaintPixels? = nil, stampArt: StampArtLookup? = nil, paintPhase: Double = 0) {
         self.brush = brush
         self.effect = effect
         stamp = brush.engine == "dab" ? brush.stamp.flatMap { stampSampler($0, stampArt, brush.tip.hardness) } : nil
@@ -91,7 +91,7 @@ final class PaintDabStroke {
         grainResponse = grain != nil && !grain!.flat ? brush.grain : 0
         depthAt = grainResponse > 0 ? grain?.depthAt : nil
         coverage = brush.engine == "dab" ? CoverageMap() : nil
-        sampler = exchanging && paint != nil ? PaintGradientSampler(paint!, seed: seed) : nil
+        sampler = exchanging && paint != nil ? PaintGradientSampler(paint!, seed: seed, phaseOffset: paintPhase) : nil
         let table = sampler?.acrossTip == true ? sampler!.tipTable(GRADIENT_STEPS) : nil
         gradient = table?.map(\.rgb)
         gradientAlpha = table != nil && table!.contains { $0.alpha < 1 } ? table!.map(\.alpha) : nil
