@@ -43,7 +43,8 @@ canvas, and detonates wherever it touches existing paint across every visible la
   drops the recorded targets and uses the layers visible now.
 - **Blast animation (`duration`).** `duration` (seconds, default `0.7`; `0` for none) only animates
   the editor view: while the canvas is shown (React, Svelte and the Swift `PaintEditorView`), each
-  blast expands from its first dab over `duration`, then the view settles on the committed pixels.
+  blast erupts with expanding starburst flames, billowing dark smoke wisps, a shock ring, and
+  cooling embers from its first dab over `duration`, then the view settles on the committed pixels.
   The stroke result, the document, undo and replays hold every blast at once, so read the result
   right after the stroke; there is nothing to wait for. Undo, redo or the next stroke stops a
   playing animation.
