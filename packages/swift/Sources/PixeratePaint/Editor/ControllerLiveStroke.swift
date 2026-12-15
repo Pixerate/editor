@@ -25,17 +25,21 @@ public final class PaintLiveStroke {
     private var previewLanded: (key: String, pixels: EffectPaintPixels)?
     /// What the editor shows while the stroke is open.
     var shown: PaintStrokeSession { preview ?? session }
-    /// The last weathered view of the stroke so far (`weatheredSurface`), with the surface it was made from.
-    private var weathered: (from: TiledSurface, surface: TiledSurface)?
+    /// The last view of the stroke so far as pen-up keeps it (`shownSurface`), with the surface it was made from.
+    private var kept: (from: TiledSurface, surface: TiledSurface)?
 
-    /// The layer's pixels with the stroke so far. Weathering paint shows only where it will stay
-    /// (#861), as `end()` lays it, not paint that vanishes at pen-up.
+    /// The layer's pixels with the stroke so far, as `end()` keeps them: the ground's deposit rule
+    /// (#964), then weathering (#861), so the paint does not change or vanish at pen-up.
     func shownSurface(_ doc: PaintDocumentState) -> TiledSurface {
         let surface = shown.currentSurface()
-        guard let w = shown.initValues.brush.weathering, !isWet, let under = findLayer(doc.layers, layerId)?.layer, under.isPixel else { return surface }
-        if let cached = weathered, cached.from === surface { return cached.surface }
-        let out = applyWeathering(w, under.pixelSurface, surface, doc.thick?.get(layerId)).surface
-        weathered = (surface, out)
+        let deposit = !isWet && session.thickChannels() == nil ? session.deposit : nil
+        let weathering = isWet ? nil : shown.initValues.brush.weathering
+        guard deposit != nil || weathering != nil, let under = findLayer(doc.layers, layerId)?.layer, under.isPixel else { return surface }
+        if let cached = kept, cached.from === surface { return cached.surface }
+        var out = surface
+        if let dep = deposit { out = applySurfaceDeposit(dep, under.pixelSurface, out, offset: under.pixelOffset, doc.canvas.width, doc.canvas.height) }
+        if let w = weathering { out = applyWeathering(w, under.pixelSurface, out, doc.thick?.get(layerId)).surface }
+        kept = (surface, out)
         return out
     }
 

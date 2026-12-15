@@ -6020,10 +6020,17 @@ export class PaintEditorController {
           this.emit(rects);
           return;
         }
-        // Weathering paint shows only where it will stay (#861): what the stroke ends with, not paint that vanishes at pen-up.
-        const weathering = this.session?.init.brush.weathering;
-        const under = weathering ? findLayer(this.doc.layers, layerId)?.layer : undefined;
-        this.live = { layerId, surface: weathering && isPixelLayer(under) ? applyWeathering(weathering, under.surface, surface, this.doc.thick?.[layerId]).surface : surface };
+        // The live stroke shows what pen-up keeps: the ground's deposit rule (#964), then weathering (#861), as commit applies them.
+        const ls = this.session;
+        const deposit = ls?.deposit && !ls.init.wet && !ls.thickChannels() ? ls.deposit : null;
+        const weathering = ls?.init.wet ? undefined : ls?.init.brush.weathering;
+        const under = deposit || weathering ? findLayer(this.doc.layers, layerId)?.layer : undefined;
+        let shown = surface;
+        if (isPixelLayer(under)) {
+          if (deposit) shown = applySurfaceDeposit(deposit, under.surface, shown, under.offset, this.doc.canvas.width, this.doc.canvas.height);
+          if (weathering) shown = applyWeathering(weathering, under.surface, shown, this.doc.thick?.[layerId]).surface;
+        }
+        this.live = { layerId, surface: shown };
         const ch = this.session?.thickChannels();
         this.liveThick = ch ? { layerId, channels: ch } : null;
         const fc = this.session?.ferroChannel();

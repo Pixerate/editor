@@ -1,9 +1,10 @@
 import XCTest
+import PixerateCore
 @testable import PixeratePaint
 
 /// Effect paints painted live (begin, points pushed a few at a time, end, then the wet clock), as an app or
-/// `PaintDirector` paints them. Mirrors the live tests in the core's `paint-vortex`, `paint-editor-shy` and
-/// `paint-editor-weathering` tests.
+/// `PaintDirector` paints them. Mirrors the live tests in the core's `paint-vortex`, `paint-editor-shy`,
+/// `paint-editor-weathering` and `paint-editor-surface-deposit` tests.
 final class PaintLiveEffectsTests: XCTestCase {
     private func live(_ c: PaintEditorController, _ brushId: String, _ points: [PenPoint], color: String? = nil, seed: Int = 1, frame: () -> Void = {}) throws -> PaintStrokeResult {
         var i = PaintStrokeInit(seed: seed)
@@ -102,5 +103,30 @@ final class PaintLiveEffectsTests: XCTestCase {
         XCTAssertGreaterThan(kept, 0)
         XCTAssertLessThan(kept, 1)
         XCTAssertEqual(c.compositePixels().data, shown)
+    }
+
+    func testALiveStrokeShowsHowTheGroundTakesIt() throws {
+        // How much ink a live stroke shows: how much it darkens the sheet, before pen-up.
+        func liveInk(_ surface: String, _ overrides: JSONObject) throws -> Int {
+            let c = try PaintEditorController(width: 96, height: 64)
+            _ = try c.setSurface(id: surface, overrides: overrides)
+            let blank = c.compositePixels().data
+            var i = PaintStrokeInit(seed: 3)
+            i.brushId = "ink-pen"
+            i.color = "#000000"
+            i.snapToPerspective = false
+            i.start = Point2(x: 8, y: 20)
+            let s = try c.beginStroke(i)
+            s.push([(30.0, 20.0), (60, 20), (88, 20), (88, 40), (8, 40)].map { PenPoint(x: $0.0, y: $0.1, pressure: 1) })
+            let px = c.compositePixels().data
+            var ink = 0
+            for k in stride(from: 0, to: px.count, by: 4) { ink += Int(blank[k]) - Int(px[k]) }
+            _ = try s.end()
+            return ink
+        }
+        let plain = try liveInk("smooth", JSONObject())
+        XCTAssertGreaterThan(plain, 0)
+        let patchy = try liveInk("patchy-gesso", ["deposit": .object(["scale": .number(12), "low": .number(0)])])
+        XCTAssertLessThan(Double(patchy), Double(plain) * 0.85)
     }
 }
