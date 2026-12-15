@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.416.0
+
+### Minor Changes
+
+- 03389ee: Add oil-slick thin-film iridescence contours (`iridescence.contour`), post-stroke flowing film settle playback (`iridescence.settle`), and the `oil-slick` built-in preset across TypeScript and Swift.
+
 ## 0.415.0
 
 ### Minor Changes
