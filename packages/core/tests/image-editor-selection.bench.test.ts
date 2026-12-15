@@ -10,8 +10,14 @@
 // - Object Selection: no budget in the issue; it should stay under the 1 s set for Select Subject;
 // - Select Subject without a model: under 1 s;
 // - Focus Area and Select Sky: no budget in the issue; held to the same 1 s.
+//
+// The weekly Scheduled Suites workflow runs this on shared runners, whose speed varies about twofold
+// from week to week, so on CI each limit is three times its budget: enough to catch a real regression.
 import { describe, expect, it } from 'vitest';
 import { EdgeMap, findSky, findSubject, focusArea, liveWire, quickSelectStroke, selectObjectIn, selectionArea } from '../src/image-editor';
+
+/** A budget in ms: as set on a developer's machine, three times that on CI. */
+const budget = (ms: number) => (process.env.CI ? ms * 3 : ms);
 
 const W = 4000;
 const H = 3000;
@@ -51,7 +57,7 @@ describe.runIf(process.env.SELECTION_BENCH)('smart selection benchmark', () => {
     const whole = time(() => (area = selectionArea(quickSelectStroke(px, [{ x: 200, y: 200 }, { x: 400, y: 250 }], { size: 100 }))));
     console.table({ 'first stroke (makes the reduced copy)': first, 'stroke (median)': median(strokes), 'stroke over most of the image': whole });
     expect(area).toBeGreaterThan(W * H * 0.7);
-    expect(median(strokes)).toBeLessThan(50);
+    expect(median(strokes)).toBeLessThan(budget(50));
   });
 
   it('Object Selection on a 12 MP image', () => {
@@ -65,7 +71,7 @@ describe.runIf(process.env.SELECTION_BENCH)('smart selection benchmark', () => {
     const disc = Math.PI * 800 * 800;
     expect(Math.abs(boxArea - disc) / disc).toBeLessThan(0.02);
     expect(Math.abs(pointArea - disc) / disc).toBeLessThan(0.02);
-    expect(Math.max(box, point)).toBeLessThan(1000);
+    expect(Math.max(box, point)).toBeLessThan(budget(1000));
   });
 
   it('Select Subject without a model on a 12 MP image', () => {
@@ -76,7 +82,7 @@ describe.runIf(process.env.SELECTION_BENCH)('smart selection benchmark', () => {
     console.table({ 'first (makes the reduced copy)': first, again });
     const disc = Math.PI * 800 * 800;
     expect(Math.abs(area - disc) / disc).toBeLessThan(0.03);
-    expect(first).toBeLessThan(1000);
+    expect(first).toBeLessThan(budget(1000));
   });
 
   it('Focus Area on a 12 MP image', () => {
@@ -84,7 +90,7 @@ describe.runIf(process.env.SELECTION_BENCH)('smart selection benchmark', () => {
     const first = time(() => focusArea(px));
     const again = time(() => focusArea(px, { range: 70 }));
     console.table({ 'first (makes the reduced copy)': first, again });
-    expect(first).toBeLessThan(1000);
+    expect(first).toBeLessThan(budget(1000));
   });
 
   it('Select Sky on a 12 MP image', () => {
@@ -92,7 +98,7 @@ describe.runIf(process.env.SELECTION_BENCH)('smart selection benchmark', () => {
     const first = time(() => findSky(px));
     const again = time(() => findSky(px, { threshold: 70 }));
     console.table({ 'first (makes the reduced copy)': first, again });
-    expect(first).toBeLessThan(1000);
+    expect(first).toBeLessThan(budget(1000));
   });
 
   it('Magnetic Lasso on a 12 MP image', () => {
@@ -104,6 +110,6 @@ describe.runIf(process.env.SELECTION_BENCH)('smart selection benchmark', () => {
       return time(() => liveWire(map, { x: 2000 + 800 * Math.cos(a), y: 1500 + 800 * Math.sin(a) }, { x: 2000 + 800 * Math.cos(a + 0.06), y: 1500 + 800 * Math.sin(a + 0.06) }));
     });
     console.table({ 'first click': setup, 'pointer move (median)': median(moves) });
-    expect(median(moves)).toBeLessThan(8);
+    expect(median(moves)).toBeLessThan(budget(8));
   });
 });
