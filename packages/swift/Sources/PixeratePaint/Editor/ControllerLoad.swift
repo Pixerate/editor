@@ -65,6 +65,7 @@ extension PaintEditorController {
         paintedBounds = [:]
         stencilCache = nil
         clearBlastAnimation()
+        clearRippleAnimation()
         let state = readExtensions(loaded.state, loaded.extensions, &problems)
         if let unlogged = readUnlogged(loaded.extensions["unlogged"], state.layers) { state.unlogged = unlogged }
         // The wet clock goes on from where the document's left it, and its log ends with the dry the save did (#720).

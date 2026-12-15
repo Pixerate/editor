@@ -5532,6 +5532,18 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: The puff channel is an optional fourth member of `ThickChannels` (most layers have none). Code that builds a new `{ height, material, film }` object instead of spreading the old one (translate on move or crop, the scraper and ferrofluid results, the vortex relief warp, a stroke session's `thickChannels()`) silently leaves it out, and nothing fails: the layer just loses its charge.
 - **Solution / Workaround**: When you rebuild thick channels, carry `puff` along (`...(tc.puff ? { puff: … } : {})`, translated or warped with nearest sampling like the film), or spread the old channels first. Check `hasThickChannels` and `thickToJSON`, which count and save it, when adding another optional channel. The Swift port has the same rule.
 
+### [core/paint-editor] `warpTiledSurfaceNearest` Is Four-Channel Only: Warp Reflection With `warpTiledSurfaceChannel`
+
+- **Issue / Symptom**: A vortex over liquid metal wiped almost all of its mirror finish (about 96 % of the `reflection` channel), though height and colour wound correctly. Nothing throws in TypeScript.
+- **Root Cause**: `warpTiledSurfaceNearest` indexes its source as RGBA (`* 4`) whatever `source.channels` is. Most optional thick channels (film, puff, wax, flock) have 4 channels, but `ThickChannels.reflection` has 1, so most reads fell past the end of the buffer, gave `undefined` and were written as 0. The same index in Swift is out of range.
+- **Solution / Workaround**: Warp one-channel surfaces (height, light, ferro, reflection, culture masks) with `warpTiledSurfaceChannel`, and keep `warpTiledSurfaceNearest` for packed RGBA state. When adding a thick channel, test each warp by comparing the channel's bytes before and after, not only that the channel still exists.
+
+### [core/paint-editor] Multi-Layer Engines Have No Twins, So They Must Move the Ink Channels Themselves
+
+- **Issue / Symptom**: Rippling UV, thermochromic, sun or glow paint moved the colour but left its glow, heat or UV response where it was; a ripple over invisible ink did nothing at all.
+- **Root Cause**: Single-layer strokes keep `doc.fluor`, `thermo`, `chroma`, `phosphor` and `ferro` in step through twin strokes. Engines that change several layers through their own driver (`isSpecialEngine` in `controller.ts`) make no twins, so only the channels the driver handles move.
+- **Solution / Workaround**: Pass each layer's channels to the driver and return them with its outputs, as `RippleTarget.baseInks` and `RippleLayerOutput.inks` do, and count a moved ink as a change (invisible ink has no colour to differ). Resample fluorescence and phosphor as colour, take thermochromic and chroma by nearest pixel (their alpha is a code), and ferrofluid as one channel. Do the same in the Swift port.
+
 ### [core/paint-editor] The Film Channel's Blue Byte Is Packed Glitter: Never Interpolate or Zero It
 
 - **Issue / Symptom**: Glitter flakes change size, turn holographic or vanish after a warp, resample or iridescent stroke over them.
@@ -5651,3 +5663,9 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: Painting ghost paint live in a second colour while the first was still fading (`beginStroke`, a pause or glide, then `push` over frames with `tickWet` running, as `PaintDirector` paints) turned the second stroke into light paint: it never faded, `isLit(layer)` was true, and later ghost strokes on the layer were refused with "holds light paint". Same-colour strokes and one-shot `paintStroke` were fine.
 - **Root Cause**: `startGhost` runs when the stroke begins and, for a new colour, finishes the earlier ghost at once, removing all tracer from the layer. Until the new stroke's first dab, a wet fade tick (or a bake or `dry`) finds no tracer and sets `lane.ghost` to null; the stroke's tracer deposits (`paint(..., light)`) then mark the lane lit.
 - **Solution / Workaround**: The lane carries `ghostUnlaid` from `startGhost` until `paint` lays tracer with a ghost present; while it is set, "no tracer left" doesn't end the ghost (an explicit finish, `amount >= 1`, still does). Any new place that drops a ghost because its tracer is gone must check `ghostUnlaid` too (TypeScript `world.ts` and Swift `WetWorld.swift`). A ghost can also end partway through its own stroke when the stroke outlasts its linger (the countdown starts at `startGhost`), so `WetStroke` starts an `immediate` ghost again before a dab lays tracer on a lane with no ghost (`restartGhost`, TypeScript `paint-editor/wet.ts` and Swift `Editor/Wet.swift`). Any new code path that lays ghost tracer needs the same check.
+
+### [svelte/panel-layout] A Wrapper That Renders a Snippet Named `children` Can't Also Destructure Its Own `children`
+
+- **Issue / Symptom**: In a Svelte 5 component that passes a `children` snippet into a child component while taking one itself (`PanelTip.svelte`): The tooltip wrapper renders itself forever (stack overflow), or renders the wrong content.
+- **Root Cause**: Inside `<Tooltip>{#snippet children(props)}{@render children(props)}{/snippet}</Tooltip>`, the inner `children` snippet shadows the prop of the same name, so the snippet renders itself.
+- **Solution / Workaround**: Rename the prop when destructuring (`let { children: trigger } = $props()`) and render `trigger` inside the inner snippet.

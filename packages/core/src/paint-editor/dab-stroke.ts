@@ -54,6 +54,8 @@ export interface PaintDabStrokeOptions {
   stampArt?: StickerArtLookup;
   /** Thin-film iridescence channel for dab / mixer brushes with `iridescence`. */
   film?: FilmBuffer | null;
+  /** Cycle phase offset (turns) for post-stroke gradient colour cycling animation. */
+  paintPhase?: number;
 }
 
 /** Entries in a multi-colour gradient table. */
@@ -180,7 +182,7 @@ export class PaintDabStroke {
     this.grainResponse = options.grain && !options.grain.flat ? brush.grain : 0;
     this.depthAt = this.grainResponse > 0 ? (options.grain?.depthAt ?? null) : null;
     this.coverage = brush.engine === 'dab' ? new CoverageMap() : null;
-    this.sampler = exchanging && options.paint ? new PaintGradientSampler(options.paint, options.seed ?? 0) : null;
+    this.sampler = exchanging && options.paint ? new PaintGradientSampler(options.paint, options.seed ?? 0, options.paintPhase ?? 0) : null;
     const table = this.sampler?.acrossTip ? this.sampler.tipTable(GRADIENT_STEPS) : null;
     this.gradient = table ? table.map((e) => e.rgb) : null;
     this.gradientAlpha = table && table.some((e) => e.alpha < 1) ? table.map((e) => e.alpha) : null;

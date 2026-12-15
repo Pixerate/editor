@@ -145,6 +145,25 @@ export function invertOklab8(r: number, g: number, b: number): [number, number, 
   ];
 }
 
+/** Blackbody fire ramp for a flame temperature `temp` in `0..1`. */
+export function flameColor(temp: number): [number, number, number] {
+  const t = Math.min(1, Math.max(0, temp));
+  if (t < 0.28) {
+    const u = t / 0.28;
+    return [145 + (232 - 145) * u, 18 + (58 - 18) * u, 8 + (12 - 8) * u];
+  }
+  if (t < 0.6) {
+    const u = (t - 0.28) / 0.32;
+    return [232 + (255 - 232) * u, 58 + (152 - 58) * u, 12 + (24 - 12) * u];
+  }
+  if (t < 0.85) {
+    const u = (t - 0.6) / 0.25;
+    return [255, 152 + (232 - 152) * u, 24 + (110 - 24) * u];
+  }
+  const u = (t - 0.85) / 0.15;
+  return [255, 232 + (252 - 232) * u, 110 + (232 - 110) * u];
+}
+
 /** Core (`0..1`) and soot-ring (`0..1`) weights for a heat value `h` in `0..1`. */
 export function heatProfile(h: number): { core: number; ring: number } {
   if (h <= 0) return { core: 0, ring: 0 };
@@ -675,7 +694,7 @@ export class AntimatterStrokeDriver {
     return outList;
   }
 
-  /** Draws sparks and (when `progress < 1`) the view-only flash and expanding shock ring on the active layer. */
+  /** Draws sparks and (when `progress < 1`) view-only starburst flames, billowing smoke wisps, embers, and shock ring on the active layer. */
   private drawActiveExtras(
     tgt: AntimatterTarget,
     getLayerTile: (ltx: number, lty: number) => Uint8ClampedArray,
@@ -761,11 +780,23 @@ export class AntimatterStrokeDriver {
       }
 
       if (progress < 1) {
-        const flashStrength = Math.max(0, 1 - progress * 2.2);
+        const maxR = Math.ceil(b.radius * 1.2);
+        const flameSalt = (b.seed + b.index * 8191 + 137) | 0;
+        const salt1 = (flameSalt + 1) | 0;
+        const salt2 = (flameSalt + 2) | 0;
+        const salt3 = (flameSalt + 3) | 0;
+        const lift = b.radius * 0.12 * progress;
+        const expand = Math.sqrt(progress);
+        const fadeOut = Math.min(1, (1 - progress) * 4);
+        const cool = progress * progress;
+        const flameR = b.radius * (0.35 + 0.7 * expand);
+        const smokeR = b.radius * (0.45 + 0.72 * expand);
+        const smokePeak = 4 * progress * (1 - progress) * (1 - progress * 0.25);
+        const flashStrength = Math.max(0, 1 - progress * 3.0);
         const shockFade = (1 - progress) * (1 - progress);
-        const shockR = b.radius * (0.25 + 0.75 * Math.sqrt(progress));
-        const band = Math.max(1.5, b.radius * 0.14);
-        const maxR = Math.ceil(shockR + band + 1);
+        const shockR = b.radius * (0.25 + 0.75 * expand);
+        const band = Math.max(1.5, b.radius * 0.12);
+        const invR = 1 / Math.max(1, b.radius);
         const minX = Math.floor(b.x - maxR);
         const maxX = Math.ceil(b.x + maxR);
         const minY = Math.floor(b.y - maxR);
@@ -775,18 +806,49 @@ export class AntimatterStrokeDriver {
           for (let px = minX; px <= maxX; px++) {
             const dx = px - b.x;
             const d = Math.hypot(dx, dy);
-            let a = 0;
-            if (flashStrength > 0 && d < b.radius * 0.55) {
-              const f = 1 - d / (b.radius * 0.55);
-              a = Math.max(a, f * f * flashStrength * 0.9);
+            if (d > maxR) continue;
+            const fx = dx;
+            const fy = dy + lift;
+            const fd = Math.hypot(fx, fy);
+            const ux = fd > 1e-6 ? fx / fd : 1;
+            const uy = fd > 1e-6 ? fy / fd : 0;
+            const lobe = blastNoise2D(ux * 2.6 + 10, uy * 2.6 + 10, flameSalt);
+            const lick = blastNoise2D(ux * 6.5 - 7, uy * 6.5 - 7, salt1);
+            const tongue = 0.52 + 0.45 * lobe * lobe + 0.35 * lick * lick;
+            const turb = blastNoise2D(fx * invR * 3.8, fy * invR * 3.8 + progress * 2.4, salt2);
+            const turbFine = blastNoise2D(fx * invR * 8.0, fy * invR * 8.0 + progress * 4.0, salt3);
+            const fNoise = 0.65 * turb + 0.35 * turbFine;
+
+            const smokeTongue = 0.65 + 0.45 * lobe + 0.25 * lick;
+            const smokeRn = fd / (smokeR * smokeTongue);
+            if (smokeRn < 1 && smokePeak > 0) {
+              const smokeMask = (1 - smokeRn) * Math.max(0, fNoise - 0.25) * 1.45;
+              const smokeA = Math.min(0.68, smokeMask * smokePeak * 0.85 * baseAlpha);
+              if (smokeA > 0) {
+                blendPixel(px, py, 24, 20, 18, smokeA, 0);
+              }
             }
+
+            const flameRn = fd / (flameR * tongue);
+            const coreTemp = Math.max(0, 1 - flameRn);
+            let temp = (coreTemp * (0.72 + 0.58 * fNoise) - cool * 0.58) * (1 - progress * 0.25);
+            if (flashStrength > 0 && d < b.radius * 0.5) {
+              const f = 1 - d / (b.radius * 0.5);
+              temp = Math.max(temp, f * f * flashStrength * 1.25);
+            }
+            if (temp > 0) {
+              const flameA = Math.min(0.95, Math.min(1, temp * 2.2) * fadeOut * baseAlpha);
+              const [fr, fg, fb] = flameColor(Math.min(1, temp));
+              blendPixel(px, py, fr, fg, fb, flameA, b.lightAmount * flameA * Math.min(1, temp * 1.4));
+            }
+
             const ringDist = Math.abs(d - shockR);
-            if (ringDist < band) {
+            if (ringDist < band && shockFade > 0) {
               const rf = 1 - ringDist / band;
-              a = Math.max(a, rf * rf * shockFade * 0.75);
-            }
-            if (a > 0) {
-              blendPixel(px, py, 255, 250, 235, a, b.lightAmount * a);
+              const ra = rf * rf * shockFade * 0.45 * baseAlpha;
+              if (ra > 0) {
+                blendPixel(px, py, 255, 210, 130, ra, b.lightAmount * ra);
+              }
             }
           }
         }

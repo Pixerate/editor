@@ -10,7 +10,7 @@ import PixerateRaster
  * tips, spray marks and gradient paint.
  */
 
-public let PAINT_BRUSH_ENGINES = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"]
+public let PAINT_BRUSH_ENGINES = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "ripple", "portal"]
 public let ANTIMATTER_INVERT_MODES = ["rgb", "oklab"]
 public let PAINT_BRUSH_CATEGORIES = ["pencil", "pastel", "charcoal", "airbrush", "marker", "ink", "paint", "eraser", "blender", "smudge", "mixer", "watercolor", "wet-tool", "oil", "impasto", "procedural", "bristle", "sticker", "light", "custom"]
 /// What a paint does, beside its medium category (`PaintFamily` in the TypeScript core). Tools have none.
@@ -74,6 +74,7 @@ public struct ImpastoSettings: Equatable, Sendable {
     public var thickness: Double
     public var gloss: Double
     public var metallic: Double
+    public var reflection: Double
     public var load: Double
     public var thinner: Double
     public var drag: Double
@@ -81,11 +82,11 @@ public struct ImpastoSettings: Equatable, Sendable {
     public var clarity: Double
 
     var json: JSONValue {
-        ["tool": .string(tool), "thickness": .number(thickness), "gloss": .number(gloss), "metallic": .number(metallic), "load": .number(load), "thinner": .number(thinner), "drag": .number(drag), "rim": .number(rim), "clarity": .number(clarity)]
+        ["tool": .string(tool), "thickness": .number(thickness), "gloss": .number(gloss), "metallic": .number(metallic), "reflection": .number(reflection), "load": .number(load), "thinner": .number(thinner), "drag": .number(drag), "rim": .number(rim), "clarity": .number(clarity)]
     }
 }
 
-public let DEFAULT_IMPASTO = ImpastoSettings(tool: "brush", thickness: 0.6, gloss: 0.4, metallic: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0)
+public let DEFAULT_IMPASTO = ImpastoSettings(tool: "brush", thickness: 0.6, gloss: 0.4, metallic: 0, reflection: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0)
 
 func normalizeImpasto(_ raw: JSONObject, _ base: ImpastoSettings) -> ImpastoSettings {
     ImpastoSettings(
@@ -93,6 +94,7 @@ func normalizeImpasto(_ raw: JSONObject, _ base: ImpastoSettings) -> ImpastoSett
         thickness: unitValue(raw["thickness"], base.thickness),
         gloss: unitValue(raw["gloss"], base.gloss),
         metallic: unitValue(raw["metallic"], base.metallic),
+        reflection: unitValue(raw["reflection"], base.reflection),
         load: unitValue(raw["load"], base.load),
         thinner: unitValue(raw["thinner"], base.thinner),
         drag: unitValue(raw["drag"], base.drag),
@@ -109,6 +111,24 @@ public struct LightSettings: Equatable, Sendable {
 }
 
 public let DEFAULT_LIGHT = LightSettings(amount: 0, pressure: false)
+
+/// Post-stroke gradient colour cycling (decelerating smoothly to settle onto the committed stroke).
+public struct GradientCycleSettings: Equatable, Sendable {
+    public var duration: Double
+    public var turns: Double
+    var json: JSONValue { ["duration": .number(duration), "turns": .number(turns)] }
+}
+
+public let DEFAULT_GRADIENT_CYCLE = GradientCycleSettings(duration: 0, turns: 3)
+
+func readCycle(_ raw: JSONValue?, _ base: GradientCycleSettings?) -> GradientCycleSettings? {
+    if raw == .null { return nil }
+    guard let r = raw?.objectValue else { return base }
+    let b = base ?? DEFAULT_GRADIENT_CYCLE
+    let duration = rangeValue(r["duration"], 0, 10, b.duration)
+    guard duration > 0 else { return nil }
+    return GradientCycleSettings(duration: duration, turns: rangeValue(r["turns"], 0.25, 20, b.turns))
+}
 
 /// UV-fluorescent ink: how strongly the stroke glows under the virtual UV blacklight, and whether it leaves no daylight pigment.
 public struct FluorescenceSettings: Equatable, Sendable {
@@ -249,17 +269,28 @@ public struct IridescenceSettings: Equatable, Sendable {
     public var pressureToThickness: Double
     /// Film refractive index (1.2..2.0; 1.33 soap film, 1.5 lacquer, 1.7 pearl / chitin).
     public var ior: Double
+    /// Swirling spatial oil-slick film thickness contours and stroke-edge meniscus (0..1, default 0).
+    public var contour: Double
+    /// Post-stroke settling duration (s) over which oil film contours flow and settle (0..10, default 0).
+    public var settle: Double
 
-    public init(thickness: Double = 400, pressureToThickness: Double = 0, ior: Double = 1.5) {
+    public init(thickness: Double = 400, pressureToThickness: Double = 0, ior: Double = 1.5, contour: Double = 0, settle: Double = 0) {
         self.thickness = thickness
         self.pressureToThickness = pressureToThickness
         self.ior = ior
+        self.contour = contour
+        self.settle = settle
     }
 
-    var json: JSONValue { ["thickness": .number(thickness), "pressureToThickness": .number(pressureToThickness), "ior": .number(ior)] }
+    var json: JSONValue {
+        var o: JSONObject = ["thickness": .number(thickness), "pressureToThickness": .number(pressureToThickness), "ior": .number(ior)]
+        if contour > 0 { o["contour"] = .number(contour) }
+        if settle > 0 { o["settle"] = .number(settle) }
+        return .object(o)
+    }
 }
 
-public let DEFAULT_IRIDESCENCE = IridescenceSettings(thickness: 400, pressureToThickness: 0, ior: 1.5)
+public let DEFAULT_IRIDESCENCE = IridescenceSettings(thickness: 400, pressureToThickness: 0, ior: 1.5, contour: 0, settle: 0)
 
 func readIridescence(_ raw: JSONValue?, _ base: IridescenceSettings?) -> IridescenceSettings? {
     guard let raw else { return base }
@@ -269,7 +300,9 @@ func readIridescence(_ raw: JSONValue?, _ base: IridescenceSettings?) -> Iridesc
     return IridescenceSettings(
         thickness: rangeValue(r["thickness"], 100, 1000, b.thickness),
         pressureToThickness: unitValue(r["pressureToThickness"], b.pressureToThickness),
-        ior: rangeValue(r["ior"], 1.2, 2.0, b.ior)
+        ior: rangeValue(r["ior"], 1.2, 2.0, b.ior),
+        contour: unitValue(r["contour"], b.contour),
+        settle: rangeValue(r["settle"], 0, 10, b.settle)
     )
 }
 
@@ -284,7 +317,9 @@ public func withIridescence(_ brush: PaintBrush, _ patch: IridescenceSettings?) 
     next.iridescence = IridescenceSettings(
         thickness: Swift.min(1000, Swift.max(100, patch.thickness.isFinite ? patch.thickness : b.thickness)),
         pressureToThickness: Swift.min(1, Swift.max(0, patch.pressureToThickness.isFinite ? patch.pressureToThickness : b.pressureToThickness)),
-        ior: Swift.min(2.0, Swift.max(1.2, patch.ior.isFinite ? patch.ior : b.ior))
+        ior: Swift.min(2.0, Swift.max(1.2, patch.ior.isFinite ? patch.ior : b.ior)),
+        contour: Swift.min(1, Swift.max(0, patch.contour.isFinite ? patch.contour : b.contour)),
+        settle: Swift.min(10, Swift.max(0, patch.settle.isFinite ? patch.settle : b.settle))
     )
     return next
 }
@@ -345,24 +380,31 @@ public struct PuffSettings: Equatable, Sendable {
     public var threshold: Double
     /// How bubbly the puffed surface is (0..1, default 0.5).
     public var foam: Double
+    /// Puff immediately when each stroke finishes without needing heat (default false).
+    public var instant: Bool
 
-    public init(expansion: Double = 0.7, threshold: Double = 0.5, foam: Double = 0.5) {
+    public init(expansion: Double = 0.7, threshold: Double = 0.5, foam: Double = 0.5, instant: Bool = false) {
         self.expansion = expansion
         self.threshold = threshold
         self.foam = foam
+        self.instant = instant
     }
 
-    var json: JSONValue { ["expansion": .number(expansion), "threshold": .number(threshold), "foam": .number(foam)] }
+    var json: JSONValue {
+        var o: JSONObject = ["expansion": .number(expansion), "threshold": .number(threshold), "foam": .number(foam)]
+        if instant { o["instant"] = .bool(true) }
+        return .object(o)
+    }
 }
 
-public let DEFAULT_PUFF = PuffSettings(expansion: 0.7, threshold: 0.5, foam: 0.5)
+public let DEFAULT_PUFF = PuffSettings(expansion: 0.7, threshold: 0.5, foam: 0.5, instant: false)
 
 func readPuff(_ raw: JSONValue?, _ base: PuffSettings?) -> PuffSettings? {
     guard let raw else { return base }
     if raw == .null { return nil }
     guard let r = raw.objectValue else { return base }
     let b = base ?? DEFAULT_PUFF
-    return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam))
+    return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam), instant: boolValue(r["instant"], b.instant))
 }
 
 /// Encaustic wax (#1082): thick paint that melts where the canvas is hot, flows and blends, then sets (see `Wax.swift`).
@@ -683,6 +725,47 @@ public func brushVortex(_ brush: PaintBrush) -> VortexSettings {
     brush.vortex ?? DEFAULT_VORTEX
 }
 
+/// Water-ripple distortion marks: the drawn path sends damped concentric refraction ripples + sheen outward.
+public struct RippleSettings: Equatable, Sendable {
+    public var reach: Double = 4
+    public var amplitude: Double = 0.55
+    public var wavelength: Double = 1.1
+    public var damping: Double = 0.45
+    public var sheen: Double = 0.35
+    public var duration: Double = 1
+
+    public init(reach: Double = 4, amplitude: Double = 0.55, wavelength: Double = 1.1, damping: Double = 0.45, sheen: Double = 0.35, duration: Double = 1) {
+        self.reach = reach
+        self.amplitude = amplitude
+        self.wavelength = wavelength
+        self.damping = damping
+        self.sheen = sheen
+        self.duration = duration
+    }
+
+    var json: JSONValue {
+        ["reach": .number(reach), "amplitude": .number(amplitude), "wavelength": .number(wavelength), "damping": .number(damping), "sheen": .number(sheen), "duration": .number(duration)]
+    }
+}
+
+public let DEFAULT_RIPPLE = RippleSettings()
+
+func normalizeRipple(_ raw: JSONObject, _ base: RippleSettings = DEFAULT_RIPPLE) -> RippleSettings {
+    RippleSettings(
+        reach: rangeValue(raw["reach"], 1, 12, base.reach),
+        amplitude: unitValue(raw["amplitude"], base.amplitude),
+        wavelength: rangeValue(raw["wavelength"], 0.3, 4, base.wavelength),
+        damping: unitValue(raw["damping"], base.damping),
+        sheen: unitValue(raw["sheen"], base.sheen),
+        duration: rangeValue(raw["duration"], 0, 3, base.duration)
+    )
+}
+
+/// Resolved ripple settings of a brush, falling back to `DEFAULT_RIPPLE`.
+public func brushRipple(_ brush: PaintBrush) -> RippleSettings {
+    brush.ripple ?? DEFAULT_RIPPLE
+}
+
 extension BrushSettings {
     var json: JSONValue {
         ["size": .number(size), "hardness": .number(hardness), "spacing": .number(spacing), "angle": .number(angle), "roundness": .number(roundness), "opacity": .number(opacity), "flow": .number(flow), "smoothing": .number(smoothing), "pressureSize": .bool(pressureSize), "pressureOpacity": .bool(pressureOpacity), "blend": .string(blend.rawValue)]
@@ -842,6 +925,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var scraper: ScraperSettings = DEFAULT_SCRAPER
     /// Vortex marks settings (`vortex` engine or `wet.tool == "vortex"`).
     public var vortex: VortexSettings? = nil
+    /// Water-ripple marks settings (`ripple` engine).
+    public var ripple: RippleSettings? = nil
     public var light: LightSettings
     public var fluorescence: FluorescenceSettings
     public var thermochromic: ThermochromicSettings
@@ -877,6 +962,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var shy: ShySettings? = nil
     /// Time paint (#829): an eraser that brings back the layer as it was `depth` undo steps ago.
     public var time: TimeSettings? = nil
+    /// Post-stroke gradient colour cycling animation (nil: off).
+    public var cycle: GradientCycleSettings? = nil
     /// Infection paint (#831): the stroke starts an outbreak that spreads through other paint (nil: none).
     public var infection: InfectionSettings? = nil
     /// Elastic paint (#832): the stroke stays springy on a stroke layer until cured (nil: none).
@@ -917,6 +1004,7 @@ public struct PaintBrush: Equatable, Sendable {
             o = keyed
         }
         if let vortex { o["vortex"] = vortex.json }
+        if let ripple { o["ripple"] = ripple.json }
         o["light"] = light.json
         o["fluorescence"] = fluorescence.json
         o["thermochromic"] = thermochromic.json
@@ -945,6 +1033,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let infection { o["infection"] = infection.json }
         if let elastic { o["elastic"] = elastic.json }
         if let weathering { o["weathering"] = weathering.json }
+        if let cycle { o["cycle"] = cycle.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -958,7 +1047,7 @@ public func usesPaintExchange(_ brush: PaintBrush, _ gradient: Bool? = nil) -> B
 
 /// Whether strokes of a brush paint colour, so gradient paint applies.
 public func brushTakesPaint(_ brush: PaintBrush) -> Bool {
-    if brush.engine == "eraser" || brush.engine == "blender" || brush.engine == "smudge" || brush.engine == "scraper" || brush.engine == "portal" { return false }
+    if brush.engine == "eraser" || brush.engine == "blender" || brush.engine == "smudge" || brush.engine == "scraper" || brush.engine == "ripple" || brush.engine == "portal" { return false }
     if brush.engine == "impasto" { return brush.loadsColor }
     if brush.engine == "vortex" { return brushVortex(brush).ink > 0 }
     if brush.engine == "wet" { return brush.wet.tool == "paint" || (brush.wet.tool == "vortex" && brushVortex(brush).ink > 0) }
@@ -1115,6 +1204,10 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
     let vortex: VortexSettings? = (engine == "vortex" || (engine == "wet" && wet.tool == "vortex") || rawVortex != nil || b.vortex != nil)
         ? normalizeVortex(rawVortex ?? [:], b.vortex ?? DEFAULT_VORTEX)
         : nil
+    let rawRipple = raw["ripple"]?.objectValue ?? (rawMarks?["kind"]?.stringValue == "ripple" ? rawMarks : nil)
+    let ripple: RippleSettings? = (engine == "ripple" || rawRipple != nil || b.ripple != nil)
+        ? normalizeRipple(rawRipple ?? [:], b.ripple ?? DEFAULT_RIPPLE)
+        : nil
     let wantsLight = (rl["amount"]?.finite ?? 0) > 0
     let canMutate = engine == "dab" || (engine == "wet" && wet.tool == "paint") || engine == "impasto" || engine == "particle" || engine == "bristle"
     let mutation: MutationSettings? = {
@@ -1171,6 +1264,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         antimatter: normalizeAntimatter(raw["antimatter"]?.objectValue ?? [:], b.antimatter),
         scraper: normalizeScraper(raw["scraper"]?.objectValue ?? [:], b.scraper),
         vortex: vortex,
+        ripple: ripple,
         light: ghost != nil && !wantsLight ? DEFAULT_LIGHT : LightSettings(amount: unitValue(rl["amount"], b.light.amount), pressure: boolValue(rl["pressure"], b.light.pressure)),
         fluorescence: FluorescenceSettings(amount: unitValue(rfl["amount"], b.fluorescence.amount), invisible: boolValue(rfl["invisible"], b.fluorescence.invisible)),
         thermochromic: ThermochromicSettings(hotColor: hotColor, threshold: rangeValue(rth["threshold"], 0.05, 0.95, b.thermochromic.threshold)),
@@ -1195,6 +1289,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         undead: UNDEAD_ENGINES.contains(engine) ? readUndead(raw["undead"], b.undead) : nil,
         shy: SHY_ENGINES.contains(engine) ? readShy(raw["shy"], b.shy) : nil,
         time: engine == "eraser" ? readTime(raw["time"], b.time) : nil,
+        cycle: ECHO_ENGINES.contains(engine) ? readCycle(raw["cycle"], b.cycle) : nil,
         infection: INFECTION_ENGINES.contains(engine) ? readInfection(raw["infection"], b.infection) : nil,
         elastic: ELASTIC_ENGINES.contains(engine) ? readElastic(raw["elastic"], b.elastic) : nil,
         weathering: ELASTIC_ENGINES.contains(engine) ? readWeathering(raw["weathering"], b.weathering) : nil,

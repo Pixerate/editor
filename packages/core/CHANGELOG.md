@@ -1,5 +1,21 @@
 # @pixerate/editor
 
+## 0.415.0
+
+### Minor Changes
+
+- e6b243d: Add visible day-glo fluorescent paint presets (`fluorescent-acrylic`, `fluorescent-marker`, `fluorescent-spray`, and `fluorescent-bristle`) that show vivid daylight colour with subtle self-luminance and glow brightly under the UV blacklight.
+
+### Patch Changes
+
+- 298606d: Update antimatter blast view animation (`duration`) to erupt with starburst flames, billowing dark smoke wisps, a shock ring, and cooling embers during detonation before settling onto the committed crater.
+
+## 0.414.0
+
+### Minor Changes
+
+- 04eba6e: Floating panels: magnetism as a panel nears an edge, snap guides, per-gesture spring timings, a pop as panels glue or join as tabs, and a deeper lift shadow. `defaultDock` places panels in left or right columns and groups them as tabs until they are moved. A folded tab group stacks a row per tab. `setPanelChrome` (or `PanelWorkspace`'s `chrome`) gives panels the host's classes and tooltips. Image editor sliders with a colour meaning draw their scale as the track (`ImageRangeProps.track`).
+
 ## 0.413.1
 
 ### Patch Changes

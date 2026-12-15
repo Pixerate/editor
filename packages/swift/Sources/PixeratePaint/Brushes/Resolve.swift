@@ -13,7 +13,7 @@ import PixerateRaster
  */
 public typealias Brush = JSONObject
 
-private let ALL = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"]
+private let ALL = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "ripple", "portal"]
 /// Engines that pick up and mix paint dab by dab (the exchange ratios apply).
 private let EXCHANGE = ["dab", "wet", "impasto"]
 /// Engines that lay dabs from the pen dab walker: tip grain, count and flip apply.
@@ -114,9 +114,9 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("hydrochromic", "hydrochromic", ["wetColor", "threshold"], CHROMIC_ENGINES)
     out += each("phosphor", "phosphor", ["color", "amount"], CHROMIC_ENGINES)
     out += each("marbling", "marbling", ["action", "tines", "spacing", "strength"], CHROMIC_ENGINES)
-    out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
+    out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior", "contour", "settle"], FILM)
     out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
-    out += each("puff", "puff", ["expansion", "threshold", "foam"], ["impasto"])
+    out += each("puff", "puff", ["expansion", "threshold", "foam", "instant"], ["impasto"])
     out += each("encaustic", "encaustic", ["melt", "flow", "blend"], ["impasto"])
     out += each("flock", "flock", ["pile", "sheen", "crush"], FLOCK)
     out += each("ferro", "ferro", ["amount", "wavelength", "threshold"])
@@ -152,13 +152,15 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("ghost", "ghost", ["linger", "smear"], ["wet"])
     out += each("mutation", "mutation", ["settle", "patience", "fade"], ["dab", "wet", "impasto", "particle", "bristle"])
     out.append(f("behaviour.thick.applicator", "impasto.tool", ["impasto"]))
-    out += each("behaviour.thick", "impasto", ["thickness", "gloss", "metallic", "load", "thinner", "drag", "rim", "clarity"], ["impasto"])
+    out += each("behaviour.thick", "impasto", ["thickness", "gloss", "metallic", "reflection", "load", "thinner", "drag", "rim", "clarity"], ["impasto"])
     out.append(f("marks.physics", "particle.kind", ["particle"]))
     out += each("marks", "particle", ["render", "count", "size", "spread", "stiffness", "damping", "speed", "gravity", "life", "interval", "ribbonFill", "ribbonPairs", "waveAmplitude", "waveLength", "wavePhaseJitter"], ["particle"])
     out.append(f("marks.stampOrder", "particle.dotTextureOrder", ["particle"]))
     out.append(f("marks.stampRotation", "particle.dotRotation", ["particle"]))
     out.append(f("tip.stamps", "particle.dotTextures", ["particle"], map: EDITOR_STAMPS, shapes: ["stamp"]))
     out.append(f("motion.waveSpeed", "particle.waveSpeed", ["particle"]))
+    out.append(f("motion.cycleDuration", "cycle.duration", ECHO_ENGINES))
+    out.append(f("motion.cycleTurns", "cycle.turns", ECHO_ENGINES))
     out.append(f("tip.stamps", "sticker.stamps", ["sticker"], shapes: ["stamp"]))
     out.append(f("tip.stamps", "stamp", ["dab"], map: ONE_STAMP, shapes: ["stamp"]))
     out.append(f("marks.density", "spray.density", ["dab"], marks: ["scatter"]))
@@ -168,6 +170,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("marks", "antimatter", ["blastRadius", "blastSpacing", "threshold", "invert", "invertMode", "scorch", "annihilate", "sparks", "sparkReach", "crater", "duration"], ["antimatter"])
     out += each("marks", "scraper", ["depth", "sharpness"], ["scraper"])
     out += ["reach", "turns", "pull", "direction", "ink", "duration"].map { f("marks.\($0)", "vortex.\($0)", ["vortex", "wet"], marks: ["vortex"]) }
+    out += each("marks", "ripple", ["reach", "amplitude", "wavelength", "damping", "sheen", "duration"], ["ripple"])
     out += each("tip.bristle", "bristle", ["count", "stiffness", "splay", "thickness", "load", "jitter"], ["bristle"])
     return out
 }()
@@ -217,6 +220,7 @@ public func resolveEngine(_ brush: Brush) -> String {
     let marks = brush.path("marks.kind")?.stringValue
     let surface = brush.path("behaviour.surface")?.stringValue
     if marks == "vortex" { return surface == "wet" ? "wet" : "vortex" }
+    if marks == "ripple" { return "ripple" }
     if marks == "particles" { return "particle" }
     if marks == "objects" { return "sticker" }
     if marks == "antimatter" { return "antimatter" }
@@ -272,7 +276,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if let f = brush["family"]?.stringValue, PAINT_FAMILIES.contains(f) { return f }
     if brush["marbling"] != nil { return "ink" }
     let marks = brush.path("marks.kind")?.stringValue
-    if marks == "antimatter" || marks == "vortex" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
+    if marks == "antimatter" || marks == "vortex" || marks == "ripple" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
     if brush["ghost"] != nil || brush["undead"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
     if brush["thermochromic"] != nil || brush["photochromic"] != nil || brush["hydrochromic"] != nil || brush["ferro"] != nil || brush["puff"] != nil || brush["encaustic"] != nil { return "reactive" }
     if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil || brush["shy"] != nil || brush["infection"] != nil || brush["elastic"] != nil { return "living" }
@@ -281,7 +285,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if (brush.path("light.amount")?.numberValue ?? 0) > 0 || brush["phosphor"] != nil { return "glow" }
     if engine == "sticker" { return "stickers" }
     if engine == "particle" { return "strands" }
-    if engine == "impasto" { return (brush.path("behaviour.thick.metallic")?.numberValue ?? 0) > 0 ? "metallic" : "thick" }
+    if engine == "impasto" { return ((brush.path("behaviour.thick.metallic")?.numberValue ?? 0) > 0 || (brush.path("behaviour.thick.reflection")?.numberValue ?? 0) > 0) ? "metallic" : "thick" }
     let medium = brush["medium"]?.stringValue
     if marks == "scatter" || medium == "spray" { return "spray" }
     if medium == "dry" { return "dry" }
@@ -306,6 +310,7 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     // Spray marks: the dab engine with droplets.
     if engine == "dab" && marksKind == "scatter" { input["spray"] = .object(input["spray"]?.objectValue ?? [:]) }
     if marksKind == "vortex" { input["vortex"] = .object(input["vortex"]?.objectValue ?? [:]) }
+    if marksKind == "ripple" { input["ripple"] = .object(input["ripple"]?.objectValue ?? [:]) }
     if brush["iridescence"] != nil && FILM.contains(engine) { input["iridescence"] = .object(input["iridescence"]?.objectValue ?? [:]) }
     if brush["glitter"] != nil && FILM.contains(engine) { input["glitter"] = .object(input["glitter"]?.objectValue ?? [:]) }
     if brush["puff"] != nil && brush["kind"]?.stringValue != "tool" && engine == "impasto" { input["puff"] = .object(input["puff"]?.objectValue ?? [:]) }
@@ -353,8 +358,8 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
         setPath(&input, "impasto.tool", "knife")
         setPath(&input, "impasto.load", 0)
     }
-    // Blenders, smudges, scrapers and the knife only work on paint already down; portals lay none.
-    if engine == "blender" || engine == "smudge" || engine == "scraper" || engine == "portal" || knife { input["loadsColor"] = false }
+    // Blenders, smudges, scrapers, ripples and the knife only work on paint already down; portals lay none.
+    if engine == "blender" || engine == "smudge" || engine == "scraper" || engine == "ripple" || engine == "portal" || knife { input["loadsColor"] = false }
     if let paint = brush.path("colour.default"), paint.objectValue?["type"] == "gradient" { input["paint"] = paint }
     if builtin { input["builtin"] = true }
     return normalizePaintBrush(input)

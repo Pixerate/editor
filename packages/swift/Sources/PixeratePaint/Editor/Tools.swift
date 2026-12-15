@@ -31,6 +31,7 @@ func strokeResultJSON(_ r: PaintStrokeResult) -> JSONValue {
     if let am = r.antimatter { o["antimatter"] = am.json }
     if let skipped = r.skippedStickers, !skipped.isEmpty { o["skippedStickers"] = .array(skipped.map { .string($0) }) }
     if let vortex = r.vortex { o["vortex"] = vortex.json }
+    if let ripple = r.ripple { o["ripple"] = ripple.json }
     if let portal = r.portal { o["portal"] = portal }
     if let exits = r.portalExits { o["portalExits"] = .array(exits.map { .object($0.json) }) }
     if let echoes = r.echoes { o["echoes"] = scheduledEchoesJSON(echoes) }

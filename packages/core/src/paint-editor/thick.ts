@@ -20,7 +20,7 @@ import { exchangeRates, PaintExchange, TileMedium, type MixerLoad, type PaintTil
 import { SRGB_TO_LINEAR, linearToSrgb8 } from '../paint/wet/film';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
-import { TILE, TiledSurface, finishTile, readRegion, surfaceFromSavedPixels, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
+import { TILE, TiledSurface, finishTile, readRegion, surfaceFromSavedPixels, tileCoord, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
 import { decodePng, parseDataUrl, pngDataUrl } from '../raster/png';
 import { GLITTER_SIZES, glitterSizeIndex, type FlockSettings, type GlitterSettings, type IridescenceSettings } from './brush-model';
 import type { PaintBrush } from './brushes';
@@ -39,6 +39,7 @@ import { emptyPuff, PuffBuffer } from './puff';
 import { emptyWax, waxBytes } from './wax';
 import { eraseFlockPixel, flockDirection, flockPileByte, layFlockPixel, velvetShade } from './flock';
 import { ageKey, carveAgeCrackHeightTile, isAgeActive, type PaintAgeSettings } from './age';
+import { sampleReflectionEnv, type ReflectionEnv } from './reflection';
 
 /**
  * A tile nothing keeps, handed to a write past the surface range (#852) so the pixel is dropped
@@ -109,6 +110,8 @@ export interface ThickChannels {
   wax?: TiledSurface;
   /** Flocked velvet per pixel (4 channels: R amount, G/B pile direction x/y, A pile length and sheen; see `flock.ts`), when any. */
   flock?: TiledSurface;
+  /** Liquid-metal environment reflection strength per pixel (1 channel: 0 none .. 255 mirror), when any. */
+  reflection?: TiledSurface;
 }
 
 export function emptyThickChannels(): ThickChannels {
@@ -116,7 +119,7 @@ export function emptyThickChannels(): ThickChannels {
 }
 
 export function hasThickChannels(ch: ThickChannels | undefined): boolean {
-  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0 || (ch.wax?.tiles.size ?? 0) > 0 || (ch.flock?.tiles.size ?? 0) > 0));
+  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0 || (ch.wax?.tiles.size ?? 0) > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0));
 }
 
 /** Height in pixels of the full 0..255 range, for the slopes. */
@@ -231,10 +234,14 @@ export function lightTile(
   viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT,
   origin: { x: number; y: number } = { x: 0, y: 0 },
   flock: Uint8ClampedArray | null = null,
+  reflection: Uint8ClampedArray | null = null,
+  env: ReflectionEnv | null = null,
+  layerOffset: { x: number; y: number } = { x: 0, y: 0 },
 ): Uint8ClampedArray {
   const out = new Uint8ClampedArray(color);
   const hasRelief = Boolean(height && light.relief > 0);
-  if (!hasRelief && !film && !flock) return out;
+  const hasReflection = Boolean(reflection && env);
+  if (!hasRelief && !film && !flock && !hasReflection) return out;
   const [lx, ly, lz] = lightVector(light);
   const [vx, vy, vz] = viewVector(viewTilt);
   const hv = [lx + vx, ly + vy, lz + vz];
@@ -265,13 +272,14 @@ export function lightTile(
       const hasSlope = hasRelief && (h !== 0 || gx !== 0 || gy !== 0);
       const gb = film ? film[i + 2] : 0;
       const va = flock ? flock[i] / 255 : 0;
-      if (!hasSlope && fa <= 0 && gb === 0 && va <= 0) continue;
+      const refl = hasReflection ? reflection![p] / 255 : 0;
+      if (!hasSlope && fa <= 0 && gb === 0 && va <= 0 && refl <= 0) continue;
       let nx = 0;
       let ny = 0;
       let nz = 1;
       let shade = 1;
-      let gloss = 0.3;
-      let metal = 0;
+      const gloss = hasSlope || refl > 0 ? (material ? material[i] / 255 : 0.3) : 0.3;
+      const metal = hasSlope || refl > 0 ? (material ? material[i + 1] / 255 : 0) : 0;
       let spec = 0;
       if (hasSlope) {
         nx = -gx * k;
@@ -282,14 +290,33 @@ export function lightTile(
         nz = 1 / nl;
         const diffuse = Math.max(0, nx * lx + ny * ly + nz * lz);
         shade = (AMBIENT + (1 - AMBIENT) * diffuse) / flatDiffuse;
-        gloss = material ? material[i] / 255 : 0.3;
-        metal = material ? material[i + 1] / 255 : 0;
         const shininess = 6 + 90 * gloss;
         const nh = Math.max(0, nx * hx + ny * hy + nz * hz);
         // Only slopes catch a highlight: subtract what a flat surface would show.
         spec = Math.max(0, Math.pow(nh, shininess) - Math.pow(hz, shininess)) * (0.25 + 0.75 * gloss) * light.relief;
         // Velvet's pile hides the paint's gloss.
         spec *= 1 - va;
+      }
+      let envRgb: [number, number, number] | null = null;
+      let studioMul = 1;
+      let studioSpec = 0;
+      let fresnelTerm = 0;
+      if (refl > 0 && env) {
+        const dotNV = Math.max(0, Math.min(1, nx * vx + ny * vy + nz * vz));
+        const rx = 2 * dotNV * nx - vx;
+        const ry = 2 * dotNV * ny - vy;
+        const rz = 2 * dotNV * nz - vz;
+        const denom = Math.max(0.25, Math.abs(rz) + 0.35);
+        const sx = origin.x + x + layerOffset.x + 0.5 + (rx / denom) * env.reach;
+        const sy = origin.y + y + layerOffset.y + 0.5 + (ry / denom) * env.reach;
+        envRgb = sampleReflectionEnv(env, sx, sy, gloss);
+        const rl = Math.max(0, rx * lx + ry * ly + rz * lz);
+        const skyBand = 0.5 + 0.5 * -ry;
+        const hd = (ry + 0.12) * 3.2;
+        const horizonDip = 1 - 0.55 * Math.exp(-(hd * hd)) * (1 - nz * 0.65);
+        studioMul = (0.52 + 0.55 * skyBand) * horizonDip;
+        studioSpec = Math.pow(rl, 14 + 90 * gloss) * (0.45 + 0.75 * gloss) * (1 - va);
+        fresnelTerm = Math.pow(1 - dotNV, 5);
       }
       // Flocked velvet: a matte pile whose tone and sheen follow the fibres' direction (see `flock.ts`).
       const velvet = va > 0 ? velvetShade(flock!, i, origin.x + x, origin.y + y, nx, ny, nz, vx, vy, vz, hx, hy, hz) : null;
@@ -339,6 +366,14 @@ export function lightTile(
           const vv = v * velvet.tone + velvet.sheen * (0.12 + 0.6 * a) * (0.5 + 0.5 * shade);
           v += (vv - v) * va;
         }
+        if (envRgb) {
+          const f0 = 0.08 * (1 - metal) + (0.55 + 0.45 * a) * metal;
+          const fresnel = f0 + (1 - f0) * fresnelTerm;
+          const reflTint = (1 - metal) + metal * (0.28 + 0.72 * a);
+          const reflColor = envRgb[c] * studioMul * reflTint + studioSpec * reflTint;
+          const reflMix = refl * (0.45 + 0.55 * fresnel) * (1 - va);
+          v = v * (1 - reflMix * (0.55 + 0.35 * metal)) + reflColor * reflMix;
+        }
         if (flake) {
           // The flake's colour: rainbow, the film's colour on a film, or the paint's own, deeper (metallic).
           // Holographic flakes are silver until they catch the light, then split it into a rainbow.
@@ -374,14 +409,16 @@ export class LitCache {
     age?: PaintAgeSettings | null,
     layerCount = 1,
     offset: { x: number; y: number } = { x: 0, y: 0 },
+    env: ReflectionEnv | null = null,
   ): TiledSurface {
     if (ferro && ferro.surface.tiles.size > 0) return this.litFerro(color, ch, light, viewTilt, ferro);
     const hasCracks = Boolean(age && isAgeActive(age) && age.cracks > 0 && light.relief > 0);
     const hasRelief = (ch.height.tiles.size > 0 || hasCracks) && light.relief > 0;
     const hasFilm = ch.film.tiles.size > 0;
     const hasFlock = (ch.flock?.tiles.size ?? 0) > 0;
-    if (!hasRelief && !hasFilm && !hasFlock) return color;
-    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasCracks ? `|${ageKey(age!)}|${layerCount}|${offset.x},${offset.y}` : ''}`;
+    const hasReflection = Boolean(env && (ch.reflection?.tiles.size ?? 0) > 0);
+    if (!hasRelief && !hasFilm && !hasFlock && !hasReflection) return color;
+    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasCracks ? `|${ageKey(age!)}|${layerCount}` : ''}${hasCracks || hasReflection ? `|${offset.x},${offset.y}` : ''}`;
     const out = new Map(color.tiles);
     const keys = new Set<TileKey>();
     for (const key of color.tiles.keys()) keys.add(key);
@@ -395,10 +432,11 @@ export class LitCache {
       }
       const f = ch.film.tiles.get(key) ?? null;
       const fk = hasFlock ? (ch.flock!.tiles.get(key) ?? null) : null;
-      if (!any && !f && !fk) continue;
+      const rf = hasReflection ? (ch.reflection!.tiles.get(key) ?? null) : null;
+      if (!any && !f && !fk && !rf) continue;
       const h = hasRelief ? (ch.height.tiles.get(key) ?? null) : null;
-      const m = hasRelief ? (ch.material.tiles.get(key) ?? null) : null;
-      const inputs: unknown[] = [tile, lk, m, f, fk];
+      const m = hasRelief || rf ? (ch.material.tiles.get(key) ?? null) : null;
+      const inputs: unknown[] = [tile, lk, m, f, fk, rf, rf ? env : null];
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const nk = tileKeyIn(tx + dx, ty + dy);
@@ -436,6 +474,9 @@ export class LitCache {
         viewTilt,
         { x: tx * TILE, y: ty * TILE },
         fk ? expand(fk, 4) : null,
+        rf ? expand(rf, 1) : null,
+        rf ? env : null,
+        offset,
       );
       const lit: Tile = { data, uniform: null };
       this.tiles.set(key, { inputs, tile: lit });
@@ -558,11 +599,124 @@ function expand(t: Tile, channels: 1 | 4): Uint8ClampedArray {
   return out;
 }
 
+/** Bilinearly interpolated value noise on `[0, 1)` over `hash2`, bit-exact with Swift `smoothNoise2`. */
+export function smoothNoise2(x: number, y: number, salt: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy, salt);
+  const b = hash2(ix + 1, iy, salt);
+  const c = hash2(ix, iy + 1, salt);
+  const d = hash2(ix + 1, iy + 1, salt);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+/**
+ * Spatial thin-film thickness (nm, clamped to `100..1000`) with swirling domain-warped oil-slick
+ * contours and a stroke-edge meniscus scaled by `contour` (`0..1`).
+ */
+export function oilContourNm(wx: number, wy: number, baseNm: number, contour: number, edgeFactor: number): number {
+  if (!(contour > 0)) return Math.max(100, Math.min(1000, baseNm));
+  const sx = wx / 48;
+  const sy = wy / 48;
+  const qx = smoothNoise2(sx, sy, 0x51a1) * 2 - 1;
+  const qy = smoothNoise2(sx + 5.2, sy + 1.3, 0x51a2) * 2 - 1;
+  const wx2 = sx + qx * 1.15;
+  const wy2 = sy + qy * 1.15;
+  const n1 = smoothNoise2(wx2, wy2, 0x51a3) * 2 - 1;
+  const n2 = smoothNoise2(wx2 * 2.1 + 3.7, wy2 * 2.1 - 2.4, 0x51a4) * 2 - 1;
+  const swirl = n1 * 0.72 + n2 * 0.28;
+  const meniscus = (edgeFactor - 0.5) * 140;
+  return Math.max(100, Math.min(1000, baseNm + contour * (swirl * 360 + meniscus)));
+}
+
+/**
+ * Post-stroke oil-slick settle flux (`1 -> 0` with cubic ease-out): returns exact `0` at and past
+ * `durationMs`.
+ */
+export function oilSettleFlux(elapsedMs: number, durationMs: number): number {
+  if (!(durationMs > 0) || elapsedMs >= durationMs) return 0;
+  const u = Math.max(0, Math.min(1, elapsedMs / durationMs));
+  const r = 1 - u;
+  return r * r * r;
+}
+
+/** Triangle-wave mirrors a shifted thickness back into the `100..1000` nm channel encoding. */
+export function foldFilmNm(nm: number): number {
+  const x = (nm - 100) / 900;
+  const m = x - 2 * Math.floor(x / 2);
+  const t = m <= 1 ? m : 2 - m;
+  return 100 + t * 900;
+}
+
+/** Per-stroke thin-film settle mask & metadata used by view-only post-stroke settling animations. */
+export interface FilmSettleData {
+  mask: TiledSurface;
+  duration: number;
+  contour: number;
+}
+
+/**
+ * View-only oil-slick settling frame: shifts the committed thin-film thickness across `mask` by
+ * flowing domain contours parameterized by `flux` (`1 -> 0`), returning `baseFilm` when settled.
+ */
+export function renderFilmSettleSurface(
+  baseFilm: TiledSurface,
+  mask: TiledSurface,
+  offset: { x: number; y: number },
+  contour: number,
+  flux: number,
+): TiledSurface {
+  if (!(flux > 0) || mask.tiles.size === 0) return baseFilm;
+  const out = new Map(baseFilm.tiles);
+  const span = 0.45 + 0.55 * contour;
+  const drift = (1 - flux) * 2.2;
+  for (const [key, maskTile] of mask.tiles) {
+    const baseTile = baseFilm.tiles.get(key);
+    if (!baseTile) continue;
+    const { tx, ty } = tileCoord(key);
+    const data = new Uint8ClampedArray(expand(baseTile, 4));
+    const mData = expand(maskTile, 1);
+    const ox = tx * TILE + offset.x;
+    const oy = ty * TILE + offset.y;
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) {
+        const p = y * TILE + x;
+        const i = p * 4;
+        const mv = mData[p];
+        if (mv === 0 || data[i + 3] === 0) continue;
+        const wx = ox + x;
+        const wy = oy + y;
+        const weight = mv / 255;
+        const fx = wx / 44 + drift;
+        const fy = wy / 44 - drift * 0.65;
+        const flow =
+          (smoothNoise2(fx, fy, 0x51b1) * 2 - 1) * 0.65 +
+          (smoothNoise2(fx * 1.9 - drift * 0.8, fy * 1.9 + drift * 0.5, 0x51b2) * 2 - 1) * 0.35;
+        const deltaNm = flux * weight * span * (180 + flow * 240);
+        const baseNm = 100 + (data[i] / 255) * 900;
+        const nm = foldFilmNm(baseNm + deltaNm);
+        data[i] = Math.round(((nm - 100) / 900) * 255);
+      }
+    }
+    const finished = finishTile(data, 4, 0);
+    if (finished) out.set(key, finished);
+    else out.delete(key);
+  }
+  return new TiledSurface(4, out, 0);
+}
+
 /** Live thin-film iridescence buffer for any stroke engine (deposits or erases into 4-channel `ThickChannels.film`). */
 export class FilmBuffer {
   private readonly tiles = new Map<TileKey, Uint8ClampedArray>();
   /** Flocked velvet laid or erased by this stroke (it rides with the film: see `flock.ts`). */
   private readonly flockTiles = new Map<TileKey, Uint8ClampedArray>();
+  /** Per-pixel mask of where this stroke deposited settling iridescence (1-channel, 0..255). */
+  private readonly settleMaskTiles = new Map<TileKey, Uint8ClampedArray>();
+  private settleInfo: { duration: number; contour: number } | null = null;
 
   constructor(
     private readonly base: TiledSurface,
@@ -641,12 +795,28 @@ export class FilmBuffer {
     return t;
   }
 
+  private settleMaskTile(tx: number, ty: number): Uint8ClampedArray {
+    const key = tileKeyIn(tx, ty);
+    if (key < 0) return outsideTile(1);
+    let t = this.settleMaskTiles.get(key);
+    if (!t) {
+      t = new Uint8ClampedArray(TILE * TILE);
+      this.settleMaskTiles.set(key, t);
+    }
+    return t;
+  }
+
   /** Deposits thin-film iridescence over `rect` with per-pixel `coverage` (0..1) scaled by `strength` (0..1). */
   deposit(rect: RasterRect, coverage: ArrayLike<number>, strength: number, ir: IridescenceSettings, pressure = 0.5): void {
     if (strength <= 0) return;
-    const nm = Math.max(100, Math.min(1000, ir.thickness * (1 + ir.pressureToThickness * (pressure - 0.5) * 2)));
-    const rByte = Math.round(((nm - 100) / 900) * 255);
+    const baseNm = Math.max(100, Math.min(1000, ir.thickness * (1 + ir.pressureToThickness * (pressure - 0.5) * 2)));
+    const flatRByte = Math.round(((baseNm - 100) / 900) * 255);
     const gByte = Math.round(((ir.ior - 1.2) / 0.8) * 255);
+    const contour = ir.contour ?? 0;
+    const settle = ir.settle ?? 0;
+    const hasContour = contour > 0;
+    const hasSettle = settle > 0;
+    if (hasSettle) this.settleInfo = { duration: settle, contour };
     const ox = this.offset.x;
     const oy = this.offset.y;
     for (let yy = 0, p = 0; yy < rect.height; yy++) {
@@ -654,18 +824,28 @@ export class FilmBuffer {
         const wx = rect.x + xx;
         const wy = rect.y + yy;
         const m = this.maskAt(wx, wy);
-        const c = Math.min(1, coverage[p] * strength * m);
+        const cov = Number(coverage[p]);
+        const c = Math.min(1, cov * strength * m);
         if (c <= 0) continue;
         const lx = wx - ox;
         const ly = wy - oy;
-        const t = this.tile(Math.floor(lx / TILE), Math.floor(ly / TILE));
-        const i = ((ly & 255) * TILE + (lx & 255)) * 4;
+        const tx = Math.floor(lx / TILE);
+        const ty = Math.floor(ly / TILE);
+        const t = this.tile(tx, ty);
+        const localIdx = (ly & 255) * TILE + (lx & 255);
+        const i = localIdx * 4;
+        const rByte = hasContour ? Math.round(((oilContourNm(wx, wy, baseNm, contour, cov) - 100) / 900) * 255) : flatRByte;
         const prevA = t[i + 3] / 255;
         const nextA = prevA + c * (1 - prevA);
         const w = nextA > 0 ? c / nextA : 1;
         t[i] = Math.round(t[i] + (rByte - t[i]) * w);
         t[i + 1] = Math.round(t[i + 1] + (gByte - t[i + 1]) * w);
         t[i + 3] = Math.round(nextA * 255);
+        if (hasSettle) {
+          const mt = this.settleMaskTile(tx, ty);
+          const mc = Math.round(c * 255);
+          if (mc > mt[localIdx]) mt[localIdx] = mc;
+        }
       }
     }
   }
@@ -773,6 +953,18 @@ export class FilmBuffer {
     }
     return new TiledSurface(4, out, 0);
   }
+
+  /** Settling mask and timing when this stroke laid iridescence with `settle > 0`, or null. */
+  settleData(): FilmSettleData | null {
+    if (!this.settleInfo || !this.settleMaskTiles.size) return null;
+    const out = new Map<TileKey, Tile>();
+    for (const [k, d] of this.settleMaskTiles) {
+      const t = finishTile(new Uint8ClampedArray(d), 1, 0);
+      if (t) out.set(k, t);
+    }
+    if (!out.size) return null;
+    return { mask: new TiledSurface(1, out, 0), duration: this.settleInfo.duration, contour: this.settleInfo.contour };
+  }
 }
 
 export interface ThickStrokeInit {
@@ -790,6 +982,8 @@ export interface ThickStrokeInit {
   paint?: PaintGradientSource | null;
   /** Effect paint: each pixel's colour is the effect's there (its alpha scales the coverage); the relief is unchanged. */
   effect?: EffectPaintPixels | null;
+  /** Cycle phase offset (turns) for post-stroke gradient colour cycling animation. */
+  paintPhase?: number;
 }
 
 interface CopyState {
@@ -809,8 +1003,10 @@ export class ThickStrokeDriver {
   private readonly medium: TileMedium;
   private readonly height = new Map<TileKey, Uint8ClampedArray>();
   private readonly material = new Map<TileKey, Uint8ClampedArray>();
+  private readonly reflection = new Map<TileKey, Uint8ClampedArray>();
   private readonly film: FilmBuffer | null;
   private readonly puff: PuffBuffer | null;
+  private readonly instantPuff: boolean;
   private readonly wax: PuffBuffer | null;
   private readonly waxBytes: [number, number, number] | null;
   private readonly paint: RgbTriple = [0, 0, 0];
@@ -838,11 +1034,12 @@ export class ThickStrokeDriver {
     this.states = copies.map((c, i) => ((c.from ?? 0) === 0 ? this.makeState(i) : null));
     this.medium = new TileMedium(init.target, {});
     this.film = b.iridescence || b.glitter || b.flock ? new FilmBuffer(init.channels.film, init.target.offset, null, init.channels.flock ?? null) : null;
-    this.puff = b.puff ? new PuffBuffer(init.channels.puff ?? emptyPuff(), init.target.offset) : null;
+    this.instantPuff = Boolean(b.puff?.instant);
+    this.puff = b.puff ? new PuffBuffer(this.instantPuff ? emptyPuff() : (init.channels.puff ?? emptyPuff()), init.target.offset) : null;
     this.wax = b.encaustic ? new PuffBuffer(init.channels.wax ?? emptyWax(), init.target.offset) : null;
     this.waxBytes = b.encaustic ? waxBytes(b.encaustic) : null;
     // Across the tip makes no sense for a loaded impasto tip: the colour follows the dab instead.
-    this.sampler = init.paint ? new PaintGradientSampler(init.paint.map.by === 'across-tip' ? { ...init.paint, map: { by: 'distance', length: 300, repeat: 'mirror' } } : init.paint, init.seed) : null;
+    this.sampler = init.paint ? new PaintGradientSampler(init.paint.map.by === 'across-tip' ? { ...init.paint, map: { by: 'distance', length: 300, repeat: 'mirror' } } : init.paint, init.seed, init.paintPhase ?? 0) : null;
   }
 
   private readonly copies: readonly StrokeCopy[];
@@ -866,6 +1063,16 @@ export class ThickStrokeDriver {
     this.gate.open(index, from);
   }
 
+  /** Auto-puff (`puff.instant: true`) charge accumulated during this stroke, or null. */
+  instantPuffChannel(): TiledSurface | null {
+    return this.instantPuff && this.puff ? this.puff.surface() : null;
+  }
+
+  /** Settling thin-film animation metadata for `iridescence.settle > 0`, or null. */
+  filmSettleData(): FilmSettleData | null {
+    return this.film?.settleData() ?? null;
+  }
+
   /** The channels with the stroke so far (new objects whenever they changed). */
   channels(): ThickChannels {
     const h = new Map(this.init.channels.height.tiles);
@@ -880,14 +1087,21 @@ export class ThickStrokeDriver {
       if (t) m.set(k, t);
       else m.delete(k);
     }
+    const rTiles = new Map(this.init.channels.reflection?.tiles ?? []);
+    for (const [k, d] of this.reflection) {
+      const t = finishTile(new Uint8ClampedArray(d), 1, 0);
+      if (t) rTiles.set(k, t);
+      else rTiles.delete(k);
+    }
     void this.version;
     return {
       height: new TiledSurface(1, h, 0),
       material: new TiledSurface(4, m, 0),
       film: this.film ? this.film.surface() : this.init.channels.film,
-      ...(this.puff ? { puff: this.puff.surface() } : this.init.channels.puff ? { puff: this.init.channels.puff } : {}),
+      ...(!this.instantPuff && this.puff ? { puff: this.puff.surface() } : this.init.channels.puff ? { puff: this.init.channels.puff } : {}),
       ...(this.wax ? { wax: this.wax.surface() } : this.init.channels.wax ? { wax: this.init.channels.wax } : {}),
       ...((this.film?.flockSurface() ?? this.init.channels.flock) ? { flock: (this.film?.flockSurface() ?? this.init.channels.flock)! } : {}),
+      ...(rTiles.size ? { reflection: new TiledSurface(1, rTiles, 0) } : {}),
     };
   }
 
@@ -914,6 +1128,18 @@ export class ThickStrokeDriver {
       const base = this.init.channels.material.tiles.get(key);
       t = base ? new Uint8ClampedArray(expand(base, 4)) : new Uint8ClampedArray(TILE * TILE * 4);
       this.material.set(key, t);
+    }
+    return t;
+  }
+
+  private reflectionTile(tx: number, ty: number): Uint8ClampedArray {
+    const key = tileKeyIn(tx, ty);
+    if (key < 0) return outsideTile(1);
+    let t = this.reflection.get(key);
+    if (!t) {
+      const base = this.init.channels.reflection?.tiles.get(key);
+      t = base ? new Uint8ClampedArray(expand(base, 1)) : new Uint8ClampedArray(TILE * TILE);
+      this.reflection.set(key, t);
     }
     return t;
   }
@@ -999,6 +1225,7 @@ export class ThickStrokeDriver {
       st.smudge!.dab(this.medium, { x: d.x, y: d.y, radius: d.radius, opacity: k }, rect, tip);
       this.knifeHeight(st, d, rect, tip, k, im.drag);
       this.paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity);
+      this.paintReflection(rect, tip, k * 0.6, im.reflection);
       this.film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction);
       if (this.puff && b.puff) this.puff.deposit(rect, tip, k * 0.6, b.puff, d);
       if (this.wax) this.wax.depositBytes(rect, tip, k * 0.6, this.waxBytes!, d);
@@ -1076,6 +1303,7 @@ export class ThickStrokeDriver {
       }
     }
     this.paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity);
+    this.paintReflection(rect, tip, k, im.reflection);
     this.film?.depositFor(b, rect, tip, k, d.pressure, d.direction);
     if (this.puff && b.puff) this.puff.deposit(rect, tip, k, b.puff, d);
     if (this.wax) this.wax.depositBytes(rect, tip, k, this.waxBytes!, d);
@@ -1134,6 +1362,22 @@ export class ThickStrokeDriver {
       }
     }
   }
+
+  private paintReflection(rect: RasterRect, tip: Float32Array, k: number, reflection: number): void {
+    if (reflection <= 0 && !this.reflection.size && !(this.init.channels.reflection?.tiles.size ?? 0)) return;
+    const off = this.init.target.offset;
+    for (let yy = 0, p = 0; yy < rect.height; yy++) {
+      for (let xx = 0; xx < rect.width; xx++, p++) {
+        const c = Math.min(1, tip[p] * k);
+        if (c <= 0) continue;
+        const lx = rect.x + xx - off.x;
+        const ly = rect.y + yy - off.y;
+        const t = this.reflectionTile(Math.floor(lx / TILE), Math.floor(ly / TILE));
+        const i = (ly & 255) * TILE + (lx & 255);
+        t[i] = Math.round(t[i] + (reflection * 255 - t[i]) * c);
+      }
+    }
+  }
 }
 
 function unionRects(a: RasterRect | null, b: RasterRect | null): RasterRect | null {
@@ -1171,11 +1415,16 @@ export interface SavedThickChannels {
   wax?: string;
   /** RGBA PNG of the flocked velvet (R amount, G/B pile direction, A pile length and sheen), when any. */
   flock?: string;
+  /** Greyscale PNG of the liquid-metal reflection strength (0..255), when any. */
+  reflection?: string;
 }
 
-/** Channels → saved form (`null` when there is no relief, film, puff, wax or flock). */
+/** Channels → saved form (`null` when there is no relief, film, puff, wax, flock or reflection). */
 export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
-  const b = unionRects(unionRects(unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null), ch.wax?.bounds ?? null), ch.flock?.bounds ?? null);
+  const b = unionRects(
+    unionRects(unionRects(unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null), ch.wax?.bounds ?? null), ch.flock?.bounds ?? null),
+    ch.reflection?.bounds ?? null,
+  );
   if (!b) return null;
   const out: SavedThickChannels = {
     rect: { ...b },
@@ -1186,6 +1435,7 @@ export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
   if (ch.puff?.bounds) out.puff = pngDataUrl(b.width, b.height, readRegion(ch.puff, b), 4);
   if (ch.wax?.bounds) out.wax = pngDataUrl(b.width, b.height, readRegion(ch.wax, b), 4);
   if (ch.flock?.bounds) out.flock = pngDataUrl(b.width, b.height, readRegion(ch.flock, b), 4);
+  if (ch.reflection?.bounds) out.reflection = pngDataUrl(b.width, b.height, readRegion(ch.reflection, b), 1);
   return out;
 }
 
@@ -1220,6 +1470,11 @@ export function thickFromJSON(raw: unknown): ThickChannels {
     const p = decode(r.flock, false);
     return surfaceFromSavedPixels({ width: p.width, height: p.height, data: p.data }, 4, r.rect.x, r.rect.y);
   })() : null;
+  const reflection = typeof r.reflection === 'string' ? (() => {
+    const p = decode(r.reflection, true);
+    const rd = p.channels === 1 ? p.data : Uint8ClampedArray.from({ length: p.width * p.height }, (_, i) => p.data[i * 4]);
+    return surfaceFromSavedPixels({ width: p.width, height: p.height, data: rd }, 1, r.rect.x, r.rect.y);
+  })() : null;
   return {
     height: surfaceFromSavedPixels({ width: h.width, height: h.height, data: hd }, 1, r.rect.x, r.rect.y),
     material: surfaceFromSavedPixels({ width: m.width, height: m.height, data: m.data }, 4, r.rect.x, r.rect.y),
@@ -1227,5 +1482,6 @@ export function thickFromJSON(raw: unknown): ThickChannels {
     ...(puff && puff.tiles.size ? { puff } : {}),
     ...(wax && wax.tiles.size ? { wax } : {}),
     ...(flock && flock.tiles.size ? { flock } : {}),
+    ...(reflection && reflection.tiles.size ? { reflection } : {}),
   };
 }

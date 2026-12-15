@@ -102,7 +102,7 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
         surface = fillRect(surface, RasterRect(x: 0, y: 0, width: width, height: height), bytes(rgba))
     } else if b.engine == "wet" {
         // the wet layer draws its own band
-    } else if b.engine == "blender" || b.engine == "smudge" || b.engine == "antimatter" || b.engine == "vortex" || (b.engine == "mixer" && !b.loadsColor) || b.behavior.pickup > 0 {
+    } else if b.engine == "blender" || b.engine == "smudge" || b.engine == "antimatter" || b.engine == "vortex" || b.engine == "ripple" || (b.engine == "mixer" && !b.loadsColor) || b.behavior.pickup > 0 {
         let half = Int(JS.ceil(Double(height) / 2))
         surface = fillRect(surface, RasterRect(x: 0, y: 0, width: width, height: half), bytes(rgba))
         surface = fillRect(surface, RasterRect(x: 0, y: half, width: width, height: height - half), [232, 196, 64, 255])
@@ -158,7 +158,10 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
             if let gl = grown.lightSurface, !gl.tiles.isEmpty { light = gl }
         }
         // Puff paint is shown puffed, as it is once heated.
-        if let laid = thick, let puff = laid.puff, !puff.tiles.isEmpty {
+        if let laid = thick, let instantPuff = session.instantPuffChannel(), let baked = bakeInstantPuff(surface, laid, instantPuff) {
+            surface = baked.color
+            thick = baked.thick
+        } else if let laid = thick, let puff = laid.puff, !puff.tiles.isEmpty {
             let field = createHeatField(width, height)
             field.cells = [Double](repeating: 1, count: field.cells.count)
             field.max = 1
@@ -168,7 +171,14 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
             }
         }
         // Thick paint is shown lit, and light paint glowing, as on the canvas.
-        let lit = thick.map { LitCache().lit(surface, $0, DEFAULT_LIGHTING) } ?? surface
+        let lit: TiledSurface
+        if let ch = thick {
+            let pRgbArr = hexToRgb8(paper.color)
+            let reflEnv = (ch.reflection?.tiles.isEmpty == false) ? studioReflectionEnv(width, height, (pRgbArr[0], pRgbArr[1], pRgbArr[2])) : nil
+            lit = LitCache().lit(surface, ch, DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, nil, nil, 1, LayerOffset(x: 0, y: 0), reflEnv)
+        } else {
+            lit = surface
+        }
         surface = light != nil || thick != nil ? glowSurface(lit, light, thick) : lit
     }
     let layer = RasterLayer(id: "thumbnail", name: "thumbnail", content: .pixel(surface: surface, offset: LayerOffset(x: 0, y: 0), fillOpacity: nil))

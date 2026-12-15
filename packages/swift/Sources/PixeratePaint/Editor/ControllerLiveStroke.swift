@@ -67,6 +67,11 @@ public final class PaintLiveStroke {
         vortexGuideSegments(session.points, session.initValues.brush, session.initValues.copies)
     }
 
+    /// The live water-ripple guide (`rippleGuideSegments`) for the samples so far, with every symmetry copy.
+    public var rippleGuides: [(from: Point2, to: Point2, kind: String)] {
+        rippleGuideSegments(session.points, session.initValues.brush, session.initValues.copies)
+    }
+
     /// Adds pen samples and redraws the layer with them.
     public func push(_ points: [PenPoint]) {
         guard open, !points.isEmpty else { return }
@@ -217,6 +222,9 @@ public final class PaintLiveStroke {
             // Shy paint this stroke came near moved in the same step: say so, as paintStroke does.
             if !c.lastShyMoves.isEmpty { result.shyMoves = c.lastShyMoves }
             c.queueVortexAnimation(after: run.result)
+            c.startPendingRippleAnimation(after: run.result)
+            c.queueGradientCycleAnimation(after: run.result)
+            c.queueFilmSettleAnimation(after: run.result)
             c.startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = c.doc.strokes.last(where: { $0.id == sid }) {
                 c.recordMutationStroke(stroke, run.result.bounds)
@@ -286,7 +294,16 @@ extension PaintEditorController {
             return
         }
         version += 1
-        dirtyLog.append((version, dirty))
+        var mergedDirty = dirty
+        if let dirty, !dirty.isEmpty, let thick = doc.thick {
+            var extra: [RasterRect] = []
+            for (id, tc) in thick {
+                guard let rb = tc.reflection?.bounds, let l = findLayer(doc.layers, id)?.layer, l.visible else { continue }
+                extra.append(RasterRect(x: rb.x + l.pixelOffset.x, y: rb.y + l.pixelOffset.y, width: rb.width, height: rb.height))
+            }
+            if !extra.isEmpty { mergedDirty = dirty + extra }
+        }
+        dirtyLog.append((version, mergedDirty))
         if dirtyLog.count > MAX_DIRTY_LOG { dirtyLog.removeFirst(dirtyLog.count - MAX_DIRTY_LOG) }
         for l in Array(listeners.values) { l() }
         syncSchemeReplay()
@@ -333,6 +350,7 @@ extension PaintEditorController {
         if i.snapToPerspective == nil { i.snapToPerspective = true }
         let before = doc
         clearBlastAnimation()
+        clearRippleAnimation()
         // On a stroke layer shown in the scheme, the stroke paints on what the viewer sees.
         let targetLayer = (i.layerId ?? doc.activeLayerId).flatMap { findLayer(doc.layers, $0)?.layer }
         let targetStrokes = targetLayer.flatMap { $0.isPixel ? doc.liveStrokes?.get($0.id) : nil }
@@ -396,7 +414,7 @@ extension PaintEditorController {
      * their art has not failed to load (`prepareStickers` loads it). A brush picker leaves the rest out.
      */
     public func canPaint(_ brush: PaintBrush) -> Bool {
-        guard ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"].contains(brush.engine) else { return false }
+        guard ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "ripple", "portal"].contains(brush.engine) else { return false }
         let provider = stickers.provider
         return brushStickerRefs(brush).allSatisfy { ref in
             guard let id = try? stickerIdFor(provider, ref), (try? provider.describe(id)) != nil else { return false }

@@ -119,7 +119,7 @@ public struct BrushHostProfile: Sendable {
 private let ALL_COLOURS = ["solid", "dual", "gradient", "effect"]
 private let ELLIPSES = ["round", "flat", "chisel"]
 public let BRUSH_TIP_SHAPES = ["round", "flat", "chisel", "bristle", "stamp"]
-public let BRUSH_MARKS_KINDS = ["continuous", "scatter", "particles", "objects", "antimatter", "scraper", "vortex", "portal"]
+public let BRUSH_MARKS_KINDS = ["continuous", "scatter", "particles", "objects", "antimatter", "scraper", "vortex", "ripple", "portal"]
 
 public let PAINT_PROFILE = BrushHostProfile(id: "paint", name: "Paint editor", kinds: ["mark", "tool"], tools: BRUSH_TOOLS, tipShapes: BRUSH_TIP_SHAPES, marks: BRUSH_MARKS_KINDS, surfaces: ["dry", "wet", "thick"], exchange: "full", reservoir: "full", grain: "full", light: "full", motion: "full", colours: ALL_COLOURS, velocity: "full", tilt: "full", tipGrain: "full", dabCount: "full", livePatterns: "full", iridescence: "full", ferro: "full", culture: "full", echo: "full", gravity: "full", undead: "full", shy: "full", time: "full", infection: "full", elastic: "full", weathering: "full")
 public let IMAGE_PROFILE = BrushHostProfile(id: "image", name: "Image editor", kinds: ["mark", "tool"], tools: ["eraser"], tipShapes: ELLIPSES, marks: ["continuous"], surfaces: ["dry"], exchange: "ignored", reservoir: "full", grain: "ignored", light: "none", motion: "none", colours: ["solid", "dual", "gradient"], velocity: "ignored", tilt: "ignored", tipGrain: "ignored", dabCount: "ignored", iridescence: "none")
@@ -221,7 +221,7 @@ public func checkBrush(_ brush: Brush, _ profile: BrushHostProfile) -> BrushChec
     feature(profile.infection ?? "none", brush["infection"] != nil, "infection", "infection paint (strokes that spread through other paint)", "Remove infection.")
     feature(profile.time ?? "none", brush["time"] != nil, "time", "time paint (an eraser that brings back earlier states)", "Remove time.")
     if let m = brush["motion"]?.objectValue {
-        feature(profile.motion, m["live"] == .bool(true) || nonZero(m["waveSpeed"]) || m["fps"] != nil, "motion", "animation", "Remove motion.")
+        feature(profile.motion, m["live"] == .bool(true) || nonZero(m["waveSpeed"]) || nonZero(m["cycleDuration"]) || m["fps"] != nil, "motion", "animation", "Remove motion.")
     }
     let d = brush["dynamics"]?.objectValue ?? [:]
     feature(profile.tipGrain ?? "none", brush.path("tip.grain") != nil, "tip.grain", "tip grain", "Remove tip.grain (behaviour.grain textures with the paper instead).")

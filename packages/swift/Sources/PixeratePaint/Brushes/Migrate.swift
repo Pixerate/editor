@@ -86,6 +86,11 @@ private func skeleton(_ b: PaintBrush) -> JSONObject {
         brush["medium"] = .string(medium)
         if let variety { brush["variety"] = .string(variety) }
         brush["marks"] = ["kind": "vortex"]
+    case "ripple":
+        let (medium, variety) = CATEGORY_MEDIUM[b.category] ?? ("paint", "ripple")
+        brush["medium"] = .string(medium)
+        if let variety { brush["variety"] = .string(variety) }
+        brush["marks"] = ["kind": "ripple"]
     default:
         if let (medium, variety) = CATEGORY_MEDIUM[b.category] {
             brush["medium"] = .string(medium)

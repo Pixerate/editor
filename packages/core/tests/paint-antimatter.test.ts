@@ -684,4 +684,102 @@ describe('Antimatter review fixes (#714)', () => {
     expect(rows(c.compositePixels())).toEqual(effect500);
     player.stop();
   });
+
+  it('renders starburst flames, dark smoke, and dying embers mid-blast while keeping light null when light.amount is 0', () => {
+    const c = createEditor();
+    const layerId = c.getState().document.activeLayerId!;
+    c.fillLayer({ layerId, color: '#203050' });
+
+    const cRef = createEditor();
+    cRef.fillLayer({ color: '#203050' });
+    cRef.paintStroke({
+      brushId: 'antimatter',
+      brush: { tip: { size: 28 }, antimatter: { duration: 0, sparks: 0 } },
+      seed: 19,
+      points: [{ x: 64, y: 64, pressure: 1 }],
+    });
+    const committedFinal = cRef.compositePixels();
+
+    let nowMs = 1000;
+    let stepFn: ((t: number) => void) | null = null;
+    const player = c.playEffects({
+      now: () => nowMs,
+      frame: (cb) => {
+        stepFn = cb;
+        return () => {
+          stepFn = null;
+        };
+      },
+    });
+
+    c.paintStroke({
+      brushId: 'antimatter',
+      brush: { tip: { size: 28 }, antimatter: { duration: 0.8, sparks: 0 } },
+      seed: 19,
+      points: [{ x: 64, y: 64, pressure: 1 }],
+    });
+
+    // Mid-blast (~31% progress): fiery orange/yellow flame pixels (r > g > b) near the core.
+    nowMs = 1220;
+    (stepFn as ((t: number) => void) | null)?.(nowMs);
+    expect(c.document.light?.[layerId]).toBeUndefined();
+    const mid = c.compositePixels();
+    let warmFlames = 0;
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const idx = (y * 128 + x) * 4;
+        const r = mid.data[idx];
+        const g = mid.data[idx + 1];
+        const b = mid.data[idx + 2];
+        const d = Math.hypot(x - 64, y - 64);
+        if (d < 45 && r > 180 && r > g + 25 && g > b + 20) warmFlames++;
+      }
+    }
+    expect(warmFlames).toBeGreaterThan(25);
+
+    // Peak smoke (~48% progress): dark billowing smoke wisps darken the outer rim relative to the settled frame.
+    nowMs = 1360;
+    (stepFn as ((t: number) => void) | null)?.(nowMs);
+    const smoky = c.compositePixels();
+    let darkSmoke = 0;
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const idx = (y * 128 + x) * 4;
+        const d = Math.hypot(x - 64, y - 64);
+        if (
+          d > 20 &&
+          d < 85 &&
+          smoky.data[idx] < committedFinal.data[idx] - 8 &&
+          smoky.data[idx + 1] < committedFinal.data[idx + 1] - 8 &&
+          smoky.data[idx + 2] < committedFinal.data[idx + 2] - 8
+        ) {
+          darkSmoke++;
+        }
+      }
+    }
+    expect(darkSmoke).toBeGreaterThan(15);
+
+    // Late-blast (~82% progress): flames cool toward deep red/orange embers before settling.
+    nowMs = 1650;
+    (stepFn as ((t: number) => void) | null)?.(nowMs);
+    const late = c.compositePixels();
+    let coolingEmbers = 0;
+    for (let y = 40; y < 88; y++) {
+      for (let x = 40; x < 88; x++) {
+        const idx = (y * 128 + x) * 4;
+        const r = late.data[idx];
+        const g = late.data[idx + 1];
+        const b = late.data[idx + 2];
+        if (r > 120 && r > g + 30 && g < 180 && b < 100) coolingEmbers++;
+      }
+    }
+    expect(coolingEmbers).toBeGreaterThan(10);
+
+    // Past duration: settles cleanly to committed pixels.
+    nowMs = 2000;
+    (stepFn as ((t: number) => void) | null)?.(nowMs);
+    expect(Array.from(c.compositePixels().data)).toEqual(Array.from(committedFinal.data));
+    expect(c.document.light?.[layerId]).toBeUndefined();
+    player.stop();
+  });
 });

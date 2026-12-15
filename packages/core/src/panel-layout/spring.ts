@@ -21,10 +21,25 @@ export interface SpringAxis {
  * plain ease-out that replaces every spring when the person asks for reduced motion.
  */
 export const PANEL_MOTION = {
+  /** A panel dropped in open space, coasting with its fling. */
   settle: { response: 0.22, dampingFraction: 0.82 },
   snappy: { response: 0.5, dampingFraction: 0.85 },
   smooth: { response: 0.26, dampingFraction: 1 },
   pop: { response: 0.18, dampingFraction: 0.85 },
+  /** A panel dropped onto an edge or inset it snapped to: firm, no wobble. */
+  snap: { response: 0.2, dampingFraction: 0.9 },
+  /** A panel dropped flush against another it glues to: a touch of give as they meet. */
+  glue: { response: 0.24, dampingFraction: 0.78 },
+  /** Tucking against the workspace edge, or a handle sliding along it: a small overshoot. */
+  tuck: { response: 0.32, dampingFraction: 0.68 },
+  /** Pulling a panel out of its tuck. */
+  untuck: { response: 0.28, dampingFraction: 0.8 },
+  /** Snap guides and the tab-merge badge fading in and out. */
+  guide: { response: 0.16, dampingFraction: 1 },
+  /** Scale a panel briefly grows to as it glues to another or another joins it as a tab. */
+  popScale: 1.035,
+  /** Shadow while a panel is held, as a CSS box-shadow. */
+  liftShadow: '0 22px 48px -14px rgb(0 0 0 / 0.38), 0 6px 14px -6px rgb(0 0 0 / 0.2)',
   reduced: { duration: 180, easing: 'cubic-bezier(0, 0, 0.58, 1)' },
   /** Scale while a panel is held. */
   lift: 1.015,

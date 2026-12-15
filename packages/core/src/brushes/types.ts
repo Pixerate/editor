@@ -46,8 +46,8 @@ export type BrushTipShape = 'round' | 'flat' | 'chisel' | 'bristle' | 'stamp';
 export const BRUSH_TIP_SHAPES: readonly BrushTipShape[] = ['round', 'flat', 'chisel', 'bristle', 'stamp'];
 
 /** How the tip is laid along the path. */
-export type BrushMarksKind = 'continuous' | 'scatter' | 'particles' | 'objects' | 'antimatter' | 'scraper' | 'vortex' | 'portal';
-export const BRUSH_MARKS_KINDS: readonly BrushMarksKind[] = ['continuous', 'scatter', 'particles', 'objects', 'antimatter', 'scraper', 'vortex', 'portal'];
+export type BrushMarksKind = 'continuous' | 'scatter' | 'particles' | 'objects' | 'antimatter' | 'scraper' | 'vortex' | 'ripple' | 'portal';
+export const BRUSH_MARKS_KINDS: readonly BrushMarksKind[] = ['continuous', 'scatter', 'particles', 'objects', 'antimatter', 'scraper', 'vortex', 'ripple', 'portal'];
 
 /** What the material does on the surface: stays where it lands (`dry`), flows and dries (`wet`) or stands up in relief (`thick`). */
 export type BrushSurface = 'dry' | 'wet' | 'thick';
@@ -256,6 +256,23 @@ export interface BrushVortexMarks {
   duration?: number;
 }
 
+/** Water-ripple marks: the drawn path sends damped concentric refraction ripples outward through the paint underneath. */
+export interface BrushRippleMarks {
+  kind: 'ripple';
+  /** How far ripples spread outward from the stroke, in tip radii, 1..12 (default 4). Pressure scales the local reach. */
+  reach?: number;
+  /** Refraction strength of the ripples, 0..1 (default 0.55). */
+  amplitude?: number;
+  /** Distance between wave crests, in tip radii, 0.3..4 (default 1.1). */
+  wavelength?: number;
+  /** How quickly outer rings fade out, 0..1 (default 0.45). */
+  damping?: number;
+  /** Liquid specular sheen on wave crests and troughs, 0..1 (default 0.35; 0 is pure colourless refraction). */
+  sheen?: number;
+  /** Seconds the outward-propagating ripple animation plays on screen, 0..3 (default 1.0; 0 shows the final result at once). */
+  duration?: number;
+}
+
 /**
  * Portal marks (#1011): the stroke lays no paint but makes a portal, its path plus the tip width.
  * Once there are two or more, a stroke that crosses into one also paints out of all the others.
@@ -264,7 +281,7 @@ export interface BrushPortalMarks {
   kind: 'portal';
 }
 
-export type BrushMarks = BrushContinuousMarks | BrushScatterMarks | BrushParticleMarks | BrushObjectMarks | BrushAntimatterMarks | BrushScraperMarks | BrushVortexMarks | BrushPortalMarks;
+export type BrushMarks = BrushContinuousMarks | BrushScatterMarks | BrushParticleMarks | BrushObjectMarks | BrushAntimatterMarks | BrushScraperMarks | BrushVortexMarks | BrushRippleMarks | BrushPortalMarks;
 
 /** Pen feel. Every amount is 0 (off) .. 1 unless noted. */
 export interface BrushDynamics {
@@ -356,6 +373,8 @@ export interface BrushThick {
   gloss?: number;
   /** Metallic highlights (default 0). */
   metallic?: number;
+  /** Environment reflection strength: mirrors surrounding painted canvas and studio lighting (0..1, default 0). */
+  reflection?: number;
   /** Paint loading (default 0.9). */
   load?: number;
   /** Thinner (default 0). */
@@ -471,6 +490,10 @@ export interface BrushIridescence {
   pressureToThickness?: number;
   /** Refractive index of the film, 1.2..2.0 (default 1.5: soap film ~1.33, pearl ~1.53, scarab chitin ~1.65). */
   ior?: number;
+  /** Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0). */
+  contour?: number;
+  /** Post-stroke settling duration (s) over which oil film contours flow into place, 0..10 (default 0). */
+  settle?: number;
 }
 
 /** Glitter: small mirror flakes in the paint that flash where their tilt sends the light to the viewer. */
@@ -511,6 +534,8 @@ export interface BrushPuff {
   threshold?: number;
   /** How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5). */
   foam?: number;
+  /** Puff immediately when each stroke finishes without needing heat (default false). */
+  instant?: boolean;
 }
 
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
@@ -555,6 +580,10 @@ export interface BrushMotion {
   fps?: number;
   /** Particle waves: how fast they run, 0..1 (default 0). */
   waveSpeed?: number;
+  /** Post-stroke gradient colour cycle duration in seconds, 0..10 (default 0: off). */
+  cycleDuration?: number;
+  /** Full gradient colour cycles before settling, 0.25..20 (default 3). */
+  cycleTurns?: number;
 }
 
 /**

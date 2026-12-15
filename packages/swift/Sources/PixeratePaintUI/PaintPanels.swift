@@ -344,6 +344,11 @@ public struct PaintBrushPanel: View {
                     PaintSliderRow(label: item.label, value: model.antimatterValue(item.path), range: item.min...item.max, step: item.step) { model.setAntimatterValue(item.path, $0) }
                 }
             }
+            if brush.engine == "ripple" {
+                ForEach(model.rippleSliders, id: \.path) { item in
+                    PaintSliderRow(label: item.label, value: model.rippleValue(item.path), range: item.min...item.max, step: item.step) { model.setRippleValue(item.path, $0) }
+                }
+            }
             if brush.engine == "mixer" || brush.behavior.dirty {
                 HStack(spacing: 6) {
                     Text("Carries").foregroundStyle(.secondary)

@@ -290,7 +290,7 @@
       "additionalProperties": false
     },
     "marks": {
-      "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).",
+      "description": "How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), ripple (damped concentric water-refraction ripples outward through existing paint), or portal (makes a portal that strokes pass through to the other portals).",
       "oneOf": [
         {
           "type": "object",
@@ -693,6 +693,57 @@
         },
         {
           "type": "object",
+          "description": "Water-ripple distortion: the drawn path sends damped concentric refraction ripples and liquid crest sheen outward through the paint underneath at pen-up. Missing fields take their defaults.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "ripple",
+              "description": "Always \"ripple\"."
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 12,
+              "description": "How far ripples spread outward from the stroke, in tip radii (default 4). Pressure scales the local reach."
+            },
+            "amplitude": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Refraction strength of the ripples (default 0.55)."
+            },
+            "wavelength": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 4,
+              "description": "Distance between wave crests, in tip radii (default 1.1)."
+            },
+            "damping": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "How quickly outer rings fade out (default 0.45)."
+            },
+            "sheen": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Liquid specular sheen on wave crests and troughs (default 0.35; 0 is pure colourless refraction)."
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3,
+              "description": "Seconds the outward-propagating ripple animation plays on screen; 0 shows the final result at once (default 1)."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "Portal marks: the stroke lays no paint but makes a portal (its path plus the tip width; at most 6 per painting). Once there are two or more, a dry, mixer, impasto or wet paint stroke that crosses into one portal also paints out of every other portal, turned by the difference in their angles, until the pen lifts.",
           "properties": {
             "kind": {
@@ -982,6 +1033,12 @@
               "maximum": 1,
               "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
             },
+            "reflection": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+            },
             "load": {
               "type": "number",
               "minimum": 0,
@@ -1219,6 +1276,18 @@
           "minimum": 1.2,
           "maximum": 2,
           "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+        },
+        "contour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+        },
+        "settle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
         }
       },
       "additionalProperties": false
@@ -1248,7 +1317,7 @@
     },
     "puff": {
       "type": "object",
-      "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+      "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat unless instant is set; heating (or auto-puff on finish) puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
       "properties": {
         "expansion": {
           "type": "number",
@@ -1267,6 +1336,10 @@
           "minimum": 0,
           "maximum": 1,
           "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+        },
+        "instant": {
+          "type": "boolean",
+          "description": "Puff immediately when each stroke finishes without needing heat (default false)."
         }
       },
       "additionalProperties": false
@@ -1417,6 +1490,18 @@
           "minimum": 0,
           "maximum": 1,
           "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+        },
+        "cycleDuration": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+        },
+        "cycleTurns": {
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 20,
+          "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
         }
       },
       "additionalProperties": false

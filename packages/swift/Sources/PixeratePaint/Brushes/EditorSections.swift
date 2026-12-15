@@ -206,7 +206,7 @@ private let MEDIUM_LABELS = ["paint": "Paint", "ink": "Ink", "dry": "Dry media",
 private let TOOL_LABELS = ["eraser": "Eraser", "blender": "Blender", "smudge": "Smudge", "water": "Add water", "dryer": "Dry", "blow": "Blow", "blot": "Blot", "wet-blend": "Wet blend", "wet-drag": "Wet smudge", "knife": "Palette knife"]
 private let FAMILY_LABELS = ["dry": "Dry", "ink": "Ink", "wet": "Wet", "thick": "Thick", "metallic": "Metallic", "spray": "Spray", "glow": "Glow", "iridescent": "Iridescent", "strands": "Strands", "stickers": "Stickers", "living": "Living", "ethereal": "Ethereal", "volatile": "Volatile", "reactive": "Reactive"]
 private let SHAPE_LABELS = ["round": "Round", "flat": "Flat", "chisel": "Chisel", "bristle": "Bristle", "stamp": "Stamp"]
-private let MARKS_LABELS = ["continuous": "Continuous", "scatter": "Spray", "particles": "Particles", "objects": "Stickers", "antimatter": "Antimatter", "scraper": "Scraper", "vortex": "Vortex", "portal": "Portal"]
+private let MARKS_LABELS = ["continuous": "Continuous", "scatter": "Spray", "particles": "Particles", "objects": "Stickers", "antimatter": "Antimatter", "scraper": "Scraper", "vortex": "Vortex", "ripple": "Ripple", "portal": "Portal"]
 /// How an animated sticker's frames are picked along a stroke (`marks.frameMode`).
 private let STICKER_FRAME_MODE_LABELS = ["perform": "Play as drawn", "random": "Random frame"]
 private let VORTEX_DIRECTION_LABELS = ["follow": "Follow stroke", "cw": "Clockwise", "ccw": "Counter-clockwise"]
@@ -400,7 +400,20 @@ public func brushEditorSections(_ brush: Brush, _ profile: BrushHostProfile = PA
     add(&sections, "behaviour", x.engineControls?.title ?? "Behaviour", behaviourControls(x) + livingControls(x))
     if !x.isTool && x.full(profile.light) && x.engineOk && x.engineControls?.light == true { add(&sections, "light", "Light", lightControls(x)) }
     if !x.isTool && x.engineOk { add(&sections, "specialty", "Specialty", specialtyControls(x)) }
-    if x.full(profile.motion) && x.engineOk && x.marks == "particles" { add(&sections, "motion", "Motion", [x.slider("particle.waveSpeed", "Wave speed", 0, 1, 0.01)]) }
+    if x.full(profile.motion) && x.engineOk && !x.isTool {
+        let gradientDefault = x.brush.path("colour.default")?.objectValue?["type"] == .string("gradient")
+        let cycleDuration = x.brush.path("motion.cycleDuration")?.numberValue ?? 0
+        let canCycle = ECHO_ENGINES.contains(x.engine) && (gradientDefault || cycleDuration > 0)
+        var controls: [BrushEditorControl?] = []
+        if x.marks == "particles" { controls.append(x.slider("particle.waveSpeed", "Wave speed", 0, 1, 0.01)) }
+        if canCycle {
+            controls.append(x.control("motion.cycleDuration", "Colour cycle (s)", "Brush colour cycle duration", .slider(min: 0, max: 10, step: 0.1, value: cycleDuration)))
+            if cycleDuration > 0 {
+                controls.append(x.control("motion.cycleTurns", "Cycle turns", "Brush colour cycle turns", .slider(min: 0.25, max: 20, step: 0.25, value: x.brush.path("motion.cycleTurns")?.numberValue ?? 3)))
+            }
+        }
+        add(&sections, "motion", "Motion", controls)
+    }
     if !x.isTool { add(&sections, "colour", "Colour", colourControls(x)) }
     return sections
 }
@@ -435,7 +448,7 @@ private func shapeControls(_ x: EditorContext) -> [BrushEditorControl?] {
 
 /// Whether the brush lays dabs that take tip grain, several dabs per step and flips.
 private func laysDabs(_ x: EditorContext) -> Bool {
-    DAB_ENGINES.contains(x.engine) && x.engineOk && x.shape != "bristle" && x.marks != "particles" && x.marks != "objects" && x.marks != "vortex"
+    DAB_ENGINES.contains(x.engine) && x.engineOk && x.shape != "bristle" && x.marks != "particles" && x.marks != "objects" && x.marks != "vortex" && x.marks != "ripple"
 }
 
 /// Tip grain: texture inside each dab, where the host has it and the brush lays dabs (nil: no section).
@@ -472,7 +485,7 @@ private func marksControls(_ x: EditorContext) -> [BrushEditorControl?] {
     if marks == "antimatter" { out.append(x.choice("marks.invertMode", "Inversion mode", options(ANTIMATTER_INVERT_MODES, ["rgb": "RGB", "oklab": "OKLab"]), "rgb")) }
     if marks == "objects" { out.append(x.choice("marks.frameMode", "Animated frames", options(STICKER_FRAME_MODES, STICKER_FRAME_MODE_LABELS), "perform")) }
     if marks == "vortex" { out.append(x.choice("marks.direction", "Direction", options(VORTEX_DIRECTIONS, VORTEX_DIRECTION_LABELS), "follow")) }
-    let laid = engineSliders("particles", "particle.") + engineSliders("objects", "sticker.") + engineSliders("antimatter", "antimatter.") + engineSliders("scraper", "scraper.") + engineSliders("vortex", "vortex.")
+    let laid = engineSliders("particles", "particle.") + engineSliders("objects", "sticker.") + engineSliders("antimatter", "antimatter.") + engineSliders("scraper", "scraper.") + engineSliders("vortex", "vortex.") + engineSliders("ripple", "ripple.")
     out += laid.map { x.slider($0) }
     return out
 }
@@ -498,7 +511,7 @@ private func feelControls(_ x: EditorContext) -> [BrushEditorControl?] {
     return out
 }
 
-private let SPECIAL_SLIDER_PREFIXES = ["bristle", "particle", "sticker", "antimatter", "scraper", "vortex", "iridescence", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "ghost", "mutation"]
+private let SPECIAL_SLIDER_PREFIXES = ["bristle", "particle", "sticker", "antimatter", "scraper", "vortex", "ripple", "iridescence", "culture", "echo", "gravity", "undead", "shy", "time", "infection", "elastic", "weathering", "ghost", "mutation"]
 
 private func behaviourControls(_ x: EditorContext) -> [BrushEditorControl?] {
     let profile = x.profile
@@ -620,7 +633,7 @@ private func specialtySupport(_ x: EditorContext) -> [String: Bool] {
     let smartInks = x.profile.id == "paint" && lays
     let chromic = smartInks && CHROMIC_UI.contains(engine)
     let reservoir = x.brush.path("behaviour.exchange.reservoir").map(jsTruthy) ?? false
-    let film = x.full(x.profile.iridescence ?? "none") && x.engineControls?.iridescence == true && marks != "objects" && marks != "antimatter"
+    let film = x.full(x.profile.iridescence ?? "none") && x.engineControls?.iridescence == true && marks != "objects" && marks != "antimatter" && marks != "ripple"
     return [
         "fluorescence": smartInks,
         "thermochromic": smartInks,
@@ -639,7 +652,7 @@ private func specialtySupport(_ x: EditorContext) -> [String: Bool] {
         // Flock lies in the film channel like glitter, but a vortex only swirls it.
         "flock": film && engine != "vortex",
         "ghost": engine == "wet" && x.profile.surfaces.contains("wet") && x.full(x.profile.light) && !x.has("mutation"),
-        "mutation": x.profile.id == "paint" && ["dab", "wet", "impasto", "particle", "bristle"].contains(engine) && marks != "objects" && marks != "antimatter" && !reservoir,
+        "mutation": x.profile.id == "paint" && ["dab", "wet", "impasto", "particle", "bristle"].contains(engine) && marks != "objects" && marks != "antimatter" && marks != "ripple" && !reservoir,
         "livePatterns": engine == "wet" && x.full(x.profile.livePatterns ?? "none"),
     ]
 }
@@ -663,9 +676,16 @@ private func specialtySettings(_ x: EditorContext, _ kind: String) -> [BrushEdit
             x.facetSlider("marbling.spacing", "Spacing", 2, 400, 1, 16),
             x.facetSlider("marbling.strength", "Pull", 0.05, 3, 0.05, 1),
         ]
-    case "iridescence": return [x.facetSlider("iridescence.thickness", "Film (nm)", 100, 1000, 5, 400), x.facetSlider("iridescence.ior", "Film IOR", 1.2, 2, 0.01, 1.5), x.facetSlider("iridescence.pressureToThickness", "Pressure → film", 0, 1, 0.01, 0)]
+    case "iridescence":
+        return [
+            x.facetSlider("iridescence.thickness", "Film (nm)", 100, 1000, 5, 400),
+            x.facetSlider("iridescence.ior", "Film IOR", 1.2, 2, 0.01, 1.5),
+            x.facetSlider("iridescence.pressureToThickness", "Pressure → film", 0, 1, 0.01, 0),
+            x.facetSlider("iridescence.contour", "Oil contours", 0, 1, 0.01, 0),
+            x.facetSlider("iridescence.settle", "Settle time (s)", 0, 10, 0.1, 0),
+        ]
     case "glitter": return [x.facetSlider("glitter.amount", "Flakes", 0, 1, 0.01, 0.6), x.facetSlider("glitter.size", "Flake size (px)", 1.5, 10, 0.5, 3), x.toggle("glitter.holographic", "Holographic")]
-    case "puff": return [x.facetSlider("puff.expansion", "Puff height", 0, 1, 0.01, 0.7), x.facetSlider("puff.threshold", "Puff heat", 0.05, 0.95, 0.01, 0.5), x.facetSlider("puff.foam", "Foam", 0, 1, 0.01, 0.5)]
+    case "puff": return [x.facetSlider("puff.expansion", "Puff height", 0, 1, 0.01, 0.7), x.facetSlider("puff.threshold", "Puff heat", 0.05, 0.95, 0.01, 0.5), x.facetSlider("puff.foam", "Foam", 0, 1, 0.01, 0.5), x.toggle("puff.instant", "Auto-puff")]
     case "flock": return [x.facetSlider("flock.pile", "Pile length", 0, 1, 0.01, 0.5), x.facetSlider("flock.sheen", "Sheen", 0, 1, 0.01, 0.6), x.facetSlider("flock.crush", "Crush", 0, 1, 0.01, 0)]
     case "encaustic": return [x.facetSlider("encaustic.melt", "Melt heat", 0.05, 0.95, 0.01, 0.4), x.facetSlider("encaustic.flow", "Flow", 0, 1, 0.01, 0.6), x.facetSlider("encaustic.blend", "Blend", 0, 1, 0.01, 0.5)]
     case "ferro": return [x.facetSlider("ferro.amount", "Ferrofluid", 0, 1, 0.01, 0.8), x.facetSlider("ferro.wavelength", "Spike spacing", 4, 64, 1, 16), x.facetSlider("ferro.threshold", "Spike threshold", 0.01, 0.95, 0.01, 0.12)]
@@ -721,7 +741,7 @@ private func colourControls(_ x: EditorContext) -> [BrushEditorControl?] {
 
 // MARK: - Scope
 
-private let MARKS_WORDS = ["particles": "particle marks", "objects": "sticker marks", "continuous": "continuous marks", "antimatter": "antimatter marks", "scraper": "scraper marks", "vortex": "vortex marks", "portal": "portal marks"]
+private let MARKS_WORDS = ["particles": "particle marks", "objects": "sticker marks", "continuous": "continuous marks", "antimatter": "antimatter marks", "scraper": "scraper marks", "vortex": "vortex marks", "ripple": "ripple marks", "portal": "portal marks"]
 
 private let HIDDEN_WORDS: [String: String] = [
     "behaviour.exchange.reservoir": "a Mixer Brush reservoir", "behaviour.exchange": "paint pick-up", "behaviour.grain": "paper grain", "tip.grain": "tip grain",
@@ -882,6 +902,12 @@ private func applyEditorValue(_ next: inout JSONObject, _ path: String, _ value:
             var o = next[toggle.facet]?.objectValue ?? [:]
             for (k, v) in toggle.fresh { o[k] = v }
             next[toggle.facet] = .object(o)
+        }
+    } else if path == "motion.cycleDuration" && (value == .number(0) || value == nil || value == .string("")) {
+        if var motion = next["motion"]?.objectValue {
+            motion["cycleDuration"] = nil
+            motion["cycleTurns"] = nil
+            next["motion"] = motion.isEmpty ? nil : .object(motion)
         }
     } else if path == "livePatterns.pattern" && (value == .string("none") || value == nil || value == .string("")) {
         next["livePatterns"] = nil

@@ -137,6 +137,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "gold-leaf", name: "Gold leaf", basedOn: "metallic-paint", colour: { default: "#d4a017" } } }],
   },
   {
+    id: "metallic-liquid-copper",
+    type: "metallic",
+    host: "paint",
+    brief: "A thick reflective liquid copper paint that mirrors surrounding canvas colours with high gloss and metallic highlights.",
+    checks: [
+      { why: "environment reflection", expect: { brush: { behaviour: { thick: { reflection: { $min: 0.7 } } } } } },
+      { why: "metallic", expect: { brush: { behaviour: { thick: { metallic: { $min: 0.8 } } } } } },
+      defaultColour("copper", "r > 170 && g > 80 && g < r && b < 80"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "liquid-copper", name: "Liquid copper", basedOn: "liquid-metal", colour: { default: "#d97706" }, behaviour: { thick: { reflection: 0.95 } } } }],
+  },
+  {
     id: "spray-stencil-pink",
     type: "spray",
     host: "paint",
@@ -168,6 +180,18 @@ const SCRATCH: Scratch[] = [
       { why: "pressure changes the film", expect: { brush: { iridescence: { pressureToThickness: { $min: 0.2 } } } } },
     ],
     solution: [{ tool: "create_brush", args: { id: "beetle", name: "Beetle lacquer", basedOn: "scarab-lacquer", iridescence: { pressureToThickness: 0.55 } } }],
+  },
+  {
+    id: "iridescent-swirling-oil",
+    type: "iridescent",
+    host: "paint",
+    brief: "A swirling oil-slick paint for the paint editor over a dark base: rainbow thin-film rings puddle across every stroke and settle into place after lifting the pen.",
+    checks: [
+      { why: "swirling oil contours", expect: { brush: { iridescence: { contour: { $min: 0.4 } } } } },
+      { why: "post-stroke settling animation", expect: { brush: { iridescence: { settle: { $min: 0.5 } } } } },
+      defaultColour("dark ink/oil base", "r < 60 && g < 60 && b < 75"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "swirling-oil", name: "Swirling oil slick", basedOn: "oil-slick", iridescence: { contour: 0.9, settle: 2.5 } } }],
   },
   {
     id: "strands-fox-fur",
@@ -214,6 +238,18 @@ const SCRATCH: Scratch[] = [
       { why: "drifts right", expect: { brush: { echo: { dx: { $min: 1 } } } } },
     ],
     solution: [{ tool: "create_brush", args: { id: "ripple-pen", name: "Ripple pen", basedOn: "echo-ink", echo: { count: 5, dx: 20, dy: 0 } } }],
+  },
+  {
+    id: "ink-cycling-rainbow",
+    type: "ink",
+    host: "paint",
+    brief: "A rapid-cycling rainbow marker for the paint editor: as soon as you finish a stroke, the spectrum spins rapidly through several turns before slowing down and settling onto a rainbow line.",
+    checks: [
+      { why: "post-stroke colour cycle duration", expect: { brush: { motion: { cycleDuration: { $min: 0.5, $max: 4 } } } } },
+      { why: "spins several turns", expect: { brush: { motion: { cycleTurns: { $min: 2 } } } } },
+      { why: "gradient paint source", expect: { brush: { colour: { default: { type: "gradient" } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "cycling-rainbow", name: "Cycling rainbow", basedOn: "prism-sweep", motion: { cycleDuration: 2, cycleTurns: 5 } } }],
   },
   {
     id: "volatile-drain-wash",
@@ -267,6 +303,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "secret-pen", name: "Secret pen", basedOn: "uv-marker", colour: { default: "#a855f7" } } }],
   },
   {
+    id: "ethereal-fluorescent-poster",
+    type: "ethereal",
+    host: "paint",
+    brief: "A visible day-glo fluorescent acrylic brush for poster lettering: bright neon lime in normal daylight, not invisible ink, that also glows strongly under UV blacklight.",
+    checks: [
+      { why: "visible fluorescent paint", expect: { brush: { fluorescence: { amount: { $min: 0.7 }, invisible: { $not: true } } } } },
+      { why: "thick acrylic body", expect: { brush: { behaviour: { surface: "thick" } } } },
+      defaultColour("neon lime", "g > 200 && r > 140 && b < 90"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "fluorescent-poster", name: "Fluorescent poster", basedOn: "fluorescent-acrylic", colour: { default: "#ccff00" } } }],
+  },
+  {
     id: "volatile-tight-whirl",
     type: "volatile",
     host: "paint",
@@ -276,6 +324,18 @@ const SCRATCH: Scratch[] = [
       { why: "many turns", expect: { brush: { marks: { turns: { $min: 2 } } } } },
     ],
     solution: [{ tool: "create_brush", args: { id: "tight-whirl", name: "Tight whirl", basedOn: "vortex", marks: { kind: "vortex", turns: 4 } } }],
+  },
+  {
+    id: "volatile-pond-ripple",
+    type: "volatile",
+    host: "paint",
+    brief: "A water-ripple distortion brush that sends wide, glossy ripples outward across underlying paint without laying colour.",
+    checks: [
+      { why: "ripple marks", expect: { brush: { marks: { kind: "ripple" } } } },
+      { why: "wide reach", expect: { brush: { marks: { reach: { $min: 5 } } } } },
+      { why: "visible crest sheen", expect: { brush: { marks: { sheen: { $min: 0.4 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "pond-ripple", name: "Pond ripple", basedOn: "water-ripple", marks: { kind: "ripple", reach: 6, sheen: 0.55 } } }],
   },
   {
     id: "volatile-wide-portal",
@@ -298,6 +358,18 @@ const SCRATCH: Scratch[] = [
       defaultColour("deep green", "g > r + 20 && g > b && g < 140"),
     ],
     solution: [{ tool: "create_brush", args: { id: "heat-ink", name: "Green heat ink", basedOn: "thermo-ink", colour: { default: "#065f46" }, thermochromic: { hotColor: "#facc15" } } }],
+  },
+  {
+    id: "reactive-cloud-foam",
+    type: "reactive",
+    host: "paint",
+    brief: "An auto-puffing cloud foam brush for the paint editor: thick paint that immediately swells into pillowy, foamy ridges as soon as you finish a stroke without needing heat.",
+    checks: [
+      { why: "thick paint surface", expect: { brush: { behaviour: { surface: "thick" } } } },
+      { why: "auto-puff enabled", expect: { brush: { puff: { instant: true } } } },
+      { why: "foamy texture", expect: { brush: { puff: { foam: { $min: 0.5 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "cloud-foam", name: "Cloud foam", basedOn: "cloud-puff", puff: { foam: 0.8, instant: true } } }],
   },
   {
     id: "tool-soft-blender",

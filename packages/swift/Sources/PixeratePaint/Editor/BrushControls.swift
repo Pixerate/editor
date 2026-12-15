@@ -84,11 +84,23 @@ public let VORTEX_SLIDERS: [SliderControl] = [
     s("vortex.duration", "Duration", 0, 3, 0.1),
 ]
 
+/// The water-ripple sliders (`ripple` engine).
+public let RIPPLE_SLIDERS: [SliderControl] = [
+    s("ripple.reach", "Reach", 1, 12, 0.1),
+    s("ripple.amplitude", "Strength", 0, 1, 0.01),
+    s("ripple.wavelength", "Wavelength", 0.3, 4, 0.05),
+    s("ripple.damping", "Damping", 0, 1, 0.01),
+    s("ripple.sheen", "Sheen", 0, 1, 0.01),
+    s("ripple.duration", "Duration", 0, 3, 0.1),
+]
+
 /// The thin-film iridescence sliders (appended when `brush.iridescence` is set).
 public let IRIDESCENCE_SLIDERS: [SliderControl] = [
     s("iridescence.thickness", "Film thickness (nm)", 100, 1000, 5),
     s("iridescence.pressureToThickness", "Pressure → thickness", 0, 1, 0.01),
     s("iridescence.ior", "Refractive index", 1.2, 2, 0.01),
+    s("iridescence.contour", "Oil contours", 0, 1, 0.01),
+    s("iridescence.settle", "Settle time (s)", 0, 10, 0.1),
 ]
 
 /// The biopaint (`culture`) sliders (appended when `brush.culture` is set).
@@ -210,6 +222,7 @@ private func engineControls(_ brush: PaintBrush) -> BrushEngineControls? {
             s("impasto.thickness", "Thickness", 0, 1, 0.01),
             s("impasto.gloss", "Gloss", 0, 1, 0.01),
             s("impasto.metallic", "Metallic", 0, 1, 0.01),
+            s("impasto.reflection", "Reflection", 0, 1, 0.01),
             s("impasto.load", "Load", 0, 1, 0.01),
             s("impasto.thinner", "Thinner", 0, 1, 0.01),
             s("impasto.drag", "Drag", 0, 1, 0.01),
@@ -222,6 +235,8 @@ private func engineControls(_ brush: PaintBrush) -> BrushEngineControls? {
         var c = BrushEngineControls(title: "Vortex", sliders: VORTEX_SLIDERS, mixingPath: nil, dirty: false, multicolor: false, load: false)
         c.vortexDirection = true
         return c
+    case "ripple":
+        return BrushEngineControls(title: "Ripple", sliders: RIPPLE_SLIDERS, mixingPath: nil, dirty: false, multicolor: false, load: false)
     case "blender":
         return BrushEngineControls(title: "Blender", sliders: [s("blender.strength", "Strength", 0, 1, 0.01), s("blender.distance", "Blend distance", 0, 1, 0.01)], mixingPath: "blender.mixing", dirty: false, multicolor: false, load: false)
     case "smudge":

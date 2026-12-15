@@ -180,7 +180,7 @@ func resolveVortexSpinSign(
     return sign
 }
 
-private func pointInPolygon(_ x: Double, _ y: Double, _ poly: [PenPoint]) -> Bool {
+func pointInPolygon(_ x: Double, _ y: Double, _ poly: [PenPoint]) -> Bool {
     var inside = false
     var j = poly.count - 1
     for i in 0..<poly.count {
@@ -193,7 +193,7 @@ private func pointInPolygon(_ x: Double, _ y: Double, _ poly: [PenPoint]) -> Boo
     return inside
 }
 
-private func smoothGrid3x3(_ src: [Float], _ cols: Int, _ rows: Int, _ passes: Int = 2) -> [Float] {
+func smoothGrid3x3(_ src: [Float], _ cols: Int, _ rows: Int, _ passes: Int = 2) -> [Float] {
     var cur = src
     var tmp = [Float](repeating: 0, count: src.count)
     for _ in 0..<passes {
@@ -590,7 +590,7 @@ private func sameTileContent(_ a: Tile?, _ b: Tile?) -> Bool {
     return a.data == b.data
 }
 
-private func surfaceDiffers(_ a: TiledSurface, _ b: TiledSurface) -> Bool {
+func surfaceDiffers(_ a: TiledSurface, _ b: TiledSurface) -> Bool {
     if a === b { return false }
     if a.tiles.count != b.tiles.count { return true }
     for (k, ta) in a.tiles {
@@ -811,6 +811,7 @@ final class VortexStrokeDriver {
             var puff = relief.puff
             var wax = relief.wax
             var flock = relief.flock
+            var reflection = relief.reflection
             if let field, field.maxDisplacement > 1e-4 {
                 let wHeight = warpTiledSurfaceChannel(height, field, warpOpts)
                 let wMat = warpTiledSurfaceNearest(material, field, warpOpts)
@@ -833,6 +834,11 @@ final class VortexStrokeDriver {
                     flock = wFlock.surface
                     warpBounds = unionRectOpt(warpBounds, wFlock.bounds)
                 }
+                if let r = reflection {
+                    let wRefl = warpTiledSurfaceChannel(r, field, warpOpts)
+                    reflection = wRefl.surface
+                    warpBounds = unionRectOpt(warpBounds, wRefl.bounds)
+                }
                 warpBounds = unionRectOpt(warpBounds, unionRectOpt(wHeight.bounds, unionRectOpt(wMat.bounds, wFilm.bounds)))
             }
             reliefChanged =
@@ -841,9 +847,10 @@ final class VortexStrokeDriver {
                 surfaceDiffers(film, relief.film) ||
                 (puff != nil && surfaceDiffers(puff!, relief.puff!)) ||
                 (wax != nil && surfaceDiffers(wax!, relief.wax!)) ||
-                (flock != nil && surfaceDiffers(flock!, relief.flock!))
+                (flock != nil && surfaceDiffers(flock!, relief.flock!)) ||
+                (reflection != nil && surfaceDiffers(reflection!, relief.reflection!))
             if reliefChanged {
-                warpedRelief = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock)
+                warpedRelief = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock, reflection: reflection)
             }
         }
 

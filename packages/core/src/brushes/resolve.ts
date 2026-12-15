@@ -23,7 +23,7 @@ import {
 import { editorStampOf } from '../stickers/helpers';
 import type { Brush, BrushTool, ResolvedBrush } from './types';
 
-const ALL: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'portal'];
+const ALL: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'ripple', 'portal'];
 /** Engines that pick up and mix paint dab by dab (the exchange ratios apply). */
 const EXCHANGE: readonly PaintBrushEngine[] = ['dab', 'wet', 'impasto'];
 /** Engines that lay dabs from the pen dab walker: tip grain, count and flip apply. */
@@ -118,9 +118,9 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('hydrochromic', 'hydrochromic', ['wetColor', 'threshold'], CHROMIC),
   ...each('phosphor', 'phosphor', ['color', 'amount'], CHROMIC),
   ...each('marbling', 'marbling', ['action', 'tines', 'spacing', 'strength'], CHROMIC),
-  ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
+  ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior', 'contour', 'settle'], FILM),
   ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
-  ...each('puff', 'puff', ['expansion', 'threshold', 'foam'], ['impasto']),
+  ...each('puff', 'puff', ['expansion', 'threshold', 'foam', 'instant'], ['impasto']),
   ...each('encaustic', 'encaustic', ['melt', 'flow', 'blend'], ['impasto']),
   ...each('flock', 'flock', ['pile', 'sheen', 'crush'], FLOCK),
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),
@@ -159,7 +159,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('ghost', 'ghost', ['linger', 'smear', 'trigger'], ['wet']),
   ...each('mutation', 'mutation', ['settle', 'patience', 'fade'], ['dab', 'wet', 'impasto', 'particle', 'bristle']),
   f('behaviour.thick.applicator', 'impasto.tool', ['impasto']),
-  ...each('behaviour.thick', 'impasto', ['thickness', 'gloss', 'metallic', 'load', 'thinner', 'drag', 'rim', 'clarity'], ['impasto']),
+  ...each('behaviour.thick', 'impasto', ['thickness', 'gloss', 'metallic', 'reflection', 'load', 'thinner', 'drag', 'rim', 'clarity'], ['impasto']),
   // Marks.
   f('marks.physics', 'particle.kind', ['particle']),
   ...each('marks', 'particle', ['render', 'count', 'size', 'spread', 'stiffness', 'damping', 'speed', 'gravity', 'life', 'interval', 'ribbonFill', 'ribbonPairs', 'waveAmplitude', 'waveLength', 'wavePhaseJitter'], ['particle']),
@@ -167,6 +167,8 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   f('marks.stampRotation', 'particle.dotRotation', ['particle']),
   f('tip.stamps', 'particle.dotTextures', ['particle'], { shapes: ['stamp'], map: EDITOR_STAMPS }),
   f('motion.waveSpeed', 'particle.waveSpeed', ['particle']),
+  f('motion.cycleDuration', 'cycle.duration', ECHO_ENGINES),
+  f('motion.cycleTurns', 'cycle.turns', ECHO_ENGINES),
   f('tip.stamps', 'sticker.stamps', ['sticker'], { shapes: ['stamp'] }),
   f('tip.stamps', 'stamp', ['dab'], { shapes: ['stamp'], map: ONE_STAMP }),
   f('marks.density', 'spray.density', ['dab'], { marks: ['scatter'] }),
@@ -176,6 +178,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('marks', 'antimatter', ['blastRadius', 'blastSpacing', 'threshold', 'invert', 'invertMode', 'scorch', 'annihilate', 'sparks', 'sparkReach', 'crater', 'duration'], ['antimatter']),
   ...each('marks', 'scraper', ['depth', 'sharpness'], ['scraper']),
   ...each('marks', 'vortex', ['reach', 'turns', 'pull', 'direction', 'ink', 'duration'], ['vortex', 'wet']).map((field) => ({ ...field, marks: ['vortex'] })),
+  ...each('marks', 'ripple', ['reach', 'amplitude', 'wavelength', 'damping', 'sheen', 'duration'], ['ripple']),
   ...each('tip.bristle', 'bristle', ['count', 'stiffness', 'splay', 'thickness', 'load', 'jitter'], ['bristle']),
 ];
 
@@ -212,6 +215,7 @@ export function resolveEngine(brush: Pick<Brush, 'kind' | 'tool' | 'tip' | 'mark
   if (brush.kind === 'tool') return brush.tool === 'eraser' || brush.tool === 'blender' || brush.tool === 'smudge' ? brush.tool : brush.tool === 'knife' ? 'impasto' : 'wet';
   if (brush.marks?.kind === 'antimatter') return 'antimatter';
   if (brush.marks?.kind === 'vortex') return brush.behaviour?.surface === 'wet' ? 'wet' : 'vortex';
+  if (brush.marks?.kind === 'ripple') return 'ripple';
   if (brush.marks?.kind === 'particles') return 'particle';
   if (brush.marks?.kind === 'objects') return 'sticker';
   if (brush.marks?.kind === 'scraper') return 'scraper';
@@ -285,7 +289,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if (brush.family) return brush.family;
   if (brush.marbling) return 'ink';
   const marks = brush.marks?.kind;
-  if (marks === 'antimatter' || marks === 'vortex' || marks === 'portal' || brush.gravity) return 'volatile';
+  if (marks === 'antimatter' || marks === 'vortex' || marks === 'ripple' || marks === 'portal' || brush.gravity) return 'volatile';
   if (brush.ghost || brush.undead || (brush.fluorescence?.amount ?? 0) > 0) return 'ethereal';
   if (brush.thermochromic || brush.photochromic || brush.hydrochromic || brush.ferro || brush.puff || brush.encaustic) return 'reactive';
   if (brush.culture || brush.mutation || brush.livePatterns || brush.shy || brush.infection || brush.elastic) return 'living';
@@ -294,7 +298,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if ((brush.light?.amount ?? 0) > 0 || brush.phosphor) return 'glow';
   if (engine === 'sticker') return 'stickers';
   if (engine === 'particle') return 'strands';
-  if (engine === 'impasto') return (brush.behaviour?.thick?.metallic ?? 0) > 0 ? 'metallic' : 'thick';
+  if (engine === 'impasto') return ((brush.behaviour?.thick?.metallic ?? 0) > 0 || (brush.behaviour?.thick?.reflection ?? 0) > 0) ? 'metallic' : 'thick';
   if (marks === 'scatter' || brush.medium === 'spray') return 'spray';
   if (brush.medium === 'dry') return 'dry';
   if (brush.medium === 'ink') return 'ink';
@@ -323,6 +327,7 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
   // Spray marks: the dab engine with droplets (their settings come from the fields above).
   if (engine === 'dab' && brush.marks?.kind === 'scatter') input.spray = { ...((input.spray as object | undefined) ?? {}) };
   if (brush.marks?.kind === 'vortex') input.vortex = { ...((input.vortex as object | undefined) ?? {}) };
+  if (brush.marks?.kind === 'ripple') input.ripple = { ...((input.ripple as object | undefined) ?? {}) };
   if (brush.iridescence && FILM.includes(engine)) input.iridescence = { ...((input.iridescence as object | undefined) ?? {}) };
   if (brush.glitter && FILM.includes(engine)) input.glitter = { ...((input.glitter as object | undefined) ?? {}) };
   if (brush.puff && brush.kind !== 'tool' && engine === 'impasto') input.puff = { ...((input.puff as object | undefined) ?? {}) };
@@ -350,8 +355,8 @@ export function resolveBrush(brush: Brush, options: ResolveBrushOptions = {}): R
     setPath(input, 'impasto.tool', 'knife');
     setPath(input, 'impasto.load', 0);
   }
-  // Blenders, smudges, scrapers and the knife only work on paint already down; portals lay none.
-  if (engine === 'blender' || engine === 'smudge' || engine === 'scraper' || engine === 'portal' || (brush.kind === 'tool' && brush.tool === 'knife')) input.loadsColor = false;
+  // Blenders, smudges, scrapers, ripples and the knife only work on paint already down; portals lay none.
+  if (engine === 'blender' || engine === 'smudge' || engine === 'scraper' || engine === 'ripple' || engine === 'portal' || (brush.kind === 'tool' && brush.tool === 'knife')) input.loadsColor = false;
   const paint = brush.colour?.default;
   if (paint && typeof paint === 'object' && 'type' in paint && paint.type === 'gradient') input.paint = copy(paint);
   return normalizePaintBrush({ ...(input as PaintBrushInput), ...(options.builtin ? { builtin: true } : {}) });

@@ -163,7 +163,7 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
   if (rawMarks !== undefined) {
     const k = isObject(rawMarks) ? rawMarks.kind : undefined;
     const schema = BRUSH_FACET_SCHEMAS.marks[k as keyof typeof BRUSH_FACET_SCHEMAS.marks];
-    if (!schema) problems.push(`marks.kind ${JSON.stringify(k)} is not valid; use continuous, scatter, particles, objects, antimatter, scraper, vortex or portal. marks dropped.`);
+    if (!schema) problems.push(`marks.kind ${JSON.stringify(k)} is not valid; use continuous, scatter, particles, objects, antimatter, scraper, vortex, ripple or portal. marks dropped.`);
     else brush.marks = readObject(rawMarks, schema, 'brush.marks', problems) as unknown as Brush['marks'];
   }
 
@@ -312,12 +312,12 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
     drop('gravity', `${brush.marks.kind} marks lay no gravity wells`);
     delete brush.gravity;
   }
-  if (brush.iridescence && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter')) {
-    drop('iridescence', brush.marks.kind === 'antimatter' ? 'antimatter marks detonate paint, not film' : 'object marks are stickers, not film');
+  if (brush.iridescence && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'ripple')) {
+    drop('iridescence', brush.marks.kind === 'antimatter' ? 'antimatter marks detonate paint, not film' : brush.marks.kind === 'ripple' ? 'ripple marks refract paint, not film' : 'object marks are stickers, not film');
     delete brush.iridescence;
   }
-  if (brush.glitter && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter')) {
-    drop('glitter', brush.marks.kind === 'antimatter' ? 'antimatter marks detonate paint, not glitter' : 'object marks are stickers, not glitter');
+  if (brush.glitter && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'ripple')) {
+    drop('glitter', brush.marks.kind === 'antimatter' ? 'antimatter marks detonate paint, not glitter' : brush.marks.kind === 'ripple' ? 'ripple marks refract paint, not glitter' : 'object marks are stickers, not glitter');
     delete brush.glitter;
   }
   if (brush.puff && brush.kind !== 'tool' && resolveEngine(brush) !== 'impasto') {
@@ -325,7 +325,7 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
     delete brush.puff;
   }
   if (brush.flock && brush.kind !== 'tool' && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || !FLOCK_ENGINES.includes(resolveEngine(brush)))) {
-    drop('flock', brush.marks?.kind === 'objects' ? 'object marks are stickers, not flock' : brush.marks?.kind === 'antimatter' ? 'antimatter marks detonate paint, not flock' : 'flock is laid by painting brushes (dab, mixer, wet, thick, particle or bristle marks), not vortex, sticker, scraper or portal marks');
+    drop('flock', brush.marks?.kind === 'objects' ? 'object marks are stickers, not flock' : brush.marks?.kind === 'antimatter' ? 'antimatter marks detonate paint, not flock' : 'flock is laid by painting brushes (dab, mixer, wet, thick, particle or bristle marks), not vortex, ripple, sticker, scraper or portal marks');
     delete brush.flock;
   }
   if (brush.encaustic && brush.kind !== 'tool' && resolveEngine(brush) !== 'impasto') {
@@ -359,8 +359,8 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
       delete brush.hydrochromic;
     }
   }
-  if (brush.culture && brush.marks?.kind === 'objects') {
-    drop('culture', 'object marks are stickers, not living ink');
+  if (brush.culture && (brush.marks?.kind === 'objects' || brush.marks?.kind === 'ripple')) {
+    drop('culture', brush.marks.kind === 'ripple' ? 'ripple marks refract paint, not living ink' : 'object marks are stickers, not living ink');
     delete brush.culture;
   }
   if (brush.marks?.kind === 'scatter') {
@@ -407,7 +407,7 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
       ? 'it needs a source (a grain pattern or source:<id>)'
       : brush.tip.shape === 'bristle'
         ? 'bristle tips lay their own marks'
-        : marks === 'particles' || marks === 'objects' || marks === 'antimatter' || marks === 'scraper' || marks === 'vortex' || marks === 'portal'
+        : marks === 'particles' || marks === 'objects' || marks === 'antimatter' || marks === 'scraper' || marks === 'vortex' || marks === 'ripple' || marks === 'portal'
           ? `${marks} marks are not dabs`
           : surface === 'wet' || surface === 'thick'
             ? `${surface} paint lays its own texture`
@@ -449,12 +449,12 @@ export function normalizeBrushSpec(raw: unknown, problems: string[] = []): Brush
     if (b.exchange && kind === 'tool' && !wetTool) {
       drop('behaviour.exchange', `the ${brush.tool} does not pick paint up`);
       delete b.exchange;
-    } else if (b.exchange && (brush.marks?.kind === 'particles' || brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'scraper' || brush.marks?.kind === 'vortex' || brush.marks?.kind === 'portal' || brush.tip.shape === 'bristle')) {
-      drop('behaviour.exchange', 'particle, object, antimatter, scraper, vortex, portal and bristle marks do not pick paint up');
+    } else if (b.exchange && (brush.marks?.kind === 'particles' || brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'scraper' || brush.marks?.kind === 'vortex' || brush.marks?.kind === 'ripple' || brush.marks?.kind === 'portal' || brush.tip.shape === 'bristle')) {
+      drop('behaviour.exchange', 'particle, object, antimatter, scraper, vortex, ripple, portal and bristle marks do not pick paint up');
       delete b.exchange;
     }
   }
-  if (brush.livePatterns && (kind !== 'mark' || brush.behaviour?.surface !== 'wet' || brush.marks?.kind === 'particles' || brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'scraper' || brush.marks?.kind === 'vortex' || brush.marks?.kind === 'portal' || brush.tip.shape === 'bristle')) {
+  if (brush.livePatterns && (kind !== 'mark' || brush.behaviour?.surface !== 'wet' || brush.marks?.kind === 'particles' || brush.marks?.kind === 'objects' || brush.marks?.kind === 'antimatter' || brush.marks?.kind === 'scraper' || brush.marks?.kind === 'vortex' || brush.marks?.kind === 'ripple' || brush.marks?.kind === 'portal' || brush.tip.shape === 'bristle')) {
     drop('livePatterns', 'only wet paint brushes grow live patterns (set behaviour.surface to wet)');
     delete brush.livePatterns;
   }

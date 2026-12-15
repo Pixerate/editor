@@ -1,5 +1,24 @@
 # @pixerate/editor-svelte
 
+## 0.263.1
+
+### Patch Changes
+
+- Updated dependencies [298606d]
+- Updated dependencies [e6b243d]
+  - @pixerate/editor@0.415.0
+
+## 0.263.0
+
+### Minor Changes
+
+- 04eba6e: Floating panels: magnetism as a panel nears an edge, snap guides, per-gesture spring timings, a pop as panels glue or join as tabs, and a deeper lift shadow. `defaultDock` places panels in left or right columns and groups them as tabs until they are moved. A folded tab group stacks a row per tab. `setPanelChrome` (or `PanelWorkspace`'s `chrome`) gives panels the host's classes and tooltips. Image editor sliders with a colour meaning draw their scale as the track (`ImageRangeProps.track`).
+
+### Patch Changes
+
+- Updated dependencies [04eba6e]
+  - @pixerate/editor@0.414.0
+
 ## 0.262.2
 
 ### Patch Changes

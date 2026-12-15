@@ -15,7 +15,7 @@ import { exportPsd, type PsdExportResult } from '../image-editor/psd/export';
 import type { ImageLayer } from '../image-editor/layers/model';
 import { applyStrokeToTile, CoverageMap, type StrokeApply } from '../paint/brush';
 import { cleanMixer, EMPTY_MIXER_LOAD, loadMixer, type MixerLoad } from '../paint/mixer';
-import { paintSourceColor, parsePaintSource, PaintSourceError, resolvePaintGradient, type PaintGradientSource, type PaintSource } from '../paint/gradient-paint';
+import { gradientCyclePhase, paintSourceColor, parsePaintSource, PaintSourceError, resolvePaintGradient, type PaintGradientSource, type PaintSource } from '../paint/gradient-paint';
 import { BLEND_MODES, isBlendMode, standardBlendMode, type BlendMode } from '../raster/blend';
 import { findLayer, flattenLayers, insertLayer, isLayerLocked, mapLayer, type LayerLocks } from '../raster/layers';
 import {
@@ -59,7 +59,7 @@ import {
 } from '../raster/fill';
 import { PIGMENT_UNIT } from '../paint/wet/film';
 import { WetMedium } from '../paint/wet/medium';
-import { brushToJSON, DEFAULT_BRUSH_ID, normalizePaintBrush, type PaintBrushInput, BRUSH_ID, type PaintBrush } from './brushes';
+import { brushToJSON, brushRipple, DEFAULT_BRUSH_ID, normalizePaintBrush, type PaintBrushInput, BRUSH_ID, type PaintBrush } from './brushes';
 import { BrushLibraryError, closest, createBrushLibrary, type BrushLibrary, type BrushLibraryFile } from '../brushes/library';
 import { migrateBrushV1 } from '../brushes/migrate';
 import { normalizeBrushSpec } from '../brushes/normalize';
@@ -108,9 +108,10 @@ import {
   type SerializedPaintDocument,
   type StrokeLogOption,
 } from './serialize';
-import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost } from './stroke';
+import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost, type StrokeSessionInit } from './stroke';
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
+import { RippleStrokeDriver, type RippleLayerOutput, type RippleStrokeSummary, type RippleTarget } from './ripple';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
 import { ELASTIC_DT, ELASTIC_PLUCK_REACH, MAX_ELASTIC, MAX_ELASTIC_ADVANCE, MAX_ELASTIC_PLUCK, elasticChain, elasticPinned, elasticPoints, elasticStateFromJSON, elasticStateToJSON, stepElastic, type ElasticEntry, type ElasticInfo } from './elastic';
 import { infectionLimit, infectionReach, infectionSeeds, infectionStateFromJSON, infectionStateToJSON, spreadInfection, MAX_INFECTIONS, MAX_INFECTION_ADVANCE, type InfectionEntry } from './infection';
@@ -209,12 +210,13 @@ import {
 } from './image-paint';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
-import { bakePuff } from './puff';
+import { bakeInstantPuff, bakePuff } from './puff';
 import { meltWax, MAX_WAX_PASSES } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
-import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, reliefInfo, thickFromJSON, thickToJSON, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
+import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
+import { buildReflectionEnv, type ReflectionEnv, type ReflectionLayerInput } from './reflection';
 import {
   DEFAULT_UV_LIGHT,
   HEAT_DRY_THRESHOLD,
@@ -1166,6 +1168,35 @@ export class PaintEditorController {
       startAt: number | null;
     }
   >();
+  /** View-only post-stroke gradient colour cycling animations per layer. */
+  private gradientCycleAnimations = new Map<
+    string,
+    {
+      base: TiledSurface;
+      surface: TiledSurface;
+      init: StrokeSessionInit;
+      points: PenPoint[];
+      maskStencils: readonly import('./stencils').Stencil[] | null;
+      bounds: RasterRect | null;
+      durationMs: number;
+      turns: number;
+      startAt: number | null;
+    }
+  >();
+  /** View-only post-stroke oil-slick thin-film settling animations (`iridescence.settle > 0`). */
+  private readonly filmSettleAnimations = new Map<
+    string,
+    {
+      baseFilm: TiledSurface;
+      film: TiledSurface;
+      mask: TiledSurface;
+      offset: { x: number; y: number };
+      contour: number;
+      bounds: RasterRect | null;
+      durationMs: number;
+      startAt: number | null;
+    }
+  >();
   /** Blast animation frames (view only), kept apart from live effect frames so neither replaces the other. */
   private blastLayers = new Map<string, { base: TiledSurface; surface: TiledSurface }>();
   /** Blast animation light / thick channels (`null` light: none at this frame). */
@@ -1176,6 +1207,14 @@ export class PaintEditorController {
     committedDoc: PaintDocumentState;
     dirty: RasterRect | null;
     ticked: boolean;
+  } | null = null;
+  private activeRippleAnim: {
+    driver: RippleStrokeDriver;
+    committedDoc: PaintDocumentState;
+    dirty: RasterRect | null;
+    durationMs: number;
+    startAt: number | null;
+    surfaces: Map<string, { base: TiledSurface; surface: TiledSurface }>;
   } | null = null;
   /** The clock `playEffects` is playing on (blast and vortex animations are timed on it). */
   private playingClock: { now(): number; frame(cb: () => void): () => void } | null = null;
@@ -1204,6 +1243,7 @@ export class PaintEditorController {
   /** Where the viewer looks from for thin-film iridescence and specular highlights (editor state, not saved with the document). */
   private viewTilt: PaintViewTilt = { ...DEFAULT_VIEW_TILT };
   private readonly litCaches = new Map<string, LitCache>();
+  private reflectionCache: { inputs: unknown[]; env: ReflectionEnv } | null = null;
   /** The live impasto stroke's channels. */
   private liveThick: { layerId: string; channels: ThickChannels } | null = null;
   /** The live ferrofluid stroke's channel. */
@@ -1577,7 +1617,19 @@ export class PaintEditorController {
     this.syncGravityWells();
     if (this.previewing) return;
     if (dirty === 'all' || this.dirty === 'all') this.dirty = 'all';
-    else this.dirty.push(...dirty);
+    else {
+      this.dirty.push(...dirty);
+      if (dirty.length && this.doc.thick) {
+        for (const [id, tc] of Object.entries(this.doc.thick)) {
+          const rb = tc.reflection?.bounds;
+          if (!rb) continue;
+          const l = findLayer(this.doc.layers, id)?.layer;
+          if (isPixelLayer(l) && l.visible) {
+            this.dirty.push({ x: rb.x + l.offset.x, y: rb.y + l.offset.y, width: rb.width, height: rb.height });
+          }
+        }
+      }
+    }
     this.version++;
     this.cached = null;
     for (const l of [...this.listeners]) l();
@@ -2208,6 +2260,7 @@ export class PaintEditorController {
     this.flushCulturePreview();
     this.culturePaused = true;
     this.clearBlastAnimation();
+    this.clearRippleAnimation();
     const e = this.undoStack[this.undoStack.length - 1];
     if (!e) return null;
     if (e.wet) this.requireWetIdle('undoing');
@@ -2238,6 +2291,7 @@ export class PaintEditorController {
     this.requireIdle('redoing');
     this.flushCulturePreview();
     this.clearBlastAnimation();
+    this.clearRippleAnimation();
     const e = this.redoStack[this.redoStack.length - 1];
     if (!e) return null;
     if (e.wet) this.requireWetIdle('redoing');
@@ -2285,6 +2339,7 @@ export class PaintEditorController {
   newCanvas(options: Partial<PaintCanvas> & { paper?: Partial<PaperSettings> | string } = {}): PaintDocumentState {
     this.requireIdle('starting a new canvas');
     this.clearBlastAnimation();
+    this.clearRippleAnimation();
     const next = createPaintDocument({
       width: options.width ?? this.doc.canvas.width,
       height: options.height ?? this.doc.canvas.height,
@@ -2393,6 +2448,7 @@ export class PaintEditorController {
                 ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}),
                 ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}),
                 ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}),
+                ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}),
               },
             },
           };
@@ -5680,7 +5736,7 @@ export class PaintEditorController {
         const moveThick = (t: PaintDocumentState['thick']) => {
           const tc = t?.[layer.id];
           if (!tc) return t;
-          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}) } };
+          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}), ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}) } };
         };
         this.doc = { ...this.doc, layers: mapLayer(this.doc.layers, layer.id, () => moved), ...(this.doc.thick?.[layer.id] ? { thick: moveThick(this.doc.thick) } : {}) };
         if (doc !== this.doc) doc = { ...doc, layers: mapLayer(doc.layers, layer.id, () => moved), ...(doc.thick?.[layer.id] ? { thick: moveThick(doc.thick) } : {}) };
@@ -5720,6 +5776,14 @@ export class PaintEditorController {
       });
       init = { ...init, seed: seedW, load };
       wet = { driver, surface: () => world.display(id).surface, deferDisplay: () => this.deferWetStrokeDisplay };
+    } else if (brush.engine === 'ripple') {
+      const targetIds = new Set(this.rippleTargetsOf(this.doc, layer.id, init.targets).map((t) => t.id));
+      const wetVisible = this.wet.wetLayerIds().filter((id) => targetIds.has(id));
+      if (wetVisible.length) {
+        this.dryLayersFirst(wetVisible);
+        doc = this.doc;
+        layer = findLayer(this.doc.layers, layer.id)!.layer as PaintPixelLayer;
+      }
     } else if (brush.engine === 'antimatter') {
       const targetIds = new Set(this.antimatterTargetsOf(this.doc, init.targets).map((t) => t.id));
       targetIds.add(layer.id);
@@ -5776,7 +5840,7 @@ export class PaintEditorController {
     const hasThick = Boolean(doc.thick?.[layer.id]);
     const needThick = brush.engine !== 'antimatter' && (brush.engine === 'impasto' || Boolean(brush.iridescence || brush.glitter || brush.flock || brush.puff || brush.encaustic) || (brush.engine === 'eraser' && hasThick) || Boolean(wet?.driver.init.film));
     const needRelief = brush.engine === 'vortex' && hasThick;
-    const isSpecialEngine = brush.engine === 'sticker' || brush.engine === 'antimatter';
+    const isSpecialEngine = brush.engine === 'sticker' || brush.engine === 'antimatter' || brush.engine === 'ripple';
     const gradient = effect ? null : this.strokeGradient(init, brush, color);
     const session = new PaintStrokeSession(host, {
       layerId: layer.id,
@@ -5814,6 +5878,7 @@ export class PaintEditorController {
       phosphor: !isSpecialEngine && (brush.phosphor !== undefined || doc.phosphor?.[layer.id]) ? { surface: doc.phosphor?.[layer.id] ?? emptyPhosphor() } : null,
       sticker: brush.engine === 'sticker' ? { nextId: this.nextStickerNumber(doc), art: this.stickerArt.get, variant: (ref) => this.stickerArt.variantFor(ref, this.colorScheme === 'dark') } : undefined,
       antimatter: brush.engine === 'antimatter' ? { targets: this.antimatterTargetsOf(doc, init.targets), now: () => (this.playingClock ?? defaultEffectClock).now() } : null,
+      ripple: brush.engine === 'ripple' ? { targets: this.rippleTargetsOf(doc, layer.id, init.targets) } : null,
       stampArt: this.stampArt,
       paint: gradient,
       effect,
@@ -5900,6 +5965,8 @@ export class PaintEditorController {
     // The fuel layers the stroke read (visible pixel layers at the time, or the replayed ones): a replay reads fuel from exactly these.
     const fuel = init.antimatter?.targets;
     if (fuel?.length) stroke.targets = fuel.map((t) => t.id);
+    const rippleTargets = init.ripple?.targets;
+    if (rippleTargets?.length) stroke.targets = rippleTargets.map((t) => t.id);
     if (init.scraper) stroke.scrapeLayerIds = [...init.scraper.driver.layerIds];
     if (session.deposit) stroke.deposit = { ...session.deposit };
     const exits = session.portalExits();
@@ -5919,6 +5986,7 @@ export class PaintEditorController {
     this.requireIdle('starting another');
     this.flushCulturePreview();
     this.clearBlastAnimation();
+    this.clearRippleAnimation();
     const before = this.doc;
     const host: StrokeSessionHost = {
       update: (layerId, surface, rects) => {
@@ -6041,6 +6109,21 @@ export class PaintEditorController {
         const stroke = this.record(s);
         s.result!.strokeId = stroke.id;
         this.paintedBounds.set(stroke, redrawArea(s));
+        const rpOutputs = s.rippleOutputs();
+        const rpDriver = s.rippleDriverInstance();
+        if (rpOutputs && rpDriver) {
+          this.commit(
+            `${brush.name} stroke`,
+            this.withWetEvents(this.applyRippleOutputs(this.doc, rpOutputs, rpDriver, stroke)),
+            before,
+          );
+          if (brushRipple(brush).duration > 0 && rpOutputs.some((o) => o.changed)) {
+            this.startRippleAnimation(rpDriver, s.result?.bounds ?? null);
+          }
+          this.recordMutationStroke(stroke, s.result?.bounds ?? null);
+          this.notifySample('end', s, [], stroke.id);
+          return;
+        }
         const amOutputs = s.antimatterOutputs();
         if (amOutputs) {
           this.commit(
@@ -6083,6 +6166,14 @@ export class PaintEditorController {
           s.result!.weathering = w.report;
         }
         let ch = s.thickChannels();
+        const instantPuff = s.instantPuffChannel();
+        if (instantPuff && ch) {
+          const baked = bakeInstantPuff(surface, ch, instantPuff);
+          if (baked) {
+            surface = baked.color;
+            ch = baked.thick;
+          }
+        }
         if (wetStroke) {
           const f = this.wet.patterns.get(l.id);
           if (f?.enabled) {
@@ -6145,9 +6236,16 @@ export class PaintEditorController {
         // Shy paint this stroke came near moved in the same step: say so, as paint_stroke does.
         if (this.lastShyMoves.length) s.result!.shyMoves = this.lastShyMoves;
         const anim = s.vortexAnimation();
-        const committed = anim ? findLayer(this.doc.layers, l.id)?.layer : undefined;
+        const committed = findLayer(this.doc.layers, l.id)?.layer;
         if (anim && isPixelLayer(committed)) {
           this.queueVortexAnimation(l.id, committed.surface, l.offset, isLayerLocked(l, 'transparency'), s.init.selection ?? null, s.result?.bounds ?? null, anim);
+        } else if (isPixelLayer(committed)) {
+          this.queueGradientCycleAnimation(l.id, committed.surface, s, s.result?.bounds ?? null);
+        }
+        const settleData = s.filmSettleData();
+        const committedFilm = settleData ? this.doc.thick?.[l.id]?.film : undefined;
+        if (settleData && committedFilm) {
+          this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, s.result?.bounds ?? null, settleData);
         }
         this.recordMutationStroke(stroke, s.result?.bounds ?? null);
         // After the commit, so a listener that paints in reply finds the editor idle.
@@ -6510,7 +6608,7 @@ export class PaintEditorController {
   }
 
   /** Runs a whole stroke against `doc` without touching the editor; returns the new document. */
-  private runStroke(doc: PaintDocumentState, init: PaintStrokeInit, points: readonly PenPoint[]): { doc: PaintDocumentState; result: PaintStrokeResult; brush: PaintBrush; session: PaintStrokeSession; antimatterDriver: AntimatterStrokeDriver | null } {
+  private runStroke(doc: PaintDocumentState, init: PaintStrokeInit, points: readonly PenPoint[]): { doc: PaintDocumentState; result: PaintStrokeResult; brush: PaintBrush; session: PaintStrokeSession; antimatterDriver: AntimatterStrokeDriver | null; rippleDriver: RippleStrokeDriver | null } {
     let out = doc;
     const host: StrokeSessionHost = {
       update: () => {},
@@ -6529,6 +6627,12 @@ export class PaintEditorController {
         const stroke = this.record(s);
         s.result!.strokeId = stroke.id;
         this.paintedBounds.set(stroke, redrawArea(s));
+        const rpOutputs = s.rippleOutputs();
+        const rpDriver = s.rippleDriverInstance();
+        if (rpOutputs && rpDriver) {
+          out = this.applyRippleOutputs(out, rpOutputs, rpDriver, stroke);
+          return;
+        }
         const amOutputs = s.antimatterOutputs();
         if (amOutputs) {
           out = this.applyAntimatterOutputs(out, amOutputs, stroke);
@@ -6558,6 +6662,14 @@ export class PaintEditorController {
           s.result!.weathering = w.report;
         }
         let ch = s.thickChannels();
+        const instantPuff = s.instantPuffChannel();
+        if (instantPuff && ch) {
+          const baked = bakeInstantPuff(surface, ch, instantPuff);
+          if (baked) {
+            surface = baked.color;
+            ch = baked.thick;
+          }
+        }
         if (s.init.wet) {
           const f = this.wet.patterns.get(l.id);
           if (f?.enabled) {
@@ -6634,7 +6746,7 @@ export class PaintEditorController {
       }
       result.wet = this.wet.isWet(session.layerId);
     }
-    return { doc: out, result, brush: session.init.brush, session, antimatterDriver: session.antimatterDriver() };
+    return { doc: out, result, brush: session.init.brush, session, antimatterDriver: session.antimatterDriver(), rippleDriver: session.rippleDriverInstance() };
   }
 
   /** Paints one stroke from data (one undo step). */
@@ -6642,6 +6754,7 @@ export class PaintEditorController {
     this.requireIdle('painting');
     this.flushCulturePreview();
     this.clearBlastAnimation();
+    this.clearRippleAnimation();
     const points = this.checkPoints(init.points);
     const before = this.doc;
     let run: ReturnType<PaintEditorController['runStroke']>;
@@ -6651,7 +6764,7 @@ export class PaintEditorController {
       this.wetOp = null;
       throw e;
     }
-    const { doc, result, brush, session, antimatterDriver } = run;
+    const { doc, result, brush, session, antimatterDriver, rippleDriver } = run;
     if (brush.marbling) {
       this.wetOp = null;
       result.marbling = { operations: this.finishMarblingStroke(brush, session.layerId, session.init.colorHex, session.points, before) };
@@ -6676,10 +6789,20 @@ export class PaintEditorController {
       if (antimatterDriver && brush.antimatter.duration > 0 && antimatterDriver.hasBlasts()) {
         this.startBlastAnimation(antimatterDriver, result.bounds);
       }
+      if (rippleDriver && brushRipple(brush).duration > 0 && rippleDriver.layerOutputs().some((o) => o.changed)) {
+        this.startRippleAnimation(rippleDriver, result.bounds);
+      }
       const anim = session.vortexAnimation();
       const l = findLayer(this.doc.layers, session.layerId)?.layer;
       if (anim && isPixelLayer(l)) {
         this.queueVortexAnimation(l.id, l.surface, l.offset, isLayerLocked(l, 'transparency'), session.init.selection ?? null, result.bounds, anim);
+      } else if (isPixelLayer(l)) {
+        this.queueGradientCycleAnimation(l.id, l.surface, session, result.bounds);
+      }
+      const settleData = session.filmSettleData();
+      const committedFilm = settleData && isPixelLayer(l) ? this.doc.thick?.[l.id]?.film : undefined;
+      if (settleData && committedFilm && isPixelLayer(l)) {
+        this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, result.bounds, settleData);
       }
       const lastStroke = this.doc.strokes[this.doc.strokes.length - 1];
       if (lastStroke && lastStroke.id === result.strokeId) this.recordMutationStroke(lastStroke, result.bounds);
@@ -6693,7 +6816,7 @@ export class PaintEditorController {
    * with an optional `pressure` profile along each. All of it is one undo step. A given `seed`
    * seeds the first subpath; the next ones take the following seeds.
    */
-  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[]; echoes?: PendingEcho[]; gravityWells?: GravityWellInfo[]; shyMoves?: ShyMove[] } {
+  strokePath(init: Omit<PaintStrokeInit, 'start' | 'copies' | 'load' | 'portalExits'> & PathSampleOptions & { path: string }): { layerId: string; bounds: RasterRect | null; dabs: number; strokeIds: string[]; mixerLoad?: MixerLoad; wet?: boolean; vortex?: VortexStrokeSummary; ripple?: RippleStrokeSummary; portals?: PortalSummary[]; portalExits?: (PortalExitResult & { strokeId: string })[]; echoes?: PendingEcho[]; gravityWells?: GravityWellInfo[]; shyMoves?: ShyMove[] } {
     this.requireIdle('painting');
     if (typeof init.path !== 'string' || !init.path.trim()) throw new PaintEditorError('path is empty; give SVG path data in document pixels, e.g. "M 10 10 C 40 0 80 60 120 30".');
     let subpaths: PenPoint[][];
@@ -6746,6 +6869,16 @@ export class PaintEditorController {
         const l = findLayer(this.doc.layers, run.session.layerId)?.layer;
         if (anim && isPixelLayer(l)) {
           this.queueVortexAnimation(l.id, l.surface, l.offset, isLayerLocked(l, 'transparency'), run.session.init.selection ?? null, run.result.bounds, anim);
+        } else if (isPixelLayer(l)) {
+          this.queueGradientCycleAnimation(l.id, l.surface, run.session, run.result.bounds);
+        }
+        const settleData = run.session.filmSettleData();
+        const committedFilm = settleData && isPixelLayer(l) ? this.doc.thick?.[l.id]?.film : undefined;
+        if (settleData && committedFilm && isPixelLayer(l)) {
+          this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, run.result.bounds, settleData);
+        }
+        if (run.rippleDriver && brushRipple(run.brush).duration > 0 && run.rippleDriver.layerOutputs().some((o) => o.changed)) {
+          this.startRippleAnimation(run.rippleDriver, run.result.bounds);
         }
       }
       for (const sid of strokeIds) {
@@ -6762,6 +6895,7 @@ export class PaintEditorController {
       ...(run?.result.mixerLoad ? { mixerLoad: run.result.mixerLoad } : {}),
       ...(run?.result.wet !== undefined ? { wet: run.result.wet } : {}),
       ...(run?.result.vortex ? { vortex: run.result.vortex } : {}),
+      ...(run?.result.ripple ? { ripple: run.result.ripple } : {}),
       ...(portals.length ? { portals } : {}),
       ...(exitsTaken ? { portalExits } : {}),
       ...(echoes.length ? { echoes } : {}),
@@ -9260,8 +9394,14 @@ export class PaintEditorController {
         cancel = clock.frame(tick);
         return;
       }
-      // A layer still winding a vortex or playing a blast waits: growing would change its pixels and cut the animation short.
-      const animating = this.hasActiveVortexAnimations() ? new Set([...this.vortexAnimations.keys(), ...this.blastLayers.keys()]) : new Set(this.blastLayers.keys());
+      // A layer still winding a vortex, rippling, cycling a rainbow stroke, settling oil film, or playing a blast waits: growing would change its pixels and cut the animation short.
+      const animating = new Set<string>([
+        ...this.blastLayers.keys(),
+        ...(this.hasActiveVortexAnimations() ? this.vortexAnimations.keys() : []),
+        ...(this.hasActiveGradientCycleAnimations() ? this.gradientCycleAnimations.keys() : []),
+        ...(this.hasActiveFilmSettleAnimations() ? this.filmSettleAnimations.keys() : []),
+        ...(this.hasActiveRippleAnimations() && this.activeRippleAnim ? this.activeRippleAnim.surfaces.keys() : []),
+      ]);
       const targetIds = flattenLayers(this.doc.layers)
         .filter(
           (l): l is PaintPixelLayer =>
@@ -9997,7 +10137,7 @@ export class PaintEditorController {
   }
 
   /** The layers with thick paint, ferrofluid spikes and craquelure crack relief lit. */
-  private litLayers(layers: PaintLayer[], useAge = false, paintedLayerCount = 1): PaintLayer[] {
+  private litLayers(layers: PaintLayer[], useAge = false, paintedLayerCount = 1, view = false): PaintLayer[] {
     const thick = this.doc.thick;
     const live = this.liveThick;
     const liveMulti = this.liveThickMulti;
@@ -10017,13 +10157,47 @@ export class PaintEditorController {
       ...(ageCracks ? flattenLayers(layers).filter((l) => isPixelLayer(l) && l.visible && l.surface.tiles.size > 0).map((l) => l.id) : []),
     ]);
     const magnets = this.doc.magnets ?? [];
+    let env: ReflectionEnv | null = null;
+    const needsEnv = [...ids].some((id) => {
+      const l = findLayer(out, id)?.layer;
+      if (!isPixelLayer(l)) return false;
+      const ch = liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id]);
+      return Boolean(ch?.reflection?.tiles.size);
+    });
+    if (needsEnv) {
+      const effectivePaper = uvPaper(this.doc.paper, sceneUv(this.roomLight, this.uvLight));
+      const pRgb = hexToRgb8(effectivePaper.color);
+      const envInputs: ReflectionLayerInput[] = [];
+      const collect = (list: readonly PaintLayer[], parentOpacity: number): void => {
+        for (const layer of list) {
+          if (!layer.visible || layer.opacity <= 0) continue;
+          const op = parentOpacity * layer.opacity;
+          if (layer.type === 'group') collect(layer.children, op);
+          else if (isPixelLayer(layer) && layer.surface.tiles.size > 0) {
+            const lCh = liveMulti?.get(layer.id) ?? (live?.layerId === layer.id ? live.channels : animThick.get(layer.id) ?? thick?.[layer.id]);
+            envInputs.push({ visible: true, opacity: op, surface: layer.surface, offset: layer.offset, reflection: lCh?.reflection ?? null });
+          }
+        }
+      };
+      collect(out, 1);
+      const keyInputs: unknown[] = [this.doc.canvas.width, this.doc.canvas.height, pRgb[0], pRgb[1], pRgb[2]];
+      for (const e of envInputs) keyInputs.push(e.surface, e.reflection ?? null, e.opacity, e.offset.x, e.offset.y);
+      if (this.reflectionCache && this.reflectionCache.inputs.length === keyInputs.length && this.reflectionCache.inputs.every((v, idx) => v === keyInputs[idx])) {
+        env = this.reflectionCache.env;
+      } else {
+        env = buildReflectionEnv(this.doc.canvas.width, this.doc.canvas.height, pRgb, envInputs);
+        this.reflectionCache = { inputs: keyInputs, env };
+      }
+    }
     for (const id of ids) {
       const l = findLayer(out, id)?.layer;
       if (!isPixelLayer(l)) continue;
-      const ch = (liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id])) ?? emptyThickChannels();
+      let ch = (liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id])) ?? emptyThickChannels();
+      const settleFilm = view && !live && !liveMulti ? this.filmSettleAnimationSurface(id) : null;
+      if (settleFilm) ch = { ...ch, film: settleFilm };
       const fSurf = liveFerro?.layerId === id ? liveFerro.surface : ferro?.[id];
       const fSet = (liveFerro?.layerId === id ? liveFerro.settings : this.doc.ferroSettings?.[id]) ?? DEFAULT_FERRO;
-      const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0;
+      const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0;
       const hasFerro = Boolean(fSurf && fSurf.tiles.size > 0);
       const hasCracks = Boolean(ageCracks && l.surface.tiles.size > 0);
       if (!hasThick && !hasFerro && !hasCracks) continue;
@@ -10037,7 +10211,8 @@ export class PaintEditorController {
         hasFerro ? { surface: fSurf!, magnets, settings: fSet, offset: l.offset } : null,
         ageCracks,
         paintedLayerCount,
-        l.offset
+        l.offset,
+        (ch.reflection?.tiles.size ?? 0) > 0 ? env : null,
       );
       if (lit !== l.surface) out = mapLayer(out, id, () => ({ ...l, surface: lit }));
     }
@@ -10133,7 +10308,7 @@ export class PaintEditorController {
     const base = view && this.erase ? this.erasedView(current) : current;
     const useAge = (options.age ?? view) && isAgeActive(this.age);
     const paintedCount = useAge ? Math.max(1, paintedPixelLayers(base).length) : 1;
-    let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.chromaLayers(this.thermoLayers(base)), useAge, paintedCount)));
+    let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.chromaLayers(this.thermoLayers(base)), useAge, paintedCount, view)));
     if (options.layerIds) {
       const picked: PaintLayer[] = [];
       for (const id of options.layerIds) picked.push(findLayer(layers, id)?.layer ?? this.requireLayer(id));
@@ -10921,6 +11096,7 @@ export class PaintEditorController {
   }
 
   private adopt(loaded: { state: PaintDocumentState; extensions: PaintDocumentExtensions; problems: string[]; guides?: unknown; swatches?: unknown; mixingPad?: unknown; wet?: unknown }): string[] {
+    this.clearRippleAnimation();
     this.culturePreview = null;
     this.culturePaused = false;
     this.extensions = loaded.extensions;
@@ -12297,10 +12473,12 @@ export class PaintEditorController {
 
   // --- Live effect paint ------------------------------------------------------------
 
-  /** The view's layers: stroke layers playing live effects at `effectTime`, antimatter blast frames, and (in the view) vortex winding animations, the rest as they are. */
+  /** The view's layers: stroke layers playing live effects at `effectTime`, antimatter blast frames, and (in the view) vortex, ripple and gradient-cycle animations, the rest as they are. */
   private animatedView(view = false): PaintLayer[] {
     const useVortex = view && this.hasActiveVortexAnimations();
-    if (!this.animatedLayers.size && !this.blastLayers.size && !useVortex) return this.doc.layers;
+    const useRipple = view && this.hasActiveRippleAnimations();
+    const useCycle = view && this.hasActiveGradientCycleAnimations();
+    if (!this.animatedLayers.size && !this.blastLayers.size && !useVortex && !useCycle && !useRipple) return this.doc.layers;
     let layers = this.doc.layers;
     for (const frames of [this.animatedLayers, this.blastLayers]) {
       for (const [id, a] of frames) {
@@ -12313,6 +12491,22 @@ export class PaintEditorController {
         if (!this.playingClock && v.startAt === null) continue;
         const l = findLayer(layers, id)?.layer;
         if (isPixelLayer(l) && l.surface === v.base) layers = mapLayer(layers, id, () => ({ ...l, surface: v.surface }));
+      }
+    }
+    if (useRipple && this.activeRippleAnim) {
+      const rAnim = this.activeRippleAnim;
+      if (this.playingClock || rAnim.startAt !== null) {
+        for (const [id, r] of rAnim.surfaces) {
+          const l = findLayer(layers, id)?.layer;
+          if (isPixelLayer(l) && l.surface === r.base) layers = mapLayer(layers, id, () => ({ ...l, surface: r.surface }));
+        }
+      }
+    }
+    if (useCycle) {
+      for (const [id, c] of this.gradientCycleAnimations) {
+        if (!this.playingClock && c.startAt === null) continue;
+        const l = findLayer(layers, id)?.layer;
+        if (isPixelLayer(l) && l.surface === c.base) layers = mapLayer(layers, id, () => ({ ...l, surface: c.surface }));
       }
     }
     return layers;
@@ -12390,6 +12584,187 @@ export class PaintEditorController {
     }
     if (anyChanged) this.emit(dirty.length ? dirty : 'all');
     return anyChanged;
+  }
+
+  private renderGradientCycleFrame(
+    entry: {
+      init: StrokeSessionInit;
+      points: readonly PenPoint[];
+      maskStencils: readonly import('./stencils').Stencil[] | null;
+      durationMs: number;
+      turns: number;
+    },
+    elapsed: number,
+  ): TiledSurface {
+    const paintPhase = gradientCyclePhase(elapsed, entry.durationMs, entry.turns);
+    let out = entry.init.surface;
+    const host: StrokeSessionHost = {
+      update: () => {},
+      commit: (_s, drawn, cancelled) => {
+        if (!cancelled && drawn) out = drawn;
+      },
+    };
+    const s = new PaintStrokeSession(host, { ...entry.init, paintPhase });
+    if (entry.maskStencils) s.maskStencils = entry.maskStencils;
+    s.push(entry.points);
+    s.end();
+    return out;
+  }
+
+  private queueGradientCycleAnimation(
+    layerId: string,
+    committedSurface: TiledSurface,
+    session: PaintStrokeSession,
+    bounds: RasterRect | null,
+  ): void {
+    const b = session.init.brush;
+    const cycle = b.cycle;
+    if (this.previewing || !cycle || !(cycle.duration > 0) || !session.init.paint || session.init.wet || session.init.scraper || session.init.sticker || b.engine === 'antimatter' || !bounds || !session.points.length) {
+      return;
+    }
+    const durationMs = Math.round(cycle.duration * 1000);
+    if (durationMs <= 0) return;
+    const init: StrokeSessionInit = {
+      ...session.init,
+      inputFilter: undefined,
+      portals: null,
+      portalExits: session.portalExits(),
+      light: null,
+      fluor: null,
+      thermo: null,
+      chroma: null,
+      phosphor: null,
+      ferro: null,
+      relief: undefined,
+    };
+    const entry = {
+      base: committedSurface,
+      surface: committedSurface,
+      init,
+      points: session.points.map((p) => ({ ...p })),
+      maskStencils: session.maskStencils,
+      bounds: { ...bounds },
+      durationMs,
+      turns: cycle.turns,
+      startAt: this.playingClock ? this.playingClock.now() : null,
+    };
+    if (entry.startAt !== null) {
+      entry.surface = this.renderGradientCycleFrame(entry, 0);
+      this.emit(entry.bounds ? [entry.bounds] : 'all');
+    }
+    this.gradientCycleAnimations.set(layerId, entry);
+  }
+
+  /** Whether any layer has a view-only post-stroke gradient colour cycle animation in flight. */
+  hasActiveGradientCycleAnimations(): boolean {
+    if (!this.gradientCycleAnimations.size) return false;
+    for (const [id, c] of this.gradientCycleAnimations) {
+      const l = findLayer(this.doc.layers, id)?.layer;
+      if (!isPixelLayer(l) || l.surface !== c.base) this.gradientCycleAnimations.delete(id);
+    }
+    return this.gradientCycleAnimations.size > 0;
+  }
+
+  /** The view-only frame a layer's gradient cycle animation shows now, or `null` when idle. */
+  gradientCycleAnimationSurface(layerId: string): TiledSurface | null {
+    if (!this.hasActiveGradientCycleAnimations()) return null;
+    return this.gradientCycleAnimations.get(layerId)?.surface ?? null;
+  }
+
+  /** Advances view-only post-stroke gradient cycle animations to `now` (ms). Returns true when any animation stepped. */
+  stepGradientCycleAnimations(now: number): boolean {
+    if (!this.hasActiveGradientCycleAnimations()) return false;
+    const dirty: RasterRect[] = [];
+    let anyChanged = false;
+    for (const [id, c] of [...this.gradientCycleAnimations]) {
+      const l = findLayer(this.doc.layers, id)?.layer;
+      if (!isPixelLayer(l) || l.surface !== c.base) {
+        this.gradientCycleAnimations.delete(id);
+        continue;
+      }
+      if (c.startAt === null) c.startAt = now;
+      const elapsed = Math.max(0, now - c.startAt);
+      if (elapsed >= c.durationMs) {
+        this.gradientCycleAnimations.delete(id);
+        if (c.bounds) dirty.push(c.bounds);
+        anyChanged = true;
+        continue;
+      }
+      c.surface = this.renderGradientCycleFrame(c, elapsed);
+      if (c.bounds) dirty.push(c.bounds);
+      anyChanged = true;
+    }
+    if (anyChanged) this.emit(dirty.length ? dirty : 'all');
+    return anyChanged;
+  }
+
+  private queueFilmSettleAnimation(
+    layerId: string,
+    committedFilm: TiledSurface,
+    offset: { x: number; y: number },
+    bounds: RasterRect | null,
+    data: FilmSettleData,
+  ): void {
+    if (this.previewing || !(data.duration > 0) || !data.mask.tiles.size) return;
+    const durationMs = Math.round(data.duration * 1000);
+    if (durationMs <= 0) return;
+    const startAt = this.playingClock ? this.playingClock.now() : null;
+    this.filmSettleAnimations.set(layerId, {
+      baseFilm: committedFilm,
+      film: startAt !== null ? renderFilmSettleSurface(committedFilm, data.mask, offset, data.contour, 1) : committedFilm,
+      mask: data.mask,
+      offset: { ...offset },
+      contour: data.contour,
+      bounds: bounds ? { ...bounds } : null,
+      durationMs,
+      startAt,
+    });
+  }
+
+  /** Whether any layer has a view-only oil-slick film settling animation in flight. */
+  hasActiveFilmSettleAnimations(): boolean {
+    if (!this.filmSettleAnimations.size) return false;
+    for (const [id, a] of this.filmSettleAnimations) {
+      const film = this.doc.thick?.[id]?.film;
+      if (!film || film !== a.baseFilm) this.filmSettleAnimations.delete(id);
+    }
+    return this.filmSettleAnimations.size > 0;
+  }
+
+  /** Advances view-only oil-slick film settling animations to `now` (ms). Returns true when any animation stepped. */
+  stepFilmSettleAnimations(now: number): boolean {
+    if (!this.hasActiveFilmSettleAnimations()) return false;
+    const dirty: RasterRect[] = [];
+    let anyChanged = false;
+    for (const [id, a] of [...this.filmSettleAnimations]) {
+      const film = this.doc.thick?.[id]?.film;
+      if (!film || film !== a.baseFilm) {
+        this.filmSettleAnimations.delete(id);
+        continue;
+      }
+      if (a.startAt === null) a.startAt = now;
+      const elapsed = Math.max(0, now - a.startAt);
+      const flux = oilSettleFlux(elapsed, a.durationMs);
+      if (flux <= 0) {
+        this.filmSettleAnimations.delete(id);
+        if (a.bounds) dirty.push(a.bounds);
+        anyChanged = true;
+        continue;
+      }
+      a.film = renderFilmSettleSurface(a.baseFilm, a.mask, a.offset, a.contour, flux);
+      if (a.bounds) dirty.push(a.bounds);
+      anyChanged = true;
+    }
+    if (anyChanged) this.emit(dirty.length ? dirty : 'all');
+    return anyChanged;
+  }
+
+  /** The thin-film surface a layer's oil-slick settle animation shows now, or null when idle. */
+  filmSettleAnimationSurface(layerId: string): TiledSurface | null {
+    if (!this.hasActiveFilmSettleAnimations()) return null;
+    const a = this.filmSettleAnimations.get(layerId);
+    if (!a || (!this.playingClock && a.startAt === null)) return null;
+    return a.film;
   }
 
   /** Stroke layers with live effect strokes, and the distinct live sources (frame 0). */
@@ -12495,9 +12870,24 @@ export class PaintEditorController {
     for (const v of this.vortexAnimations.values()) {
       if (v.startAt === null) v.startAt = initNow;
     }
+    for (const c of this.gradientCycleAnimations.values()) {
+      if (c.startAt === null) {
+        c.startAt = initNow;
+        c.surface = this.renderGradientCycleFrame(c, 0);
+      }
+    }
+    for (const a of this.filmSettleAnimations.values()) {
+      if (a.startAt === null) {
+        a.startAt = initNow;
+        a.film = renderFilmSettleSurface(a.baseFilm, a.mask, a.offset, a.contour, 1);
+      }
+    }
     if (this.activeBlastAnim && !this.activeBlastAnim.ticked) {
       this.activeBlastAnim.driver.rebaseTime(initNow);
       this.stepBlastAnimation(initNow);
+    }
+    if (this.activeRippleAnim && this.activeRippleAnim.startAt === null) {
+      this.stepRippleAnimations(initNow);
     }
     let stopped = false;
     let cancel = () => {};
@@ -12508,6 +12898,15 @@ export class PaintEditorController {
       const now = clock.now();
       if (!this.session && this.hasActiveVortexAnimations()) {
         this.stepVortexAnimations(now);
+      }
+      if (!this.session && this.hasActiveRippleAnimations()) {
+        this.stepRippleAnimations(now);
+      }
+      if (!this.session && this.hasActiveGradientCycleAnimations()) {
+        this.stepGradientCycleAnimations(now);
+      }
+      if (!this.session && this.hasActiveFilmSettleAnimations()) {
+        this.stepFilmSettleAnimations(now);
       }
       const { playing, fps } = this.effectPlaybackState;
       if (this.activeBlastAnim && !this.session) {
@@ -12671,6 +13070,196 @@ export class PaintEditorController {
     this.blastLayers.clear();
     this.animatedLight.clear();
     this.animatedThick.clear();
+    if (emitDirty) {
+      this.emit(anim.dirty ? [anim.dirty] : 'all');
+    }
+  }
+
+  /**
+   * The visible, non-temporary pixel layers at and below `activeLayerId` that a ripple stroke
+   * distorts (or on replay, the recorded `targetIds`). Layers above `activeLayerId` are untouched.
+   */
+  private rippleTargetsOf(doc: PaintDocumentState, activeLayerId: string, targetIds?: readonly string[]): RippleTarget[] {
+    const targetSet = targetIds?.length ? new Set(targetIds) : null;
+    const out: RippleTarget[] = [];
+    let reachedActive = false;
+    const hasForcedDescendant = (list: readonly PaintLayer[]): boolean =>
+      Boolean(targetSet && list.some((l) => (l.type === 'group' ? hasForcedDescendant(l.children) : targetSet.has(l.id))));
+    const walk = (list: readonly PaintLayer[], groupVisible: boolean): boolean => {
+      for (const l of list) {
+        if (l.type === 'group') {
+          const vis = groupVisible && l.visible;
+          if (vis || hasForcedDescendant(l.children)) {
+            if (walk(l.children, vis)) return true;
+          }
+          continue;
+        }
+        if (!isPixelLayer(l) || l.temporary) continue;
+        const vis = groupVisible && l.visible;
+        if (targetSet ? !targetSet.has(l.id) : !vis) {
+          if (!targetSet && l.id === activeLayerId) {
+            reachedActive = true;
+            return true;
+          }
+          continue;
+        }
+        const canEdit =
+          !isLayerLocked(l, 'pixels') &&
+          !doc.liveStrokes?.[l.id] &&
+          !doc.stickers?.[l.id]?.length &&
+          !doc.effectLayers?.[l.id];
+        out.push({
+          id: l.id,
+          editable: canEdit,
+          lockTransparency: isLayerLocked(l, 'transparency'),
+          offset: { ...l.offset },
+          base: l.surface,
+          baseLight: doc.light?.[l.id] ?? null,
+          baseThick: doc.thick?.[l.id] ?? null,
+          baseInks: {
+            ...(doc.fluor?.[l.id] ? { fluor: doc.fluor[l.id] } : {}),
+            ...(doc.thermo?.[l.id] ? { thermo: doc.thermo[l.id] } : {}),
+            ...(doc.chroma?.[l.id] ? { chroma: doc.chroma[l.id] } : {}),
+            ...(doc.phosphor?.[l.id] ? { phosphor: doc.phosphor[l.id] } : {}),
+            ...(doc.ferro?.[l.id] ? { ferro: doc.ferro[l.id] } : {}),
+          },
+        });
+        if (!targetSet && l.id === activeLayerId) {
+          reachedActive = true;
+          return true;
+        }
+      }
+      return reachedActive;
+    };
+    walk(doc.layers, true);
+    return out;
+  }
+
+  /** Applies every target layer's output from a ripple stroke into a new document state. */
+  private applyRippleOutputs(doc: PaintDocumentState, outputs: readonly RippleLayerOutput[], driver: RippleStrokeDriver, stroke: RecordedStroke): PaintDocumentState {
+    let layers = doc.layers;
+    let thick = doc.thick;
+    let light = doc.light;
+    let cultures = doc.cultures;
+    let { fluor, thermo, chroma, phosphor, ferro } = doc;
+    for (const o of outputs) {
+      if (!o.changed) continue;
+      const l = findLayer(layers, o.id)?.layer;
+      if (!isPixelLayer(l)) continue;
+      layers = mapLayer(layers, o.id, () => ({ ...l, surface: o.surface }));
+      const culture = cultures?.[o.id];
+      if (culture) {
+        cultures = {
+          ...cultures,
+          [o.id]: { ...culture, occupancy: driver.warpMask(culture.occupancy, l.offset) },
+        };
+      }
+      if (o.thick !== null) thick = withLayerThick(thick, o.id, o.thick);
+      if (o.light !== null) light = withLayerLight(light, o.id, o.light);
+      if (o.inks?.fluor) fluor = withLayerLight(fluor, o.id, o.inks.fluor);
+      if (o.inks?.thermo) thermo = withLayerLight(thermo, o.id, o.inks.thermo);
+      if (o.inks?.chroma) chroma = withLayerLight(chroma, o.id, o.inks.chroma);
+      if (o.inks?.phosphor) phosphor = withLayerLight(phosphor, o.id, o.inks.phosphor);
+      if (o.inks?.ferro) ferro = withLayerFerro(ferro, o.id, o.inks.ferro);
+    }
+    return withLiveStroke(
+      {
+        ...doc,
+        layers,
+        strokes: [...doc.strokes, stroke],
+        ...(cultures ? { cultures } : {}),
+        ...(thick && Object.keys(thick).length ? { thick } : { thick: undefined }),
+        ...(light && Object.keys(light).length ? { light } : { light: undefined }),
+        ...(fluor !== doc.fluor ? { fluor } : {}),
+        ...(thermo !== doc.thermo ? { thermo } : {}),
+        ...(chroma !== doc.chroma ? { chroma } : {}),
+        ...(phosphor !== doc.phosphor ? { phosphor } : {}),
+        ...(ferro !== doc.ferro ? { ferro } : {}),
+      },
+      stroke,
+    );
+  }
+
+  private startRippleAnimation(driver: RippleStrokeDriver, dirty: RasterRect | null): void {
+    if (this.previewing) return;
+    const duration = brushRipple(driver.init.brush).duration;
+    const durationMs = Math.round(duration * 1000);
+    if (durationMs <= 0) return;
+    const surfaces = new Map<string, { base: TiledSurface; surface: TiledSurface }>();
+    const changedSet = new Set(driver.rippleResult().layers);
+    for (const tgt of driver.init.targets) {
+      if (!tgt.editable || !changedSet.has(tgt.id)) continue;
+      const committed = findLayer(this.doc.layers, tgt.id)?.layer;
+      if (!isPixelLayer(committed)) continue;
+      surfaces.set(tgt.id, { base: committed.surface, surface: tgt.base });
+    }
+    if (!surfaces.size) return;
+    this.activeRippleAnim = {
+      driver,
+      committedDoc: this.doc,
+      dirty: dirty ? { ...dirty } : null,
+      durationMs,
+      startAt: this.playingClock ? this.playingClock.now() : null,
+      surfaces,
+    };
+    if (this.playingClock) {
+      this.stepRippleAnimations(this.playingClock.now());
+    }
+  }
+
+  /** Whether any layer has a view-only outward ripple animation in flight. */
+  hasActiveRippleAnimations(): boolean {
+    const anim = this.activeRippleAnim;
+    if (!anim) return false;
+    if (this.doc !== anim.committedDoc) {
+      this.activeRippleAnim = null;
+      return false;
+    }
+    for (const [id, r] of anim.surfaces) {
+      const l = findLayer(this.doc.layers, id)?.layer;
+      if (!isPixelLayer(l) || l.surface !== r.base) anim.surfaces.delete(id);
+    }
+    if (!anim.surfaces.size) {
+      this.activeRippleAnim = null;
+      return false;
+    }
+    return true;
+  }
+
+  /** Advances view-only outward ripple animation to `now` (ms). Returns true when it stepped. */
+  stepRippleAnimations(now: number): boolean {
+    if (!this.hasActiveRippleAnimations()) return false;
+    const anim = this.activeRippleAnim!;
+    if (this.session) return false;
+    if (anim.startAt === null) anim.startAt = now;
+    const elapsed = Math.max(0, now - anim.startAt);
+    if (elapsed >= anim.durationMs) {
+      this.clearRippleAnimation(true);
+      return true;
+    }
+    const u = Math.max(0, Math.min(1, elapsed / anim.durationMs));
+    const t = 1 - (1 - u) * (1 - u);
+    const frames = anim.driver.renderAtProgress(t);
+    const next = new Map<string, { base: TiledSurface; surface: TiledSurface }>();
+    for (const f of frames) {
+      const l = findLayer(this.doc.layers, f.id)?.layer;
+      if (!isPixelLayer(l)) continue;
+      next.set(f.id, { base: l.surface, surface: f.surface });
+    }
+    anim.surfaces = next;
+    this.emit(anim.dirty ? [anim.dirty] : 'all');
+    return true;
+  }
+
+  /** Current view-only ripple animation surface for `layerId`, or `null` when none is active. */
+  rippleAnimationSurface(layerId: string): TiledSurface | null {
+    return this.hasActiveRippleAnimations() ? (this.activeRippleAnim?.surfaces.get(layerId)?.surface ?? null) : null;
+  }
+
+  private clearRippleAnimation(emitDirty = false): void {
+    const anim = this.activeRippleAnim;
+    if (!anim) return;
+    this.activeRippleAnim = null;
     if (emitDirty) {
       this.emit(anim.dirty ? [anim.dirty] : 'all');
     }

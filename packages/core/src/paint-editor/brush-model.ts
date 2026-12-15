@@ -56,17 +56,22 @@ import {
   type StickerSettings,
   type VortexDirection,
   type VortexSettings,
+  DEFAULT_RIPPLE,
+  normalizeRipple,
+  type RippleSettings,
 } from './mark-settings';
 
 export {
   DEFAULT_ANTIMATTER,
   DEFAULT_LIVE_PATTERNS,
+  DEFAULT_RIPPLE,
   DEFAULT_VORTEX,
   INVERT_MODES,
   LIVE_PATTERN_KINDS,
   LIVE_PATTERN_PRESETS,
   normalizeAntimatter,
   normalizeLivePatterns,
+  normalizeRipple,
   STICKER_FRAME_MODES,
   normalizeVortex,
   VORTEX_DIRECTIONS,
@@ -75,6 +80,7 @@ export {
   type LivePatternKind,
   type LivePatternsInput,
   type LivePatternsSettings,
+  type RippleSettings,
   type StickerFrameMode,
   type VortexDirection,
   type VortexSettings,
@@ -85,12 +91,13 @@ export { CULTURE_SPECIES, DEFAULT_CULTURE, normalizeCulture, type CultureSetting
  * How a brush makes marks: `dab` (dabs into a stroke buffer, or dab by dab through the pick-up /
  * mix exchange when its behaviour asks for it), `eraser` (removes alpha), `mixer` (the Mixer
  * Brush), `blender` (mixes the colours under and near the tip), `smudge` (drags paint along),
- * `antimatter` (animated blasts that invert, scorch and destroy paint across every visible layer) or
- * `vortex` (winds surrounding paint into a vortex around the drawn shape).
+ * `antimatter` (animated blasts that invert, scorch and destroy paint across every visible layer),
+ * `vortex` (winds surrounding paint into a vortex around the drawn shape) or
+ * `ripple` (sends damped concentric water refraction ripples outward through existing paint).
  */
-export type PaintBrushEngine = 'dab' | 'eraser' | 'mixer' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'portal';
+export type PaintBrushEngine = 'dab' | 'eraser' | 'mixer' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'ripple' | 'portal';
 
-export const PAINT_BRUSH_ENGINES: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'portal'];
+export const PAINT_BRUSH_ENGINES: readonly PaintBrushEngine[] = ['dab', 'eraser', 'mixer', 'blender', 'smudge', 'wet', 'impasto', 'particle', 'bristle', 'sticker', 'antimatter', 'scraper', 'vortex', 'ripple', 'portal'];
 
 export type PaintBrushCategory = 'pencil' | 'pastel' | 'charcoal' | 'airbrush' | 'marker' | 'ink' | 'paint' | 'eraser' | 'blender' | 'smudge' | 'mixer' | 'watercolor' | 'wet-tool' | 'oil' | 'impasto' | 'procedural' | 'bristle' | 'sticker' | 'light' | 'custom';
 
@@ -252,6 +259,8 @@ export interface ImpastoSettings {
   gloss: number;
   /** Metallic paint: highlights take the paint's colour (gold, copper, silver). */
   metallic: number;
+  /** Environment reflection strength: mirrors surrounding painted canvas and studio lighting (0..1, default 0). */
+  reflection: number;
   /** Paint loading: 1 never runs out; lower, the stroke thins and fades as the brush empties. */
   load: number;
   /** Thinner: flatter, more transparent paint that levels out. */
@@ -264,7 +273,7 @@ export interface ImpastoSettings {
   clarity: number;
 }
 
-export const DEFAULT_IMPASTO: Readonly<ImpastoSettings> = { tool: 'brush', thickness: 0.6, gloss: 0.4, metallic: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0 };
+export const DEFAULT_IMPASTO: Readonly<ImpastoSettings> = { tool: 'brush', thickness: 0.6, gloss: 0.4, metallic: 0, reflection: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0 };
 
 /** Light paint: how much light a brush lays with its colour (see `doc.light`). */
 export interface LightSettings {
@@ -273,6 +282,16 @@ export interface LightSettings {
   /** Pressure scales the light (default false). */
   pressure: boolean;
 }
+
+/** Post-stroke gradient colour cycling (decelerating smoothly to settle onto the committed stroke). */
+export interface GradientCycleSettings {
+  /** Cycling duration in seconds, 0..10 (0: off). */
+  duration: number;
+  /** Total full cycles swept before settling, 0.25..20 (default 3). */
+  turns: number;
+}
+
+export const DEFAULT_GRADIENT_CYCLE: Readonly<GradientCycleSettings> = { duration: 0, turns: 3 };
 
 export const DEFAULT_LIGHT: Readonly<LightSettings> = { amount: 0, pressure: false };
 
@@ -350,6 +369,10 @@ export interface IridescenceSettings {
   pressureToThickness: number;
   /** Film refractive index (1.2..2.0, default 1.5). */
   ior: number;
+  /** Swirling oil-slick film contours and edge meniscus (0..1, omitted when 0). */
+  contour?: number;
+  /** Post-stroke oil film settling duration in seconds (0..10, omitted when 0). */
+  settle?: number;
 }
 
 export const DEFAULT_IRIDESCENCE: Readonly<IridescenceSettings> = { thickness: 400, pressureToThickness: 0, ior: 1.5 };
@@ -361,10 +384,14 @@ function readIridescence(raw: unknown, base: IridescenceSettings | null): Irides
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<IridescenceSettings>;
   const b = base ?? DEFAULT_IRIDESCENCE;
+  const contour = unit(r.contour, b.contour ?? 0);
+  const settle = range(r.settle, 0, 10, b.settle ?? 0);
   return {
     thickness: range(r.thickness, 100, 1000, b.thickness),
     pressureToThickness: unit(r.pressureToThickness, b.pressureToThickness),
     ior: range(r.ior, 1.2, 2.0, b.ior),
+    ...(contour > 0 ? { contour } : {}),
+    ...(settle > 0 ? { settle } : {}),
   };
 }
 
@@ -418,6 +445,8 @@ export interface PuffSettings {
   threshold: number;
   /** How bubbly the puffed surface is (0..1, default 0.5). */
   foam: number;
+  /** Puff immediately when each stroke finishes without needing heat (omitted when false). */
+  instant?: boolean;
 }
 
 export const DEFAULT_PUFF: Readonly<PuffSettings> = { expansion: 0.7, threshold: 0.5, foam: 0.5 };
@@ -469,7 +498,13 @@ function readPuff(raw: unknown, base: PuffSettings | null): PuffSettings | null 
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<PuffSettings>;
   const b = base ?? DEFAULT_PUFF;
-  return { expansion: unit(r.expansion, b.expansion), threshold: range(r.threshold, 0.05, 0.95, b.threshold), foam: unit(r.foam, b.foam) };
+  const instant = typeof r.instant === 'boolean' ? r.instant : Boolean(b.instant);
+  return {
+    expansion: unit(r.expansion, b.expansion),
+    threshold: range(r.threshold, 0.05, 0.95, b.threshold),
+    foam: unit(r.foam, b.foam),
+    ...(instant ? { instant: true } : {}),
+  };
 }
 
 /** Glow-in-the-dark paint: phosphor that charges in the light and glows `color` in the dark (`doc.phosphor`, `glow.ts`). */
@@ -615,6 +650,7 @@ export function normalizeImpasto(raw: Partial<ImpastoSettings> = {}, base: Impas
     thickness: unit(raw.thickness, base.thickness),
     gloss: unit(raw.gloss, base.gloss),
     metallic: unit(raw.metallic, base.metallic),
+    reflection: unit(raw.reflection, base.reflection ?? 0),
     load: unit(raw.load, base.load),
     thinner: unit(raw.thinner, base.thinner),
     drag: unit(raw.drag, base.drag),
@@ -778,6 +814,8 @@ export interface PaintBrush {
   scraper: ScraperSettings;
   /** Vortex engine (or wet vortex tool): reach, turns, pull, direction, ink and winding duration. */
   vortex?: VortexSettings;
+  /** Ripple engine: reach, amplitude, wavelength, damping, sheen and outward wave duration. */
+  ripple?: RippleSettings;
   /** Light paint: the light it lays with its colour (amount 0: none). */
   light: LightSettings;
   /** UV-fluorescent ink: glows under the virtual UV blacklight (amount 0: none). */
@@ -837,6 +875,8 @@ export interface PaintBrush {
   shy?: ShySettings;
   /** Time paint (#829): the eraser brings back an earlier state of the layer instead (missing: none). */
   time?: TimeSettings;
+  /** Post-stroke gradient colour cycling animation (missing: off). */
+  cycle?: GradientCycleSettings;
   /**
    * The brush's own gradient paint (`@pixerate/editor/paint` `PaintGradientSource`), used instead
    * of the editor's paint; `null` (default): the editor's paint. Stops may be `paint` / `secondary`
@@ -934,6 +974,17 @@ function readInfection(raw: unknown, base: InfectionSettings | null): InfectionS
 
 const withShy = (s: ShySettings | null): { shy?: ShySettings } => (s ? { shy: s } : {});
 const withTime = (t: TimeSettings | null): { time?: TimeSettings } => (t ? { time: t } : {});
+const withCycle = (c: GradientCycleSettings | null): { cycle?: GradientCycleSettings } => (c ? { cycle: c } : {});
+
+function readCycle(raw: unknown, base: GradientCycleSettings | null): GradientCycleSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<GradientCycleSettings>;
+  const b = base ?? DEFAULT_GRADIENT_CYCLE;
+  const duration = range(r.duration, 0, 10, b.duration);
+  if (!(duration > 0)) return null;
+  return { duration, turns: range(r.turns, 0.25, 20, b.turns) };
+}
 
 function readTime(raw: unknown, base: TimeSettings | null): TimeSettings | null {
   if (raw === null) return null;
@@ -1022,7 +1073,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'flock' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'ripple' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'flock' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'cycle' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -1052,6 +1103,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   weathering?: Partial<WeatheringSettings> | null;
   /** Time paint settings (`null` removes it). */
   time?: Partial<TimeSettings> | null;
+  /** Post-stroke gradient cycle settings (`null` removes it). */
+  cycle?: Partial<GradientCycleSettings> | null;
   light?: Partial<LightSettings>;
   fluorescence?: Partial<FluorescenceSettings> | number;
   thermochromic?: Partial<ThermochromicSettings>;
@@ -1089,11 +1142,17 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   sticker?: Partial<StickerSettings>;
   antimatter?: Partial<AntimatterSettings>;
   vortex?: Partial<VortexSettings>;
+  ripple?: Partial<RippleSettings>;
 };
 
 /** Returns a brush's vortex settings, falling back to `DEFAULT_VORTEX` when omitted. */
 export function brushVortex(brush: Pick<PaintBrush, 'vortex'>): VortexSettings {
   return brush.vortex ?? DEFAULT_VORTEX;
+}
+
+/** Returns a brush's ripple settings, falling back to `DEFAULT_RIPPLE` when omitted. */
+export function brushRipple(brush: Pick<PaintBrush, 'ripple'>): RippleSettings {
+  return brush.ripple ?? DEFAULT_RIPPLE;
 }
 
 /** Whether a brush can pick paint up from the canvas (the pick-up / mix ratios apply): dab, mixer and wet brushes. */
@@ -1116,7 +1175,7 @@ export function usesPaintExchange(brush: PaintBrush, gradient = brush.paint !== 
 
 /** Whether strokes of a brush paint colour, so gradient paint applies (not erasers, scrapers, blenders, smudges, the palette knife, colourless vortices or the wet tools other than paint). */
 export function brushTakesPaint(brush: Pick<PaintBrush, 'engine' | 'loadsColor' | 'wet' | 'vortex'>): boolean {
-  if (brush.engine === 'eraser' || brush.engine === 'scraper' || brush.engine === 'portal' || brush.engine === 'blender' || brush.engine === 'smudge') return false;
+  if (brush.engine === 'eraser' || brush.engine === 'scraper' || brush.engine === 'portal' || brush.engine === 'ripple' || brush.engine === 'blender' || brush.engine === 'smudge') return false;
   if (brush.engine === 'impasto') return brush.loadsColor;
   if (brush.engine === 'vortex') return (brush.vortex?.ink ?? 0) > 0;
   if (brush.engine === 'wet') return brush.wet.tool === 'paint' || (brush.wet.tool === 'vortex' && (brush.vortex?.ink ?? 0) > 0);
@@ -1209,11 +1268,16 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
   // `behavior.multicolor` is a read-only view of the gradient, for older readers.
   behavior = { ...behavior, multicolor: paintToMultiColor(paint) ?? { ...DEFAULT_MULTI_COLOR, colors: [] } };
   const wet = normalizeWetBrush(raw.wet ?? {}, b.wet ?? DEFAULT_WET_BRUSH);
-  const rawMarks = (raw as { marks?: { kind?: string } & Partial<VortexSettings> }).marks;
+  const rawMarks = (raw as { marks?: { kind?: string } & Partial<VortexSettings> & Partial<RippleSettings> }).marks;
   const rawVortex = raw.vortex ?? (rawMarks?.kind === 'vortex' ? rawMarks : undefined);
   const vortex =
     engine === 'vortex' || (engine === 'wet' && wet.tool === 'vortex') || rawVortex !== undefined || b.vortex !== undefined
       ? normalizeVortex(rawVortex ?? {}, b.vortex ?? DEFAULT_VORTEX)
+      : undefined;
+  const rawRipple = raw.ripple ?? (rawMarks?.kind === 'ripple' ? rawMarks : undefined);
+  const ripple =
+    engine === 'ripple' || rawRipple !== undefined || b.ripple !== undefined
+      ? normalizeRipple(rawRipple ?? {}, b.ripple ?? DEFAULT_RIPPLE)
       : undefined;
   const wantsLight = typeof raw.light?.amount === 'number' && raw.light.amount > 0;
   const canMutate = engine === 'dab' || (engine === 'wet' && wet.tool === 'paint') || engine === 'impasto' || engine === 'particle' || engine === 'bristle';
@@ -1253,6 +1317,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     antimatter: normalizeAntimatter(raw.antimatter ?? {}, b.antimatter ?? DEFAULT_ANTIMATTER),
     scraper: normalizeScraper(raw.scraper, b.scraper ?? DEFAULT_SCRAPER),
     ...(vortex ? { vortex } : {}),
+    ...(ripple ? { ripple } : {}),
     light: ghost && !wantsLight ? { ...DEFAULT_LIGHT } : normalizeLight(raw.light ?? {}, b.light ?? DEFAULT_LIGHT),
     fluorescence: normalizeFluorescence(raw.fluorescence ?? {}, b.fluorescence ?? DEFAULT_FLUORESCENCE),
     thermochromic: normalizeThermochromic(raw.thermochromic ?? {}, b.thermochromic ?? DEFAULT_THERMOCHROMIC),
@@ -1281,6 +1346,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withElastic(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readElastic(raw.elastic, b.elastic ?? null) : null),
     ...withWeathering(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readWeathering(raw.weathering, b.weathering ?? null) : null),
     ...withTime(engine === 'eraser' ? readTime(raw.time, b.time ?? null) : null),
+    ...withCycle(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readCycle(raw.cycle, b.cycle ?? null) : null),
     paint,
     ...(raw.builtin ? { builtin: true } : {}),
   };

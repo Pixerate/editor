@@ -202,6 +202,20 @@ const VORTEX = object(
   ['kind'],
 );
 
+const RIPPLE = object(
+  'Water-ripple distortion: the drawn path sends damped concentric refraction ripples and liquid crest sheen outward through the paint underneath at pen-up. Missing fields take their defaults.',
+  {
+    kind: { type: 'string', const: 'ripple', description: 'Always "ripple".' },
+    reach: num(1, 12, 'How far ripples spread outward from the stroke, in tip radii (default 4). Pressure scales the local reach.'),
+    amplitude: unit('Refraction strength of the ripples (default 0.55).'),
+    wavelength: num(0.3, 4, 'Distance between wave crests, in tip radii (default 1.1).'),
+    damping: unit('How quickly outer rings fade out (default 0.45).'),
+    sheen: unit('Liquid specular sheen on wave crests and troughs (default 0.35; 0 is pure colourless refraction).'),
+    duration: num(0, 3, 'Seconds the outward-propagating ripple animation plays on screen; 0 shows the final result at once (default 1).'),
+  },
+  ['kind'],
+);
+
 const DYNAMICS = object('Pen feel: pressure, tilt, velocity, jitter, rotation and smoothing. Every amount 0 (off) .. 1 unless noted; missing fields take their defaults.', {
   pressureSize: bool('Pressure scales the size, down to minSize (default true).'),
   pressureOpacity: bool('Pressure scales the opacity (default false).'),
@@ -249,6 +263,7 @@ const THICK = object('Thick surface (impasto: paint with relief, lit by the canv
   thickness: unit('How far the paint stands up (default 0.6).'),
   gloss: unit('Shine: 0 matte .. 1 wet-looking gloss (default 0.4).'),
   metallic: unit('Metallic: highlights take the paint colour, gold, copper, silver (default 0).'),
+  reflection: unit('Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0).'),
   load: unit('Paint loading: 1 never runs out; lower, the stroke thins as the brush empties (default 0.9).'),
   thinner: unit('Thinner: flatter, more transparent paint (default 0).'),
   drag: unit('Knife and brush: how much of the paint under the tool is dragged along (default 0.4).'),
@@ -314,6 +329,8 @@ const IRIDESCENCE = object('Structural colour: a thin dielectric film over the p
   thickness: num(100, 1000, 'Film thickness in nanometres, 100..1000 (default 400).'),
   pressureToThickness: unit('How much pen pressure shifts the film thickness per dab, 0..1 (default 0: uniform thickness).'),
   ior: num(1.2, 2.0, 'Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65).'),
+  contour: unit('Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film).'),
+  settle: num(0, 10, 'Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant).'),
 });
 
 const GLITTER = object('Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer\'s film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.', {
@@ -334,10 +351,11 @@ const ENCAUSTIC = object('Encaustic wax: thick paint that melts where the canvas
   blend: unit('How much neighbouring colours mix when molten, 0..1 (default 0.5).'),
 });
 
-const PUFF = object('Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface "thick". Missing fields take their defaults.', {
+const PUFF = object('Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat unless instant is set; heating (or auto-puff on finish) puffs it once, for good. Needs behaviour.surface "thick". Missing fields take their defaults.', {
   expansion: unit('How high it puffs, 0..1 (default 0.7).'),
   threshold: num(0.05, 0.95, 'Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius).'),
   foam: unit('How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5).'),
+  instant: { type: 'boolean', description: 'Puff immediately when each stroke finishes without needing heat (default false).' },
 });
 
 const GHOST = object('Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").', {
@@ -362,6 +380,8 @@ const MOTION = object('Animation after painting.', {
   live: bool('Effect paint keeps playing on stroke layers (default false).'),
   fps: int(1, 60, 'Suggested playback rate in frames per second.'),
   waveSpeed: unit('Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second.'),
+  cycleDuration: num(0, 10, 'Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0).'),
+  cycleTurns: num(0.25, 20, 'Full gradient cycles swept while decelerating to the settled stroke (default 3).'),
 });
 
 const LIVE_PATTERNS = object('Gray-Scott reaction-diffusion patterns (spots, stripes, coral, maze, worms) that grow inside wet paint (behaviour.surface: wet) and freeze where the paint dries.', {
@@ -508,7 +528,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
       'Tools: eraser removes paint; blender mixes the colours under the tip; smudge drags paint along; water lays clear water (lifts dried paint with behaviour.wet.rewet); dryer dries wet paint; blow pushes water along; blot takes wet paint up; wet-blend evens out wet pigment; wet-drag drags wet paint; knife scrapes and spreads thick paint already down without adding any (behaviour.thick.drag sets how far it carries).',
     ),
     tip: TIP,
-    marks: { description: 'How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), or portal (makes a portal that strokes pass through to the other portals).', oneOf: [CONTINUOUS, SCATTER, PARTICLES, OBJECTS, ANTIMATTER, SCRAPER, VORTEX, PORTAL] },
+    marks: { description: 'How the tip is laid along the path (default continuous): continuous dabs, a scatter of spray droplets, particles, objects (editable stickers), antimatter (detonations that invert, scorch and destroy paint across every visible layer), a scraper blade that cuts down through layers, vortex (winds surrounding paint into a vortex of the drawn shape), ripple (damped concentric water-refraction ripples outward through existing paint), or portal (makes a portal that strokes pass through to the other portals).', oneOf: [CONTINUOUS, SCATTER, PARTICLES, OBJECTS, ANTIMATTER, SCRAPER, VORTEX, RIPPLE, PORTAL] },
     dynamics: DYNAMICS,
     behaviour: BEHAVIOUR,
     light: LIGHT,
@@ -546,7 +566,7 @@ export const BRUSH_JSON_SCHEMA: JsonSchema = object(
 export const BRUSH_FACET_SCHEMAS = {
   tip: TIP,
   tipGrain: TIP_GRAIN,
-  marks: { continuous: CONTINUOUS, scatter: SCATTER, particles: PARTICLES, objects: OBJECTS, antimatter: ANTIMATTER, scraper: SCRAPER, vortex: VORTEX, portal: PORTAL },
+  marks: { continuous: CONTINUOUS, scatter: SCATTER, particles: PARTICLES, objects: OBJECTS, antimatter: ANTIMATTER, scraper: SCRAPER, vortex: VORTEX, ripple: RIPPLE, portal: PORTAL },
   dynamics: DYNAMICS,
   behaviour: BEHAVIOUR,
   light: LIGHT,

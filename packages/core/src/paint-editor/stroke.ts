@@ -24,9 +24,15 @@ import type { Affine } from './strokes';
 import type { PortalExit, PortalWatch } from './portals';
 import type { WetStrokeDriver } from './wet';
 import type { ScraperStrokeDriver } from './scraper';
-import { FilmBuffer, ThickStrokeDriver, type ThickChannels } from './thick';
+import { FilmBuffer, ThickStrokeDriver, type FilmSettleData, type ThickChannels } from './thick';
 import { PuffBuffer } from './puff';
 import { VortexStrokeDriver, type VortexStrokeSummary } from './vortex';
+import {
+  RippleStrokeDriver,
+  type RippleLayerOutput,
+  type RippleStrokeSummary,
+  type RippleTarget,
+} from './ripple';
 import { lightToShadow, lightTwinBrush, shadowToLight } from './light';
 import { ferroToShadow, ferroTwinBrush, shadowToFerro } from './ferro';
 import { emptyThermo, finalizeThermoStroke, fluorTwinBrush, thermoTwinBrush } from './heat';
@@ -149,6 +155,12 @@ export interface StrokeSessionInit {
     targets: readonly AntimatterTarget[];
     now?: () => number;
   } | null;
+  /** Water-ripple brushes: editable visible layers at and below the active layer before the stroke. */
+  ripple?: {
+    targets: readonly RippleTarget[];
+  } | null;
+  /** Cycle phase offset (turns) for post-stroke gradient colour cycling animation. */
+  paintPhase?: number;
 }
 
 export interface PaintStrokeResult {
@@ -170,6 +182,8 @@ export interface PaintStrokeResult {
   antimatter?: AntimatterStats;
   /** Vortex brushes: classified stroke shape (`'point' | 'open' | 'closed'`) and maximum displacement (px). */
   vortex?: VortexStrokeSummary;
+  /** Water-ripple brushes: classified stroke shape, max displacement (px), and changed/skipped layer ids. */
+  ripple?: RippleStrokeSummary;
   /** Portal brushes (#1011): the portal the stroke made. */
   portal?: PortalSummary;
   /** Other brushes: the portal exits the stroke opened (empty when it entered no portal, or there are fewer than two). */
@@ -242,6 +256,7 @@ export class PaintStrokeSession {
   private readonly scraperDriver: ScraperStrokeDriver | null = null;
   private thickDriver: ThickStrokeDriver | null = null;
   private vortexDriver: VortexStrokeDriver | null = null;
+  private rippleDriver: RippleStrokeDriver | null = null;
   private filmBuffer: FilmBuffer | null = null;
   /** The eraser's view of the layer's unpuffed puff paint. */
   private puffBuffer: PuffBuffer | null = null;
@@ -290,15 +305,15 @@ export class PaintStrokeSession {
     this.copies = init.copies.length ? init.copies : [IDENTITY_COPY];
     const brush = init.brush;
     this.invisibleDaylight = brush.fluorescence.amount > 0 && brush.fluorescence.invisible && brush.engine !== 'eraser' && brush.engine !== 'blender' && brush.engine !== 'smudge';
-    const isAntimatter = brush.engine === 'antimatter';
+    const isSpecialEngine = brush.engine === 'antimatter' || brush.engine === 'ripple';
     if (init.wet) this.wetDriver = init.wet.driver;
     if (init.scraper) this.scraperDriver = init.scraper.driver;
-    if (init.light && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.lightTwin = this.makeLightTwin(init.light.surface);
-    if (init.ferro && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.ferroTwin = this.makeFerroTwin(init.ferro.surface);
-    if (init.fluor && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.fluorTwin = this.makeFluorTwin(init.fluor.surface);
-    if (init.thermo && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.thermoTwin = this.makeThermoTwin(init.thermo.surface);
-    if (init.chroma && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.chromaTwin = this.makeChromaTwin(init.chroma.surface);
-    if (init.phosphor && !init.wet && !init.scraper && !init.sticker && !isAntimatter) this.phosphorTwin = this.makePhosphorTwin(init.phosphor.surface);
+    if (init.light && !init.wet && !init.scraper && !init.sticker && !isSpecialEngine) this.lightTwin = this.makeLightTwin(init.light.surface);
+    if (init.ferro && !init.wet && !init.scraper && !init.sticker && !isSpecialEngine) this.ferroTwin = this.makeFerroTwin(init.ferro.surface);
+    if (init.fluor && !init.wet && !init.scraper && !init.sticker && !isSpecialEngine) this.fluorTwin = this.makeFluorTwin(init.fluor.surface);
+    if (init.thermo && !init.wet && !init.scraper && !init.sticker && !isSpecialEngine) this.thermoTwin = this.makeThermoTwin(init.thermo.surface);
+    if (init.chroma && !init.wet && !init.scraper && !init.sticker && !isSpecialEngine) this.chromaTwin = this.makeChromaTwin(init.chroma.surface);
+    if (init.phosphor && !init.wet && !init.scraper && !init.sticker && !isSpecialEngine) this.phosphorTwin = this.makePhosphorTwin(init.phosphor.surface);
     this.apply = {
       mode: brush.engine === 'eraser' ? 'erase' : 'paint',
       color: init.color,
@@ -316,10 +331,28 @@ export class PaintStrokeSession {
   private build(effect: EffectPaintPixels | null): void {
     const init = this.init;
     const brush = init.brush;
-    this.dry = this.wet = this.thickDriver = this.vortexDriver = this.stickerSpray = this.filmBuffer = this.puffBuffer = this.waxBuffer = this.antimatter = null;
+    this.dry = this.wet = this.thickDriver = this.vortexDriver = this.rippleDriver = this.stickerSpray = this.filmBuffer = this.puffBuffer = this.waxBuffer = this.antimatter = null;
     // A portal brush (#1011) lays no paint: the stroke's path makes the portal.
     if (brush.engine === 'portal') return;
-    if (brush.engine === 'antimatter' && init.antimatter) {
+    if (brush.engine === 'ripple') {
+      const targets: readonly RippleTarget[] = init.ripple?.targets ?? [
+        {
+          id: init.layerId,
+          editable: true,
+          lockTransparency: init.lockTransparency,
+          offset: init.offset,
+          base: this.base,
+          baseLight: init.light?.surface ?? null,
+          baseThick: init.thick?.channels ?? init.relief?.channels ?? null,
+        },
+      ];
+      this.rippleDriver = new RippleStrokeDriver({
+        brush,
+        targets,
+        selection: init.selection ?? null,
+        copies: this.copies,
+      });
+    } else if (brush.engine === 'antimatter' && init.antimatter) {
       this.antimatter = new AntimatterStrokeDriver({
         activeLayerId: init.layerId,
         targets: init.antimatter.targets,
@@ -336,7 +369,7 @@ export class PaintStrokeSession {
       this.stickerSpray = new StickerSpray({ brush, target: this.tileTarget(), color: init.colorHex, seed: init.seed, copies: this.copies, nextId: init.sticker.nextId, paint: init.paint ?? null, effect, art: init.sticker.art, variant: init.sticker.variant });
     } else if (brush.engine === 'impasto' && init.thick) {
       const rgb = (c: readonly number[]): [number, number, number] => [c[0] / 255, c[1] / 255, c[2] / 255];
-      this.thickDriver = new ThickStrokeDriver({ brush, target: this.tileTarget(), channels: init.thick.channels, color: rgb(init.color), load: init.mixerLoad, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect });
+      this.thickDriver = new ThickStrokeDriver({ brush, target: this.tileTarget(), channels: init.thick.channels, color: rgb(init.color), load: init.mixerLoad, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, paintPhase: init.paintPhase });
     } else if (brush.engine === 'vortex') {
       this.vortexDriver = new VortexStrokeDriver({
         brush,
@@ -376,9 +409,10 @@ export class PaintStrokeSession {
           effect,
           stampArt: init.stampArt,
           film: this.filmBuffer,
+          paintPhase: init.paintPhase,
         });
       } else {
-        const opts = { grain: init.grain, paperDepth: init.paperDepth, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, stampArt: init.stampArt, film: this.filmBuffer, puff: this.puffBuffer, wax: this.waxBuffer };
+        const opts = { grain: init.grain, paperDepth: init.paperDepth, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, stampArt: init.stampArt, film: this.filmBuffer, puff: this.puffBuffer, wax: this.waxBuffer, paintPhase: init.paintPhase };
         this.dry = brush.engine === 'particle' ? new ParticleStroke(brush, opts) : brush.engine === 'bristle' ? new BristleStroke(brush, opts) : new DryStroke(brush, opts);
       }
     }
@@ -754,6 +788,10 @@ export class PaintStrokeSession {
       return;
     }
     if (this.init.brush.engine === 'portal') return;
+    if (this.rippleDriver) {
+      this.rippleDriver.push(points);
+      return;
+    }
     if (this.vortexDriver) {
       this.vortexDriver.push(points);
       return;
@@ -789,6 +827,16 @@ export class PaintStrokeSession {
     return this.antimatter;
   }
 
+  /** Water-ripple strokes: per-layer outputs (pixel surface, light channel, thick channels) after end. */
+  rippleOutputs(): RippleLayerOutput[] | null {
+    return this.rippleDriver ? this.rippleDriver.layerOutputs() : null;
+  }
+
+  /** Water-ripple strokes: the driver, used to play outward wave animations and warp culture masks. */
+  rippleDriverInstance(): RippleStrokeDriver | null {
+    return this.rippleDriver;
+  }
+
   /** Sticker strokes: the stickers sprayed so far. */
   stickers(): Sticker[] | null {
     return this.stickerSpray ? this.stickerSpray.stickers.map((s) => ({ ...s })) : null;
@@ -798,6 +846,7 @@ export class PaintStrokeSession {
   thickChannels(): ThickChannels | null {
     if (this.thickDriver) return this.thickDriver.channels();
     if (this.vortexDriver) return this.vortexDriver.reliefChannels();
+    if (this.rippleDriver) return this.rippleDriver.layerOutputs().find((o) => o.id === this.layerId)?.thick ?? null;
     if (this.antimatter) return this.antimatter.layerOutputs().find((o) => o.id === this.layerId)?.thick ?? null;
     const f = this.filmBuffer ?? this.wetDriver?.init.film ?? null;
     if ((f || this.puffBuffer || this.waxBuffer) && this.init.thick) {
@@ -810,6 +859,16 @@ export class PaintStrokeSession {
   /** Vortex strokes: the view-only winding animation data when duration > 0 and pixels moved. */
   vortexAnimation() {
     return this.vortexDriver ? this.vortexDriver.windingAnimation() : null;
+  }
+
+  /** Auto-puff strokes (`puff.instant: true`): the isolated stroke charge to bake on commit, or null. */
+  instantPuffChannel(): TiledSurface | null {
+    return this.thickDriver ? this.thickDriver.instantPuffChannel() : null;
+  }
+
+  /** Iridescent oil-slick strokes: the view-only film settling mask and timing when settle > 0. */
+  filmSettleData(): FilmSettleData | null {
+    return this.thickDriver?.filmSettleData() ?? this.filmBuffer?.settleData() ?? this.wetDriver?.init.film?.settleData() ?? null;
   }
 
   /** Dry vortex strokes: the driver, to move per-layer masks (biopaint occupancy) with the paint. */
@@ -947,6 +1006,23 @@ export class PaintStrokeSession {
       const changed = this.scraperDriver.hasChanges;
       const surface = changed ? (this.scraperDriver.liveSurfaces().get(this.layerId) ?? this.base) : null;
       this.result = { layerId: this.layerId, bounds: changed ? this.bounds : null, dabs: this.scraperDriver.dabCount, strokeId: null };
+      this.host.commit(this, surface, false);
+      return this.result;
+    }
+    if (this.rippleDriver) {
+      const { outputs, bounds, summary } = this.rippleDriver.finish();
+      if (bounds) this.bounds = union(this.bounds, bounds);
+      this.closed = true;
+      const changed = summary.layers.length > 0;
+      const activeOut = outputs.find((o) => o.id === this.layerId);
+      const surface = changed ? (activeOut?.surface ?? this.base) : null;
+      this.result = {
+        layerId: this.layerId,
+        bounds: changed ? this.bounds : null,
+        dabs: changed ? Math.max(1, this.rippleDriver.dabCount) : 0,
+        strokeId: null,
+        ripple: summary,
+      };
       this.host.commit(this, surface, false);
       return this.result;
     }

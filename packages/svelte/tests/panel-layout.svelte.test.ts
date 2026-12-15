@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
-import { createPanelLayoutState, PanelWorkspace, SpringPoint, memoryPanelStorage, type PanelLayoutState } from '../src/panel-layout';
+import { createPanelLayoutState, PanelWorkspace, SpringPoint, memoryPanelStorage, withTip, type PanelChrome, type PanelLayoutState } from '../src/panel-layout';
+import ImageRange from '../src/image-editor/controls/ImageRange.svelte';
+import PanelTestTooltip from './fixtures/PanelTestTooltip.svelte';
 
 const W = 1000;
 const H = 700;
@@ -39,10 +41,10 @@ const panelSnippet = createRawSnippet((id: () => string) => ({ render: () => `<p
 async function render(layout: PanelLayoutState, panels = [
 	{ id: 'colour', title: 'Colour' },
 	{ id: 'layers', title: 'Layers' }
-]) {
+], extra: { chrome?: PanelChrome; reducedMotion?: boolean } = {}) {
 	const target = document.createElement('div');
 	document.body.appendChild(target);
-	const props = $state({ layout, panels, panel: panelSnippet, reducedMotion: true });
+	const props = $state({ layout, panels, panel: panelSnippet, reducedMotion: true, ...extra });
 	const instance = mount(PanelWorkspace, { target, props });
 	flushSync();
 	await tick();
@@ -229,5 +231,151 @@ describe('SpringPoint', () => {
 		point.set({ x: 30, y: 40 }, { instant: { x: true } });
 		expect(point.x).toBe(30);
 		point.dispose();
+	});
+});
+
+describe('PanelWorkspace chrome, folded groups, guides (Svelte)', () => {
+	it("uses the host's classes in place of the default look", async () => {
+		const layout = createPanelLayoutState();
+		const { target } = await render(layout, undefined, {
+			chrome: { classes: { surface: 'glass-test', control: 'control-test', grip: 'grip-test' } }
+		});
+		const card = target.querySelector('[data-panel-root="colour"] [role="group"]')!;
+		expect(card.className).toContain('glass-test');
+		expect(card.className).not.toContain('bg-background/95');
+		expect(target.querySelector('[aria-label="Close Colour"]')!.className).toContain('control-test');
+		expect(target.querySelector('.grip-test')).not.toBeNull();
+	});
+
+	it("wraps every control in the host's tooltip, keeping both click handlers", async () => {
+		const layout = createPanelLayoutState();
+		const { target } = await render(layout, undefined, { chrome: { Tooltip: PanelTestTooltip } });
+		const fold = target.querySelector<HTMLButtonElement>('[aria-label="Fold Colour"]')!;
+		expect(fold.getAttribute('data-tip-trigger')).toBe('Fold');
+		expect(fold.hasAttribute('title')).toBe(false);
+		(globalThis as { tipClicks?: number }).tipClicks = 0;
+		fold.click();
+		flushSync();
+		expect((globalThis as { tipClicks?: number }).tipClicks).toBe(1);
+		expect(layout.isFolded('colour')).toBe(true);
+	});
+
+	it('falls back to a title without a host tooltip', async () => {
+		const layout = createPanelLayoutState();
+		const { target } = await render(layout);
+		expect(target.querySelector('[aria-label="Fold Colour"]')!.getAttribute('title')).toBe('Fold');
+	});
+
+	it('shows a folded group as one row per other tab, still one group', async () => {
+		const layout = createPanelLayoutState();
+		const { target } = await render(layout, [
+			{ id: 'colour', title: 'Colour' },
+			{ id: 'paint', title: 'Brush' },
+			{ id: 'layers', title: 'Layers' }
+		]);
+		layout.combineAsTab('paint', 'colour');
+		layout.combineAsTab('layers', 'colour');
+		layout.selectTab('colour');
+		layout.setFolded('colour', true);
+		flushSync();
+		await tick();
+		expect(target.querySelectorAll('[data-panel-root]').length).toBe(1);
+		const rows = [...target.querySelectorAll<HTMLButtonElement>('[data-panel-folded-row]')].map((r) => r.dataset.panelFoldedRow);
+		expect(rows).toEqual(['paint', 'layers']);
+		target.querySelector<HTMLButtonElement>('[data-panel-folded-row="layers"]')!.click();
+		flushSync();
+		expect(layout.isFolded('colour')).toBe(false);
+		expect(layout.activeTab('colour')).toBe('layers');
+		expect(layout.tabs('colour')).toEqual(['colour', 'paint', 'layers']);
+	});
+
+	it('drags a folded group as one from any of its rows', async () => {
+		const layout = createPanelLayoutState();
+		const { target } = await render(layout);
+		layout.combineAsTab('layers', 'colour');
+		layout.setFolded('colour', true);
+		flushSync();
+		await tick();
+		const row = target.querySelector('[data-panel-folded-row]')!;
+		const before = layout.frame('colour', { width: W, height: H });
+		pointer('pointerdown', row, 500, 300);
+		pointer('pointermove', window, 400, 320);
+		pointer('pointerup', window, 400, 320);
+		expect(layout.tabs('colour')).toEqual(['colour', 'layers']);
+		expect(layout.frame('colour', { width: W, height: H }).x).toBeLessThan(before.x);
+	});
+
+	it('draws a guide while a dragged panel holds an edge', async () => {
+		const layout = createPanelLayoutState();
+		const { target } = await render(layout);
+		layout.drag('colour', { x: 14, y: 300 }, { width: W, height: H }, { left: 0, right: 0, top: 0, bottom: 0 });
+		flushSync();
+		expect(target.querySelector('[data-panel-guide]')).not.toBeNull();
+		layout.cancelDrag();
+		flushSync();
+		await tick();
+		await Promise.resolve();
+		flushSync();
+		expect(layout.live).toBeNull();
+	});
+
+	it('runs a tooltip handler and the control handler in that order', () => {
+		const calls: string[] = [];
+		const merged = withTip({ onclick: () => calls.push('tip'), 'data-x': 1 }, { onclick: () => calls.push('own') });
+		(merged.onclick as (e: Event) => void)(new Event('click'));
+		expect(calls).toEqual(['tip', 'own']);
+		expect(merged['data-x']).toBe(1);
+	});
+});
+
+describe('ImageRange colour-scale track (Svelte)', () => {
+	it('draws the scale as the track', () => {
+		const target = document.createElement('div');
+		document.body.appendChild(target);
+		const instance = mount(ImageRange, {
+			target,
+			props: { value: 0, min: -100, max: 100, step: 1, label: 'Temperature', oninput: () => {}, track: 'linear-gradient(to right, blue, yellow)' }
+		});
+		flushSync();
+		const bar = target.querySelector<HTMLElement>('[aria-hidden="true"]')!;
+		expect(bar.style.background).toContain('linear-gradient');
+		expect(target.querySelector('input[type="range"]')!.getAttribute('aria-label')).toBe('Temperature');
+		unmount(instance);
+		target.remove();
+	});
+
+	it('draws an ordinary range without a track', () => {
+		const target = document.createElement('div');
+		document.body.appendChild(target);
+		const instance = mount(ImageRange, { target, props: { value: 0, min: 0, max: 1, step: 0.1, label: 'Opacity', oninput: () => {} } });
+		flushSync();
+		expect(target.querySelector('[aria-hidden="true"]')).toBeNull();
+		unmount(instance);
+		target.remove();
+	});
+});
+
+describe('PanelWorkspace tab strip (Svelte)', () => {
+	it('spells out only the active tab when tabs have icons', async () => {
+		const layout = createPanelLayoutState();
+		const target = document.createElement('div');
+		document.body.appendChild(target);
+		const icon = createRawSnippet((id: () => string) => ({ render: () => `<i data-icon="${id()}"></i>` }));
+		const instance = mount(PanelWorkspace, {
+			target,
+			props: { layout, panels: [{ id: 'colour', title: 'Colour' }, { id: 'paint', title: 'Brush Options' }], panel: panelSnippet, icon, reducedMotion: true }
+		});
+		flushSync();
+		await tick();
+		layout.combineAsTab('paint', 'colour');
+		layout.selectTab('colour');
+		flushSync();
+		const brush = target.querySelector<HTMLElement>('[data-panel-tab="paint"]')!;
+		expect(brush.querySelector('.sr-only')?.textContent).toBe('Brush Options');
+		expect(brush.getAttribute('role')).toBe('tab');
+		expect(target.querySelector('[data-panel-tab="colour"] .sr-only')).toBeNull();
+		unmount(instance);
+		target.remove();
+		layout.dispose();
 	});
 });

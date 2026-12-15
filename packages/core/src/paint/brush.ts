@@ -481,11 +481,12 @@ export class StrokeCoverage {
   constructor(
     readonly brush: BrushSettings,
     paint: PaintGradientSource | null = null,
-    seed = 0
+    seed = 0,
+    paintPhase = 0
   ) {
     this.walker = new DabWalker(brush);
     this.smoothing = brush.smoothing;
-    this.sampler = paint ? new PaintGradientSampler(paint, seed) : null;
+    this.sampler = paint ? new PaintGradientSampler(paint, seed, paintPhase) : null;
     this.tipTable = this.sampler?.acrossTip ? this.sampler.tipTable(TIP_GRADIENT_STEPS) : null;
   }
 
