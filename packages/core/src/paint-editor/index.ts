@@ -49,6 +49,7 @@ export * from './wet-tools';
 export * from './thick';
 export * from './reflection';
 export { bakeInstantPuff, bakePuff, puffFoamAt, puffLobeAt, puffThresholdByte, puffThresholdOf } from './puff';
+export { MAX_WAX_PASSES, meltWax, waxBytes, waxMeltOf, waxRunFloor, waxTilt, type WaxMelt, type WaxMeltOptions } from './wax';
 export * from './heat';
 export * from './chromic';
 export * from './glow';
