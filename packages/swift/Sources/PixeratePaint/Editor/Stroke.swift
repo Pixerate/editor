@@ -661,6 +661,11 @@ final class PaintStrokeSession: PaintTileTarget {
         vortexDriver?.windingAnimation()
     }
 
+    /// Auto-puff strokes (`puff.instant: true`): the isolated stroke charge to bake on commit, or nil.
+    func instantPuffChannel() -> TiledSurface? {
+        thickDriver?.instantPuffChannel()
+    }
+
     /// Iridescent oil-slick strokes: the view-only film settling mask and timing when settle > 0.
     func filmSettleData() -> FilmSettleData? {
         thickDriver?.filmSettleData() ?? filmBuffer?.settleData() ?? initValues.wet?.driver.initValues.film?.settleData()

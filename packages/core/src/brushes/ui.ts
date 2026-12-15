@@ -422,7 +422,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
         facetSlider('iridescence.settle', 'Settle time (s)', 0, 10, 0.1, 0),
       ],
       glitter: () => [facetSlider('glitter.amount', 'Flakes', 0, 1, 0.01, 0.6), facetSlider('glitter.size', 'Flake size (px)', 1.5, 10, 0.5, 3), toggle('glitter.holographic', 'Holographic')],
-      puff: () => [facetSlider('puff.expansion', 'Puff height', 0, 1, 0.01, 0.7), facetSlider('puff.threshold', 'Puff heat', 0.05, 0.95, 0.01, 0.5), facetSlider('puff.foam', 'Foam', 0, 1, 0.01, 0.5)],
+      puff: () => [facetSlider('puff.expansion', 'Puff height', 0, 1, 0.01, 0.7), facetSlider('puff.threshold', 'Puff heat', 0.05, 0.95, 0.01, 0.5), facetSlider('puff.foam', 'Foam', 0, 1, 0.01, 0.5), toggle('puff.instant', 'Auto-puff')],
       flock: () => [facetSlider('flock.pile', 'Pile length', 0, 1, 0.01, 0.5), facetSlider('flock.sheen', 'Sheen', 0, 1, 0.01, 0.6), facetSlider('flock.crush', 'Crush', 0, 1, 0.01, 0)],
       encaustic: () => [facetSlider('encaustic.melt', 'Melt heat', 0.05, 0.95, 0.01, 0.4), facetSlider('encaustic.flow', 'Flow', 0, 1, 0.01, 0.6), facetSlider('encaustic.blend', 'Blend', 0, 1, 0.01, 0.5)],
       ferro: () => [facetSlider('ferro.amount', 'Ferrofluid', 0, 1, 0.01, 0.8), facetSlider('ferro.wavelength', 'Spike spacing', 4, 64, 1, 16), facetSlider('ferro.threshold', 'Spike threshold', 0.01, 0.95, 0.01, 0.12)],

@@ -1546,7 +1546,7 @@
           },
           "puff": {
             "type": "object",
-            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat unless instant is set; heating (or auto-puff on finish) puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
             "properties": {
               "expansion": {
                 "type": "number",
@@ -1565,6 +1565,10 @@
                 "minimum": 0,
                 "maximum": 1,
                 "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+              },
+              "instant": {
+                "type": "boolean",
+                "description": "Puff immediately when each stroke finishes without needing heat (default false)."
               }
             },
             "additionalProperties": false
@@ -3934,7 +3938,7 @@
           },
           "puff": {
             "type": "object",
-            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat unless instant is set; heating (or auto-puff on finish) puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
             "properties": {
               "expansion": {
                 "type": "number",
@@ -3953,6 +3957,10 @@
                 "minimum": 0,
                 "maximum": 1,
                 "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+              },
+              "instant": {
+                "type": "boolean",
+                "description": "Puff immediately when each stroke finishes without needing heat (default false)."
               }
             },
             "additionalProperties": false

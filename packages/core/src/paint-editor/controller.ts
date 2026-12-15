@@ -209,7 +209,7 @@ import {
 } from './image-paint';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
-import { bakePuff } from './puff';
+import { bakeInstantPuff, bakePuff } from './puff';
 import { meltWax, MAX_WAX_PASSES } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
@@ -6094,6 +6094,14 @@ export class PaintEditorController {
           s.result!.weathering = w.report;
         }
         let ch = s.thickChannels();
+        const instantPuff = s.instantPuffChannel();
+        if (instantPuff && ch) {
+          const baked = bakeInstantPuff(surface, ch, instantPuff);
+          if (baked) {
+            surface = baked.color;
+            ch = baked.thick;
+          }
+        }
         if (wetStroke) {
           const f = this.wet.patterns.get(l.id);
           if (f?.enabled) {
@@ -6572,6 +6580,14 @@ export class PaintEditorController {
           s.result!.weathering = w.report;
         }
         let ch = s.thickChannels();
+        const instantPuff = s.instantPuffChannel();
+        if (instantPuff && ch) {
+          const baked = bakeInstantPuff(surface, ch, instantPuff);
+          if (baked) {
+            surface = baked.color;
+            ch = baked.thick;
+          }
+        }
         if (s.init.wet) {
           const f = this.wet.patterns.get(l.id);
           if (f?.enabled) {

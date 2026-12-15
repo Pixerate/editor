@@ -426,6 +426,8 @@ export interface PuffSettings {
   threshold: number;
   /** How bubbly the puffed surface is (0..1, default 0.5). */
   foam: number;
+  /** Puff immediately when each stroke finishes without needing heat (omitted when false). */
+  instant?: boolean;
 }
 
 export const DEFAULT_PUFF: Readonly<PuffSettings> = { expansion: 0.7, threshold: 0.5, foam: 0.5 };
@@ -477,7 +479,13 @@ function readPuff(raw: unknown, base: PuffSettings | null): PuffSettings | null 
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<PuffSettings>;
   const b = base ?? DEFAULT_PUFF;
-  return { expansion: unit(r.expansion, b.expansion), threshold: range(r.threshold, 0.05, 0.95, b.threshold), foam: unit(r.foam, b.foam) };
+  const instant = typeof r.instant === 'boolean' ? r.instant : Boolean(b.instant);
+  return {
+    expansion: unit(r.expansion, b.expansion),
+    threshold: range(r.threshold, 0.05, 0.95, b.threshold),
+    foam: unit(r.foam, b.foam),
+    ...(instant ? { instant: true } : {}),
+  };
 }
 
 /** Glow-in-the-dark paint: phosphor that charges in the light and glows `color` in the dark (`doc.phosphor`, `glow.ts`). */

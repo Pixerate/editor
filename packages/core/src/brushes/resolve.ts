@@ -120,7 +120,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('marbling', 'marbling', ['action', 'tines', 'spacing', 'strength'], CHROMIC),
   ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior', 'contour', 'settle'], FILM),
   ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
-  ...each('puff', 'puff', ['expansion', 'threshold', 'foam'], ['impasto']),
+  ...each('puff', 'puff', ['expansion', 'threshold', 'foam', 'instant'], ['impasto']),
   ...each('encaustic', 'encaustic', ['melt', 'flow', 'blend'], ['impasto']),
   ...each('flock', 'flock', ['pile', 'sheen', 'crush'], FLOCK),
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),

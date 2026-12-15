@@ -672,7 +672,7 @@ private func specialtySettings(_ x: EditorContext, _ kind: String) -> [BrushEdit
             x.facetSlider("iridescence.settle", "Settle time (s)", 0, 10, 0.1, 0),
         ]
     case "glitter": return [x.facetSlider("glitter.amount", "Flakes", 0, 1, 0.01, 0.6), x.facetSlider("glitter.size", "Flake size (px)", 1.5, 10, 0.5, 3), x.toggle("glitter.holographic", "Holographic")]
-    case "puff": return [x.facetSlider("puff.expansion", "Puff height", 0, 1, 0.01, 0.7), x.facetSlider("puff.threshold", "Puff heat", 0.05, 0.95, 0.01, 0.5), x.facetSlider("puff.foam", "Foam", 0, 1, 0.01, 0.5)]
+    case "puff": return [x.facetSlider("puff.expansion", "Puff height", 0, 1, 0.01, 0.7), x.facetSlider("puff.threshold", "Puff heat", 0.05, 0.95, 0.01, 0.5), x.facetSlider("puff.foam", "Foam", 0, 1, 0.01, 0.5), x.toggle("puff.instant", "Auto-puff")]
     case "flock": return [x.facetSlider("flock.pile", "Pile length", 0, 1, 0.01, 0.5), x.facetSlider("flock.sheen", "Sheen", 0, 1, 0.01, 0.6), x.facetSlider("flock.crush", "Crush", 0, 1, 0.01, 0)]
     case "encaustic": return [x.facetSlider("encaustic.melt", "Melt heat", 0.05, 0.95, 0.01, 0.4), x.facetSlider("encaustic.flow", "Flow", 0, 1, 0.01, 0.6), x.facetSlider("encaustic.blend", "Blend", 0, 1, 0.01, 0.5)]
     case "ferro": return [x.facetSlider("ferro.amount", "Ferrofluid", 0, 1, 0.01, 0.8), x.facetSlider("ferro.wavelength", "Spike spacing", 4, 64, 1, 16), x.facetSlider("ferro.threshold", "Spike threshold", 0.01, 0.95, 0.01, 0.12)]

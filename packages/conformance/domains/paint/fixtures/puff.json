@@ -147,7 +147,7 @@
           "file": "png/puff.3.png",
           "width": 64,
           "height": 64,
-          "sha256": "8def219211b9fa51c24f0ce16a351a2b451a663c05cb5557936b965092458209",
+          "sha256": "8ea2ab2d977bd0e38e5b8f0fb350641bc97b4bce229305e7964b2a05876528f1",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -229,7 +229,7 @@
           "file": "png/puff.5.png",
           "width": 64,
           "height": 64,
-          "sha256": "d777ebf1d6a9edb2e8590adc37fd0f8fa766011dd186cc8f774c18d10ffbc9a8",
+          "sha256": "23d20b6a34695b7ae358a19fd9be8e3159f5abe5a3b221b562b69a09590b145b",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

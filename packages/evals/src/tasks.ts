@@ -324,6 +324,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "heat-ink", name: "Green heat ink", basedOn: "thermo-ink", colour: { default: "#065f46" }, thermochromic: { hotColor: "#facc15" } } }],
   },
   {
+    id: "reactive-cloud-foam",
+    type: "reactive",
+    host: "paint",
+    brief: "An auto-puffing cloud foam brush for the paint editor: thick paint that immediately swells into pillowy, foamy ridges as soon as you finish a stroke without needing heat.",
+    checks: [
+      { why: "thick paint surface", expect: { brush: { behaviour: { surface: "thick" } } } },
+      { why: "auto-puff enabled", expect: { brush: { puff: { instant: true } } } },
+      { why: "foamy texture", expect: { brush: { puff: { foam: { $min: 0.5 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "cloud-foam", name: "Cloud foam", basedOn: "cloud-puff", puff: { foam: 0.8, instant: true } } }],
+  },
+  {
     id: "tool-soft-blender",
     type: "tool",
     host: "paint",

@@ -812,6 +812,11 @@ export class PaintStrokeSession {
     return this.vortexDriver ? this.vortexDriver.windingAnimation() : null;
   }
 
+  /** Auto-puff strokes (`puff.instant: true`): the isolated stroke charge to bake on commit, or null. */
+  instantPuffChannel(): TiledSurface | null {
+    return this.thickDriver ? this.thickDriver.instantPuffChannel() : null;
+  }
+
   /** Iridescent oil-slick strokes: the view-only film settling mask and timing when settle > 0. */
   filmSettleData(): FilmSettleData | null {
     return this.thickDriver?.filmSettleData() ?? this.filmBuffer?.settleData() ?? this.wetDriver?.init.film?.settleData() ?? null;
