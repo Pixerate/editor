@@ -27,6 +27,12 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: Inks with their own colour paint their twin on an empty channel (`emptyThermo()` / `emptyChroma()`), then `finalizeThermoStroke` / `finalizeChromaStroke` merge it into the layer's channel. The merge treated a tile missing from the twin's output as erased and deleted it, so every earlier tile this stroke didn't reach was dropped.
 - **Solution / Workaround**: A tile missing from a twin that started empty is one the stroke left alone: keep the layer's tile. Test multi-stroke channels with strokes in different tiles (300+ px apart); strokes close together share tiles and hide the bug.
 
+### [monorepo] `node_modules/.vitest-cache` Grows Without Limit and Fills the Disk
+
+- **Issue / Symptom**: Worktrees with active sessions reached 4–5 GB, and several at once filled the disk. `du` blamed `node_modules`, but the packages themselves were about 680 MB (most of it shared with the pnpm store); the rest was `node_modules/.vitest-cache`, 2.6–3.5 GB and over 13,000 entries, many of them 5.7 MB copies of the same module.
+- **Root Cause**: Vitest 5's `fsModuleCache` is on by default and stores each transformed module under a content hash in `node_modules/.vitest-cache`. Editing a source file and running tests again writes a new entry and leaves the old one, and Vitest never prunes them; reinstalling dependencies is the only thing that resets it.
+- **Solution / Workaround**: Run `pnpm exec vitest --clearCache` at the end of a task (Agents.md section 7); it deletes all of Vitest's caches without running tests. Don't turn `fsModuleCache` off: it speeds up cold starts. `node_modules` itself isn't the problem: pnpm clones packages from its store (copy-on-write on APFS), so `du` counts them in every checkout although they share disk blocks.
+
 ### [core|swift/paint] Effect Paints Must Be Checked Painted Live, Not Only Through `paint_stroke`
 
 - **Issue / Symptom**: Painted stroke by stroke (`beginStroke` → `push` → `end`, as an app or `PaintDirector` paints) with the wet clock running, (1) shy paint moved but the result never said so (`shyMoves` missing), (2) a weathering stroke showed its full paint while the pen was down and then vanished at pen-up on a flat sheet, and (3) `wet-vortex` (or any vortex on a wet layer) changed about 2 pixels of a wet wash.
