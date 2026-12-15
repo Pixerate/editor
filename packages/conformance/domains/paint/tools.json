@@ -3486,7 +3486,7 @@
               },
               "encaustic": {
                 "type": "object",
-                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                 "properties": {
                   "melt": {
                     "type": "number",
@@ -3498,7 +3498,7 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
                   },
                   "blend": {
                     "type": "number",
@@ -6407,7 +6407,7 @@
                   },
                   "encaustic": {
                     "type": "object",
-                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                     "properties": {
                       "melt": {
                         "type": "number",
@@ -6419,7 +6419,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
                       },
                       "blend": {
                         "type": "number",
@@ -9073,7 +9073,7 @@
                   },
                   "encaustic": {
                     "type": "object",
-                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                     "properties": {
                       "melt": {
                         "type": "number",
@@ -9085,7 +9085,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
                       },
                       "blend": {
                         "type": "number",
@@ -11956,7 +11956,7 @@
                   },
                   "encaustic": {
                     "type": "object",
-                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                     "properties": {
                       "melt": {
                         "type": "number",
@@ -11968,7 +11968,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
                       },
                       "blend": {
                         "type": "number",
@@ -14521,7 +14521,7 @@
                   },
                   "encaustic": {
                     "type": "object",
-                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                     "properties": {
                       "melt": {
                         "type": "number",
@@ -14533,7 +14533,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
                       },
                       "blend": {
                         "type": "number",
@@ -19519,7 +19519,7 @@
         {
           "name": "paint_heat",
           "title": "Warm or cool the canvas",
-          "description": "Applies a heat brush along points on the document’s coarse heat field (radius in document pixels, default 24; temperature 0 cools .. 1 warms, default 1). Thermochromic strokes (thermochromic.hotColor) shift smoothly toward their hot colour where local temperature crosses their threshold, wet paint under hot tiles (temperature >= 0.5) dries in place, and puff paint (the puff brush facet) puffs where the heat passes its threshold, swelling into raised matte foam for good, and encaustic wax (the encaustic brush facet) melts where the heat passes its melt point: its relief slumps and levels and neighbouring wax colours blend, ending glossier (it sets again as it cools and melts again when reheated). One undo step. Returns the heat field stats (max, mean, hotCells, bounds), any dried wet layers, puffed: the layers whose puff paint puffed, and melted: the layers whose wax melted, each with layerId, bounds (document pixels) and pixels.",
+          "description": "Applies a heat brush along points on the document’s coarse heat field (radius in document pixels, default 24; temperature 0 cools .. 1 warms, default 1). Thermochromic strokes (thermochromic.hotColor) shift smoothly toward their hot colour where local temperature crosses their threshold, wet paint under hot tiles (temperature >= 0.5) dries in place, and puff paint (the puff brush facet) puffs where the heat passes its threshold, swelling into raised matte foam for good, and encaustic wax (the encaustic brush facet) melts where the heat passes its melt point: its relief slumps and levels, neighbouring wax colours blend, and it runs out of its stroke onto the bare paper or paint around it (thinning as it spreads, further the higher its flow, downhill on a tilted canvas: set_canvas_tilt), ending glossier (it sets again as it cools and melts again when reheated). One undo step. Returns the heat field stats (max, mean, hotCells, bounds), any dried wet layers, puffed: the layers whose puff paint puffed (layerId, bounds in document pixels, pixels), and melted: the layers whose wax melted, each with layerId, bounds (document pixels, covering the wax that ran out), pixels (how many were molten) and ran (how many pixels with no wax the molten wax ran onto).",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -19575,7 +19575,7 @@
         {
           "name": "advance_heat",
           "title": "Spread and cool heat",
-          "description": "Advances the document’s heat field by steps (1..200, default 10) of thermal diffusion and Newtonian cooling, so warm patches spread outward and fade back toward cold paint; the surface’s heat sources (set_surface heat, the hotplate surface) stay warm, so the canvas settles around them instead of going cold. Any wet paint under hot cells dries, puff paint puffs where the heat now passes its threshold (fresh puff strokes on a warm canvas puff on the next step), and encaustic wax that is still past its melt point keeps flowing and blending (more steps, more flow; it sets once the heat falls below its melt point). Not an undo step (time passing never is). Returns steps, the updated heat stats (max, mean, hotCells, bounds), any dried wet layers, puffed (layerId, bounds, pixels per layer that puffed) and melted (the same, per layer whose wax was molten).",
+          "description": "Advances the document’s heat field by steps (1..200, default 10) of thermal diffusion and Newtonian cooling, so warm patches spread outward and fade back toward cold paint; the surface’s heat sources (set_surface heat, the hotplate surface) stay warm, so the canvas settles around them instead of going cold. Any wet paint under hot cells dries, puff paint puffs where the heat now passes its threshold (fresh puff strokes on a warm canvas puff on the next step), and encaustic wax that is still past its melt point keeps flowing, blending and running out of its stroke (more steps, further; it sets once the heat falls below its melt point). Not an undo step (time passing never is). Returns steps, the updated heat stats (max, mean, hotCells, bounds), any dried wet layers, puffed (layerId, bounds, pixels per layer that puffed) and melted (layerId, bounds, pixels and ran: the pixels with no wax it ran onto, per layer whose wax was molten).",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -22923,7 +22923,7 @@
                         },
                         "encaustic": {
                           "type": "object",
-                          "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                          "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                           "properties": {
                             "melt": {
                               "type": "number",
@@ -22935,7 +22935,7 @@
                               "type": "number",
                               "minimum": 0,
                               "maximum": 1,
-                              "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                              "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
                             },
                             "blend": {
                               "type": "number",
@@ -28794,7 +28794,7 @@
               },
               "encaustic": {
                 "type": "object",
-                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                 "properties": {
                   "melt": {
                     "type": "number",
@@ -28806,7 +28806,7 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
                   },
                   "blend": {
                     "type": "number",
@@ -31255,7 +31255,7 @@
               },
               "encaustic": {
                 "type": "object",
-                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                 "properties": {
                   "melt": {
                     "type": "number",
@@ -31267,7 +31267,7 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
                   },
                   "blend": {
                     "type": "number",

@@ -889,17 +889,20 @@ extension PaintEditorController {
 
     /**
      * Melts the encaustic wax on every unlocked pixel layer where `field` passes its melt point and
-     * lets it flow for `passes` passes (`meltWax`). Returns `d` itself when nothing melted, and one
-     * `{ layerId, bounds, pixels }` per layer whose wax melted.
+     * lets it flow, and run out of its strokes (downhill on a tilted canvas), for `passes` passes
+     * (`meltWax`). Returns `d` itself when nothing melted, and one `{ layerId, bounds, pixels, ran }`
+     * per layer whose wax melted.
      */
     func waxFromHeat(_ d: PaintDocumentState, _ field: HeatField, passes: Int) -> (PaintDocumentState, [JSONValue]) {
         guard let thick = d.thick, field.max > 0 else { return (d, []) }
         var next = d
         var melted: [JSONValue] = []
+        // Molten wax runs downhill on a tilted canvas, as wet paint does.
+        let tilt = waxTilt(wet.effectiveTilt)
         for (id, ch) in thick {
             guard let wax = ch.wax, !wax.tiles.isEmpty else { continue }
             guard let layer = findLayer(next.layers, id)?.layer, layer.isPixel, !isLayerLocked(layer.locks, .pixels) else { continue }
-            guard let current = next.thick?.get(id), let m = meltWax(layer.pixelSurface, current, layer.pixelOffset, field, passes: Double(passes)) else { continue }
+            guard let current = next.thick?.get(id), let m = meltWax(layer.pixelSurface, current, layer.pixelOffset, field, passes: Double(passes), tilt: tilt, keepAlpha: isLayerLocked(layer.locks, .transparency)) else { continue }
             let prev = next
             next = prev.with { o in
                 o.layers = mapLayer(prev.layers, id) { $0.withSurface(m.color) }
@@ -907,7 +910,7 @@ extension PaintEditorController {
                 t.set(id, m.thick)
                 o.thick = t
             }
-            melted.append(["layerId": .string(id), "bounds": m.bounds.json, "pixels": .number(Double(m.pixels))])
+            melted.append(["layerId": .string(id), "bounds": m.bounds.json, "pixels": .number(Double(m.pixels)), "ran": .number(Double(m.ran))])
         }
         return (next, melted)
     }
