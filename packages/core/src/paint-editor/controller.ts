@@ -6020,7 +6020,10 @@ export class PaintEditorController {
           this.emit(rects);
           return;
         }
-        this.live = { layerId, surface };
+        // Weathering paint shows only where it will stay (#861): what the stroke ends with, not paint that vanishes at pen-up.
+        const weathering = this.session?.init.brush.weathering;
+        const under = weathering ? findLayer(this.doc.layers, layerId)?.layer : undefined;
+        this.live = { layerId, surface: weathering && isPixelLayer(under) ? applyWeathering(weathering, under.surface, surface, this.doc.thick?.[layerId]).surface : surface };
         const ch = this.session?.thickChannels();
         this.liveThick = ch ? { layerId, channels: ch } : null;
         const fc = this.session?.ferroChannel();
@@ -6230,6 +6233,8 @@ export class PaintEditorController {
         const echoed = this.withEchoSchedule(next, [stroke.id]);
         if (echoed.scheduled.length) s.result!.echoes = echoed.scheduled;
         this.commit(`${brush.name} stroke`, echoed.doc, before);
+        // Shy paint this stroke came near moved in the same step: say so, as paint_stroke does.
+        if (this.lastShyMoves.length) s.result!.shyMoves = this.lastShyMoves;
         const anim = s.vortexAnimation();
         const committed = findLayer(this.doc.layers, l.id)?.layer;
         if (anim && isPixelLayer(committed)) {

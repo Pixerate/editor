@@ -441,9 +441,8 @@ describe('Vortex paint (#683)', () => {
     });
     expect(res.wet).toBe(true);
     expect(res.vortex?.shape).toBe('closed');
-    // The wet swirl reports how far it moved the water itself (the lift shift, at most ~2.3 px).
-    expect(res.vortex?.maxDisplacement).toBeGreaterThan(0);
-    expect(res.vortex?.maxDisplacement).toBeLessThanOrEqual(3);
+    // The wet paint winds round the loop at once, as far as a dry vortex would move pixels.
+    expect(res.vortex?.maxDisplacement).toBeGreaterThan(10);
 
     // Check WetWorld velocity field is non-zero around the loop
     const vel = c.wet.world?.velocityAt(layerId, 82, 64) ?? [0, 0];
@@ -559,8 +558,53 @@ describe('Vortex paint on wet layers: the fading swirl', () => {
     await c.advanceWet({ steps: FREE_INTERVAL * 2 });
     expect(world().swirlOf(layerId)?.remaining).toBe(SWIRL_FADE_INTERVALS - 2);
     await c.advanceWet({ steps: FREE_INTERVAL * SWIRL_FADE_INTERVALS });
-    expect(world().swirlOf(layerId)).toBeNull();
-    expect(world().hasFlow(layerId)).toBe(false);
+    // Gone with the swirl, or with the layer's water if the wash dried first.
+    if (world().hasLane(layerId)) {
+      expect(world().swirlOf(layerId)).toBeNull();
+      expect(world().hasFlow(layerId)).toBe(false);
+    }
+  });
+
+  it('winds the wet paint itself round the shape, live, as a dry vortex winds pixels', async () => {
+    // Painted the way an app or PaintDirector does: begin, push points a frame at a time, end, and
+    // let the wet clock run. Before the winding, the stir alone moved the paint by a pixel or two.
+    const paint = async (vortex: boolean) => {
+      const c = new PaintEditorController({ width: 160, height: 120, paper: 'smooth', wet: { kernel: 'wasm', threads: 0, gpu: 'off' } });
+      let now = 0;
+      const frame = async () => {
+        now += 1000 / 30;
+        await c.tickWet(now);
+      };
+      const live = async (init: Record<string, unknown>, points: PenPoint[]) => {
+        const s = c.beginStroke({ start: points[0], ...init });
+        for (let i = 0; i < points.length; i += 4) {
+          s.push(points.slice(i, i + 4));
+          await frame();
+        }
+        return s.end();
+      };
+      const band = (y: number) => Array.from({ length: 24 }, (_, i) => ({ x: 20 + i * 5, y, pressure: 0.8 }));
+      await live({ brushId: 'watercolor-round', color: '#2563eb' }, band(45));
+      await live({ brushId: 'watercolor-round', color: '#dc2626' }, band(60));
+      await live({ brushId: 'watercolor-round', color: '#16a34a' }, band(75));
+      const res = vortex ? await live({ brushId: 'wet-vortex' }, circleLoopPoints(80, 60, 28, 24, true)) : null;
+      for (let i = 0; i < (vortex ? 0 : 7); i++) await frame();
+      for (let i = 0; i < 60; i++) await frame();
+      return { c, res, pixels: c.compositePixels({ wet: 'display' }).data };
+    };
+    const still = await paint(false);
+    const wound = await paint(true);
+    expect(wound.res?.wet).toBe(true);
+    expect(wound.res?.vortex?.maxDisplacement).toBeGreaterThan(10);
+    let changed = 0;
+    for (let i = 0; i < still.pixels.length; i += 4) {
+      const d = Math.abs(still.pixels[i]! - wound.pixels[i]!) + Math.abs(still.pixels[i + 1]! - wound.pixels[i + 1]!) + Math.abs(still.pixels[i + 2]! - wound.pixels[i + 2]!);
+      if (d > 24) changed++;
+    }
+    // A visible vortex: thousands of pixels differ from the same wash left alone (2 before the fix).
+    expect(changed).toBeGreaterThan(1500);
+    still.c.dispose();
+    wound.c.dispose();
   });
 
   it('replaces the previous swirl instead of chaining it', async () => {

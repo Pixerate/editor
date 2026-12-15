@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core|swift/paint] Effect Paints Must Be Checked Painted Live, Not Only Through `paint_stroke`
+
+- **Issue / Symptom**: Painted stroke by stroke (`beginStroke` → `push` → `end`, as an app or `PaintDirector` paints) with the wet clock running, (1) shy paint moved but the result never said so (`shyMoves` missing), (2) a weathering stroke showed its full paint while the pen was down and then vanished at pen-up on a flat sheet, and (3) `wet-vortex` (or any vortex on a wet layer) changed about 2 pixels of a wet wash.
+- **Root Cause**: (1) Only `paintStroke` copied `lastShyMoves` into its result; the live session's `end()` did not. (2) Weathering is applied in the commit only; the live view showed the unweathered stroke. (3) The wet vortex only stirred the water: a fading flow-map push capped at 0.015 for 256 steps, about 4 px of travel, and pigment already settled barely moves, so the tests (which checked only that the velocity was non-zero) passed while nothing showed.
+- **Solution / Workaround**: (1) and (2) The live `end()` reports `shyMoves`, and the live view applies `applyWeathering` (TS `host.update`, Swift `PaintLiveStroke.shownSurface`). (3) At pen-up the wet vortex winds the wet cells, the dried base and light along the dry vortex's integrated displacement (`WetWorld.wind`), then stirs as before. Test an effect paint live, against the same painting without it, and count changed pixels; an effect that is only a velocity or a count in a result can pass every test and still show nothing. Effects that need a condition (heat for puff, an erase for undead, wet paint for gravity wells, a later stroke for shy, a stroke layer and its clock for elastic, relief for weathering) say so in the preset's `description`.
+
 ### [core|svelte/panel-layout] A Tucked Panel Measures Its Handle, Not Its Panel
 
 - **Issue / Symptom**: Taking a tucked panel out put it in the wrong place and at the wrong size, and the default column put other panels on top of it.

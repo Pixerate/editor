@@ -146,8 +146,9 @@ describe('migrateBrushV1', () => {
       const m = migrateBrushV1(old);
       const preset = BRUSH_PRESETS.find((b) => b.id === old.id)!;
       const strip = (b: Brush) => {
-        // The family is left out where the migrated facets already give it (checked below).
-        const { medium: _m, variety: _v, family: _f, light, colour, ...rest } = json(b);
+        // The family is left out where the migrated facets already give it (checked below); the description is a
+        // library hint the engine form doesn't carry.
+        const { medium: _m, variety: _v, family: _f, description: _d, light, colour, ...rest } = json(b);
         const l = light ? (({ spill: _s, ...x }) => x)(light) : undefined;
         // Only a gradient default is paint; solid and light / dark defaults are hints the engine form doesn't carry.
         const c = colour?.default && typeof colour.default === 'object' && 'type' in colour.default && colour.default.type === 'gradient' ? { default: colour.default } : undefined;

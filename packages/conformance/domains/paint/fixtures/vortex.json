@@ -621,7 +621,7 @@
           "layerId": "@2",
           "strokeId": "s7",
           "vortex": {
-            "maxDisplacement": 1,
+            "maxDisplacement": 41.28,
             "shape": "open"
           },
           "wet": true
@@ -698,7 +698,7 @@
           "file": "png/vortex.10.png",
           "width": 64,
           "height": 64,
-          "sha256": "838b2ed3e7338b7c778d2163324e321f00b80af7da02fcbb439413ccde23ca68",
+          "sha256": "4802cffb5b40fbdac09d3d2408b46d7b936ae86fdf0c5777a0ba88f7027625de",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -794,7 +794,7 @@
           "file": "png/vortex.12.png",
           "width": 64,
           "height": 64,
-          "sha256": "d4bd209f54586b2222e407a584e9cc0611bb9b51b19866508ae80967417dbde1",
+          "sha256": "c81c727305357fc9b5b330a1b5ae05b7214bf7c7849517b6b3116549cc3ca2fb",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -855,7 +855,7 @@
             "activeLayerId": "@2",
             "assets": {
               "@1": "pixerate-asset:o7a-25iel3jgo8j",
-              "@2": "pixerate-asset:76y-v9ku05bqhk"
+              "@2": "pixerate-asset:7vi-migb49rot9"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -1393,7 +1393,7 @@
           "file": "png/vortex.13.png",
           "width": 64,
           "height": 64,
-          "sha256": "d4bd209f54586b2222e407a584e9cc0611bb9b51b19866508ae80967417dbde1",
+          "sha256": "c81c727305357fc9b5b330a1b5ae05b7214bf7c7849517b6b3116549cc3ca2fb",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

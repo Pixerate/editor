@@ -2827,7 +2827,7 @@ public final class PaintEditorController {
         }
         // The scheme's replay follows the stroke on a layer it shows.
         if shownSchemeReplay() != nil && schemeNeeds().replay.contains(live.layerId) { return schemeLayers(doc.layers) }
-        return mapLayer(schemeLayers(doc.layers), live.layerId) { $0.withSurface(live.shown.currentSurface()) }
+        return mapLayer(schemeLayers(doc.layers), live.layerId) { $0.withSurface(live.shownSurface(doc)) }
     }
 
     /// `wet`: "display" shows wet paint as it is now; "dried" dries it where it is (saving and export).

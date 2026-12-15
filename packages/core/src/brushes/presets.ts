@@ -785,7 +785,7 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   },
   // --- Puff paint: thick paint that swells into a soft foam bead when heated ---
   {
-    id: 'puff-paint', name: 'Puff paint', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    id: 'puff-paint', name: 'Puff paint', description: 'Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
     tip: { shape: 'round', size: 16, hardness: 0.9, spacing: 0.05 },
     dynamics: { smoothing: 0.4, minSize: 0.6 },
     behaviour: { surface: 'thick', thick: { applicator: 'tube', gloss: 0.35, load: 1, drag: 0.1 } },
@@ -793,7 +793,7 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     colour: { default: '#ec4899', palette: ['#ec4899', '#38bdf8', '#facc15', '#22c55e', '#ffffff'] },
   },
   {
-    id: 'foamy-puff', name: 'Foamy puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    id: 'foamy-puff', name: 'Foamy puff', description: 'Puff paint with a big, very foamy swell. It lies flat until heated: paint heat over it (paint_heat, then advance_heat) to puff it.', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
     tip: { shape: 'round', size: 28, hardness: 0.85, spacing: 0.05 },
     dynamics: { smoothing: 0.35, minSize: 0.5 },
     behaviour: { surface: 'thick', thick: { applicator: 'tube', thickness: 0.5, gloss: 0.3, load: 1, drag: 0.1 } },
@@ -801,7 +801,7 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     colour: { default: '#ffffff', palette: ['#ffffff', '#fde68a', '#bae6fd', '#fbcfe8'] },
   },
   {
-    id: 'quick-puff', name: 'Quick puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    id: 'quick-puff', name: 'Quick puff', description: 'Puff paint that puffs at a low heat. It lies flat until heated: paint heat over it (paint_heat, then advance_heat) to puff it.', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
     tip: { shape: 'round', size: 10, hardness: 0.95, spacing: 0.05 },
     dynamics: { smoothing: 0.45, minSize: 0.7 },
     behaviour: { surface: 'thick', thick: { applicator: 'tube', gloss: 0.35, load: 1, drag: 0.1 } },
@@ -1045,7 +1045,7 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { smoothing: 0.3, minSize: 0.35 },
   },
   {
-    id: 'wet-vortex', name: 'Wet vortex', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'volatile',
+    id: 'wet-vortex', name: 'Wet vortex', description: 'Swirls wet paint already on the layer around the shape you draw, then keeps the water turning for a moment. It lays no paint of its own: use it over wet watercolour.', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'volatile',
     tip: { shape: 'round', size: 28, hardness: 0.6 },
     marks: { kind: 'vortex', reach: 3.5, pull: 0.35 },
     dynamics: { smoothing: 0.3, minSize: 0.35 },
@@ -1073,14 +1073,14 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   },
   // --- Shy paint (#839): strokes that move away from later strokes ---
   {
-    id: 'wallflower', name: 'Wallflower', kind: 'mark', medium: 'ink', variety: 'shy', family: 'living',
+    id: 'wallflower', name: 'Wallflower', description: 'Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).', kind: 'mark', medium: 'ink', variety: 'shy', family: 'living',
     tip: { shape: 'round', size: 10, hardness: 0.8, spacing: 0.08 },
     dynamics: { smoothing: 0.35, minSize: 0.5 },
     shy: { reach: 30, speed: 10 },
     colour: { default: '#be185d' },
   },
   {
-    id: 'skittish', name: 'Skittish', kind: 'mark', medium: 'dry', variety: 'shy', family: 'living',
+    id: 'skittish', name: 'Skittish', description: 'Dry scatter that flees the pen of any later stroke that comes near, then creeps back when left alone. Paint near it to make it move (shyMoves in the result; list_shy).', kind: 'mark', medium: 'dry', variety: 'shy', family: 'living',
     tip: { shape: 'round', size: 18, hardness: 0.5 },
     marks: { kind: 'scatter', density: 0.6, size: 0.05 },
     shy: { reach: 40, speed: 16, recover: 0.5, afraid: 'cursor' },
@@ -1102,19 +1102,19 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   },
   // --- Weathering paint (#861): paint that goes where the surface under it lets it ---
   {
-    id: 'grime-wash', name: 'Grime wash', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    id: 'grime-wash', name: 'Grime wash', description: 'Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
     tip: { shape: 'round', size: 36, hardness: 0.3, opacity: 0.7, flow: 0.6 },
     weathering: {},
     colour: { default: '#2b2118' },
   },
   {
-    id: 'dry-brush-edge', name: 'Dry-brush edge', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    id: 'dry-brush-edge', name: 'Dry-brush edge', description: 'Pale paint that catches only on ridges and raised edges of the relief under it, like dry-brushing. On a flat sheet it lays nothing: paint thick paint first and brush over it.', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
     tip: { shape: 'flat', size: 24, hardness: 0.7, angle: 90, roundness: 0.4 },
     weathering: { recess: 0, ridge: 1 },
     colour: { default: '#e7e5e4' },
   },
   {
-    id: 'rust-bloom', name: 'Rust bloom', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
+    id: 'rust-bloom', name: 'Rust bloom', description: 'Rust that settles into recesses and onto metallic paint. On a flat sheet it lays nothing: paint thick or metallic paint first and paint over it.', kind: 'mark', medium: 'paint', variety: 'weathering', family: 'wet',
     tip: { shape: 'round', size: 30, hardness: 0.4, flow: 0.7 },
     dynamics: { scatter: 0.3, sizeJitter: 0.3 },
     weathering: { recess: 0.5, metal: 1 },
@@ -1122,14 +1122,14 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   },
   // --- Elastic paint (#832): strokes that stay springy on a stroke layer until cured ---
   {
-    id: 'rubber-band', name: 'Rubber band', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',
+    id: 'rubber-band', name: 'Rubber band', description: 'Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor\'s elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',
     tip: { shape: 'round', size: 6, hardness: 0.9, spacing: 0.06 },
     dynamics: { smoothing: 0.3 },
     elastic: { tension: 0.6, damping: 0.12 },
     colour: { default: '#dc2626' },
   },
   {
-    id: 'slack-line', name: 'Slack line', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',
+    id: 'slack-line', name: 'Slack line', description: 'Slack ink pinned at its start that sways and settles. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic); a curved stroke swings toward straight, pluck_elastic sets it swinging again.', kind: 'mark', medium: 'ink', variety: 'elastic', family: 'living',
     tip: { shape: 'round', size: 4, hardness: 0.95, spacing: 0.06 },
     dynamics: { smoothing: 0.4 },
     elastic: { tension: 0.15, damping: 0.4, pins: 'start' },
@@ -1137,14 +1137,14 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   },
   // --- Undead paint (#834): strokes that seep back after they are erased or covered ---
   {
-    id: 'grave-ink', name: 'Grave ink', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',
+    id: 'grave-ink', name: 'Grave ink', description: 'Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor\'s undead player).', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',
     tip: { shape: 'round', size: 8, hardness: 0.85, spacing: 0.08 },
     dynamics: { smoothing: 0.35, minSize: 0.4 },
     undead: { rise: 3, lives: 5 },
     colour: { default: '#3f1d38' },
   },
   {
-    id: 'revenant', name: 'Revenant', kind: 'mark', medium: 'paint', variety: 'undead', family: 'ethereal',
+    id: 'revenant', name: 'Revenant', description: 'Paint that rises again, at full strength, about 10 simulated seconds after it is erased or covered, for 9 lives. Erase or cover it, then run the undead clock (advance_undead) to see it return.', kind: 'mark', medium: 'paint', variety: 'undead', family: 'ethereal',
     tip: { shape: 'flat', size: 22, hardness: 0.7, roundness: 0.45, angle: 30 },
     dynamics: { smoothing: 0.3, pressureOpacity: true },
     undead: { rise: 10, fade: 0, lives: 9 },
@@ -1152,19 +1152,19 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   },
   // --- Gravity paint (#840): strokes that lay wells pulling wet paint toward them, or away ---
   {
-    id: 'gravity-well', name: 'Gravity well', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',
+    id: 'gravity-well', name: 'Gravity well', description: 'Lays no paint: lays a gravity well along the stroke that pulls wet paint on the same layer toward it. Paint wet watercolour nearby (before or after) and let the wet paint flow (advance_wet_paint, or the wet clock).', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',
     tip: { shape: 'round', size: 24, hardness: 0.5, opacity: 0 },
     dynamics: { smoothing: 0.4 },
     gravity: { mass: 0.7, reach: 6 },
   },
   {
-    id: 'antigravity-well', name: 'Antigravity', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',
+    id: 'antigravity-well', name: 'Antigravity', description: 'Lays no paint: lays a well along the stroke that pushes wet paint on the same layer away. Paint wet watercolour nearby and let the wet paint flow (advance_wet_paint, or the wet clock).', kind: 'mark', medium: 'paint', variety: 'gravity', family: 'volatile',
     tip: { shape: 'round', size: 24, hardness: 0.5, opacity: 0 },
     dynamics: { smoothing: 0.4 },
     gravity: { mass: 0.7, reach: 6, sign: 'repel' },
   },
   {
-    id: 'heavy-wash', name: 'Heavy wash', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'volatile',
+    id: 'heavy-wash', name: 'Heavy wash', description: 'A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.', kind: 'mark', medium: 'paint', variety: 'watercolor', family: 'volatile',
     tip: { shape: 'round', size: 40, hardness: 0.35 },
     dynamics: { smoothing: 0.3, pressureSize: false, pressureOpacity: true },
     behaviour: { surface: 'wet', wet: { water: 0.85, pigment: 0.4 } },
