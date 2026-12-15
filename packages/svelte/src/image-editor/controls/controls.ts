@@ -25,6 +25,11 @@ export interface ImageRangeProps {
   onstart?: () => void;
   /** A drag (or key press) ends. */
   onend?: () => void;
+  /**
+   * A CSS background for the track when the value has a colour meaning (hue, temperature,
+   * saturation…): the scale is the slider. Undefined: an ordinary track.
+   */
+  track?: string;
   class?: string;
 }
 

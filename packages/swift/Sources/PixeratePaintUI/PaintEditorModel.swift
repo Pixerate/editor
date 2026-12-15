@@ -1013,10 +1013,11 @@ public final class PaintEditorModel {
         let gpuBefore = controller.wet.world?.gpuActive
         isQuietFrameChange = true
         let ran = controller.tickWet(now, maxSteps: maxSteps)
-        // Vortex winding (`marks.duration`) and gradient colour cycling (`motion.cycleDuration`) play in the view while no stroke is open.
+        // Vortex winding (`marks.duration`), gradient colour cycling (`motion.cycleDuration`) and oil-slick film settling (`iridescence.settle`) play in the view while no stroke is open.
         if controller.activeStroke == nil {
             controller.stepVortexAnimations(now)
             controller.stepGradientCycleAnimations(now)
+            controller.stepFilmSettleAnimations(now)
         }
         // Antimatter blasts expand on the same clock (view only; the document stays as committed).
         controller.tickBlastAnimation(now)

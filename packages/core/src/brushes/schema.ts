@@ -314,6 +314,8 @@ const IRIDESCENCE = object('Structural colour: a thin dielectric film over the p
   thickness: num(100, 1000, 'Film thickness in nanometres, 100..1000 (default 400).'),
   pressureToThickness: unit('How much pen pressure shifts the film thickness per dab, 0..1 (default 0: uniform thickness).'),
   ior: num(1.2, 2.0, 'Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65).'),
+  contour: unit('Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film).'),
+  settle: num(0, 10, 'Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant).'),
 });
 
 const GLITTER = object('Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer\'s film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.', {
@@ -334,10 +336,11 @@ const ENCAUSTIC = object('Encaustic wax: thick paint that melts where the canvas
   blend: unit('How much neighbouring colours mix when molten, 0..1 (default 0.5).'),
 });
 
-const PUFF = object('Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface "thick". Missing fields take their defaults.', {
+const PUFF = object('Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat unless instant is set; heating (or auto-puff on finish) puffs it once, for good. Needs behaviour.surface "thick". Missing fields take their defaults.', {
   expansion: unit('How high it puffs, 0..1 (default 0.7).'),
   threshold: num(0.05, 0.95, 'Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius).'),
   foam: unit('How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5).'),
+  instant: { type: 'boolean', description: 'Puff immediately when each stroke finishes without needing heat (default false).' },
 });
 
 const GHOST = object('Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").', {

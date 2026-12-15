@@ -533,6 +533,104 @@ final class LitCache {
     }
 }
 
+/// Bilinearly interpolated value noise on `[0, 1)` over `PixerateRandom.hash2`, bit-exact with TS `smoothNoise2`.
+public func smoothNoise2(_ x: Double, _ y: Double, _ salt: Int) -> Double {
+    let ix = Int(JS.floor(x))
+    let iy = Int(JS.floor(y))
+    let fx = x - Double(ix)
+    let fy = y - Double(iy)
+    let ux = fx * fx * (3 - 2 * fx)
+    let uy = fy * fy * (3 - 2 * fy)
+    let a = PixerateRandom.hash2(ix, iy, salt)
+    let b = PixerateRandom.hash2(ix + 1, iy, salt)
+    let c = PixerateRandom.hash2(ix, iy + 1, salt)
+    let d = PixerateRandom.hash2(ix + 1, iy + 1, salt)
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy
+}
+
+/// Spatial thin-film thickness (nm, clamped `100..1000`) with domain-warped oil contours and edge meniscus.
+public func oilContourNm(_ wx: Double, _ wy: Double, _ baseNm: Double, _ contour: Double, _ edgeFactor: Double) -> Double {
+    guard contour > 0 else { return Swift.min(1000, Swift.max(100, baseNm)) }
+    let sx = wx / 48
+    let sy = wy / 48
+    let qx = smoothNoise2(sx, sy, 0x51a1) * 2 - 1
+    let qy = smoothNoise2(sx + 5.2, sy + 1.3, 0x51a2) * 2 - 1
+    let wx2 = sx + qx * 1.15
+    let wy2 = sy + qy * 1.15
+    let n1 = smoothNoise2(wx2, wy2, 0x51a3) * 2 - 1
+    let n2 = smoothNoise2(wx2 * 2.1 + 3.7, wy2 * 2.1 - 2.4, 0x51a4) * 2 - 1
+    let swirl = n1 * 0.72 + n2 * 0.28
+    let meniscus = (edgeFactor - 0.5) * 140
+    return Swift.min(1000, Swift.max(100, baseNm + contour * (swirl * 360 + meniscus)))
+}
+
+/// Post-stroke oil-slick settle flux (`1 -> 0` with cubic ease-out); exact `+0` at/past `durationMs`.
+public func oilSettleFlux(_ elapsedMs: Double, _ durationMs: Double) -> Double {
+    guard durationMs > 0, elapsedMs < durationMs else { return 0 }
+    let u = Swift.max(0, Swift.min(1, elapsedMs / durationMs))
+    let r = 1 - u
+    return r * r * r
+}
+
+/// Triangle-wave mirrors a shifted thickness back into `100..1000` nm.
+public func foldFilmNm(_ nm: Double) -> Double {
+    let x = (nm - 100) / 900
+    let m = x - 2 * JS.floor(x / 2)
+    let t = m <= 1 ? m : 2 - m
+    return 100 + t * 900
+}
+
+/// Settling mask & timing for view-only oil-slick animation.
+public struct FilmSettleData {
+    public var mask: TiledSurface
+    public var duration: Double
+    public var contour: Double
+}
+
+/// View-only oil-slick settling frame matching `renderFilmSettleSurface` in `thick.ts`.
+public func renderFilmSettleSurface(
+    _ baseFilm: TiledSurface,
+    _ mask: TiledSurface,
+    _ offset: LayerOffset,
+    _ contour: Double,
+    _ flux: Double
+) -> TiledSurface {
+    guard flux > 0, !mask.tiles.isEmpty else { return baseFilm }
+    var out = baseFilm.tiles
+    let span = 0.45 + 0.55 * contour
+    let drift = (1 - flux) * 2.2
+    for (key, maskTile) in mask.tiles {
+        guard let baseTile = baseFilm.tiles.get(key) else { continue }
+        let (tx, ty) = tileCoord(key)
+        var data = expandTile(baseTile, 4)
+        let mData = expandTile(maskTile, 1)
+        let ox = tx * TILE + offset.x
+        let oy = ty * TILE + offset.y
+        for y in 0..<TILE {
+            for x in 0..<TILE {
+                let p = y * TILE + x
+                let i = p * 4
+                let mv = mData[p]
+                if mv == 0 || data[i + 3] == 0 { continue }
+                let wx = Double(ox + x)
+                let wy = Double(oy + y)
+                let weight = Double(mv) / 255
+                let fx = wx / 44 + drift
+                let fy = wy / 44 - drift * 0.65
+                let flow =
+                    (smoothNoise2(fx, fy, 0x51b1) * 2 - 1) * 0.65 +
+                    (smoothNoise2(fx * 1.9 - drift * 0.8, fy * 1.9 + drift * 0.5, 0x51b2) * 2 - 1) * 0.35
+                let deltaNm = flux * weight * span * (180 + flow * 240)
+                let baseNm = 100 + (Double(data[i]) / 255) * 900
+                let nm = foldFilmNm(baseNm + deltaNm)
+                data[i] = JS.u8c(JS.round(((nm - 100) / 900) * 255))
+            }
+        }
+        if let finished = finishTile(data, 4, 0) { out.set(key, finished) } else { _ = out.delete(key) }
+    }
+    return TiledSurface(channels: 4, tiles: out, defaultValue: 0)
+}
+
 /**
  * Live thin-film buffer (`FilmBuffer`) for a stroke: deposits or erases the 4-channel film map
  * (R thickness 100..1000 nm → 0..255, G IOR 1.2..2.0 → 0..255, B 0, A film amount 0..255) in
@@ -547,6 +645,8 @@ public final class FilmBuffer {
     private var flockTiles = OrderedMap<TileKey, ByteTile>()
     /// The layer's flock channel before the stroke, when any.
     private let flockBase: TiledSurface?
+    private var settleMaskTiles = OrderedMap<TileKey, ByteTile>()
+    private var settleInfo: (duration: Double, contour: Double)?
 
     public init(_ base: TiledSurface, _ offset: LayerOffset = LayerOffset(x: 0, y: 0), _ mask: PaintSelection? = nil, _ flockBase: TiledSurface? = nil) {
         self.base = base
@@ -619,30 +719,55 @@ public final class FilmBuffer {
         return wx >= 0 && wy >= 0 && wx < m.width && wy < m.height ? Double(m.data[wy * m.width + wx]) / 255 : 0
     }
 
+    private lazy var outsideMask = ByteTile([UInt8](repeating: 0, count: TILE * TILE))
+
+    private func settleMaskTile(_ tx: Int, _ ty: Int) -> ByteTile {
+        let key = tileKeyIn(tx, ty)
+        if key < 0 { return outsideMask }
+        if let t = settleMaskTiles.get(key) { return t }
+        let t = ByteTile([UInt8](repeating: 0, count: TILE * TILE))
+        settleMaskTiles.set(key, t)
+        return t
+    }
+
     /// Deposits a dab's thin-film coat over `rect` (document pixels) with coverage `cov` and weight `opacity`.
     public func deposit(_ rect: RasterRect, _ cov: [Float], _ opacity: Double, _ pressure: Double, _ ir: IridescenceSettings) {
         if !(opacity > 0) { return }
         let pr = pressure.isFinite ? pressure : 0.5
-        let nm = Swift.min(1000, Swift.max(100, ir.thickness * (1 + ir.pressureToThickness * (pr - 0.5) * 2)))
-        let rVal = JS.round(((nm - 100) / 900) * 255)
+        let baseNm = Swift.min(1000, Swift.max(100, ir.thickness * (1 + ir.pressureToThickness * (pr - 0.5) * 2)))
+        let flatRVal = JS.round(((baseNm - 100) / 900) * 255)
         let gVal = JS.round(((ir.ior - 1.2) / 0.8) * 255)
+        let hasContour = ir.contour > 0
+        let hasSettle = ir.settle > 0
+        if hasSettle { settleInfo = (ir.settle, ir.contour) }
         let off = offset
         var p = 0
         for yy in 0..<rect.height {
             for xx in 0..<rect.width {
                 defer { p += 1 }
                 let wx = rect.x + xx, wy = rect.y + yy
-                let c = Swift.min(1, Double(cov[p]) * opacity * maskAt(wx, wy))
+                let covVal = Double(cov[p])
+                let c = Swift.min(1, covVal * opacity * maskAt(wx, wy))
                 if !(c > 0) { continue }
                 let lx = wx - off.x, ly = wy - off.y
-                let t = tile(lx >> 8, ly >> 8)
-                let i = ((ly & 255) * TILE + (lx & 255)) * 4
+                let tx = lx >> 8, ty = ly >> 8
+                let t = tile(tx, ty)
+                let localIdx = (ly & 255) * TILE + (lx & 255)
+                let i = localIdx * 4
+                let rVal = hasContour
+                    ? JS.round(((oilContourNm(Double(wx), Double(wy), baseNm, ir.contour, covVal) - 100) / 900) * 255)
+                    : flatRVal
                 let a0 = Double(t.data[i + 3]) / 255
                 let a1 = a0 + c * (1 - a0)
                 let w = a1 > 0 ? c / a1 : 1
                 t.data[i] = JS.u8c(JS.round(Double(t.data[i]) + (rVal - Double(t.data[i])) * w))
                 t.data[i + 1] = JS.u8c(JS.round(Double(t.data[i + 1]) + (gVal - Double(t.data[i + 1])) * w))
                 t.data[i + 3] = JS.u8c(JS.round(a1 * 255))
+                if hasSettle {
+                    let mt = settleMaskTile(tx, ty)
+                    let mc = JS.u8c(JS.round(c * 255))
+                    if mc > mt.data[localIdx] { mt.data[localIdx] = mc }
+                }
             }
         }
     }
@@ -721,6 +846,16 @@ public final class FilmBuffer {
         }
         return TiledSurface(channels: 4, tiles: out, defaultValue: 0)
     }
+
+    public func settleData() -> FilmSettleData? {
+        guard let settleInfo, !settleMaskTiles.isEmpty else { return nil }
+        var out = OrderedMap<TileKey, Tile>()
+        for (k, d) in settleMaskTiles {
+            if let t = finishTile(d.data, 1, 0) { out.set(k, t) }
+        }
+        if out.isEmpty { return nil }
+        return FilmSettleData(mask: TiledSurface(channels: 1, tiles: out, defaultValue: 0), duration: settleInfo.duration, contour: settleInfo.contour)
+    }
 }
 
 struct ThickStrokeInit {
@@ -769,6 +904,7 @@ final class ThickStrokeDriver {
     private var material = OrderedMap<TileKey, ByteTile>()
     private let film: FilmBuffer?
     private let puff: PuffBuffer?
+    private let instantPuff: Bool
     private let wax: PuffBuffer?
     private let waxSettingBytes: (Double, Double, Double)?
     private var paintColor = [0.0, 0.0, 0.0]
@@ -796,7 +932,8 @@ final class ThickStrokeDriver {
         makeState = make
         medium = TileMedium(i.target, blend: nil)
         film = b.iridescence != nil || b.glitter != nil || b.flock != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection, i.channels.flock) : nil
-        puff = b.puff != nil ? PuffBuffer(i.channels.puff ?? emptyPuff(), i.target.offset) : nil
+        instantPuff = b.puff?.instant == true
+        puff = b.puff != nil ? PuffBuffer(instantPuff ? emptyPuff() : (i.channels.puff ?? emptyPuff()), i.target.offset) : nil
         wax = b.encaustic != nil ? PuffBuffer(i.channels.wax ?? emptyWax(), i.target.offset) : nil
         waxSettingBytes = b.encaustic.map(waxBytes)
         if var g = i.paint {
@@ -820,13 +957,21 @@ final class ThickStrokeDriver {
     /// Opens copy `index` (a portal exit, #1011) at raw sample `from`.
     func openCopy(_ index: Int, _ from: Int) { gate.open(index, from) }
 
+    /// Auto-puff (`puff.instant == true`) charge accumulated during this stroke, or nil.
+    func instantPuffChannel() -> TiledSurface? {
+        instantPuff ? puff?.surface() : nil
+    }
+
+    /// Settling thin-film animation metadata for `iridescence.settle > 0`, or nil.
+    func filmSettleData() -> FilmSettleData? { film?.settleData() }
+
     /// The channels with the stroke so far.
     func channels() -> ThickChannels {
         var h = initValues.channels.height.tiles
         var m = initValues.channels.material.tiles
         for (k, d) in height { if let t = finishTile(d.data, 1, 0) { h.set(k, t) } else { _ = h.delete(k) } }
         for (k, d) in material { if let t = finishTile(d.data, 4, 0) { m.set(k, t) } else { _ = m.delete(k) } }
-        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: puff?.surface() ?? initValues.channels.puff, wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock)
+        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: instantPuff ? initValues.channels.puff : (puff?.surface() ?? initValues.channels.puff), wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock)
     }
 
     /// A tile nothing keeps: material writes past the surface range land here and are dropped (#852).

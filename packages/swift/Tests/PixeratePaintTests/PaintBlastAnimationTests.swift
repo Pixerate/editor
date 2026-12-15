@@ -47,7 +47,7 @@ final class PaintBlastAnimationTests: XCTestCase {
         XCTAssertEqual(hash(layerSurface(c, layerId), 128, 128), "f4cf5b9f 8337914")
         XCTAssertTrue(c.hasActiveBlastAnimation)
         XCTAssertTrue(c.blastAnimatingLayerIds.isEmpty, "no frame until the clock ticks")
-        for (t, expected) in [(1000.0, "60c93364 8462861"), (1100, "8e379c03 8455072"), (1400, "97a044f 8364558")] {
+        for (t, expected) in [(1000.0, "1eb13b48 8414063"), (1100, "969cdbc4 8422737"), (1400, "c6e8d94c 8338291")] {
             XCTAssertTrue(c.tickBlastAnimation(t))
             let frame = try XCTUnwrap(c.blastAnimation.layers[layerId], "frame at \(t)")
             XCTAssertEqual(hash(frame.surface, 128, 128), expected, "frame at \(t) ms")

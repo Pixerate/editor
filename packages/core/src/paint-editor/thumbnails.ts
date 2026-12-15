@@ -5,7 +5,7 @@
  */
 
 import { createHeatField } from './heat';
-import { bakePuff } from './puff';
+import { bakeInstantPuff, bakePuff } from './puff';
 import { brushChroma } from './chromic';
 import { marblingBrushOps, marblingDrop, renderMarblingBath, type MarblingOp } from './marbling';
 import { BRUSH_PREVIEW_DARK_PAPER, brushPreviewsOnDark } from '../brushes/preview';
@@ -185,7 +185,14 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
   // Puff paint is shown puffed, as it is once heated.
   // (`thick` is set in the session's callback, which TypeScript does not follow.)
   const laid = thick as ThickChannels | null;
-  if (laid?.puff?.tiles.size) {
+  const instantPuff = session.instantPuffChannel();
+  if (instantPuff && laid) {
+    const baked = bakeInstantPuff(result, laid, instantPuff);
+    if (baked) {
+      result = baked.color;
+      thick = baked.thick;
+    }
+  } else if (laid?.puff?.tiles.size) {
     const field = createHeatField(width, height);
     field.cells.fill(1);
     field.max = 1;

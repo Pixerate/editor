@@ -170,6 +170,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "beetle", name: "Beetle lacquer", basedOn: "scarab-lacquer", iridescence: { pressureToThickness: 0.55 } } }],
   },
   {
+    id: "iridescent-swirling-oil",
+    type: "iridescent",
+    host: "paint",
+    brief: "A swirling oil-slick paint for the paint editor over a dark base: rainbow thin-film rings puddle across every stroke and settle into place after lifting the pen.",
+    checks: [
+      { why: "swirling oil contours", expect: { brush: { iridescence: { contour: { $min: 0.4 } } } } },
+      { why: "post-stroke settling animation", expect: { brush: { iridescence: { settle: { $min: 0.5 } } } } },
+      defaultColour("dark ink/oil base", "r < 60 && g < 60 && b < 75"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "swirling-oil", name: "Swirling oil slick", basedOn: "oil-slick", iridescence: { contour: 0.9, settle: 2.5 } } }],
+  },
+  {
     id: "strands-fox-fur",
     type: "strands",
     host: "paint",
@@ -279,6 +291,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "secret-pen", name: "Secret pen", basedOn: "uv-marker", colour: { default: "#a855f7" } } }],
   },
   {
+    id: "ethereal-fluorescent-poster",
+    type: "ethereal",
+    host: "paint",
+    brief: "A visible day-glo fluorescent acrylic brush for poster lettering: bright neon lime in normal daylight, not invisible ink, that also glows strongly under UV blacklight.",
+    checks: [
+      { why: "visible fluorescent paint", expect: { brush: { fluorescence: { amount: { $min: 0.7 }, invisible: { $not: true } } } } },
+      { why: "thick acrylic body", expect: { brush: { behaviour: { surface: "thick" } } } },
+      defaultColour("neon lime", "g > 200 && r > 140 && b < 90"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "fluorescent-poster", name: "Fluorescent poster", basedOn: "fluorescent-acrylic", colour: { default: "#ccff00" } } }],
+  },
+  {
     id: "volatile-tight-whirl",
     type: "volatile",
     host: "paint",
@@ -310,6 +334,18 @@ const SCRATCH: Scratch[] = [
       defaultColour("deep green", "g > r + 20 && g > b && g < 140"),
     ],
     solution: [{ tool: "create_brush", args: { id: "heat-ink", name: "Green heat ink", basedOn: "thermo-ink", colour: { default: "#065f46" }, thermochromic: { hotColor: "#facc15" } } }],
+  },
+  {
+    id: "reactive-cloud-foam",
+    type: "reactive",
+    host: "paint",
+    brief: "An auto-puffing cloud foam brush for the paint editor: thick paint that immediately swells into pillowy, foamy ridges as soon as you finish a stroke without needing heat.",
+    checks: [
+      { why: "thick paint surface", expect: { brush: { behaviour: { surface: "thick" } } } },
+      { why: "auto-puff enabled", expect: { brush: { puff: { instant: true } } } },
+      { why: "foamy texture", expect: { brush: { puff: { foam: { $min: 0.5 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "cloud-foam", name: "Cloud foam", basedOn: "cloud-puff", puff: { foam: 0.8, instant: true } } }],
   },
   {
     id: "tool-soft-blender",

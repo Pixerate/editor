@@ -267,17 +267,28 @@ public struct IridescenceSettings: Equatable, Sendable {
     public var pressureToThickness: Double
     /// Film refractive index (1.2..2.0; 1.33 soap film, 1.5 lacquer, 1.7 pearl / chitin).
     public var ior: Double
+    /// Swirling spatial oil-slick film thickness contours and stroke-edge meniscus (0..1, default 0).
+    public var contour: Double
+    /// Post-stroke settling duration (s) over which oil film contours flow and settle (0..10, default 0).
+    public var settle: Double
 
-    public init(thickness: Double = 400, pressureToThickness: Double = 0, ior: Double = 1.5) {
+    public init(thickness: Double = 400, pressureToThickness: Double = 0, ior: Double = 1.5, contour: Double = 0, settle: Double = 0) {
         self.thickness = thickness
         self.pressureToThickness = pressureToThickness
         self.ior = ior
+        self.contour = contour
+        self.settle = settle
     }
 
-    var json: JSONValue { ["thickness": .number(thickness), "pressureToThickness": .number(pressureToThickness), "ior": .number(ior)] }
+    var json: JSONValue {
+        var o: JSONObject = ["thickness": .number(thickness), "pressureToThickness": .number(pressureToThickness), "ior": .number(ior)]
+        if contour > 0 { o["contour"] = .number(contour) }
+        if settle > 0 { o["settle"] = .number(settle) }
+        return .object(o)
+    }
 }
 
-public let DEFAULT_IRIDESCENCE = IridescenceSettings(thickness: 400, pressureToThickness: 0, ior: 1.5)
+public let DEFAULT_IRIDESCENCE = IridescenceSettings(thickness: 400, pressureToThickness: 0, ior: 1.5, contour: 0, settle: 0)
 
 func readIridescence(_ raw: JSONValue?, _ base: IridescenceSettings?) -> IridescenceSettings? {
     guard let raw else { return base }
@@ -287,7 +298,9 @@ func readIridescence(_ raw: JSONValue?, _ base: IridescenceSettings?) -> Iridesc
     return IridescenceSettings(
         thickness: rangeValue(r["thickness"], 100, 1000, b.thickness),
         pressureToThickness: unitValue(r["pressureToThickness"], b.pressureToThickness),
-        ior: rangeValue(r["ior"], 1.2, 2.0, b.ior)
+        ior: rangeValue(r["ior"], 1.2, 2.0, b.ior),
+        contour: unitValue(r["contour"], b.contour),
+        settle: rangeValue(r["settle"], 0, 10, b.settle)
     )
 }
 
@@ -302,7 +315,9 @@ public func withIridescence(_ brush: PaintBrush, _ patch: IridescenceSettings?) 
     next.iridescence = IridescenceSettings(
         thickness: Swift.min(1000, Swift.max(100, patch.thickness.isFinite ? patch.thickness : b.thickness)),
         pressureToThickness: Swift.min(1, Swift.max(0, patch.pressureToThickness.isFinite ? patch.pressureToThickness : b.pressureToThickness)),
-        ior: Swift.min(2.0, Swift.max(1.2, patch.ior.isFinite ? patch.ior : b.ior))
+        ior: Swift.min(2.0, Swift.max(1.2, patch.ior.isFinite ? patch.ior : b.ior)),
+        contour: Swift.min(1, Swift.max(0, patch.contour.isFinite ? patch.contour : b.contour)),
+        settle: Swift.min(10, Swift.max(0, patch.settle.isFinite ? patch.settle : b.settle))
     )
     return next
 }
@@ -363,24 +378,31 @@ public struct PuffSettings: Equatable, Sendable {
     public var threshold: Double
     /// How bubbly the puffed surface is (0..1, default 0.5).
     public var foam: Double
+    /// Puff immediately when each stroke finishes without needing heat (default false).
+    public var instant: Bool
 
-    public init(expansion: Double = 0.7, threshold: Double = 0.5, foam: Double = 0.5) {
+    public init(expansion: Double = 0.7, threshold: Double = 0.5, foam: Double = 0.5, instant: Bool = false) {
         self.expansion = expansion
         self.threshold = threshold
         self.foam = foam
+        self.instant = instant
     }
 
-    var json: JSONValue { ["expansion": .number(expansion), "threshold": .number(threshold), "foam": .number(foam)] }
+    var json: JSONValue {
+        var o: JSONObject = ["expansion": .number(expansion), "threshold": .number(threshold), "foam": .number(foam)]
+        if instant { o["instant"] = .bool(true) }
+        return .object(o)
+    }
 }
 
-public let DEFAULT_PUFF = PuffSettings(expansion: 0.7, threshold: 0.5, foam: 0.5)
+public let DEFAULT_PUFF = PuffSettings(expansion: 0.7, threshold: 0.5, foam: 0.5, instant: false)
 
 func readPuff(_ raw: JSONValue?, _ base: PuffSettings?) -> PuffSettings? {
     guard let raw else { return base }
     if raw == .null { return nil }
     guard let r = raw.objectValue else { return base }
     let b = base ?? DEFAULT_PUFF
-    return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam))
+    return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam), instant: boolValue(r["instant"], b.instant))
 }
 
 /// Encaustic wax (#1082): thick paint that melts where the canvas is hot, flows and blends, then sets (see `Wax.swift`).

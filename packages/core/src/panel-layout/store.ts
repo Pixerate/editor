@@ -1,10 +1,11 @@
-import { clampOrigin, gluedOrigin, rectContains, rubberband, tuckSlidesVertically } from './geometry';
+import { clampOrigin, gluedOrigin, magnetPull, rectContains, rubberband, tuckSlidesVertically } from './geometry';
 import { parseSavedPanelLayout, type PanelLayoutStorage, type SavedPanelLayout } from './storage';
 import {
   DEFAULT_PANEL_METRICS,
   NO_PANEL_INSETS,
   type PanelEdgeHold,
   type PanelGlue,
+  type PanelDock,
   type PanelId,
   type PanelInsets,
   type PanelLayoutMetrics,
@@ -40,6 +41,11 @@ export interface PanelLayoutOptions {
   saveDelay?: number;
   /** Size of a tucked panel's handle before it is measured. */
   handleSize?: PanelSize;
+  /**
+   * Where each panel goes the first time it is offered and after `reset()`. Panels without a
+   * dock stack in the right-hand column on their own.
+   */
+  defaultDock?: (panel: PanelId) => PanelDock | undefined;
 }
 
 type Listener = (snapshot: PanelLayoutSnapshot) => void;
@@ -86,6 +92,7 @@ export class PanelLayout {
   private readonly key: string;
   private readonly saveDelay: number;
   private readonly handleSize: PanelSize;
+  private readonly defaultDock?: (panel: PanelId) => PanelDock | undefined;
   private listeners = new Set<Listener>();
   private snapshot: PanelLayoutSnapshot;
   private touched = false;
@@ -99,6 +106,7 @@ export class PanelLayout {
     this.key = options.key ?? 'panel-layout';
     this.saveDelay = options.saveDelay ?? 250;
     this.handleSize = options.handleSize ?? { width: 132, height: 38 };
+    this.defaultDock = options.defaultDock;
     this.snapshot = this.makeSnapshot();
     this.ready = this.load();
   }
@@ -254,6 +262,7 @@ export class PanelLayout {
     for (const p of unseen) {
       this.known.push(p);
       if (!this.open.includes(p)) this.open.unshift(p);
+      this.joinDefaultGroup(p);
     }
     if (this.live && !this.isAvailable(this.live.panel) && this.tabs(this.live.panel).length === 0) {
       this.live = null;
@@ -448,7 +457,10 @@ export class PanelLayout {
     this.commit();
   }
 
-  /** Puts every panel back in the column, untucked and unfolded, and splits every tab group. */
+  /**
+   * Puts every panel back where it starts, untucked and unfolded: in its default dock's column
+   * and group, or the right-hand column on its own.
+   */
   reset(): void {
     this.touched = true;
     this.placements = {};
@@ -456,6 +468,9 @@ export class PanelLayout {
     this.activeTabs = {};
     this.folded.clear();
     this.live = null;
+    const offered = this.available ?? this.known;
+    const order = [...offered, ...this.known.filter((k) => !offered.includes(k))];
+    for (const p of order) this.joinDefaultGroup(p, order);
     this.commit();
   }
 
@@ -561,7 +576,7 @@ export class PanelLayout {
    */
   snap(panel: PanelId, proposed: PanelPoint, bounds: PanelSize, insets: PanelInsets = NO_PANEL_INSETS): PanelPlacement {
     const size = this.sizeOf(panel);
-    const { margin, gap, pull, tuckDistance, headerHeight } = this.metrics;
+    const { margin, gap, pull, magnet, tuckDistance, headerHeight } = this.metrics;
 
     if (bounds.width > size.width + margin * 2 && bounds.height > size.height + margin * 2) {
       const alongY = Math.max(margin, Math.min(proposed.y, bounds.height - 64));
@@ -636,9 +651,24 @@ export class PanelLayout {
       }
       return best;
     };
+    /** Outside `pull` but within `magnet`, the nearest target draws the panel part of the way. */
+    const attract = (cs: Candidate[], v: number): number => {
+      if (magnet <= pull) return v;
+      let target: number | undefined;
+      let distance = Infinity;
+      for (const c of cs) {
+        const d = Math.abs(c.value - v);
+        if (d <= magnet && d < distance) {
+          distance = d;
+          target = c.value;
+        }
+      }
+      if (target === undefined) return v;
+      return v + Math.sign(target - v) * magnetPull(distance, pull, magnet);
+    };
     const x = nearest(xs, origin.x);
     const y = nearest(ys, origin.y);
-    const snapped = { x: x?.value ?? origin.x, y: y?.value ?? origin.y };
+    const snapped = { x: x?.value ?? attract(xs, origin.x), y: y?.value ?? attract(ys, origin.y) };
     const rect: PanelRect = { ...snapped, ...size };
 
     const glues: { distance: number; glue: PanelGlue }[] = [];
@@ -706,22 +736,26 @@ export class PanelLayout {
     }
     const top = Math.max(margin, insets.top);
     const floor = bounds.height - Math.max(margin, insets.bottom);
-    let x = bounds.width - Math.max(margin, insets.right);
+    const side = this.dockSide(panel);
+    // Unmoved panels stack in a column against their dock's inset, wrapping inwards when full.
+    let edge = side === 'right' ? bounds.width - Math.max(margin, insets.right) : Math.max(margin, insets.left);
     let y = top;
     let columnWidth = 0;
+    const originFor = (width: number) => ({ x: side === 'right' ? edge - width : edge, y });
     for (const p of this.stackOrder()) {
-      if (this.placements[p]) continue;
+      if (this.placements[p] || this.dockSide(p) !== side) continue;
       const s = this.sizeOf(p);
       if (y > top && y + s.height > floor) {
-        x -= columnWidth + gap;
+        edge += side === 'right' ? -(columnWidth + gap) : columnWidth + gap;
         y = top;
         columnWidth = 0;
       }
       columnWidth = Math.max(columnWidth, s.width);
-      if (p === panel) return { ...clampOrigin({ x: x - s.width, y }, size, bounds, margin), ...size };
+      if (p === panel) return { ...clampOrigin(originFor(s.width), size, bounds, margin), ...size };
       y += s.height + gap;
     }
-    return { ...clampOrigin({ x: x - size.width, y: top }, size, bounds, margin), ...size };
+    y = top;
+    return { ...clampOrigin(originFor(size.width), size, bounds, margin), ...size };
   }
 
   /** Visible groups in the order the host lists their panels (the column order), not stacking order. */
@@ -737,6 +771,33 @@ export class PanelLayout {
       .map((p, i) => ({ p, r: rank(p), i }))
       .sort((a, b) => a.r - b.r || a.i - b.i)
       .map(({ p }) => p);
+  }
+
+  /**
+   * Opens `panel` as a tab of its default group's host: the first open panel of the group before
+   * it in `order` that heads its own frame and has not been moved.
+   */
+  private joinDefaultGroup(panel: PanelId, order: readonly PanelId[] = this.known): void {
+    const group = this.defaultDock?.(panel)?.group;
+    if (!group || this.tabHost(panel) || this.tabGroups[panel]?.length) return;
+    const before = order.slice(0, Math.max(0, order.indexOf(panel)));
+    const host = before.find(
+      (p) =>
+        p !== panel &&
+        this.open.includes(p) &&
+        this.tabHost(p) === undefined &&
+        !this.placements[p] &&
+        this.defaultDock?.(p)?.group === group
+    );
+    if (!host) return;
+    (this.tabGroups[host] ??= []).push(panel);
+    this.activeTabs[host] ??= host;
+    this.open = this.open.filter((p) => p !== panel);
+    this.open.unshift(panel);
+  }
+
+  private dockSide(root: PanelId): 'left' | 'right' {
+    return this.defaultDock?.(root)?.side ?? 'right';
   }
 
   private remember(panel: PanelId): void {
