@@ -327,4 +327,25 @@ describe('UV-fluorescent and thermochromic smart inks (#641)', () => {
       expect(brightestUv, `${brushId} glows under UV`).toBeGreaterThan(Math.max(paperPx[0], paperPx[1], paperPx[2]) * 0.6);
     }
   });
+
+  it('keeps every thermochromic stroke on a layer, so heat turns them all, painted at once or live', () => {
+    // Strokes 300 px apart sit in different 256 px tiles: a new stroke must not drop the earlier ones' tiles.
+    const W = 800;
+    const c = new PaintEditorController({ width: W, height: 120, paper: 'smooth' });
+    const xs = [40, 340, 640];
+    const line = (x0: number) => [0, 1, 2, 3, 4].map((i) => ({ x: x0 + i * 15, y: 60, pressure: 1 }));
+    c.paintStroke({ brushId: 'thermo-ink', seed: 1, points: line(xs[0]) });
+    c.paintStroke({ brushId: 'thermo-ink', seed: 2, points: line(xs[1]) });
+    const s = c.beginStroke({ brushId: 'thermo-ink', seed: 3, start: line(xs[2])[0] });
+    s.push(line(xs[2]).slice(1));
+    s.end();
+    expect(c.thermochromicLayerIds()).toHaveLength(1);
+    c.paintHeat({ points: xs.map((x) => ({ x: x + 30, y: 60 })), radius: 60, temperature: 1 });
+    for (const x of xs) {
+      const px = pixelAt(c.compositePixels(), x + 30, 60);
+      // Hot thermo-ink is orange (#ff7a18): red well over blue.
+      expect(px[0], `stroke at x=${x}`).toBeGreaterThan(200);
+      expect(px[0]).toBeGreaterThan(px[2]);
+    }
+  });
 });
