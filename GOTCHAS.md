@@ -5542,7 +5542,7 @@ All contributors and AI assistants should check this file before starting work a
 
 - **Issue / Symptom**: Rippling UV, thermochromic, sun or glow paint moved the colour but left its glow, heat or UV response where it was; a ripple over invisible ink did nothing at all.
 - **Root Cause**: Single-layer strokes keep `doc.fluor`, `thermo`, `chroma`, `phosphor` and `ferro` in step through twin strokes. Engines that change several layers through their own driver (`isSpecialEngine` in `controller.ts`) make no twins, so only the channels the driver handles move.
-- **Solution / Workaround**: Pass each layer's channels to the driver and return them with its outputs, as `RippleTarget.baseInks` and `RippleLayerOutput.inks` do, and count a moved ink as a change (invisible ink has no colour to differ). Resample fluorescence and phosphor as colour, take thermochromic and chroma by nearest pixel (their alpha is a code), and ferrofluid as one channel. Do the same in the Swift port.
+- **Solution / Workaround**: Pass each layer's channels to the driver and return them with its outputs, as `baseInks` on the targets and `inks` on the outputs of the ripple and antimatter drivers do (`LayerInks`, `layerInksOf`, `withLayerInks`), and count a moved ink as a change (invisible ink has no colour to differ). Resample fluorescence and phosphor as colour, take thermochromic and chroma by nearest pixel (their alpha is a code), and ferrofluid as one channel. Do the same in the Swift port.
 
 ### [core/paint-editor] The Film Channel's Blue Byte Is Packed Glitter: Never Interpolate or Zero It
 

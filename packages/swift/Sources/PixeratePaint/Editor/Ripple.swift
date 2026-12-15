@@ -29,22 +29,8 @@ public struct RippleStrokeSummary: Equatable, Sendable {
     }
 }
 
-/// The smart-ink and ferrofluid channels painted with a layer, which a ripple moves with its paint.
-public struct RippleInks {
-    public var fluor: TiledSurface?
-    public var thermo: TiledSurface?
-    public var chroma: TiledSurface?
-    public var phosphor: TiledSurface?
-    public var ferro: TiledSurface?
-
-    public init(fluor: TiledSurface? = nil, thermo: TiledSurface? = nil, chroma: TiledSurface? = nil, phosphor: TiledSurface? = nil, ferro: TiledSurface? = nil) {
-        self.fluor = fluor
-        self.thermo = thermo
-        self.chroma = chroma
-        self.phosphor = phosphor
-        self.ferro = ferro
-    }
-}
+/// The ink channels a ripple moves with a layer's paint.
+public typealias RippleInks = LayerInks
 
 public struct RippleTarget {
     public var id: String

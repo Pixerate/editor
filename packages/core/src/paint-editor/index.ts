@@ -21,6 +21,7 @@ export * from './brushes';
 export * from './engine';
 export * from './dab-stroke';
 export * from './antimatter';
+export * from './layer-inks';
 export * from './ripple';
 export * from './stroke';
 export * from './erase-gesture';

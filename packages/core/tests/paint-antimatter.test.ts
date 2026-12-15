@@ -11,7 +11,7 @@ import {
   type PaintPixelLayer,
 } from '../src/paint-editor';
 import { BRUSH_PRESETS, migrateBrushV1, resolveBrush } from '../src/brushes';
-import { readPixel } from '../src/raster/surface';
+import { readPixel, readRegion, type TiledSurface } from '../src/raster/surface';
 import { ToolRegistry } from '../src/tools';
 
 function createEditor(width = 128, height = 128): PaintEditorController {
@@ -781,5 +781,73 @@ describe('Antimatter review fixes (#714)', () => {
     expect(Array.from(c.compositePixels().data)).toEqual(Array.from(committedFinal.data));
     expect(c.document.light?.[layerId]).toBeUndefined();
     player.stop();
+  });
+
+  it('burns smart inks and ferrofluid under the blast, keeps them elsewhere, and undoes them together', () => {
+    const hashes: Record<string, number> = {};
+    for (const [brushId, key] of [
+      ['fluorescent-marker', 'fluor'],
+      ['thermo-ink', 'thermo'],
+      ['sun-ink', 'chroma'],
+      ['glow-paint', 'phosphor'],
+      ['ferrofluid', 'ferro'],
+    ] as const) {
+      const c = createEditor();
+      const id = c.document.activeLayerId!;
+      c.setColor('#22c55e');
+      c.paintStroke({ brushId, brush: { tip: { size: 30 } }, points: [{ x: 24, y: 64, pressure: 1 }, { x: 104, y: 64, pressure: 1 }] });
+      const channel = () => c.document[key]?.[id] as TiledSurface;
+      const at = (s: TiledSurface, x: number) => Array.from(readPixel(s, x, 64));
+      const before = channel();
+      const last = key === 'ferro' ? 0 : 3;
+      expect(at(before, 64)[last], brushId).toBeGreaterThan(0);
+
+      const r = c.paintStroke({
+        brushId: 'antimatter',
+        brush: { tip: { size: 16 }, antimatter: { annihilate: 0.5, sparks: 0, duration: 0 } },
+        points: [{ x: 64, y: 64, pressure: 1 }],
+      });
+      expect(r.antimatter?.layers, brushId).toEqual([id]);
+      if (key === 'ferro') {
+        // Matter: half of it goes, as half the paint does.
+        expect(at(channel(), 64)[0]! / at(before, 64)[0]!).toBeCloseTo(0.5, 1);
+      } else {
+        expect(at(channel(), 64), brushId).toEqual([0, 0, 0, 0]);
+      }
+      // Out of the blast's reach nothing changes, and a code channel only ever keeps or loses its codes.
+      expect(at(channel(), 28), brushId).toEqual(at(before, 28));
+      const bytes = readRegion(channel(), { x: 0, y: 0, width: 128, height: 128 });
+      if (key === 'thermo' || key === 'chroma') {
+        const was = readRegion(before, { x: 0, y: 0, width: 128, height: 128 });
+        for (let i = 3; i < bytes.length; i += 4) expect(bytes[i] === 0 || bytes[i] === was[i]).toBe(true);
+      }
+      let h = 0x811c9dc5;
+      for (const b of bytes) h = Math.imul(h ^ b, 0x01000193);
+      hashes[key] = h >>> 0;
+
+      const doc = c.document;
+      c.undo();
+      expect(channel(), brushId).toBe(before);
+      c.redo();
+      expect(c.document[key], brushId).toEqual(doc[key]);
+    }
+    // The Swift port's PaintAntimatterInkTests checks the same bytes.
+    expect(hashes).toEqual({ fluor: 496422139, thermo: 192892421, chroma: 385428205, phosphor: 931300223, ferro: 784450114 });
+  });
+
+  it('keeps ferrofluid on a layer with locked transparency, and drops a channel burned to nothing', () => {
+    const c = createEditor();
+    const id = c.document.activeLayerId!;
+    c.paintStroke({ brushId: 'ferrofluid', brush: { tip: { size: 12 } }, points: [{ x: 64, y: 64, pressure: 1 }] });
+    const ferro = c.document.ferro![id];
+    const blast = () => c.paintStroke({ brushId: 'antimatter', brush: { tip: { size: 60 }, antimatter: { annihilate: 1, sparks: 0, duration: 0, threshold: 0.01 } }, points: [{ x: 64, y: 64, pressure: 1 }] });
+    c.updateLayer(id, { locks: { transparency: true } });
+    expect(blast().antimatter?.blasts).toBe(1);
+    expect(c.document.ferro![id]).toBe(ferro);
+    c.undo();
+    c.updateLayer(id, { locks: { transparency: false } });
+    expect(blast().antimatter?.blasts).toBe(1);
+    expect(c.document.ferro?.[id]).toBeUndefined();
+    expect(c.document.ferroSettings?.[id]).toBeUndefined();
   });
 });
