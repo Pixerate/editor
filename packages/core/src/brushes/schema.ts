@@ -452,11 +452,12 @@ const ELASTIC = object('Elastic paint: the stroke stays springy after the pen li
   pins: oneOf(['ends', 'start', 'none'], 'Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held).'),
 });
 
-const SHY = object('Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.', {
+const SHY = object('Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.', {
   reach: num(4, 120, 'How far away it notices a stroke, px from its edge (4..120, default 24).'),
-  speed: num(1, 40, 'The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8).'),
+  speed: num(1, 40, 'The most its nearest part retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8).'),
   recover: num(0, 1, 'The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled).'),
   afraid: oneOf(['cursor', 'paint', 'both'], 'What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint\'s edge) or both (default).'),
+  falloff: num(8, 400, 'How far one flinch spreads along the stroke, px from its point nearest the stroke that scared it (8..400, default 48): the move fades smoothly to nothing there, so the stroke bends away and its far parts stay put. Never less than twice the move, so the paint stays joined. Large values move a short stroke almost as one piece.'),
 });
 
 const TIME = object('Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor\'s undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.', {

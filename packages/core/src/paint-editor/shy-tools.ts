@@ -1,8 +1,8 @@
 /**
  * Shy paint tools (#839): see the shy strokes the painting watches (where each sits now and how
- * often it has fled) and calm them so they stay put. Shy strokes are painted with a brush that has
- * the `shy` facet (`paint_stroke` / `stroke_path`); a later stroke that comes within reach makes one
- * move away in that stroke's undo step, reported as `shyMoves`.
+ * often it has flinched) and calm them so they stay put. Shy strokes are painted with a brush that has
+ * the `shy` facet (`paint_stroke` / `stroke_path`); a later stroke that comes within reach makes the
+ * part of one nearest it bend away in that stroke's undo step, reported as `shyMoves`.
  */
 
 import type { PaintAgentTool } from './hosted';
@@ -17,7 +17,7 @@ export function createShyTools(c: PaintEditorController): PaintAgentTool[] {
     {
       name: 'list_shy',
       title: 'List shy paint',
-      description: 'Lists the shy strokes the painting watches (strokes painted with a shy brush: wallflower, skittish, or any brush with a shy facet), in the order they were laid: each one\'s id (y1, y2, …), strokeId, layerId, offset (whole px its paint now sits from where it was laid), retreats (how many times it has fled), bounds (where its paint is now, px; null when its stroke is gone), reach (px from its edge it notices a stroke within) and afraid (cursor, paint or both). Call it before painting near shy paint, to see what will move. Changes nothing.',
+      description: 'Lists the shy strokes the painting watches (strokes painted with a shy brush: wallflower, skittish, or any brush with a shy facet), in the order they were laid: each one\'s id (y1, y2, …), strokeId, layerId, offset (whole px the most moved part of it now sits from where it was laid: shy paint bends locally, so other parts moved less and far parts not at all), retreats (how many times it has flinched), bounds (where its paint is now, px; null when its stroke is gone), reach (px from its edge it notices a stroke within), afraid (cursor, paint or both) and falloff (px along the stroke one flinch spreads from the point nearest the intruder). Call it before painting near shy paint, to see what will move. Changes nothing.',
       inputSchema: EMPTY,
       annotations: { title: 'List shy paint', ...READ },
       coordinates: { in: [], out: ['shy[].bounds', 'shy[].offset'] },

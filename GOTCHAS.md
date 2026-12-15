@@ -5669,3 +5669,9 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: In a Svelte 5 component that passes a `children` snippet into a child component while taking one itself (`PanelTip.svelte`): The tooltip wrapper renders itself forever (stack overflow), or renders the wrong content.
 - **Root Cause**: Inside `<Tooltip>{#snippet children(props)}{@render children(props)}{/snippet}</Tooltip>`, the inner `children` snippet shadows the prop of the same name, so the snippet renders itself.
 - **Solution / Workaround**: Rename the prop when destructuring (`let { children: trigger } = $props()`) and render `trigger` inside the inner snippet.
+
+### [core|swift/paint] A Shy Stroke's Recorded Points Are Too Few to Bend
+
+- **Issue / Symptom**: Bending only part of a shy stroke (#839 local flinch) moved nothing visible, or moved the whole stroke, for a stroke painted from two points (`paint_stroke` with a start and an end): its path had one segment, so a bend could only move its ends.
+- **Root Cause**: `RecordedStroke.points` holds the pen points as given, not the dabs, and a straight drag from an agent or a test has only two of them. A bend moves path points, so a path with few points has nothing between its ends to move.
+- **Solution / Workaround**: Shy paint measures and bends `shyShape(points)`, the path resampled every 4 px along its length (at most 128 points), and saves each point's shift as the entry's `bend`. Any feature that deforms part of a recorded stroke should resample it the same way first. Keep the resampling in `shy.ts` and `Shy.swift` identical (√ rather than `Math.hypot`), or the saved bend no longer lines up with the shape and the ports disagree.
