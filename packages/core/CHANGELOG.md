@@ -1,5 +1,14 @@
 # @pixerate/editor
 
+## 0.417.0
+
+### Minor Changes
+
+- 941270c: Add post-stroke gradient colour cycling (`motion.cycleDuration` and `motion.cycleTurns`), `gradientCyclePhase` and `PaintGradientSampler` phase shifting across TypeScript and Swift, `PaintEditorController` gradient cycle playback, and the `prism-sweep` and `prism-paint` rainbow presets.
+- ab71145: Add reflective liquid metal paint (`behaviour.thick.reflection` / `impasto.reflection`) with cached 1/4-res surroundings + studio environment reflections (`ReflectionEnv`), Fresnel & horizon shading, cross-layer live updates, JSON serialization, presets (`liquid-metal`, `liquid-gold`, `liquid-chrome`), and bit-exact Swift parity.
+- f43a1ae: Upgrade puff paint relief with multi-scale pillowed lobes (`puffLobeAt`) and deeply carved cellular pores with cavity ambient occlusion, add `puff.instant` auto-puff on stroke completion (`bakeInstantPuff`), and ship the `cloud-puff` and `sponge-puff` presets across TypeScript and Swift.
+- 2843439: Add water-ripple distortion paint (`marks.kind: 'ripple'`, `engine: 'ripple'`) with concentric damped radial wave displacement, specular crest sheen, multi-layer targeting at and below the active layer, view-only outward wavefront animation, presets `water-ripple` and `shockwave-ripple`, and full Swift parity. Light, relief (reflection included), smart inks and ferrofluid move with the paint they belong to.
+
 ## 0.416.0
 
 ### Minor Changes

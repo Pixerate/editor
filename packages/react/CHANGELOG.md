@@ -1,5 +1,20 @@
 # @pixerate/editor-react
 
+## 0.247.0
+
+### Minor Changes
+
+- ab71145: Add reflective liquid metal paint (`behaviour.thick.reflection` / `impasto.reflection`) with cached 1/4-res surroundings + studio environment reflections (`ReflectionEnv`), Fresnel & horizon shading, cross-layer live updates, JSON serialization, presets (`liquid-metal`, `liquid-gold`, `liquid-chrome`), and bit-exact Swift parity.
+- 2843439: Add water-ripple distortion paint (`marks.kind: 'ripple'`, `engine: 'ripple'`) with concentric damped radial wave displacement, specular crest sheen, multi-layer targeting at and below the active layer, view-only outward wavefront animation, presets `water-ripple` and `shockwave-ripple`, and full Swift parity. Light, relief (reflection included), smart inks and ferrofluid move with the paint they belong to.
+
+### Patch Changes
+
+- Updated dependencies [941270c]
+- Updated dependencies [ab71145]
+- Updated dependencies [f43a1ae]
+- Updated dependencies [2843439]
+  - @pixerate/editor@0.417.0
+
 ## 0.246.0
 
 ### Minor Changes
