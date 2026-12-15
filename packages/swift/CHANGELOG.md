@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.142.1
+
+### Patch Changes
+
+- 9d2d900: Every thermochromic, photochromic and hydrochromic stroke on a layer now reacts to heat, sunlight or water. A new stroke used to drop the earlier strokes' ink from the layer's channel wherever they sat in other 256 px tiles, so only the latest stroke changed colour.
+
 ## 0.142.0
 
 ### Minor Changes
