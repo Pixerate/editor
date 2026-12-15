@@ -14,12 +14,16 @@
 	} from '@pixerate/editor/panel-layout';
 	import type { PanelLayoutState } from './panelLayoutState.svelte.js';
 	import { SpringPoint } from './springPoint.svelte.js';
-	import { panelPresence, springTransition, tabSwap } from './motion.js';
+	import { panelPresence, springCurve, springTransition, tabSwap } from './motion.js';
+	import { getPanelChrome, panelClass, withTip } from './chrome.js';
+	import PanelTip from './PanelTip.svelte';
 
 	/**
 	 * One floating panel (or tab group) of a `PanelWorkspace`: drag its title bar to move it,
 	 * double-click it or use the chevron to fold it, drop it on another panel's header to join it
-	 * as a tab, push it to the workspace border to tuck it there as a handle, or close it.
+	 * as a tab, push it to the workspace border to tuck it there as a handle, or close it. A folded
+	 * tab group shows one row per tab, still one group. Its look and tooltips come from the host's
+	 * chrome (`setPanelChrome`) when there is one.
 	 */
 	interface Props {
 		layout: PanelLayoutState;
@@ -67,6 +71,17 @@
 	const isTabTarget = $derived(layout.live?.placement.tabInto === root);
 	const lifted = $derived(!!live && !tuck);
 	const uid = $props.id();
+	const chrome = getPanelChrome();
+	const cls = (part: Parameters<typeof panelClass>[1]) => panelClass(chrome, part);
+
+	/** Keeps the selected tab in view when the tab strip is scrolled. */
+	function scrollWhenActive(on: boolean) {
+		return (el: HTMLElement) => {
+			if (on) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+		};
+	}
+	/** A folded group: a row for each tab under the title bar. */
+	const stackedRows = $derived(folded && tabs.length > 1 ? tabs.filter((t) => t !== active) : []);
 
 	const spring = new SpringPoint(untrack(() => ({ x: frame.x, y: frame.y })), {
 		params: PANEL_MOTION.settle,
@@ -87,7 +102,36 @@
 			}
 			const velocity = releases.get(root);
 			releases.delete(root);
-			spring.set(target, { velocity });
+			spring.set(target, { velocity, params: settleParams(layout.placementOf(root)) });
+		});
+	});
+
+	/** How a panel comes to rest depends on what it landed on. */
+	function settleParams(placement: ReturnType<typeof layout.placementOf>) {
+		if (placement?.tuck) return PANEL_MOTION.tuck;
+		if (placement?.glue) return PANEL_MOTION.glue;
+		if (placement?.holdX || placement?.holdY) return PANEL_MOTION.snap;
+		return PANEL_MOTION.settle;
+	}
+
+	// A short pop when another panel joins this group as a tab, or this panel glues to another.
+	let seenTabs = untrack(() => tabs.length);
+	let seenGlue = untrack(() => layout.placementOf(root)?.glue?.host);
+	$effect(() => {
+		const count = tabs.length;
+		const glueHost = live ? seenGlue : layout.placementOf(root)?.glue?.host;
+		untrack(() => {
+			const joined = count > seenTabs;
+			const glued = !!glueHost && glueHost !== seenGlue;
+			seenTabs = count;
+			seenGlue = glueHost;
+			if ((joined || glued) && card && !reduced && typeof card.animate === 'function') {
+				const curve = springCurve(PANEL_MOTION.pop);
+				card.animate([{ scale: String(PANEL_MOTION.popScale) }, { scale: '1' }], {
+					duration: curve.duration,
+					easing: curve.easing
+				});
+			}
 		});
 	});
 
@@ -349,8 +393,13 @@
 		bottom: 'rounded-t-2xl border-b-0'
 	};
 
-	const controlClass =
-		'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-foreground hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring';
+	const controlClass = `inline-flex size-8 shrink-0 items-center justify-center ${cls('control')}`;
+
+	function openTab(tab: PanelId) {
+		if (suppressClick) return;
+		layout.selectTab(tab);
+		layout.setFolded(root, false);
+	}
 </script>
 
 <div
@@ -366,31 +415,34 @@
 >
 	{#if tuck}
 		{@const extra = tabs.length - 1}
-		<button
-			bind:this={handle}
-			type="button"
-			class="flex touch-none items-center gap-1.5 border border-border bg-background/95 px-3 py-2 text-xs font-semibold whitespace-nowrap text-foreground shadow-lg backdrop-blur select-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring {handleCorners[tuck.side]}"
-			aria-label="Show {titleOf(active)}{extra > 0 ? ` and ${extra} more` : ''}"
-			title="Slide along the edge, pull out or click to show"
-			onpointerdown={onHandlePointerDown}
-			onclick={onHandleClick}
-			in:panelPresence={{ reduced, origin: tuck.side, scale: 0.94, from: tuck.side }}
-		>
-			{#if tuck.side === 'right'}<span class="h-5 w-1 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>{/if}
-			{#if tuck.side === 'bottom'}<span class="h-1 w-5 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>{/if}
-			{#if icon}<span class="inline-flex size-4 items-center justify-center" aria-hidden="true">{@render icon(active)}</span>{/if}
-			<span>{titleOf(active)}{extra > 0 ? ` +${extra}` : ''}</span>
-			{#if tuck.side === 'left'}<span class="h-5 w-1 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>{/if}
-			{#if tuck.side === 'top'}<span class="h-1 w-5 rounded-full bg-muted-foreground/60" aria-hidden="true"></span>{/if}
-		</button>
+		<PanelTip content="Slide along the edge, pull out or click to show" side={tuck.side === 'left' ? 'right' : tuck.side === 'right' ? 'left' : tuck.side === 'top' ? 'bottom' : 'top'}>
+			{#snippet children(tip)}
+				<button
+					bind:this={handle}
+					type="button"
+					class="flex touch-none items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap select-none focus-visible:outline-2 focus-visible:outline-ring {cls('handle')} {handleCorners[tuck.side]}"
+					aria-label="Show {titleOf(active)}{extra > 0 ? ` and ${extra} more` : ''}"
+					{...withTip(tip, { onpointerdown: onHandlePointerDown, onclick: onHandleClick })}
+					in:panelPresence={{ reduced, origin: tuck.side, scale: 0.94, from: tuck.side }}
+				>
+					{#if tuck.side === 'right'}<span class="h-5 w-1 rounded-full {cls('grip')}" aria-hidden="true"></span>{/if}
+					{#if tuck.side === 'bottom'}<span class="h-1 w-5 rounded-full {cls('grip')}" aria-hidden="true"></span>{/if}
+					{#if icon}<span class="inline-flex size-4 items-center justify-center" aria-hidden="true">{@render icon(active)}</span>{/if}
+					<span>{titleOf(active)}{extra > 0 ? ` +${extra}` : ''}</span>
+					{#if tuck.side === 'left'}<span class="h-5 w-1 rounded-full {cls('grip')}" aria-hidden="true"></span>{/if}
+					{#if tuck.side === 'top'}<span class="h-1 w-5 rounded-full {cls('grip')}" aria-hidden="true"></span>{/if}
+				</button>
+			{/snippet}
+		</PanelTip>
 	{:else}
 		<div
 			role="group"
 			bind:this={card}
-			class="relative flex flex-col overflow-hidden rounded-[18px] border border-border bg-background/95 text-foreground shadow-xl backdrop-blur"
+			class="relative flex flex-col overflow-hidden rounded-[18px] {cls('surface')}"
 			style:width="{width}px"
 			style:transform={lifted && !reduced ? `scale(${PANEL_MOTION.lift})` : undefined}
-			style:transition={springTransition(['transform'], PANEL_MOTION.snappy, reduced)}
+			style:box-shadow={lifted ? PANEL_MOTION.liftShadow : undefined}
+			style:transition={springTransition(['transform', 'box-shadow'], PANEL_MOTION.snappy, reduced)}
 			aria-labelledby="{uid}-title"
 			in:panelPresence={{ reduced, origin: growFrom }}
 		>
@@ -405,57 +457,71 @@
 					if (!(e.target as Element).closest('[data-panel-control]')) layout.toggleFolded(root);
 				}}
 			>
-				<button
-					type="button"
-					class="flex h-8 w-5 shrink-0 cursor-grab items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing"
-					aria-label="Move {titleOf(active)} panel (arrow keys)"
-					title="Drag to move; drop on another panel to make tabs"
-					onkeydown={onGripKey}
-				>
-					<span class="h-[18px] w-1 rounded-full bg-muted-foreground/50" aria-hidden="true"></span>
-				</button>
-				{#if tabs.length === 1}
+				<PanelTip content="Drag to move; drop on another panel to make tabs">
+					{#snippet children(tip)}
+						<button
+							type="button"
+							class="flex h-8 w-5 shrink-0 cursor-grab items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing"
+							aria-label="Move {titleOf(active)} panel (arrow keys)"
+							{...withTip(tip, { onkeydown: onGripKey })}
+						>
+							<span class="h-[18px] w-1 rounded-full {cls('grip')}" aria-hidden="true"></span>
+						</button>
+					{/snippet}
+				</PanelTip>
+				{#if tabs.length === 1 || stackedRows.length}
 					{#if icon}<span class="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground" aria-hidden="true">{@render icon(active)}</span>{/if}
-					<h2 id="{uid}-title" class="min-w-0 flex-1 cursor-grab truncate text-sm font-semibold">{titleOf(active)}</h2>
+					<h2 id="{uid}-title" class="min-w-0 flex-1 cursor-grab truncate text-sm font-semibold">
+						{titleOf(active)}{#if stackedRows.length}<span class="sr-only">, {stackedRows.map(titleOf).join(', ')}</span>{/if}
+					</h2>
 				{:else}
 					<h2 id="{uid}-title" class="sr-only">{tabs.map(titleOf).join(', ')}</h2>
 					<div role="tablist" aria-label="Tabs" class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
 						{#each tabs as tab, i (tab)}
 							{@const on = tab === active}
-							<button
-								type="button"
-								role="tab"
-								id="{uid}-tab-{i}"
-								aria-selected={on}
-								aria-controls="{uid}-body"
-								tabindex={on ? 0 : -1}
-								data-panel-tab={tab}
-								title="{titleOf(tab)} (drag out to separate)"
-								class="flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring {on
-									? 'border-primary/50 bg-primary/15 font-semibold text-foreground'
-									: 'border-transparent bg-foreground/5 font-medium text-muted-foreground hover:text-foreground'}"
-								onclick={() => layout.selectTab(tab)}
-								onkeydown={(e) => onTabKey(e, i)}
-							>
-								{#if icon}<span class="inline-flex size-3.5 items-center justify-center" aria-hidden="true">{@render icon(tab)}</span>{/if}
-								{titleOf(tab)}
-							</button>
+							<PanelTip content="{titleOf(tab)} (drag out to separate)">
+								{#snippet children(tip)}
+									<button
+										type="button"
+										role="tab"
+										id="{uid}-tab-{i}"
+										aria-selected={on}
+										aria-controls="{uid}-body"
+										tabindex={on ? 0 : -1}
+										data-panel-tab={tab}
+										{@attach scrollWhenActive(on)}
+										class="flex shrink-0 items-center gap-1 rounded-full border {icon && !on ? 'px-1.5' : 'px-2.5'} py-1 text-xs whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring {on
+											? cls('tabActive')
+											: cls('tab')}"
+										{...withTip(tip, { onclick: () => layout.selectTab(tab), onkeydown: (e: KeyboardEvent) => onTabKey(e, i) })}
+									>
+										{#if icon}<span class="inline-flex size-3.5 items-center justify-center" aria-hidden="true">{@render icon(tab)}</span>{/if}
+										<!-- With icons, only the active tab spells out its title, so several fit the strip. -->
+										<span class={icon && !on ? 'sr-only' : undefined}>{titleOf(tab)}</span>
+									</button>
+								{/snippet}
+							</PanelTip>
 						{/each}
 					</div>
 				{/if}
 				<div class="flex shrink-0 items-center gap-1.5">
+					<PanelTip content="Tuck to the edge">
+						{#snippet children(tip)}
 					<button
 						type="button"
 						data-panel-control
 						class={controlClass}
 						aria-label="Tuck {titleOf(active)} to the edge"
-						title="Tuck to the edge"
-						onclick={tuckNearest}
+						{...withTip(tip, { onclick: tuckNearest })}
 					>
 						<svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 							<path d="M13.5 2.5v11M3 8h7M7 4.5 10.5 8 7 11.5" />
 						</svg>
 					</button>
+						{/snippet}
+					</PanelTip>
+					<PanelTip content={folded ? 'Unfold' : 'Fold'}>
+						{#snippet children(tip)}
 					<button
 						type="button"
 						data-panel-control
@@ -463,8 +529,7 @@
 						aria-label="{folded ? 'Unfold' : 'Fold'} {titleOf(active)}"
 						aria-expanded={!folded}
 						aria-controls="{uid}-body"
-						title={folded ? 'Unfold' : 'Fold'}
-						onclick={() => layout.toggleFolded(root)}
+						{...withTip(tip, { onclick: () => layout.toggleFolded(root) })}
 					>
 						<svg
 							viewBox="0 0 16 16"
@@ -481,20 +546,48 @@
 							<path d="M4 10l4-4 4 4" />
 						</svg>
 					</button>
+						{/snippet}
+					</PanelTip>
+					<PanelTip content="Close">
+						{#snippet children(tip)}
 					<button
 						type="button"
 						data-panel-control
 						class={controlClass}
 						aria-label={tabs.length > 1 ? `Close the ${titleOf(active)} tab` : `Close ${titleOf(active)}`}
-						title="Close"
-						onclick={() => layout.close(active)}
+						{...withTip(tip, { onclick: () => layout.close(active) })}
 					>
 						<svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
 							<path d="M4 4l8 8M12 4l-8 8" />
 						</svg>
 					</button>
+						{/snippet}
+					</PanelTip>
 				</div>
 			</div>
+			{#if stackedRows.length}
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					data-panel-folded-stack
+					class="flex touch-none flex-col border-t border-border/60 py-1 select-none"
+					onpointerdown={onHeaderPointerDown}
+					onclickcapture={onHeaderClickCapture}
+				>
+					{#each stackedRows as tab (tab)}
+						<button
+							type="button"
+							data-panel-folded-row={tab}
+							class="mx-1 flex h-8 items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring {cls('foldedRow')}"
+							aria-label="Show {titleOf(tab)}"
+							onclick={() => openTab(tab)}
+							in:panelPresence={{ reduced, origin: 'top center', scale: 0.98 }}
+						>
+							{#if icon}<span class="inline-flex size-3.5 shrink-0 items-center justify-center" aria-hidden="true">{@render icon(tab)}</span>{/if}
+							<span class="truncate">{titleOf(tab)}</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
 			<div
 				class="grid"
 				style:grid-template-rows={folded ? '0fr' : '1fr'}
