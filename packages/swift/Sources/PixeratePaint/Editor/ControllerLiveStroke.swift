@@ -25,6 +25,19 @@ public final class PaintLiveStroke {
     private var previewLanded: (key: String, pixels: EffectPaintPixels)?
     /// What the editor shows while the stroke is open.
     var shown: PaintStrokeSession { preview ?? session }
+    /// The last weathered view of the stroke so far (`weatheredSurface`), with the surface it was made from.
+    private var weathered: (from: TiledSurface, surface: TiledSurface)?
+
+    /// The layer's pixels with the stroke so far. Weathering paint shows only where it will stay
+    /// (#861), as `end()` lays it, not paint that vanishes at pen-up.
+    func shownSurface(_ doc: PaintDocumentState) -> TiledSurface {
+        let surface = shown.currentSurface()
+        guard let w = shown.initValues.brush.weathering, !isWet, let under = findLayer(doc.layers, layerId)?.layer, under.isPixel else { return surface }
+        if let cached = weathered, cached.from === surface { return cached.surface }
+        let out = applyWeathering(w, under.pixelSurface, surface, doc.thick?.get(layerId)).surface
+        weathered = (surface, out)
+        return out
+    }
 
     /// Painted on the scheme's view of a stroke layer (`viewBase` in TS), and the scheme that view was in.
     private let onView: Bool
@@ -201,6 +214,8 @@ public final class PaintLiveStroke {
             let echoed = c.withEchoSchedule(next, run.result.strokeId.map { [$0] } ?? [])
             if !echoed.scheduled.isEmpty { result.echoes = echoed.scheduled }
             c.commit(run.brush.engine == "portal" ? "Portal" : "\(run.brush.name) stroke", echoed.doc, before: before)
+            // Shy paint this stroke came near moved in the same step: say so, as paintStroke does.
+            if !c.lastShyMoves.isEmpty { result.shyMoves = c.lastShyMoves }
             c.queueVortexAnimation(after: run.result)
             c.startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = c.doc.strokes.last(where: { $0.id == sid }) {

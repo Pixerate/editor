@@ -49,6 +49,7 @@ import { CopyGate, IDENTITY_COPY, PenDabWalker, PenSmoother, type PenDab, type P
 import { grainCatch, grainDepthAt, hexToRgb8, PaperGrain, PaperRegionField, type PaperGrain as PaperGrainType, type PaperSettings } from './paper';
 import type { FilmBuffer } from './thick';
 import {
+  buildVortexDisplacement,
   buildVortexVelocityField,
   classifyVortexShape,
   resolveVortexSpinSign,
@@ -340,10 +341,16 @@ export class WetStrokeDriver {
     );
     const rewetAmount = Math.max(0.2, brush.wet.rewet * 0.45);
 
+    // The paint winds round the shape at once, as a dry vortex winds pixels: the water, its pigment
+    // and the dried paint under it follow the integrated displacement. The stir below then keeps
+    // the water turning for a while.
+    const wound = buildVortexDisplacement(this.vortexPoints, brush, this.copies);
+    const windRect = wound.field ? world.wind(laneId, wound.field, mask ?? null) : null;
+    if (windRect) rects.push(windRect);
+
     let anySwirled = false;
-    // What the swirl itself moved wet paint by at once (px), not the dry vortex's integrated warp:
-    // the water keeps turning after that under the layer's fading swirl.
-    let maxDisplacement = 0;
+    // How far the paint moved at once (px): the winding's largest displacement, or the swirl's own shift.
+    let maxDisplacement = windRect ? wound.maxDisplacement : 0;
     for (const copy of this.copies) {
       const mapped = this.vortexPoints.map((p) => copy.map(p));
       const spinSign = resolveVortexSpinSign(
@@ -405,7 +412,7 @@ export class WetStrokeDriver {
     }
 
     const hasWetOrInk = vortex.ink > 0 || world.stats(laneId).wetCells > 0;
-    if (anySwirled && hasWetOrInk) {
+    if (windRect || (anySwirled && hasWetOrInk)) {
       this.dabCount = Math.max(1, this.vortexPoints.length);
       this.vortexSummary = { shape: primaryClass.shape, maxDisplacement: Math.round(maxDisplacement * 100) / 100 };
     } else {

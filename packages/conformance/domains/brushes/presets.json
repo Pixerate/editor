@@ -2952,6 +2952,7 @@
     "medium": "paint",
     "variety": "puff",
     "family": "reactive",
+    "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
     "tip": {
       "shape": "round",
       "size": 16,
@@ -2993,6 +2994,7 @@
     "medium": "paint",
     "variety": "puff",
     "family": "reactive",
+    "description": "Puff paint with a big, very foamy swell. It lies flat until heated: paint heat over it (paint_heat, then advance_heat) to puff it.",
     "tip": {
       "shape": "round",
       "size": 28,
@@ -3034,6 +3036,7 @@
     "medium": "paint",
     "variety": "puff",
     "family": "reactive",
+    "description": "Puff paint that puffs at a low heat. It lies flat until heated: paint heat over it (paint_heat, then advance_heat) to puff it.",
     "tip": {
       "shape": "round",
       "size": 10,
@@ -3966,6 +3969,7 @@
     "medium": "paint",
     "variety": "watercolor",
     "family": "volatile",
+    "description": "Swirls wet paint already on the layer around the shape you draw, then keeps the water turning for a moment. It lays no paint of its own: use it over wet watercolour.",
     "tip": {
       "shape": "round",
       "size": 28,
@@ -4013,6 +4017,7 @@
     "medium": "ink",
     "variety": "shy",
     "family": "living",
+    "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
     "tip": {
       "shape": "round",
       "size": 10,
@@ -4038,6 +4043,7 @@
     "medium": "dry",
     "variety": "shy",
     "family": "living",
+    "description": "Dry scatter that flees the pen of any later stroke that comes near, then creeps back when left alone. Paint near it to make it move (shyMoves in the result; list_shy).",
     "tip": {
       "shape": "round",
       "size": 18,
@@ -4111,6 +4117,7 @@
     "medium": "paint",
     "variety": "weathering",
     "family": "wet",
+    "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
     "tip": {
       "shape": "round",
       "size": 36,
@@ -4130,6 +4137,7 @@
     "medium": "paint",
     "variety": "weathering",
     "family": "wet",
+    "description": "Pale paint that catches only on ridges and raised edges of the relief under it, like dry-brushing. On a flat sheet it lays nothing: paint thick paint first and brush over it.",
     "tip": {
       "shape": "flat",
       "size": 24,
@@ -4152,6 +4160,7 @@
     "medium": "paint",
     "variety": "weathering",
     "family": "wet",
+    "description": "Rust that settles into recesses and onto metallic paint. On a flat sheet it lays nothing: paint thick or metallic paint first and paint over it.",
     "tip": {
       "shape": "round",
       "size": 30,
@@ -4177,6 +4186,7 @@
     "medium": "ink",
     "variety": "elastic",
     "family": "living",
+    "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
     "tip": {
       "shape": "round",
       "size": 6,
@@ -4201,6 +4211,7 @@
     "medium": "ink",
     "variety": "elastic",
     "family": "living",
+    "description": "Slack ink pinned at its start that sways and settles. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic); a curved stroke swings toward straight, pluck_elastic sets it swinging again.",
     "tip": {
       "shape": "round",
       "size": 4,
@@ -4226,6 +4237,7 @@
     "medium": "ink",
     "variety": "undead",
     "family": "ethereal",
+    "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
     "tip": {
       "shape": "round",
       "size": 8,
@@ -4251,6 +4263,7 @@
     "medium": "paint",
     "variety": "undead",
     "family": "ethereal",
+    "description": "Paint that rises again, at full strength, about 10 simulated seconds after it is erased or covered, for 9 lives. Erase or cover it, then run the undead clock (advance_undead) to see it return.",
     "tip": {
       "shape": "flat",
       "size": 22,
@@ -4278,6 +4291,7 @@
     "medium": "paint",
     "variety": "gravity",
     "family": "volatile",
+    "description": "Lays no paint: lays a gravity well along the stroke that pulls wet paint on the same layer toward it. Paint wet watercolour nearby (before or after) and let the wet paint flow (advance_wet_paint, or the wet clock).",
     "tip": {
       "shape": "round",
       "size": 24,
@@ -4299,6 +4313,7 @@
     "medium": "paint",
     "variety": "gravity",
     "family": "volatile",
+    "description": "Lays no paint: lays a well along the stroke that pushes wet paint on the same layer away. Paint wet watercolour nearby and let the wet paint flow (advance_wet_paint, or the wet clock).",
     "tip": {
       "shape": "round",
       "size": 24,
@@ -4321,6 +4336,7 @@
     "medium": "paint",
     "variety": "watercolor",
     "family": "volatile",
+    "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
     "tip": {
       "shape": "round",
       "size": 40,

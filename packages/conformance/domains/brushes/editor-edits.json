@@ -33590,6 +33590,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "tool",
       "tool": "eraser",
       "tip": {
@@ -33616,6 +33617,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "variety": "puff",
       "family": "reactive",
@@ -33662,6 +33664,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "family": "reactive",
@@ -33708,6 +33711,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -33754,6 +33758,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -33801,6 +33806,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -33848,6 +33854,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -33896,6 +33903,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -33944,6 +33952,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -33991,6 +34000,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34038,6 +34048,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34086,6 +34097,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34134,6 +34146,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34183,6 +34196,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34230,6 +34244,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34278,6 +34293,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34325,6 +34341,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34373,6 +34390,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34421,6 +34439,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34469,6 +34488,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34517,6 +34537,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34565,6 +34586,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34605,6 +34627,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34653,6 +34676,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34700,6 +34724,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34748,6 +34773,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34795,6 +34821,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34843,6 +34870,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34890,6 +34918,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34938,6 +34967,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -34985,6 +35015,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35035,6 +35066,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35085,6 +35117,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35133,6 +35166,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35183,6 +35217,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35233,6 +35268,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35281,6 +35317,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35329,6 +35366,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35377,6 +35415,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35425,6 +35464,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35475,6 +35515,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35525,6 +35566,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35575,6 +35617,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35626,6 +35669,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35677,6 +35721,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35728,6 +35773,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35779,6 +35825,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35832,6 +35879,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35882,6 +35930,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35933,6 +35982,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -35976,6 +36026,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -36023,6 +36074,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -36071,6 +36123,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -36118,6 +36171,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -36166,6 +36220,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -36214,6 +36269,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -36262,6 +36318,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -36309,6 +36366,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -36350,6 +36408,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -53380,6 +53439,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "tool",
       "tool": "eraser",
       "tip": {
@@ -53402,6 +53462,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "variety": "shy",
       "family": "living",
@@ -53432,6 +53493,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "family": "living",
@@ -53462,6 +53524,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53492,6 +53555,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53523,6 +53587,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53554,6 +53619,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53586,6 +53652,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53618,6 +53685,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53649,6 +53717,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53680,6 +53749,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53712,6 +53782,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53744,6 +53815,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53776,6 +53848,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53810,6 +53883,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53844,6 +53918,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53875,6 +53950,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53907,6 +53983,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53938,6 +54015,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -53970,6 +54048,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54002,6 +54081,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54034,6 +54114,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54066,6 +54147,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54098,6 +54180,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54130,6 +54213,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54164,6 +54248,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54200,6 +54285,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54236,6 +54322,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54270,6 +54357,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54306,6 +54394,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54340,6 +54429,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54372,6 +54462,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54404,6 +54495,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54436,6 +54528,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54468,6 +54561,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54500,6 +54594,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54532,6 +54627,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54559,6 +54655,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54590,6 +54687,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54621,6 +54719,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54653,6 +54752,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54685,6 +54785,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54719,6 +54820,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54753,6 +54855,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54787,6 +54890,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54822,6 +54926,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54857,6 +54962,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54892,6 +54998,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54927,6 +55034,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54964,6 +55072,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -54998,6 +55107,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -55033,6 +55143,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -55065,6 +55176,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -55097,6 +55209,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -55134,6 +55247,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -55172,6 +55286,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -56976,6 +57091,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "tool",
       "tool": "eraser",
       "tip": {
@@ -56995,6 +57111,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "variety": "weathering",
       "family": "wet",
@@ -57019,6 +57136,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "family": "wet",
@@ -57043,6 +57161,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57067,6 +57186,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57092,6 +57212,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57117,6 +57238,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57142,6 +57264,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57167,6 +57290,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57192,6 +57316,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57218,6 +57343,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57244,6 +57370,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57270,6 +57397,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57296,6 +57424,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57324,6 +57453,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57352,6 +57482,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57380,6 +57511,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57408,6 +57540,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57436,6 +57569,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57464,6 +57598,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57492,6 +57627,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57520,6 +57656,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57548,6 +57685,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57576,6 +57714,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57605,6 +57744,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57633,6 +57773,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57663,6 +57804,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57693,6 +57835,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57721,6 +57864,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57751,6 +57895,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57779,6 +57924,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57805,6 +57951,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57831,6 +57978,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57857,6 +58005,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57883,6 +58032,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57907,6 +58057,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57934,6 +58085,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57961,6 +58113,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -57988,6 +58141,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58014,6 +58168,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58040,6 +58195,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58068,6 +58224,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58096,6 +58253,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58124,6 +58282,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58153,6 +58312,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58182,6 +58342,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58211,6 +58372,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58240,6 +58402,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58271,6 +58434,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58299,6 +58463,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58328,6 +58493,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58354,6 +58520,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58380,6 +58547,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58411,6 +58579,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58443,6 +58612,7 @@
     "result": {
       "id": "grime-wash",
       "name": "Grime wash",
+      "description": "Dark wash that settles only into recesses of the relief under it, as a model-weathering wash does. On a flat sheet it lays nothing: paint thick paint first (impasto, a palette knife) and wash over it.",
       "kind": "mark",
       "medium": "paint",
       "variety": "weathering",
@@ -58469,6 +58639,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "tool",
       "tool": "eraser",
       "tip": {
@@ -58490,6 +58661,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "variety": "elastic",
       "family": "living",
@@ -58519,6 +58691,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "family": "living",
@@ -58548,6 +58721,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58577,6 +58751,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58607,6 +58782,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58637,6 +58813,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58668,6 +58845,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58699,6 +58877,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58729,6 +58908,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58759,6 +58939,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58790,6 +58971,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58821,6 +59003,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58852,6 +59035,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58885,6 +59069,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58918,6 +59103,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58948,6 +59134,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -58979,6 +59166,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59010,6 +59198,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59041,6 +59230,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59072,6 +59262,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59103,6 +59294,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59134,6 +59326,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59165,6 +59358,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59196,6 +59390,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59229,6 +59424,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59264,6 +59460,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59299,6 +59496,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59332,6 +59530,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59367,6 +59566,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59400,6 +59600,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59431,6 +59632,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59462,6 +59664,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59493,6 +59696,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59524,6 +59728,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59555,6 +59760,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59581,6 +59787,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59611,6 +59818,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59641,6 +59849,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59672,6 +59881,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59705,6 +59915,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59738,6 +59949,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59771,6 +59983,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59805,6 +60018,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59839,6 +60053,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59873,6 +60088,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59907,6 +60123,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59943,6 +60160,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -59976,6 +60194,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -60010,6 +60229,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -60041,6 +60261,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -60072,6 +60293,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -60108,6 +60330,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -60145,6 +60368,7 @@
     "result": {
       "id": "rubber-band",
       "name": "Rubber band",
+      "description": "Ink that stays springy after the pen lifts and snaps toward straight. Paint it on a stroke layer (add_layer type strokes) and run the elastic clock (advance_elastic, or the editor's elastic player): a curved stroke springs straight, a straight one moves when plucked (pluck_elastic). cure_elastic freezes it.",
       "kind": "mark",
       "medium": "ink",
       "variety": "elastic",
@@ -60176,6 +60400,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "tool",
       "tool": "eraser",
       "tip": {
@@ -60198,6 +60423,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "variety": "undead",
       "family": "ethereal",
@@ -60228,6 +60454,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "family": "ethereal",
@@ -60258,6 +60485,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60288,6 +60516,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60319,6 +60548,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60350,6 +60580,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60382,6 +60613,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60414,6 +60646,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60445,6 +60678,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60476,6 +60710,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60508,6 +60743,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60540,6 +60776,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60572,6 +60809,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60606,6 +60844,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60640,6 +60879,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60671,6 +60911,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60703,6 +60944,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60734,6 +60976,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60766,6 +61009,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60798,6 +61042,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60830,6 +61075,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60862,6 +61108,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60894,6 +61141,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60926,6 +61174,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60960,6 +61209,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -60996,6 +61246,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61032,6 +61283,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61066,6 +61318,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61102,6 +61355,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61136,6 +61390,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61168,6 +61423,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61200,6 +61456,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61227,6 +61484,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61258,6 +61516,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61290,6 +61549,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61321,6 +61581,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61353,6 +61614,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61385,6 +61647,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61417,6 +61680,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61449,6 +61713,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61483,6 +61748,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61517,6 +61783,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61551,6 +61818,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61586,6 +61854,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61621,6 +61890,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61656,6 +61926,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61691,6 +61962,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61728,6 +62000,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61762,6 +62035,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61797,6 +62071,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61829,6 +62104,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61861,6 +62137,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61898,6 +62175,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61936,6 +62214,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -61968,6 +62247,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "tool",
       "tool": "eraser",
       "tip": {
@@ -61994,6 +62274,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "variety": "watercolor",
       "family": "volatile",
@@ -62029,6 +62310,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "family": "volatile",
@@ -62064,6 +62346,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62099,6 +62382,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62135,6 +62419,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62171,6 +62456,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62208,6 +62494,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62245,6 +62532,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62281,6 +62569,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62318,6 +62607,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62355,6 +62645,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62392,6 +62683,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62426,6 +62718,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62462,6 +62755,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62499,6 +62793,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62536,6 +62831,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62573,6 +62869,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62610,6 +62907,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62646,6 +62944,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62682,6 +62981,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62719,6 +63019,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62753,6 +63054,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62790,6 +63092,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62827,6 +63130,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62863,6 +63167,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62899,6 +63204,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62936,6 +63242,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -62973,6 +63280,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63010,6 +63318,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63047,6 +63356,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63086,6 +63396,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63125,6 +63436,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63162,6 +63474,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63201,6 +63514,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63240,6 +63554,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63271,6 +63586,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63307,6 +63623,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63343,6 +63660,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63380,6 +63698,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63416,6 +63735,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63455,6 +63775,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63494,6 +63815,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63533,6 +63855,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63573,6 +63896,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63612,6 +63936,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63652,6 +63977,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63689,6 +64015,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63726,6 +64053,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63763,6 +64091,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63802,6 +64131,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63847,6 +64177,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -63892,6 +64223,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",
@@ -64224,6 +64556,7 @@
     "result": {
       "id": "heavy-wash",
       "name": "Heavy wash",
+      "description": "A wet wash with its own gravity: it pulls itself and other wet paint on the layer toward the stroke and partly cancels the tilt there while it is wet.",
       "kind": "mark",
       "medium": "paint",
       "variety": "watercolor",

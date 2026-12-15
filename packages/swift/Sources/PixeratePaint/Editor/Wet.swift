@@ -290,10 +290,16 @@ final class WetStrokeDriver {
         )
         let rewetAmount = Swift.max(0.2, brush.wet.rewet * 0.45)
 
+        // The paint winds round the shape at once, as a dry vortex winds pixels: the water, its pigment
+        // and the dried paint under it follow the integrated displacement. The stir below then keeps
+        // the water turning for a while.
+        let wound = buildVortexDisplacement(vortexPoints, brush, copies)
+        let windRect = try wound.field.flatMap { try world.wind(laneId, $0, selection: mask) }
+        if let windRect { rects.append(windRect) }
+
         var anySwirled = false
-        // What the swirl itself moved wet paint by at once (px), not the dry vortex's integrated warp:
-        // the water keeps turning after that under the layer's fading swirl.
-        var maxDisplacement = 0.0
+        // How far the paint moved at once (px): the winding's largest displacement, or the swirl's own shift.
+        var maxDisplacement = windRect != nil ? wound.maxDisplacement : 0.0
         for copy in copies {
             let mapped = vortexPoints.map { copy.map($0) }
             let spinSign = resolveVortexSpinSign(vortex.direction, primaryClass.shape, primaryClass.signedArea, copy)
@@ -333,7 +339,7 @@ final class WetStrokeDriver {
         }
 
         let hasWetOrInk = try (vortex.ink > 0 || world.stats(laneId).wetCells > 0)
-        if anySwirled && hasWetOrInk {
+        if windRect != nil || (anySwirled && hasWetOrInk) {
             dabCount = Swift.max(1, vortexPoints.count)
             vortexSummary = VortexStrokeSummary(shape: primaryClass.shape, maxDisplacement: JS.round(maxDisplacement * 100) / 100)
         } else {

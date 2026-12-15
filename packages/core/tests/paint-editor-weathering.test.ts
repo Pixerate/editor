@@ -101,6 +101,30 @@ describe('weathering paint tools', () => {
     expect(surface(c)).toBeDefined();
   });
 
+  it('shows a live stroke only where the paint will stay, so it does not vanish at pen-up', async () => {
+    const { c } = setup();
+    const blank = Buffer.from(c.compositePixels().data);
+    const pts = [pt(10, 33), pt(30, 33), pt(50, 33), pt(70, 33), pt(86, 33)];
+    // On a flat sheet a recess wash keeps nothing: the live stroke shows nothing either.
+    let s = c.beginStroke({ brushId: 'grime-wash', seed: 1, start: pts[0] });
+    s.push(pts);
+    expect(Buffer.from(c.compositePixels().data).equals(blank)).toBe(true);
+    expect(s.end().weathering).toEqual({ kept: 0 });
+    // Over thick paint, what the live stroke shows is what the stroke keeps.
+    c.paintStroke({ brushId: 'paint-tube', color: '#94a3b8', seed: 2, points: [pt(10, 24), pt(86, 24)] });
+    c.paintStroke({ brushId: 'paint-tube', color: '#94a3b8', seed: 3, points: [pt(10, 42), pt(86, 42)] });
+    const before = Buffer.from(c.compositePixels().data);
+    s = c.beginStroke({ brushId: 'grime-wash', seed: 4, start: pts[0] });
+    s.push(pts);
+    const shown = Buffer.from(c.compositePixels().data);
+    expect(shown.equals(before)).toBe(false);
+    const kept = s.end().weathering!.kept;
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThan(1);
+    expect(Buffer.from(c.compositePixels().data).equals(shown)).toBe(true);
+    c.dispose();
+  });
+
   it('takes weathering through set_brush and refuses it on a stroke layer', async () => {
     const { r } = setup();
     ok(await r.callTool('set_brush', { id: 'marker', weathering: { recess: 0, ridge: 1 } }));

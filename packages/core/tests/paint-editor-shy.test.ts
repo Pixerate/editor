@@ -99,6 +99,22 @@ describe('shy paint', () => {
     c.dispose();
   });
 
+  it('reports the move from a stroke painted live, as an app or PaintDirector paints it', () => {
+    const { c } = setup();
+    const live = (init: typeof shy | typeof near) => {
+      const { points, ...rest } = init;
+      const session = c.beginStroke({ ...rest, start: points[0] });
+      for (const p of points) session.push([p]);
+      return session.end();
+    };
+    expect(live(shy).shyMoves).toBeUndefined();
+    const res = live(near);
+    expect(res.shyMoves).toEqual([expect.objectContaining({ id: 'y1', strokeId: 's1', kind: 'retreat', from: res.strokeId })]);
+    expect(res.shyMoves![0]!.moved.x).toBeLessThan(0);
+    expect(c.listShy().shy[0]).toMatchObject({ offset: res.shyMoves![0]!.offset, retreats: 1 });
+    c.dispose();
+  });
+
   it('ignores strokes beyond its reach, and paint on other layers when afraid only of paint', async () => {
     const { c, r } = setup();
     ok(await r.callTool('paint_stroke', shy));

@@ -38,6 +38,7 @@ import {
   type LivePatternsInput,
   type LivePatternsSettings,
 } from '../live-patterns';
+import { sampleDisplacement, warpTiledSurfaceChannel, warpTiledSurfaceRgba, type DisplacementField, type DisplacementSelectionMask } from '../displacement';
 import { filmPixel, pixelPigment, shadeLightTile, shadeTile } from './film';
 import { stepSlotTs } from './kernel';
 import {
@@ -1669,6 +1670,83 @@ export class WetWorld {
       for (let q = 0; q < MASS_CHANNELS; q++) f[to + (P_P0 + q) * PLANE] += t[10 + q];
     });
     this.refreshHalos();
+  }
+
+  /**
+   * Winds a layer's wet paint along a vortex's integrated backward displacement (`field`, document
+   * px): every cell the field moves by at least half a cell takes what the cell at `x + d(x)`
+   * (rounded) held before, as a dry vortex moves pixels. The water (its distributions, depth,
+   * velocity and the paper's water), its suspended and settled pigment and light move; the paper
+   * (height, flow map, absorption) stays. The dried paint and light under it (`base`, `light`) wind
+   * the same way. Cells outside `selection` (document-space mask, 0 = untouched), and cells whose
+   * source is off the canvas, keep their paint.
+   * Returns the document rectangle that changed, or `null`.
+   */
+  wind(id: string, field: DisplacementField, selection: DisplacementSelectionMask | null = null): RasterRect | null {
+    if (!(field.maxDisplacement > 0.5)) return null;
+    const lane = this.laneOf(id);
+    const fx0 = Math.max(0, Math.floor(field.rect.x));
+    const fy0 = Math.max(0, Math.floor(field.rect.y));
+    const fx1 = Math.min(this.width, Math.ceil(field.rect.x + field.rect.width));
+    const fy1 = Math.min(this.height, Math.ceil(field.rect.y + field.rect.height));
+    if (fx1 <= fx0 || fy1 <= fy0) return null;
+    const pad = Math.ceil(field.maxDisplacement) + 2;
+    // Every cell that receives, with the cell it takes from (-1: nothing there).
+    const moves: number[] = [];
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    this.footprint(id, { x: fx0 - pad, y: fy0 - pad, width: fx1 - fx0 + 2 * pad, height: fy1 - fy0 + 2 * pad }, null, () => {}, true);
+    for (let y = fy0; y < fy1; y++) {
+      for (let x = fx0; x < fx1; x++) {
+        if (selection && (x >= selection.width || y >= selection.height || selection.data[y * selection.width + x] === 0)) continue;
+        const d = sampleDisplacement(field, x, y);
+        const sx = Math.round(x + d.dx);
+        const sy = Math.round(y + d.dy);
+        // Nothing comes in from beyond the canvas: a cell whose source is off it keeps its paint.
+        if ((sx === x && sy === y) || sx < 0 || sy < 0 || sx >= this.width || sy >= this.height) continue;
+        const c = this.cell(lane, x, y);
+        if (c < 0) continue;
+        moves.push(c, this.cell(lane, sx, sy));
+        if (x < x0) x0 = x;
+        if (y < y0) y0 = y;
+        if (x > x1) x1 = x;
+        if (y > y1) y1 = y;
+      }
+    }
+    if (!moves.length) return null;
+    const f = this.f32;
+    const set = [0, 1, 2, 3, 4, 5, 6, 7, 8, P_RHO, P_UX, P_UY, P_SW, P_P0, P_P0 + 1, P_P0 + 2, P_P0 + 3, P_L];
+    const settled = [P_D0, P_D0 + 1, P_D0 + 2, P_D0 + 3, P_DL];
+    const n = set.length + settled.length;
+    // Read every source before writing any cell, so paint never moves twice.
+    const taken = new Float32Array((moves.length / 2) * n);
+    for (let m = 0, t = 0; m < moves.length; m += 2, t += n) {
+      const from = moves[m + 1]!;
+      if (from < 0) continue;
+      const s = this.single(from);
+      for (let q = 0; q < set.length; q++) taken[t + q] = f[from + set[q]! * PLANE]!;
+      for (let q = 0; q < settled.length; q++) taken[t + set.length + q] = f[s + settled[q]! * PLANE]!;
+    }
+    for (let m = 0, t = 0; m < moves.length; m += 2, t += n) {
+      const to = moves[m]!;
+      const s = this.single(to);
+      for (let q = 0; q < set.length; q++) f[to + set[q]! * PLANE] = taken[t + q]!;
+      for (let q = 0; q < settled.length; q++) f[s + settled[q]! * PLANE] = taken[t + set.length + q]!;
+    }
+    const rect = { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+    this.markEdited(lane, rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
+    this.refreshHalos();
+    // The dried paint and light under the water wind with it.
+    const clip = { width: this.width, height: this.height };
+    const base = warpTiledSurfaceRgba(lane.base, field, { clip, selection }).surface;
+    if (base !== lane.base) this.setBase(id, base);
+    if (lane.light.tiles.size) {
+      const light = warpTiledSurfaceChannel(lane.light, field, { clip, selection }).surface;
+      if (light !== lane.light) this.setLight(id, light);
+    }
+    return rect;
   }
 
   /**

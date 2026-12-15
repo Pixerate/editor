@@ -1378,6 +1378,69 @@ public final class WetWorld {
     }
 
     /**
+     * Winds a layer's wet paint along a vortex's integrated backward displacement (`field`, document
+     * px): every cell the field moves by at least half a cell takes what the cell at `x + d(x)`
+     * (rounded) held before, as a dry vortex moves pixels. The water, its suspended and settled
+     * pigment and light move; the paper stays. The dried paint and light under it wind the same way.
+     * Cells outside `selection`, and cells whose source is off the canvas, keep their paint. Returns the document rectangle that changed, or nil
+     * (`wind` in `world.ts`).
+     */
+    @discardableResult
+    public func wind(_ id: String, _ field: DisplacementField, selection: PaintSelection? = nil) throws -> RasterRect? {
+        if !(field.maxDisplacement > 0.5) { return nil }
+        let lane = try laneOf(id)
+        let fx0 = Swift.max(0, field.rect.x), fy0 = Swift.max(0, field.rect.y)
+        let fx1 = Swift.min(width, field.rect.x + field.rect.width), fy1 = Swift.min(height, field.rect.y + field.rect.height)
+        if fx1 <= fx0 || fy1 <= fy0 { return nil }
+        let pad = Int(field.maxDisplacement.rounded(.up)) + 2
+        try footprint(id, RasterRect(x: fx0 - pad, y: fy0 - pad, width: fx1 - fx0 + 2 * pad, height: fy1 - fy0 + 2 * pad), nil, wake: true) { _, _, _, _ in }
+        // Every cell that receives, with the cell it takes from (nil: nothing there).
+        var moves: [(to: UnsafeMutablePointer<Float>, from: UnsafeMutablePointer<Float>?)] = []
+        var x0 = Int.max, y0 = Int.max, x1 = Int.min, y1 = Int.min
+        for y in fy0..<fy1 {
+            for x in fx0..<fx1 {
+                if let sel = selection, x >= sel.width || y >= sel.height || sel.data[y * sel.width + x] == 0 { continue }
+                let d = sampleDisplacement(field, Double(x), Double(y))
+                let sx = Int(JS.round(Double(x) + d.dx)), sy = Int(JS.round(Double(y) + d.dy))
+                // Nothing comes in from beyond the canvas: a cell whose source is off it keeps its paint.
+                if (sx == x && sy == y) || sx < 0 || sy < 0 || sx >= width || sy >= height { continue }
+                guard let c = cell(lane, x, y) else { continue }
+                moves.append((c, cell(lane, sx, sy)))
+                x0 = Swift.min(x0, x); y0 = Swift.min(y0, y); x1 = Swift.max(x1, x); y1 = Swift.max(y1, y)
+            }
+        }
+        if moves.isEmpty { return nil }
+        let set = [0, 1, 2, 3, 4, 5, 6, 7, 8, P_RHO, P_UX, P_UY, P_SW, P_P0, P_P0 + 1, P_P0 + 2, P_P0 + 3, P_L]
+        let settled = [P_D0, P_D0 + 1, P_D0 + 2, P_D0 + 3, P_DL]
+        let n = set.count + settled.count
+        // Read every source before writing any cell, so paint never moves twice.
+        var taken = [Float](repeating: 0, count: moves.count * n)
+        for (m, mv) in moves.enumerated() {
+            guard let from = mv.from else { continue }
+            let s = single(from)
+            for (q, p) in set.enumerated() { taken[m * n + q] = from[p * PL] }
+            for (q, p) in settled.enumerated() { taken[m * n + set.count + q] = s[p * PL] }
+        }
+        for (m, mv) in moves.enumerated() {
+            let s = single(mv.to)
+            for (q, p) in set.enumerated() { mv.to[p * PL] = taken[m * n + q] }
+            for (q, p) in settled.enumerated() { s[p * PL] = taken[m * n + set.count + q] }
+        }
+        let rect = RasterRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1)
+        markEdited(lane, rect.x, rect.y, rect.x + rect.width, rect.y + rect.height)
+        refreshHalos()
+        // The dried paint and light under the water wind with it.
+        let options = WarpSurfaceOptions(clip: (width, height), selection: selection)
+        let base = warpTiledSurfaceRgba(lane.base, field, options).surface
+        if base !== lane.base { setBase(id, base) }
+        if lane.light.tileCount > 0 {
+            let light = warpTiledSurfaceChannel(lane.light, field, options).surface
+            if light !== lane.light { setLight(id, light) }
+        }
+        return rect
+    }
+
+    /**
      * Re-wetting: lifts `amount` × coverage of the dried paint in the layer's pixels (`base`) back
      * into the paper as settled pigment, and the same share of its light paint as settled light.
      * Only where there is surface water.
