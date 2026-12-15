@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readRegion } from '../src/raster/surface';
+import { readRegion, type TiledSurface } from '../src/raster/surface';
 import {
   brushEngineControls,
   deserializePaintDocument,
@@ -248,5 +248,24 @@ describe('reflective liquid metal paint (impasto.reflection)', () => {
     const h2 = fnv1a(buildScene('liquid-gold', { x: 0.35, y: -0.25 }).compositePixels().data);
     expect(h1).toEqual({ hash: 1563642209, sum: 10471338 });
     expect(h2).toEqual({ hash: 817523965, sum: 10591578 });
+  });
+
+  it('winds the reflection channel with the paint under a vortex', () => {
+    const c = new PaintEditorController({ width: 128, height: 128 });
+    const id = c.doc.activeLayerId!;
+    c.paintStroke({ brushId: 'liquid-metal', brush: { tip: { size: 30 } }, points: [{ x: 24, y: 64, pressure: 1 }, { x: 104, y: 64, pressure: 1 }] });
+    const read = (s: TiledSurface) => readRegion(s, { x: 0, y: 0, width: 128, height: 128 });
+    const before = read(c.doc.thick![id]!.reflection!);
+    c.paintStroke({ brushId: 'vortex', brush: { tip: { size: 20 }, marks: { kind: 'vortex', reach: 4, turns: 0.5, duration: 0 } }, points: [{ x: 64, y: 78, pressure: 1 }] });
+    const thick = c.doc.thick![id]!;
+    const after = read(thick.reflection!);
+    expect(after).not.toEqual(before);
+    // Reflection lies where the wound relief does: no pixel mirrors without paint under it.
+    const height = read(thick.height);
+    let stray = 0;
+    for (let i = 0; i < after.length; i++) if (after[i]! > 8 && height[i] === 0) stray++;
+    expect(stray).toBeLessThan(20);
+    // The Swift port's PaintLiquidMetalTests checks the same bytes.
+    expect(fnv1a(after)).toEqual({ hash: 3153614263, sum: 678814 });
   });
 });
