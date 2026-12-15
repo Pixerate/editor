@@ -159,6 +159,18 @@ swift test
 # 7. Record any newly discovered pitfalls or workarounds in GOTCHAS.md
 ```
 
+## 7. Build Output and Disk Space
+
+Parallel agent sessions each work in their own checkout, and this repo's caches don't clean themselves up. A busy worktree reaches about 5 GB, and several at once have filled the disk.
+
+1. **Clear Vitest's module cache when you finish**: Vitest's `fsModuleCache` (on by default) writes transformed modules to `node_modules/.vitest-cache` and never removes old ones, so it grows with every edit-and-test cycle (2.6–3.5 GB in an active worktree). Before ending a task, run:
+   ```bash
+   pnpm exec vitest --clearCache
+   ```
+   The next run rebuilds it.
+2. **Delete the Swift build when you finish**: `swift build` / `swift test` leave 1.4–1.7 GB in `.build`. Delete it (`rm -rf .build`) at the end of a task unless the user is running something from it. Use the default `.build`, and don't add a new `--scratch-path` for each attempt.
+3. **Don't install a second copy of dependencies**: `pnpm install` clones packages from the shared pnpm store, so `node_modules` itself costs little. Don't switch to `npm install` or `node-linker=hoisted`, which copy every package into each checkout.
+
 ## SwiftUI Dynamic Previews
 When adding or modifying SwiftUI `View`s, include Xcode dynamic previews per [Previews in Xcode](https://developer.apple.com/documentation/swiftui/previews-in-xcode) (`pnpm lint` enforces `#Preview` over `PreviewProvider`, `@Previewable` instead of `.constant(...)`, and `@available` targets via `.swiftlint.yml` and `scripts/lint-swift.mjs`):
 - Use the `#Preview` macro (not legacy `PreviewProvider`).
