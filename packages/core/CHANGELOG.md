@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.418.1
+
+### Patch Changes
+
+- ec3c274: A stroke painted live now shows the ground's surface deposit rule (patchy gesso, waxed board, …) while the pen is down, as pen-up lays it, instead of full-strength paint that turns patchy at pen-up.
+
 ## 0.418.0
 
 ### Minor Changes
