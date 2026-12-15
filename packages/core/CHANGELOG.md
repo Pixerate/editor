@@ -1,5 +1,15 @@
 # @pixerate/editor
 
+## 0.415.0
+
+### Minor Changes
+
+- e6b243d: Add visible day-glo fluorescent paint presets (`fluorescent-acrylic`, `fluorescent-marker`, `fluorescent-spray`, and `fluorescent-bristle`) that show vivid daylight colour with subtle self-luminance and glow brightly under the UV blacklight.
+
+### Patch Changes
+
+- 298606d: Update antimatter blast view animation (`duration`) to erupt with starburst flames, billowing dark smoke wisps, a shock ring, and cooling embers during detonation before settling onto the committed crater.
+
 ## 0.414.0
 
 ### Minor Changes
