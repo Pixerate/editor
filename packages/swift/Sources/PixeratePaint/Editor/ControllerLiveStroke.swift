@@ -202,6 +202,7 @@ public final class PaintLiveStroke {
             if !echoed.scheduled.isEmpty { result.echoes = echoed.scheduled }
             c.commit(run.brush.engine == "portal" ? "Portal" : "\(run.brush.name) stroke", echoed.doc, before: before)
             c.queueVortexAnimation(after: run.result)
+            c.queueGradientCycleAnimation(after: run.result)
             c.queueFilmSettleAnimation(after: run.result)
             c.startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = c.doc.strokes.last(where: { $0.id == sid }) {

@@ -274,6 +274,16 @@ export interface LightSettings {
   pressure: boolean;
 }
 
+/** Post-stroke gradient colour cycling (decelerating smoothly to settle onto the committed stroke). */
+export interface GradientCycleSettings {
+  /** Cycling duration in seconds, 0..10 (0: off). */
+  duration: number;
+  /** Total full cycles swept before settling, 0.25..20 (default 3). */
+  turns: number;
+}
+
+export const DEFAULT_GRADIENT_CYCLE: Readonly<GradientCycleSettings> = { duration: 0, turns: 3 };
+
 export const DEFAULT_LIGHT: Readonly<LightSettings> = { amount: 0, pressure: false };
 
 export function normalizeLight(raw: Partial<LightSettings> = {}, base: LightSettings = DEFAULT_LIGHT): LightSettings {
@@ -853,6 +863,8 @@ export interface PaintBrush {
   shy?: ShySettings;
   /** Time paint (#829): the eraser brings back an earlier state of the layer instead (missing: none). */
   time?: TimeSettings;
+  /** Post-stroke gradient colour cycling animation (missing: off). */
+  cycle?: GradientCycleSettings;
   /**
    * The brush's own gradient paint (`@pixerate/editor/paint` `PaintGradientSource`), used instead
    * of the editor's paint; `null` (default): the editor's paint. Stops may be `paint` / `secondary`
@@ -950,6 +962,17 @@ function readInfection(raw: unknown, base: InfectionSettings | null): InfectionS
 
 const withShy = (s: ShySettings | null): { shy?: ShySettings } => (s ? { shy: s } : {});
 const withTime = (t: TimeSettings | null): { time?: TimeSettings } => (t ? { time: t } : {});
+const withCycle = (c: GradientCycleSettings | null): { cycle?: GradientCycleSettings } => (c ? { cycle: c } : {});
+
+function readCycle(raw: unknown, base: GradientCycleSettings | null): GradientCycleSettings | null {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<GradientCycleSettings>;
+  const b = base ?? DEFAULT_GRADIENT_CYCLE;
+  const duration = range(r.duration, 0, 10, b.duration);
+  if (!(duration > 0)) return null;
+  return { duration, turns: range(r.turns, 0.25, 20, b.turns) };
+}
 
 function readTime(raw: unknown, base: TimeSettings | null): TimeSettings | null {
   if (raw === null) return null;
@@ -1038,7 +1061,7 @@ function readSpray(raw: unknown, base: SpraySettings | null): SpraySettings | nu
   return { density: unit(r.density, b.density), size: range(r.size, 0.02, 1, b.size) };
 }
 
-export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'flock' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'infection' | 'elastic' | 'weathering'>> & {
+export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynamics' | 'mixer' | 'behavior' | 'blender' | 'smudge' | 'wet' | 'impasto' | 'particle' | 'bristle' | 'sticker' | 'antimatter' | 'scraper' | 'vortex' | 'paint' | 'light' | 'fluorescence' | 'thermochromic' | 'iridescence' | 'glitter' | 'puff' | 'encaustic' | 'flock' | 'photochromic' | 'hydrochromic' | 'phosphor' | 'marbling' | 'ghost' | 'mutation' | 'ferro' | 'spray' | 'tipGrain' | 'livePatterns' | 'culture' | 'echo' | 'gravity' | 'undead' | 'shy' | 'time' | 'cycle' | 'infection' | 'elastic' | 'weathering'>> & {
   /** What the paint does (`null` removes it). */
   family?: PaintFamily | null;
   spray?: Partial<SpraySettings> | null;
@@ -1068,6 +1091,8 @@ export type PaintBrushInput = Partial<Omit<PaintBrush, 'family' | 'tip' | 'dynam
   weathering?: Partial<WeatheringSettings> | null;
   /** Time paint settings (`null` removes it). */
   time?: Partial<TimeSettings> | null;
+  /** Post-stroke gradient cycle settings (`null` removes it). */
+  cycle?: Partial<GradientCycleSettings> | null;
   light?: Partial<LightSettings>;
   fluorescence?: Partial<FluorescenceSettings> | number;
   thermochromic?: Partial<ThermochromicSettings>;
@@ -1297,6 +1322,7 @@ export function normalizePaintBrush(raw: PaintBrushInput = {}, base?: PaintBrush
     ...withElastic(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readElastic(raw.elastic, b.elastic ?? null) : null),
     ...withWeathering(engine === 'dab' || engine === 'mixer' || engine === 'particle' || engine === 'bristle' ? readWeathering(raw.weathering, b.weathering ?? null) : null),
     ...withTime(engine === 'eraser' ? readTime(raw.time, b.time ?? null) : null),
+    ...withCycle(engine === 'dab' || engine === 'mixer' || engine === 'impasto' || engine === 'particle' || engine === 'bristle' ? readCycle(raw.cycle, b.cycle ?? null) : null),
     paint,
     ...(raw.builtin ? { builtin: true } : {}),
   };

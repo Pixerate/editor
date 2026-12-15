@@ -3584,6 +3584,18 @@
                     "minimum": 0,
                     "maximum": 1,
                     "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                  },
+                  "cycleDuration": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+                  },
+                  "cycleTurns": {
+                    "type": "number",
+                    "minimum": 0.25,
+                    "maximum": 20,
+                    "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
                   }
                 },
                 "additionalProperties": false
@@ -6436,6 +6448,18 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                      },
+                      "cycleDuration": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+                      },
+                      "cycleTurns": {
+                        "type": "number",
+                        "minimum": 0.25,
+                        "maximum": 20,
+                        "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
                       }
                     },
                     "additionalProperties": false
@@ -9033,6 +9057,18 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                      },
+                      "cycleDuration": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+                      },
+                      "cycleTurns": {
+                        "type": "number",
+                        "minimum": 0.25,
+                        "maximum": 20,
+                        "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
                       }
                     },
                     "additionalProperties": false
@@ -11847,6 +11883,18 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                      },
+                      "cycleDuration": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+                      },
+                      "cycleTurns": {
+                        "type": "number",
+                        "minimum": 0.25,
+                        "maximum": 20,
+                        "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
                       }
                     },
                     "additionalProperties": false
@@ -14343,6 +14391,18 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                      },
+                      "cycleDuration": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+                      },
+                      "cycleTurns": {
+                        "type": "number",
+                        "minimum": 0.25,
+                        "maximum": 20,
+                        "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
                       }
                     },
                     "additionalProperties": false
@@ -22676,6 +22736,18 @@
                               "minimum": 0,
                               "maximum": 1,
                               "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                            },
+                            "cycleDuration": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 10,
+                              "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+                            },
+                            "cycleTurns": {
+                              "type": "number",
+                              "minimum": 0.25,
+                              "maximum": 20,
+                              "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
                             }
                           },
                           "additionalProperties": false
@@ -28478,6 +28550,18 @@
                     "minimum": 0,
                     "maximum": 1,
                     "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                  },
+                  "cycleDuration": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+                  },
+                  "cycleTurns": {
+                    "type": "number",
+                    "minimum": 0.25,
+                    "maximum": 20,
+                    "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
                   }
                 },
                 "additionalProperties": false
@@ -30870,6 +30954,18 @@
                     "minimum": 0,
                     "maximum": 1,
                     "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+                  },
+                  "cycleDuration": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+                  },
+                  "cycleTurns": {
+                    "type": "number",
+                    "minimum": 0.25,
+                    "maximum": 20,
+                    "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
                   }
                 },
                 "additionalProperties": false

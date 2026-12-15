@@ -561,6 +561,10 @@ export interface BrushMotion {
   fps?: number;
   /** Particle waves: how fast they run, 0..1 (default 0). */
   waveSpeed?: number;
+  /** Post-stroke gradient colour cycle duration in seconds, 0..10 (default 0: off). */
+  cycleDuration?: number;
+  /** Full gradient colour cycles before settling, 0.25..20 (default 3). */
+  cycleTurns?: number;
 }
 
 /**

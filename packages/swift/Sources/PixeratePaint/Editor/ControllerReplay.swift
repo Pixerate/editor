@@ -119,6 +119,7 @@ extension PaintEditorController {
             shyMoves = lastShyMoves
             if let run = last {
                 queueVortexAnimation(after: run.result)
+                queueGradientCycleAnimation(after: run.result)
                 queueFilmSettleAnimation(after: run.result)
             }
             for sid in strokeIds {

@@ -127,6 +127,14 @@ public let DEFAULT_PAINT_GRADIENT_MAPPING = PaintGradientMapping(by: "distance",
 /// Speed (px/ms) at which `velocity` reaches the end of the gradient.
 public let PAINT_GRADIENT_FULL_SPEED = 2.5
 
+/// Cubic ease-out gradient cycle phase offset (`-turns` -> `0`) over `durationMs`, matching `gradientCyclePhase`.
+public func gradientCyclePhase(_ elapsedMs: Double, _ durationMs: Double, _ turns: Double) -> Double {
+    guard durationMs > 0, turns > 0, elapsedMs < durationMs else { return 0 }
+    let u = Swift.max(0, Swift.min(1, elapsedMs / durationMs))
+    let r = 1 - u
+    return -turns * r * r * r
+}
+
 /// Seed stream of `random` (the multi-colour brush's, so migrated brushes pick the same colours).
 private let RANDOM_STREAM = 11
 
@@ -381,6 +389,7 @@ public struct PaintDabParams {
 public final class PaintGradientSampler {
     public let source: PaintGradientSource
     private let seed: Int
+    private let phaseOffset: Double
     private let stops: [RampStop]
     private let softness: Double
     /// Stops at exactly k/(n − 1): segments found by arithmetic, as the multi-colour brush did.
@@ -388,9 +397,10 @@ public final class PaintGradientSampler {
     public let acrossTip: Bool
     private var mixScratch = [0.0, 0.0, 0.0]
 
-    public init(_ source: PaintGradientSource, seed: Int = 0) {
+    public init(_ source: PaintGradientSource, seed: Int = 0, phaseOffset: Double = 0) {
         self.source = source
         self.seed = seed
+        self.phaseOffset = phaseOffset
         stops = source.stops.map { s in
             let rgb: PaintRgb = s.color == "paint" ? [0, 0, 0] : s.color == "secondary" ? [1, 1, 1] : hexToPaintRgb(s.color)
             return RampStop(t: s.offset, rgb: rgb, lab: source.space == "oklab" ? toOklab(rgb) : nil, alpha: s.opacity ?? 1, mid: s.midpoint ?? 0.5)
@@ -448,20 +458,30 @@ public final class PaintGradientSampler {
     /// Sampled `travel / length` runs along, past the end as `repeat` says.
     private func along(_ travel: Double, _ length: Double, _ repeatMode: String) -> PaintGradientSample {
         let n = stops.count
-        if repeatMode == "repeat" && uniform {
+        if phaseOffset == 0 && repeatMode == "repeat" && uniform {
             // Whole segments: the multi-colour brush's `(index / length) % colours`, to the bit.
             let segs = Double(n - 1)
             let f = (travel / (length / segs)).truncatingRemainder(dividingBy: segs)
             let i = Swift.min(n - 2, Int(JS.floor(f)))
             return mix(stops[i], stops[i + 1], f - Double(i))
         }
-        let x = travel / length
+        let x = travel / length + phaseOffset
         let t: Double
-        if repeatMode == "clamp" { t = x } else if repeatMode == "repeat" { t = x - JS.floor(x) } else {
+        if repeatMode == "clamp" && phaseOffset == 0 {
+            t = x
+        } else if repeatMode == "mirror" {
             let m = x - 2 * JS.floor(x / 2)
             t = m <= 1 ? m : 2 - m
+        } else {
+            t = x - JS.floor(x)
         }
         return sample(t)
+    }
+
+    private func sampleShifted(_ t: Double) -> PaintGradientSample {
+        if phaseOffset == 0 { return sample(t) }
+        let w = t + phaseOffset
+        return sample(w - JS.floor(w))
     }
 
     /// The colour of one dab (not for `across-tip`: see `tipTable`).
@@ -471,25 +491,30 @@ public final class PaintGradientSampler {
         case "distance":
             return along(map.unit == "dabs" ? Double(d.index) : d.travel, map.length ?? 300, map.repeat ?? "mirror")
         case "pressure":
-            return sample(d.pressure)
+            return sampleShifted(d.pressure)
         case "tilt":
-            return sample(d.lean)
+            return sampleShifted(d.lean)
         case "velocity":
-            return sample(d.speed.map { Swift.min(1, $0 / PAINT_GRADIENT_FULL_SPEED) } ?? 0)
+            return sampleShifted(d.speed.map { Swift.min(1, $0 / PAINT_GRADIENT_FULL_SPEED) } ?? 0)
         case "direction":
             let turn = d.direction / (2 * Double.pi)
-            return sample(turn - JS.floor(turn))
+            return sampleShifted(turn - JS.floor(turn))
         case "time":
             return along(d.time ?? 0, map.duration ?? 2000, map.repeat ?? "clamp")
         case "random":
-            return sample(PixerateRandom.rand01(seed, Int(JS.floor(Double(d.index) / (map.every ?? 1))), RANDOM_STREAM))
+            return sampleShifted(PixerateRandom.rand01(seed, Int(JS.floor(Double(d.index) / (map.every ?? 1))), RANDOM_STREAM))
         default:
-            return sample(0.5)
+            return sampleShifted(0.5)
         }
     }
 
     /// `steps` colours from the left edge of the tip to the right (`across-tip`).
     public func tipTable(_ steps: Int) -> [PaintGradientSample] {
-        (0..<steps).map { sample(Double($0) / Double(steps - 1)) }
+        (0..<steps).map { j in
+            let base = Double(j) / Double(steps - 1)
+            if phaseOffset == 0 { return sample(base) }
+            let w = base + phaseOffset
+            return sample(w - JS.floor(w))
+        }
     }
 }

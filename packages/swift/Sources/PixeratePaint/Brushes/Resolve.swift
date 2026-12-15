@@ -159,6 +159,8 @@ let BRUSH_FIELDS: [BrushField] = {
     out.append(f("marks.stampRotation", "particle.dotRotation", ["particle"]))
     out.append(f("tip.stamps", "particle.dotTextures", ["particle"], map: EDITOR_STAMPS, shapes: ["stamp"]))
     out.append(f("motion.waveSpeed", "particle.waveSpeed", ["particle"]))
+    out.append(f("motion.cycleDuration", "cycle.duration", ECHO_ENGINES))
+    out.append(f("motion.cycleTurns", "cycle.turns", ECHO_ENGINES))
     out.append(f("tip.stamps", "sticker.stamps", ["sticker"], shapes: ["stamp"]))
     out.append(f("tip.stamps", "stamp", ["dab"], map: ONE_STAMP, shapes: ["stamp"]))
     out.append(f("marks.density", "spray.density", ["dab"], marks: ["scatter"]))

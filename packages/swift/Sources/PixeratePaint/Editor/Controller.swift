@@ -313,6 +313,8 @@ public final class PaintEditorController {
     var previewing = false
     /// View-only vortex winding animations (`ControllerVortexAnimation.swift`).
     let vortexPlayback = VortexPlayback()
+    /// View-only post-stroke gradient colour cycle animations (`ControllerGradientCycleAnimation.swift`).
+    let gradientCyclePlayback = GradientCyclePlayback()
     let filmSettlePlayback = FilmSettlePlayback()
     /// The mixing pad and the pads kept by name.
     let pad = MixingPad()
@@ -2499,6 +2501,7 @@ public final class PaintEditorController {
             result.strokeId = stroke.id
             paintedBounds[stroke.key] = .some(redrawArea(session))
             noteVortexAnimation(session, strokeId: stroke.id)
+            noteGradientCycleAnimation(session, strokeId: stroke.id)
             noteFilmSettleAnimation(session, strokeId: stroke.id)
             if let scraper = session.initValues.scraper {
                 let scraped = scraper.commitToDocument(d)
@@ -2652,6 +2655,7 @@ public final class PaintEditorController {
             commit("\(run.brush.name) stroke", echoed.doc, before: before)
             if !lastShyMoves.isEmpty { result.shyMoves = lastShyMoves }
             queueVortexAnimation(after: run.result)
+            queueGradientCycleAnimation(after: run.result)
             queueFilmSettleAnimation(after: run.result)
             startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = doc.strokes.last(where: { $0.id == sid }) {
@@ -2716,7 +2720,8 @@ public final class PaintEditorController {
 
     /// `wet`: "display" shows wet paint as it is now; "dried" dries it where it is (saving and export).
     func renderLayers(paper: Bool? = nil, layerIds: [String]? = nil, wet wetMode: String = "display", view: Bool = false, age ageOpt: Bool? = nil, backlight withBacklight: Bool = true) -> [ViewLayer] {
-        let (shown, winding) = view ? vortexViewLayers(currentLayers()) : (currentLayers(), false)
+        let (vortexShown, winding) = view ? vortexViewLayers(currentLayers()) : (currentLayers(), false)
+        let (shown, cycling) = view ? gradientCycleViewLayers(vortexShown) : (vortexShown, false)
         let base = wetMode == "dried" ? driedLayers(shown, scheme: true) : shown
         let live = liveStroke.flatMap { l -> (layerId: String, channels: ThickChannels)? in
             guard l.open else { return nil }
@@ -2752,7 +2757,7 @@ public final class PaintEditorController {
         let fieldBase = layerIds.map { ids in ids.compactMap { id in (findLayer(base, id)?.layer ?? getLayer(id))?.copy(visible: true) } } ?? base
         if useAge { top.append(ageNode(fieldBase, paintedLayerCount: paintedCount, liveThick: live)) }
         // Backlit paper shines through everything, the aged painting included: its light goes on top.
-        let baseIsCommitted = !winding && (liveStroke?.open != true || liveStroke!.isWet) && !hasActiveBlastAnimation && (wetMode != "dried" || wet.wetLayerIds().isEmpty)
+        let baseIsCommitted = !winding && !cycling && (liveStroke?.open != true || liveStroke!.isWet) && !hasActiveBlastAnimation && (wetMode != "dried" || wet.wetLayerIds().isEmpty)
         if withBacklight && paper != false && layerIds == nil, let backlight = backlightLayer(base, baseIsCommitted: baseIsCommitted, liveThick: live) { top.append(ViewLayer(backlight)) }
         let scene = sceneUv(roomLight, uvLight)
         let effectivePaper = scene.on ? uvPaper(doc.paper, scene) : doc.paper

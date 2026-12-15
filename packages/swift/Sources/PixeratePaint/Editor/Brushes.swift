@@ -110,6 +110,24 @@ public struct LightSettings: Equatable, Sendable {
 
 public let DEFAULT_LIGHT = LightSettings(amount: 0, pressure: false)
 
+/// Post-stroke gradient colour cycling (decelerating smoothly to settle onto the committed stroke).
+public struct GradientCycleSettings: Equatable, Sendable {
+    public var duration: Double
+    public var turns: Double
+    var json: JSONValue { ["duration": .number(duration), "turns": .number(turns)] }
+}
+
+public let DEFAULT_GRADIENT_CYCLE = GradientCycleSettings(duration: 0, turns: 3)
+
+func readCycle(_ raw: JSONValue?, _ base: GradientCycleSettings?) -> GradientCycleSettings? {
+    if raw == .null { return nil }
+    guard let r = raw?.objectValue else { return base }
+    let b = base ?? DEFAULT_GRADIENT_CYCLE
+    let duration = rangeValue(r["duration"], 0, 10, b.duration)
+    guard duration > 0 else { return nil }
+    return GradientCycleSettings(duration: duration, turns: rangeValue(r["turns"], 0.25, 20, b.turns))
+}
+
 /// UV-fluorescent ink: how strongly the stroke glows under the virtual UV blacklight, and whether it leaves no daylight pigment.
 public struct FluorescenceSettings: Equatable, Sendable {
     public var amount: Double
@@ -899,6 +917,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var shy: ShySettings? = nil
     /// Time paint (#829): an eraser that brings back the layer as it was `depth` undo steps ago.
     public var time: TimeSettings? = nil
+    /// Post-stroke gradient colour cycling animation (nil: off).
+    public var cycle: GradientCycleSettings? = nil
     /// Infection paint (#831): the stroke starts an outbreak that spreads through other paint (nil: none).
     public var infection: InfectionSettings? = nil
     /// Elastic paint (#832): the stroke stays springy on a stroke layer until cured (nil: none).
@@ -967,6 +987,7 @@ public struct PaintBrush: Equatable, Sendable {
         if let infection { o["infection"] = infection.json }
         if let elastic { o["elastic"] = elastic.json }
         if let weathering { o["weathering"] = weathering.json }
+        if let cycle { o["cycle"] = cycle.json }
         o["paint"] = paint?.json ?? .null
         if withBuiltin, builtin == true { o["builtin"] = true }
         return o
@@ -1217,6 +1238,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         undead: UNDEAD_ENGINES.contains(engine) ? readUndead(raw["undead"], b.undead) : nil,
         shy: SHY_ENGINES.contains(engine) ? readShy(raw["shy"], b.shy) : nil,
         time: engine == "eraser" ? readTime(raw["time"], b.time) : nil,
+        cycle: ECHO_ENGINES.contains(engine) ? readCycle(raw["cycle"], b.cycle) : nil,
         infection: INFECTION_ENGINES.contains(engine) ? readInfection(raw["infection"], b.infection) : nil,
         elastic: ELASTIC_ENGINES.contains(engine) ? readElastic(raw["elastic"], b.elastic) : nil,
         weathering: ELASTIC_ENGINES.contains(engine) ? readWeathering(raw["weathering"], b.weathering) : nil,
