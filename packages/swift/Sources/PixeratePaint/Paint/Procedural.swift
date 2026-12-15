@@ -123,11 +123,11 @@ class MarkStroke: CoverageStroke {
     private var field: [Float] = []
     private var limits: [Float] = []
 
-    init(_ brush: PaintBrush, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], paint: PaintGradientSource?) {
+    init(_ brush: PaintBrush, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], paint: PaintGradientSource?, paintPhase: Double = 0) {
         self.brush = brush
         self.grain = grain
         self.seed = seed
-        sampler = paint.map { PaintGradientSampler($0, seed: seed) }
+        sampler = paint.map { PaintGradientSampler($0, seed: seed, phaseOffset: paintPhase) }
         tipTable = sampler?.acrossTip == true ? sampler!.tipTable(TIP_GRADIENT_STEPS) : nil
         smoother = PenSmoother(brush.tip.smoothing, brush.pressureSmoothing)
         self.copies = copies.isEmpty ? [IDENTITY_COPY] : copies
@@ -405,13 +405,13 @@ final class ParticleStroke: MarkStroke {
     /// Ribbon fill: the area each pixel has had so far this stroke.
     private var filled: [TileKey: [Float]] = [:]
 
-    override init(_ brush: PaintBrush, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], paint: PaintGradientSource?) {
+    override init(_ brush: PaintBrush, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], paint: PaintGradientSource?, paintPhase: Double = 0) {
         s = ParticleSettings(brush.particle)
         let n = copies.isEmpty ? 1 : copies.count
         sets = Array(repeating: [], count: n)
         orders = Array(repeating: [], count: n)
         dots = Array(repeating: 0, count: n)
-        super.init(brush, grain: grain, paperDepth: paperDepth, seed: seed, copies: copies, paint: paint)
+        super.init(brush, grain: grain, paperDepth: paperDepth, seed: seed, copies: copies, paint: paint, paintPhase: paintPhase)
     }
 
     private var strands: Bool { s.kind == "string" || s.kind == "elastic" || s.kind == "fuzzy" }
@@ -650,11 +650,11 @@ final class BristleStroke: MarkStroke {
     private var tufts: [[Bristle]] = []
     private let count: Int, stiffness: Double, splay: Double, thickness: Double, load: Double, jitter: Double
 
-    override init(_ brush: PaintBrush, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], paint: PaintGradientSource?) {
+    override init(_ brush: PaintBrush, grain: PaperGrain?, paperDepth: Double, seed: Int, copies: [StrokeCopy], paint: PaintGradientSource?, paintPhase: Double = 0) {
         let o = brush.bristle
         func n(_ k: String) -> Double { o[k]?.numberValue ?? DEFAULT_BRISTLE[k]!.numberValue! }
         count = Int(n("count")); stiffness = n("stiffness"); splay = n("splay"); thickness = n("thickness"); load = n("load"); jitter = n("jitter")
-        super.init(brush, grain: grain, paperDepth: paperDepth, seed: seed, copies: copies, paint: paint)
+        super.init(brush, grain: grain, paperDepth: paperDepth, seed: seed, copies: copies, paint: paint, paintPhase: paintPhase)
         tufts = self.copies.indices.map { c in
             (0..<count).map { i in
                 let a = rand01(seed, i, 21 + c) * Double.pi * 2

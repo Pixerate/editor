@@ -68,6 +68,8 @@ export interface ProceduralStrokeOptions {
   stampArt?: StickerArtLookup;
   /** Thin-film iridescence channel for procedural brushes with `iridescence`. */
   film?: FilmBuffer | null;
+  /** Cycle phase offset (turns) for post-stroke gradient colour cycling animation. */
+  paintPhase?: number;
 }
 
 /** What a coverage-building stroke engine provides to the stroke session. */
@@ -111,7 +113,7 @@ abstract class MarkStroke implements CoverageStroke {
     readonly brush: PaintBrush,
     protected readonly options: ProceduralStrokeOptions
   ) {
-    this.sampler = options.paint ? new PaintGradientSampler(options.paint, options.seed ?? 0) : null;
+    this.sampler = options.paint ? new PaintGradientSampler(options.paint, options.seed ?? 0, options.paintPhase ?? 0) : null;
     this.tipTable = this.sampler?.acrossTip ? this.sampler.tipTable(TIP_GRADIENT_STEPS) : null;
     this.smoother = new PenSmoother(brush.tip.smoothing, brush.pressureSmoothing);
     this.copies = options.copies?.length ? options.copies : [IDENTITY_COPY];

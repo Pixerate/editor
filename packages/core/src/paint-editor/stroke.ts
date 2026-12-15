@@ -24,7 +24,7 @@ import type { Affine } from './strokes';
 import type { PortalExit, PortalWatch } from './portals';
 import type { WetStrokeDriver } from './wet';
 import type { ScraperStrokeDriver } from './scraper';
-import { FilmBuffer, ThickStrokeDriver, type ThickChannels } from './thick';
+import { FilmBuffer, ThickStrokeDriver, type FilmSettleData, type ThickChannels } from './thick';
 import { PuffBuffer } from './puff';
 import { VortexStrokeDriver, type VortexStrokeSummary } from './vortex';
 import { lightToShadow, lightTwinBrush, shadowToLight } from './light';
@@ -149,6 +149,8 @@ export interface StrokeSessionInit {
     targets: readonly AntimatterTarget[];
     now?: () => number;
   } | null;
+  /** Cycle phase offset (turns) for post-stroke gradient colour cycling animation. */
+  paintPhase?: number;
 }
 
 export interface PaintStrokeResult {
@@ -336,7 +338,7 @@ export class PaintStrokeSession {
       this.stickerSpray = new StickerSpray({ brush, target: this.tileTarget(), color: init.colorHex, seed: init.seed, copies: this.copies, nextId: init.sticker.nextId, paint: init.paint ?? null, effect, art: init.sticker.art, variant: init.sticker.variant });
     } else if (brush.engine === 'impasto' && init.thick) {
       const rgb = (c: readonly number[]): [number, number, number] => [c[0] / 255, c[1] / 255, c[2] / 255];
-      this.thickDriver = new ThickStrokeDriver({ brush, target: this.tileTarget(), channels: init.thick.channels, color: rgb(init.color), load: init.mixerLoad, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect });
+      this.thickDriver = new ThickStrokeDriver({ brush, target: this.tileTarget(), channels: init.thick.channels, color: rgb(init.color), load: init.mixerLoad, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, paintPhase: init.paintPhase });
     } else if (brush.engine === 'vortex') {
       this.vortexDriver = new VortexStrokeDriver({
         brush,
@@ -376,9 +378,10 @@ export class PaintStrokeSession {
           effect,
           stampArt: init.stampArt,
           film: this.filmBuffer,
+          paintPhase: init.paintPhase,
         });
       } else {
-        const opts = { grain: init.grain, paperDepth: init.paperDepth, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, stampArt: init.stampArt, film: this.filmBuffer, puff: this.puffBuffer, wax: this.waxBuffer };
+        const opts = { grain: init.grain, paperDepth: init.paperDepth, seed: init.seed, copies: this.copies, paint: init.paint ?? null, effect, stampArt: init.stampArt, film: this.filmBuffer, puff: this.puffBuffer, wax: this.waxBuffer, paintPhase: init.paintPhase };
         this.dry = brush.engine === 'particle' ? new ParticleStroke(brush, opts) : brush.engine === 'bristle' ? new BristleStroke(brush, opts) : new DryStroke(brush, opts);
       }
     }
@@ -810,6 +813,16 @@ export class PaintStrokeSession {
   /** Vortex strokes: the view-only winding animation data when duration > 0 and pixels moved. */
   vortexAnimation() {
     return this.vortexDriver ? this.vortexDriver.windingAnimation() : null;
+  }
+
+  /** Auto-puff strokes (`puff.instant: true`): the isolated stroke charge to bake on commit, or null. */
+  instantPuffChannel(): TiledSurface | null {
+    return this.thickDriver ? this.thickDriver.instantPuffChannel() : null;
+  }
+
+  /** Iridescent oil-slick strokes: the view-only film settling mask and timing when settle > 0. */
+  filmSettleData(): FilmSettleData | null {
+    return this.thickDriver?.filmSettleData() ?? this.filmBuffer?.settleData() ?? this.wetDriver?.init.film?.settleData() ?? null;
   }
 
   /** Dry vortex strokes: the driver, to move per-layer masks (biopaint occupancy) with the paint. */

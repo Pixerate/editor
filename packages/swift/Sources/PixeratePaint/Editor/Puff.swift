@@ -31,6 +31,8 @@ private let PUFF_GLOSS = 10.0
 private let PUFF_PALE = 0.2
 /// Size of the foam's cells in pixels.
 private let FOAM_CELL = 4.0
+/// Size of macro pillowed foam lobes in pixels.
+private let LOBE_CELL = 11.0
 
 /// An empty puff channel.
 public func emptyPuff() -> TiledSurface { emptySurface(4, 0) }
@@ -65,6 +67,24 @@ public func puffFoamAt(_ x: Int, _ y: Int) -> Double {
         }
     }
     return Swift.max(0, 1 - best / 0.5)
+}
+
+/// Coarse foam lobes at layer pixel `(x, y)` (`LOBE_CELL = 11`): broader pillowing beneath the fine pores.
+public func puffLobeAt(_ x: Int, _ y: Int) -> Double {
+    let fx = Double(x) / LOBE_CELL
+    let fy = Double(y) / LOBE_CELL
+    let cx = Int(JS.floor(fx))
+    let cy = Int(JS.floor(fy))
+    var best = Double.infinity
+    for j in -1...1 {
+        for i in -1...1 {
+            let px = Double(cx + i) + 0.15 + 0.7 * PixerateRandom.hash2(cx + i, cy + j, 0x9F5)
+            let py = Double(cy + j) + 0.15 + 0.7 * PixerateRandom.hash2(cx + i, cy + j, 0x9F6)
+            let d = (px - fx) * (px - fx) + (py - fy) * (py - fy)
+            if d < best { best = d }
+        }
+    }
+    return Swift.max(0, 1 - best / 0.55)
 }
 
 /**
@@ -245,12 +265,18 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
                     c = colorOut.get(key)?.data
                     colorLoaded = true
                 }
-                // Height: a soft dome from the charge's profile, broken into bubbles by the foam.
+                // Height: multi-scale pillowed dome broken by cellular pores and fine surface grain.
+                let dome = used * (1.35 - 0.35 * used)
                 let bubbles = puffFoamAt(lx, ly)
+                let lobe = puffLobeAt(lx, ly)
+                let pore = Swift.max(0, 1 - bubbles / 0.45)
+                let poreCarve = pore * pore
                 let grain = PixerateRandom.hash2(lx, ly, 0x9F3) - 0.5
+                let pillow = 0.88 + 0.12 * lobe.squareRoot()
+                let foamRelief = 1 - foam * (0.22 * (1 - bubbles.squareRoot()) + 0.42 * poreCarve)
                 // The foam swells the paint toward the top of the height range, so it ends higher than it was
                 // however thick it went on (brush ridges under it soften as it swells over them).
-                let rise = used * expansion * PUFF_RISE * (1 - foam * 0.3 * (1 - bubbles.squareRoot())) + foam * 0.015 * grain * used
+                let rise = Swift.max(0, dome * expansion * PUFF_RISE * pillow * foamRelief + foam * 0.025 * grain * used)
                 let h0 = Double(h![q])
                 let base = h0 * (1 - PUFF_LEVEL * (spent / charge) * (1 - h0 / 255))
                 h![q] = JS.u8c(Swift.max(h0, Swift.min(255, JS.round(base + (255 - base) * rise))))
@@ -261,11 +287,13 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
                 m![i] = JS.u8c(JS.round(gloss + (PUFF_GLOSS - gloss) * k))
                 m![i + 1] = JS.u8c(JS.round(Double(m![i + 1]) * (1 - k)))
                 if m![i + 3] == 0 { m![i + 3] = 255 }
-                // Colour: the foam scatters light, so the paint turns paler as it puffs.
+                // Colour: the foam scatters light so peaks turn paler while deep carved pores catch cavity AO.
+                let poreAo = 1 - 0.28 * foam * poreCarve * k
                 if c != nil && c![i + 3] > 0 {
                     for j in 0..<3 {
                         let v = Double(c![i + j])
-                        c![i + j] = JS.u8c(JS.round(v + (255 - v) * PUFF_PALE * k))
+                        let pale = v + (255 - v) * PUFF_PALE * k
+                        c![i + j] = JS.u8c(JS.round(pale * poreAo))
                     }
                 }
                 pixels += 1
@@ -292,6 +320,91 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
     thick.height = TiledSurface(channels: 1, tiles: heightOut, defaultValue: 0)
     thick.material = TiledSurface(channels: 4, tiles: materialOut, defaultValue: 0)
     thick.puff = TiledSurface(channels: 4, tiles: puffOut, defaultValue: 0)
+    return PuffBake(
+        color: TiledSurface(channels: 4, tiles: colorOut, defaultValue: color.defaultValue),
+        thick: thick,
+        bounds: RasterRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1),
+        pixels: pixels
+    )
+}
+
+/// Bakes an auto-puffing (`puff.instant: true`) stroke's isolated `instantCharge` into `color`, `height`, and `material`, leaving `ch.puff` intact.
+public func bakeInstantPuff(_ color: TiledSurface, _ ch: ThickChannels, _ instantCharge: TiledSurface) -> PuffBake? {
+    guard !instantCharge.tiles.isEmpty else { return nil }
+    var heightOut = ch.height.tiles
+    var materialOut = ch.material.tiles
+    var colorOut = color.tiles
+    var pixels = 0
+    var x0 = Int.max, y0 = Int.max, x1 = Int.min, y1 = Int.min
+    for (key, tile) in instantCharge.tiles {
+        let (tx, ty) = tileCoord(key)
+        let p = tile.data
+        var h: [UInt8]? = nil
+        var m: [UInt8]? = nil
+        var c: [UInt8]? = nil
+        var colorLoaded = false
+        var changed = false
+        for yy in 0..<TILE {
+            for xx in 0..<TILE {
+                let q = yy * TILE + xx
+                let i = q * 4
+                let charge = Double(p[i])
+                if charge == 0 { continue }
+                let expansion = Double(p[i + 1]) / 255
+                let foam = Double(p[i + 3]) / 255
+                let lx = tx * TILE + xx
+                let ly = ty * TILE + yy
+                changed = true
+                if h == nil { h = heightOut.get(key)?.data ?? [UInt8](repeating: 0, count: TILE * TILE) }
+                if m == nil { m = materialOut.get(key)?.data ?? [UInt8](repeating: 0, count: TILE * TILE * 4) }
+                if !colorLoaded {
+                    c = colorOut.get(key)?.data
+                    colorLoaded = true
+                }
+                let used = charge / 255
+                let dome = used * (1.35 - 0.35 * used)
+                let bubbles = puffFoamAt(lx, ly)
+                let lobe = puffLobeAt(lx, ly)
+                let pore = Swift.max(0, 1 - bubbles / 0.45)
+                let poreCarve = pore * pore
+                let grain = PixerateRandom.hash2(lx, ly, 0x9F3) - 0.5
+                let pillow = 0.88 + 0.12 * lobe.squareRoot()
+                let foamRelief = 1 - foam * (0.22 * (1 - bubbles.squareRoot()) + 0.42 * poreCarve)
+                let rise = Swift.max(0, dome * expansion * PUFF_RISE * pillow * foamRelief + foam * 0.025 * grain * used)
+                let h0 = Double(h![q])
+                let base = h0 * (1 - PUFF_LEVEL * (1 - h0 / 255))
+                h![q] = JS.u8c(Swift.max(h0, Swift.min(255, JS.round(base + (255 - base) * rise))))
+                m![i] = JS.u8c(PUFF_GLOSS)
+                m![i + 1] = 0
+                if m![i + 3] == 0 { m![i + 3] = 255 }
+                let poreAo = 1 - 0.28 * foam * poreCarve
+                if c != nil && c![i + 3] > 0 {
+                    for j in 0..<3 {
+                        let v = Double(c![i + j])
+                        let pale = v + (255 - v) * PUFF_PALE
+                        c![i + j] = JS.u8c(JS.round(pale * poreAo))
+                    }
+                }
+                pixels += 1
+                if lx < x0 { x0 = lx }
+                if ly < y0 { y0 = ly }
+                if lx > x1 { x1 = lx }
+                if ly > y1 { y1 = ly }
+            }
+        }
+        if !changed { continue }
+        if let h {
+            if let ht = finishTile(h, 1, 0) { heightOut.set(key, ht) } else { _ = heightOut.delete(key) }
+        }
+        if let m {
+            if let mt = finishTile(m, 4, 0) { materialOut.set(key, mt) } else { _ = materialOut.delete(key) }
+        }
+        if let c, let ct = finishTile(c, 4, color.defaultValue) { colorOut.set(key, ct) }
+    }
+    if pixels == 0 { return nil }
+    var thick = ch
+    thick.height = TiledSurface(channels: 1, tiles: heightOut, defaultValue: 0)
+    thick.material = TiledSurface(channels: 4, tiles: materialOut, defaultValue: 0)
     return PuffBake(
         color: TiledSurface(channels: 4, tiles: colorOut, defaultValue: color.defaultValue),
         thick: thick,

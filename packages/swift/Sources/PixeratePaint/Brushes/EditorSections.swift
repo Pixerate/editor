@@ -400,7 +400,20 @@ public func brushEditorSections(_ brush: Brush, _ profile: BrushHostProfile = PA
     add(&sections, "behaviour", x.engineControls?.title ?? "Behaviour", behaviourControls(x) + livingControls(x))
     if !x.isTool && x.full(profile.light) && x.engineOk && x.engineControls?.light == true { add(&sections, "light", "Light", lightControls(x)) }
     if !x.isTool && x.engineOk { add(&sections, "specialty", "Specialty", specialtyControls(x)) }
-    if x.full(profile.motion) && x.engineOk && x.marks == "particles" { add(&sections, "motion", "Motion", [x.slider("particle.waveSpeed", "Wave speed", 0, 1, 0.01)]) }
+    if x.full(profile.motion) && x.engineOk && !x.isTool {
+        let gradientDefault = x.brush.path("colour.default")?.objectValue?["type"] == .string("gradient")
+        let cycleDuration = x.brush.path("motion.cycleDuration")?.numberValue ?? 0
+        let canCycle = ECHO_ENGINES.contains(x.engine) && (gradientDefault || cycleDuration > 0)
+        var controls: [BrushEditorControl?] = []
+        if x.marks == "particles" { controls.append(x.slider("particle.waveSpeed", "Wave speed", 0, 1, 0.01)) }
+        if canCycle {
+            controls.append(x.control("motion.cycleDuration", "Colour cycle (s)", "Brush colour cycle duration", .slider(min: 0, max: 10, step: 0.1, value: cycleDuration)))
+            if cycleDuration > 0 {
+                controls.append(x.control("motion.cycleTurns", "Cycle turns", "Brush colour cycle turns", .slider(min: 0.25, max: 20, step: 0.25, value: x.brush.path("motion.cycleTurns")?.numberValue ?? 3)))
+            }
+        }
+        add(&sections, "motion", "Motion", controls)
+    }
     if !x.isTool { add(&sections, "colour", "Colour", colourControls(x)) }
     return sections
 }
@@ -663,9 +676,16 @@ private func specialtySettings(_ x: EditorContext, _ kind: String) -> [BrushEdit
             x.facetSlider("marbling.spacing", "Spacing", 2, 400, 1, 16),
             x.facetSlider("marbling.strength", "Pull", 0.05, 3, 0.05, 1),
         ]
-    case "iridescence": return [x.facetSlider("iridescence.thickness", "Film (nm)", 100, 1000, 5, 400), x.facetSlider("iridescence.ior", "Film IOR", 1.2, 2, 0.01, 1.5), x.facetSlider("iridescence.pressureToThickness", "Pressure → film", 0, 1, 0.01, 0)]
+    case "iridescence":
+        return [
+            x.facetSlider("iridescence.thickness", "Film (nm)", 100, 1000, 5, 400),
+            x.facetSlider("iridescence.ior", "Film IOR", 1.2, 2, 0.01, 1.5),
+            x.facetSlider("iridescence.pressureToThickness", "Pressure → film", 0, 1, 0.01, 0),
+            x.facetSlider("iridescence.contour", "Oil contours", 0, 1, 0.01, 0),
+            x.facetSlider("iridescence.settle", "Settle time (s)", 0, 10, 0.1, 0),
+        ]
     case "glitter": return [x.facetSlider("glitter.amount", "Flakes", 0, 1, 0.01, 0.6), x.facetSlider("glitter.size", "Flake size (px)", 1.5, 10, 0.5, 3), x.toggle("glitter.holographic", "Holographic")]
-    case "puff": return [x.facetSlider("puff.expansion", "Puff height", 0, 1, 0.01, 0.7), x.facetSlider("puff.threshold", "Puff heat", 0.05, 0.95, 0.01, 0.5), x.facetSlider("puff.foam", "Foam", 0, 1, 0.01, 0.5)]
+    case "puff": return [x.facetSlider("puff.expansion", "Puff height", 0, 1, 0.01, 0.7), x.facetSlider("puff.threshold", "Puff heat", 0.05, 0.95, 0.01, 0.5), x.facetSlider("puff.foam", "Foam", 0, 1, 0.01, 0.5), x.toggle("puff.instant", "Auto-puff")]
     case "flock": return [x.facetSlider("flock.pile", "Pile length", 0, 1, 0.01, 0.5), x.facetSlider("flock.sheen", "Sheen", 0, 1, 0.01, 0.6), x.facetSlider("flock.crush", "Crush", 0, 1, 0.01, 0)]
     case "encaustic": return [x.facetSlider("encaustic.melt", "Melt heat", 0.05, 0.95, 0.01, 0.4), x.facetSlider("encaustic.flow", "Flow", 0, 1, 0.01, 0.6), x.facetSlider("encaustic.blend", "Blend", 0, 1, 0.01, 0.5)]
     case "ferro": return [x.facetSlider("ferro.amount", "Ferrofluid", 0, 1, 0.01, 0.8), x.facetSlider("ferro.wavelength", "Spike spacing", 4, 64, 1, 16), x.facetSlider("ferro.threshold", "Spike threshold", 0.01, 0.95, 0.01, 0.12)]
@@ -882,6 +902,12 @@ private func applyEditorValue(_ next: inout JSONObject, _ path: String, _ value:
             var o = next[toggle.facet]?.objectValue ?? [:]
             for (k, v) in toggle.fresh { o[k] = v }
             next[toggle.facet] = .object(o)
+        }
+    } else if path == "motion.cycleDuration" && (value == .number(0) || value == nil || value == .string("")) {
+        if var motion = next["motion"]?.objectValue {
+            motion["cycleDuration"] = nil
+            motion["cycleTurns"] = nil
+            next["motion"] = motion.isEmpty ? nil : .object(motion)
         }
     } else if path == "livePatterns.pattern" && (value == .string("none") || value == nil || value == .string("")) {
         next["livePatterns"] = nil

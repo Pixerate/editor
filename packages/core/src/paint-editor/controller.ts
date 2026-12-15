@@ -15,7 +15,7 @@ import { exportPsd, type PsdExportResult } from '../image-editor/psd/export';
 import type { ImageLayer } from '../image-editor/layers/model';
 import { applyStrokeToTile, CoverageMap, type StrokeApply } from '../paint/brush';
 import { cleanMixer, EMPTY_MIXER_LOAD, loadMixer, type MixerLoad } from '../paint/mixer';
-import { paintSourceColor, parsePaintSource, PaintSourceError, resolvePaintGradient, type PaintGradientSource, type PaintSource } from '../paint/gradient-paint';
+import { gradientCyclePhase, paintSourceColor, parsePaintSource, PaintSourceError, resolvePaintGradient, type PaintGradientSource, type PaintSource } from '../paint/gradient-paint';
 import { BLEND_MODES, isBlendMode, standardBlendMode, type BlendMode } from '../raster/blend';
 import { findLayer, flattenLayers, insertLayer, isLayerLocked, mapLayer, type LayerLocks } from '../raster/layers';
 import {
@@ -108,7 +108,7 @@ import {
   type SerializedPaintDocument,
   type StrokeLogOption,
 } from './serialize';
-import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost } from './stroke';
+import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost, type StrokeSessionInit } from './stroke';
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
@@ -209,12 +209,12 @@ import {
 } from './image-paint';
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
-import { bakePuff } from './puff';
+import { bakeInstantPuff, bakePuff } from './puff';
 import { meltWax, MAX_WAX_PASSES } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
-import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, reliefInfo, thickFromJSON, thickToJSON, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
+import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import { buildReflectionEnv, type ReflectionEnv, type ReflectionLayerInput } from './reflection';
 import {
   DEFAULT_UV_LIGHT,
@@ -1162,6 +1162,35 @@ export class PaintEditorController {
       offset: { x: number; y: number };
       lockTransparency: boolean;
       selection: { width: number; height: number; data: ArrayLike<number> } | null;
+      bounds: RasterRect | null;
+      durationMs: number;
+      startAt: number | null;
+    }
+  >();
+  /** View-only post-stroke gradient colour cycling animations per layer. */
+  private gradientCycleAnimations = new Map<
+    string,
+    {
+      base: TiledSurface;
+      surface: TiledSurface;
+      init: StrokeSessionInit;
+      points: PenPoint[];
+      maskStencils: readonly import('./stencils').Stencil[] | null;
+      bounds: RasterRect | null;
+      durationMs: number;
+      turns: number;
+      startAt: number | null;
+    }
+  >();
+  /** View-only post-stroke oil-slick thin-film settling animations (`iridescence.settle > 0`). */
+  private readonly filmSettleAnimations = new Map<
+    string,
+    {
+      baseFilm: TiledSurface;
+      film: TiledSurface;
+      mask: TiledSurface;
+      offset: { x: number; y: number };
+      contour: number;
       bounds: RasterRect | null;
       durationMs: number;
       startAt: number | null;
@@ -6095,6 +6124,14 @@ export class PaintEditorController {
           s.result!.weathering = w.report;
         }
         let ch = s.thickChannels();
+        const instantPuff = s.instantPuffChannel();
+        if (instantPuff && ch) {
+          const baked = bakeInstantPuff(surface, ch, instantPuff);
+          if (baked) {
+            surface = baked.color;
+            ch = baked.thick;
+          }
+        }
         if (wetStroke) {
           const f = this.wet.patterns.get(l.id);
           if (f?.enabled) {
@@ -6155,9 +6192,16 @@ export class PaintEditorController {
         if (echoed.scheduled.length) s.result!.echoes = echoed.scheduled;
         this.commit(`${brush.name} stroke`, echoed.doc, before);
         const anim = s.vortexAnimation();
-        const committed = anim ? findLayer(this.doc.layers, l.id)?.layer : undefined;
+        const committed = findLayer(this.doc.layers, l.id)?.layer;
         if (anim && isPixelLayer(committed)) {
           this.queueVortexAnimation(l.id, committed.surface, l.offset, isLayerLocked(l, 'transparency'), s.init.selection ?? null, s.result?.bounds ?? null, anim);
+        } else if (isPixelLayer(committed)) {
+          this.queueGradientCycleAnimation(l.id, committed.surface, s, s.result?.bounds ?? null);
+        }
+        const settleData = s.filmSettleData();
+        const committedFilm = settleData ? this.doc.thick?.[l.id]?.film : undefined;
+        if (settleData && committedFilm) {
+          this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, s.result?.bounds ?? null, settleData);
         }
         this.recordMutationStroke(stroke, s.result?.bounds ?? null);
         // After the commit, so a listener that paints in reply finds the editor idle.
@@ -6568,6 +6612,14 @@ export class PaintEditorController {
           s.result!.weathering = w.report;
         }
         let ch = s.thickChannels();
+        const instantPuff = s.instantPuffChannel();
+        if (instantPuff && ch) {
+          const baked = bakeInstantPuff(surface, ch, instantPuff);
+          if (baked) {
+            surface = baked.color;
+            ch = baked.thick;
+          }
+        }
         if (s.init.wet) {
           const f = this.wet.patterns.get(l.id);
           if (f?.enabled) {
@@ -6690,6 +6742,13 @@ export class PaintEditorController {
       const l = findLayer(this.doc.layers, session.layerId)?.layer;
       if (anim && isPixelLayer(l)) {
         this.queueVortexAnimation(l.id, l.surface, l.offset, isLayerLocked(l, 'transparency'), session.init.selection ?? null, result.bounds, anim);
+      } else if (isPixelLayer(l)) {
+        this.queueGradientCycleAnimation(l.id, l.surface, session, result.bounds);
+      }
+      const settleData = session.filmSettleData();
+      const committedFilm = settleData && isPixelLayer(l) ? this.doc.thick?.[l.id]?.film : undefined;
+      if (settleData && committedFilm && isPixelLayer(l)) {
+        this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, result.bounds, settleData);
       }
       const lastStroke = this.doc.strokes[this.doc.strokes.length - 1];
       if (lastStroke && lastStroke.id === result.strokeId) this.recordMutationStroke(lastStroke, result.bounds);
@@ -6756,6 +6815,13 @@ export class PaintEditorController {
         const l = findLayer(this.doc.layers, run.session.layerId)?.layer;
         if (anim && isPixelLayer(l)) {
           this.queueVortexAnimation(l.id, l.surface, l.offset, isLayerLocked(l, 'transparency'), run.session.init.selection ?? null, run.result.bounds, anim);
+        } else if (isPixelLayer(l)) {
+          this.queueGradientCycleAnimation(l.id, l.surface, run.session, run.result.bounds);
+        }
+        const settleData = run.session.filmSettleData();
+        const committedFilm = settleData && isPixelLayer(l) ? this.doc.thick?.[l.id]?.film : undefined;
+        if (settleData && committedFilm && isPixelLayer(l)) {
+          this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, run.result.bounds, settleData);
         }
       }
       for (const sid of strokeIds) {
@@ -9270,8 +9336,13 @@ export class PaintEditorController {
         cancel = clock.frame(tick);
         return;
       }
-      // A layer still winding a vortex or playing a blast waits: growing would change its pixels and cut the animation short.
-      const animating = this.hasActiveVortexAnimations() ? new Set([...this.vortexAnimations.keys(), ...this.blastLayers.keys()]) : new Set(this.blastLayers.keys());
+      // A layer still winding a vortex, cycling a rainbow stroke, settling oil film, or playing a blast waits: growing would change its pixels and cut the animation short.
+      const animating = new Set<string>([
+        ...this.blastLayers.keys(),
+        ...(this.hasActiveVortexAnimations() ? this.vortexAnimations.keys() : []),
+        ...(this.hasActiveGradientCycleAnimations() ? this.gradientCycleAnimations.keys() : []),
+        ...(this.hasActiveFilmSettleAnimations() ? this.filmSettleAnimations.keys() : []),
+      ]);
       const targetIds = flattenLayers(this.doc.layers)
         .filter(
           (l): l is PaintPixelLayer =>
@@ -10007,7 +10078,7 @@ export class PaintEditorController {
   }
 
   /** The layers with thick paint, ferrofluid spikes and craquelure crack relief lit. */
-  private litLayers(layers: PaintLayer[], useAge = false, paintedLayerCount = 1): PaintLayer[] {
+  private litLayers(layers: PaintLayer[], useAge = false, paintedLayerCount = 1, view = false): PaintLayer[] {
     const thick = this.doc.thick;
     const live = this.liveThick;
     const liveMulti = this.liveThickMulti;
@@ -10062,7 +10133,9 @@ export class PaintEditorController {
     for (const id of ids) {
       const l = findLayer(out, id)?.layer;
       if (!isPixelLayer(l)) continue;
-      const ch = (liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id])) ?? emptyThickChannels();
+      let ch = (liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id])) ?? emptyThickChannels();
+      const settleFilm = view && !live && !liveMulti ? this.filmSettleAnimationSurface(id) : null;
+      if (settleFilm) ch = { ...ch, film: settleFilm };
       const fSurf = liveFerro?.layerId === id ? liveFerro.surface : ferro?.[id];
       const fSet = (liveFerro?.layerId === id ? liveFerro.settings : this.doc.ferroSettings?.[id]) ?? DEFAULT_FERRO;
       const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0;
@@ -10176,7 +10249,7 @@ export class PaintEditorController {
     const base = view && this.erase ? this.erasedView(current) : current;
     const useAge = (options.age ?? view) && isAgeActive(this.age);
     const paintedCount = useAge ? Math.max(1, paintedPixelLayers(base).length) : 1;
-    let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.chromaLayers(this.thermoLayers(base)), useAge, paintedCount)));
+    let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.chromaLayers(this.thermoLayers(base)), useAge, paintedCount, view)));
     if (options.layerIds) {
       const picked: PaintLayer[] = [];
       for (const id of options.layerIds) picked.push(findLayer(layers, id)?.layer ?? this.requireLayer(id));
@@ -12340,10 +12413,11 @@ export class PaintEditorController {
 
   // --- Live effect paint ------------------------------------------------------------
 
-  /** The view's layers: stroke layers playing live effects at `effectTime`, antimatter blast frames, and (in the view) vortex winding animations, the rest as they are. */
+  /** The view's layers: stroke layers playing live effects at `effectTime`, antimatter blast frames, and (in the view) vortex/gradient-cycle animations, the rest as they are. */
   private animatedView(view = false): PaintLayer[] {
     const useVortex = view && this.hasActiveVortexAnimations();
-    if (!this.animatedLayers.size && !this.blastLayers.size && !useVortex) return this.doc.layers;
+    const useCycle = view && this.hasActiveGradientCycleAnimations();
+    if (!this.animatedLayers.size && !this.blastLayers.size && !useVortex && !useCycle) return this.doc.layers;
     let layers = this.doc.layers;
     for (const frames of [this.animatedLayers, this.blastLayers]) {
       for (const [id, a] of frames) {
@@ -12356,6 +12430,13 @@ export class PaintEditorController {
         if (!this.playingClock && v.startAt === null) continue;
         const l = findLayer(layers, id)?.layer;
         if (isPixelLayer(l) && l.surface === v.base) layers = mapLayer(layers, id, () => ({ ...l, surface: v.surface }));
+      }
+    }
+    if (useCycle) {
+      for (const [id, c] of this.gradientCycleAnimations) {
+        if (!this.playingClock && c.startAt === null) continue;
+        const l = findLayer(layers, id)?.layer;
+        if (isPixelLayer(l) && l.surface === c.base) layers = mapLayer(layers, id, () => ({ ...l, surface: c.surface }));
       }
     }
     return layers;
@@ -12433,6 +12514,187 @@ export class PaintEditorController {
     }
     if (anyChanged) this.emit(dirty.length ? dirty : 'all');
     return anyChanged;
+  }
+
+  private renderGradientCycleFrame(
+    entry: {
+      init: StrokeSessionInit;
+      points: readonly PenPoint[];
+      maskStencils: readonly import('./stencils').Stencil[] | null;
+      durationMs: number;
+      turns: number;
+    },
+    elapsed: number,
+  ): TiledSurface {
+    const paintPhase = gradientCyclePhase(elapsed, entry.durationMs, entry.turns);
+    let out = entry.init.surface;
+    const host: StrokeSessionHost = {
+      update: () => {},
+      commit: (_s, drawn, cancelled) => {
+        if (!cancelled && drawn) out = drawn;
+      },
+    };
+    const s = new PaintStrokeSession(host, { ...entry.init, paintPhase });
+    if (entry.maskStencils) s.maskStencils = entry.maskStencils;
+    s.push(entry.points);
+    s.end();
+    return out;
+  }
+
+  private queueGradientCycleAnimation(
+    layerId: string,
+    committedSurface: TiledSurface,
+    session: PaintStrokeSession,
+    bounds: RasterRect | null,
+  ): void {
+    const b = session.init.brush;
+    const cycle = b.cycle;
+    if (this.previewing || !cycle || !(cycle.duration > 0) || !session.init.paint || session.init.wet || session.init.scraper || session.init.sticker || b.engine === 'antimatter' || !bounds || !session.points.length) {
+      return;
+    }
+    const durationMs = Math.round(cycle.duration * 1000);
+    if (durationMs <= 0) return;
+    const init: StrokeSessionInit = {
+      ...session.init,
+      inputFilter: undefined,
+      portals: null,
+      portalExits: session.portalExits(),
+      light: null,
+      fluor: null,
+      thermo: null,
+      chroma: null,
+      phosphor: null,
+      ferro: null,
+      relief: undefined,
+    };
+    const entry = {
+      base: committedSurface,
+      surface: committedSurface,
+      init,
+      points: session.points.map((p) => ({ ...p })),
+      maskStencils: session.maskStencils,
+      bounds: { ...bounds },
+      durationMs,
+      turns: cycle.turns,
+      startAt: this.playingClock ? this.playingClock.now() : null,
+    };
+    if (entry.startAt !== null) {
+      entry.surface = this.renderGradientCycleFrame(entry, 0);
+      this.emit(entry.bounds ? [entry.bounds] : 'all');
+    }
+    this.gradientCycleAnimations.set(layerId, entry);
+  }
+
+  /** Whether any layer has a view-only post-stroke gradient colour cycle animation in flight. */
+  hasActiveGradientCycleAnimations(): boolean {
+    if (!this.gradientCycleAnimations.size) return false;
+    for (const [id, c] of this.gradientCycleAnimations) {
+      const l = findLayer(this.doc.layers, id)?.layer;
+      if (!isPixelLayer(l) || l.surface !== c.base) this.gradientCycleAnimations.delete(id);
+    }
+    return this.gradientCycleAnimations.size > 0;
+  }
+
+  /** The view-only frame a layer's gradient cycle animation shows now, or `null` when idle. */
+  gradientCycleAnimationSurface(layerId: string): TiledSurface | null {
+    if (!this.hasActiveGradientCycleAnimations()) return null;
+    return this.gradientCycleAnimations.get(layerId)?.surface ?? null;
+  }
+
+  /** Advances view-only post-stroke gradient cycle animations to `now` (ms). Returns true when any animation stepped. */
+  stepGradientCycleAnimations(now: number): boolean {
+    if (!this.hasActiveGradientCycleAnimations()) return false;
+    const dirty: RasterRect[] = [];
+    let anyChanged = false;
+    for (const [id, c] of [...this.gradientCycleAnimations]) {
+      const l = findLayer(this.doc.layers, id)?.layer;
+      if (!isPixelLayer(l) || l.surface !== c.base) {
+        this.gradientCycleAnimations.delete(id);
+        continue;
+      }
+      if (c.startAt === null) c.startAt = now;
+      const elapsed = Math.max(0, now - c.startAt);
+      if (elapsed >= c.durationMs) {
+        this.gradientCycleAnimations.delete(id);
+        if (c.bounds) dirty.push(c.bounds);
+        anyChanged = true;
+        continue;
+      }
+      c.surface = this.renderGradientCycleFrame(c, elapsed);
+      if (c.bounds) dirty.push(c.bounds);
+      anyChanged = true;
+    }
+    if (anyChanged) this.emit(dirty.length ? dirty : 'all');
+    return anyChanged;
+  }
+
+  private queueFilmSettleAnimation(
+    layerId: string,
+    committedFilm: TiledSurface,
+    offset: { x: number; y: number },
+    bounds: RasterRect | null,
+    data: FilmSettleData,
+  ): void {
+    if (this.previewing || !(data.duration > 0) || !data.mask.tiles.size) return;
+    const durationMs = Math.round(data.duration * 1000);
+    if (durationMs <= 0) return;
+    const startAt = this.playingClock ? this.playingClock.now() : null;
+    this.filmSettleAnimations.set(layerId, {
+      baseFilm: committedFilm,
+      film: startAt !== null ? renderFilmSettleSurface(committedFilm, data.mask, offset, data.contour, 1) : committedFilm,
+      mask: data.mask,
+      offset: { ...offset },
+      contour: data.contour,
+      bounds: bounds ? { ...bounds } : null,
+      durationMs,
+      startAt,
+    });
+  }
+
+  /** Whether any layer has a view-only oil-slick film settling animation in flight. */
+  hasActiveFilmSettleAnimations(): boolean {
+    if (!this.filmSettleAnimations.size) return false;
+    for (const [id, a] of this.filmSettleAnimations) {
+      const film = this.doc.thick?.[id]?.film;
+      if (!film || film !== a.baseFilm) this.filmSettleAnimations.delete(id);
+    }
+    return this.filmSettleAnimations.size > 0;
+  }
+
+  /** Advances view-only oil-slick film settling animations to `now` (ms). Returns true when any animation stepped. */
+  stepFilmSettleAnimations(now: number): boolean {
+    if (!this.hasActiveFilmSettleAnimations()) return false;
+    const dirty: RasterRect[] = [];
+    let anyChanged = false;
+    for (const [id, a] of [...this.filmSettleAnimations]) {
+      const film = this.doc.thick?.[id]?.film;
+      if (!film || film !== a.baseFilm) {
+        this.filmSettleAnimations.delete(id);
+        continue;
+      }
+      if (a.startAt === null) a.startAt = now;
+      const elapsed = Math.max(0, now - a.startAt);
+      const flux = oilSettleFlux(elapsed, a.durationMs);
+      if (flux <= 0) {
+        this.filmSettleAnimations.delete(id);
+        if (a.bounds) dirty.push(a.bounds);
+        anyChanged = true;
+        continue;
+      }
+      a.film = renderFilmSettleSurface(a.baseFilm, a.mask, a.offset, a.contour, flux);
+      if (a.bounds) dirty.push(a.bounds);
+      anyChanged = true;
+    }
+    if (anyChanged) this.emit(dirty.length ? dirty : 'all');
+    return anyChanged;
+  }
+
+  /** The thin-film surface a layer's oil-slick settle animation shows now, or null when idle. */
+  filmSettleAnimationSurface(layerId: string): TiledSurface | null {
+    if (!this.hasActiveFilmSettleAnimations()) return null;
+    const a = this.filmSettleAnimations.get(layerId);
+    if (!a || (!this.playingClock && a.startAt === null)) return null;
+    return a.film;
   }
 
   /** Stroke layers with live effect strokes, and the distinct live sources (frame 0). */
@@ -12538,6 +12800,18 @@ export class PaintEditorController {
     for (const v of this.vortexAnimations.values()) {
       if (v.startAt === null) v.startAt = initNow;
     }
+    for (const c of this.gradientCycleAnimations.values()) {
+      if (c.startAt === null) {
+        c.startAt = initNow;
+        c.surface = this.renderGradientCycleFrame(c, 0);
+      }
+    }
+    for (const a of this.filmSettleAnimations.values()) {
+      if (a.startAt === null) {
+        a.startAt = initNow;
+        a.film = renderFilmSettleSurface(a.baseFilm, a.mask, a.offset, a.contour, 1);
+      }
+    }
     if (this.activeBlastAnim && !this.activeBlastAnim.ticked) {
       this.activeBlastAnim.driver.rebaseTime(initNow);
       this.stepBlastAnimation(initNow);
@@ -12551,6 +12825,12 @@ export class PaintEditorController {
       const now = clock.now();
       if (!this.session && this.hasActiveVortexAnimations()) {
         this.stepVortexAnimations(now);
+      }
+      if (!this.session && this.hasActiveGradientCycleAnimations()) {
+        this.stepGradientCycleAnimations(now);
+      }
+      if (!this.session && this.hasActiveFilmSettleAnimations()) {
+        this.stepFilmSettleAnimations(now);
       }
       const { playing, fps } = this.effectPlaybackState;
       if (this.activeBlastAnim && !this.session) {

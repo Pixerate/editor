@@ -258,7 +258,7 @@ export function checkBrush(brush: Brush, profile: BrushHostProfile): BrushCheck 
   feature(profile.infection ?? 'none', !!brush.infection, 'infection', 'infection paint (strokes that spread through other paint)', 'Remove infection.');
   feature(profile.time ?? 'none', !!brush.time, 'time', 'time paint (an eraser that brings back earlier states)', 'Remove time.');
   const m = brush.motion;
-  feature(profile.motion, !!m && (!!m.live || nonZero(m.waveSpeed) || m.fps !== undefined), 'motion', 'animation', 'Remove motion.');
+  feature(profile.motion, !!m && (!!m.live || nonZero(m.waveSpeed) || nonZero(m.cycleDuration) || m.fps !== undefined), 'motion', 'animation', 'Remove motion.');
   const d = brush.dynamics ?? {};
   feature(profile.tipGrain ?? 'none', !!brush.tip.grain, 'tip.grain', 'tip grain', 'Remove tip.grain (behaviour.grain textures with the paper instead).');
   feature(profile.dabCount ?? 'none', (d.count ?? 1) > 1, 'dynamics.count', 'several dabs per step', 'Set dynamics.count to 1.');

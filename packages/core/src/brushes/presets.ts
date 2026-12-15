@@ -160,6 +160,23 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { smoothing: 0.25, pressureSize: false, rotation: 'stroke' },
     colour: { default: { type: 'gradient', stops: [{ offset: 0, color: '#e11d48' }, { offset: 0.2, color: '#f59e0b' }, { offset: 0.4, color: '#facc15' }, { offset: 0.6, color: '#22c55e' }, { offset: 0.8, color: '#3b82f6' }, { offset: 1, color: '#8b5cf6' }], space: 'oklab', map: { by: 'distance', length: 600, repeat: 'repeat', unit: 'px' } }, own: true },
   },
+  // Rapidly cycling rainbow sweep: spins through the spectrum after the stroke before slowing and settling.
+  {
+    id: 'prism-sweep', name: 'Prism sweep', kind: 'mark', medium: 'ink', variety: 'marker', family: 'ink',
+    tip: { shape: 'flat', size: 22, hardness: 0.9, spacing: 0.04, angle: 90, roundness: 0.45 },
+    dynamics: { smoothing: 0.25, pressureSize: false, rotation: 'stroke' },
+    motion: { cycleDuration: 1.6, cycleTurns: 4 },
+    colour: { default: { type: 'gradient', stops: [{ offset: 0, color: '#ff1e56' }, { offset: 0.17, color: '#ff9f1c' }, { offset: 0.33, color: '#ffee32' }, { offset: 0.5, color: '#00f59b' }, { offset: 0.67, color: '#00bbf9' }, { offset: 0.83, color: '#7b2cbf' }, { offset: 1, color: '#ff1e56' }], space: 'oklab', map: { by: 'distance', length: 240, repeat: 'repeat', unit: 'px' } }, own: true },
+  },
+  // Thick acrylic prism brush: impasto ridges whose rainbow gradient cycles briskly before setting.
+  {
+    id: 'prism-paint', name: 'Prism paint', kind: 'mark', medium: 'paint', variety: 'acrylic', family: 'thick',
+    tip: { shape: 'flat', size: 32, hardness: 0.85, spacing: 0.05, angle: 90, roundness: 0.55 },
+    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.55 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.55, gloss: 0.55, load: 0.95, drag: 0.2 } },
+    motion: { cycleDuration: 1.8, cycleTurns: 4.5 },
+    colour: { default: { type: 'gradient', stops: [{ offset: 0, color: '#ff1e56' }, { offset: 0.17, color: '#ff9f1c' }, { offset: 0.33, color: '#ffee32' }, { offset: 0.5, color: '#00f59b' }, { offset: 0.67, color: '#00bbf9' }, { offset: 0.83, color: '#7b2cbf' }, { offset: 1, color: '#ff1e56' }], space: 'oklab', map: { by: 'distance', length: 280, repeat: 'repeat', unit: 'px' } }, own: true },
+  },
   {
     id: 'mixer-brush', name: 'Mixer Brush', kind: 'mark', medium: 'paint', variety: 'mixer', family: 'wet',
     tip: { shape: 'round', size: 30, hardness: 0.7, flow: 0.5 },
@@ -542,6 +559,42 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     fluorescence: { amount: 0.9, invisible: true },
     colour: { default: '#22d3ee', palette: ['#22d3ee', '#a855f7', '#4ade80', '#f472b6'] },
   },
+  // Visible day-glo fluorescent paints: vivid opaque daylight pigment with subtle self-luminance,
+  // and full UV blacklight fluorescence (`invisible` defaults to `false`).
+  {
+    id: 'fluorescent-acrylic', name: 'Fluorescent acrylic', kind: 'mark', medium: 'paint', variety: 'acrylic', family: 'ethereal',
+    tip: { shape: 'flat', size: 32, hardness: 0.85, spacing: 0.06, angle: 90, roundness: 0.55 },
+    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.55 },
+    behaviour: { surface: 'thick', exchange: { pickup: 0.25 }, thick: { thickness: 0.55, gloss: 0.35, load: 0.96, drag: 0.25 } },
+    light: { amount: 0.35, spill: { radius: 0 } },
+    fluorescence: { amount: 1 },
+    colour: { default: '#ff2090', palette: ['#ff2090', '#ff5e00', '#ccff00', '#00f5d4', '#8b5cf6', '#ffe600'] },
+  },
+  {
+    id: 'fluorescent-marker', name: 'Fluorescent marker', kind: 'mark', medium: 'ink', variety: 'marker', family: 'ethereal',
+    tip: { shape: 'round', size: 16, hardness: 0.9, spacing: 0.04 },
+    dynamics: { smoothing: 0.35, pressureSize: false },
+    light: { amount: 0.3, spill: { radius: 0 } },
+    fluorescence: { amount: 0.95 },
+    colour: { default: '#ccff00', palette: ['#ccff00', '#ff2090', '#ff5e00', '#00f5d4', '#8b5cf6', '#ffe600'] },
+  },
+  {
+    id: 'fluorescent-spray', name: 'Fluorescent spray', kind: 'mark', medium: 'spray', variety: 'spraycan', family: 'ethereal',
+    tip: { shape: 'round', size: 56, hardness: 0.85, spacing: 0.08, opacity: 0.95 },
+    marks: { kind: 'scatter', density: 0.65, size: 0.055 },
+    dynamics: { smoothing: 0.2, pressureSize: false, pressureOpacity: true },
+    light: { amount: 0.35, spill: { radius: 0 } },
+    fluorescence: { amount: 1 },
+    colour: { default: '#ff5e00', palette: ['#ff5e00', '#ff2090', '#ccff00', '#00f5d4', '#8b5cf6', '#ffe600'] },
+  },
+  {
+    id: 'fluorescent-bristle', name: 'Fluorescent bristle', kind: 'mark', medium: 'paint', variety: 'acrylic', family: 'ethereal',
+    tip: { shape: 'bristle', size: 34, hardness: 0.88, flow: 0.95, bristle: { splay: 0.55, thickness: 0.035, load: 0.8, jitter: 0.45 } },
+    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.45, tiltSize: 0.5 },
+    light: { amount: 0.3, spill: { radius: 0 } },
+    fluorescence: { amount: 0.95 },
+    colour: { default: '#00f5d4', palette: ['#00f5d4', '#ff2090', '#ff5e00', '#ccff00', '#8b5cf6', '#ffe600'] },
+  },
   // Thermochromic ink: shifts smoothly toward its hot colour where the canvas heat field warms it.
   {
     id: 'thermo-ink', name: 'Thermochromic ink', kind: 'mark', medium: 'ink', variety: 'thermochromic', family: 'reactive',
@@ -655,6 +708,15 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     iridescence: { thickness: 340, pressureToThickness: 0.8, ior: 1.33 },
     colour: { default: { light: '#0284c7', dark: '#bae6fd' }, palette: [{ light: '#0284c7', dark: '#bae6fd' }, '#f472b6', '#a78bfa', '#34d399'] },
   },
+  // Oil slick: glossy dark paint coated in an organic swirling thin-film puddle that shimmers and settles after painting.
+  {
+    id: 'oil-slick', name: 'Oil slick', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 36, hardness: 0.55, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.35 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.35, gloss: 0.95, metallic: 0.35 } },
+    iridescence: { thickness: 520, pressureToThickness: 0.3, ior: 1.52, contour: 0.85, settle: 2.2 },
+    colour: { default: '#0f172a', palette: ['#0f172a', '#111827', '#1e1b4b', '#042f2e', '#1c1917'] },
+  },
   // Pearl glaze: a flat nacre glaze with gentle interference colour shifts.
   {
     id: 'pearl-glaze', name: 'Pearl glaze', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
@@ -745,6 +807,24 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     behaviour: { surface: 'thick', thick: { applicator: 'tube', gloss: 0.35, load: 1, drag: 0.1 } },
     puff: { expansion: 0.6, threshold: 0.2, foam: 0.25 },
     colour: { default: '#a855f7', palette: ['#a855f7', '#ef4444', '#0ea5e9', '#111111'] },
+  },
+  // Cloud puff: plump auto-puffing paint that swells immediately into pillowy marshmallow ridges.
+  {
+    id: 'cloud-puff', name: 'Cloud puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 26, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.35, minSize: 0.55 },
+    behaviour: { surface: 'thick', thick: { applicator: 'gloop', thickness: 0.55, gloss: 0.3, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.95, foam: 0.65, instant: true },
+    colour: { default: '#f472b6', palette: ['#f472b6', '#93c5fd', '#fde047', '#86efac', '#ffffff'] },
+  },
+  // Sponge puff: auto-puffing porous foam paint with deeply carved cellular pores and matte cavity shading.
+  {
+    id: 'sponge-puff', name: 'Sponge puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 32, hardness: 0.85, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.5 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', thickness: 0.5, gloss: 0.3, load: 1, drag: 0.1 } },
+    puff: { expansion: 0.9, foam: 1, instant: true },
+    colour: { default: '#fb923c', palette: ['#fb923c', '#38bdf8', '#a3e635', '#c084fc', '#f8fafc'] },
   },
   // --- Encaustic wax: thick wax paint that melts, flows and blends when heated, then sets ---
   {
