@@ -38120,6 +38120,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
@@ -39469,6 +39470,7 @@
     "result": {
       "id": "puff-paint",
       "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
       "kind": "mark",
       "medium": "paint",
       "variety": "puff",
