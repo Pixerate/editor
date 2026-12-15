@@ -1049,7 +1049,11 @@ public final class MarkdownBlockParser {
                   ch[1] == 0x20 || ch[1] == 0x78 || ch[1] == 0x58,
                   ch[3] == 0x20 || ch[3] == 0x09 || ch[3] == 0x0A else { return }
             node.kind = .listItem(task: ch[1] == 0x20 ? .unchecked : .checked)
-            node.markers.append(NSRange(location: s.content.map[0], length: s.content.map[3] + 1 - s.content.map[0]))
+            // The marker takes the space or tab after `]`, but not a line break: an empty task saved
+            // without its trailing space (`- [ ]\n`) would otherwise have a marker that runs into the
+            // next line, and an editor hiding it hides the break too, leaving the line no caret position
+            let markerEnd = ch[3] == 0x0A ? s.content.map[2] + 1 : s.content.map[3] + 1
+            node.markers.append(NSRange(location: s.content.map[0], length: markerEnd - s.content.map[0]))
             s.content = MarkdownInlineSource(chars: Array(ch[4...]), map: Array(s.content.map[4...]))
             moveStart(of: paragraph, to: s.content.map.first)
             if !s.content.chars.contains(where: { $0 != 0x20 && $0 != 0x09 && $0 != 0x0A }) { paragraph.unlink() }
