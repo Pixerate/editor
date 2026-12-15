@@ -520,7 +520,7 @@ export interface BrushFlock {
 export interface BrushEncaustic {
   /** Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre). */
   melt?: number;
-  /** How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6). */
+  /** How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke onto bare paper or paint. */
   flow?: number;
   /** How much neighbouring colours mix when molten, 0..1 (default 0.5). */
   blend?: number;
