@@ -534,6 +534,105 @@ function isBlockedBeforeIts(text: string, itsFrom: number, itsText: string): boo
 	return before ? ITS_BLOCKING_PREVIOUS.has(before.text.toLowerCase()) : false;
 }
 
+/** `. ? ! ; : ,` or a line break: what can end the clause a word closes. */
+const isClauseStop = (c: number) => c === 0x2e || c === 0x3f || c === 0x21 || c === 0x3b || c === 0x3a || c === 0x2c || c === NEWLINE;
+
+/** Closing quotes and brackets that can sit between a clause's last word and its stop. */
+const isClosingMark = (c: number) => c === 0x22 || c === 0x201d || c === 0x29 || c === 0x5d || c === 0xbb;
+
+/**
+ * The word before one or two closing quotes or brackets that end at `boundary` (`found` in
+ * `How its found".`), with a trailing straight or curly closing single quote left off (`found'`,
+ * since `'` and `’` are word characters). Null when there is nothing to peel.
+ */
+function wordBeforeClosingMarks(text: string, boundary: number): { from: number; to: number; text: string } | null {
+	let end = boundary;
+	let peeled = 0;
+	while (end > 0 && peeled < 2 && isClosingMark(text.charCodeAt(end - 1))) {
+		end--;
+		peeled++;
+	}
+	while (end > 1 && (text.charCodeAt(end - 1) === 0x27 || text.charCodeAt(end - 1) === 0x2019) && isTextMechanicsWordCharacter(text.charCodeAt(end - 2))) {
+		end--;
+		peeled++;
+	}
+	let start = end;
+	while (start > 0 && isTextMechanicsWordCharacter(text.charCodeAt(start - 1))) start--;
+	return peeled > 0 && end > start ? { from: start, to: end, text: text.slice(start, end) } : null;
+}
+
+/** Past participles that never follow a possessive `its` on their own (`its found`, `its gone`). */
+const IRREGULAR_PARTICIPLES_FOR_ITS = new Set([
+	'been', 'done', 'gone', 'found', 'seen', 'known', 'shown', 'given', 'taken', 'written',
+	'broken', 'chosen', 'made', 'built', 'sent', 'kept', 'held', 'paid', 'sold', 'bought',
+	'brought', 'caught', 'taught', 'meant', 'become', 'begun', 'driven', 'eaten', 'fallen',
+	'forgotten', 'frozen', 'hidden', 'spoken', 'stolen', 'thrown', 'worn', 'grown', 'drawn',
+	'flown', 'blown', 'torn', 'proven', 'shaken', 'beaten', 'gotten', 'got'
+]);
+
+/** `-ed` and `-en` words that are nouns, adjectives or base-form verbs, never the participle after `it's`. */
+const NON_PARTICIPLE_ED_EN_WORDS = new Set([
+	'need', 'seed', 'speed', 'feed', 'breed', 'greed', 'creed', 'weed', 'bleed', 'red', 'bed',
+	'shed', 'hundred', 'sacred', 'naked', 'wicked', 'kindred', 'hatred', 'rugged', 'ragged',
+	'crooked', 'beloved', 'aged', 'wretched', 'own', 'even', 'seven', 'often', 'open', 'oven',
+	'garden', 'kitchen', 'children', 'golden', 'wooden', 'token', 'screen', 'green', 'queen',
+	'between', 'citizen', 'linen', 'heaven', 'omen', 'women', 'men', 'ten', 'then', 'when',
+	'listen', 'happen', 'chicken', 'warden', 'burden', 'pollen', 'siren', 'kitten', 'mitten',
+	'eleven', 'fifteen', 'sixteen', 'teen', 'keen'
+]);
+
+/** Closed-class words that follow a participle in a clause but never a modifier. Not `and` (`its painted and tiled walls`). */
+const PARTICIPLE_FOLLOWERS_FOR_ITS = new Set([
+	'by', 'in', 'on', 'at', 'to', 'for', 'with', 'from', 'into', 'onto', 'through', 'under',
+	'over', 'now', 'already', 'here', 'there', 'again', 'yet', 'too', 'well', 'before', 'after',
+	'since', 'until', 'so', 'as', 'because', 'if', 'when', 'while', 'anyway', 'online', 'away',
+	'out', 'up', 'down', 'off', 'back', 'early', 'late', 'later', 'today', 'yesterday'
+]);
+
+/** Words after which `its` can open a clause (`How its found`, `I think its done`). */
+const CLAUSE_STARTERS_FOR_ITS = new Set([
+	'if', 'when', 'whenever', 'where', 'wherever', 'while', 'because', 'since', 'though',
+	'although', 'unless', 'until', 'once', 'that', 'whether', 'and', 'but', 'or', 'so',
+	'yet', 'as', 'than', 'how', 'why', 'after', 'before',
+	'think', 'thinks', 'thought', 'know', 'knows', 'knew', 'believe', 'believes', 'believed',
+	'feel', 'feels', 'felt', 'hope', 'hopes', 'hoped', 'say', 'says', 'said',
+	'see', 'sees', 'saw', 'find', 'finds', 'found', 'mean', 'means', 'meant',
+	'guess', 'guesses', 'guessed', 'suppose', 'supposes', 'supposed',
+	'sure', 'glad', 'afraid', 'happy', 'sorry', 'certain', 'clear', 'obvious', 'true',
+	'maybe', 'perhaps', 'yes', 'no', 'well', 'now', 'then', 'also', 'still', 'actually',
+	'probably', 'possibly', 'certainly', 'definitely', 'surely', 'really'
+]);
+
+/**
+ * Whether `word` reads as a past participle after `it's`: an irregular one, or a lowercase regular
+ * `-ed`/`-en` form the tagger read as a verb. With no tags, only the irregular ones.
+ */
+function isParticipleForIts(word: string, tag: string | undefined): boolean {
+	const lower = word.toLowerCase();
+	if (IRREGULAR_PARTICIPLES_FOR_ITS.has(lower)) return true;
+	if (word !== lower || NON_PARTICIPLE_ED_EN_WORDS.has(lower) || lower.length < 5) return false;
+	const regular = lower.endsWith('ed') ? !lower.endsWith('eed') : lower.endsWith('en') && !lower.endsWith('een');
+	return regular && tag === 'verb';
+}
+
+/**
+ * Whether `its` at `from` opens a clause, where `it's` fits: at a sentence start, after a comma,
+ * dash or opening quote or bracket, or after a word that opens one. Not after a verb that takes an
+ * object (`I like its painted`) or a preposition (`with its hidden`).
+ */
+function startsClauseForIts(source: Source, from: number): boolean {
+	if (startsSentence(source, from)) return true;
+	const { text } = source;
+	let i = from;
+	while (i > 0 && (text.charCodeAt(i - 1) === 0x20 || text.charCodeAt(i - 1) === 0x09)) i--;
+	if (i === 0) return true;
+	const c = text.charCodeAt(i - 1);
+	if ([0x2c, 0x3b, 0x3a, 0x2014, 0x2013, 0x28, 0x5b, 0x22, 0x201c, 0x2018, NEWLINE].includes(c)) return true;
+	let wordStart = i;
+	while (wordStart > 0 && isTextMechanicsWordCharacter(text.charCodeAt(wordStart - 1))) wordStart--;
+	return wordStart < i && CLAUSE_STARTERS_FOR_ITS.has(text.slice(wordStart, i).toLowerCase());
+}
+
 /** `its` before an adverb, determiner, non-3sg verb, pronoun, predicate word or confirmed predicative adjective is "it's". */
 function itsBefore(source: Source, word: string, start: number, typed: number, tagger: TextMechanicsTagger): TextMechanicsEdit | null {
 	const { text } = source;
@@ -542,10 +641,18 @@ function itsBefore(source: Source, word: string, start: number, typed: number, t
 	if (previous && previous.to - previous.from === 3 && previous.text.toLowerCase() === 'its' && isProse(source, previous.from, previous.to)) {
 		if (!isBlockedBeforeIts(text, previous.from, previous.text)) {
 			const tag = tagAt(tagger, previous.line, start - (previous.from - previous.offsetInLine));
+			// A past participle waits for the next word: `its found objects` is possessive,
+			// `How its found.` and `its found in the attic` aren't. `its been` never is.
+			if (wordLower !== 'been' && isParticipleForIts(word, tag)) {
+				const fixed = itsReplacement(previous.text);
+				if (!isClauseStop(typed) || !startsClauseForIts(source, previous.from) || !fixed) return null;
+				return { from: previous.from, to: previous.to, replacement: fixed, checks: ['contractions'] };
+			}
 			const isVerb = tag === 'verb' && !(wordLower.endsWith('s') && !wordLower.endsWith('ss'));
 			const isImmediate =
 				(tag !== undefined && (tag === 'adverb' || tag === 'determiner' || tag === 'pronoun' || isVerb)) ||
 				ITS_PREDICATE_WORDS.has(wordLower) ||
+				wordLower === 'been' ||
 				(typed === NEWLINE && tag === 'adjective' && wordLower !== 'own');
 			if (isImmediate) {
 				const fixed = itsReplacement(previous.text);
@@ -559,6 +666,16 @@ function itsBefore(source: Source, word: string, start: number, typed: number, t
 	if (!itsWord || itsWord.to - itsWord.from !== 3 || itsWord.text.toLowerCase() !== 'its' || !isProse(source, itsWord.from, itsWord.to)) return null;
 	if (isBlockedBeforeIts(text, itsWord.from, itsWord.text)) return null;
 	const adjTag = tagAt(tagger, previous.line, previous.offsetInLine);
+	// `its <participle> <by|in|now|…>`: `its done by hand`, `its gone now`
+	if (
+		PARTICIPLE_FOLLOWERS_FOR_ITS.has(wordLower) &&
+		previous.text.toLowerCase() !== 'been' &&
+		isParticipleForIts(previous.text, adjTag) &&
+		startsClauseForIts(source, itsWord.from)
+	) {
+		const fixed = itsReplacement(itsWord.text);
+		if (fixed) return { from: itsWord.from, to: itsWord.to, replacement: fixed, checks: ['contractions'] };
+	}
 	if (adjTag !== 'adjective') return null;
 	const wordTag = tagAt(tagger, previous.line, start - (previous.from - previous.offsetInLine));
 	const confirmsPredicative =
@@ -1596,6 +1713,13 @@ export function textMechanicsEditsAt(text: string, boundary: number, options: Te
 	const end = textMechanicsWordEnd(text, boundary);
 	let start = end;
 	while (start > 0 && isTextMechanicsWordCharacter(text.charCodeAt(start - 1))) start--;
+	// A closing quote or bracket between a clause's last word and its stop still ends the
+	// clause: `"How its found".`, `(how its done).`
+	const quoted = isClauseStop(typed) ? wordBeforeClosingMarks(text, boundary) : null;
+	if (start === end && quoted && !chat && on('contractions') && options.tagger && isProse(source, quoted.from, quoted.to)) {
+		const its = itsBefore(source, quoted.text, quoted.from, typed, options.tagger);
+		if (its) return [its, ...typographyAt(source, boundary, null, on)];
+	}
 	if (start === end || !isProse(source, start, end) || insideUnclosedSpan(text, start)) return typographyAt(source, boundary, null, on);
 	const word = text.slice(start, end);
 	const edits: TextMechanicsEdit[] = [];
@@ -1628,7 +1752,7 @@ export function textMechanicsEditsAt(text: string, boundary: number, options: Te
 
 	if (options.tagger) {
 		if (on('contractions')) {
-			const its = itsBefore(source, word, start, typed, options.tagger);
+			const its = itsBefore(source, quoted?.from === start ? quoted.text : word, start, typed, options.tagger);
 			if (its) edits.push(its);
 			const pronoun = pronounContractionBefore(source, word, start, options.tagger);
 			if (pronoun) edits.push(pronoun);
