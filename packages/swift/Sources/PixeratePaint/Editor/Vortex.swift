@@ -835,7 +835,7 @@ final class VortexStrokeDriver {
                     warpBounds = unionRectOpt(warpBounds, wFlock.bounds)
                 }
                 if let r = reflection {
-                    let wRefl = warpTiledSurfaceNearest(r, field, warpOpts)
+                    let wRefl = warpTiledSurfaceChannel(r, field, warpOpts)
                     reflection = wRefl.surface
                     warpBounds = unionRectOpt(warpBounds, wRefl.bounds)
                 }

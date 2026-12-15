@@ -939,7 +939,7 @@ export class VortexStrokeDriver {
           warpBounds = unionRect(warpBounds, wFlock.bounds);
         }
         if (reflection) {
-          const wRefl = warpTiledSurfaceNearest(reflection, field, { offset: init.offset, selection: init.selection });
+          const wRefl = warpTiledSurfaceChannel(reflection, field, { offset: init.offset, selection: init.selection });
           reflection = wRefl.surface;
           warpBounds = unionRect(warpBounds, wRefl.bounds);
         }

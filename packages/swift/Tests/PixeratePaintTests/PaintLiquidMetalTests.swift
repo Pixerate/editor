@@ -149,4 +149,22 @@ final class PaintLiquidMetalTests: XCTestCase {
         _ = c.redo()
         XCTAssertNil(c.doc.thick?.get(metalId))
     }
+
+    /// A vortex winds the one-channel reflection surface with the paint, to the same bytes as the TypeScript core.
+    func testVortexWindsReflectionWithThePaint() throws {
+        let c = try PaintEditorController(width: 128, height: 128)
+        let id = try XCTUnwrap(c.doc.activeLayerId)
+        _ = try c.paintStroke(
+            PaintStrokeInit(brushId: "liquid-metal", brush: ["tip": ["size": 30]]),
+            points: [PenPoint(x: 24, y: 64, pressure: 1), PenPoint(x: 104, y: 64, pressure: 1)]
+        )
+        _ = try c.paintStroke(
+            PaintStrokeInit(brushId: "vortex", brush: ["tip": ["size": 20], "marks": ["kind": "vortex", "reach": 4, "turns": 0.5, "duration": 0]]),
+            points: [PenPoint(x: 64, y: 78, pressure: 1)]
+        )
+        let reflection = try XCTUnwrap(c.doc.thick?.get(id)?.reflection)
+        let wound = fnv1a(readRegion(reflection, RasterRect(x: 0, y: 0, width: 128, height: 128)))
+        XCTAssertEqual(wound.hash, 3153614263)
+        XCTAssertEqual(wound.sum, 678814)
+    }
 }
