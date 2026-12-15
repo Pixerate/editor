@@ -84,6 +84,16 @@ public let VORTEX_SLIDERS: [SliderControl] = [
     s("vortex.duration", "Duration", 0, 3, 0.1),
 ]
 
+/// The water-ripple sliders (`ripple` engine).
+public let RIPPLE_SLIDERS: [SliderControl] = [
+    s("ripple.reach", "Reach", 1, 12, 0.1),
+    s("ripple.amplitude", "Strength", 0, 1, 0.01),
+    s("ripple.wavelength", "Wavelength", 0.3, 4, 0.05),
+    s("ripple.damping", "Damping", 0, 1, 0.01),
+    s("ripple.sheen", "Sheen", 0, 1, 0.01),
+    s("ripple.duration", "Duration", 0, 3, 0.1),
+]
+
 /// The thin-film iridescence sliders (appended when `brush.iridescence` is set).
 public let IRIDESCENCE_SLIDERS: [SliderControl] = [
     s("iridescence.thickness", "Film thickness (nm)", 100, 1000, 5),
@@ -225,6 +235,8 @@ private func engineControls(_ brush: PaintBrush) -> BrushEngineControls? {
         var c = BrushEngineControls(title: "Vortex", sliders: VORTEX_SLIDERS, mixingPath: nil, dirty: false, multicolor: false, load: false)
         c.vortexDirection = true
         return c
+    case "ripple":
+        return BrushEngineControls(title: "Ripple", sliders: RIPPLE_SLIDERS, mixingPath: nil, dirty: false, multicolor: false, load: false)
     case "blender":
         return BrushEngineControls(title: "Blender", sliders: [s("blender.strength", "Strength", 0, 1, 0.01), s("blender.distance", "Blend distance", 0, 1, 0.01)], mixingPath: "blender.mixing", dirty: false, multicolor: false, load: false)
     case "smudge":

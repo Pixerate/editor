@@ -10,7 +10,7 @@ import PixerateRaster
  * tips, spray marks and gradient paint.
  */
 
-public let PAINT_BRUSH_ENGINES = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"]
+public let PAINT_BRUSH_ENGINES = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "ripple", "portal"]
 public let ANTIMATTER_INVERT_MODES = ["rgb", "oklab"]
 public let PAINT_BRUSH_CATEGORIES = ["pencil", "pastel", "charcoal", "airbrush", "marker", "ink", "paint", "eraser", "blender", "smudge", "mixer", "watercolor", "wet-tool", "oil", "impasto", "procedural", "bristle", "sticker", "light", "custom"]
 /// What a paint does, beside its medium category (`PaintFamily` in the TypeScript core). Tools have none.
@@ -725,6 +725,47 @@ public func brushVortex(_ brush: PaintBrush) -> VortexSettings {
     brush.vortex ?? DEFAULT_VORTEX
 }
 
+/// Water-ripple distortion marks: the drawn path sends damped concentric refraction ripples + sheen outward.
+public struct RippleSettings: Equatable, Sendable {
+    public var reach: Double = 4
+    public var amplitude: Double = 0.55
+    public var wavelength: Double = 1.1
+    public var damping: Double = 0.45
+    public var sheen: Double = 0.35
+    public var duration: Double = 1
+
+    public init(reach: Double = 4, amplitude: Double = 0.55, wavelength: Double = 1.1, damping: Double = 0.45, sheen: Double = 0.35, duration: Double = 1) {
+        self.reach = reach
+        self.amplitude = amplitude
+        self.wavelength = wavelength
+        self.damping = damping
+        self.sheen = sheen
+        self.duration = duration
+    }
+
+    var json: JSONValue {
+        ["reach": .number(reach), "amplitude": .number(amplitude), "wavelength": .number(wavelength), "damping": .number(damping), "sheen": .number(sheen), "duration": .number(duration)]
+    }
+}
+
+public let DEFAULT_RIPPLE = RippleSettings()
+
+func normalizeRipple(_ raw: JSONObject, _ base: RippleSettings = DEFAULT_RIPPLE) -> RippleSettings {
+    RippleSettings(
+        reach: rangeValue(raw["reach"], 1, 12, base.reach),
+        amplitude: unitValue(raw["amplitude"], base.amplitude),
+        wavelength: rangeValue(raw["wavelength"], 0.3, 4, base.wavelength),
+        damping: unitValue(raw["damping"], base.damping),
+        sheen: unitValue(raw["sheen"], base.sheen),
+        duration: rangeValue(raw["duration"], 0, 3, base.duration)
+    )
+}
+
+/// Resolved ripple settings of a brush, falling back to `DEFAULT_RIPPLE`.
+public func brushRipple(_ brush: PaintBrush) -> RippleSettings {
+    brush.ripple ?? DEFAULT_RIPPLE
+}
+
 extension BrushSettings {
     var json: JSONValue {
         ["size": .number(size), "hardness": .number(hardness), "spacing": .number(spacing), "angle": .number(angle), "roundness": .number(roundness), "opacity": .number(opacity), "flow": .number(flow), "smoothing": .number(smoothing), "pressureSize": .bool(pressureSize), "pressureOpacity": .bool(pressureOpacity), "blend": .string(blend.rawValue)]
@@ -884,6 +925,8 @@ public struct PaintBrush: Equatable, Sendable {
     public var scraper: ScraperSettings = DEFAULT_SCRAPER
     /// Vortex marks settings (`vortex` engine or `wet.tool == "vortex"`).
     public var vortex: VortexSettings? = nil
+    /// Water-ripple marks settings (`ripple` engine).
+    public var ripple: RippleSettings? = nil
     public var light: LightSettings
     public var fluorescence: FluorescenceSettings
     public var thermochromic: ThermochromicSettings
@@ -961,6 +1004,7 @@ public struct PaintBrush: Equatable, Sendable {
             o = keyed
         }
         if let vortex { o["vortex"] = vortex.json }
+        if let ripple { o["ripple"] = ripple.json }
         o["light"] = light.json
         o["fluorescence"] = fluorescence.json
         o["thermochromic"] = thermochromic.json
@@ -1003,7 +1047,7 @@ public func usesPaintExchange(_ brush: PaintBrush, _ gradient: Bool? = nil) -> B
 
 /// Whether strokes of a brush paint colour, so gradient paint applies.
 public func brushTakesPaint(_ brush: PaintBrush) -> Bool {
-    if brush.engine == "eraser" || brush.engine == "blender" || brush.engine == "smudge" || brush.engine == "scraper" || brush.engine == "portal" { return false }
+    if brush.engine == "eraser" || brush.engine == "blender" || brush.engine == "smudge" || brush.engine == "scraper" || brush.engine == "ripple" || brush.engine == "portal" { return false }
     if brush.engine == "impasto" { return brush.loadsColor }
     if brush.engine == "vortex" { return brushVortex(brush).ink > 0 }
     if brush.engine == "wet" { return brush.wet.tool == "paint" || (brush.wet.tool == "vortex" && brushVortex(brush).ink > 0) }
@@ -1160,6 +1204,10 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
     let vortex: VortexSettings? = (engine == "vortex" || (engine == "wet" && wet.tool == "vortex") || rawVortex != nil || b.vortex != nil)
         ? normalizeVortex(rawVortex ?? [:], b.vortex ?? DEFAULT_VORTEX)
         : nil
+    let rawRipple = raw["ripple"]?.objectValue ?? (rawMarks?["kind"]?.stringValue == "ripple" ? rawMarks : nil)
+    let ripple: RippleSettings? = (engine == "ripple" || rawRipple != nil || b.ripple != nil)
+        ? normalizeRipple(rawRipple ?? [:], b.ripple ?? DEFAULT_RIPPLE)
+        : nil
     let wantsLight = (rl["amount"]?.finite ?? 0) > 0
     let canMutate = engine == "dab" || (engine == "wet" && wet.tool == "paint") || engine == "impasto" || engine == "particle" || engine == "bristle"
     let mutation: MutationSettings? = {
@@ -1216,6 +1264,7 @@ public func normalizePaintBrush(_ raw: JSONObject, _ base: PaintBrush? = nil) ->
         antimatter: normalizeAntimatter(raw["antimatter"]?.objectValue ?? [:], b.antimatter),
         scraper: normalizeScraper(raw["scraper"]?.objectValue ?? [:], b.scraper),
         vortex: vortex,
+        ripple: ripple,
         light: ghost != nil && !wantsLight ? DEFAULT_LIGHT : LightSettings(amount: unitValue(rl["amount"], b.light.amount), pressure: boolValue(rl["pressure"], b.light.pressure)),
         fluorescence: FluorescenceSettings(amount: unitValue(rfl["amount"], b.fluorescence.amount), invisible: boolValue(rfl["invisible"], b.fluorescence.invisible)),
         thermochromic: ThermochromicSettings(hotColor: hotColor, threshold: rangeValue(rth["threshold"], 0.05, 0.95, b.thermochromic.threshold)),

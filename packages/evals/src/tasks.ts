@@ -326,6 +326,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "tight-whirl", name: "Tight whirl", basedOn: "vortex", marks: { kind: "vortex", turns: 4 } } }],
   },
   {
+    id: "volatile-pond-ripple",
+    type: "volatile",
+    host: "paint",
+    brief: "A water-ripple distortion brush that sends wide, glossy ripples outward across underlying paint without laying colour.",
+    checks: [
+      { why: "ripple marks", expect: { brush: { marks: { kind: "ripple" } } } },
+      { why: "wide reach", expect: { brush: { marks: { reach: { $min: 5 } } } } },
+      { why: "visible crest sheen", expect: { brush: { marks: { sheen: { $min: 0.4 } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "pond-ripple", name: "Pond ripple", basedOn: "water-ripple", marks: { kind: "ripple", reach: 6, sheen: 0.55 } } }],
+  },
+  {
     id: "volatile-wide-portal",
     type: "volatile",
     host: "paint",

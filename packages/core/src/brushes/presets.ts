@@ -1051,6 +1051,19 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { smoothing: 0.3, minSize: 0.35 },
     behaviour: { surface: 'wet', wet: { water: 0.6, rewet: 0.35 } },
   },
+  // --- Water-ripple paint: sends damped concentric refraction ripples + sheen outward ---
+  {
+    id: 'water-ripple', name: 'Water ripple', kind: 'mark', medium: 'paint', variety: 'ripple', family: 'volatile',
+    tip: { shape: 'round', size: 24, hardness: 0.7 },
+    marks: { kind: 'ripple' },
+    dynamics: { smoothing: 0.3, minSize: 0.35 },
+  },
+  {
+    id: 'shockwave-ripple', name: 'Shockwave', kind: 'mark', medium: 'paint', variety: 'ripple', family: 'volatile',
+    tip: { shape: 'round', size: 32, hardness: 0.7 },
+    marks: { kind: 'ripple', reach: 6, amplitude: 0.85, wavelength: 1.8, damping: 0.3, sheen: 0.55, duration: 1.2 },
+    dynamics: { smoothing: 0.3, minSize: 0.35 },
+  },
   // --- Portal paint: paint two or more portals; a stroke into one comes out of all the others ---
   {
     id: 'portal-paint', name: 'Portal', kind: 'mark', medium: 'paint', variety: 'portal', family: 'volatile',

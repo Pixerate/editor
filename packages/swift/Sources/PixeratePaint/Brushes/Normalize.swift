@@ -232,7 +232,7 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
         if let ks = k?.stringValue, let schema = BrushSchema.marks[ks] {
             brush["marks"] = readObject(rawMarks, schema, "brush.marks", &problems).map { .object($0) }
         } else {
-            problems.append("marks.kind \(k.map { $0.stringified() } ?? "undefined") is not valid; use continuous, scatter, particles, objects, antimatter, scraper, vortex or portal. marks dropped.")
+            problems.append("marks.kind \(k.map { $0.stringified() } ?? "undefined") is not valid; use continuous, scatter, particles, objects, antimatter, scraper, vortex, ripple or portal. marks dropped.")
         }
     }
 
@@ -354,12 +354,12 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             brush["shy"] = nil
         }
     }
-    if brush["iridescence"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind == "objects" || marksKind == "antimatter" {
-        drop("iridescence", marksKind == "antimatter" ? "antimatter marks detonate paint, not film" : "object marks are stickers, not film")
+    if brush["iridescence"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind == "objects" || marksKind == "antimatter" || marksKind == "ripple" {
+        drop("iridescence", marksKind == "antimatter" ? "antimatter marks detonate paint, not film" : marksKind == "ripple" ? "ripple marks refract paint, not film" : "object marks are stickers, not film")
         brush["iridescence"] = nil
     }
-    if brush["glitter"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind == "objects" || marksKind == "antimatter" {
-        drop("glitter", marksKind == "antimatter" ? "antimatter marks detonate paint, not glitter" : "object marks are stickers, not glitter")
+    if brush["glitter"] != nil, let marksKind = brush.path("marks.kind")?.stringValue, marksKind == "objects" || marksKind == "antimatter" || marksKind == "ripple" {
+        drop("glitter", marksKind == "antimatter" ? "antimatter marks detonate paint, not glitter" : marksKind == "ripple" ? "ripple marks refract paint, not glitter" : "object marks are stickers, not glitter")
         brush["glitter"] = nil
     }
     if brush["puff"] != nil && brush["kind"]?.stringValue != "tool" && resolveEngine(brush) != "impasto" {
@@ -369,7 +369,7 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
     if brush["flock"] != nil && brush["kind"]?.stringValue != "tool" {
         let marksKind = brush.path("marks.kind")?.stringValue
         if marksKind == "objects" || marksKind == "antimatter" || !FLOCK_ENGINES.contains(resolveEngine(brush)) {
-            drop("flock", marksKind == "objects" ? "object marks are stickers, not flock" : marksKind == "antimatter" ? "antimatter marks detonate paint, not flock" : "flock is laid by painting brushes (dab, mixer, wet, thick, particle or bristle marks), not vortex, sticker, scraper or portal marks")
+            drop("flock", marksKind == "objects" ? "object marks are stickers, not flock" : marksKind == "antimatter" ? "antimatter marks detonate paint, not flock" : "flock is laid by painting brushes (dab, mixer, wet, thick, particle or bristle marks), not vortex, ripple, sticker, scraper or portal marks")
             brush["flock"] = nil
         }
     }
@@ -408,8 +408,8 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             brush["hydrochromic"] = nil
         }
     }
-    if brush.path("marks.kind")?.stringValue == "objects" && brush["culture"] != nil {
-        drop("culture", "object marks are stickers, not living ink")
+    if let mk = brush.path("marks.kind")?.stringValue, (mk == "objects" || mk == "ripple") && brush["culture"] != nil {
+        drop("culture", mk == "ripple" ? "ripple marks refract paint, not living ink" : "object marks are stickers, not living ink")
         brush["culture"] = nil
     }
     if brush["echo"] != nil {
@@ -511,7 +511,7 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
             ? "it needs a source (a grain pattern or source:<id>)"
             : tip["shape"] == "bristle"
             ? "bristle tips lay their own marks"
-            : marks == "particles" || marks == "objects" || marks == "antimatter" || marks == "scraper" || marks == "vortex" || marks == "portal"
+            : marks == "particles" || marks == "objects" || marks == "antimatter" || marks == "scraper" || marks == "vortex" || marks == "ripple" || marks == "portal"
             ? "\(marks!) marks are not dabs"
             : surface == "wet" || surface == "thick"
             ? "\(surface!) paint lays its own texture"
@@ -555,15 +555,15 @@ public func normalizeBrushSpec(_ rawValue: JSONValue, _ problems: inout [String]
         if b["exchange"] != nil && kind == "tool" && !wetTool {
             drop("behaviour.exchange", "the \(toolName ?? "undefined") does not pick paint up")
             b["exchange"] = nil
-        } else if b["exchange"] != nil && (marksKind == "particles" || marksKind == "objects" || marksKind == "antimatter" || marksKind == "scraper" || marksKind == "vortex" || marksKind == "portal" || tip["shape"] == "bristle") {
-            drop("behaviour.exchange", "particle, object, antimatter, scraper, vortex, portal and bristle marks do not pick paint up")
+        } else if b["exchange"] != nil && (marksKind == "particles" || marksKind == "objects" || marksKind == "antimatter" || marksKind == "scraper" || marksKind == "vortex" || marksKind == "ripple" || marksKind == "portal" || tip["shape"] == "bristle") {
+            drop("behaviour.exchange", "particle, object, antimatter, scraper, vortex, ripple, portal and bristle marks do not pick paint up")
             b["exchange"] = nil
         }
         behaviour = b
         brush["behaviour"] = .object(b)
     }
     let liveMarks = brush.path("marks.kind")?.stringValue
-    if brush["livePatterns"] != nil && (kind != "mark" || behaviour?["surface"] != "wet" || ["particles", "objects", "antimatter", "scraper", "vortex", "portal"].contains(liveMarks ?? "") || brush.path("tip.shape")?.stringValue == "bristle") {
+    if brush["livePatterns"] != nil && (kind != "mark" || behaviour?["surface"] != "wet" || ["particles", "objects", "antimatter", "scraper", "vortex", "ripple", "portal"].contains(liveMarks ?? "") || brush.path("tip.shape")?.stringValue == "bristle") {
         drop("livePatterns", "only wet paint brushes grow live patterns (set behaviour.surface to wet)")
         brush["livePatterns"] = nil
     }

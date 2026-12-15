@@ -83,6 +83,10 @@ function skeleton(b: ResolvedBrush): Brush {
       const [medium, variety] = CATEGORY_MEDIUM[b.category] ?? ['paint'];
       return { ...brush, ...(medium ? { medium } : {}), ...(variety ? { variety } : {}), marks: { kind: 'vortex' }, ...mut };
     }
+    case 'ripple': {
+      const [medium, variety] = CATEGORY_MEDIUM[b.category] ?? ['paint', 'ripple'];
+      return { ...brush, ...(medium ? { medium } : {}), ...(variety ? { variety } : {}), marks: { kind: 'ripple' }, ...mut };
+    }
     default: {
       const [medium, variety] = CATEGORY_MEDIUM[b.category] ?? [];
       return { ...brush, ...(medium ? { medium } : {}), ...(variety ? { variety } : {}), ...(b.engine === 'dab' && b.spray ? { marks: { kind: 'scatter' } } : {}), ...mut };

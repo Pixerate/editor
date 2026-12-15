@@ -54,6 +54,11 @@ public final class PaintLiveStroke {
         vortexGuideSegments(session.points, session.initValues.brush, session.initValues.copies)
     }
 
+    /// The live water-ripple guide (`rippleGuideSegments`) for the samples so far, with every symmetry copy.
+    public var rippleGuides: [(from: Point2, to: Point2, kind: String)] {
+        rippleGuideSegments(session.points, session.initValues.brush, session.initValues.copies)
+    }
+
     /// Adds pen samples and redraws the layer with them.
     public func push(_ points: [PenPoint]) {
         guard open, !points.isEmpty else { return }
@@ -202,6 +207,7 @@ public final class PaintLiveStroke {
             if !echoed.scheduled.isEmpty { result.echoes = echoed.scheduled }
             c.commit(run.brush.engine == "portal" ? "Portal" : "\(run.brush.name) stroke", echoed.doc, before: before)
             c.queueVortexAnimation(after: run.result)
+            c.startPendingRippleAnimation(after: run.result)
             c.queueGradientCycleAnimation(after: run.result)
             c.queueFilmSettleAnimation(after: run.result)
             c.startPendingBlastAnimation(run.result.bounds)
@@ -329,6 +335,7 @@ extension PaintEditorController {
         if i.snapToPerspective == nil { i.snapToPerspective = true }
         let before = doc
         clearBlastAnimation()
+        clearRippleAnimation()
         // On a stroke layer shown in the scheme, the stroke paints on what the viewer sees.
         let targetLayer = (i.layerId ?? doc.activeLayerId).flatMap { findLayer(doc.layers, $0)?.layer }
         let targetStrokes = targetLayer.flatMap { $0.isPixel ? doc.liveStrokes?.get($0.id) : nil }
@@ -392,7 +399,7 @@ extension PaintEditorController {
      * their art has not failed to load (`prepareStickers` loads it). A brush picker leaves the rest out.
      */
     public func canPaint(_ brush: PaintBrush) -> Bool {
-        guard ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"].contains(brush.engine) else { return false }
+        guard ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "ripple", "portal"].contains(brush.engine) else { return false }
         let provider = stickers.provider
         return brushStickerRefs(brush).allSatisfy { ref in
             guard let id = try? stickerIdFor(provider, ref), (try? provider.describe(id)) != nil else { return false }

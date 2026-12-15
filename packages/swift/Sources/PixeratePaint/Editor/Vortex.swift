@@ -180,7 +180,7 @@ func resolveVortexSpinSign(
     return sign
 }
 
-private func pointInPolygon(_ x: Double, _ y: Double, _ poly: [PenPoint]) -> Bool {
+func pointInPolygon(_ x: Double, _ y: Double, _ poly: [PenPoint]) -> Bool {
     var inside = false
     var j = poly.count - 1
     for i in 0..<poly.count {
@@ -193,7 +193,7 @@ private func pointInPolygon(_ x: Double, _ y: Double, _ poly: [PenPoint]) -> Boo
     return inside
 }
 
-private func smoothGrid3x3(_ src: [Float], _ cols: Int, _ rows: Int, _ passes: Int = 2) -> [Float] {
+func smoothGrid3x3(_ src: [Float], _ cols: Int, _ rows: Int, _ passes: Int = 2) -> [Float] {
     var cur = src
     var tmp = [Float](repeating: 0, count: src.count)
     for _ in 0..<passes {
@@ -590,7 +590,7 @@ private func sameTileContent(_ a: Tile?, _ b: Tile?) -> Bool {
     return a.data == b.data
 }
 
-private func surfaceDiffers(_ a: TiledSurface, _ b: TiledSurface) -> Bool {
+func surfaceDiffers(_ a: TiledSurface, _ b: TiledSurface) -> Bool {
     if a === b { return false }
     if a.tiles.count != b.tiles.count { return true }
     for (k, ta) in a.tiles {

@@ -13,7 +13,7 @@ import PixerateRaster
  */
 public typealias Brush = JSONObject
 
-private let ALL = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "portal"]
+private let ALL = ["dab", "eraser", "mixer", "blender", "smudge", "wet", "impasto", "particle", "bristle", "sticker", "antimatter", "scraper", "vortex", "ripple", "portal"]
 /// Engines that pick up and mix paint dab by dab (the exchange ratios apply).
 private let EXCHANGE = ["dab", "wet", "impasto"]
 /// Engines that lay dabs from the pen dab walker: tip grain, count and flip apply.
@@ -170,6 +170,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("marks", "antimatter", ["blastRadius", "blastSpacing", "threshold", "invert", "invertMode", "scorch", "annihilate", "sparks", "sparkReach", "crater", "duration"], ["antimatter"])
     out += each("marks", "scraper", ["depth", "sharpness"], ["scraper"])
     out += ["reach", "turns", "pull", "direction", "ink", "duration"].map { f("marks.\($0)", "vortex.\($0)", ["vortex", "wet"], marks: ["vortex"]) }
+    out += each("marks", "ripple", ["reach", "amplitude", "wavelength", "damping", "sheen", "duration"], ["ripple"])
     out += each("tip.bristle", "bristle", ["count", "stiffness", "splay", "thickness", "load", "jitter"], ["bristle"])
     return out
 }()
@@ -219,6 +220,7 @@ public func resolveEngine(_ brush: Brush) -> String {
     let marks = brush.path("marks.kind")?.stringValue
     let surface = brush.path("behaviour.surface")?.stringValue
     if marks == "vortex" { return surface == "wet" ? "wet" : "vortex" }
+    if marks == "ripple" { return "ripple" }
     if marks == "particles" { return "particle" }
     if marks == "objects" { return "sticker" }
     if marks == "antimatter" { return "antimatter" }
@@ -274,7 +276,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if let f = brush["family"]?.stringValue, PAINT_FAMILIES.contains(f) { return f }
     if brush["marbling"] != nil { return "ink" }
     let marks = brush.path("marks.kind")?.stringValue
-    if marks == "antimatter" || marks == "vortex" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
+    if marks == "antimatter" || marks == "vortex" || marks == "ripple" || marks == "portal" || brush["gravity"] != nil { return "volatile" }
     if brush["ghost"] != nil || brush["undead"] != nil || (brush.path("fluorescence.amount")?.numberValue ?? 0) > 0 { return "ethereal" }
     if brush["thermochromic"] != nil || brush["photochromic"] != nil || brush["hydrochromic"] != nil || brush["ferro"] != nil || brush["puff"] != nil || brush["encaustic"] != nil { return "reactive" }
     if brush["culture"] != nil || brush["mutation"] != nil || brush["livePatterns"] != nil || brush["shy"] != nil || brush["infection"] != nil || brush["elastic"] != nil { return "living" }
@@ -308,6 +310,7 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
     // Spray marks: the dab engine with droplets.
     if engine == "dab" && marksKind == "scatter" { input["spray"] = .object(input["spray"]?.objectValue ?? [:]) }
     if marksKind == "vortex" { input["vortex"] = .object(input["vortex"]?.objectValue ?? [:]) }
+    if marksKind == "ripple" { input["ripple"] = .object(input["ripple"]?.objectValue ?? [:]) }
     if brush["iridescence"] != nil && FILM.contains(engine) { input["iridescence"] = .object(input["iridescence"]?.objectValue ?? [:]) }
     if brush["glitter"] != nil && FILM.contains(engine) { input["glitter"] = .object(input["glitter"]?.objectValue ?? [:]) }
     if brush["puff"] != nil && brush["kind"]?.stringValue != "tool" && engine == "impasto" { input["puff"] = .object(input["puff"]?.objectValue ?? [:]) }
@@ -355,8 +358,8 @@ public func resolveBrush(_ brush: Brush, builtin: Bool = false) -> PaintBrush {
         setPath(&input, "impasto.tool", "knife")
         setPath(&input, "impasto.load", 0)
     }
-    // Blenders, smudges, scrapers and the knife only work on paint already down; portals lay none.
-    if engine == "blender" || engine == "smudge" || engine == "scraper" || engine == "portal" || knife { input["loadsColor"] = false }
+    // Blenders, smudges, scrapers, ripples and the knife only work on paint already down; portals lay none.
+    if engine == "blender" || engine == "smudge" || engine == "scraper" || engine == "ripple" || engine == "portal" || knife { input["loadsColor"] = false }
     if let paint = brush.path("colour.default"), paint.objectValue?["type"] == "gradient" { input["paint"] = paint }
     if builtin { input["builtin"] = true }
     return normalizePaintBrush(input)

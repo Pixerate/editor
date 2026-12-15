@@ -119,6 +119,7 @@ extension PaintEditorController {
             shyMoves = lastShyMoves
             if let run = last {
                 queueVortexAnimation(after: run.result)
+                startPendingRippleAnimation(after: run.result)
                 queueGradientCycleAnimation(after: run.result)
                 queueFilmSettleAnimation(after: run.result)
             }
@@ -136,6 +137,7 @@ extension PaintEditorController {
         if let w = last?.result.wet { out["wet"] = .bool(w) }
         if let am = last?.result.antimatter { out["antimatter"] = am.json }
         if let v = last?.result.vortex { out["vortex"] = v.json }
+        if let rp = last?.result.ripple { out["ripple"] = rp.json }
         if !portals.isEmpty { out["portals"] = .array(portals) }
         if !wells.isEmpty { out["gravityWells"] = .array(wells) }
         if exitsTaken { out["portalExits"] = .array(portalExits) }

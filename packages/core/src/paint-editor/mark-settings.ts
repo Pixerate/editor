@@ -328,3 +328,43 @@ export function normalizeVortex(raw: Partial<VortexSettings> = {}, base: VortexS
     duration: range(raw.duration, 0, 3, base.duration),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Water-ripple brushes
+// ---------------------------------------------------------------------------
+
+/** Water-ripple distortion settings. Sizes are multiples of the tip radius. */
+export interface RippleSettings {
+  /** How far ripples spread outward from the stroke, in tip radii (1..12, default 4). Pressure scales the local reach. */
+  reach: number;
+  /** Refraction strength of the ripples (0..1, default 0.55). */
+  amplitude: number;
+  /** Distance between wave crests, in tip radii (0.3..4, default 1.1). */
+  wavelength: number;
+  /** How quickly outer rings fade out (0..1, default 0.45). */
+  damping: number;
+  /** Liquid specular sheen on wave crests and troughs (0..1, default 0.35; 0 is pure colourless refraction). */
+  sheen: number;
+  /** Seconds the outward-propagating ripple animation plays on screen (0..3, default 1.0; 0 shows the final result at once). */
+  duration: number;
+}
+
+export const DEFAULT_RIPPLE: Readonly<RippleSettings> = {
+  reach: 4,
+  amplitude: 0.55,
+  wavelength: 1.1,
+  damping: 0.45,
+  sheen: 0.35,
+  duration: 1,
+};
+
+export function normalizeRipple(raw: Partial<RippleSettings> = {}, base: RippleSettings = DEFAULT_RIPPLE): RippleSettings {
+  return {
+    reach: range(raw.reach, 1, 12, base.reach),
+    amplitude: unit(raw.amplitude, base.amplitude),
+    wavelength: range(raw.wavelength, 0.3, 4, base.wavelength),
+    damping: unit(raw.damping, base.damping),
+    sheen: unit(raw.sheen, base.sheen),
+    duration: range(raw.duration, 0, 3, base.duration),
+  };
+}

@@ -5532,6 +5532,12 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: `warpTiledSurfaceNearest` indexes its source as RGBA (`* 4`) whatever `source.channels` is. Most optional thick channels (film, puff, wax, flock) have 4 channels, but `ThickChannels.reflection` has 1, so most reads fell past the end of the buffer, gave `undefined` and were written as 0. The same index in Swift is out of range.
 - **Solution / Workaround**: Warp one-channel surfaces (height, light, ferro, reflection, culture masks) with `warpTiledSurfaceChannel`, and keep `warpTiledSurfaceNearest` for packed RGBA state. When adding a thick channel, test each warp by comparing the channel's bytes before and after, not only that the channel still exists.
 
+### [core/paint-editor] Multi-Layer Engines Have No Twins, So They Must Move the Ink Channels Themselves
+
+- **Issue / Symptom**: Rippling UV, thermochromic, sun or glow paint moved the colour but left its glow, heat or UV response where it was; a ripple over invisible ink did nothing at all.
+- **Root Cause**: Single-layer strokes keep `doc.fluor`, `thermo`, `chroma`, `phosphor` and `ferro` in step through twin strokes. Engines that change several layers through their own driver (`isSpecialEngine` in `controller.ts`) make no twins, so only the channels the driver handles move.
+- **Solution / Workaround**: Pass each layer's channels to the driver and return them with its outputs, as `RippleTarget.baseInks` and `RippleLayerOutput.inks` do, and count a moved ink as a change (invisible ink has no colour to differ). Resample fluorescence and phosphor as colour, take thermochromic and chroma by nearest pixel (their alpha is a code), and ferrofluid as one channel. Do the same in the Swift port.
+
 ### [core/paint-editor] The Film Channel's Blue Byte Is Packed Glitter: Never Interpolate or Zero It
 
 - **Issue / Symptom**: Glitter flakes change size, turn holographic or vanish after a warp, resample or iridescent stroke over them.
