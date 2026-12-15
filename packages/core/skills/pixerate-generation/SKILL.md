@@ -26,6 +26,7 @@ For these jobs, load the workflow skill too: it has the method, the checks betwe
 the pitfalls, and uses the tools below.
 
 - `pixerate-generation-budgeted-batch`: the right model, plan and estimate first, drafts cheap, finals once, variations.
+- `pixerate-campaign-pdp`: multi-shot PDP and lookbook campaign shoot sheets with locked references and per-shot revisions.
 
 ## Working method
 
@@ -76,6 +77,12 @@ template, a model that changed, a missing reference) before spending. Then conti
   plus a `mask` reference.
 - **Keep provenance.** Record the model id, the planned request and seed the tools returned,
   so the user can reproduce or vary a result.
+- **Choosing a model cleanly.** Read `requestSchema` fields literally (exact reference roles,
+  duration ranges, whether high resolution is native or upscaled, and whether audio is
+  accepted vs generated). Do not rely on image generators for dense, readable UI text—build
+  interface layouts in the canvas or vector editors instead. Separate content-filter refusals
+  (offer one alternative suitable model) from billing or quota errors (never silently
+  substitute models).
 
 ## Tool reference
 

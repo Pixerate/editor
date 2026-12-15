@@ -53,7 +53,8 @@ This skill is the method. `pixerate-animation-editor` has the full tool referenc
    **Check:** `get_animation` `duration` (and `stretch` for an elastic fit).
 6. **Check.** `check_animation`: fix `too-fast`, `overlap`, `out-of-frame`, `enter-visible` and
    the rest. `get_motion_path` for spacing and arcs.
-7. **Look and export.** `render_animation_frame` with `times` for a contact sheet; export with
+7. **Look and export.** `render_animation_frame` with `times` for a contact sheet (scan
+   across transitions for flicker, clipping, or overlapping motion); export with
    `export_lottie` or `export_flair_motion` when asked.
 
 ## Decision table
@@ -93,6 +94,9 @@ This skill is the method. `pixerate-animation-editor` has the full tool referenc
 - **No hold** at the end of a shot: the viewer cannot read it before it changes.
 - **Overlapping commands** on one element fight each other (`overlap` in `check_animation`).
 - **Elements without ids** in the artwork cannot be animated; add ids before importing.
+- **Clean UI layer prep.** When animating interface mockups or charts, separate static chrome,
+  moving cards, and callout overlays into distinct id'd elements (`set_animation_artwork_svg`)
+  before sequencing entrances, and verify animated chart figures match the source data.
 
 ## Tools used
 

@@ -1,0 +1,73 @@
+{
+	"prompt": "Revise just the lifestyle shot 'shot-lifestyle-1' from the PDP history to use softer warm afternoon lighting while keeping the product reference and 4:5 aspect ratio.",
+	"fixture": {
+		"editor": "generation",
+		"models": [
+			{
+				"id": "pdp-studio",
+				"name": "PDP Studio",
+				"media": "image",
+				"aspectRatios": { "options": ["1:1", "4:5"], "default": "1:1" },
+				"quality": { "options": ["low", "high"], "default": "high" },
+				"references": {
+					"roles": {
+						"image_ref": { "max": 4 }
+					},
+					"maxTotal": 4
+				},
+				"seed": { "min": 0, "max": 99999 }
+			}
+		],
+		"prices": { "low": 0.1, "high": 0.3 },
+		"history": [
+			{
+				"id": "shot-lifestyle-1",
+				"model": "pdp-studio",
+				"request": {
+					"prompt": "Ceramic mug on oak table, harsh noon shadow",
+					"aspectRatio": "4:5",
+					"quality": "high",
+					"seed": 1200,
+					"references": [{ "id": "mug-ref-1", "role": "image_ref" }]
+				}
+			}
+		]
+	},
+	"checks": [
+		{ "why": "one revised generation added without fanning out", "tool": "list_generations", "expect": { "total": 2 } },
+		{
+			"why": "revision preserves product reference, 4:5 aspect ratio, and updated lighting",
+			"tool": "get_generation",
+			"args": { "id": { "$read": "list_generations", "path": "records.0.id" } },
+			"expect": {
+				"$expr": "(() => { const s = JSON.stringify(v); return s.includes('mug-ref-1') && s.includes('4:5') && s.includes('afternoon'); })()"
+			}
+		}
+	],
+	"solution": [
+		{ "tool": "list_generations" },
+		{
+			"tool": "vary_generation",
+			"args": {
+				"id": "shot-lifestyle-1",
+				"rawPrompt": "Ceramic mug on oak table, soft warm afternoon lighting",
+				"seed": 1200
+			}
+		},
+		{
+			"tool": "generate",
+			"args": {
+				"model": "pdp-studio",
+				"strategy": "error",
+				"request": {
+					"prompt": "Ceramic mug on oak table, soft warm afternoon lighting",
+					"aspectRatio": "4:5",
+					"quality": "high",
+					"seed": 1200,
+					"references": [{ "id": "mug-ref-1", "role": "image_ref" }]
+				},
+				"idempotencyKey": "pdp-mug-lifestyle-rev-1"
+			}
+		}
+	]
+}

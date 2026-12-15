@@ -32,8 +32,7 @@ For errors, namespaced tool names and undo conventions, see `pixerate-agent-tool
 
 ## Workflow skills
 
-For these jobs, load the workflow skill too: it has the method, the checks between steps and
-the pitfalls, and uses the tools below.
+For these jobs, load the workflow skill too: it has the method, the checks between steps and the pitfalls, and uses the tools below.
 
 - `pixerate-talking-head-edit`: dialogue cleanup by transcript: fillers, pauses, stutters.
 - `pixerate-bgm-alignment`: cutting to the beat, ducking music under speech, loudness.
@@ -41,6 +40,7 @@ the pitfalls, and uses the tools below.
 - `pixerate-video-colour-grade`: correct and match shots, one look on an adjustment clip, LUTs and skin.
 - `pixerate-video-montage`: selects on the beat, pacing, transitions, music and the ending.
 - `pixerate-video-screen-demo`: screen recordings: zooms on clicks, dead time sped up, a frame style, export.
+- `pixerate-video-review`: pre-delivery quality review — timeline checks, gaps, style, contact sheets, scopes and caption verification.
 
 ## Working method
 
