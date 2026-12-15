@@ -521,6 +521,42 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     fluorescence: { amount: 0.9, invisible: true },
     colour: { default: '#22d3ee', palette: ['#22d3ee', '#a855f7', '#4ade80', '#f472b6'] },
   },
+  // Visible day-glo fluorescent paints: vivid opaque daylight pigment with subtle self-luminance,
+  // and full UV blacklight fluorescence (`invisible` defaults to `false`).
+  {
+    id: 'fluorescent-acrylic', name: 'Fluorescent acrylic', kind: 'mark', medium: 'paint', variety: 'acrylic', family: 'ethereal',
+    tip: { shape: 'flat', size: 32, hardness: 0.85, spacing: 0.06, angle: 90, roundness: 0.55 },
+    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.55 },
+    behaviour: { surface: 'thick', exchange: { pickup: 0.25 }, thick: { thickness: 0.55, gloss: 0.35, load: 0.96, drag: 0.25 } },
+    light: { amount: 0.35, spill: { radius: 0 } },
+    fluorescence: { amount: 1 },
+    colour: { default: '#ff2090', palette: ['#ff2090', '#ff5e00', '#ccff00', '#00f5d4', '#8b5cf6', '#ffe600'] },
+  },
+  {
+    id: 'fluorescent-marker', name: 'Fluorescent marker', kind: 'mark', medium: 'ink', variety: 'marker', family: 'ethereal',
+    tip: { shape: 'round', size: 16, hardness: 0.9, spacing: 0.04 },
+    dynamics: { smoothing: 0.35, pressureSize: false },
+    light: { amount: 0.3, spill: { radius: 0 } },
+    fluorescence: { amount: 0.95 },
+    colour: { default: '#ccff00', palette: ['#ccff00', '#ff2090', '#ff5e00', '#00f5d4', '#8b5cf6', '#ffe600'] },
+  },
+  {
+    id: 'fluorescent-spray', name: 'Fluorescent spray', kind: 'mark', medium: 'spray', variety: 'spraycan', family: 'ethereal',
+    tip: { shape: 'round', size: 56, hardness: 0.85, spacing: 0.08, opacity: 0.95 },
+    marks: { kind: 'scatter', density: 0.65, size: 0.055 },
+    dynamics: { smoothing: 0.2, pressureSize: false, pressureOpacity: true },
+    light: { amount: 0.35, spill: { radius: 0 } },
+    fluorescence: { amount: 1 },
+    colour: { default: '#ff5e00', palette: ['#ff5e00', '#ff2090', '#ccff00', '#00f5d4', '#8b5cf6', '#ffe600'] },
+  },
+  {
+    id: 'fluorescent-bristle', name: 'Fluorescent bristle', kind: 'mark', medium: 'paint', variety: 'acrylic', family: 'ethereal',
+    tip: { shape: 'bristle', size: 34, hardness: 0.88, flow: 0.95, bristle: { splay: 0.55, thickness: 0.035, load: 0.8, jitter: 0.45 } },
+    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.45, tiltSize: 0.5 },
+    light: { amount: 0.3, spill: { radius: 0 } },
+    fluorescence: { amount: 0.95 },
+    colour: { default: '#00f5d4', palette: ['#00f5d4', '#ff2090', '#ff5e00', '#ccff00', '#8b5cf6', '#ffe600'] },
+  },
   // Thermochromic ink: shifts smoothly toward its hot colour where the canvas heat field warms it.
   {
     id: 'thermo-ink', name: 'Thermochromic ink', kind: 'mark', medium: 'ink', variety: 'thermochromic', family: 'reactive',
@@ -633,6 +669,15 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { smoothing: 0.35, pressureOpacity: true, minSize: 0.35 },
     iridescence: { thickness: 340, pressureToThickness: 0.8, ior: 1.33 },
     colour: { default: { light: '#0284c7', dark: '#bae6fd' }, palette: [{ light: '#0284c7', dark: '#bae6fd' }, '#f472b6', '#a78bfa', '#34d399'] },
+  },
+  // Oil slick: glossy dark paint coated in an organic swirling thin-film puddle that shimmers and settles after painting.
+  {
+    id: 'oil-slick', name: 'Oil slick', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 36, hardness: 0.55, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.35 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.35, gloss: 0.95, metallic: 0.35 } },
+    iridescence: { thickness: 520, pressureToThickness: 0.3, ior: 1.52, contour: 0.85, settle: 2.2 },
+    colour: { default: '#0f172a', palette: ['#0f172a', '#111827', '#1e1b4b', '#042f2e', '#1c1917'] },
   },
   // Pearl glaze: a flat nacre glaze with gentle interference colour shifts.
   {

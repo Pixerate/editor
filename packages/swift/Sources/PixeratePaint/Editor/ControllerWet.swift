@@ -607,7 +607,7 @@ extension PaintEditorController {
     }
 
     /// The layers with thick paint, ferrofluid spikes and craquelure crack relief lit.
-    func litLayers(_ layers: [PaintLayer], liveThick: (layerId: String, channels: ThickChannels)? = nil, liveFerro: (layerId: String, surface: TiledSurface, settings: FerroSettings)? = nil, useAge: Bool = false, paintedLayerCount: Int = 1) -> [PaintLayer] {
+    func litLayers(_ layers: [PaintLayer], liveThick: (layerId: String, channels: ThickChannels)? = nil, liveFerro: (layerId: String, surface: TiledSurface, settings: FerroSettings)? = nil, useAge: Bool = false, paintedLayerCount: Int = 1, view: Bool = false) -> [PaintLayer] {
         let thick = doc.thick
         let ferro = doc.ferro
         let ageCracks = useAge && isAgeActive(age) && age.cracks > 0 && lighting.relief > 0 ? age : nil
@@ -627,7 +627,10 @@ extension PaintEditorController {
         var out = layers
         for id in ids {
             guard let l = findLayer(out, id)?.layer, l.isPixel else { continue }
-            let ch = (liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))) ?? emptyThickChannels()
+            var ch = (liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))) ?? emptyThickChannels()
+            if view && liveThick == nil, let animFilm = filmSettleAnimationSurface(id) {
+                ch.film = animFilm
+            }
             let ferroSurf = liveFerro?.layerId == id ? liveFerro!.surface : ferro?.get(id)
             let ferroSettings = liveFerro?.layerId == id ? liveFerro!.settings : (doc.ferroSettings?.get(id) ?? DEFAULT_FERRO)
             let ferroInput = ferroSurf != nil && !ferroSurf!.tiles.isEmpty

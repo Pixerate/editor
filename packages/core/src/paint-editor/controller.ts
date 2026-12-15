@@ -214,7 +214,7 @@ import { meltWax, MAX_WAX_PASSES } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
-import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, reliefInfo, thickFromJSON, thickToJSON, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
+import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import {
   DEFAULT_UV_LIGHT,
   HEAT_DRY_THRESHOLD,
@@ -1161,6 +1161,20 @@ export class PaintEditorController {
       offset: { x: number; y: number };
       lockTransparency: boolean;
       selection: { width: number; height: number; data: ArrayLike<number> } | null;
+      bounds: RasterRect | null;
+      durationMs: number;
+      startAt: number | null;
+    }
+  >();
+  /** View-only post-stroke oil-slick thin-film settling animations (`iridescence.settle > 0`). */
+  private readonly filmSettleAnimations = new Map<
+    string,
+    {
+      baseFilm: TiledSurface;
+      film: TiledSurface;
+      mask: TiledSurface;
+      offset: { x: number; y: number };
+      contour: number;
       bounds: RasterRect | null;
       durationMs: number;
       startAt: number | null;
@@ -6152,6 +6166,11 @@ export class PaintEditorController {
         if (anim && isPixelLayer(committed)) {
           this.queueVortexAnimation(l.id, committed.surface, l.offset, isLayerLocked(l, 'transparency'), s.init.selection ?? null, s.result?.bounds ?? null, anim);
         }
+        const settleData = s.filmSettleData();
+        const committedFilm = settleData ? this.doc.thick?.[l.id]?.film : undefined;
+        if (settleData && committedFilm) {
+          this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, s.result?.bounds ?? null, settleData);
+        }
         this.recordMutationStroke(stroke, s.result?.bounds ?? null);
         // After the commit, so a listener that paints in reply finds the editor idle.
         this.notifySample('end', s, [], stroke.id);
@@ -6692,6 +6711,11 @@ export class PaintEditorController {
       if (anim && isPixelLayer(l)) {
         this.queueVortexAnimation(l.id, l.surface, l.offset, isLayerLocked(l, 'transparency'), session.init.selection ?? null, result.bounds, anim);
       }
+      const settleData = session.filmSettleData();
+      const committedFilm = settleData && isPixelLayer(l) ? this.doc.thick?.[l.id]?.film : undefined;
+      if (settleData && committedFilm && isPixelLayer(l)) {
+        this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, result.bounds, settleData);
+      }
       const lastStroke = this.doc.strokes[this.doc.strokes.length - 1];
       if (lastStroke && lastStroke.id === result.strokeId) this.recordMutationStroke(lastStroke, result.bounds);
     } else this.emit([]);
@@ -6757,6 +6781,11 @@ export class PaintEditorController {
         const l = findLayer(this.doc.layers, run.session.layerId)?.layer;
         if (anim && isPixelLayer(l)) {
           this.queueVortexAnimation(l.id, l.surface, l.offset, isLayerLocked(l, 'transparency'), run.session.init.selection ?? null, run.result.bounds, anim);
+        }
+        const settleData = run.session.filmSettleData();
+        const committedFilm = settleData && isPixelLayer(l) ? this.doc.thick?.[l.id]?.film : undefined;
+        if (settleData && committedFilm && isPixelLayer(l)) {
+          this.queueFilmSettleAnimation(l.id, committedFilm, l.offset, run.result.bounds, settleData);
         }
       }
       for (const sid of strokeIds) {
@@ -9271,8 +9300,12 @@ export class PaintEditorController {
         cancel = clock.frame(tick);
         return;
       }
-      // A layer still winding a vortex or playing a blast waits: growing would change its pixels and cut the animation short.
-      const animating = this.hasActiveVortexAnimations() ? new Set([...this.vortexAnimations.keys(), ...this.blastLayers.keys()]) : new Set(this.blastLayers.keys());
+      // A layer still winding a vortex, settling oil film, or playing a blast waits: growing would change its pixels and cut the animation short.
+      const animating = new Set([
+        ...(this.hasActiveVortexAnimations() ? this.vortexAnimations.keys() : []),
+        ...(this.hasActiveFilmSettleAnimations() ? this.filmSettleAnimations.keys() : []),
+        ...this.blastLayers.keys(),
+      ]);
       const targetIds = flattenLayers(this.doc.layers)
         .filter(
           (l): l is PaintPixelLayer =>
@@ -10008,7 +10041,7 @@ export class PaintEditorController {
   }
 
   /** The layers with thick paint, ferrofluid spikes and craquelure crack relief lit. */
-  private litLayers(layers: PaintLayer[], useAge = false, paintedLayerCount = 1): PaintLayer[] {
+  private litLayers(layers: PaintLayer[], useAge = false, paintedLayerCount = 1, view = false): PaintLayer[] {
     const thick = this.doc.thick;
     const live = this.liveThick;
     const liveMulti = this.liveThickMulti;
@@ -10031,7 +10064,9 @@ export class PaintEditorController {
     for (const id of ids) {
       const l = findLayer(out, id)?.layer;
       if (!isPixelLayer(l)) continue;
-      const ch = (liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id])) ?? emptyThickChannels();
+      let ch = (liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id])) ?? emptyThickChannels();
+      const settleFilm = view && !live && !liveMulti ? this.filmSettleAnimationSurface(id) : null;
+      if (settleFilm) ch = { ...ch, film: settleFilm };
       const fSurf = liveFerro?.layerId === id ? liveFerro.surface : ferro?.[id];
       const fSet = (liveFerro?.layerId === id ? liveFerro.settings : this.doc.ferroSettings?.[id]) ?? DEFAULT_FERRO;
       const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0;
@@ -10144,7 +10179,7 @@ export class PaintEditorController {
     const base = view && this.erase ? this.erasedView(current) : current;
     const useAge = (options.age ?? view) && isAgeActive(this.age);
     const paintedCount = useAge ? Math.max(1, paintedPixelLayers(base).length) : 1;
-    let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.chromaLayers(this.thermoLayers(base)), useAge, paintedCount)));
+    let layers: PaintLayer[] = this.lightLayers(this.uvLayers(this.litLayers(this.chromaLayers(this.thermoLayers(base)), useAge, paintedCount, view)));
     if (options.layerIds) {
       const picked: PaintLayer[] = [];
       for (const id of options.layerIds) picked.push(findLayer(layers, id)?.layer ?? this.requireLayer(id));
@@ -12403,6 +12438,75 @@ export class PaintEditorController {
     return anyChanged;
   }
 
+  private queueFilmSettleAnimation(
+    layerId: string,
+    committedFilm: TiledSurface,
+    offset: { x: number; y: number },
+    bounds: RasterRect | null,
+    data: FilmSettleData,
+  ): void {
+    if (this.previewing || !(data.duration > 0) || !data.mask.tiles.size) return;
+    const durationMs = Math.round(data.duration * 1000);
+    if (durationMs <= 0) return;
+    const startAt = this.playingClock ? this.playingClock.now() : null;
+    this.filmSettleAnimations.set(layerId, {
+      baseFilm: committedFilm,
+      film: startAt !== null ? renderFilmSettleSurface(committedFilm, data.mask, offset, data.contour, 1) : committedFilm,
+      mask: data.mask,
+      offset: { ...offset },
+      contour: data.contour,
+      bounds: bounds ? { ...bounds } : null,
+      durationMs,
+      startAt,
+    });
+  }
+
+  /** Whether any layer has a view-only oil-slick film settling animation in flight. */
+  hasActiveFilmSettleAnimations(): boolean {
+    if (!this.filmSettleAnimations.size) return false;
+    for (const [id, a] of this.filmSettleAnimations) {
+      const film = this.doc.thick?.[id]?.film;
+      if (!film || film !== a.baseFilm) this.filmSettleAnimations.delete(id);
+    }
+    return this.filmSettleAnimations.size > 0;
+  }
+
+  /** Advances view-only oil-slick film settling animations to `now` (ms). Returns true when any animation stepped. */
+  stepFilmSettleAnimations(now: number): boolean {
+    if (!this.hasActiveFilmSettleAnimations()) return false;
+    const dirty: RasterRect[] = [];
+    let anyChanged = false;
+    for (const [id, a] of [...this.filmSettleAnimations]) {
+      const film = this.doc.thick?.[id]?.film;
+      if (!film || film !== a.baseFilm) {
+        this.filmSettleAnimations.delete(id);
+        continue;
+      }
+      if (a.startAt === null) a.startAt = now;
+      const elapsed = Math.max(0, now - a.startAt);
+      const flux = oilSettleFlux(elapsed, a.durationMs);
+      if (flux <= 0) {
+        this.filmSettleAnimations.delete(id);
+        if (a.bounds) dirty.push(a.bounds);
+        anyChanged = true;
+        continue;
+      }
+      a.film = renderFilmSettleSurface(a.baseFilm, a.mask, a.offset, a.contour, flux);
+      if (a.bounds) dirty.push(a.bounds);
+      anyChanged = true;
+    }
+    if (anyChanged) this.emit(dirty.length ? dirty : 'all');
+    return anyChanged;
+  }
+
+  /** The thin-film surface a layer's oil-slick settle animation shows now, or null when idle. */
+  filmSettleAnimationSurface(layerId: string): TiledSurface | null {
+    if (!this.hasActiveFilmSettleAnimations()) return null;
+    const a = this.filmSettleAnimations.get(layerId);
+    if (!a || (!this.playingClock && a.startAt === null)) return null;
+    return a.film;
+  }
+
   /** Stroke layers with live effect strokes, and the distinct live sources (frame 0). */
   private liveEffects(doc: PaintDocumentState = this.doc): { layers: Array<{ layer: PaintPixelLayer; strokes: readonly RecordedStroke[] }>; sources: PaintEffectPaint[] } {
     const layers: Array<{ layer: PaintPixelLayer; strokes: readonly RecordedStroke[] }> = [];
@@ -12506,6 +12610,12 @@ export class PaintEditorController {
     for (const v of this.vortexAnimations.values()) {
       if (v.startAt === null) v.startAt = initNow;
     }
+    for (const a of this.filmSettleAnimations.values()) {
+      if (a.startAt === null) {
+        a.startAt = initNow;
+        a.film = renderFilmSettleSurface(a.baseFilm, a.mask, a.offset, a.contour, 1);
+      }
+    }
     if (this.activeBlastAnim && !this.activeBlastAnim.ticked) {
       this.activeBlastAnim.driver.rebaseTime(initNow);
       this.stepBlastAnimation(initNow);
@@ -12519,6 +12629,9 @@ export class PaintEditorController {
       const now = clock.now();
       if (!this.session && this.hasActiveVortexAnimations()) {
         this.stepVortexAnimations(now);
+      }
+      if (!this.session && this.hasActiveFilmSettleAnimations()) {
+        this.stepFilmSettleAnimations(now);
       }
       const { playing, fps } = this.effectPlaybackState;
       if (this.activeBlastAnim && !this.session) {

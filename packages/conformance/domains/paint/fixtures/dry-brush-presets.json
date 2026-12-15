@@ -1166,6 +1166,70 @@
             },
             {
               "builtin": true,
+              "category": "light",
+              "engine": "impasto",
+              "family": "ethereal",
+              "id": "fluorescent-acrylic",
+              "kind": "mark",
+              "light": 0.35,
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Fluorescent acrylic",
+              "size": 32,
+              "surface": "thick",
+              "tip": "flat",
+              "variety": "acrylic"
+            },
+            {
+              "builtin": true,
+              "category": "light",
+              "engine": "dab",
+              "family": "ethereal",
+              "id": "fluorescent-marker",
+              "kind": "mark",
+              "light": 0.3,
+              "marks": "continuous",
+              "medium": "ink",
+              "name": "Fluorescent marker",
+              "size": 16,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "marker"
+            },
+            {
+              "builtin": true,
+              "category": "light",
+              "engine": "dab",
+              "family": "ethereal",
+              "id": "fluorescent-spray",
+              "kind": "mark",
+              "light": 0.35,
+              "marks": "scatter",
+              "medium": "spray",
+              "name": "Fluorescent spray",
+              "size": 56,
+              "surface": "dry",
+              "tip": "round",
+              "variety": "spraycan"
+            },
+            {
+              "builtin": true,
+              "category": "light",
+              "engine": "bristle",
+              "family": "ethereal",
+              "id": "fluorescent-bristle",
+              "kind": "mark",
+              "light": 0.3,
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Fluorescent bristle",
+              "size": 34,
+              "surface": "dry",
+              "tip": "bristle",
+              "variety": "acrylic"
+            },
+            {
+              "builtin": true,
               "category": "ink",
               "engine": "dab",
               "family": "reactive",
@@ -1371,6 +1435,21 @@
               "name": "Soap film",
               "size": 32,
               "surface": "dry",
+              "tip": "round",
+              "variety": "iridescent"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "iridescent",
+              "id": "oil-slick",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Oil slick",
+              "size": 36,
+              "surface": "thick",
               "tip": "round",
               "variety": "iridescent"
             },
@@ -2246,7 +2325,7 @@
             }
           ],
           "host": "paint",
-          "total": 150
+          "total": 155
         }
       }
     },

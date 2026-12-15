@@ -313,6 +313,7 @@ public final class PaintEditorController {
     var previewing = false
     /// View-only vortex winding animations (`ControllerVortexAnimation.swift`).
     let vortexPlayback = VortexPlayback()
+    let filmSettlePlayback = FilmSettlePlayback()
     /// The mixing pad and the pads kept by name.
     let pad = MixingPad()
     var savedPads: [SavedMixingPad] = []
@@ -2498,6 +2499,7 @@ public final class PaintEditorController {
             result.strokeId = stroke.id
             paintedBounds[stroke.key] = .some(redrawArea(session))
             noteVortexAnimation(session, strokeId: stroke.id)
+            noteFilmSettleAnimation(session, strokeId: stroke.id)
             if let scraper = session.initValues.scraper {
                 let scraped = scraper.commitToDocument(d)
                 out = scraped.doc.with { $0.strokes = d.strokes + [stroke] }
@@ -2650,6 +2652,7 @@ public final class PaintEditorController {
             commit("\(run.brush.name) stroke", echoed.doc, before: before)
             if !lastShyMoves.isEmpty { result.shyMoves = lastShyMoves }
             queueVortexAnimation(after: run.result)
+            queueFilmSettleAnimation(after: run.result)
             startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = doc.strokes.last(where: { $0.id == sid }) {
                 recordMutationStroke(stroke, run.result.bounds)
@@ -2738,7 +2741,7 @@ public final class PaintEditorController {
         }
         let useAge = (ageOpt ?? view) && isAgeActive(age)
         let paintedCount = useAge ? Swift.max(1, paintedPixelLayers(base).count) : 1
-        var layers = lightLayers(uvLayers(litLayers(chromaLayers(thermoLayers(base)), liveThick: live, liveFerro: liveFerro, useAge: useAge, paintedLayerCount: paintedCount)), liveThick: live)
+        var layers = lightLayers(uvLayers(litLayers(chromaLayers(thermoLayers(base)), liveThick: live, liveFerro: liveFerro, useAge: useAge, paintedLayerCount: paintedCount, view: view)), liveThick: live)
         if let layerIds {
             layers = layerIds.compactMap { id in findLayer(layers, id)?.layer ?? getLayer(id) }.map { $0.copy(visible: true) }
         }

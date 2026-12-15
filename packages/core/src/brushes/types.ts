@@ -471,6 +471,10 @@ export interface BrushIridescence {
   pressureToThickness?: number;
   /** Refractive index of the film, 1.2..2.0 (default 1.5: soap film ~1.33, pearl ~1.53, scarab chitin ~1.65). */
   ior?: number;
+  /** Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0). */
+  contour?: number;
+  /** Post-stroke settling duration (s) over which oil film contours flow into place, 0..10 (default 0). */
+  settle?: number;
 }
 
 /** Glitter: small mirror flakes in the paint that flash where their tilt sends the light to the viewer. */

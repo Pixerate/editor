@@ -117,7 +117,10 @@ extension PaintEditorController {
             echoes = echoed.scheduled
             commit("\(last?.brush.name ?? "Brush") path stroke", echoed.doc, before: before)
             shyMoves = lastShyMoves
-            if let run = last { queueVortexAnimation(after: run.result) }
+            if let run = last {
+                queueVortexAnimation(after: run.result)
+                queueFilmSettleAnimation(after: run.result)
+            }
             for sid in strokeIds {
                 if let recorded = doc.strokes.first(where: { $0.id == sid }) {
                     recordMutationStroke(recorded, paintedBounds[recorded.key] ?? nil)

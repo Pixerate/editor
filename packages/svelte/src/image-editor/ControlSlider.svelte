@@ -25,8 +25,5 @@
     <span>{name}</span>
     <span class="font-mono">{formatControlValue(spec, value)}</span>
   </div>
-  <ImageRange min={spec.min} max={spec.max} step={spec.step} label={name} {disabled} {value} oninput={onchange} />
-  {#if track}
-    <div class="h-0.5 rounded-full opacity-70" style="background: {track}"></div>
-  {/if}
+  <ImageRange min={spec.min} max={spec.max} step={spec.step} label={name} {disabled} {value} oninput={onchange} track={track || undefined} />
 </div>

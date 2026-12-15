@@ -26,6 +26,11 @@ export interface ImageRangeProps {
   onStart?: () => void;
   /** A drag (or key press) ends. */
   onEnd?: () => void;
+  /**
+   * A CSS background for the track when the value has a colour meaning (hue, temperature,
+   * saturation…): the scale is the slider. Undefined: an ordinary track.
+   */
+  track?: string;
   className?: string;
 }
 
@@ -109,7 +114,30 @@ export function ImageCheckbox(props: ImageCheckboxProps) {
 export function ImageRange(props: ImageRangeProps) {
   const Host = useImageEditorControls().Range;
   if (Host) return <Host {...props} />;
-  const { value, min, max, step, label, disabled, onChange, onStart, onEnd, className = '' } = props;
+  const { value, min, max, step, label, disabled, onChange, onStart, onEnd, track, className = '' } = props;
+  if (track) {
+    // The colour scale is the track: a gradient bar under a transparent input with its own thumb.
+    return (
+      <div className={`relative flex h-5 w-full items-center ${className}`}>
+        <div className="pointer-events-none absolute inset-x-0 h-2 rounded-full border border-foreground/10" style={{ background: track }} aria-hidden="true" />
+        <input
+          type="range"
+          aria-label={label}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          disabled={disabled}
+          onPointerDown={() => onStart?.()}
+          onPointerUp={() => onEnd?.()}
+          onKeyDown={() => onStart?.()}
+          onKeyUp={() => onEnd?.()}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="relative h-5 w-full cursor-pointer appearance-none bg-transparent disabled:opacity-40 [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-foreground/40 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow [&::-moz-range-thumb]:size-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-foreground/40 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow [&::-moz-range-track]:bg-transparent"
+        />
+      </div>
+    );
+  }
   return (
     <input
       type="range"

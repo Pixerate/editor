@@ -3359,6 +3359,18 @@
                     "minimum": 1.2,
                     "maximum": 2,
                     "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                  },
+                  "contour": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+                  },
+                  "settle": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
                   }
                 },
                 "additionalProperties": false
@@ -6199,6 +6211,18 @@
                         "minimum": 1.2,
                         "maximum": 2,
                         "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                      },
+                      "contour": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+                      },
+                      "settle": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
                       }
                     },
                     "additionalProperties": false
@@ -8784,6 +8808,18 @@
                         "minimum": 1.2,
                         "maximum": 2,
                         "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                      },
+                      "contour": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+                      },
+                      "settle": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
                       }
                     },
                     "additionalProperties": false
@@ -11586,6 +11622,18 @@
                         "minimum": 1.2,
                         "maximum": 2,
                         "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                      },
+                      "contour": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+                      },
+                      "settle": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
                       }
                     },
                     "additionalProperties": false
@@ -14070,6 +14118,18 @@
                         "minimum": 1.2,
                         "maximum": 2,
                         "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                      },
+                      "contour": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+                      },
+                      "settle": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10,
+                        "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
                       }
                     },
                     "additionalProperties": false
@@ -22391,6 +22451,18 @@
                               "minimum": 1.2,
                               "maximum": 2,
                               "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                            },
+                            "contour": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1,
+                              "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+                            },
+                            "settle": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 10,
+                              "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
                             }
                           },
                           "additionalProperties": false
@@ -28181,6 +28253,18 @@
                     "minimum": 1.2,
                     "maximum": 2,
                     "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                  },
+                  "contour": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+                  },
+                  "settle": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
                   }
                 },
                 "additionalProperties": false
@@ -30561,6 +30645,18 @@
                     "minimum": 1.2,
                     "maximum": 2,
                     "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+                  },
+                  "contour": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+                  },
+                  "settle": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
                   }
                 },
                 "additionalProperties": false
