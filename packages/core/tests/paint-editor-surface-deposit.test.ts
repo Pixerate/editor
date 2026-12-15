@@ -127,6 +127,26 @@ describe('surface deposit rules (#964)', () => {
     expect(painted).toBeDefined();
   });
 
+  it('shows a live stroke as the ground takes it, not at full strength until pen-up', async () => {
+    // How much ink a live stroke shows: how much it darkens the sheet, before pen-up.
+    const liveInk = async (surface: string, deposit?: Partial<SurfaceDeposit>) => {
+      const { c, r } = setup();
+      ok(await r.callTool('set_surface', { id: surface, ...(deposit ? { deposit } : {}) }));
+      const blank = c.compositePixels().data.slice();
+      const s = c.beginStroke({ brushId: 'ink-pen', color: '#000000', seed: 3, start: pt(8, 20) });
+      s.push([pt(30, 20), pt(60, 20), pt(88, 20), pt(88, 40), pt(8, 40)]);
+      const px = c.compositePixels().data;
+      let ink = 0;
+      for (let i = 0; i < px.length; i += 4) ink += blank[i] - px[i];
+      s.end();
+      c.dispose();
+      return ink;
+    };
+    const plain = await liveInk('smooth');
+    expect(plain).toBeGreaterThan(0);
+    expect(await liveInk('patchy-gesso', { scale: 12, low: 0 })).toBeLessThan(plain * 0.85);
+  });
+
   it('beads soft, thin strokes on a waxed board but takes full-strength ones', async () => {
     const { c, r } = setup();
     ok(await r.callTool('set_surface', { id: 'waxed-board' }));
