@@ -1137,17 +1137,17 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   },
   // --- Undead paint (#834): strokes that seep back after they are erased or covered ---
   {
-    id: 'grave-ink', name: 'Grave ink', description: 'Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor\'s undead player).', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',
+    id: 'grave-ink', name: 'Grave ink', description: 'Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor\'s undead player).', kind: 'mark', medium: 'ink', variety: 'undead', family: 'ethereal',
     tip: { shape: 'round', size: 8, hardness: 0.85, spacing: 0.08 },
     dynamics: { smoothing: 0.35, minSize: 0.4 },
-    undead: { rise: 3, lives: 5 },
+    undead: { rise: 3, lives: 5, chaos: 0.7 },
     colour: { default: '#3f1d38' },
   },
   {
-    id: 'revenant', name: 'Revenant', description: 'Paint that rises again, at full strength, about 10 simulated seconds after it is erased or covered, for 9 lives. Erase or cover it, then run the undead clock (advance_undead) to see it return.', kind: 'mark', medium: 'paint', variety: 'undead', family: 'ethereal',
+    id: 'revenant', name: 'Revenant', description: 'Paint that rises again, at full strength, about 10 simulated seconds after it is erased or covered, for 9 lives, close to its old shape with a slightly uneven edge (chaos 0.3). Erase or cover it, then run the undead clock (advance_undead) to see it return.', kind: 'mark', medium: 'paint', variety: 'undead', family: 'ethereal',
     tip: { shape: 'flat', size: 22, hardness: 0.7, roundness: 0.45, angle: 30 },
     dynamics: { smoothing: 0.3, pressureOpacity: true },
-    undead: { rise: 10, fade: 0, lives: 9 },
+    undead: { rise: 10, fade: 0, lives: 9, chaos: 0.3 },
     colour: { default: '#7f1d1d' },
   },
   // --- Gravity paint (#840): strokes that lay wells pulling wet paint toward them, or away ---

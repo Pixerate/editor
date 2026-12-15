@@ -27941,7 +27941,8 @@
       "undead": {
         "rise": 3,
         "fade": 0.25,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "paint": null
     }
@@ -28119,7 +28120,8 @@
       "undead": {
         "rise": 10,
         "fade": 0,
-        "lives": 9
+        "lives": 9,
+        "chaos": 0.3
       },
       "paint": null
     }

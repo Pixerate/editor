@@ -2054,6 +2054,12 @@
                     "minimum": 1,
                     "maximum": 9,
                     "description": "How many times it comes back before it rests for good (1..9, default 3; rounded)."
+                  },
+                  "chaos": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How unevenly it seeps back, like living paint growing (0..1, default 0.5): 0 comes back as an exact copy of the stroke; higher creeps back from a few seed points in fragments that wander off the path, with thin tendrils, different on every return but the same on replay."
                   }
                 },
                 "additionalProperties": false
@@ -4515,6 +4521,12 @@
                     "minimum": 1,
                     "maximum": 9,
                     "description": "How many times it comes back before it rests for good (1..9, default 3; rounded)."
+                  },
+                  "chaos": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How unevenly it seeps back, like living paint growing (0..1, default 0.5): 0 comes back as an exact copy of the stroke; higher creeps back from a few seed points in fragments that wander off the path, with thin tendrils, different on every return but the same on replay."
                   }
                 },
                 "additionalProperties": false

@@ -64686,7 +64686,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "tool",
       "tool": "eraser",
       "tip": {
@@ -64709,7 +64709,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "variety": "undead",
       "family": "ethereal",
@@ -64725,7 +64725,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64740,7 +64741,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "family": "ethereal",
@@ -64756,7 +64757,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64771,7 +64773,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -64787,7 +64789,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64802,7 +64805,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -64819,7 +64822,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64834,7 +64838,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -64851,7 +64855,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64866,7 +64871,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -64884,7 +64889,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64899,7 +64905,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -64917,7 +64923,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64932,7 +64939,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -64949,7 +64956,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64964,7 +64972,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -64981,7 +64989,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -64996,7 +65005,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65014,7 +65023,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65029,7 +65039,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65047,7 +65057,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65062,7 +65073,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65080,7 +65091,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65095,7 +65107,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65115,7 +65127,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65130,7 +65143,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65150,7 +65163,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65165,7 +65179,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65182,7 +65196,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65197,7 +65212,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65215,7 +65230,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65230,7 +65246,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65247,7 +65263,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65262,7 +65279,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65280,7 +65297,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65295,7 +65313,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65313,7 +65331,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65328,7 +65347,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65346,7 +65365,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65361,7 +65381,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65379,7 +65399,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65394,7 +65415,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65412,7 +65433,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65427,7 +65449,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65460,7 +65482,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65480,7 +65502,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65495,7 +65518,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65517,7 +65540,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65532,7 +65556,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65554,7 +65578,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65569,7 +65594,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65589,7 +65614,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65604,7 +65630,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65626,7 +65652,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65641,7 +65668,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65661,7 +65688,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65676,7 +65704,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65694,7 +65722,8 @@
       "echo": {},
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65709,7 +65738,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65727,7 +65756,8 @@
       "gravity": {},
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65742,7 +65772,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65770,7 +65800,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65787,7 +65817,8 @@
       },
       "undead": {
         "rise": 60,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -65802,7 +65833,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65820,6 +65851,7 @@
       "undead": {
         "rise": 3,
         "lives": 5,
+        "chaos": 0.7,
         "fade": 0.9
       },
       "colour": {
@@ -65835,7 +65867,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65852,7 +65884,41 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 9
+        "lives": 9,
+        "chaos": 0.7
+      },
+      "colour": {
+        "default": "#3f1d38"
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "grave-ink",
+    "path": "undead.chaos",
+    "value": 1,
+    "result": {
+      "id": "grave-ink",
+      "name": "Grave ink",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "undead",
+      "family": "ethereal",
+      "tip": {
+        "shape": "round",
+        "size": 8,
+        "hardness": 0.85,
+        "spacing": 0.08
+      },
+      "dynamics": {
+        "smoothing": 0.35,
+        "minSize": 0.4
+      },
+      "undead": {
+        "rise": 3,
+        "lives": 5,
+        "chaos": 1
       },
       "colour": {
         "default": "#3f1d38"
@@ -65867,7 +65933,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65884,7 +65950,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "infection": {},
       "colour": {
@@ -65900,7 +65967,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65917,7 +65984,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "weathering": {},
       "colour": {
@@ -65933,7 +66001,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65950,7 +66018,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "elastic": {},
       "colour": {
@@ -65966,7 +66035,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -65983,7 +66052,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "shy": {},
       "colour": {
@@ -65999,7 +66069,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66019,7 +66089,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66034,7 +66105,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66054,7 +66125,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66069,7 +66141,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66089,7 +66161,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66104,7 +66177,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66125,7 +66198,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66140,7 +66214,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66161,7 +66235,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66176,7 +66251,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66197,7 +66272,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66212,7 +66288,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66233,7 +66309,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66248,7 +66325,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66271,7 +66348,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66286,7 +66364,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66306,7 +66384,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66321,7 +66400,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66342,7 +66421,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66357,7 +66437,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66375,7 +66455,8 @@
       "flock": {},
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66390,7 +66471,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66408,7 +66489,8 @@
       "mutation": {},
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38"
@@ -66423,7 +66505,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66440,7 +66522,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#336699"
@@ -66461,7 +66544,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66478,7 +66561,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38",
@@ -66500,7 +66584,7 @@
     "result": {
       "id": "grave-ink",
       "name": "Grave ink",
-      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives. A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
+      "description": "Ink that comes back. Erase it or paint over it and about 3 simulated seconds later it seeps back through, fainter each time, for 5 lives: it creeps out from a few points along the old line in ragged fragments with thin tendrils, never quite the same twice (chaos 0.7). A stroke left alone shows nothing special: erase or cover it, then run the undead clock (advance_undead, or the editor's undead player).",
       "kind": "mark",
       "medium": "ink",
       "variety": "undead",
@@ -66517,7 +66601,8 @@
       },
       "undead": {
         "rise": 3,
-        "lives": 5
+        "lives": 5,
+        "chaos": 0.7
       },
       "colour": {
         "default": "#3f1d38",
