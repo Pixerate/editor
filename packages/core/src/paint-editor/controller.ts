@@ -211,7 +211,7 @@ import {
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
 import { bakeInstantPuff, bakePuff } from './puff';
-import { meltWax, MAX_WAX_PASSES } from './wax';
+import { meltWax, MAX_WAX_PASSES, waxTilt } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
@@ -585,8 +585,10 @@ export interface PuffedLayer {
   pixels: number;
 }
 
-/** A layer whose encaustic wax melted: where (document pixels) and how many pixels were molten. */
-export type MeltedLayer = PuffedLayer;
+/** A layer whose encaustic wax melted: where (document pixels), how many pixels were molten, and how many pixels with no wax it ran onto. */
+export interface MeltedLayer extends PuffedLayer {
+  ran: number;
+}
 
 /** Wax relaxation passes per `paint_heat` call. */
 const WAX_PASSES_PER_HEAT = 12;
@@ -8500,21 +8502,24 @@ export class PaintEditorController {
 
   /**
    * Melts the encaustic wax on every unlocked pixel layer where `field` passes its melt point and
-   * lets it flow for `passes` passes (`meltWax`). Returns `doc` itself when nothing melted.
+   * lets it flow, and run out of its strokes (downhill on a tilted canvas), for `passes` passes
+   * (`meltWax`). Returns `doc` itself when nothing melted.
    */
   private waxFromHeat(doc: PaintDocumentState, field: HeatField, passes: number): { doc: PaintDocumentState; melted: MeltedLayer[] } {
     const thick = doc.thick;
     if (!thick || field.max <= 0) return { doc, melted: [] };
     let next = doc;
     const melted: MeltedLayer[] = [];
+    // Molten wax runs downhill on a tilted canvas, as wet paint does.
+    const tilt = waxTilt(this.wet.effectiveTilt());
     for (const [id, ch] of Object.entries(thick)) {
       if (!ch.wax?.tiles.size) continue;
       const layer = findLayer(next.layers, id)?.layer;
       if (!isPixelLayer(layer) || isLayerLocked(layer, 'pixels')) continue;
-      const m = meltWax(layer.surface, next.thick![id]!, layer.offset, field, passes);
+      const m = meltWax(layer.surface, next.thick![id]!, layer.offset, field, passes, { tilt, keepAlpha: isLayerLocked(layer, 'transparency') });
       if (!m) continue;
       next = { ...next, layers: mapLayer(next.layers, id, (l) => ({ ...(l as PaintPixelLayer), surface: m.color })), thick: { ...next.thick, [id]: m.thick } };
-      melted.push({ layerId: id, bounds: m.bounds, pixels: m.pixels });
+      melted.push({ layerId: id, bounds: m.bounds, pixels: m.pixels, ran: m.ran });
     }
     return { doc: next, melted };
   }

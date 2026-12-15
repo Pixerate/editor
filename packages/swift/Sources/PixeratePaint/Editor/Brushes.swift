@@ -411,7 +411,7 @@ func readPuff(_ raw: JSONValue?, _ base: PuffSettings?) -> PuffSettings? {
 public struct EncausticSettings: Equatable, Sendable {
     /// Canvas temperature 0.05..0.95 at which it melts (default 0.4).
     public var melt: Double
-    /// How runny it is when molten: how fast the relief levels (0..1, default 0.6).
+    /// How runny it is when molten (0..1, default 0.6): how fast the relief levels and how far it runs out of its stroke (`waxRunFloor`).
     public var flow: Double
     /// How much neighbouring colours mix when molten (0..1, default 0.5).
     public var blend: Double

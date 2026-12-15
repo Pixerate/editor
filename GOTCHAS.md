@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [monorepo] `node_modules/.vitest-cache` Grows Without Limit and Fills the Disk
+
+- **Issue / Symptom**: Worktrees with active sessions reached 4–5 GB, and several at once filled the disk. `du` blamed `node_modules`, but the packages themselves were about 680 MB (most of it shared with the pnpm store); the rest was `node_modules/.vitest-cache`, 2.6–3.5 GB and over 13,000 entries, many of them 5.7 MB copies of the same module.
+- **Root Cause**: Vitest 5's `fsModuleCache` is on by default and stores each transformed module under a content hash in `node_modules/.vitest-cache`. Editing a source file and running tests again writes a new entry and leaves the old one, and Vitest never prunes them; reinstalling dependencies is the only thing that resets it.
+- **Solution / Workaround**: Run `pnpm exec vitest --clearCache` at the end of a task (Agents.md section 7); it deletes all of Vitest's caches without running tests. Don't turn `fsModuleCache` off: it speeds up cold starts. `node_modules` itself isn't the problem: pnpm clones packages from its store (copy-on-write on APFS), so `du` counts them in every checkout although they share disk blocks.
+
 ### [core|swift/paint] Effect Paints Must Be Checked Painted Live, Not Only Through `paint_stroke`
 
 - **Issue / Symptom**: Painted stroke by stroke (`beginStroke` → `push` → `end`, as an app or `PaintDirector` paints) with the wet clock running, (1) shy paint moved but the result never said so (`shyMoves` missing), (2) a weathering stroke showed its full paint while the pen was down and then vanished at pen-up on a flat sheet, and (3) `wet-vortex` (or any vortex on a wet layer) changed about 2 pixels of a wet wash.
@@ -5675,3 +5681,9 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: Bending only part of a shy stroke (#839 local flinch) moved nothing visible, or moved the whole stroke, for a stroke painted from two points (`paint_stroke` with a start and an end): its path had one segment, so a bend could only move its ends.
 - **Root Cause**: `RecordedStroke.points` holds the pen points as given, not the dabs, and a straight drag from an agent or a test has only two of them. A bend moves path points, so a path with few points has nothing between its ends to move.
 - **Solution / Workaround**: Shy paint measures and bends `shyShape(points)`, the path resampled every 4 px along its length (at most 128 points), and saves each point's shift as the entry's `bend`. Any feature that deforms part of a recorded stroke should resample it the same way first. Keep the resampling in `shy.ts` and `Shy.swift` identical (√ rather than `Math.hypot`), or the saved bend no longer lines up with the shape and the ports disagree.
+
+### [core/paint] Wax That Runs Out Loses Volume at the Height Ceiling and in Byte Rounding
+
+- **Issue / Symptom**: While making molten encaustic wax run out of its stroke (`meltWax` in `wax.ts` and `Wax.swift`), a tilted canvas made the total relief fall by thousands of levels, and the first run-out tests found wax pixels with a height of 0.
+- **Root Cause**: Height is one byte per pixel. Tilted wax pools on the downhill side, and anything above 255 was clipped when written back. Wax also spreads in fractions of a level, so the thin edge of a run rounds to 0 height (while still being wax with its colour faintly over the paper).
+- **Solution / Workaround**: Every wax flux is capped by the receiver's share of the room under 255 (`WAX_FLUX × (255 − surface)`) as well as the sender's share of its own wax, so nothing is clipped. A threshold that refused runs under one level stopped soft-edged strokes (`wax-glaze`) running at all, so trace-thin edges are allowed: check volume with a tolerance of half a level per wax pixel, and check colour only where the run is a few levels thick. The wax channel has no spare byte for a separate run setting, so `encaustic.flow` sets both how fast wax levels and how far it runs (`waxRunFloor`).
