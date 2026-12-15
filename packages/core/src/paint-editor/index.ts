@@ -46,6 +46,7 @@ export * from './wet';
 export * from './vortex';
 export * from './wet-tools';
 export * from './thick';
+export * from './reflection';
 export { bakeInstantPuff, bakePuff, puffFoamAt, puffLobeAt, puffThresholdByte, puffThresholdOf } from './puff';
 export * from './heat';
 export * from './chromic';

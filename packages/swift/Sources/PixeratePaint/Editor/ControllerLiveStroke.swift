@@ -273,7 +273,16 @@ extension PaintEditorController {
             return
         }
         version += 1
-        dirtyLog.append((version, dirty))
+        var mergedDirty = dirty
+        if let dirty, !dirty.isEmpty, let thick = doc.thick {
+            var extra: [RasterRect] = []
+            for (id, tc) in thick {
+                guard let rb = tc.reflection?.bounds, let l = findLayer(doc.layers, id)?.layer, l.visible else { continue }
+                extra.append(RasterRect(x: rb.x + l.pixelOffset.x, y: rb.y + l.pixelOffset.y, width: rb.width, height: rb.height))
+            }
+            if !extra.isEmpty { mergedDirty = dirty + extra }
+        }
+        dirtyLog.append((version, mergedDirty))
         if dirtyLog.count > MAX_DIRTY_LOG { dirtyLog.removeFirst(dirtyLog.count - MAX_DIRTY_LOG) }
         for l in Array(listeners.values) { l() }
         syncSchemeReplay()

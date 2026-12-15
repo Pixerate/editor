@@ -906,6 +906,7 @@ export class VortexStrokeDriver {
       let puff = init.relief.puff ?? null;
       let wax = init.relief.wax ?? null;
       let flock = init.relief.flock ?? null;
+      let reflection = init.relief.reflection ?? null;
       if (field && field.maxDisplacement > 1e-4) {
         const wHeight = warpTiledSurfaceChannel(height, field, {
           offset: init.offset,
@@ -937,6 +938,11 @@ export class VortexStrokeDriver {
           flock = wFlock.surface;
           warpBounds = unionRect(warpBounds, wFlock.bounds);
         }
+        if (reflection) {
+          const wRefl = warpTiledSurfaceChannel(reflection, field, { offset: init.offset, selection: init.selection });
+          reflection = wRefl.surface;
+          warpBounds = unionRect(warpBounds, wRefl.bounds);
+        }
         warpBounds = unionRect(warpBounds, unionRect(wHeight.bounds, unionRect(wMat.bounds, wFilm.bounds)));
       }
       reliefChanged =
@@ -945,9 +951,10 @@ export class VortexStrokeDriver {
         surfaceDiffers(film, init.relief.film) ||
         (puff !== null && surfaceDiffers(puff, init.relief.puff!)) ||
         (wax !== null && surfaceDiffers(wax, init.relief.wax!)) ||
-        (flock !== null && surfaceDiffers(flock, init.relief.flock!));
+        (flock !== null && surfaceDiffers(flock, init.relief.flock!)) ||
+        (reflection !== null && surfaceDiffers(reflection, init.relief.reflection!));
       if (reliefChanged) {
-        this.warpedRelief = { height, material, film, ...(puff ? { puff } : {}), ...(wax ? { wax } : {}), ...(flock ? { flock } : {}) };
+        this.warpedRelief = { height, material, film, ...(puff ? { puff } : {}), ...(wax ? { wax } : {}), ...(flock ? { flock } : {}), ...(reflection ? { reflection } : {}) };
       }
     }
 

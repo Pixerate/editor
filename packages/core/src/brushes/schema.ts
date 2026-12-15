@@ -249,6 +249,7 @@ const THICK = object('Thick surface (impasto: paint with relief, lit by the canv
   thickness: unit('How far the paint stands up (default 0.6).'),
   gloss: unit('Shine: 0 matte .. 1 wet-looking gloss (default 0.4).'),
   metallic: unit('Metallic: highlights take the paint colour, gold, copper, silver (default 0).'),
+  reflection: unit('Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0).'),
   load: unit('Paint loading: 1 never runs out; lower, the stroke thins as the brush empties (default 0.9).'),
   thinner: unit('Thinner: flatter, more transparent paint (default 0).'),
   drag: unit('Knife and brush: how much of the paint under the tool is dragged along (default 0.4).'),

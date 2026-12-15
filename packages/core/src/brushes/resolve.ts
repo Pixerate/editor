@@ -159,7 +159,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('ghost', 'ghost', ['linger', 'smear', 'trigger'], ['wet']),
   ...each('mutation', 'mutation', ['settle', 'patience', 'fade'], ['dab', 'wet', 'impasto', 'particle', 'bristle']),
   f('behaviour.thick.applicator', 'impasto.tool', ['impasto']),
-  ...each('behaviour.thick', 'impasto', ['thickness', 'gloss', 'metallic', 'load', 'thinner', 'drag', 'rim', 'clarity'], ['impasto']),
+  ...each('behaviour.thick', 'impasto', ['thickness', 'gloss', 'metallic', 'reflection', 'load', 'thinner', 'drag', 'rim', 'clarity'], ['impasto']),
   // Marks.
   f('marks.physics', 'particle.kind', ['particle']),
   ...each('marks', 'particle', ['render', 'count', 'size', 'spread', 'stiffness', 'damping', 'speed', 'gravity', 'life', 'interval', 'ribbonFill', 'ribbonPairs', 'waveAmplitude', 'waveLength', 'wavePhaseJitter'], ['particle']),
@@ -296,7 +296,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if ((brush.light?.amount ?? 0) > 0 || brush.phosphor) return 'glow';
   if (engine === 'sticker') return 'stickers';
   if (engine === 'particle') return 'strands';
-  if (engine === 'impasto') return (brush.behaviour?.thick?.metallic ?? 0) > 0 ? 'metallic' : 'thick';
+  if (engine === 'impasto') return ((brush.behaviour?.thick?.metallic ?? 0) > 0 || (brush.behaviour?.thick?.reflection ?? 0) > 0) ? 'metallic' : 'thick';
   if (marks === 'scatter' || brush.medium === 'spray') return 'spray';
   if (brush.medium === 'dry') return 'dry';
   if (brush.medium === 'ink') return 'ink';

@@ -74,6 +74,7 @@ public struct ImpastoSettings: Equatable, Sendable {
     public var thickness: Double
     public var gloss: Double
     public var metallic: Double
+    public var reflection: Double
     public var load: Double
     public var thinner: Double
     public var drag: Double
@@ -81,11 +82,11 @@ public struct ImpastoSettings: Equatable, Sendable {
     public var clarity: Double
 
     var json: JSONValue {
-        ["tool": .string(tool), "thickness": .number(thickness), "gloss": .number(gloss), "metallic": .number(metallic), "load": .number(load), "thinner": .number(thinner), "drag": .number(drag), "rim": .number(rim), "clarity": .number(clarity)]
+        ["tool": .string(tool), "thickness": .number(thickness), "gloss": .number(gloss), "metallic": .number(metallic), "reflection": .number(reflection), "load": .number(load), "thinner": .number(thinner), "drag": .number(drag), "rim": .number(rim), "clarity": .number(clarity)]
     }
 }
 
-public let DEFAULT_IMPASTO = ImpastoSettings(tool: "brush", thickness: 0.6, gloss: 0.4, metallic: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0)
+public let DEFAULT_IMPASTO = ImpastoSettings(tool: "brush", thickness: 0.6, gloss: 0.4, metallic: 0, reflection: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0)
 
 func normalizeImpasto(_ raw: JSONObject, _ base: ImpastoSettings) -> ImpastoSettings {
     ImpastoSettings(
@@ -93,6 +94,7 @@ func normalizeImpasto(_ raw: JSONObject, _ base: ImpastoSettings) -> ImpastoSett
         thickness: unitValue(raw["thickness"], base.thickness),
         gloss: unitValue(raw["gloss"], base.gloss),
         metallic: unitValue(raw["metallic"], base.metallic),
+        reflection: unitValue(raw["reflection"], base.reflection),
         load: unitValue(raw["load"], base.load),
         thinner: unitValue(raw["thinner"], base.thinner),
         drag: unitValue(raw["drag"], base.drag),

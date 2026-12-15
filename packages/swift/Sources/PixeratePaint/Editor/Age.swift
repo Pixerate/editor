@@ -863,7 +863,8 @@ public final class ScraperStrokeDriver {
                     film: entry.baseThick.film,
                     puff: entry.baseThick.puff,
                     wax: entry.baseThick.wax,
-                    flock: entry.baseThick.flock
+                    flock: entry.baseThick.flock,
+                    reflection: entry.baseThick.reflection
                 )
                 if hasThickChannels(ch) { nextThick.set(entry.layer.id, ch) } else { _ = nextThick.delete(entry.layer.id) }
             }
