@@ -26694,7 +26694,8 @@
         "rate": 12,
         "jump": 2,
         "strength": 0.75,
-        "reach": 300
+        "reach": 300,
+        "chaos": 0.5
       },
       "paint": null
     }
@@ -26873,7 +26874,8 @@
         "rate": 4,
         "jump": 6,
         "strength": 0.5,
-        "reach": 160
+        "reach": 160,
+        "chaos": 0.8
       },
       "paint": null
     }

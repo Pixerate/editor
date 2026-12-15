@@ -433,11 +433,12 @@ const UNDEAD = object('Undead paint: erase or paint over the stroke and it seeps
   lives: num(1, 9, 'How many times it comes back before it rests for good (1..9, default 3; rounded).'),
 });
 
-const INFECTION = object('Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke\'s colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.', {
+const INFECTION = object('Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke\'s colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.', {
   rate: num(1, 60, 'How fast the front moves through paint, px per simulated second (1..60, default 8).'),
   jump: num(0, 12, 'How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded).'),
   strength: num(0, 1, 'How far infected paint shifts toward the stroke\'s colour (0..1, default 0.75; 1 turns it the stroke\'s colour).'),
   reach: num(8, 1000, 'How far from the stroke\'s path it spreads before it stops, px (8..1000, default 300; rounded).'),
+  chaos: unit('How unevenly it grows, like a living culture (0..1, default 0.5): 0 is a smooth front that recolours caught paint evenly; higher sends fingers ahead through some paint, branches round other patches and leaves pockets that are caught later, so caught strokes go mottled before they are covered. rate is then the pace through the slowest paint (fingers run up to 1 + 3 x chaos times faster). Seeded by the stroke, so replays match; by reach it has caught the same paint as with 0.'),
 });
 
 const WEATHERING = object('Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer\'s thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.', {
