@@ -99,6 +99,8 @@ public let IRIDESCENCE_SLIDERS: [SliderControl] = [
     s("iridescence.thickness", "Film thickness (nm)", 100, 1000, 5),
     s("iridescence.pressureToThickness", "Pressure → thickness", 0, 1, 0.01),
     s("iridescence.ior", "Refractive index", 1.2, 2, 0.01),
+    s("iridescence.contour", "Oil contours", 0, 1, 0.01),
+    s("iridescence.settle", "Settle time (s)", 0, 10, 0.1),
 ]
 
 /// The biopaint (`culture`) sliders (appended when `brush.culture` is set).
@@ -220,6 +222,7 @@ private func engineControls(_ brush: PaintBrush) -> BrushEngineControls? {
             s("impasto.thickness", "Thickness", 0, 1, 0.01),
             s("impasto.gloss", "Gloss", 0, 1, 0.01),
             s("impasto.metallic", "Metallic", 0, 1, 0.01),
+            s("impasto.reflection", "Reflection", 0, 1, 0.01),
             s("impasto.load", "Load", 0, 1, 0.01),
             s("impasto.thinner", "Thinner", 0, 1, 0.01),
             s("impasto.drag", "Drag", 0, 1, 0.01),

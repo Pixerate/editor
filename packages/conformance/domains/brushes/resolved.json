@@ -86,6 +86,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -258,6 +259,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -430,6 +432,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -602,6 +605,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -774,6 +778,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -946,6 +951,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -1118,6 +1124,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -1290,6 +1297,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -1462,6 +1470,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -1634,6 +1643,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -1805,6 +1815,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -1976,6 +1987,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -2147,6 +2159,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -2322,6 +2335,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -2497,6 +2511,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -2668,6 +2683,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -2839,6 +2855,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -3010,6 +3027,7 @@
         "thickness": 0.6,
         "gloss": 0.55,
         "metallic": 0,
+        "reflection": 0,
         "load": 0,
         "thinner": 0,
         "drag": 0.85,
@@ -3182,6 +3200,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -3354,6 +3373,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -3543,6 +3563,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -3739,6 +3760,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -3930,6 +3952,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -4118,6 +4141,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -4239,6 +4263,438 @@
     }
   },
   {
+    "id": "prism-sweep",
+    "engine": "dab",
+    "category": "marker",
+    "brush": {
+      "id": "prism-sweep",
+      "name": "Prism sweep",
+      "category": "marker",
+      "engine": "dab",
+      "family": "ink",
+      "tip": {
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 90,
+        "roundness": 0.45,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.25,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "stroke",
+      "dynamics": {
+        "minSize": 0,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "brush",
+        "thickness": 0.6,
+        "gloss": 0.4,
+        "metallic": 0,
+        "reflection": 0,
+        "load": 0.9,
+        "thinner": 0,
+        "drag": 0.4,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "cycle": {
+        "duration": 1.6,
+        "turns": 4
+      },
+      "paint": {
+        "type": "gradient",
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#ff1e56"
+          },
+          {
+            "offset": 0.17,
+            "color": "#ff9f1c"
+          },
+          {
+            "offset": 0.33,
+            "color": "#ffee32"
+          },
+          {
+            "offset": 0.5,
+            "color": "#00f59b"
+          },
+          {
+            "offset": 0.67,
+            "color": "#00bbf9"
+          },
+          {
+            "offset": 0.83,
+            "color": "#7b2cbf"
+          },
+          {
+            "offset": 1,
+            "color": "#ff1e56"
+          }
+        ],
+        "space": "oklab",
+        "map": {
+          "by": "distance",
+          "length": 240,
+          "repeat": "repeat",
+          "unit": "px"
+        }
+      }
+    }
+  },
+  {
+    "id": "prism-paint",
+    "engine": "impasto",
+    "category": "impasto",
+    "brush": {
+      "id": "prism-paint",
+      "name": "Prism paint",
+      "category": "impasto",
+      "engine": "impasto",
+      "family": "thick",
+      "tip": {
+        "size": 32,
+        "hardness": 0.85,
+        "spacing": 0.05,
+        "angle": 90,
+        "roundness": 0.55,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.25,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "stroke",
+      "dynamics": {
+        "minSize": 0.55,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "brush",
+        "thickness": 0.55,
+        "gloss": 0.55,
+        "metallic": 0,
+        "reflection": 0,
+        "load": 0.95,
+        "thinner": 0,
+        "drag": 0.2,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "cycle": {
+        "duration": 1.8,
+        "turns": 4.5
+      },
+      "paint": {
+        "type": "gradient",
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#ff1e56"
+          },
+          {
+            "offset": 0.17,
+            "color": "#ff9f1c"
+          },
+          {
+            "offset": 0.33,
+            "color": "#ffee32"
+          },
+          {
+            "offset": 0.5,
+            "color": "#00f59b"
+          },
+          {
+            "offset": 0.67,
+            "color": "#00bbf9"
+          },
+          {
+            "offset": 0.83,
+            "color": "#7b2cbf"
+          },
+          {
+            "offset": 1,
+            "color": "#ff1e56"
+          }
+        ],
+        "space": "oklab",
+        "map": {
+          "by": "distance",
+          "length": 280,
+          "repeat": "repeat",
+          "unit": "px"
+        }
+      }
+    }
+  },
+  {
     "id": "mixer-brush",
     "engine": "mixer",
     "category": "mixer",
@@ -4325,6 +4781,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -4497,6 +4954,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -4669,6 +5127,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -4841,6 +5300,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -5032,6 +5492,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -5213,6 +5674,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -5394,6 +5856,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -5566,6 +6029,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -5738,6 +6202,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -5910,6 +6375,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -6082,6 +6548,7 @@
         "thickness": 0.6,
         "gloss": 0.45,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.92,
         "thinner": 0,
         "drag": 0.4,
@@ -6254,6 +6721,7 @@
         "thickness": 0.9,
         "gloss": 0.5,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0.1,
@@ -6426,6 +6894,7 @@
         "thickness": 0.25,
         "gloss": 0.3,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.15,
@@ -6598,6 +7067,7 @@
         "thickness": 1,
         "gloss": 0.9,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0,
@@ -6770,9 +7240,529 @@
         "thickness": 0.45,
         "gloss": 0.8,
         "metallic": 1,
+        "reflection": 0,
         "load": 0.95,
         "thinner": 0,
         "drag": 0.3,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "liquid-metal",
+    "engine": "impasto",
+    "category": "impasto",
+    "brush": {
+      "id": "liquid-metal",
+      "name": "Liquid metal",
+      "category": "impasto",
+      "engine": "impasto",
+      "family": "metallic",
+      "tip": {
+        "size": 32,
+        "hardness": 0.85,
+        "spacing": 0.05,
+        "angle": 90,
+        "roundness": 0.65,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.25,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "stroke",
+      "dynamics": {
+        "minSize": 0.5,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0.15,
+        "mix": 0.3,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "brush",
+        "thickness": 0.85,
+        "gloss": 0.96,
+        "metallic": 1,
+        "reflection": 0.92,
+        "load": 1,
+        "thinner": 0,
+        "drag": 0.35,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "liquid-gold",
+    "engine": "impasto",
+    "category": "impasto",
+    "brush": {
+      "id": "liquid-gold",
+      "name": "Liquid gold",
+      "category": "impasto",
+      "engine": "impasto",
+      "family": "metallic",
+      "tip": {
+        "size": 22,
+        "hardness": 0.9,
+        "spacing": 0.05,
+        "angle": 0,
+        "roundness": 1,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.4,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "fixed",
+      "dynamics": {
+        "minSize": 0.45,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "gloop",
+        "thickness": 0.95,
+        "gloss": 0.96,
+        "metallic": 1,
+        "reflection": 0.88,
+        "load": 1,
+        "thinner": 0,
+        "drag": 0.15,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "liquid-chrome",
+    "engine": "impasto",
+    "category": "impasto",
+    "brush": {
+      "id": "liquid-chrome",
+      "name": "Liquid chrome",
+      "category": "impasto",
+      "engine": "impasto",
+      "family": "metallic",
+      "tip": {
+        "size": 26,
+        "hardness": 0.92,
+        "spacing": 0.05,
+        "angle": 0,
+        "roundness": 1,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.45,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "fixed",
+      "dynamics": {
+        "minSize": 0.45,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "gloop",
+        "thickness": 1,
+        "gloss": 1,
+        "metallic": 1,
+        "reflection": 1,
+        "load": 1,
+        "thinner": 0,
+        "drag": 0.1,
         "rim": 0,
         "clarity": 0
       },
@@ -6942,6 +7932,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -7114,6 +8105,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -7286,6 +8278,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -7458,6 +8451,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -7630,6 +8624,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -7802,6 +8797,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -7974,6 +8970,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -8146,6 +9143,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -8318,6 +9316,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -8490,6 +9489,7 @@
         "thickness": 1,
         "gloss": 0.95,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0,
@@ -8662,6 +9662,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -8834,6 +9835,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -9006,6 +10008,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -9178,6 +10181,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -9350,6 +10354,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -9522,6 +10527,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -9694,6 +10700,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -9866,6 +10873,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -10042,6 +11050,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -10218,6 +11227,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -10390,6 +11400,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -10562,6 +11573,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -10735,6 +11747,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -10907,6 +11920,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -11081,6 +12095,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -11254,6 +12269,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -11425,6 +12441,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -11596,6 +12613,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -11767,6 +12785,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -11938,6 +12957,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -12109,6 +13129,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -12280,6 +13301,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -12452,6 +13474,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -12624,6 +13647,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -12796,6 +13820,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -12968,6 +13993,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -13140,6 +14166,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -13312,6 +14339,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -13487,6 +14515,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -13557,6 +14586,701 @@
       "fluorescence": {
         "amount": 0.9,
         "invisible": true
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "fluorescent-acrylic",
+    "engine": "impasto",
+    "category": "light",
+    "brush": {
+      "id": "fluorescent-acrylic",
+      "name": "Fluorescent acrylic",
+      "category": "light",
+      "engine": "impasto",
+      "family": "ethereal",
+      "tip": {
+        "size": 32,
+        "hardness": 0.85,
+        "spacing": 0.06,
+        "angle": 90,
+        "roundness": 0.55,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.25,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "stroke",
+      "dynamics": {
+        "minSize": 0.55,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0.25,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "brush",
+        "thickness": 0.55,
+        "gloss": 0.35,
+        "metallic": 0,
+        "reflection": 0,
+        "load": 0.96,
+        "thinner": 0,
+        "drag": 0.25,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0.35,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 1,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "fluorescent-marker",
+    "engine": "dab",
+    "category": "light",
+    "brush": {
+      "id": "fluorescent-marker",
+      "name": "Fluorescent marker",
+      "category": "light",
+      "engine": "dab",
+      "family": "ethereal",
+      "tip": {
+        "size": 16,
+        "hardness": 0.9,
+        "spacing": 0.04,
+        "angle": 0,
+        "roundness": 1,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.35,
+        "pressureSize": false,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "fixed",
+      "dynamics": {
+        "minSize": 0,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "brush",
+        "thickness": 0.6,
+        "gloss": 0.4,
+        "metallic": 0,
+        "reflection": 0,
+        "load": 0.9,
+        "thinner": 0,
+        "drag": 0.4,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0.3,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0.95,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "fluorescent-spray",
+    "engine": "dab",
+    "category": "light",
+    "brush": {
+      "id": "fluorescent-spray",
+      "name": "Fluorescent spray",
+      "category": "light",
+      "engine": "dab",
+      "family": "ethereal",
+      "tip": {
+        "size": 56,
+        "hardness": 0.85,
+        "spacing": 0.08,
+        "angle": 0,
+        "roundness": 1,
+        "opacity": 0.95,
+        "flow": 1,
+        "smoothing": 0.2,
+        "pressureSize": false,
+        "pressureOpacity": true,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "fixed",
+      "dynamics": {
+        "minSize": 0,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "brush",
+        "thickness": 0.6,
+        "gloss": 0.4,
+        "metallic": 0,
+        "reflection": 0,
+        "load": 0.9,
+        "thinner": 0,
+        "drag": 0.4,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0.35,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 1,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": {
+        "density": 0.65,
+        "size": 0.055
+      },
+      "paint": null
+    }
+  },
+  {
+    "id": "fluorescent-bristle",
+    "engine": "bristle",
+    "category": "light",
+    "brush": {
+      "id": "fluorescent-bristle",
+      "name": "Fluorescent bristle",
+      "category": "light",
+      "engine": "bristle",
+      "family": "ethereal",
+      "tip": {
+        "size": 34,
+        "hardness": 0.88,
+        "spacing": 0.1,
+        "angle": 0,
+        "roundness": 1,
+        "opacity": 1,
+        "flow": 0.95,
+        "smoothing": 0.25,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "stroke",
+      "dynamics": {
+        "minSize": 0.45,
+        "pressureFlow": 0,
+        "tiltSize": 0.5,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "brush",
+        "thickness": 0.6,
+        "gloss": 0.4,
+        "metallic": 0,
+        "reflection": 0,
+        "load": 0.9,
+        "thinner": 0,
+        "drag": 0.4,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.55,
+        "thickness": 0.035,
+        "load": 0.8,
+        "jitter": 0.45
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0.3,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0.95,
+        "invisible": false
       },
       "thermochromic": {
         "hotColor": null,
@@ -13659,6 +15383,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -13831,6 +15556,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -14007,6 +15733,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -14183,6 +15910,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -14359,6 +16087,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -14535,6 +16264,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -14713,6 +16443,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -14891,6 +16622,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -15069,6 +16801,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -15247,6 +16980,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -15423,6 +17157,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -15599,6 +17334,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -15775,6 +17511,7 @@
         "thickness": 0.7,
         "gloss": 0.85,
         "metallic": 0.5,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -15952,6 +17689,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -16031,6 +17769,186 @@
         "thickness": 340,
         "pressureToThickness": 0.8,
         "ior": 1.33
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "oil-slick",
+    "engine": "impasto",
+    "category": "impasto",
+    "brush": {
+      "id": "oil-slick",
+      "name": "Oil slick",
+      "category": "impasto",
+      "engine": "impasto",
+      "family": "iridescent",
+      "tip": {
+        "size": 36,
+        "hardness": 0.55,
+        "spacing": 0.05,
+        "angle": 0,
+        "roundness": 1,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.3,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "fixed",
+      "dynamics": {
+        "minSize": 0.35,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "brush",
+        "thickness": 0.35,
+        "gloss": 0.95,
+        "metallic": 0.35,
+        "reflection": 0,
+        "load": 0.9,
+        "thinner": 0,
+        "drag": 0.4,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "iridescence": {
+        "thickness": 520,
+        "pressureToThickness": 0.3,
+        "ior": 1.52,
+        "contour": 0.85,
+        "settle": 2.2
       },
       "ferro": {
         "amount": 0,
@@ -16129,6 +18047,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -16306,6 +18225,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -16483,6 +18403,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -16660,6 +18581,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -16837,6 +18759,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -17019,6 +18942,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -17196,6 +19120,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -17373,6 +19298,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -17550,6 +19476,7 @@
         "thickness": 0.6,
         "gloss": 0.35,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0.1,
@@ -17727,6 +19654,7 @@
         "thickness": 0.5,
         "gloss": 0.3,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0.1,
@@ -17904,6 +19832,7 @@
         "thickness": 0.6,
         "gloss": 0.35,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0.1,
@@ -17983,6 +19912,364 @@
         "expansion": 0.6,
         "threshold": 0.2,
         "foam": 0.25
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "cloud-puff",
+    "engine": "impasto",
+    "category": "impasto",
+    "brush": {
+      "id": "cloud-puff",
+      "name": "Cloud puff",
+      "category": "impasto",
+      "engine": "impasto",
+      "family": "reactive",
+      "tip": {
+        "size": 26,
+        "hardness": 0.85,
+        "spacing": 0.05,
+        "angle": 0,
+        "roundness": 1,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.35,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "fixed",
+      "dynamics": {
+        "minSize": 0.55,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "gloop",
+        "thickness": 0.55,
+        "gloss": 0.3,
+        "metallic": 0,
+        "reflection": 0,
+        "load": 1,
+        "thinner": 0,
+        "drag": 0.1,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "puff": {
+        "expansion": 0.95,
+        "threshold": 0.5,
+        "foam": 0.65,
+        "instant": true
+      },
+      "ferro": {
+        "amount": 0,
+        "wavelength": 16,
+        "threshold": 0.12
+      },
+      "stamp": null,
+      "spray": null,
+      "paint": null
+    }
+  },
+  {
+    "id": "sponge-puff",
+    "engine": "impasto",
+    "category": "impasto",
+    "brush": {
+      "id": "sponge-puff",
+      "name": "Sponge puff",
+      "category": "impasto",
+      "engine": "impasto",
+      "family": "reactive",
+      "tip": {
+        "size": 32,
+        "hardness": 0.85,
+        "spacing": 0.05,
+        "angle": 0,
+        "roundness": 1,
+        "opacity": 1,
+        "flow": 1,
+        "smoothing": 0.3,
+        "pressureSize": true,
+        "pressureOpacity": false,
+        "blend": "normal"
+      },
+      "grain": 0,
+      "pressureSmoothing": 0,
+      "rotation": "fixed",
+      "dynamics": {
+        "minSize": 0.5,
+        "pressureFlow": 0,
+        "tiltSize": 0,
+        "tiltRoundness": 0,
+        "tiltOpacity": 0,
+        "velocitySize": 0,
+        "velocityOpacity": 0,
+        "sizeJitter": 0,
+        "angleJitter": 0,
+        "opacityJitter": 0,
+        "scatter": 0
+      },
+      "mixer": {
+        "wet": 0.5,
+        "load": 0.5,
+        "mix": 0.5,
+        "loadEachStroke": true,
+        "cleanEachStroke": true,
+        "mixing": "rgb"
+      },
+      "loadsColor": true,
+      "behavior": {
+        "pickup": 0,
+        "mix": 0.5,
+        "dirty": false,
+        "mixing": "pigment",
+        "multicolor": {
+          "mode": "off",
+          "colors": [],
+          "order": "sequence",
+          "length": 12,
+          "softness": 1
+        }
+      },
+      "blender": {
+        "strength": 0.5,
+        "distance": 0.35,
+        "mixing": "pigment"
+      },
+      "smudge": {
+        "strength": 0.7,
+        "length": 0.85,
+        "mixing": "rgb"
+      },
+      "wet": {
+        "tool": "paint",
+        "water": 0.5,
+        "pigment": 0.5,
+        "body": 0,
+        "strength": 0.5,
+        "rewet": 0,
+        "medium": "watercolor",
+        "load": 1,
+        "thinner": 0
+      },
+      "impasto": {
+        "tool": "tube",
+        "thickness": 0.5,
+        "gloss": 0.3,
+        "metallic": 0,
+        "reflection": 0,
+        "load": 1,
+        "thinner": 0,
+        "drag": 0.1,
+        "rim": 0,
+        "clarity": 0
+      },
+      "particle": {
+        "kind": "spring",
+        "render": "line",
+        "count": 12,
+        "size": 0.08,
+        "spread": 0.5,
+        "stiffness": 0.4,
+        "damping": 0.25,
+        "speed": 0.5,
+        "gravity": 0,
+        "life": 0.5,
+        "interval": 0.3,
+        "ribbonFill": 0.5,
+        "ribbonPairs": "adjacent",
+        "waveAmplitude": 0,
+        "waveLength": 60,
+        "waveSpeed": 0,
+        "wavePhaseJitter": 0,
+        "dotTextures": [],
+        "dotTextureOrder": "sequence",
+        "dotRotation": "random"
+      },
+      "bristle": {
+        "count": 32,
+        "stiffness": 0.5,
+        "splay": 0.5,
+        "thickness": 0.06,
+        "load": 0.6,
+        "jitter": 0.4
+      },
+      "sticker": {
+        "stamps": [
+          "editor:star"
+        ],
+        "density": 0.4,
+        "sizeJitter": 0.4,
+        "rotationJitter": 1,
+        "scatter": 0.5,
+        "colorJitter": 0.2
+      },
+      "antimatter": {
+        "blastRadius": 2.5,
+        "blastSpacing": 2,
+        "threshold": 0.1,
+        "invert": 1,
+        "invertMode": "rgb",
+        "scorch": 0.6,
+        "annihilate": 0.25,
+        "sparks": 0.5,
+        "sparkReach": 3,
+        "crater": 0.5,
+        "duration": 0.7
+      },
+      "scraper": {
+        "depth": 0.5,
+        "sharpness": 0.7
+      },
+      "light": {
+        "amount": 0,
+        "pressure": false
+      },
+      "fluorescence": {
+        "amount": 0,
+        "invisible": false
+      },
+      "thermochromic": {
+        "hotColor": null,
+        "threshold": 0.5
+      },
+      "puff": {
+        "expansion": 0.9,
+        "threshold": 0.5,
+        "foam": 1,
+        "instant": true
       },
       "ferro": {
         "amount": 0,
@@ -18081,6 +20368,7 @@
         "thickness": 0.7,
         "gloss": 0.45,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0.2,
@@ -18258,6 +20546,7 @@
         "thickness": 0.35,
         "gloss": 0.6,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.8,
         "thinner": 0,
         "drag": 0.15,
@@ -18435,6 +20724,7 @@
         "thickness": 0.9,
         "gloss": 0.35,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0.35,
@@ -18612,6 +20902,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 1,
         "thinner": 0,
         "drag": 0.1,
@@ -18789,6 +21080,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -18966,6 +21258,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -19143,6 +21436,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -19320,6 +21614,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -19497,6 +21792,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -19673,6 +21969,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -19849,6 +22146,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -20025,6 +22323,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -20201,6 +22500,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -20383,6 +22683,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -20560,6 +22861,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -20732,6 +23034,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -20904,6 +23207,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -21087,6 +23391,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -21270,6 +23575,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -21453,6 +23759,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -21634,6 +23941,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -21815,6 +24123,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -21987,6 +24296,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -22159,6 +24469,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -22331,6 +24642,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -22502,6 +24814,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -22674,6 +24987,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -22854,6 +25168,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -23034,6 +25349,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -23214,6 +25530,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -23394,6 +25711,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -23574,6 +25892,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -23754,6 +26073,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -23926,6 +26246,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -24104,6 +26425,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -24285,6 +26607,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -24463,6 +26786,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -24641,6 +26965,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -24818,6 +27143,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -24995,6 +27321,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -25172,6 +27499,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -25349,6 +27677,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -25526,6 +27855,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -25703,6 +28033,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -25880,6 +28211,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -26058,6 +28390,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,
@@ -26236,6 +28569,7 @@
         "thickness": 0.6,
         "gloss": 0.4,
         "metallic": 0,
+        "reflection": 0,
         "load": 0.9,
         "thinner": 0,
         "drag": 0.4,

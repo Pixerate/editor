@@ -221,7 +221,7 @@ public func checkBrush(_ brush: Brush, _ profile: BrushHostProfile) -> BrushChec
     feature(profile.infection ?? "none", brush["infection"] != nil, "infection", "infection paint (strokes that spread through other paint)", "Remove infection.")
     feature(profile.time ?? "none", brush["time"] != nil, "time", "time paint (an eraser that brings back earlier states)", "Remove time.")
     if let m = brush["motion"]?.objectValue {
-        feature(profile.motion, m["live"] == .bool(true) || nonZero(m["waveSpeed"]) || m["fps"] != nil, "motion", "animation", "Remove motion.")
+        feature(profile.motion, m["live"] == .bool(true) || nonZero(m["waveSpeed"]) || nonZero(m["cycleDuration"]) || m["fps"] != nil, "motion", "animation", "Remove motion.")
     }
     let d = brush["dynamics"]?.objectValue ?? [:]
     feature(profile.tipGrain ?? "none", brush.path("tip.grain") != nil, "tip.grain", "tip grain", "Remove tip.grain (behaviour.grain textures with the paper instead).")

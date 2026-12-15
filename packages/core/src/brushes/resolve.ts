@@ -118,9 +118,9 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('hydrochromic', 'hydrochromic', ['wetColor', 'threshold'], CHROMIC),
   ...each('phosphor', 'phosphor', ['color', 'amount'], CHROMIC),
   ...each('marbling', 'marbling', ['action', 'tines', 'spacing', 'strength'], CHROMIC),
-  ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior'], FILM),
+  ...each('iridescence', 'iridescence', ['thickness', 'pressureToThickness', 'ior', 'contour', 'settle'], FILM),
   ...each('glitter', 'glitter', ['amount', 'size', 'holographic'], FILM),
-  ...each('puff', 'puff', ['expansion', 'threshold', 'foam'], ['impasto']),
+  ...each('puff', 'puff', ['expansion', 'threshold', 'foam', 'instant'], ['impasto']),
   ...each('encaustic', 'encaustic', ['melt', 'flow', 'blend'], ['impasto']),
   ...each('flock', 'flock', ['pile', 'sheen', 'crush'], FLOCK),
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),
@@ -159,7 +159,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('ghost', 'ghost', ['linger', 'smear', 'trigger'], ['wet']),
   ...each('mutation', 'mutation', ['settle', 'patience', 'fade'], ['dab', 'wet', 'impasto', 'particle', 'bristle']),
   f('behaviour.thick.applicator', 'impasto.tool', ['impasto']),
-  ...each('behaviour.thick', 'impasto', ['thickness', 'gloss', 'metallic', 'load', 'thinner', 'drag', 'rim', 'clarity'], ['impasto']),
+  ...each('behaviour.thick', 'impasto', ['thickness', 'gloss', 'metallic', 'reflection', 'load', 'thinner', 'drag', 'rim', 'clarity'], ['impasto']),
   // Marks.
   f('marks.physics', 'particle.kind', ['particle']),
   ...each('marks', 'particle', ['render', 'count', 'size', 'spread', 'stiffness', 'damping', 'speed', 'gravity', 'life', 'interval', 'ribbonFill', 'ribbonPairs', 'waveAmplitude', 'waveLength', 'wavePhaseJitter'], ['particle']),
@@ -167,6 +167,8 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   f('marks.stampRotation', 'particle.dotRotation', ['particle']),
   f('tip.stamps', 'particle.dotTextures', ['particle'], { shapes: ['stamp'], map: EDITOR_STAMPS }),
   f('motion.waveSpeed', 'particle.waveSpeed', ['particle']),
+  f('motion.cycleDuration', 'cycle.duration', ECHO_ENGINES),
+  f('motion.cycleTurns', 'cycle.turns', ECHO_ENGINES),
   f('tip.stamps', 'sticker.stamps', ['sticker'], { shapes: ['stamp'] }),
   f('tip.stamps', 'stamp', ['dab'], { shapes: ['stamp'], map: ONE_STAMP }),
   f('marks.density', 'spray.density', ['dab'], { marks: ['scatter'] }),
@@ -296,7 +298,7 @@ export function resolveFamily(brush: Brush, engine: PaintBrushEngine = resolveEn
   if ((brush.light?.amount ?? 0) > 0 || brush.phosphor) return 'glow';
   if (engine === 'sticker') return 'stickers';
   if (engine === 'particle') return 'strands';
-  if (engine === 'impasto') return (brush.behaviour?.thick?.metallic ?? 0) > 0 ? 'metallic' : 'thick';
+  if (engine === 'impasto') return ((brush.behaviour?.thick?.metallic ?? 0) > 0 || (brush.behaviour?.thick?.reflection ?? 0) > 0) ? 'metallic' : 'thick';
   if (marks === 'scatter' || brush.medium === 'spray') return 'spray';
   if (brush.medium === 'dry') return 'dry';
   if (brush.medium === 'ink') return 'ink';

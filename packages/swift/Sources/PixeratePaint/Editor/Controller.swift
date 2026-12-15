@@ -313,6 +313,9 @@ public final class PaintEditorController {
     var previewing = false
     /// View-only vortex winding animations (`ControllerVortexAnimation.swift`).
     let vortexPlayback = VortexPlayback()
+    /// View-only post-stroke gradient colour cycle animations (`ControllerGradientCycleAnimation.swift`).
+    let gradientCyclePlayback = GradientCyclePlayback()
+    let filmSettlePlayback = FilmSettlePlayback()
     /// The mixing pad and the pads kept by name.
     let pad = MixingPad()
     var savedPads: [SavedMixingPad] = []
@@ -418,6 +421,7 @@ public final class PaintEditorController {
     let backlightCommitted = BacklightCache()
     /// Lit tiles of thick layers, per layer.
     var litCaches: [String: LitCache] = [:]
+    var reflectionCache: (surfaces: [ObjectIdentifier?], scalars: [Double], keep: [TiledSurface], env: ReflectionEnv)? = nil
     /// UV blacklight setting and per-layer UV / thermochromic tile caches.
     public internal(set) var uvLight = DEFAULT_UV_LIGHT { didSet { emit() } }
     var uvCaches: [String: UvCache] = [:]
@@ -734,7 +738,7 @@ public final class PaintEditorController {
                     if let m = next.groundMemory?.get(id), dx != 0 || dy != 0 { var g = next.groundMemory!; g.set(id, translateSurface(m, dx, dy)); d.groundMemory = g }
                     if let ch = next.thick?.get(id), (dx != 0 || dy != 0) {
                         var t = next.thick!
-                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }))
+                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }, reflection: ch.reflection.map { translateSurface($0, dx, dy) }))
                         d.thick = t
                     }
                 }
@@ -2030,7 +2034,7 @@ public final class PaintEditorController {
                 o.layers = mapLayer(doc.layers, moved.id) { _ in moved }
                 if let ch = doc.thick?.get(moved.id) {
                     var t = doc.thick!
-                    t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }))
+                    t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }, reflection: ch.reflection.map { translateSurface($0, dx, dy) }))
                     o.thick = t
                 }
                 if let c = doc.cultures?.get(moved.id) {
@@ -2390,7 +2394,14 @@ public final class PaintEditorController {
                     offset: l.pixelOffset,
                     base: base,
                     baseLight: d.light?.get(l.id),
-                    baseThick: d.thick?.get(l.id)
+                    baseThick: d.thick?.get(l.id),
+                    baseInks: RippleInks(
+                        fluor: d.fluor?.get(l.id),
+                        thermo: d.thermo?.get(l.id),
+                        chroma: d.chroma?.get(l.id),
+                        phosphor: d.phosphor?.get(l.id),
+                        ferro: d.ferro?.get(l.id)
+                    )
                 ))
                 if targetSet == nil && l.id == activeLayerId {
                     reachedActive = true
@@ -2568,13 +2579,14 @@ public final class PaintEditorController {
         if portalTakes(session.initValues.brush) { result.portalExits = portalExitResults(session) }
         noteAntimatterDriver(session.antimatterDriver)
         var out = d
-        if let _ = session.surfaceAfter {
+        if var surface = session.surfaceAfter {
             let stroke = record(session)
             result.strokeId = stroke.id
             paintedBounds[stroke.key] = .some(redrawArea(session))
             noteVortexAnimation(session, strokeId: stroke.id)
             noteRippleDriver(session, strokeId: stroke.id)
-            var surface = session.surfaceAfter!
+            noteGradientCycleAnimation(session, strokeId: stroke.id)
+            noteFilmSettleAnimation(session, strokeId: stroke.id)
             if let scraper = session.initValues.scraper {
                 let scraped = scraper.commitToDocument(d)
                 out = scraped.doc.with { $0.strokes = d.strokes + [stroke] }
@@ -2593,6 +2605,10 @@ public final class PaintEditorController {
                 if let nextPuff { ch.puff = nextPuff }
                 if let nextWax { ch.wax = nextWax }
                 thick = ch
+            }
+            if let instantPuff = session.instantPuffChannel(), let ch = thick, let baked = bakeInstantPuff(surface, ch, instantPuff) {
+                surface = baked.color
+                thick = baked.thick
             }
             if wetStroke, let f = wet.patterns.get(session.layerId), f.enabled {
                 var s = wet.settingsOf(session.layerId)
@@ -2654,6 +2670,11 @@ public final class PaintEditorController {
                     o.layers = nextLayers
                     for ro in rpOutputs {
                         if let l = ro.light { o.settingLight(ro.id, l) }
+                        if let ink = ro.inks?.fluor { o.settingFluor(ro.id, ink) }
+                        if let ink = ro.inks?.thermo { o.settingThermo(ro.id, ink) }
+                        if let ink = ro.inks?.chroma { o.settingChroma(ro.id, ink) }
+                        if let ink = ro.inks?.phosphor { o.settingPhosphor(ro.id, ink) }
+                        if let ink = ro.inks?.ferro { o.settingFerro(ro.id, ink, settings: d.ferroSettings?.get(ro.id) ?? DEFAULT_FERRO) }
                         if let th = ro.thick {
                             var t = o.thick ?? OrderedMap()
                             if hasThickChannels(th) { t.set(ro.id, th) } else { _ = t.delete(ro.id) }
@@ -2746,6 +2767,8 @@ public final class PaintEditorController {
             if !lastShyMoves.isEmpty { result.shyMoves = lastShyMoves }
             queueVortexAnimation(after: run.result)
             startPendingRippleAnimation(after: run.result)
+            queueGradientCycleAnimation(after: run.result)
+            queueFilmSettleAnimation(after: run.result)
             startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = doc.strokes.last(where: { $0.id == sid }) {
                 recordMutationStroke(stroke, run.result.bounds)
@@ -2810,7 +2833,8 @@ public final class PaintEditorController {
     /// `wet`: "display" shows wet paint as it is now; "dried" dries it where it is (saving and export).
     func renderLayers(paper: Bool? = nil, layerIds: [String]? = nil, wet wetMode: String = "display", view: Bool = false, age ageOpt: Bool? = nil, backlight withBacklight: Bool = true) -> [ViewLayer] {
         let (vortexShown, winding) = view ? vortexViewLayers(currentLayers()) : (currentLayers(), false)
-        let (shown, rippling) = view ? rippleViewLayers(vortexShown) : (vortexShown, false)
+        let (rippleShown, rippling) = view ? rippleViewLayers(vortexShown) : (vortexShown, false)
+        let (shown, cycling) = view ? gradientCycleViewLayers(rippleShown) : (rippleShown, false)
         let base = wetMode == "dried" ? driedLayers(shown, scheme: true) : shown
         let live = liveStroke.flatMap { l -> (layerId: String, channels: ThickChannels)? in
             guard l.open else { return nil }
@@ -2835,7 +2859,7 @@ public final class PaintEditorController {
         }
         let useAge = (ageOpt ?? view) && isAgeActive(age)
         let paintedCount = useAge ? Swift.max(1, paintedPixelLayers(base).count) : 1
-        var layers = lightLayers(uvLayers(litLayers(chromaLayers(thermoLayers(base)), liveThick: live, liveFerro: liveFerro, useAge: useAge, paintedLayerCount: paintedCount)), liveThick: live)
+        var layers = lightLayers(uvLayers(litLayers(chromaLayers(thermoLayers(base)), liveThick: live, liveFerro: liveFerro, useAge: useAge, paintedLayerCount: paintedCount, view: view)), liveThick: live)
         if let layerIds {
             layers = layerIds.compactMap { id in findLayer(layers, id)?.layer ?? getLayer(id) }.map { $0.copy(visible: true) }
         }
@@ -2846,7 +2870,7 @@ public final class PaintEditorController {
         let fieldBase = layerIds.map { ids in ids.compactMap { id in (findLayer(base, id)?.layer ?? getLayer(id))?.copy(visible: true) } } ?? base
         if useAge { top.append(ageNode(fieldBase, paintedLayerCount: paintedCount, liveThick: live)) }
         // Backlit paper shines through everything, the aged painting included: its light goes on top.
-        let baseIsCommitted = !winding && !rippling && (liveStroke?.open != true || liveStroke!.isWet) && !hasActiveBlastAnimation && (wetMode != "dried" || wet.wetLayerIds().isEmpty)
+        let baseIsCommitted = !winding && !cycling && !rippling && (liveStroke?.open != true || liveStroke!.isWet) && !hasActiveBlastAnimation && (wetMode != "dried" || wet.wetLayerIds().isEmpty)
         if withBacklight && paper != false && layerIds == nil, let backlight = backlightLayer(base, baseIsCommitted: baseIsCommitted, liveThick: live) { top.append(ViewLayer(backlight)) }
         let scene = sceneUv(roomLight, uvLight)
         let effectivePaper = scene.on ? uvPaper(doc.paper, scene) : doc.paper

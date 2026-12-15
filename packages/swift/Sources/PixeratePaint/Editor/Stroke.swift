@@ -87,6 +87,8 @@ struct StrokeSessionInit {
     var ripple: [RippleTarget]? = nil
     /// Scraper brushes: the driver that cuts down through visible paint layers.
     var scraper: ScraperStrokeDriver? = nil
+    /// Cycle phase offset (turns) for post-stroke gradient colour cycling animation.
+    var paintPhase: Double = 0
 }
 
 public struct PaintStrokeResult {
@@ -549,7 +551,7 @@ final class PaintStrokeSession: PaintTileTarget {
         }
         if let ch = i.thick {
             dry = nil
-            thickDriver = ThickStrokeDriver(ThickStrokeInit(brush: brush, target: self, channels: ch, color: i.color.prefix(3).map { Double($0) / 255 }, load: i.mixerLoad, seed: i.seed, copies: copies, paint: i.paint, effect: i.effect?.pixels))
+            thickDriver = ThickStrokeDriver(ThickStrokeInit(brush: brush, target: self, channels: ch, color: i.color.prefix(3).map { Double($0) / 255 }, load: i.mixerLoad, seed: i.seed, copies: copies, paint: i.paint, effect: i.effect?.pixels, paintPhase: i.paintPhase))
             return
         }
         if brush.engine == "vortex" {
@@ -633,8 +635,8 @@ final class PaintStrokeSession: PaintTileTarget {
             dry = nil
         } else if brush.engine == "particle" || brush.engine == "bristle" {
             let m: MarkStroke = brush.engine == "particle"
-                ? ParticleStroke(brush, grain: i.grain, paperDepth: i.paperDepth, seed: i.seed, copies: copies, paint: i.paint)
-                : BristleStroke(brush, grain: i.grain, paperDepth: i.paperDepth, seed: i.seed, copies: copies, paint: i.paint)
+                ? ParticleStroke(brush, grain: i.grain, paperDepth: i.paperDepth, seed: i.seed, copies: copies, paint: i.paint, paintPhase: i.paintPhase)
+                : BristleStroke(brush, grain: i.grain, paperDepth: i.paperDepth, seed: i.seed, copies: copies, paint: i.paint, paintPhase: i.paintPhase)
             m.effect = i.effect?.pixels
             m.stampArt = i.stampArt
             dry = m
@@ -644,7 +646,7 @@ final class PaintStrokeSession: PaintTileTarget {
             dry = DryStroke(brush, grain: i.grain, paperDepth: i.paperDepth, seed: i.seed, copies: copies, effect: i.effect?.pixels, stampArt: i.stampArt)
         }
         if dabByDab {
-            wet = PaintDabStroke(brush, target: self, load: i.mixerLoad, grain: i.grain, paperDepth: i.paperDepth, seed: i.seed, copies: copies, paint: i.paint, effect: i.effect?.pixels, stampArt: i.stampArt)
+            wet = PaintDabStroke(brush, target: self, load: i.mixerLoad, grain: i.grain, paperDepth: i.paperDepth, seed: i.seed, copies: copies, paint: i.paint, effect: i.effect?.pixels, stampArt: i.stampArt, paintPhase: i.paintPhase)
         }
         if let fb = filmBuffer {
             dry?.film = fb
@@ -693,6 +695,16 @@ final class PaintStrokeSession: PaintTileTarget {
     /// Vortex strokes: the view-only winding animation (final field, keyframes, pre-ink surface, duration).
     func windingAnimation() -> VortexWindingAnimation? {
         vortexDriver?.windingAnimation()
+    }
+
+    /// Auto-puff strokes (`puff.instant: true`): the isolated stroke charge to bake on commit, or nil.
+    func instantPuffChannel() -> TiledSurface? {
+        thickDriver?.instantPuffChannel()
+    }
+
+    /// Iridescent oil-slick strokes: the view-only film settling mask and timing when settle > 0.
+    func filmSettleData() -> FilmSettleData? {
+        thickDriver?.filmSettleData() ?? filmBuffer?.settleData() ?? initValues.wet?.driver.initValues.film?.settleData()
     }
 
     /// Non-impasto strokes that write or erase thin film: the layer's film surface so far.

@@ -86,6 +86,12 @@ export interface PanelLayoutMetrics {
   margin: number;
   /** How near an edge or panel pulls a dragged panel onto it. */
   pull: number;
+  /**
+   * How near an edge or panel starts drawing a dragged panel towards it: between this and `pull`
+   * the panel is pulled part of the way, more the nearer it comes, until it snaps. At `pull` or
+   * below, magnetism is off.
+   */
+  magnet: number;
   /** How near the workspace border a dragged panel's edge must come to tuck against it. */
   tuckDistance: number;
   /** Size assumed for a panel that has not been measured yet. */
@@ -98,9 +104,19 @@ export const DEFAULT_PANEL_METRICS: PanelLayoutMetrics = {
   gap: 10,
   margin: 12,
   pull: 24,
+  magnet: 56,
   tuckDistance: 2,
   defaultSize: { width: 288, height: 44 },
   headerHeight: 44,
 };
 
 export const NO_PANEL_INSETS: PanelInsets = { left: 0, right: 0, top: 0, bottom: 0 };
+
+/**
+ * Where a panel goes until the person moves it: stacked in a column against the left or right
+ * inset, and, with a `group`, opened as a tab of the first panel of that group.
+ */
+export interface PanelDock {
+  side: 'left' | 'right';
+  group?: string;
+}

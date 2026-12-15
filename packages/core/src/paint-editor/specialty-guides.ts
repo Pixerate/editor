@@ -190,6 +190,9 @@ export function brushSpecialtyGuides(state: BrushSpecialtyGuideState, options: {
           : guide(kind, 'View is tilted — different flakes flash as the angle changes', true, [{ id: 'reset-tilt', label: 'Reset tilt', tool: 'set_view_tilt', arguments: { x: 0, y: 0 } }]);
       }
       case 'puff': {
+        if (brush.puff!.instant) {
+          return guide(kind, 'Auto-puff is on — strokes puff into textured foam as you paint', true, []);
+        }
         const { threshold } = brush.puff!;
         const max = state.heat.max;
         const actions: BrushSpecialtyAction[] = [{ id: 'warm-canvas', label: 'Heat the paint', tool: 'paint_heat', arguments: warmCanvasHeat(state.document.canvas) }];

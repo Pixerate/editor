@@ -416,9 +416,15 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
         facetSlider('marbling.spacing', 'Spacing', 2, 400, 1, 16),
         facetSlider('marbling.strength', 'Pull', 0.05, 3, 0.05, 1),
       ],
-      iridescence: () => [facetSlider('iridescence.thickness', 'Film (nm)', 100, 1000, 5, 400), facetSlider('iridescence.ior', 'Film IOR', 1.2, 2, 0.01, 1.5), facetSlider('iridescence.pressureToThickness', 'Pressure → film', 0, 1, 0.01, 0)],
+      iridescence: () => [
+        facetSlider('iridescence.thickness', 'Film (nm)', 100, 1000, 5, 400),
+        facetSlider('iridescence.ior', 'Film IOR', 1.2, 2, 0.01, 1.5),
+        facetSlider('iridescence.pressureToThickness', 'Pressure → film', 0, 1, 0.01, 0),
+        facetSlider('iridescence.contour', 'Oil contours', 0, 1, 0.01, 0),
+        facetSlider('iridescence.settle', 'Settle time (s)', 0, 10, 0.1, 0),
+      ],
       glitter: () => [facetSlider('glitter.amount', 'Flakes', 0, 1, 0.01, 0.6), facetSlider('glitter.size', 'Flake size (px)', 1.5, 10, 0.5, 3), toggle('glitter.holographic', 'Holographic')],
-      puff: () => [facetSlider('puff.expansion', 'Puff height', 0, 1, 0.01, 0.7), facetSlider('puff.threshold', 'Puff heat', 0.05, 0.95, 0.01, 0.5), facetSlider('puff.foam', 'Foam', 0, 1, 0.01, 0.5)],
+      puff: () => [facetSlider('puff.expansion', 'Puff height', 0, 1, 0.01, 0.7), facetSlider('puff.threshold', 'Puff heat', 0.05, 0.95, 0.01, 0.5), facetSlider('puff.foam', 'Foam', 0, 1, 0.01, 0.5), toggle('puff.instant', 'Auto-puff')],
       flock: () => [facetSlider('flock.pile', 'Pile length', 0, 1, 0.01, 0.5), facetSlider('flock.sheen', 'Sheen', 0, 1, 0.01, 0.6), facetSlider('flock.crush', 'Crush', 0, 1, 0.01, 0)],
       encaustic: () => [facetSlider('encaustic.melt', 'Melt heat', 0.05, 0.95, 0.01, 0.4), facetSlider('encaustic.flow', 'Flow', 0, 1, 0.01, 0.6), facetSlider('encaustic.blend', 'Blend', 0, 1, 0.01, 0.5)],
       ferro: () => [facetSlider('ferro.amount', 'Ferrofluid', 0, 1, 0.01, 0.8), facetSlider('ferro.wavelength', 'Spike spacing', 4, 64, 1, 16), facetSlider('ferro.threshold', 'Spike threshold', 0.01, 0.95, 0.01, 0.12)],
@@ -443,7 +449,16 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
     );
   }
 
-  if (full(profile.motion) && engineOk && marks === 'particles') add('motion', 'Motion', [slider({ path: 'particle.waveSpeed', label: 'Wave speed', min: 0, max: 1, step: 0.01 })]);
+  if (full(profile.motion) && engineOk && !isTool) {
+    const gradientDefault = typeof brush.colour?.default === 'object' && brush.colour.default !== null && 'type' in brush.colour.default && brush.colour.default.type === 'gradient';
+    const cycleDuration = brush.motion?.cycleDuration ?? 0;
+    const canCycle = ['dab', 'mixer', 'impasto', 'particle', 'bristle'].includes(engine) && (gradientDefault || cycleDuration > 0);
+    add('motion', 'Motion', [
+      marks === 'particles' && slider({ path: 'particle.waveSpeed', label: 'Wave speed', min: 0, max: 1, step: 0.01 }),
+      canCycle && withNote({ kind: 'slider', path: 'motion.cycleDuration', label: 'Colour cycle (s)', ariaLabel: 'Brush colour cycle duration', min: 0, max: 10, step: 0.1, value: cycleDuration }),
+      canCycle && cycleDuration > 0 && withNote({ kind: 'slider', path: 'motion.cycleTurns', label: 'Cycle turns', ariaLabel: 'Brush colour cycle turns', min: 0.25, max: 20, step: 0.25, value: brush.motion?.cycleTurns ?? 3 }),
+    ]);
+  }
 
   if (!isTool) {
     const own = brush.colour?.default;
@@ -768,6 +783,12 @@ export function setBrushEditorValue(brush: Brush, path: string, value: unknown):
   } else if (path === 'shy') {
     if (value) next.shy = next.shy ?? {};
     else delete next.shy;
+  } else if (path === 'motion.cycleDuration' && (value === 0 || value === undefined || value === '')) {
+    if (next.motion) {
+      delete next.motion.cycleDuration;
+      delete next.motion.cycleTurns;
+      if (!Object.keys(next.motion).length) delete next.motion;
+    }
   } else if (path === 'tip.grain.source' && (value === undefined || value === '')) {
     delete next.tip.grain;
   } else if (path === 'livePatterns.pattern' && (value === undefined || value === '')) {

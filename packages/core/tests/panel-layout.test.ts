@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   clampOrigin,
+  magnetPull,
   createPanelLayout,
   memoryPanelStorage,
   momentumDistance,
@@ -558,5 +559,91 @@ describe('panel layout: motion maths', () => {
     expect(at(0)).toBe(0);
     expect(at(1)).toBe(1);
     expect(at(0.5)).toBeGreaterThan(0.5);
+  });
+});
+
+describe('panel layout: default docks', () => {
+  const dock = (p: string) => (p === 'layers' ? { side: 'left' as const } : { side: 'right' as const, group: 'inspectors' });
+  const offered = (layout: ReturnType<typeof createPanelLayout>, panels: string[]) => {
+    layout.setAvailable(panels);
+    for (const p of panels) layout.measure(p, size);
+  };
+
+  it('stacks a left-docked panel against the left inset and groups the rest on the right', () => {
+    const layout = createPanelLayout({ defaultDock: dock });
+    offered(layout, ['colour', 'paint', 'layers']);
+    expect(origin(layout, 'layers')).toEqual({ x: insets.left, y: insets.top });
+    expect(layout.tabs('colour')).toEqual(['colour', 'paint']);
+    expect(layout.visibleRoots().sort()).toEqual(['colour', 'layers']);
+    expect(origin(layout, 'colour')).toEqual({ x: bounds.width - insets.right - size.width, y: insets.top });
+  });
+
+  it('opens a panel offered later as a tab of its default group', () => {
+    const layout = createPanelLayout({ defaultDock: dock });
+    offered(layout, ['colour', 'layers']);
+    offered(layout, ['colour', 'selection', 'layers']);
+    expect(layout.tabs('colour')).toEqual(['colour', 'selection']);
+  });
+
+  it('leaves a group the person moved alone, starting a new one on the right', () => {
+    const layout = createPanelLayout({ defaultDock: dock });
+    offered(layout, ['colour', 'layers']);
+    layout.move('colour', { x: 400, y: 300 });
+    offered(layout, ['colour', 'selection', 'layers']);
+    expect(layout.tabs('colour')).toEqual(['colour']);
+    expect(layout.visibleRoots()).toContain('selection');
+  });
+
+  it('puts every panel back in its dock and group on reset', () => {
+    const layout = createPanelLayout({ defaultDock: dock });
+    offered(layout, ['colour', 'paint', 'layers']);
+    layout.detachTab('paint', { x: 300, y: 300 });
+    layout.move('layers', { x: 500, y: 200 });
+    layout.reset();
+    expect(layout.tabs('colour')).toEqual(['colour', 'paint']);
+    expect(origin(layout, 'layers')).toEqual({ x: insets.left, y: insets.top });
+  });
+
+  it('keeps the old right-hand column without docks', () => {
+    const layout = createPanelLayout();
+    offered(layout, ['colour', 'layers']);
+    expect(layout.visibleRoots().length).toBe(2);
+    expect(origin(layout, 'layers').x).toBe(bounds.width - insets.right - size.width);
+  });
+});
+
+describe('panel layout: magnetism', () => {
+  it('draws more the nearer a panel comes, never past the target', () => {
+    expect(magnetPull(60, 24, 56)).toBe(0);
+    expect(magnetPull(56, 24, 56)).toBe(0);
+    const far = magnetPull(50, 24, 56);
+    const near = magnetPull(30, 24, 56);
+    expect(far).toBeGreaterThan(0);
+    expect(near).toBeGreaterThan(far);
+    expect(magnetPull(24, 24, 56)).toBe(24);
+    for (let d = 25; d < 56; d++) expect(d - magnetPull(d, 24, 56)).toBeGreaterThan(0);
+  });
+
+  it('keeps a dragged panel moving with the pointer as it nears an edge', () => {
+    let last = -Infinity;
+    for (let x = 160; x >= 100; x--) {
+      const p = createPanelLayout().snap('a', { x, y: 300 }, bounds, railOnly);
+      const nowLeft = -p.origin.x;
+      expect(nowLeft).toBeGreaterThanOrEqual(last - 1e-9);
+      last = nowLeft;
+    }
+  });
+
+  it('pulls a panel part of the way towards an edge within the magnet distance', () => {
+    const layout = createPanelLayout();
+    const p = layout.snap('a', { x: 12 + 40, y: 300 }, bounds, railOnly);
+    expect(p.holdX).toBeUndefined();
+    expect(p.origin.x).toBeLessThan(52);
+    expect(p.origin.x).toBeGreaterThan(12);
+  });
+
+  it('is off when magnet is no larger than pull', () => {
+    const layout = createPanelLayout({ metrics: { magnet: 24 } });
+    expect(layout.snap('a', { x: 52, y: 300 }, bounds, railOnly).origin.x).toBe(52);
   });
 });

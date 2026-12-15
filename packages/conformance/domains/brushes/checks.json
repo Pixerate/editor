@@ -736,6 +736,90 @@
     }
   },
   {
+    "id": "prism-sweep",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "motion",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "motion",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "motion",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "prism-paint",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "motion",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "motion",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "motion",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "mixer-brush",
     "hosts": {
       "paint": {
@@ -1380,6 +1464,126 @@
           {
             "facet": "behaviour.exchange",
             "severity": "warning"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "liquid-metal",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "behaviour.exchange",
+            "severity": "warning"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "behaviour.exchange",
+            "severity": "warning"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "behaviour.exchange",
+            "severity": "warning"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "liquid-gold",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "liquid-chrome",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
           }
         ]
       }
@@ -2954,6 +3158,250 @@
     }
   },
   {
+    "id": "fluorescent-acrylic",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "behaviour.exchange",
+            "severity": "warning"
+          },
+          {
+            "facet": "light",
+            "severity": "error"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "behaviour.exchange",
+            "severity": "warning"
+          },
+          {
+            "facet": "light",
+            "severity": "error"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "behaviour.exchange",
+            "severity": "warning"
+          },
+          {
+            "facet": "light",
+            "severity": "warning"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "fluorescent-marker",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "light",
+            "severity": "error"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "light",
+            "severity": "error"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "light",
+            "severity": "warning"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "fluorescent-spray",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "marks",
+            "severity": "error"
+          },
+          {
+            "facet": "light",
+            "severity": "error"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "marks",
+            "severity": "error"
+          },
+          {
+            "facet": "light",
+            "severity": "error"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "marks",
+            "severity": "error"
+          },
+          {
+            "facet": "light",
+            "severity": "warning"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "fluorescent-bristle",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "tip.shape",
+            "severity": "error"
+          },
+          {
+            "facet": "light",
+            "severity": "error"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          },
+          {
+            "facet": "dynamics.tilt",
+            "severity": "warning"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "tip.shape",
+            "severity": "error"
+          },
+          {
+            "facet": "light",
+            "severity": "error"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "tip.shape",
+            "severity": "error"
+          },
+          {
+            "facet": "light",
+            "severity": "warning"
+          },
+          {
+            "facet": "fluorescence",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "thermo-ink",
     "hosts": {
       "paint": {
@@ -3470,6 +3918,54 @@
     }
   },
   {
+    "id": "oil-slick",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "iridescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "iridescence",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "iridescence",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "pearl-glaze",
     "hosts": {
       "paint": {
@@ -3867,6 +4363,102 @@
   },
   {
     "id": "quick-puff",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "puff",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "puff",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "puff",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "cloud-puff",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "puff",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "puff",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          },
+          {
+            "facet": "puff",
+            "severity": "error"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "sponge-puff",
     "hosts": {
       "paint": {
         "ok": true,

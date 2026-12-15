@@ -120,6 +120,8 @@ extension PaintEditorController {
             if let run = last {
                 queueVortexAnimation(after: run.result)
                 startPendingRippleAnimation(after: run.result)
+                queueGradientCycleAnimation(after: run.result)
+                queueFilmSettleAnimation(after: run.result)
             }
             for sid in strokeIds {
                 if let recorded = doc.strokes.first(where: { $0.id == sid }) {

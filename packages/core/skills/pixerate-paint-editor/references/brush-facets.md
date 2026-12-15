@@ -26,9 +26,10 @@ more; this is where each one went.
 | Live reaction-diffusion patterns in wet paint | `livePatterns` (`pattern`: `spots` / `stripes` / `coral` / `maze` / `worms`, `feed`, `kill`, `scale`, `contrast`, `secondColor`, `relief`); `unset: ['livePatterns']` drops it |
 | UV-fluorescent ink (glows under `set_uv_light`, optional invisible ink) | `fluorescence` (`amount` 0..1, `invisible`); `unset: ['fluorescence']` drops it |
 | Thermochromic ink (shifts toward `hotColor` where `paint_heat` warms the canvas) | `thermochromic` (`hotColor` `#rrggbb`, `threshold` 0.05..0.95); `unset: ['thermochromic']` drops it |
-| Thin-film iridescence | `iridescence` (`thickness` 100..1000 nm, `pressureToThickness` 0..1, `ior` 1.2..2.0); `unset: ['iridescence']` drops it |
+| Thin-film iridescence | `iridescence` (`thickness` 100..1000 nm, `pressureToThickness` 0..1, `ior` 1.2..2.0, `contour` 0..1 oil-slick swirls, `settle` 0..10 s the film flows after the stroke); `unset: ['iridescence']` drops it |
+| Gradient that cycles after the stroke (rainbow spin) | `motion` (`cycleDuration` 0..10 s, `cycleTurns` 0.25..20) with a gradient `colour.default` or `paint`; view only, it settles on the painted gradient |
 | Glitter (mirror flakes that sparkle with the view tilt) | `glitter` (`amount` 0..1, `size` 1.5 / 3 / 6 / 10 px, `holographic`); `unset: ['glitter']` drops it |
-| Puff paint (swells into matte foam when heated) | `puff` (`expansion` 0..1, `threshold` 0.05..0.95, `foam` 0..1; thick paint only); `unset: ['puff']` drops it |
+| Puff paint (swells into matte foam when heated) | `puff` (`expansion` 0..1, `threshold` 0.05..0.95, `foam` 0..1, `instant` true to puff as each stroke finishes, without heat; thick paint only); `unset: ['puff']` drops it |
 | Ghost paint (linger, smear) | `ghost` (`linger`, `smear`); `unset: ['ghost']` drops it |
 | Ferrofluid | `ferro` (`amount` 0..1 or numeric shorthand, `wavelength` 4..64 px, `threshold` 0..1); `unset: ['ferro']` drops it |
 | Biopaint (mycelial ink) | `culture` (`species`: `'mycelium'`, `reach` 1..100, `branching` 0..1, `wander` 0..1, `appetite` 0..1, `digest` 0..1, `fuse` 0..1, `thickness` 0.02..0.5, `glow` 0..1); `culture: null` or `unset: ['culture']` drops it |

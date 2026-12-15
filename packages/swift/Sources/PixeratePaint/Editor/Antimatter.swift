@@ -145,6 +145,25 @@ func invertOklab8(_ r: Double, _ g: Double, _ b: Double) -> (Double, Double, Dou
     )
 }
 
+/// Blackbody fire ramp for a flame temperature `temp` in `0..1`.
+public func flameColor(_ temp: Double) -> (Double, Double, Double) {
+    let t = Swift.min(1, Swift.max(0, temp))
+    if t < 0.28 {
+        let u = t / 0.28
+        return (145 + (232 - 145) * u, 18 + (58 - 18) * u, 8 + (12 - 8) * u)
+    }
+    if t < 0.6 {
+        let u = (t - 0.28) / 0.32
+        return (232 + (255 - 232) * u, 58 + (152 - 58) * u, 12 + (24 - 12) * u)
+    }
+    if t < 0.85 {
+        let u = (t - 0.6) / 0.25
+        return (255, 152 + (232 - 152) * u, 24 + (110 - 24) * u)
+    }
+    let u = (t - 0.85) / 0.15
+    return (255, 232 + (252 - 232) * u, 110 + (232 - 110) * u)
+}
+
 /// Core (`0..1`) and soot-ring (`0..1`) weights for a heat value `h` in `0..1`.
 func heatProfile(_ h: Double) -> (core: Double, ring: Double) {
     if h <= 0 { return (0, 0) }
@@ -639,7 +658,7 @@ public final class AntimatterStrokeDriver {
                 }
                 if heightChanged {
                     changed = true
-                    thickOut = ThickChannels(height: TiledSurface(channels: 1, tiles: hTiles, defaultValue: 0), material: baseThick.material, film: baseThick.film, puff: baseThick.puff, wax: baseThick.wax, flock: baseThick.flock)
+                    thickOut = ThickChannels(height: TiledSurface(channels: 1, tiles: hTiles, defaultValue: 0), material: baseThick.material, film: baseThick.film, puff: baseThick.puff, wax: baseThick.wax, flock: baseThick.flock, reflection: baseThick.reflection)
                 }
             }
             outList.append(AntimatterLayerOutput(
@@ -752,13 +771,26 @@ public final class AntimatterStrokeDriver {
                 }
             }
 
-            // Mid-animation only: the white flash in the core and the shock ring running outwards.
+            // Mid-animation only: expanding starburst flames, billowing smoke wisps, embers, and shock ring.
             if progress < 1 {
-                let flashStrength = Swift.max(0, 1 - progress * 2.2)
+                let maxR = JS.ceil(b.radius * 1.2)
+                let flameSalt32 = Int32(truncatingIfNeeded: seed) &+ Int32(truncatingIfNeeded: bi) &* 8191 &+ 137
+                let flameSalt = Int(flameSalt32)
+                let salt1 = Int(flameSalt32 &+ 1)
+                let salt2 = Int(flameSalt32 &+ 2)
+                let salt3 = Int(flameSalt32 &+ 3)
+                let lift = b.radius * 0.12 * progress
+                let expand = JS.sqrt(progress)
+                let fadeOut = Swift.min(1, (1 - progress) * 4)
+                let cool = progress * progress
+                let flameR = b.radius * (0.35 + 0.7 * expand)
+                let smokeR = b.radius * (0.45 + 0.72 * expand)
+                let smokePeak = 4 * progress * (1 - progress) * (1 - progress * 0.25)
+                let flashStrength = Swift.max(0, 1 - progress * 3.0)
                 let shockFade = (1 - progress) * (1 - progress)
-                let shockR = b.radius * (0.25 + 0.75 * JS.sqrt(progress))
-                let band = Swift.max(1.5, b.radius * 0.14)
-                let maxR = JS.ceil(shockR + band + 1)
+                let shockR = b.radius * (0.25 + 0.75 * expand)
+                let band = Swift.max(1.5, b.radius * 0.12)
+                let invR = 1 / Swift.max(1, b.radius)
                 let minX = Int(JS.floor(b.x - maxR))
                 let maxX = Int(JS.ceil(b.x + maxR))
                 let minY = Int(JS.floor(b.y - maxR))
@@ -768,18 +800,49 @@ public final class AntimatterStrokeDriver {
                     for px in minX...maxX {
                         let dx = Double(px) - b.x
                         let d = JS.hypot(dx, dy)
-                        var a = 0.0
-                        if flashStrength > 0 && d < b.radius * 0.55 {
-                            let f = 1 - d / (b.radius * 0.55)
-                            a = Swift.max(a, f * f * flashStrength * 0.9)
+                        if d > maxR { continue }
+                        let fx = dx
+                        let fy = dy + lift
+                        let fd = JS.hypot(fx, fy)
+                        let ux = fd > 1e-6 ? fx / fd : 1
+                        let uy = fd > 1e-6 ? fy / fd : 0
+                        let lobe = blastNoise2D(ux * 2.6 + 10, uy * 2.6 + 10, flameSalt)
+                        let lick = blastNoise2D(ux * 6.5 - 7, uy * 6.5 - 7, salt1)
+                        let tongue = 0.52 + 0.45 * lobe * lobe + 0.35 * lick * lick
+                        let turb = blastNoise2D(fx * invR * 3.8, fy * invR * 3.8 + progress * 2.4, salt2)
+                        let turbFine = blastNoise2D(fx * invR * 8.0, fy * invR * 8.0 + progress * 4.0, salt3)
+                        let fNoise = 0.65 * turb + 0.35 * turbFine
+
+                        let smokeTongue = 0.65 + 0.45 * lobe + 0.25 * lick
+                        let smokeRn = fd / (smokeR * smokeTongue)
+                        if smokeRn < 1 && smokePeak > 0 {
+                            let smokeMask = (1 - smokeRn) * Swift.max(0, fNoise - 0.25) * 1.45
+                            let smokeA = Swift.min(0.68, smokeMask * smokePeak * 0.85 * baseAlpha)
+                            if smokeA > 0 {
+                                blendPixel(px, py, 24, 20, 18, smokeA, 0)
+                            }
                         }
+
+                        let flameRn = fd / (flameR * tongue)
+                        let coreTemp = Swift.max(0, 1 - flameRn)
+                        var temp = (coreTemp * (0.72 + 0.58 * fNoise) - cool * 0.58) * (1 - progress * 0.25)
+                        if flashStrength > 0 && d < b.radius * 0.5 {
+                            let f = 1 - d / (b.radius * 0.5)
+                            temp = Swift.max(temp, f * f * flashStrength * 1.25)
+                        }
+                        if temp > 0 {
+                            let flameA = Swift.min(0.95, Swift.min(1, temp * 2.2) * fadeOut * baseAlpha)
+                            let (fr, fg, fb) = flameColor(Swift.min(1, temp))
+                            blendPixel(px, py, fr, fg, fb, flameA, b.lightAmount * flameA * Swift.min(1, temp * 1.4))
+                        }
+
                         let ringDist = abs(d - shockR)
-                        if ringDist < band {
+                        if ringDist < band && shockFade > 0 {
                             let rf = 1 - ringDist / band
-                            a = Swift.max(a, rf * rf * shockFade * 0.75)
-                        }
-                        if a > 0 {
-                            blendPixel(px, py, 255, 250, 235, a, b.lightAmount * a)
+                            let ra = rf * rf * shockFade * 0.45 * baseAlpha
+                            if ra > 0 {
+                                blendPixel(px, py, 255, 210, 130, ra, b.lightAmount * ra)
+                            }
                         }
                     }
                 }

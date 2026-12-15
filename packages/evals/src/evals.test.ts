@@ -61,7 +61,7 @@ describe("tasks", () => {
 
   it("filters by mode, type, host and id, and refuses unknown ones", () => {
     expect(selectTasks(BUILTIN_TASKS, { modes: ["reference"], hosts: ["canvas"] }).map((t) => t.id)).toEqual(["ref-chalk-canvas"]);
-    expect(selectTasks(BUILTIN_TASKS, { types: ["metallic"] }).map((t) => t.id)).toEqual(["metallic-gold-leaf", "ref-holographic-glitter"]);
+    expect(selectTasks(BUILTIN_TASKS, { types: ["metallic"] }).map((t) => t.id)).toEqual(["metallic-gold-leaf", "metallic-liquid-copper", "ref-holographic-glitter"]);
     expect(() => selectTasks(BUILTIN_TASKS, { types: ["sparkly"] })).toThrow(/--type takes/);
     expect(() => selectTasks(BUILTIN_TASKS, { hosts: ["web"] })).toThrow(/--host takes/);
     expect(() => selectTasks(BUILTIN_TASKS, { ids: ["nope"] })).toThrow(/No task nope/);

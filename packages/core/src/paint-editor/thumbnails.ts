@@ -5,7 +5,7 @@
  */
 
 import { createHeatField } from './heat';
-import { bakePuff } from './puff';
+import { bakeInstantPuff, bakePuff } from './puff';
 import { brushChroma } from './chromic';
 import { marblingBrushOps, marblingDrop, renderMarblingBath, type MarblingOp } from './marbling';
 import { BRUSH_PREVIEW_DARK_PAPER, brushPreviewsOnDark } from '../brushes/preview';
@@ -21,6 +21,7 @@ import { WetWorld } from '../paint/wet/world';
 import { pigmentOf } from '../paint/wet/film';
 import { WetStrokeDriver, wetPaperInput } from './wet';
 import { DEFAULT_LIGHTING, emptyThickChannels, FilmBuffer, LitCache, type ThickChannels } from './thick';
+import { studioReflectionEnv } from './reflection';
 import { computeSpill, emptyLight, LightCache } from './light';
 import { computeUvSpill, emptyFluor, UvCache } from './heat';
 import { seedCultureFromStroke, stepLayerCulture } from '../paint/culture';
@@ -185,7 +186,14 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
   // Puff paint is shown puffed, as it is once heated.
   // (`thick` is set in the session's callback, which TypeScript does not follow.)
   const laid = thick as ThickChannels | null;
-  if (laid?.puff?.tiles.size) {
+  const instantPuff = session.instantPuffChannel();
+  if (instantPuff && laid) {
+    const baked = bakeInstantPuff(result, laid, instantPuff);
+    if (baked) {
+      result = baked.color;
+      thick = baked.thick;
+    }
+  } else if (laid?.puff?.tiles.size) {
     const field = createHeatField(width, height);
     field.cells.fill(1);
     field.max = 1;
@@ -196,7 +204,8 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
     }
   }
   // Thick paint is shown lit, light paint glowing, and fluorescent paint under UV, as on the canvas.
-  const lit = thick ? new LitCache().lit(result, thick, DEFAULT_LIGHTING) : result;
+  const reflEnv = thick?.reflection?.tiles.size ? studioReflectionEnv(width, height, hexToRgb8(paper.color)) : null;
+  const lit = thick ? new LitCache().lit(result, thick, DEFAULT_LIGHTING, undefined, null, null, 1, { x: 0, y: 0 }, reflEnv) : result;
   const glowed = light || thick ? new LightCache().glow(lit, light ?? undefined, thick ?? undefined) : lit;
   const uvLit = fluor ? new UvCache().render(glowed, fluor, { on: true, strength: 1, ambient: 0.15 }) : glowed;
   return { surface: uvLit, light, fluor };

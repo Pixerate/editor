@@ -5,8 +5,9 @@
 	import type { PanelLayoutState } from './panelLayoutState.svelte.js';
 	import FloatingPanel from './FloatingPanel.svelte';
 	import { createPrefersReducedMotion } from '../canvas/prefersReducedMotion.svelte.js';
-	import { panelPresence } from './motion.js';
+	import { panelPresence, springCurve } from './motion.js';
 	import type { PanelDescriptor } from './types.js';
+	import { getPanelChrome, panelClass, setPanelChrome, type PanelChrome } from './chrome.js';
 
 	/**
 	 * A workspace of floating panels over whatever it covers (a canvas). It fills its positioned
@@ -26,6 +27,8 @@
 		class?: string;
 		/** Accessible name of the workspace region. */
 		label?: string;
+		/** The host's classes and tooltip for every panel (same as `setPanelChrome` above it). */
+		chrome?: PanelChrome;
 		panel: Snippet<[PanelId]>;
 		icon?: Snippet<[PanelId]>;
 	}
@@ -38,9 +41,14 @@
 		reducedMotion,
 		class: className = '',
 		label = 'Panels',
+		chrome: chromeProp,
 		panel,
 		icon
 	}: Props = $props();
+
+	// svelte-ignore state_referenced_locally
+	if (chromeProp) setPanelChrome(chromeProp);
+	const chrome = getPanelChrome();
 
 	const prefersReduced = createPrefersReducedMotion();
 	const reduced = $derived(reducedMotion ?? prefersReduced.current);
@@ -77,6 +85,30 @@
 		return out;
 	});
 
+	/**
+	 * While a dragged panel holds an edge or inset, a guide along that edge shows where it will
+	 * stay; it fades as the panel leaves.
+	 */
+	const guides = $derived.by(() => {
+		const liveDrag = layout.live;
+		if (!liveDrag || width <= 0 || !roots.includes(liveDrag.panel)) return [];
+		const placement = liveDrag.placement;
+		if (placement.tuck || placement.tabInto || placement.glue) return [];
+		const f = frameOf(liveDrag.panel);
+		const reach = 28;
+		const out: { key: string; x: number; y: number; w: number; h: number }[] = [];
+		if (placement.holdX) {
+			const x = placement.holdX.far ? f.x + f.width + 5 : f.x - 7;
+			out.push({ key: `x-${placement.holdX.far}`, x, y: Math.max(0, f.y - reach), w: 2, h: f.height + reach * 2 });
+		}
+		if (placement.holdY) {
+			const y = placement.holdY.far ? f.y + f.height + 5 : f.y - 7;
+			out.push({ key: `y-${placement.holdY.far}`, x: Math.max(0, f.x - reach), y, w: f.width + reach * 2, h: 2 });
+		}
+		return out;
+	});
+	const guideFade = $derived(reduced ? PANEL_MOTION.reduced.duration : Math.min(springCurve(PANEL_MOTION.guide).duration, 220));
+
 	const tabTarget = $derived.by(() => {
 		const into = layout.live?.placement.tabInto;
 		return into && roots.includes(into) && width > 0 ? frameOf(into) : null;
@@ -98,7 +130,18 @@
 				style:width="{seam.rect.width}px"
 				style:height="{seam.rect.height}px"
 				aria-hidden="true"
-				transition:fade={{ duration: reduced ? PANEL_MOTION.reduced.duration : 120 }}
+				transition:fade={{ duration: guideFade }}
+			></div>
+		{/each}
+		{#each guides as guide (guide.key)}
+			<div
+				data-panel-guide
+				class="pointer-events-none absolute top-0 left-0 rounded-full bg-primary/70 shadow-[0_0_6px] shadow-primary/40"
+				style:transform="translate({guide.x}px, {guide.y}px)"
+				style:width="{guide.w}px"
+				style:height="{guide.h}px"
+				aria-hidden="true"
+				transition:fade={{ duration: guideFade }}
 			></div>
 		{/each}
 		{#each roots as root, i (root)}
@@ -119,7 +162,7 @@
 		{/each}
 		{#if tabTarget}
 			<div
-				class="pointer-events-none absolute top-0 left-0 z-[1001] flex items-center gap-1.5 rounded-full border border-border bg-background/95 px-2.5 py-1 text-xs font-semibold text-foreground shadow-lg backdrop-blur"
+				class="pointer-events-none absolute top-0 left-0 z-[1001] flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold {panelClass(chrome, 'badge')}"
 				style:transform="translate({tabTarget.x + tabTarget.width / 2 - 68}px, {Math.max(8, tabTarget.y - 30)}px)"
 				role="status"
 				in:panelPresence={{ reduced, origin: 'bottom center', scale: 0.94 }}

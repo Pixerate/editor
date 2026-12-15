@@ -93,6 +93,8 @@ export const IRIDESCENCE_SLIDERS: readonly SliderControl[] = [
   { path: 'iridescence.thickness', label: 'Film thickness (nm)', min: 100, max: 1000, step: 5 },
   { path: 'iridescence.pressureToThickness', label: 'Pressure → thickness', min: 0, max: 1, step: 0.01 },
   { path: 'iridescence.ior', label: 'Refractive index', min: 1.2, max: 2, step: 0.01 },
+  { path: 'iridescence.contour', label: 'Oil contours', min: 0, max: 1, step: 0.01 },
+  { path: 'iridescence.settle', label: 'Settle time (s)', min: 0, max: 10, step: 0.1 },
 ];
 
 /** The biopaint (`culture`) sliders (appended when `brush.culture` is set). */
@@ -248,6 +250,7 @@ function engineControls(brush: Pick<PaintBrush, 'engine'> & { wet?: PaintBrush['
           { path: 'impasto.thickness', label: 'Thickness', min: 0, max: 1, step: 0.01 },
           { path: 'impasto.gloss', label: 'Gloss', min: 0, max: 1, step: 0.01 },
           { path: 'impasto.metallic', label: 'Metallic', min: 0, max: 1, step: 0.01 },
+          { path: 'impasto.reflection', label: 'Reflection', min: 0, max: 1, step: 0.01 },
           { path: 'impasto.load', label: 'Load', min: 0, max: 1, step: 0.01 },
           { path: 'impasto.thinner', label: 'Thinner', min: 0, max: 1, step: 0.01 },
           { path: 'impasto.drag', label: 'Drag', min: 0, max: 1, step: 0.01 },

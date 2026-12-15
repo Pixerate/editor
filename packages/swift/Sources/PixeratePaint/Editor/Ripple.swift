@@ -29,6 +29,23 @@ public struct RippleStrokeSummary: Equatable, Sendable {
     }
 }
 
+/// The smart-ink and ferrofluid channels painted with a layer, which a ripple moves with its paint.
+public struct RippleInks {
+    public var fluor: TiledSurface?
+    public var thermo: TiledSurface?
+    public var chroma: TiledSurface?
+    public var phosphor: TiledSurface?
+    public var ferro: TiledSurface?
+
+    public init(fluor: TiledSurface? = nil, thermo: TiledSurface? = nil, chroma: TiledSurface? = nil, phosphor: TiledSurface? = nil, ferro: TiledSurface? = nil) {
+        self.fluor = fluor
+        self.thermo = thermo
+        self.chroma = chroma
+        self.phosphor = phosphor
+        self.ferro = ferro
+    }
+}
+
 public struct RippleTarget {
     public var id: String
     public var editable: Bool
@@ -37,6 +54,7 @@ public struct RippleTarget {
     public var base: TiledSurface
     public var baseLight: TiledSurface?
     public var baseThick: ThickChannels?
+    public var baseInks: RippleInks? = nil
 }
 
 public struct RippleLayerOutput {
@@ -44,6 +62,8 @@ public struct RippleLayerOutput {
     public var surface: TiledSurface
     public var light: TiledSurface?
     public var thick: ThickChannels?
+    /// The ink channels the ripple moved (only those it changed), or nil.
+    public var inks: RippleInks? = nil
     public var changed: Bool
 }
 
@@ -58,6 +78,32 @@ public struct RippleDistanceGrid: Sendable {
     public var ny: [Float]
     public var weight: [Float]
     public var shape: String
+}
+
+/**
+ * Warps a layer's ink channels with its paint. Fluorescence and phosphor are painted colour, so they
+ * resample like it; thermochromic and chroma bytes are codes (a threshold, an ink kind) that must not
+ * mix, so they take the nearest pixel; ferrofluid is one amount per pixel, like light.
+ */
+private func warpRippleInks(_ inks: RippleInks?, _ field: DisplacementField, _ options: WarpSurfaceOptions) -> (inks: RippleInks, bounds: RasterRect?)? {
+    guard let inks else { return nil }
+    var out = RippleInks()
+    var bounds: RasterRect?
+    var changed = false
+    func move(_ key: WritableKeyPath<RippleInks, TiledSurface?>, _ warp: (TiledSurface) -> (surface: TiledSurface, bounds: RasterRect?)) {
+        guard let base = inks[keyPath: key], base.tileCount > 0 else { return }
+        let warped = warp(base)
+        guard surfaceDiffers(warped.surface, base) else { return }
+        out[keyPath: key] = warped.surface
+        bounds = unionRectOpt(bounds, warped.bounds)
+        changed = true
+    }
+    move(\.fluor) { let r = warpTiledSurfaceRgba($0, field, options); return (r.surface, r.bounds) }
+    move(\.thermo) { let r = warpTiledSurfaceNearest($0, field, options); return (r.surface, r.bounds) }
+    move(\.chroma) { let r = warpTiledSurfaceNearest($0, field, options); return (r.surface, r.bounds) }
+    move(\.phosphor) { let r = warpTiledSurfaceRgba($0, field, options); return (r.surface, r.bounds) }
+    move(\.ferro) { let r = warpTiledSurfaceChannel($0, field, options); return (r.surface, r.bounds) }
+    return changed ? (out, bounds) : nil
 }
 
 struct RippleStrokeDriverInit {
@@ -613,6 +659,7 @@ final class RippleStrokeDriver {
                 var puff = baseThick.puff
                 var wax = baseThick.wax
                 var flock = baseThick.flock
+                var reflection = baseThick.reflection
                 if let p = puff {
                     let wPuff = warpTiledSurfaceNearest(p, field, channelOpts)
                     puff = wPuff.surface
@@ -628,21 +675,29 @@ final class RippleStrokeDriver {
                     flock = wFlock.surface
                     layerBounds = unionRectOpt(layerBounds, wFlock.bounds)
                 }
+                if let r = reflection {
+                    let wReflection = warpTiledSurfaceChannel(r, field, channelOpts)
+                    reflection = wReflection.surface
+                    layerBounds = unionRectOpt(layerBounds, wReflection.bounds)
+                }
                 reliefChanged =
                     surfaceDiffers(height, baseThick.height) ||
                     surfaceDiffers(material, baseThick.material) ||
                     surfaceDiffers(film, baseThick.film) ||
                     (puff != nil && surfaceDiffers(puff!, baseThick.puff!)) ||
                     (wax != nil && surfaceDiffers(wax!, baseThick.wax!)) ||
-                    (flock != nil && surfaceDiffers(flock!, baseThick.flock!))
+                    (flock != nil && surfaceDiffers(flock!, baseThick.flock!)) ||
+                    (reflection != nil && surfaceDiffers(reflection!, baseThick.reflection!))
                 if reliefChanged {
-                    nextThick = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock)
+                    nextThick = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock, reflection: reflection)
                     layerBounds = unionRectOpt(layerBounds, unionRectOpt(wHeight.bounds, unionRectOpt(wMat.bounds, wFilm.bounds)))
                 }
             }
 
             let surfaceChanged = surfaceDiffers(nextSurface, tgt.base)
-            let changed = surfaceChanged || lightChanged || reliefChanged
+            let inkRes = warpRippleInks(tgt.baseInks, field, channelOpts)
+            if let inkRes { layerBounds = unionRectOpt(layerBounds, inkRes.bounds) }
+            let changed = surfaceChanged || lightChanged || reliefChanged || inkRes != nil
             if changed {
                 changedLayers.append(tgt.id)
                 bounds = unionRectOpt(bounds, layerBounds ?? field.rect)
@@ -650,7 +705,7 @@ final class RippleStrokeDriver {
                 nextSurface = tgt.base
             }
 
-            nextOutputs.append(RippleLayerOutput(id: tgt.id, surface: nextSurface, light: nextLight, thick: nextThick, changed: changed))
+            nextOutputs.append(RippleLayerOutput(id: tgt.id, surface: nextSurface, light: nextLight, thick: nextThick, inks: inkRes?.inks, changed: changed))
         }
 
         let anyChanged = !changedLayers.isEmpty

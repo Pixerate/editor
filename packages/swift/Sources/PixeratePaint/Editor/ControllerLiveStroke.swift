@@ -208,6 +208,8 @@ public final class PaintLiveStroke {
             c.commit(run.brush.engine == "portal" ? "Portal" : "\(run.brush.name) stroke", echoed.doc, before: before)
             c.queueVortexAnimation(after: run.result)
             c.startPendingRippleAnimation(after: run.result)
+            c.queueGradientCycleAnimation(after: run.result)
+            c.queueFilmSettleAnimation(after: run.result)
             c.startPendingBlastAnimation(run.result.bounds)
             if let sid = run.result.strokeId, let stroke = c.doc.strokes.last(where: { $0.id == sid }) {
                 c.recordMutationStroke(stroke, run.result.bounds)
@@ -277,7 +279,16 @@ extension PaintEditorController {
             return
         }
         version += 1
-        dirtyLog.append((version, dirty))
+        var mergedDirty = dirty
+        if let dirty, !dirty.isEmpty, let thick = doc.thick {
+            var extra: [RasterRect] = []
+            for (id, tc) in thick {
+                guard let rb = tc.reflection?.bounds, let l = findLayer(doc.layers, id)?.layer, l.visible else { continue }
+                extra.append(RasterRect(x: rb.x + l.pixelOffset.x, y: rb.y + l.pixelOffset.y, width: rb.width, height: rb.height))
+            }
+            if !extra.isEmpty { mergedDirty = dirty + extra }
+        }
+        dirtyLog.append((version, mergedDirty))
         if dirtyLog.count > MAX_DIRTY_LOG { dirtyLog.removeFirst(dirtyLog.count - MAX_DIRTY_LOG) }
         for l in Array(listeners.values) { l() }
         syncSchemeReplay()

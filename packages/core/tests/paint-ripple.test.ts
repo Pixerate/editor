@@ -369,4 +369,43 @@ describe('water-ripple paint (marks.kind: ripple)', () => {
     expect(h1).toEqual({ hash: 3657221806, sum: 12092543 });
     expect(h2).toEqual({ hash: 452286324, sum: 12198465 });
   });
+
+  it('moves every ink, ferrofluid and reflection channel with the paint, and undoes them together', () => {
+    const hashes: Record<string, number> = {};
+    for (const [brushId, key] of [
+      ['uv-marker', 'fluor'],
+      ['thermo-ink', 'thermo'],
+      ['sun-ink', 'chroma'],
+      ['glow-paint', 'phosphor'],
+      ['ferrofluid', 'ferro'],
+      ['liquid-metal', 'reflection'],
+    ] as const) {
+      const c = new PaintEditorController({ width: 128, height: 128 });
+      const layerId = c.doc.activeLayerId!;
+      const channel = (): TiledSurface | undefined => (key === 'reflection' ? c.doc.thick?.[layerId]?.reflection : c.doc[key]?.[layerId]);
+      const bytes = () => readRegion(channel()!, { x: 0, y: 0, width: 128, height: 128 });
+      c.setColor('#22c55e');
+      c.paintStroke({ brushId, brush: { tip: { size: 30 } }, points: [{ x: 24, y: 64, pressure: 1 }, { x: 104, y: 64, pressure: 1 }] });
+      expect(channel(), brushId).toBeDefined();
+      const before = channel()!;
+      const beforeHash = fnv1a(bytes()).hash;
+      const codes = new Set(key === 'thermo' ? Array.from(bytes()).filter((_, i) => i % 4 === 3) : []);
+
+      const r = c.paintStroke({
+        brushId: 'water-ripple',
+        brush: { tip: { size: 20 }, marks: { kind: 'ripple', reach: 4, amplitude: 0.7, duration: 0 } },
+        points: [{ x: 64, y: 78, pressure: 1 }],
+      });
+      expect(r.ripple?.layers, brushId).toEqual([layerId]);
+      hashes[key] = fnv1a(bytes()).hash;
+      expect(hashes[key], brushId).not.toBe(beforeHash);
+      // A thermochromic threshold is a code: warping never blends a new one.
+      if (key === 'thermo') for (let i = 3, b = bytes(); i < b.length; i += 4) expect(codes.has(b[i]!)).toBe(true);
+
+      c.undo();
+      expect(channel(), brushId).toBe(before);
+    }
+    // The Swift port's PaintRippleTests checks the same bytes.
+    expect(hashes).toEqual({ fluor: 2810305657, thermo: 3448157981, chroma: 868022358, phosphor: 427113094, ferro: 3473171051, reflection: 3669815576 });
+  });
 });

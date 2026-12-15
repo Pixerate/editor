@@ -1319,6 +1319,12 @@
                     "maximum": 1,
                     "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
                   },
+                  "reflection": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                  },
                   "load": {
                     "type": "number",
                     "minimum": 0,
@@ -1556,6 +1562,18 @@
                 "minimum": 1.2,
                 "maximum": 2,
                 "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+              },
+              "contour": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+              },
+              "settle": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
               }
             },
             "additionalProperties": false
@@ -1585,7 +1603,7 @@
           },
           "puff": {
             "type": "object",
-            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat unless instant is set; heating (or auto-puff on finish) puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
             "properties": {
               "expansion": {
                 "type": "number",
@@ -1604,6 +1622,10 @@
                 "minimum": 0,
                 "maximum": 1,
                 "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+              },
+              "instant": {
+                "type": "boolean",
+                "description": "Puff immediately when each stroke finishes without needing heat (default false)."
               }
             },
             "additionalProperties": false
@@ -1765,6 +1787,18 @@
                 "minimum": 0,
                 "maximum": 1,
                 "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+              },
+              "cycleDuration": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+              },
+              "cycleTurns": {
+                "type": "number",
+                "minimum": 0.25,
+                "maximum": 20,
+                "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
               }
             },
             "additionalProperties": false
@@ -3746,6 +3780,12 @@
                     "maximum": 1,
                     "description": "Metallic: highlights take the paint colour, gold, copper, silver (default 0)."
                   },
+                  "reflection": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                  },
                   "load": {
                     "type": "number",
                     "minimum": 0,
@@ -3983,6 +4023,18 @@
                 "minimum": 1.2,
                 "maximum": 2,
                 "description": "Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65)."
+              },
+              "contour": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film)."
+              },
+              "settle": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "description": "Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant)."
               }
             },
             "additionalProperties": false
@@ -4012,7 +4064,7 @@
           },
           "puff": {
             "type": "object",
-            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat; heating puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
+            "description": "Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun. Strokes lay it flat unless instant is set; heating (or auto-puff on finish) puffs it once, for good. Needs behaviour.surface \"thick\". Missing fields take their defaults.",
             "properties": {
               "expansion": {
                 "type": "number",
@@ -4031,6 +4083,10 @@
                 "minimum": 0,
                 "maximum": 1,
                 "description": "How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5)."
+              },
+              "instant": {
+                "type": "boolean",
+                "description": "Puff immediately when each stroke finishes without needing heat (default false)."
               }
             },
             "additionalProperties": false
@@ -4192,6 +4248,18 @@
                 "minimum": 0,
                 "maximum": 1,
                 "description": "Particle waves: how fast they run by stroke time; 0 they stand still (default 0), 1 about four a second."
+              },
+              "cycleDuration": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "description": "Seconds a gradient stroke rapidly cycles its colours after painting before settling (0: off, default 0)."
+              },
+              "cycleTurns": {
+                "type": "number",
+                "minimum": 0.25,
+                "maximum": 20,
+                "description": "Full gradient cycles swept while decelerating to the settled stroke (default 3)."
               }
             },
             "additionalProperties": false

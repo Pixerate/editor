@@ -114,9 +114,9 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("hydrochromic", "hydrochromic", ["wetColor", "threshold"], CHROMIC_ENGINES)
     out += each("phosphor", "phosphor", ["color", "amount"], CHROMIC_ENGINES)
     out += each("marbling", "marbling", ["action", "tines", "spacing", "strength"], CHROMIC_ENGINES)
-    out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior"], FILM)
+    out += each("iridescence", "iridescence", ["thickness", "pressureToThickness", "ior", "contour", "settle"], FILM)
     out += each("glitter", "glitter", ["amount", "size", "holographic"], FILM)
-    out += each("puff", "puff", ["expansion", "threshold", "foam"], ["impasto"])
+    out += each("puff", "puff", ["expansion", "threshold", "foam", "instant"], ["impasto"])
     out += each("encaustic", "encaustic", ["melt", "flow", "blend"], ["impasto"])
     out += each("flock", "flock", ["pile", "sheen", "crush"], FLOCK)
     out += each("ferro", "ferro", ["amount", "wavelength", "threshold"])
@@ -152,13 +152,15 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("ghost", "ghost", ["linger", "smear"], ["wet"])
     out += each("mutation", "mutation", ["settle", "patience", "fade"], ["dab", "wet", "impasto", "particle", "bristle"])
     out.append(f("behaviour.thick.applicator", "impasto.tool", ["impasto"]))
-    out += each("behaviour.thick", "impasto", ["thickness", "gloss", "metallic", "load", "thinner", "drag", "rim", "clarity"], ["impasto"])
+    out += each("behaviour.thick", "impasto", ["thickness", "gloss", "metallic", "reflection", "load", "thinner", "drag", "rim", "clarity"], ["impasto"])
     out.append(f("marks.physics", "particle.kind", ["particle"]))
     out += each("marks", "particle", ["render", "count", "size", "spread", "stiffness", "damping", "speed", "gravity", "life", "interval", "ribbonFill", "ribbonPairs", "waveAmplitude", "waveLength", "wavePhaseJitter"], ["particle"])
     out.append(f("marks.stampOrder", "particle.dotTextureOrder", ["particle"]))
     out.append(f("marks.stampRotation", "particle.dotRotation", ["particle"]))
     out.append(f("tip.stamps", "particle.dotTextures", ["particle"], map: EDITOR_STAMPS, shapes: ["stamp"]))
     out.append(f("motion.waveSpeed", "particle.waveSpeed", ["particle"]))
+    out.append(f("motion.cycleDuration", "cycle.duration", ECHO_ENGINES))
+    out.append(f("motion.cycleTurns", "cycle.turns", ECHO_ENGINES))
     out.append(f("tip.stamps", "sticker.stamps", ["sticker"], shapes: ["stamp"]))
     out.append(f("tip.stamps", "stamp", ["dab"], map: ONE_STAMP, shapes: ["stamp"]))
     out.append(f("marks.density", "spray.density", ["dab"], marks: ["scatter"]))
@@ -283,7 +285,7 @@ public func resolveFamily(_ brush: Brush, _ engineIn: String? = nil) -> String? 
     if (brush.path("light.amount")?.numberValue ?? 0) > 0 || brush["phosphor"] != nil { return "glow" }
     if engine == "sticker" { return "stickers" }
     if engine == "particle" { return "strands" }
-    if engine == "impasto" { return (brush.path("behaviour.thick.metallic")?.numberValue ?? 0) > 0 ? "metallic" : "thick" }
+    if engine == "impasto" { return ((brush.path("behaviour.thick.metallic")?.numberValue ?? 0) > 0 || (brush.path("behaviour.thick.reflection")?.numberValue ?? 0) > 0) ? "metallic" : "thick" }
     let medium = brush["medium"]?.stringValue
     if marks == "scatter" || medium == "spray" { return "spray" }
     if medium == "dry" { return "dry" }

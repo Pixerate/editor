@@ -185,4 +185,35 @@ final class PaintRippleTests: XCTestCase {
         _ = c.undo()
         XCTAssertFalse(c.hasActiveRippleAnimations())
     }
+
+    /// Every ink, ferrofluid and reflection channel moves with the paint, to the same bytes as the TypeScript core.
+    func testMovesInkFerrofluidAndReflectionChannels() throws {
+        let cases: [(brushId: String, hash: UInt32, channel: (PaintDocumentState, String) -> TiledSurface?)] = [
+            ("uv-marker", 2810305657, { $0.fluor?.get($1) }),
+            ("thermo-ink", 3448157981, { $0.thermo?.get($1) }),
+            ("sun-ink", 868022358, { $0.chroma?.get($1) }),
+            ("glow-paint", 427113094, { $0.phosphor?.get($1) }),
+            ("ferrofluid", 3473171051, { $0.ferro?.get($1) }),
+            ("liquid-metal", 3669815576, { $0.thick?.get($1)?.reflection }),
+        ]
+        for entry in cases {
+            let c = try PaintEditorController(width: 128, height: 128)
+            let layerId = try XCTUnwrap(c.doc.activeLayerId)
+            _ = try c.setColor("#22c55e")
+            _ = try c.paintStroke(
+                PaintStrokeInit(brushId: entry.brushId, brush: ["tip": ["size": 30]]),
+                points: [PenPoint(x: 24, y: 64, pressure: 1), PenPoint(x: 104, y: 64, pressure: 1)]
+            )
+            let before = try XCTUnwrap(entry.channel(c.doc, layerId), entry.brushId)
+            let r = try c.paintStroke(
+                PaintStrokeInit(brushId: "water-ripple", brush: ["tip": ["size": 20], "marks": ["kind": "ripple", "reach": 4, "amplitude": 0.7, "duration": 0]]),
+                points: [PenPoint(x: 64, y: 78, pressure: 1)]
+            )
+            XCTAssertEqual(r.ripple?.layers, [layerId], entry.brushId)
+            let after = try XCTUnwrap(entry.channel(c.doc, layerId), entry.brushId)
+            XCTAssertEqual(fnv1a(readRegion(after, RasterRect(x: 0, y: 0, width: 128, height: 128))).hash, entry.hash, entry.brushId)
+            _ = c.undo()
+            XCTAssertTrue(entry.channel(c.doc, layerId) === before, entry.brushId)
+        }
+    }
 }

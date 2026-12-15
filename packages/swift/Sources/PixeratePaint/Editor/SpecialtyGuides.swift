@@ -179,7 +179,11 @@ extension PaintEditorController {
                 }
                 return guide(kind, "View is tilted — different flakes flash as the angle changes", true, [BrushSpecialtyAction(id: "reset-tilt", label: "Reset tilt", tool: "set_view_tilt", arguments: ["x": 0, "y": 0])])
             case "puff":
-                let threshold = (b.puff ?? DEFAULT_PUFF).threshold
+                let puffSettings = b.puff ?? DEFAULT_PUFF
+                if puffSettings.instant {
+                    return guide(kind, "Auto-puff is on — strokes puff into textured foam as you paint", true, [])
+                }
+                let threshold = puffSettings.threshold
                 let max = heatStats(doc.heat).max
                 let heat = warmCanvasHeat(width: doc.canvas.width, height: doc.canvas.height)
                 var actions = [BrushSpecialtyAction(id: "warm-canvas", label: "Heat the paint", tool: "paint_heat", arguments: ["points": .array(heat.points.map { point($0.x, $0.y) }), "radius": .number(heat.radius), "temperature": .number(heat.temperature)])]

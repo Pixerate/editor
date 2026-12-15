@@ -47,6 +47,15 @@ export interface RippleStrokeSummary {
   skippedLayers: string[];
 }
 
+/** The smart-ink and ferrofluid channels painted with a layer, which a ripple moves with its paint. */
+export interface RippleInks {
+  fluor?: TiledSurface;
+  thermo?: TiledSurface;
+  chroma?: TiledSurface;
+  phosphor?: TiledSurface;
+  ferro?: TiledSurface;
+}
+
 export interface RippleTarget {
   id: string;
   /** True for unlocked pixel layers (not stroke, sticker or effect layers). */
@@ -56,6 +65,7 @@ export interface RippleTarget {
   base: TiledSurface;
   baseLight?: TiledSurface | null;
   baseThick?: ThickChannels | null;
+  baseInks?: RippleInks | null;
 }
 
 export interface RippleLayerOutput {
@@ -63,6 +73,8 @@ export interface RippleLayerOutput {
   surface: TiledSurface;
   light: TiledSurface | null;
   thick: ThickChannels | null;
+  /** The ink channels the ripple moved (only those it changed), or `null`. */
+  inks: RippleInks | null;
   changed: boolean;
 }
 
@@ -97,6 +109,38 @@ function unionRect(a: RasterRect | null, b: RasterRect | null): RasterRect | nul
     width: Math.max(a.x + a.width, b.x + b.width) - x,
     height: Math.max(a.y + a.height, b.y + b.height) - y,
   };
+}
+
+/**
+ * Warps a layer's ink channels with its paint. Fluorescence and phosphor are painted colour, so they
+ * resample like it; thermochromic and chroma bytes are codes (a threshold, an ink kind) that must not
+ * mix, so they take the nearest pixel; ferrofluid is one amount per pixel, like light.
+ */
+function warpRippleInks(
+  inks: RippleInks | null | undefined,
+  field: DisplacementField,
+  options: { offset: { x: number; y: number }; selection: DisplacementSelectionMask | null }
+): { inks: RippleInks; bounds: RasterRect | null } | null {
+  if (!inks) return null;
+  const out: RippleInks = {};
+  let bounds: RasterRect | null = null;
+  let changed = false;
+  for (const [key, warp] of [
+    ['fluor', warpTiledSurfaceRgba],
+    ['thermo', warpTiledSurfaceNearest],
+    ['chroma', warpTiledSurfaceNearest],
+    ['phosphor', warpTiledSurfaceRgba],
+    ['ferro', warpTiledSurfaceChannel],
+  ] as const) {
+    const base = inks[key];
+    if (!base || base.tileCount === 0) continue;
+    const warped = warp(base, field, options);
+    if (!surfaceDiffers(warped.surface, base)) continue;
+    out[key] = warped.surface;
+    bounds = unionRect(bounds, warped.bounds);
+    changed = true;
+  }
+  return changed ? { inks: out, bounds } : null;
 }
 
 /** Computes the local ripple reach in pixels at a sample point `p` for `brush`. */
@@ -636,6 +680,7 @@ export class RippleStrokeDriver {
         surface: t.base,
         light: t.baseLight ?? null,
         thick: t.baseThick ?? null,
+        inks: null,
         changed: false,
       }));
       this.summary = { shape: primaryClass.shape, maxDisplacement: 0, layers: [], skippedLayers };
@@ -656,6 +701,7 @@ export class RippleStrokeDriver {
           surface: tgt.base,
           light: tgt.baseLight ?? null,
           thick: tgt.baseThick ?? null,
+          inks: null,
           changed: false,
         });
         continue;
@@ -708,6 +754,7 @@ export class RippleStrokeDriver {
         let puff = tgt.baseThick.puff;
         let wax = tgt.baseThick.wax;
         let flock = tgt.baseThick.flock;
+        let reflection = tgt.baseThick.reflection;
         if (puff) {
           const wPuff = warpTiledSurfaceNearest(puff, field, { offset: tgt.offset, selection: init.selection });
           puff = wPuff.surface;
@@ -723,13 +770,19 @@ export class RippleStrokeDriver {
           flock = wFlock.surface;
           layerBounds = unionRect(layerBounds, wFlock.bounds);
         }
+        if (reflection) {
+          const wReflection = warpTiledSurfaceChannel(reflection, field, { offset: tgt.offset, selection: init.selection });
+          reflection = wReflection.surface;
+          layerBounds = unionRect(layerBounds, wReflection.bounds);
+        }
         reliefChanged =
           surfaceDiffers(height, tgt.baseThick.height) ||
           surfaceDiffers(material, tgt.baseThick.material) ||
           surfaceDiffers(film, tgt.baseThick.film) ||
           (puff !== undefined && surfaceDiffers(puff, tgt.baseThick.puff!)) ||
           (wax !== undefined && surfaceDiffers(wax, tgt.baseThick.wax!)) ||
-          (flock !== undefined && surfaceDiffers(flock, tgt.baseThick.flock!));
+          (flock !== undefined && surfaceDiffers(flock, tgt.baseThick.flock!)) ||
+          (reflection !== undefined && surfaceDiffers(reflection, tgt.baseThick.reflection!));
         if (reliefChanged) {
           nextThick = {
             height,
@@ -738,13 +791,17 @@ export class RippleStrokeDriver {
             ...(puff ? { puff } : {}),
             ...(wax ? { wax } : {}),
             ...(flock ? { flock } : {}),
+            ...(reflection ? { reflection } : {}),
           };
           layerBounds = unionRect(layerBounds, unionRect(wHeight.bounds, unionRect(wMat.bounds, wFilm.bounds)));
         }
       }
 
+      const inkRes = warpRippleInks(tgt.baseInks, field, { offset: tgt.offset, selection: init.selection });
+      if (inkRes) layerBounds = unionRect(layerBounds, inkRes.bounds);
+
       const surfaceChanged = surfaceDiffers(nextSurface, tgt.base);
-      const changed = surfaceChanged || lightChanged || reliefChanged;
+      const changed = surfaceChanged || lightChanged || reliefChanged || inkRes !== null;
       if (changed) {
         changedLayers.push(tgt.id);
         bounds = unionRect(bounds, layerBounds ?? field.rect);
@@ -757,6 +814,7 @@ export class RippleStrokeDriver {
         surface: nextSurface,
         light: nextLight,
         thick: nextThick,
+        inks: inkRes?.inks ?? null,
         changed,
       });
     }
