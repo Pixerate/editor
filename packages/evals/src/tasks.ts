@@ -279,6 +279,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "secret-pen", name: "Secret pen", basedOn: "uv-marker", colour: { default: "#a855f7" } } }],
   },
   {
+    id: "ethereal-fluorescent-poster",
+    type: "ethereal",
+    host: "paint",
+    brief: "A visible day-glo fluorescent acrylic brush for poster lettering: bright neon lime in normal daylight, not invisible ink, that also glows strongly under UV blacklight.",
+    checks: [
+      { why: "visible fluorescent paint", expect: { brush: { fluorescence: { amount: { $min: 0.7 }, invisible: { $not: true } } } } },
+      { why: "thick acrylic body", expect: { brush: { behaviour: { surface: "thick" } } } },
+      defaultColour("neon lime", "g > 200 && r > 140 && b < 90"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "fluorescent-poster", name: "Fluorescent poster", basedOn: "fluorescent-acrylic", colour: { default: "#ccff00" } } }],
+  },
+  {
     id: "volatile-tight-whirl",
     type: "volatile",
     host: "paint",

@@ -5,11 +5,11 @@
     "maxPalette": 16
   },
   "counts": {
-    "presets": 149,
+    "presets": 153,
     "profiles": 4,
     "migrations": 14,
-    "editorSections": 126,
-    "editorEdits": 1785,
+    "editorSections": 127,
+    "editorEdits": 1736,
     "editorSources": 18
   },
   "files": [

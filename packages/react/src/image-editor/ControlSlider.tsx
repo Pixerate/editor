@@ -24,8 +24,7 @@ export const ControlSlider: React.FC<ControlSliderProps> = ({ spec, value, onCha
         <span>{name}</span>
         <span className="font-mono">{formatControlValue(spec, value)}</span>
       </div>
-      <ImageRange min={spec.min} max={spec.max} step={spec.step} label={name} disabled={disabled} value={value} onChange={onChange} />
-      {track && <div className="h-0.5 rounded-full opacity-70" style={{ background: track }} />}
+      <ImageRange min={spec.min} max={spec.max} step={spec.step} label={name} disabled={disabled} value={value} onChange={onChange} track={track || undefined} />
     </div>
   );
 };
