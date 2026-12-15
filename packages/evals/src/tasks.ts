@@ -170,6 +170,18 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "beetle", name: "Beetle lacquer", basedOn: "scarab-lacquer", iridescence: { pressureToThickness: 0.55 } } }],
   },
   {
+    id: "iridescent-swirling-oil",
+    type: "iridescent",
+    host: "paint",
+    brief: "A swirling oil-slick paint for the paint editor over a dark base: rainbow thin-film rings puddle across every stroke and settle into place after lifting the pen.",
+    checks: [
+      { why: "swirling oil contours", expect: { brush: { iridescence: { contour: { $min: 0.4 } } } } },
+      { why: "post-stroke settling animation", expect: { brush: { iridescence: { settle: { $min: 0.5 } } } } },
+      defaultColour("dark ink/oil base", "r < 60 && g < 60 && b < 75"),
+    ],
+    solution: [{ tool: "create_brush", args: { id: "swirling-oil", name: "Swirling oil slick", basedOn: "oil-slick", iridescence: { contour: 0.9, settle: 2.5 } } }],
+  },
+  {
     id: "strands-fox-fur",
     type: "strands",
     host: "paint",

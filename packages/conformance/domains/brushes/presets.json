@@ -2887,6 +2887,49 @@
     }
   },
   {
+    "id": "oil-slick",
+    "name": "Oil slick",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "iridescent",
+    "family": "iridescent",
+    "tip": {
+      "shape": "round",
+      "size": 36,
+      "hardness": 0.55,
+      "spacing": 0.05
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "minSize": 0.35
+    },
+    "behaviour": {
+      "surface": "thick",
+      "thick": {
+        "thickness": 0.35,
+        "gloss": 0.95,
+        "metallic": 0.35
+      }
+    },
+    "iridescence": {
+      "thickness": 520,
+      "pressureToThickness": 0.3,
+      "ior": 1.52,
+      "contour": 0.85,
+      "settle": 2.2
+    },
+    "colour": {
+      "default": "#0f172a",
+      "palette": [
+        "#0f172a",
+        "#111827",
+        "#1e1b4b",
+        "#042f2e",
+        "#1c1917"
+      ]
+    }
+  },
+  {
     "id": "pearl-glaze",
     "name": "Pearl glaze",
     "kind": "mark",

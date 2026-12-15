@@ -314,6 +314,8 @@ const IRIDESCENCE = object('Structural colour: a thin dielectric film over the p
   thickness: num(100, 1000, 'Film thickness in nanometres, 100..1000 (default 400).'),
   pressureToThickness: unit('How much pen pressure shifts the film thickness per dab, 0..1 (default 0: uniform thickness).'),
   ior: num(1.2, 2.0, 'Refractive index of the film, 1.2..2.0 (default 1.5; water/soap ~1.33, pearl ~1.55, beetle lacquer ~1.65).'),
+  contour: unit('Swirling spatial oil-slick film thickness contours and stroke-edge meniscus, 0..1 (default 0: flat film).'),
+  settle: num(0, 10, 'Post-stroke settling duration in seconds over which oil film contours flow and settle, 0..10 (default 0: instant).'),
 });
 
 const GLITTER = object('Glitter: small mirror flakes in the paint, each tilted a little from flat, that flash and sparkle as the light or view tilt changes. Shares the layer\'s film channel with iridescence: on a film the flakes take its colour (colourshift flake). Missing fields take their defaults.', {

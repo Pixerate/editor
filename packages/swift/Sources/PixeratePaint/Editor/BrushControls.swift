@@ -89,6 +89,8 @@ public let IRIDESCENCE_SLIDERS: [SliderControl] = [
     s("iridescence.thickness", "Film thickness (nm)", 100, 1000, 5),
     s("iridescence.pressureToThickness", "Pressure → thickness", 0, 1, 0.01),
     s("iridescence.ior", "Refractive index", 1.2, 2, 0.01),
+    s("iridescence.contour", "Oil contours", 0, 1, 0.01),
+    s("iridescence.settle", "Settle time (s)", 0, 10, 0.1),
 ]
 
 /// The biopaint (`culture`) sliders (appended when `brush.culture` is set).

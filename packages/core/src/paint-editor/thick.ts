@@ -20,7 +20,7 @@ import { exchangeRates, PaintExchange, TileMedium, type MixerLoad, type PaintTil
 import { SRGB_TO_LINEAR, linearToSrgb8 } from '../paint/wet/film';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
-import { TILE, TiledSurface, finishTile, readRegion, surfaceFromSavedPixels, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
+import { TILE, TiledSurface, finishTile, readRegion, surfaceFromSavedPixels, tileCoord, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
 import { decodePng, parseDataUrl, pngDataUrl } from '../raster/png';
 import { GLITTER_SIZES, glitterSizeIndex, type FlockSettings, type GlitterSettings, type IridescenceSettings } from './brush-model';
 import type { PaintBrush } from './brushes';
@@ -558,11 +558,124 @@ function expand(t: Tile, channels: 1 | 4): Uint8ClampedArray {
   return out;
 }
 
+/** Bilinearly interpolated value noise on `[0, 1)` over `hash2`, bit-exact with Swift `smoothNoise2`. */
+export function smoothNoise2(x: number, y: number, salt: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy, salt);
+  const b = hash2(ix + 1, iy, salt);
+  const c = hash2(ix, iy + 1, salt);
+  const d = hash2(ix + 1, iy + 1, salt);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+/**
+ * Spatial thin-film thickness (nm, clamped to `100..1000`) with swirling domain-warped oil-slick
+ * contours and a stroke-edge meniscus scaled by `contour` (`0..1`).
+ */
+export function oilContourNm(wx: number, wy: number, baseNm: number, contour: number, edgeFactor: number): number {
+  if (!(contour > 0)) return Math.max(100, Math.min(1000, baseNm));
+  const sx = wx / 48;
+  const sy = wy / 48;
+  const qx = smoothNoise2(sx, sy, 0x51a1) * 2 - 1;
+  const qy = smoothNoise2(sx + 5.2, sy + 1.3, 0x51a2) * 2 - 1;
+  const wx2 = sx + qx * 1.15;
+  const wy2 = sy + qy * 1.15;
+  const n1 = smoothNoise2(wx2, wy2, 0x51a3) * 2 - 1;
+  const n2 = smoothNoise2(wx2 * 2.1 + 3.7, wy2 * 2.1 - 2.4, 0x51a4) * 2 - 1;
+  const swirl = n1 * 0.72 + n2 * 0.28;
+  const meniscus = (edgeFactor - 0.5) * 140;
+  return Math.max(100, Math.min(1000, baseNm + contour * (swirl * 360 + meniscus)));
+}
+
+/**
+ * Post-stroke oil-slick settle flux (`1 -> 0` with cubic ease-out): returns exact `0` at and past
+ * `durationMs`.
+ */
+export function oilSettleFlux(elapsedMs: number, durationMs: number): number {
+  if (!(durationMs > 0) || elapsedMs >= durationMs) return 0;
+  const u = Math.max(0, Math.min(1, elapsedMs / durationMs));
+  const r = 1 - u;
+  return r * r * r;
+}
+
+/** Triangle-wave mirrors a shifted thickness back into the `100..1000` nm channel encoding. */
+export function foldFilmNm(nm: number): number {
+  const x = (nm - 100) / 900;
+  const m = x - 2 * Math.floor(x / 2);
+  const t = m <= 1 ? m : 2 - m;
+  return 100 + t * 900;
+}
+
+/** Per-stroke thin-film settle mask & metadata used by view-only post-stroke settling animations. */
+export interface FilmSettleData {
+  mask: TiledSurface;
+  duration: number;
+  contour: number;
+}
+
+/**
+ * View-only oil-slick settling frame: shifts the committed thin-film thickness across `mask` by
+ * flowing domain contours parameterized by `flux` (`1 -> 0`), returning `baseFilm` when settled.
+ */
+export function renderFilmSettleSurface(
+  baseFilm: TiledSurface,
+  mask: TiledSurface,
+  offset: { x: number; y: number },
+  contour: number,
+  flux: number,
+): TiledSurface {
+  if (!(flux > 0) || mask.tiles.size === 0) return baseFilm;
+  const out = new Map(baseFilm.tiles);
+  const span = 0.45 + 0.55 * contour;
+  const drift = (1 - flux) * 2.2;
+  for (const [key, maskTile] of mask.tiles) {
+    const baseTile = baseFilm.tiles.get(key);
+    if (!baseTile) continue;
+    const { tx, ty } = tileCoord(key);
+    const data = new Uint8ClampedArray(expand(baseTile, 4));
+    const mData = expand(maskTile, 1);
+    const ox = tx * TILE + offset.x;
+    const oy = ty * TILE + offset.y;
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) {
+        const p = y * TILE + x;
+        const i = p * 4;
+        const mv = mData[p];
+        if (mv === 0 || data[i + 3] === 0) continue;
+        const wx = ox + x;
+        const wy = oy + y;
+        const weight = mv / 255;
+        const fx = wx / 44 + drift;
+        const fy = wy / 44 - drift * 0.65;
+        const flow =
+          (smoothNoise2(fx, fy, 0x51b1) * 2 - 1) * 0.65 +
+          (smoothNoise2(fx * 1.9 - drift * 0.8, fy * 1.9 + drift * 0.5, 0x51b2) * 2 - 1) * 0.35;
+        const deltaNm = flux * weight * span * (180 + flow * 240);
+        const baseNm = 100 + (data[i] / 255) * 900;
+        const nm = foldFilmNm(baseNm + deltaNm);
+        data[i] = Math.round(((nm - 100) / 900) * 255);
+      }
+    }
+    const finished = finishTile(data, 4, 0);
+    if (finished) out.set(key, finished);
+    else out.delete(key);
+  }
+  return new TiledSurface(4, out, 0);
+}
+
 /** Live thin-film iridescence buffer for any stroke engine (deposits or erases into 4-channel `ThickChannels.film`). */
 export class FilmBuffer {
   private readonly tiles = new Map<TileKey, Uint8ClampedArray>();
   /** Flocked velvet laid or erased by this stroke (it rides with the film: see `flock.ts`). */
   private readonly flockTiles = new Map<TileKey, Uint8ClampedArray>();
+  /** Per-pixel mask of where this stroke deposited settling iridescence (1-channel, 0..255). */
+  private readonly settleMaskTiles = new Map<TileKey, Uint8ClampedArray>();
+  private settleInfo: { duration: number; contour: number } | null = null;
 
   constructor(
     private readonly base: TiledSurface,
@@ -641,12 +754,28 @@ export class FilmBuffer {
     return t;
   }
 
+  private settleMaskTile(tx: number, ty: number): Uint8ClampedArray {
+    const key = tileKeyIn(tx, ty);
+    if (key < 0) return outsideTile(1);
+    let t = this.settleMaskTiles.get(key);
+    if (!t) {
+      t = new Uint8ClampedArray(TILE * TILE);
+      this.settleMaskTiles.set(key, t);
+    }
+    return t;
+  }
+
   /** Deposits thin-film iridescence over `rect` with per-pixel `coverage` (0..1) scaled by `strength` (0..1). */
   deposit(rect: RasterRect, coverage: ArrayLike<number>, strength: number, ir: IridescenceSettings, pressure = 0.5): void {
     if (strength <= 0) return;
-    const nm = Math.max(100, Math.min(1000, ir.thickness * (1 + ir.pressureToThickness * (pressure - 0.5) * 2)));
-    const rByte = Math.round(((nm - 100) / 900) * 255);
+    const baseNm = Math.max(100, Math.min(1000, ir.thickness * (1 + ir.pressureToThickness * (pressure - 0.5) * 2)));
+    const flatRByte = Math.round(((baseNm - 100) / 900) * 255);
     const gByte = Math.round(((ir.ior - 1.2) / 0.8) * 255);
+    const contour = ir.contour ?? 0;
+    const settle = ir.settle ?? 0;
+    const hasContour = contour > 0;
+    const hasSettle = settle > 0;
+    if (hasSettle) this.settleInfo = { duration: settle, contour };
     const ox = this.offset.x;
     const oy = this.offset.y;
     for (let yy = 0, p = 0; yy < rect.height; yy++) {
@@ -654,18 +783,28 @@ export class FilmBuffer {
         const wx = rect.x + xx;
         const wy = rect.y + yy;
         const m = this.maskAt(wx, wy);
-        const c = Math.min(1, coverage[p] * strength * m);
+        const cov = Number(coverage[p]);
+        const c = Math.min(1, cov * strength * m);
         if (c <= 0) continue;
         const lx = wx - ox;
         const ly = wy - oy;
-        const t = this.tile(Math.floor(lx / TILE), Math.floor(ly / TILE));
-        const i = ((ly & 255) * TILE + (lx & 255)) * 4;
+        const tx = Math.floor(lx / TILE);
+        const ty = Math.floor(ly / TILE);
+        const t = this.tile(tx, ty);
+        const localIdx = (ly & 255) * TILE + (lx & 255);
+        const i = localIdx * 4;
+        const rByte = hasContour ? Math.round(((oilContourNm(wx, wy, baseNm, contour, cov) - 100) / 900) * 255) : flatRByte;
         const prevA = t[i + 3] / 255;
         const nextA = prevA + c * (1 - prevA);
         const w = nextA > 0 ? c / nextA : 1;
         t[i] = Math.round(t[i] + (rByte - t[i]) * w);
         t[i + 1] = Math.round(t[i + 1] + (gByte - t[i + 1]) * w);
         t[i + 3] = Math.round(nextA * 255);
+        if (hasSettle) {
+          const mt = this.settleMaskTile(tx, ty);
+          const mc = Math.round(c * 255);
+          if (mc > mt[localIdx]) mt[localIdx] = mc;
+        }
       }
     }
   }
@@ -773,6 +912,18 @@ export class FilmBuffer {
     }
     return new TiledSurface(4, out, 0);
   }
+
+  /** Settling mask and timing when this stroke laid iridescence with `settle > 0`, or null. */
+  settleData(): FilmSettleData | null {
+    if (!this.settleInfo || !this.settleMaskTiles.size) return null;
+    const out = new Map<TileKey, Tile>();
+    for (const [k, d] of this.settleMaskTiles) {
+      const t = finishTile(new Uint8ClampedArray(d), 1, 0);
+      if (t) out.set(k, t);
+    }
+    if (!out.size) return null;
+    return { mask: new TiledSurface(1, out, 0), duration: this.settleInfo.duration, contour: this.settleInfo.contour };
+  }
 }
 
 export interface ThickStrokeInit {
@@ -864,6 +1015,11 @@ export class ThickStrokeDriver {
   /** Opens copy `index` (a portal exit, #1011) at raw sample `from`. */
   openCopy(index: number, from: number): void {
     this.gate.open(index, from);
+  }
+
+  /** Settling thin-film animation metadata for `iridescence.settle > 0`, or null. */
+  filmSettleData(): FilmSettleData | null {
+    return this.film?.settleData() ?? null;
   }
 
   /** The channels with the stroke so far (new objects whenever they changed). */

@@ -670,6 +670,15 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     iridescence: { thickness: 340, pressureToThickness: 0.8, ior: 1.33 },
     colour: { default: { light: '#0284c7', dark: '#bae6fd' }, palette: [{ light: '#0284c7', dark: '#bae6fd' }, '#f472b6', '#a78bfa', '#34d399'] },
   },
+  // Oil slick: glossy dark paint coated in an organic swirling thin-film puddle that shimmers and settles after painting.
+  {
+    id: 'oil-slick', name: 'Oil slick', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
+    tip: { shape: 'round', size: 36, hardness: 0.55, spacing: 0.05 },
+    dynamics: { smoothing: 0.3, minSize: 0.35 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.35, gloss: 0.95, metallic: 0.35 } },
+    iridescence: { thickness: 520, pressureToThickness: 0.3, ior: 1.52, contour: 0.85, settle: 2.2 },
+    colour: { default: '#0f172a', palette: ['#0f172a', '#111827', '#1e1b4b', '#042f2e', '#1c1917'] },
+  },
   // Pearl glaze: a flat nacre glaze with gentle interference colour shifts.
   {
     id: 'pearl-glaze', name: 'Pearl glaze', kind: 'mark', medium: 'paint', variety: 'iridescent', family: 'iridescent',
