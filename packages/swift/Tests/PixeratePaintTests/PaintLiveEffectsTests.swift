@@ -69,6 +69,30 @@ final class PaintLiveEffectsTests: XCTestCase {
         XCTAssertEqual(moves[0].kind, "retreat")
         XCTAssertEqual(moves[0].from, near.strokeId)
         XCTAssertLessThan(moves[0].moved.x, 0)
+        XCTAssertNotNil(moves[0].area)
+    }
+
+    func testShyPaintBendsOnlyTheEndAStrokeComesNear() throws {
+        let c = try PaintEditorController(width: 320, height: 128)
+        _ = try live(c, "skittish", [PenPoint(x: 16, y: 64, pressure: 1), PenPoint(x: 304, y: 64, pressure: 1)], color: "#0369a1", seed: 4)
+        let before = c.compositePixels()
+        let near = try live(c, "marker", [PenPoint(x: 4, y: 90, pressure: 1), PenPoint(x: 36, y: 90, pressure: 1)], color: "#0f172a", seed: 5)
+        let move = try XCTUnwrap(near.shyMoves?.first)
+        XCTAssertEqual(move.kind, "retreat")
+        XCTAssertLessThan(move.moved.y, 0)
+        let area = try XCTUnwrap(move.area)
+        XCTAssertLessThan(area.x + area.width, 200)
+        // The far end stays exactly where it was laid.
+        let after = c.compositePixels()
+        for y in 0 ..< 128 {
+            for x in 200 ..< 320 {
+                let k = (y * 320 + x) * 4
+                XCTAssertEqual(Array(after.data[k ..< k + 4]), Array(before.data[k ..< k + 4]), "pixel \(x), \(y)")
+            }
+        }
+        XCTAssertNotNil(c.shyState?.entries.first?.bend)
+        _ = c.undo()
+        XCTAssertNil(c.shyState?.entries.first?.bend)
     }
 
     func testALiveWeatheringStrokeShowsOnlyThePaintItKeeps() throws {

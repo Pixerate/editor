@@ -5676,6 +5676,12 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: Inside `<Tooltip>{#snippet children(props)}{@render children(props)}{/snippet}</Tooltip>`, the inner `children` snippet shadows the prop of the same name, so the snippet renders itself.
 - **Solution / Workaround**: Rename the prop when destructuring (`let { children: trigger } = $props()`) and render `trigger` inside the inner snippet.
 
+### [core|swift/paint] A Shy Stroke's Recorded Points Are Too Few to Bend
+
+- **Issue / Symptom**: Bending only part of a shy stroke (#839 local flinch) moved nothing visible, or moved the whole stroke, for a stroke painted from two points (`paint_stroke` with a start and an end): its path had one segment, so a bend could only move its ends.
+- **Root Cause**: `RecordedStroke.points` holds the pen points as given, not the dabs, and a straight drag from an agent or a test has only two of them. A bend moves path points, so a path with few points has nothing between its ends to move.
+- **Solution / Workaround**: Shy paint measures and bends `shyShape(points)`, the path resampled every 4 px along its length (at most 128 points), and saves each point's shift as the entry's `bend`. Any feature that deforms part of a recorded stroke should resample it the same way first. Keep the resampling in `shy.ts` and `Shy.swift` identical (√ rather than `Math.hypot`), or the saved bend no longer lines up with the shape and the ports disagree.
+
 ### [core/paint] Wax That Runs Out Loses Volume at the Height Ceiling and in Byte Rounding
 
 - **Issue / Symptom**: While making molten encaustic wax run out of its stroke (`meltWax` in `wax.ts` and `Wax.swift`), a tilted canvas made the total relief fall by thousands of levels, and the first run-out tests found wax pixels with a height of 0.

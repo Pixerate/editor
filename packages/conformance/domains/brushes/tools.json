@@ -2065,11 +2065,11 @@
             ]
           },
           "shy": {
-            "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+            "description": "Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
             "anyOf": [
               {
                 "type": "object",
-                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                "description": "Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
                 "properties": {
                   "reach": {
                     "type": "number",
@@ -2081,7 +2081,7 @@
                     "type": "number",
                     "minimum": 1,
                     "maximum": 40,
-                    "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                    "description": "The most its nearest part retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
                   },
                   "recover": {
                     "type": "number",
@@ -2097,6 +2097,12 @@
                       "both"
                     ],
                     "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                  },
+                  "falloff": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 400,
+                    "description": "How far one flinch spreads along the stroke, px from its point nearest the stroke that scared it (8..400, default 48): the move fades smoothly to nothing there, so the stroke bends away and its far parts stay put. Never less than twice the move, so the paint stays joined. Large values move a short stroke almost as one piece."
                   }
                 },
                 "additionalProperties": false
@@ -4526,11 +4532,11 @@
             ]
           },
           "shy": {
-            "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+            "description": "Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
             "anyOf": [
               {
                 "type": "object",
-                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                "description": "Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
                 "properties": {
                   "reach": {
                     "type": "number",
@@ -4542,7 +4548,7 @@
                     "type": "number",
                     "minimum": 1,
                     "maximum": 40,
-                    "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                    "description": "The most its nearest part retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
                   },
                   "recover": {
                     "type": "number",
@@ -4558,6 +4564,12 @@
                       "both"
                     ],
                     "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                  },
+                  "falloff": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 400,
+                    "description": "How far one flinch spreads along the stroke, px from its point nearest the stroke that scared it (8..400, default 48): the move fades smoothly to nothing there, so the stroke bends away and its far parts stay put. Never less than twice the move, so the paint stays joined. Large values move a short stroke almost as one piece."
                   }
                 },
                 "additionalProperties": false

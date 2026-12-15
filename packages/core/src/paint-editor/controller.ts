@@ -117,7 +117,7 @@ import { ELASTIC_DT, ELASTIC_PLUCK_REACH, MAX_ELASTIC, MAX_ELASTIC_ADVANCE, MAX_
 import { infectionLimit, infectionReach, infectionSeeds, infectionStateFromJSON, infectionStateToJSON, spreadInfection, MAX_INFECTIONS, MAX_INFECTION_ADVANCE, type InfectionEntry } from './infection';
 import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
 import { timeComposite, timeDepth, type TimeReach } from './time';
-import { describeShy, moveShyFootprint, shyBounds, shyCentroid, shyClampMove, shyNearest, shyPath, shyRetreat, shyStateFromJSON, shyStateToJSON, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
+import { describeShy, shyBend, shyBendOf, shyBendRadius, shyBendSource, shyBlendSource, shyBounds, shyCentroid, shyClampMove, shyEntryShape, shyNearest, shyPath, shyPeak, shyReached, shyRetreat, shyShape, shyStateFromJSON, shyStateToJSON, warpShyFootprint, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
 import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
 import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
@@ -7338,8 +7338,9 @@ export class PaintEditorController {
 
   /**
    * `next` with its shy strokes answering one undo step from `base`: each shy stroke that a
-   * stroke laid in this step came within reach of retreats (its footprint pixels move away, whole
-   * px, kept on the canvas); one left alone creeps back by its `recover`; shy strokes laid in this
+   * stroke laid in this step came within reach of retreats (the part nearest that stroke bends
+   * away, falling off over its `falloff`, its footprint pixels warped with it and kept on the
+   * canvas); one left alone creeps back by its `recover`; shy strokes laid in this
    * step start being watched; one whose layer was cleared or deleted, or whose stroke is gone,
    * stops. Pen-down strokes only, so a replay of the same tools moves the same paint.
    */
@@ -7367,7 +7368,8 @@ export class PaintEditorController {
         entries.push(e);
         continue;
       }
-      const path = shyPath(stroke.points, e.offset);
+      const laid = shyShape(stroke.points);
+      const path = shyEntryShape(laid, e);
       const radius = this.shyRadius(stroke);
       let near: { gap: number; from: ShyPoint; to: ShyPoint; by: string } | null = null;
       for (const b of intruders) {
@@ -7377,21 +7379,58 @@ export class PaintEditorController {
         const gap = n.d - radius - (paint ? b.brush.tip.size / 2 : 0);
         if (gap < s.reach && (!near || gap < near.gap)) near = { gap, from: n.from, to: n.to, by: b.id };
       }
-      let move: { x: number; y: number };
-      if (near) move = shyRetreat(s, near.gap, near.from, near.to, shyCentroid(path));
-      else if (s.recover > 0 && (e.offset.x || e.offset.y)) {
-        const home = (v: number) => (v === 0 ? 0 : -Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * s.recover)));
-        move = { x: home(e.offset.x), y: home(e.offset.y) };
+      // A retreat bends the part of the stroke nearest the intruder away from it, falling off to
+      // nothing `falloff` px along; a creep back moves each part that fraction of its own way home.
+      let after: ShyPoint[];
+      let source: (x: number, y: number) => { x: number; y: number };
+      let shift: number;
+      let moved: { x: number; y: number };
+      if (near) {
+        const at = near.to;
+        let move = shyRetreat(s, near.gap, near.from, near.to, shyCentroid(path));
+        const reachR = shyBendRadius(s.falloff, move, path);
+        move = shyClampMove(shyBounds(shyReached(path, at, reachR), radius), move, next.canvas.width, next.canvas.height);
+        const bendR = shyBendRadius(s.falloff, move, path);
+        after = shyBend(path, at, move, bendR);
+        source = (x, y) => shyBendSource({ x, y }, at, move, bendR);
+        shift = Math.max(Math.abs(move.x), Math.abs(move.y));
+        moved = move;
+      } else if (s.recover > 0 && path.some((p, i) => p.x !== laid[i].x || p.y !== laid[i].y)) {
+        after = path.map((p, i) => {
+          const dx = p.x - laid[i].x;
+          const dy = p.y - laid[i].y;
+          const m = Math.sqrt(dx * dx + dy * dy);
+          if (!(m > 0)) return { x: p.x, y: p.y };
+          const k = Math.min(m, Math.max(1, m * s.recover)) / m;
+          return { x: p.x - dx * k, y: p.y - dy * k };
+        });
+        const before = path;
+        const home = after;
+        source = (x, y) => shyBlendSource({ x, y }, before, home);
+        shift = 0;
+        for (let i = 0; i < path.length; i++) shift = Math.max(shift, Math.abs(path[i].x - after[i].x), Math.abs(path[i].y - after[i].y));
+        moved = shyPeak(path, after);
       } else {
         entries.push(e);
         continue;
       }
-      move = shyClampMove(shyBounds(path, radius), move, next.canvas.width, next.canvas.height);
-      const surface = moveShyFootprint(layer.surface, path, radius, move, layer.offset);
+      const warped = near && !moved.x && !moved.y ? { surface: layer.surface, area: null } : warpShyFootprint(layer.surface, path, after, radius, source, shift, layer.offset);
+      const surface = warped.surface;
       if (surface !== layer.surface) layers = mapLayer(layers, e.layerId, (l) => ({ ...(l as PaintPixelLayer), surface }));
-      const moved: ShyEntry = { ...e, offset: { x: e.offset.x + move.x, y: e.offset.y + move.y }, retreats: e.retreats + (near ? 1 : 0) };
-      entries.push(moved);
-      moves.push({ id: e.id, strokeId: e.strokeId, kind: near ? 'retreat' : 'recover', moved: move, offset: { ...moved.offset }, ...(near ? { from: near.by } : {}), ...(!move.x && !move.y ? { cornered: true } : {}) });
+      const bend = shyBendOf(laid, after, e.offset);
+      const { bend: _was, ...rest } = e;
+      const updated: ShyEntry = { ...rest, ...(bend ? { bend } : {}), retreats: e.retreats + (near ? 1 : 0) };
+      entries.push(updated);
+      moves.push({
+        id: e.id,
+        strokeId: e.strokeId,
+        kind: near ? 'retreat' : 'recover',
+        moved,
+        offset: shyPeak(laid, shyEntryShape(laid, updated)),
+        ...(near ? { from: near.by, at: { x: Math.round(near.to.x) || 0, y: Math.round(near.to.y) || 0 } } : {}),
+        ...(warped.area ? { area: warped.area } : {}),
+        ...(near && !moved.x && !moved.y ? { cornered: true } : {}),
+      });
     }
     for (const s of born) {
       if (!s.brush.shy || entries.length >= MAX_SHY || !isPixelLayer(findLayer(layers, s.layerId)?.layer)) continue;
@@ -7409,7 +7448,10 @@ export class PaintEditorController {
     return {
       shy: entries.map((e) => {
         const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
-        return describeShy(e, stroke ? shyBounds(shyPath(stroke.points, e.offset), this.shyRadius(stroke)) : null, stroke?.brush.shy ?? null);
+        if (!stroke) return describeShy(e, e.offset, null, null);
+        const laid = shyShape(stroke.points);
+        const now = shyEntryShape(laid, e);
+        return describeShy(e, shyPeak(laid, now), shyBounds(now, this.shyRadius(stroke)), stroke.brush.shy ?? null);
       }),
     };
   }
