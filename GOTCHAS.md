@@ -26,6 +26,11 @@ All contributors and AI assistants should check this file before starting work a
 - **Issue / Symptom**: In Swash's Formatted view, clicking an empty task item saved as `- [ ]` with no trailing space put the caret on the next line.
 - **Root Cause**: `MarkdownBlockParser.postProcess` accepts a space, tab or line break after `]` and made the task marker run through that character, so the marker was `[ ]\n` (or `[ ]\r` in a CRLF file). Editors hide markers, so the line break was hidden with it and the line had nowhere for the caret to rest.
 - **Solution / Workaround**: The marker takes a trailing space or tab but stops at `]` when a line break follows. `ParserChecks.markerCases` covers LF and CRLF. Swash also trims trailing CR/LF from list markers in its styler (Swash GOTCHAS #210), so either fix alone keeps the caret on the line.
+### [monorepo] `node_modules/.vitest-cache` Grows Without Limit and Fills the Disk
+
+- **Issue / Symptom**: Worktrees with active sessions reached 4–5 GB, and several at once filled the disk. `du` blamed `node_modules`, but the packages themselves were about 680 MB (most of it shared with the pnpm store); the rest was `node_modules/.vitest-cache`, 2.6–3.5 GB and over 13,000 entries, many of them 5.7 MB copies of the same module.
+- **Root Cause**: Vitest 5's `fsModuleCache` is on by default and stores each transformed module under a content hash in `node_modules/.vitest-cache`. Editing a source file and running tests again writes a new entry and leaves the old one, and Vitest never prunes them; reinstalling dependencies is the only thing that resets it.
+- **Solution / Workaround**: Run `pnpm exec vitest --clearCache` at the end of a task (Agents.md section 7); it deletes all of Vitest's caches without running tests. Don't turn `fsModuleCache` off: it speeds up cold starts. `node_modules` itself isn't the problem: pnpm clones packages from its store (copy-on-write on APFS), so `du` counts them in every checkout although they share disk blocks.
 
 ### [core|swift/paint] Effect Paints Must Be Checked Painted Live, Not Only Through `paint_stroke`
 
