@@ -140,3 +140,15 @@ export function inwardDistance(side: PanelSide, translation: PanelPoint): number
 export function tuckSlidesVertically(side: PanelSide): boolean {
   return side === 'left' || side === 'right';
 }
+
+/**
+ * How far magnetism draws a panel `distance` away from a target towards it, between `pull`
+ * (where it snaps: drawn the whole way) and `magnet` (not at all). Eases in, so the pull grows
+ * as the panel nears, and the panel never passes the target or moves against the pointer.
+ */
+export function magnetPull(distance: number, pull: number, magnet: number): number {
+  if (distance <= pull) return distance;
+  if (distance >= magnet || magnet <= pull) return 0;
+  const t = (magnet - distance) / (magnet - pull);
+  return pull * t * t;
+}
