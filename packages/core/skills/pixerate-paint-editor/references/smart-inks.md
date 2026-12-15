@@ -7,8 +7,9 @@ on the paper.
 ## UV-fluorescent ink (`fluorescence`)
 
 - **Facet**: `fluorescence: { amount: 0..1, invisible?: boolean }` (or a bare number `0..1` as a
-  shorthand for `{ amount }` in brush specs). Preset: `uv-marker` (`amount: 0.9, invisible: true`,
-  cyan `#00ffd5`).
+  shorthand for `{ amount }` in brush specs). Presets:
+  - Invisible UV ink (`invisible: true`): `uv-marker` (cyan `#22d3ee`).
+  - Visible day-glo fluorescent paints (`invisible: false` with subtle daylight self-luminance `light: { amount: 0.3..0.35, spill: { radius: 0 } }` and full UV glow): `fluorescent-acrylic` (thick flat impasto, hot pink), `fluorescent-marker` (lime ink marker), `fluorescent-spray` (scatter mist, orange) and `fluorescent-bristle` (tufted acrylic bristle, cyan).
 - **How it paints**: each stroke writes its fluorescent emission (`[r, g, b, alpha * amount]`) into
   the target layer's `doc.fluor[layerId]` surface in layer space.
   - With `invisible: false` (default), the stroke lays normal daylight pigment onto the layer's
