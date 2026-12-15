@@ -21,6 +21,12 @@ All contributors and AI assistants should check this file before starting work a
 
 ## Entries
 
+### [core|swift/paint] A Twin That Paints on an Empty Channel Must Keep the Tiles It Never Reached
+
+- **Issue / Symptom**: Several thermochromic (TypeScript) or photochromic / hydrochromic (both engines) strokes on one layer: only the latest reacted to heat, sun or water, plus any earlier stroke sharing its 256 px tiles.
+- **Root Cause**: Inks with their own colour paint their twin on an empty channel (`emptyThermo()` / `emptyChroma()`), then `finalizeThermoStroke` / `finalizeChromaStroke` merge it into the layer's channel. The merge treated a tile missing from the twin's output as erased and deleted it, so every earlier tile this stroke didn't reach was dropped.
+- **Solution / Workaround**: A tile missing from a twin that started empty is one the stroke left alone: keep the layer's tile. Test multi-stroke channels with strokes in different tiles (300+ px apart); strokes close together share tiles and hide the bug.
+
 ### [core|swift/paint] Effect Paints Must Be Checked Painted Live, Not Only Through `paint_stroke`
 
 - **Issue / Symptom**: Painted stroke by stroke (`beginStroke` → `push` → `end`, as an app or `PaintDirector` paints) with the wet clock running, (1) shy paint moved but the result never said so (`shyMoves` missing), (2) a weathering stroke showed its full paint while the pen was down and then vanished at pen-up on a flat sheet, and (3) `wet-vortex` (or any vortex on a wet layer) changed about 2 pixels of a wet wash.
