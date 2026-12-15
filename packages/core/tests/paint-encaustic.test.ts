@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PaintEditorController, createPaintEditorToolProvider } from '../src/paint-editor';
-import { MAX_WAX_PASSES, meltWax, waxBytes, waxMeltOf } from '../src/paint-editor/wax';
+import { MAX_WAX_PASSES, meltWax, waxBytes, waxMeltOf, waxRunFloor, waxTilt } from '../src/paint-editor/wax';
+import { emptyThickChannels, type ThickChannels } from '../src/paint-editor/thick';
 import { puffThresholdByte } from '../src/paint-editor/puff';
 import { createHeatField } from '../src/paint-editor/heat';
 import { engineChanges } from '../src/paint-editor/brush-library';
@@ -9,7 +10,7 @@ import { brushSpecialtyGuides } from '../src/paint-editor/specialty-guides';
 import { BRUSH_HOST_PROFILES, createBrushLibrary, createBrushLibraryToolProvider, resolveBrush, BRUSH_PRESETS } from '../src/brushes';
 import { normalizeBrushSpec } from '../src/brushes/normalize';
 import { ToolRegistry } from '../src/tools/registry';
-import { readPixel, readRegion, type TiledSurface } from '../src/raster/surface';
+import { readPixel, readRegion, TiledSurface, writeRegion } from '../src/raster/surface';
 
 const W = 200;
 const H = 120;
@@ -54,8 +55,10 @@ describe('encaustic wax', () => {
     const after = ch(c);
     expect(roughness(after.height, 88, 40, 24, 40)).toBeLessThan(rough * 0.6);
     expect(readPixel(after.material, 98, 60)[0]).toBeGreaterThan(readPixel(before.material, 98, 60)[0]);
-    // Nothing is spent: the wax is still there to melt again.
-    expect(after.wax).toBe(before.wax);
+    // Nothing is spent: every wax pixel is still wax, there to melt again.
+    const was = readRegion(before.wax!, { x: 0, y: 0, width: W, height: H });
+    const now = readRegion(after.wax!, { x: 0, y: 0, width: W, height: H });
+    for (let i = 0; i < was.length; i += 4) if (was[i] > 0) expect(now[i]).toBe(was[i]);
     c.undo();
     expect(ch(c).height).toBe(before.height);
   });
@@ -74,7 +77,7 @@ describe('encaustic wax', () => {
     expect(Math.abs(sum(m.thick.height) - sum(ch0.height))).toBeLessThan(m.pixels * 0.5);
   });
 
-  it('blends neighbouring colours where both are molten, and flows only into wax', () => {
+  it('blends neighbouring colours where both are molten, and leaves paint the wax does not reach alone', () => {
     const c = editor();
     waxBand(c, 70, '#ff0000', { blend: 1, flow: 1 });
     waxBand(c, 88, '#0000ff', { blend: 1, flow: 1 });
@@ -130,6 +133,191 @@ describe('encaustic wax', () => {
     waxBand(c, 90, '#c2410c');
     c.updateLayer(c.document.activeLayerId!, { locks: { pixels: true } });
     expect(heatAt(c, 100).melted).toEqual([]);
+  });
+});
+
+describe('molten wax runs out of its stroke', () => {
+  const all = { x: 0, y: 0, width: W, height: H };
+  /** One straight vertical stroke of a wax preset at x = 100. */
+  const waxLine = (brushId: string, tilt?: number) => {
+    const c = editor();
+    c.paintStroke({ brushId, color: '#c2410c', seed: 3, points: Array.from({ length: 12 }, (_, i) => ({ x: 100, y: 30 + i * 5, pressure: 1 })) });
+    if (tilt !== undefined) c.setCanvasTilt({ angle: 60, direction: tilt });
+    return c;
+  };
+  /** Heats the middle of the canvas and keeps it hot for a while: what a wax painter does with a heat gun. */
+  const heatLong = (c: PaintEditorController) => {
+    const first = c.paintHeat({ points: [{ x: 100, y: 57 }], radius: 60 });
+    for (let i = 0; i < 3; i++) c.advanceHeat(10);
+    return first;
+  };
+  const waxPixels = (c: PaintEditorController) => {
+    const d = readRegion(ch(c).wax!, all);
+    const out: number[] = [];
+    for (let p = 0; p < W * H; p++) if (d[p * 4] > 0) out.push(p);
+    return out;
+  };
+  const volume = (c: PaintEditorController) => readRegion(ch(c).height, all).reduce((a, v) => a + v, 0);
+  /** Height-weighted mean x of the relief. */
+  const centreX = (c: PaintEditorController) => {
+    const d = readRegion(ch(c).height, all);
+    let s = 0;
+    let m = 0;
+    for (let p = 0; p < W * H; p++) {
+      s += d[p] * (p % W);
+      m += d[p];
+    }
+    return s / m;
+  };
+
+  it('runs onto bare paper past its stroke, carrying its colour, height and settings there as new wax', () => {
+    const c = waxLine('encaustic-wax');
+    const before = new Set(waxPixels(c));
+    const r = heatLong(c);
+    expect(r.melted[0].ran).toBeGreaterThan(20);
+    const ran = waxPixels(c).filter((p) => !before.has(p));
+    expect(ran.length).toBeGreaterThan(100);
+    const wax = readRegion(ch(c).wax!, all);
+    const height = readRegion(ch(c).height, all);
+    const color = readRegion(surface(c), all);
+    const bytes = waxBytes({ melt: 0.4, flow: 0.6, blend: 0.5 });
+    expect(ran.filter((p) => height[p] >= 4).length).toBeGreaterThan(50);
+    for (const p of ran) {
+      expect([wax[p * 4 + 1], wax[p * 4 + 2], wax[p * 4 + 3]]).toEqual(bytes);
+      if (height[p] < 4) continue;
+      // The wax's own orange, over what was bare paper.
+      expect(color[p * 4 + 3]).toBeGreaterThan(0);
+      expect(color[p * 4]).toBeGreaterThan(color[p * 4 + 2] + 60);
+    }
+    // The new wax melts, sets and reheats like the rest.
+    c.clearHeat();
+    const set = ch(c).height;
+    expect(c.paintHeat({ points: [{ x: 100, y: 57 }], radius: 60 }).melted[0].pixels).toBeGreaterThan(before.size);
+    expect(ch(c).height).not.toBe(set);
+  });
+
+  it('runs onto ordinary paint beside it, hiding it where it is thick and glazing it where it is thin', () => {
+    const size = 48;
+    const field = createHeatField(size, size);
+    field.cells.fill(1);
+    field.max = 1;
+    const rect = { x: 0, y: 0, width: size, height: size };
+    const fill = (channels: 1 | 4, at: (x: number, y: number) => number[]) => {
+      const d = new Uint8ClampedArray(size * size * channels);
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) d.set(at(x, y), (y * size + x) * channels);
+      return writeRegion(new TiledSurface(channels, new Map(), 0), rect, d);
+    };
+    const inWax = (x: number, y: number) => x >= 20 && x < 28 && y >= 20 && y < 28;
+    // A block of red wax on a field of flat green paint.
+    const color = fill(4, (x, y) => (inWax(x, y) ? [255, 0, 0, 255] : [0, 200, 0, 255]));
+    const thick: ThickChannels = { ...emptyThickChannels(), height: fill(1, (x, y) => [inWax(x, y) ? 120 : 0]), wax: fill(4, (x, y) => (inWax(x, y) ? [255, ...waxBytes({ melt: 0.4, flow: 0.9, blend: 0.5 })] : [0, 0, 0, 0])) };
+    const m = meltWax(color, thick, { x: 0, y: 0 }, field, MAX_WAX_PASSES)!;
+    expect(m.ran).toBeGreaterThan(50);
+    const near = readPixel(m.color, 28, 24);
+    const edge = readPixel(m.thick.height, 28, 24)[0];
+    expect(readPixel(m.thick.wax!, 28, 24)[0]).toBe(255);
+    expect(near[0]).toBeGreaterThan(near[1]);
+    expect(edge).toBeGreaterThan(0);
+    // Paint the wax did not reach is left alone.
+    expect(readPixel(m.color, 2, 2)).toEqual([0, 200, 0, 255]);
+    expect(readPixel(m.thick.height, 2, 2)[0]).toBe(0);
+  });
+
+  it('keeps its volume as it spreads, so the stroke thins', () => {
+    const c = waxLine('wax-glaze');
+    const v0 = volume(c);
+    const area0 = waxPixels(c).length;
+    const core0 = readPixel(ch(c).height, 100, 57)[0];
+    heatLong(c);
+    expect(waxPixels(c).length).toBeGreaterThan(area0 + 100);
+    expect(Math.abs(volume(c) - v0)).toBeLessThan(waxPixels(c).length * 0.5);
+    expect(readPixel(ch(c).height, 100, 57)[0]).toBeLessThan(core0);
+  });
+
+  it('runs further the runnier the wax: Wax glaze, then Encaustic wax, then Beeswax impasto', () => {
+    const ran = (id: string) => {
+      const c = waxLine(id);
+      const before = waxPixels(c).length;
+      heatLong(c);
+      return waxPixels(c).length - before;
+    };
+    const glaze = ran('wax-glaze');
+    const wax = ran('encaustic-wax');
+    const beeswax = ran('beeswax-impasto');
+    expect(glaze).toBeGreaterThan(wax * 1.5);
+    expect(wax).toBeGreaterThan(beeswax * 2);
+    expect(beeswax).toBeGreaterThan(0);
+    // The floor it stops at: runny wax spreads thin, stiff wax stops thick.
+    expect(waxRunFloor(Math.round(0.9 * 255))).toBeLessThan(waxRunFloor(Math.round(0.6 * 255)));
+    expect(waxRunFloor(Math.round(0.3 * 255))).toBeGreaterThan(50);
+  });
+
+  it('runs downhill on a tilted canvas', () => {
+    const flat = waxLine('wax-glaze');
+    const left = waxLine('wax-glaze', 90);
+    const right = waxLine('wax-glaze', 270);
+    expect(waxTilt({ angle: 60, direction: 90 })!.x).toBeLessThan(-0.8);
+    heatLong(flat);
+    heatLong(left);
+    heatLong(right);
+    expect(centreX(left)).toBeLessThan(centreX(flat) - 1);
+    expect(centreX(right)).toBeGreaterThan(centreX(flat) + 1);
+    const xs = (c: PaintEditorController) => waxPixels(c).map((p) => p % W);
+    expect(Math.min(...xs(left))).toBeLessThan(Math.min(...xs(flat)));
+    expect(Math.max(...xs(right))).toBeGreaterThan(Math.max(...xs(flat)));
+  });
+
+  it('stops when it cools: below its melt point, and at once after clear_heat', () => {
+    const c = waxLine('wax-glaze');
+    expect(heatLong(c).melted[0].ran).toBeGreaterThan(0);
+    c.clearHeat();
+    const set = ch(c);
+    expect(c.advanceHeat(10).melted).toEqual([]);
+    expect(ch(c)).toBe(set);
+    // Warm, but not past its melt point: it stays where it set.
+    expect(c.paintHeat({ points: [{ x: 100, y: 57 }], radius: 60, temperature: 0.2 }).melted).toEqual([]);
+    expect(ch(c).wax).toBe(set.wax);
+    expect(ch(c).height).toBe(set.height);
+  });
+
+  it('stops spreading once it is down to its floor, instead of creeping forever', () => {
+    const size = 96;
+    const field = createHeatField(size, size);
+    field.cells.fill(1);
+    field.max = 1;
+    const rect = { x: 0, y: 0, width: size, height: size };
+    const inWax = (x: number, y: number) => x >= 44 && x < 52 && y >= 44 && y < 52;
+    const d4 = new Uint8ClampedArray(size * size * 4);
+    const d1 = new Uint8ClampedArray(size * size);
+    const w4 = new Uint8ClampedArray(size * size * 4);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (!inWax(x, y)) continue;
+        const p = y * size + x;
+        d4.set([200, 40, 40, 255], p * 4);
+        d1[p] = 60;
+        w4.set([255, ...waxBytes({ melt: 0.4, flow: 1, blend: 0.5 })], p * 4);
+      }
+    }
+    let color = writeRegion(new TiledSurface(4, new Map(), 0), rect, d4);
+    let thick: ThickChannels = { ...emptyThickChannels(), height: writeRegion(new TiledSurface(1, new Map(), 0), rect, d1), wax: writeRegion(new TiledSurface(4, new Map(), 0), rect, w4) };
+    const area = () => readRegion(thick.wax!, rect).filter((_, i) => i % 4 === 0 && _ > 0).length;
+    const run = (calls: number) => {
+      for (let i = 0; i < calls; i++) {
+        const m = meltWax(color, thick, { x: 0, y: 0 }, field, MAX_WAX_PASSES)!;
+        color = m.color;
+        thick = m.thick;
+      }
+    };
+    run(60);
+    const a1 = area();
+    run(60);
+    expect(area()).toBe(a1);
+    expect(a1).toBeGreaterThan(64);
+    // 64 pixels of 60 levels can cover at most 64 * 60 / floor pixels.
+    // Spread out, it is on average no thinner than half its floor (the very edge is thinner).
+    expect((64 * 60) / a1).toBeGreaterThan(waxRunFloor(255) / 2);
+    expect(Math.abs(readRegion(thick.height, rect).reduce((a, v) => a + v, 0) - 64 * 60)).toBeLessThan(a1 * 0.5);
   });
 });
 

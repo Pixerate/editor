@@ -457,7 +457,7 @@ const withPuff = (p: PuffSettings | null): { puff?: PuffSettings } => (p ? { puf
 export interface EncausticSettings {
   /** Canvas temperature 0.05..0.95 at which it melts (default 0.4). */
   melt: number;
-  /** How runny it is when molten: how fast the relief levels (0..1, default 0.6). */
+  /** How runny it is when molten (0..1, default 0.6): how fast the relief levels and how far it runs out of its stroke (`waxRunFloor`). */
   flow: number;
   /** How much neighbouring colours mix when molten (0..1, default 0.5). */
   blend: number;
