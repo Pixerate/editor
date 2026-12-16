@@ -1,0 +1,36 @@
+{
+	"prompt": "Review this rough cut before delivery and fix any unintended gaps between clips so there is no black air, then confirm the project passes validation.",
+	"fixture": {
+		"editor": "video",
+		"setup": [
+			{
+				"tool": "add_video_asset",
+				"args": { "id": "shot-a", "kind": "video", "src": "shot-a.mp4", "duration": 5000, "width": 1920, "height": 1080 }
+			},
+			{
+				"tool": "add_video_asset",
+				"args": { "id": "shot-b", "kind": "video", "src": "shot-b.mp4", "duration": 5000, "width": 1920, "height": 1080 }
+			},
+			{
+				"tool": "add_video_clip",
+				"args": { "track": "v1", "clip": { "type": "media", "asset": "shot-a", "id": "c1", "start": 0, "duration": 4000 } }
+			},
+			{
+				"tool": "add_video_clip",
+				"args": { "track": "v1", "clip": { "type": "media", "asset": "shot-b", "id": "c2", "start": 6000, "duration": 4000 } }
+			}
+		]
+	},
+	"checks": [
+		{ "why": "no gaps remain on the timeline", "tool": "find_video_gaps", "expect": { "gaps": { "$length": 0 } } },
+		{ "why": "project has zero validation errors", "tool": "check_video_project", "expect": { "errors": 0 } },
+		{ "why": "second clip sits immediately after the first", "tool": "get_video_project", "expect": { "duration": 8000 } }
+	],
+	"solution": [
+		{ "tool": "get_video_project" },
+		{ "tool": "find_video_gaps" },
+		{ "tool": "close_video_gaps", "args": { "track": "v1" } },
+		{ "tool": "find_video_gaps" },
+		{ "tool": "check_video_project" }
+	]
+}

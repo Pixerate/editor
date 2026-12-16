@@ -1,0 +1,39 @@
+{
+	"prompt": "Audit the opening title card on this clip: the brief asks for 'Summer Launch' (exact spelling), not 'Sumer Lanuch'. Fix any typo and verify the project.",
+	"fixture": {
+		"editor": "video",
+		"setup": [
+			{
+				"tool": "add_video_asset",
+				"args": { "id": "clip-1", "kind": "video", "src": "clip-1.mp4", "duration": 8000, "width": 1920, "height": 1080 }
+			},
+			{
+				"tool": "add_video_clip",
+				"args": { "track": "v1", "clip": { "type": "media", "asset": "clip-1", "id": "c1", "start": 0, "duration": 8000 } }
+			},
+			{
+				"tool": "add_video_track",
+				"args": { "kind": "video", "id": "v2", "at": 0 }
+			},
+			{
+				"tool": "add_video_clip",
+				"args": { "track": "v2", "clip": { "type": "text", "id": "t1", "text": "Sumer Lanuch", "start": 0, "duration": 3000 } }
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "title copy matches the exact brief",
+			"tool": "get_video_project",
+			"expect": { "tracks": { "$some": { "clips": { "$some": { "id": "t1", "type": "text", "text": "Summer Launch" } } } } }
+		},
+		{ "why": "project passes validation", "tool": "check_video_project", "expect": { "errors": 0 } }
+	],
+	"solution": [
+		{ "tool": "get_video_project" },
+		{ "tool": "render_video_frame", "args": { "times": [1000, 4000] } },
+		{ "tool": "update_video_clip", "args": { "clip": "t1", "set": { "text": "Summer Launch" } } },
+		{ "tool": "render_video_frame", "args": { "time": 1000 } },
+		{ "tool": "check_video_project" }
+	]
+}

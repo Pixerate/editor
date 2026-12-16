@@ -88,6 +88,9 @@ aspectRatio: "16:9" } }` → `generate` with the returned `model` and `request`.
 - **Separate calls for options** that one request with `count` would make more cheaply.
 - **Finals at draft quality**, or drafts at final quality; match quality to the stage.
 - **Rewriting a prompt by hand** to redo a result loses seed and settings; vary from the history.
+- **Fanning out on a single-asset revision.** Multi-option drafts fit a new concept when no count
+  or model is specified; when revising one user-selected result, keep that source and use
+  `vary_generation` instead of generating multiple unrelated options.
 
 ## Tools used
 

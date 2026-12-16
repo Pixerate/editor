@@ -120,6 +120,9 @@ last; then check the subject's bounds against `get_image_info` `crop`.
   anything beyond global exposure and white balance.
 - **`get_histogram` before a render.** It reads the last `render_preview` and fails without one;
   `measure_region` needs no render.
+- **Matching a batch to a reference.** When aligning multiple photos to a hero shot, measure the
+  reference's mean luminance and cast first (`measure_region`), match exposure and white
+  balance per shot against those numbers, and verify skin tones and neutrals without redrawing.
 
 ## Tools used
 

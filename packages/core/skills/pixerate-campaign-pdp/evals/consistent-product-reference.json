@@ -1,0 +1,68 @@
+{
+	"prompt": "Generate a hero shot and a close-up texture detail shot for our leather bag, keeping the exact product reference asset 'bag-hero-ref' attached to both shots.",
+	"fixture": {
+		"editor": "generation",
+		"models": [
+			{
+				"id": "pdp-studio",
+				"name": "PDP Studio",
+				"media": "image",
+				"aspectRatios": { "options": ["1:1", "4:5"], "default": "1:1" },
+				"quality": { "options": ["low", "high"], "default": "high" },
+				"references": {
+					"roles": {
+						"image_ref": { "max": 4 }
+					},
+					"maxTotal": 4
+				}
+			}
+		],
+		"prices": { "low": 0.1, "high": 0.3 }
+	},
+	"checks": [
+		{ "why": "two shots recorded", "tool": "list_generations", "expect": { "total": 2 } },
+		{
+			"why": "first shot keeps the product reference",
+			"tool": "get_generation",
+			"args": { "id": { "$read": "list_generations", "path": "records.0.id" } },
+			"expect": { "$expr": "JSON.stringify(v).includes('bag-hero-ref')" }
+		},
+		{
+			"why": "second shot keeps the product reference",
+			"tool": "get_generation",
+			"args": { "id": { "$read": "list_generations", "path": "records.1.id" } },
+			"expect": { "$expr": "JSON.stringify(v).includes('bag-hero-ref')" }
+		}
+	],
+	"solution": [
+		{ "tool": "list_models", "args": { "media": "image" } },
+		{
+			"tool": "generate",
+			"args": {
+				"model": "pdp-studio",
+				"strategy": "error",
+				"request": {
+					"prompt": "Three-quarter studio hero shot of tan leather tote bag on warm limestone",
+					"aspectRatio": "1:1",
+					"quality": "high",
+					"references": [{ "id": "bag-hero-ref", "role": "image_ref" }]
+				},
+				"idempotencyKey": "pdp-bag-hero-1"
+			}
+		},
+		{
+			"tool": "generate",
+			"args": {
+				"model": "pdp-studio",
+				"strategy": "error",
+				"request": {
+					"prompt": "Macro detail shot of stitching and brass clasp on tan leather tote bag",
+					"aspectRatio": "1:1",
+					"quality": "high",
+					"references": [{ "id": "bag-hero-ref", "role": "image_ref" }]
+				},
+				"idempotencyKey": "pdp-bag-detail-1"
+			}
+		}
+	]
+}

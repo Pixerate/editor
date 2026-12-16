@@ -431,6 +431,7 @@ const UNDEAD = object('Undead paint: erase or paint over the stroke and it seeps
   rise: num(0.5, 60, 'Simulated seconds after the stroke is erased or covered before it seeps back (0.5..60, default 5).'),
   fade: num(0, 0.9, 'How much opacity each return loses against the stroke (0..0.9, default 0.25; 0 comes back at full strength).'),
   lives: num(1, 9, 'How many times it comes back before it rests for good (1..9, default 3; rounded).'),
+  chaos: num(0, 1, 'How unevenly it seeps back, like living paint growing (0..1, default 0.5): 0 comes back as an exact copy of the stroke; higher creeps back from a few seed points in fragments that wander off the path, with thin tendrils, different on every return but the same on replay.'),
 });
 
 const INFECTION = object('Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke\'s colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.', {
