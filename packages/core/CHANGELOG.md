@@ -1,5 +1,25 @@
 # @pixerate/editor
 
+## 0.419.1
+
+### Patch Changes
+
+- 9d2d900: Every thermochromic, photochromic and hydrochromic stroke on a layer now reacts to heat, sunlight or water. A new stroke used to drop the earlier strokes' ink from the layer's channel wherever they sat in other 256 px tiles, so only the latest stroke changed colour.
+
+## 0.419.0
+
+### Minor Changes
+
+- c18c1e2: Shy paint now flinches locally. When a later stroke comes near a shy stroke, only the part nearest it bends or bulges away. The shift falls off smoothly with distance from the nearest point, so the far parts stay exactly where they were laid, and the paint stays joined where the moved part meets the still part. A new `falloff` setting on the `shy` facet (8..400 px, default 48) sets how far along the stroke one flinch spreads. The bend is never narrower than twice the move.
+
+  `shyMoves` now reports `at` (the point it flinched from) and `area` (the pixels that changed). `moved` is the move of the part that moved most, and `offset` is the furthest any part sits from where it was laid. `list_shy` reports `falloff` and the same `offset`. Saved shy entries carry each part's shift as `bend`, and documents saved before this change still load. `recover` brings each part home by its own distance. The shy panels in React, Svelte and SwiftUI show the furthest move. `moveShyFootprint` is replaced by `warpShyFootprint`, `shyShape` and `shyBend`.
+
+## 0.418.1
+
+### Patch Changes
+
+- ec3c274: A stroke painted live now shows the ground's surface deposit rule (patchy gesso, waxed board, …) while the pen is down, as pen-up lays it, instead of full-strength paint that turns patchy at pen-up.
+
 ## 0.418.0
 
 ### Minor Changes
