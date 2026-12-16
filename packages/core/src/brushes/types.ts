@@ -724,9 +724,11 @@ export interface BrushTime {
 }
 
 /**
- * Shy paint (`shy`, #839): a later stroke that comes within `reach` of the stroke makes it retreat
- * by up to `speed` px, moving its paint away (the pen path of any stroke, `cursor`, or the paint
- * of a mark stroke on its layer, `paint`, or both). With `recover` it creeps back when left alone.
+ * Shy paint (`shy`, #839): a later stroke that comes within `reach` of the stroke makes the part of
+ * it nearest that stroke flinch away by up to `speed` px (the pen path of any stroke, `cursor`, or
+ * the paint of a mark stroke on its layer, `paint`, or both). The flinch falls off over `falloff`
+ * px along the stroke, so it bends away there and its far parts stay put. With `recover` it creeps
+ * back when left alone.
  * Dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools.
  */
 export interface BrushShy {
@@ -738,6 +740,8 @@ export interface BrushShy {
   recover?: number;
   /** What it shrinks from: `cursor`, `paint` or `both` (default). */
   afraid?: 'cursor' | 'paint' | 'both';
+  /** How far one flinch spreads along the stroke, px from its point nearest the intruder, 8..400 (default 48); beyond it the stroke stays put. */
+  falloff?: number;
 }
 
 /**

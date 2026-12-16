@@ -26333,7 +26333,8 @@
         "reach": 30,
         "speed": 10,
         "recover": 0,
-        "afraid": "both"
+        "afraid": "both",
+        "falloff": 48
       },
       "paint": null
     }
@@ -26515,7 +26516,8 @@
         "reach": 40,
         "speed": 16,
         "recover": 0.5,
-        "afraid": "cursor"
+        "afraid": "cursor",
+        "falloff": 48
       },
       "paint": null
     }

@@ -54807,6 +54807,16 @@
             "value": 0
           },
           {
+            "kind": "slider",
+            "path": "shy.falloff",
+            "label": "Flinch spreads (px)",
+            "ariaLabel": "Brush flinch spreads (px)",
+            "min": 8,
+            "max": 400,
+            "step": 1,
+            "value": 48
+          },
+          {
             "kind": "choice",
             "path": "shy.afraid",
             "label": "Afraid of",

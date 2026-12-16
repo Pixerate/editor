@@ -601,6 +601,7 @@ private func livingControls(_ x: EditorContext) -> [BrushEditorControl?] {
             x.slider("shy.reach", "Notices within (px)", 4, 120, 1),
             x.slider("shy.speed", "Retreats up to (px)", 1, 40, 1),
             x.slider("shy.recover", "Creeps back", 0, 1, 0.01),
+            x.slider("shy.falloff", "Flinch spreads (px)", 8, 400, 1),
             x.choice("shy.afraid", "Afraid of", options(["both", "cursor", "paint"], ["both": "Cursor and paint", "cursor": "Cursor", "paint": "Paint"])),
         ]
     }
