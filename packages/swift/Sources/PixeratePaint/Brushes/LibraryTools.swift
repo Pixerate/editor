@@ -383,13 +383,24 @@ func brushLibraryContentHandlers(_ c: PaintEditorController) -> [String: (JSONOb
         }
         let w = a["width"]?.numberValue.map { Int($0) } ?? 256
         let h = a["height"]?.numberValue.map { Int($0) } ?? 96
-        // As the brush panel previews it: the brush's colour for the paper, readable on it.
-        let color = (a["color"]?.stringValue ?? brushPreviewColours(e.brush, paper: c.doc.paper.color, profile: PAINT_PROFILE).color).lowercased()
+        // The canvas's paper, or another library paper to see the brush on it (the canvas is not changed).
+        let on = a["paper"]?.stringValue
+        var paper = c.doc.paper
+        if let on {
+            guard let found = paperPreset(on) else {
+                throw BrushLibraryError(.invalid, "No paper \"\(on)\". \(closestIds(on, PAPER_LIBRARY.map(\.preset)))list_papers lists them.")
+            }
+            paper = found
+        }
+        // As the brush panel previews it: the brush's colour for the paper it is drawn on, readable on it.
+        let color = (a["color"]?.stringValue ?? brushPreviewColours(e.brush, paper: paper.color, profile: PAINT_PROFILE).color).lowercased()
         // Image tips and grain are drawn from the library's sources.
         let sources = BrushSourceArtCache()
         sources.set(brushSourceIds(e.brush).compactMap { c.brushLibrary.getSource($0) })
-        let img = try renderBrushThumbnail(resolveBrush(e.brush), paper: c.doc.paper, width: w, height: h, color: color, stampArt: sources.get)
-        return .result(McpToolResult(content: [.image(data: bytesToBase64(encodePng(img.width, img.height, img.data)), mimeType: "image/png")], structuredContent: ["id": .string(id), "width": .number(Double(w)), "height": .number(Double(h)), "color": .string(color)]))
+        let img = try renderBrushThumbnail(resolveBrush(e.brush), paper: paper, width: w, height: h, color: color, stampArt: sources.get)
+        var out: JSONObject = ["id": .string(id), "width": .number(Double(w)), "height": .number(Double(h)), "color": .string(color)]
+        if let on { out["paper"] = .string(on) }
+        return .result(McpToolResult(content: [.image(data: bytesToBase64(encodePng(img.width, img.height, img.data)), mimeType: "image/png")], structuredContent: out))
     }
     return h
 }
