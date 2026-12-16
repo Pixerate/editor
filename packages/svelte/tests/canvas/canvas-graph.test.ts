@@ -235,6 +235,25 @@ describe("createCanvasGraph & Graph Operations", () => {
       }),
     );
 
+    it(
+      "lands a node as a new object, so a canvas that compares nodes by identity redraws it",
+      withFrames((now) => {
+        const graph = createCanvasGraph<CanvasNode, CanvasEdge>({});
+        graph.addNodeOrNodes(
+          [createSampleNode("a", 300, 40), createSampleNode("b", 600, 40)],
+          { x: 0, y: 0 },
+        );
+        runFrames(now, 100);
+        const inFlight = graph.nodes[0];
+        runFrames(now, 500);
+        expect(graph.nodes[0]).not.toBe(inFlight);
+        expect(graph.nodes.map((n) => n.position)).toEqual([
+          { x: 300, y: 40 },
+          { x: 600, y: 40 },
+        ]);
+      }),
+    );
+
     it("places nodes at their targets straight away when there are no frames", () => {
       vi.stubGlobal("requestAnimationFrame", undefined);
       try {
