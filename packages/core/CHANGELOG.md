@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.421.0
+
+### Minor Changes
+
+- 34ff57b: Add `pixerate-video-review` and `pixerate-campaign-pdp` workflow skills and augment video, image, generation, and animation skills with pre-delivery QA, shoot-sheet, caption line-break, and log-footage guidance.
+
 ## 0.420.0
 
 ### Minor Changes
