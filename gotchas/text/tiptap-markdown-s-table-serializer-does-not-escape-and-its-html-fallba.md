@@ -1,0 +1,5 @@
+# [core/markdown] tiptap-markdown's Table Serializer Does Not Escape `|`, and Its HTML Fallback Was Escaped by Our Sanitizer
+
+- **Issue / Symptom**: A cell containing `A|B` exported as `| A|B | 3 |`, which reads back as three cells. Tables with spans were exported as HTML containing `<colgroup><col>`, which `markdownToTipTapHtml` turned into literal `&lt;colgroup&gt;` text. Header alignment was lost.
+- **Root Cause**: tiptap-markdown 0.8 writes cells with `renderInline` and its text serializer escapes markdown characters but not the pipe; it always writes `---` delimiters. TipTap's `table` `renderHTML` emits a `<colgroup>`, and `colgroup` / `col` were missing from the embedded-HTML allowlist.
+- **Solution / Workaround**: The `Table` extension provides `storage.markdown.serialize` (tiptap-markdown merges it over its default and keeps the default parser): cells are rendered in place mid-line and their output is rewritten with `|` → `\|` and newlines → spaces; delimiters come from the header cells' `align`. Non-GFM tables are written as HTML (a block that parses back). `colgroup`, `col` and `colwidth` are in the sanitizer allowlist; `style` is still dropped.

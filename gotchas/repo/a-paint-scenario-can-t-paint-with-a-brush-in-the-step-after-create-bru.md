@@ -1,0 +1,4 @@
+# [conformance] A Paint Scenario Can't Paint with a Brush in the Step After `create_brush`
+- **Issue / Symptom**: A recorded paint scenario that calls `create_brush` and then `paint_stroke` with that `brushId` records `Unknown brush "<id>"` for the stroke, although the brush was saved.
+- **Root Cause**: The TS paint editor reads the shared brush library again when it changes (`refreshBrushes`), and that read is asynchronous: the next tool call can run before the new brush is in the editor's list. The Swift library is synchronous, so a Swift run would paint where the recording says it failed.
+- **Solution / Workaround**: Put a read of the library between them (`describe_brush` with the new id, or `list_brush_sources`), as `stamp-tips.json` and `brush-tips-and-grain.json` do. Check a fresh recording's results for `Unknown brush` before committing it.

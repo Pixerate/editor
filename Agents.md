@@ -116,12 +116,12 @@ AI agents are users of this library in the same way that people at a keyboard ar
 
 ---
 
-## 5. Maintain and Check `GOTCHAS.md`
+## 5. Maintain and Check the Gotchas
 
-All agents and contributors must consult and maintain [`GOTCHAS.md`](./GOTCHAS.md):
+All agents and contributors must consult and maintain the gotchas: one file per gotcha in [`gotchas/`](./gotchas/), as [`GOTCHAS.md`](./GOTCHAS.md) explains:
 
-1. **Check Before Starting Work**: Always review `GOTCHAS.md` before beginning any task to be aware of known issues, framework quirks, and existing workarounds in the codebase.
-2. **Populate with New Findings**: Whenever you encounter, diagnose, or resolve a tricky bug, pitfall, unexpected behavior, or framework-specific edge case (e.g., ProseMirror, React, Svelte, Tailwind, or bundling quirks), document it in `GOTCHAS.md`.
+1. **Check Before Starting Work**: Always search `gotchas/` (`grep -ril <term> gotchas/`) before beginning any task to be aware of known issues, framework quirks, and existing workarounds in the codebase.
+2. **Populate with New Findings**: Whenever you encounter, diagnose, or resolve a tricky bug, pitfall, unexpected behavior, or framework-specific edge case (e.g., ProseMirror, React, Svelte, Tailwind, or bundling quirks), document it in a new file in `gotchas/<module>/`. Never add entries to `GOTCHAS.md` itself: a shared list made every pull request conflict with the others.
 3. **Include Solutions and Workarounds**: Every entry must clearly describe:
    - **Issue / Symptom**: What goes wrong.
    - **Root Cause**: Why it occurs.
@@ -156,7 +156,7 @@ node scripts/record-conformance.mjs --check
 swift build
 swift test
 
-# 7. Record any newly discovered pitfalls or workarounds in GOTCHAS.md
+# 7. Record any newly discovered pitfalls or workarounds as new files in gotchas/
 ```
 
 ## 7. Build Output and Disk Space

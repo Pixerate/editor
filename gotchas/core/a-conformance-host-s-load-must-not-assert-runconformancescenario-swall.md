@@ -1,0 +1,5 @@
+# [core] A Conformance Host's `load` Must Not Assert: `runConformanceScenario` Swallows What It Throws
+
+- **Issue / Symptom**: In `tests/paint-conformance.test.ts`, the `… reopens what it saved unchanged` tests passed even when the save after reopening differed (#850), while Swift's `RoundTripHost` (in `PaintConformanceTests`) failed on the same scenario.
+- **Root Cause**: The test ran its `expect`s inside the wrapped `host.load`, and `runConformanceScenario` catches whatever `host.load` throws as a refused document (`{ error }`). The assertion error was swallowed and recorded as the step's `loaded`.
+- **Solution / Workaround**: Fixed: the wrapped `load` only collects mismatches (problems, the save after reopening, the pixels), and the test asserts on them after `runConformanceScenario` returns. Do the same in any host wrapper: never `expect` (or throw) inside `host.load` / `host.save`. The TS check compares values, not key order (several paint saves reorder keys on reopening, e.g. stickers, live strokes, authored effects), so a key-order regression needs its own test, as `image-editor-vector-masks.test.ts` has for vector masks.

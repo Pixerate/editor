@@ -1,0 +1,4 @@
+# [core|swift/paint] Each Path Stroke Has a Canvas-Sized Render, So the Effect Cache Can't Be Sized for Them
+- **Issue / Symptom**: Raising the effect paint cache to fit path strokes holds hundreds of MB for everyone, and growing it per replay holds one canvas per stroke for good (about 33 MB each at 4K). Keeping it small makes a stroke layer redraw throw once its path strokes outnumber it.
+- **Root Cause**: Stroke layers redraw synchronously and need every overlapping stroke's render, and `replayStrokes` needs all of them before it starts, but `replayPainting` is asynchronous and needs one at a time.
+- **Solution / Workaround**: The limit stays 6 and rises only for what must be held together: the path strokes on stroke layers (`trimEffectPaints`) and the running batch (`effectPaintBatch`, cleared when `replayStrokes` ends). `replayPainting` prepares path strokes one by one, just before each is painted.

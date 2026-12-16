@@ -102,7 +102,7 @@ jobs:
             version=$(node -p "require('./$dir/package.json').version")
             before=$(git show "HEAD:$dir/package.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
             if [ "$version" != "$before" ] && npm view "$name@$version" version > /dev/null 2>&1; then
-              echo "::error::$name@$version is already on npm but main is still at $before. Commit that release's version bump to main (see GOTCHAS.md, 'A Release That Fails Part-Way')."
+              echo "::error::$name@$version is already on npm but main is still at $before. Commit that release's version bump to main (see gotchas/repo, 'A Release That Fails Part-Way')."
               exit 1
             fi
           done

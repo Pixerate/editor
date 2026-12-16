@@ -1,0 +1,5 @@
+# [core/commands] A Command's `params` Can Be a Getter, but Only While the Spec Is Not Spread
+
+- **Issue / Symptom**: The JSON Schema agents see for `parameters.set` must follow the parameter schema, which changes with `ParametersController.setSchema`, but `CommandSpec.params` is a plain property read by `list()` and validated on every `execute()`.
+- **Root Cause**: `CommandRegistry` stores the spec object as given and reads `spec.params` each time, so a getter works. Spreading the spec (`{ ...spec, scope }`) evaluates the getter once and freezes the schema.
+- **Solution / Workaround**: Define `params` with `get params() { … }` on the object literal that is registered, and add shared fields (`group`, `scope`) by spreading them *into* that literal, not by spreading the spec into a new object. Note the registry validates params against this schema before `run`, so range and enum errors come back as `invalid_params` with `validateJsonSchema` wording (`/values/speed Must be <= 4.`); only checks the JSON Schema cannot express (vector component bounds, text patterns) reach the controller's sentence errors.

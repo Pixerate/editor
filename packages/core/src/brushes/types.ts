@@ -646,7 +646,8 @@ export interface BrushGravity {
 
 /**
  * Undead paint (`undead`, #834): erase or paint over the stroke and it seeps back after `rise`
- * simulated seconds, fainter by `fade` each time, up to `lives` times or until it is sealed. Dab,
+ * simulated seconds, fainter by `fade` each time, up to `lives` times or until it is sealed, as
+ * unevenly as `chaos`. Dab,
  * Mixer Brush, impasto, particle and bristle marks; not wet paint or tools.
  */
 export interface BrushUndead {
@@ -656,6 +657,12 @@ export interface BrushUndead {
   fade?: number;
   /** How many times it comes back, 1..9 (default 3). */
   lives?: number;
+  /**
+   * How unevenly it seeps back, 0..1 (default 0.5): 0 returns as an exact copy of the stroke;
+   * higher creeps back from a few seed points in fragments that wander off the path, with thin
+   * tendrils, different on every return.
+   */
+  chaos?: number;
 }
 
 /**

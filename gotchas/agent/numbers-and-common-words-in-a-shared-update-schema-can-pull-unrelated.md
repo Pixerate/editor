@@ -1,0 +1,5 @@
+# [core/tools] Numbers and Common Words in a Shared Update Schema Can Pull Unrelated Searches Toward It
+
+- **Issue / Symptom**: Adding `view3d` to the chart's update properties dropped `search_tools` top-1 below the eval's floor: "Load chart data from this CSV: … Mar,15" ranked `update_chart` above `import_chart_csv`, and "Where does the document mention …" ranked the rich-text `update_chart_in_document` first.
+- **Root Cause**: `search_tools` scores every word of a tool's description and argument descriptions. "(default 15)" matched the `15` in the pasted CSV, and "where the host renders it" matched "Where"; the chart update properties are shared by several toolsets, so one description lands in each of them.
+- **Solution / Workaround**: Keep argument descriptions to what the argument is, without default numbers or filler words ("Turn around the vertical axis, in degrees."), and put defaults in the parent description in words. When the eval fails, run it with `EVAL_REPORT` and diff the misses with and without the change to find the task that moved.

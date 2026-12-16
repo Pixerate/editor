@@ -1,0 +1,5 @@
+# [core/paint-editor] Ribbon Fill Is Telescoped Into the Coverage, or Its Seams Show
+
+- **Issue / Symptom**: Filling each band of a particle ribbon as its own polygon into the stroke's `CoverageMap` leaves faint lines wherever bands meet (between neighbouring strands and between steps).
+- **Root Cause**: `CoverageMap.accumulate` builds up as `c ← c + v·(ceil − c)`, not by adding. Two bands that each cover half of a pixel on their shared edge give `0.75·ceil` there, against `ceil` inside.
+- **Solution / Workaround**: `addPolygonArea` uses a half-open crossing rule, so bands that share an edge split its pixels exactly (their areas add to 1). The ribbon keeps a per-stroke map of the area filled so far, `s`, and lays `v = (s₁ − s₀)/(1 − s₀)` for each new band. The product of the `(1 − v)` terms telescopes to `1 − s`, so the coverage is `ceil·s` however the bands are grouped. Bands are laid one pair at a time, over that pair's own bounds: a union rectangle over many flow particles cost seconds per stroke.

@@ -1,0 +1,4 @@
+# [swift] Swift Vector Documents Compare by Value Where the TS Compares by Identity
+- **Issue / Symptom**: The TS `VectorEditorController` decides whether an edit made an undo step (`before.doc === after.doc`) and which paths a distortion brush changed (`findVectorNode(next.nodes, id) !== this.getNode(id)`) by object identity. Swift `VectorDocument` and `VectorNode` are values.
+- **Root Cause**: TS edits build new objects for whatever they touch (spreads, `mapTree`), so identity means "was rewritten", even when the new object has equal content.
+- **Solution / Workaround**: The Swift `commit` compares documents with `==`: an edit that leaves the document equal records no undo step (the TS would record one that changes nothing; no result or document differs). Where identity carries meaning (the distortion brushes' `ids`), the Swift tracks the nodes it rewrote explicitly instead of comparing. Port other `!==` checks the same way, never by comparing content.

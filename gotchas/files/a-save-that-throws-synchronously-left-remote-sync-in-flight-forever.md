@@ -1,0 +1,4 @@
+# [core/persistence] A `save` That Throws Synchronously Left Remote Sync "In Flight" Forever
+- **Issue / Symptom**: After one failed save, `createEditorRemoteSync` never saved again: every later `flush()` awaited the old promise and returned without calling `save`.
+- **Root Cause**: The in-flight promise was cleared in the save IIFE's `finally`. A non-async `save` that throws synchronously settles the IIFE before `inFlightPromise = run` runs, so the `finally` cleared nothing and the assignment then stored an already-settled promise that nothing cleared.
+- **Solution / Workaround**: Assign the promise first, then clear it after awaiting it (`if (inFlightPromise === run) inFlightPromise = null`), never inside the async body. The same applies to any "one at a time" guard built on an async IIFE.

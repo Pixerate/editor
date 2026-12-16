@@ -1,0 +1,5 @@
+# [swift/paint-editor] A `GeometryReader`'s Content Doesn't Re-Run Just Because `body` Did
+
+- **Issue / Symptom**: After #938 the SwiftUI `PaintCanvasView` kept showing the old picture after New canvas, hiding a layer or undoing one, until the next touch or zoom. Strokes still drew, so it looked like New canvas took a minute.
+- **Root Cause**: `presenter.tiles(visible:)` moved from `body` into `GeometryReader { geo in … }`. `body` reads `model.revision` and re-runs on every change, but SwiftUI re-evaluates the `GeometryReader` closure only when a value it captures (or the size) changes, and `revision` was read outside it. A stroke happened to change a captured value (the predicted tail, the view), other changes didn't.
+- **Solution / Workaround**: Bind `let revision = model.revision` in `body` and use it inside the closure (`let _ = revision`). Anything computed inside a `GeometryReader` (or another escaping view builder) must capture every value it depends on. `testTheHostedCanvasRedrawsAfterANewCanvasWithoutAViewChange` hosts the view in an `NSHostingView` and checks the tile layers.

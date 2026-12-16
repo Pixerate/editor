@@ -1,0 +1,5 @@
+# [core/brushes] Host Filters Admit Brushes Whose Settings They Ignore: Profiles Need an "Ignored" Level
+
+- **Issue / Symptom**: A host profile with only "supported / refused" couldn't reproduce the canvas and vector brush lists. Brushstrokes don't pick paint up and have no timing, yet `dirty-round` (pick-up), the gradient brushes and `ink-pen` (velocity thinning) are all in today's lists, and vector lists the light brushes too.
+- **Root Cause**: The hand-written filters check the engine (`dab`) and, on canvas, light. They don't check the settings a brushstroke silently paints without.
+- **Solution / Workaround**: Each capability in `BrushHostProfile` is `full`, `ignored` or `none`. `ignored` lets the brush through with a warning ("paints this brush without picking paint up"); `none` refuses it with a fix. Canvas has light `none` and vector light `ignored`. `tests/brush-library.test.ts` checks that `listPresets(CANVAS_PROFILE)` and `listPresets(VECTOR_PROFILE)` match `listCanvasBrushes()` and `vectorBrushstrokeBrushes()`. Keep them matching until phase 4 switches those editors to the profiles.

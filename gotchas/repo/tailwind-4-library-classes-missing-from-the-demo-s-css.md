@@ -1,0 +1,5 @@
+# [demo] Tailwind 4: Library Classes Missing From the Demo's CSS
+
+- **Issue / Symptom**: After moving the demo to Tailwind 4, `pnpm --filter demo build` succeeds but the library components lose their theme styling: `bg-primary`, `ring-primary`, `bg-primary/10` and the rest of the classes used only in `packages/*/src` are not in the generated CSS. When you check, note that the built CSS is one line, so `grep -c` reports 1 whether a class is there or not; search the text instead.
+- **Root Cause**: Tailwind 4 has no `content` array; it scans the project folder plus each `@source` in the stylesheet. With `@source "../../../packages/*/src"`, Tailwind 4.3.5 found nothing in the packages, but an `@source` naming each folder works. The JS config (`tailwind.config.js`) is not loaded unless `@config` names it.
+- **Solution / Workaround**: Name each package folder in `apps/demo/src/index.css` (`@source "../../../packages/react/src";` and so on), and add one when a new package ships Tailwind classes. The theme lives in the `@theme inline` block in the same file; `--color-x: rgb(var(--x-rgb))` keeps opacity modifiers working through `color-mix()`.

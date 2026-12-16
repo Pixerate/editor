@@ -1,0 +1,4 @@
+# [swift] The Drawing Plane the Commands Report Is Derived From the Grid, Not the Stored Field
+- **Issue / Symptom**: After `vector.setPerspectivePlane({ plane: "side" })` on a one-point grid and `vector.setPerspective` with two vanishing points, a port that returned its stored plane reported `drawingOn: "side"`; the TS reports `null`.
+- **Root Cause**: The TS controller keeps the chosen plane in a private field (cleared only when the grid is removed), and `computeState()` publishes `perspectivePlane` only while the current grid still has that plane. The commands read `getState().perspectivePlane`.
+- **Solution / Workaround**: `VectorEditorController` stores `drawingPlane` and exposes `perspectivePlane` as a computed property that checks `vectorPerspectivePlanes(grid)`. Port other state fields from `computeState()`, not from the private fields behind them.

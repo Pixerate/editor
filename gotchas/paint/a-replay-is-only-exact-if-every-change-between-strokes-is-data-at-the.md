@@ -1,0 +1,5 @@
+# [core/paint-editor] A Replay Is Only Exact If Every Change Between Strokes Is Data, at the Right Place and Clock
+
+- **Issue / Symptom**: A time-lapse of a painting with a ground fill showed strokes on bare paper; a replayed watercolour bloomed differently from the original.
+- **Root Cause**: Strokes were recorded, but fills, clears and drying were not, and wet strokes replayed all their points at once although the simulation ran between them while the user painted.
+- **Solution / Workaround**: Fills, clears and relief flattening are recorded as `paintEvents` with `at` (strokes recorded before them); wet events also carry `at` and their `clock`. Wet strokes record the clock of every point (`RecordedStroke.steps`), and `replayPainting` steps the scratch editor's simulation to each clock before pushing that point (`advanceWet` steps even when nothing is wet, so clocks stay in line). The replay test paints a live stroke with time passing between points and compares the replay byte for byte. Imported pixels, merges and transforms are still not data: those layers replay empty.

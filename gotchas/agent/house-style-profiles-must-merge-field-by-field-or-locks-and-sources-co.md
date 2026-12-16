@@ -1,0 +1,5 @@
+# [core/tools] House-Style Profiles Must Merge Field by Field, or Locks and Sources Cover Whole Objects
+
+- **Issue / Symptom**: With an org layer marked `locked` that set `theme.font` in its `chart.json`, a user layer's `theme.size` was refused as "locked", and `sources` reported `theme: "org"` instead of one entry per field.
+- **Root Cause**: The first profile merged into the empty result assigned the whole `theme` object at once, so the merge recorded (and locked) the path `theme`, not `theme.font`. Every later field under `theme` then matched the lock.
+- **Solution / Workaround**: `mergeProfile` in `src/tools/style.ts` always recurses into plain objects (creating an empty one when the target has none) and records sources and locks only at leaves; arrays are leaves and replace. Keep it that way when adding profile fields, and cover new nested fields in `tests/style.test.ts`. Also note that a chart's `theme` is a render option, not part of `ChartSpec`, so chart style checks cannot see fonts: hosts pass the resolved profile's `theme` to the renderer, and the checks cover what the spec holds (colours and type).

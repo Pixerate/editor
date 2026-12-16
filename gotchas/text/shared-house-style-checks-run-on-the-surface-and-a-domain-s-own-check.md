@@ -1,0 +1,5 @@
+# [core/style] Shared House-Style Checks Run on the Surface, and a Domain's Own Check Shadows One
+
+- **Issue / Symptom**: A brand's `palette-only` check gives different findings in `check_chart_style` than in a new domain's check tool, or a shared check throws `Cannot read properties of undefined` when a domain calls `check.run(state, ...)` itself.
+- **Root Cause**: `SHARED_STYLE_CHECKS` take a `StyleSurface` (from `StyleDomain.surface(state)`), not the domain's state, and `styleChecksOf(domain)` lists a domain's own checks first: chart keeps its own `palette-only`, `distinguishable` and `min-contrast` (with palette shades and chart-specific targets), so only `fonts-allowed` comes from the shared set there.
+- **Solution / Workaround**: Run checks through `resolver.check(domain, state)` / `runStyleChecks`, which build the surface lazily and pick the right `run` signature. When adding a domain, implement `surface` (and `themeFromBrand` for a branded default), and only add a same-id check when the shared one cannot target the domain's edits well. Derived brand fields are defaults, never locked: a domain profile at any layer refines them.

@@ -1,0 +1,5 @@
+# [core/video-editor] The Drawn Cursor Is Cached by Object Identity, So Mutating a Project in Place Shows a Stale Path
+
+- **Issue / Symptom**: After changing an asset's `events` or a clip's `cursor` by assigning to the project object directly (in a test or a host), frames still drew the cursor along the old path or with the old click times.
+- **Root Cause**: The smoothed path is a spring simulation over the whole recording, too slow to rerun every frame, so `cursor.ts` caches it in a `WeakMap` keyed by the asset's `events` object (and the smoothing settings), and a clip's timeline clicks keyed by the clip object. Edits through the editor copy the project (`structuredClone`), so they always get new objects; in-place mutation keeps the old ones.
+- **Solution / Workaround**: Change projects through edits (`controller.apply`, `update_clip`, `set_video_asset_events`), or build a new project (`parseVideoProject`) instead of mutating one that has been drawn. Never mutate `VideoInputEvents` in place.

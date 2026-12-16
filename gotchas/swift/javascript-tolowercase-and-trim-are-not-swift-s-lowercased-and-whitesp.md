@@ -1,0 +1,4 @@
+# [swift] JavaScript `toLowerCase` and `trim` Are Not Swift's `lowercased()` and Whitespace
+- **Issue / Symptom**: A Swift port of the command palette ranking (`fuzzyMatch`, `exactBonus`) could rank or match differently from the TS core on non-ASCII queries and labels.
+- **Root Cause**: V8's `toLowerCase` applies the final-sigma rule (`ΟΔΟΣ` → `οδος`), which Swift's `lowercased()` skips, and JavaScript's `trim` whitespace set (U+FEFF among others) differs from Swift's `whitespacesAndNewlines` (which includes U+0085, JavaScript's doesn't).
+- **Solution / Workaround**: Use `String.jsLowercased` and `String.jsTrimmed` (`PixerateCore/JSString.swift`) wherever the TS calls `toLowerCase` or `trim` on text that compares across ports. `tests/swift-command-vectors.test.ts` pins them against Node, with astral characters, `İ` and final sigma.

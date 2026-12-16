@@ -1,0 +1,5 @@
+# [swift/vector-ui] The Swift Vector Controller Has No Pointer State Machine, So Canvas Drags Replay From a History Mark
+
+- **Issue / Symptom**: The TS `VectorEditorController` handles `pointerDown` / `pointerMove` / `pointerUp` itself (live previews, one undo step per drag). The Swift port has no pointer input, and calling `translate` / `addShape` / `moveAnchor` on every pointer move would leave one undo step per move.
+- **Root Cause**: The controller port stops at the commands (#624); the TS drag state (`drag.before`, `restore`) is internal.
+- **Solution / Workaround**: `VectorCanvasGesture` takes `controller.history.mark()` when a drag starts and, on each move, calls `history.revertTo(mark)` and applies the whole edit again from the drag's start. The document shows the real result while dragging and the drag is one undo step; `cancel()` reverts to the mark. The pen path and slider drags (`beginLiveEdit`) work the same way. If an agent edits mid-drag the mark becomes invalid and `revertTo` does nothing; the pen then starts a new mark.

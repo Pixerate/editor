@@ -1,0 +1,5 @@
+# [core/video-editor] Motion Blur Samples Frames Through `videoFrameAt`, Which Must Not Blur Them
+
+- **Issue / Symptom**: Evaluating a frame with motion blur on recursed until the stack overflowed, and a cut in a clip's keys (two keys at one time, as camera moves bake) smeared the picture across the frame.
+- **Root Cause**: The blur reads each picture's pose half a shutter either side of the frame by calling `videoFrameAt` again, which would blur those frames too. At a jump the pose half a shutter later is the other side of the cut, so the "velocity" is the whole jump.
+- **Solution / Workaround**: The sample frames are evaluated with `videoFrameAt(project, t, { motionBlur: false })`. `videoMotionBlurSpread` treats a side that moves more than four times as far as the other (plus 5% of the diagonal) as a jump and mirrors the calmer side instead, and every streak is capped at `VIDEO_MOTION_BLUR_MAX_STREAK` of the diagonal. A whip pan's real blur comes from the camera move's own `camera.blur`, kept as a floor.

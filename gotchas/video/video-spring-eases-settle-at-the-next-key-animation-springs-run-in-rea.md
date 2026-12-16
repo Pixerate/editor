@@ -1,0 +1,5 @@
+# [core/video] Video Spring Eases Settle at the Next Key; Animation Springs Run in Real Time
+
+- **Issue / Symptom**: The same spring parameters look different on a video keyframe and on an animation-editor keyframe: in the animation editor a long segment shows the spring settle early and then sit still, a short one cuts it off; on video keys the spring always fills the segment.
+- **Root Cause**: Animation springs (`evaluateEasing`) run in seconds of the segment (`springAt(p, u × duration)`). Video spring eases (`VideoSpringEase`) are stretched over their settling time (`springSettleMs`) so they land exactly on the next key, as #551 asked; a split keeps each half exact with a `span` window of the curve, which no animation easing can hold.
+- **Solution / Workaround**: Convert with `videoEaseToAnimationEasing(ease, segmentMs)`, which time-scales the spring (stiffness × k², damping × k, k = settle / segment) so it matches; a split half (`span`) converts to linear. Going the other way, `animationEasingToVideoEase` still returns null for springs and the segment is sampled into keys.

@@ -1,0 +1,5 @@
+# [swift/paint-ui] A Bare `Picker` Loses Its Label on iPadOS, and Effect Controls Were Labelled by Their Raw Names
+
+- **Issue / Symptom**: In the Swift Effects panel on iPad, a shader's controls read "UScale", "UBackgroundAlpha"; the effect paint's repeat menu wrapped to "Re-peat" beside the length field; and pickers such as a layer style's blend mode showed only their value, with nothing saying what it set.
+- **Root Cause**: (1) `EffectValuesView` capitalised the control's name instead of using the label the web panels use (`parameterLabel`: the schema `title`, else `humanizeParameterId`). (2) Outside a `Form`, a menu-style `Picker` shows its label on macOS but not on iPadOS, and a menu picker squeezed into a row with other controls wraps its value.
+- **Solution / Workaround**: Label controls with `effectControlLabel(name, schema)` and choice options with `humanizeParameterId`. Put a choice in `PaintPickerRow` (label on the left, a `Menu` holding an inline `Picker` on the right, so the value takes the row's font), one per row. Check panel changes at iPad width, not only in the macOS demo.

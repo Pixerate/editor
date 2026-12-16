@@ -1,0 +1,4 @@
+# [swift] `toFixed` Rounds Exact Ties Up, `printf` Rounds Them to Even
+- **Issue / Symptom**: `formatVectorValue` (the value a new dimension gets, `toFixed(6)` with trailing zeros trimmed) written with `String(format: "%.6f")` gave `0.007812` for 1/128 where the TS gives `0.007813`.
+- **Root Cause**: ECMA-262 `toFixed` picks the larger of two equally near results; `printf` rounds an exactly representable tie to even. Ties at 6 decimals are rare (a binary fraction with exactly 7 decimals ending in 5, such as 1/128), so most values agree.
+- **Solution / Workaround**: `jsToFixed` (`ConstraintExpr.swift`) prints with `printf`, then checks the exact expansion 40 digits further and rounds a tie up by hand; negative values keep their sign (`(-4e-7).toFixed(6)` is `-0.000000`, which `formatVectorValue` turns into `0`). Use it wherever the TS calls `toFixed`.

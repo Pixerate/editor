@@ -1,0 +1,5 @@
+# [core/vector] Islands Must Be Nested per Face, Not by an Even-Odd Rule Over the Network
+
+- **Issue / Symptom**: With three nested squares, a fill of the outer ring that takes every island inside its loop as a hole (as cadcraft's `islands` does) also cuts out the innermost square, a hole inside a hole; figcraft's `faces` notes the same weakness for crossing networks.
+- **Root Cause**: Taking every group of curves inside the traced loop as a hole (cadcraft's `islands`) or classifying faces with an even-odd test over the whole network ignores which face an island actually sits in.
+- **Solution / Workaround**: The face walk gives each connected piece's outer boundary (a clockwise cycle); `PlanarMap` makes it a hole only of the smallest face of *another* piece around it. `regionAt` traces the loop from the ray as cadcraft does, then takes that face's holes. Adjacency lives in per-vertex angle-sorted lists with half-edge slots, so a walk step is O(1) instead of figcraft's scans over all segments.

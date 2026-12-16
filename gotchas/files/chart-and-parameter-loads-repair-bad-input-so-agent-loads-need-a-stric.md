@@ -1,0 +1,5 @@
+# [core/persistence] Chart and Parameter Loads Repair Bad Input, So Agent Loads Need a Strict Path
+
+- **Issue / Symptom**: `load_chart_document` with `"series": 3` reported success and quietly replaced the chart with an empty bar chart; a parameters load with an unknown field id did the same with defaults.
+- **Root Cause**: `ChartController.load` and `ParametersController.load` are built for opening files: they fix problems with defaults, report them in state and record no undo step. That is right for a recovered file and wrong for an agent, which needs to be told and to undo.
+- **Solution / Workaround**: The adapters split on `history`. `"record"` (agent loads) goes through `ChartController.replace` / `ParametersController.replace`, which refuse any problem and are one undo step. `"reset"` (opening a file or a recovery) keeps the lenient `load` and returns the repaired parts as `problems`, which `defineEditorDocument` puts in the `LoadReport`. Do the same for any editor whose `load` repairs input.

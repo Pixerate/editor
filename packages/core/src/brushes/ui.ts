@@ -308,6 +308,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
           slider({ path: 'undead.rise', label: 'Rises after (s)', min: 0.5, max: 60, step: 0.5 }),
           slider({ path: 'undead.fade', label: 'Fade per return', min: 0, max: 0.9, step: 0.01 }),
           slider({ path: 'undead.lives', label: 'Lives', min: 1, max: 9, step: 1 }),
+          slider({ path: 'undead.chaos', label: 'Chaos', min: 0, max: 1, step: 0.01 }),
         ]
       : []),
     echoOk && full(profile.infection ?? 'none') && withNote({ kind: 'toggle', path: 'infection', label: 'Infects other paint', ariaLabel: 'Brush infection', value: Boolean(brush.infection) }),

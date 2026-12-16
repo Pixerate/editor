@@ -1,0 +1,5 @@
+# [core/swift] Text Mechanics: Wh-Words Open Statements as Well as Questions
+
+- **Issue / Symptom**: Treating every sentence that starts with "what", "who", "which", "how" or "why" as a question gave "What I want is a quiet weekend?" and "Why we left early is still a mystery?".
+- **Root Cause**: A wh-word also opens a noun clause used as the subject ("What I want", "Who you know", "How I wish"). Only the next word tells the two apart: an auxiliary ("What did", "Why is") or a degree word after "how" ("How many") makes a question, while a subject pronoun ("What I", "Who you") makes a statement.
+- **Solution / Workaround**: In `isQuestionClause`, "who", "what", "which", "whose" and "whom" open a question unless a subject pronoun follows (`NOMINAL_SUBJECT_PRONOUNS`). "Why" opens one only before an auxiliary, and "how" before an auxiliary or a word in `HOW_MODIFIERS`. Only auxiliaries and contracted wh-words ("who's", "when's") open a question on their own. "When" and "where" have their own clause checks. Keep both the TS and Swift sets in step, and add a scenario for each new statement opener.

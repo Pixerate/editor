@@ -1,0 +1,5 @@
+# [core/video-editor] A Feathered Mask on the Canvas Needs the Blur Scaled to Canvas Pixels
+
+- **Issue / Symptom**: Mask feathers looked right at preview scale 1 but too soft or too hard at other resolutions.
+- **Root Cause**: The mask is cut on a scratch canvas by filling its outline with `globalCompositeOperation = 'destination-in'` (`destination-out` when inverted) and `filter: blur()`. A canvas filter's blur radius is in canvas pixels and ignores the current transform, while the outline is drawn in frame pixels through `setTransform(scale…)`.
+- **Solution / Workaround**: `applyVideoMask` sets `blur(feather × scale / 2 px)`. SVG uses `feGaussianBlur stdDeviation = feather / 2` inside the mask, in user space. Mask outlines are polygons (`videoMaskPolygon`) so the canvas, SVG and agents (`videoMaskContains`) all cut the same shape. The scratch context needs `moveTo`, `lineTo`, `closePath` and `fill`. They are optional in `VideoScratchCanvas`, so hosts with minimal contexts still compile. Without them the mask is skipped.

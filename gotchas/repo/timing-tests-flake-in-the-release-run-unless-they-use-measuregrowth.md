@@ -1,0 +1,5 @@
+# [tests] Timing Tests Flake in the Release Run Unless They Use `measureGrowth`
+
+- **Issue / Symptom**: Release runs failed (so nothing was published) on "grows linearly" tests whose code was fine, e.g. `pdf-layout` at 10.4× against a limit of 10, `html-scan` at 31×, `mention-roles` at 20×.
+- **Root Cause**: Each test timed its own sizes once or best-of-three, often for well under a millisecond. On a loaded CI runner (or with many test files in parallel) a single GC pause or descheduling dominates such a sample, so a linear function can look quadratic.
+- **Solution / Workaround**: Use `measureGrowth(small, large, { limit })` (or `growthRatio(unit, run)` for repeated strings) from `packages/core/tests/helpers/growth.ts`: it repeats each sample until it takes at least 10 ms, alternates small and large, keeps the best of several runs, and retries while the ratio is at or above the limit. `tests/growth-helper.test.ts` checks it still fails real quadratic work. Prefer 4× size steps (linear ≈ 4×, quadratic ≈ 16×) and keep absolute-time limits at least 20× above the measured local time.

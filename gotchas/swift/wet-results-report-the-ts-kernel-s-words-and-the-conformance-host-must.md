@@ -1,0 +1,4 @@
+# [swift] Wet Results Report the TS Kernel's Words, and the Conformance Host Must Turn the GPU Off
+- **Issue / Symptom**: Extra wet scenarios failed on `get_wet_paint` with `"gpu": "auto"` against a recorded `"off"`, and a Swift wording for the backend message would fail every wet scenario.
+- **Root Cause**: `createPaintConformanceHost` builds its editor with `wet: { kernel: 'typescript', threads: 0, gpu: 'off' }`; scenarios ignore `/engine` and `/backend` but compare `gpu` and `message` ("Wet paint runs in plain JavaScript until the WebAssembly kernel has loaded.").
+- **Solution / Workaround**: `PaintConformanceHost` passes `PaintWetOptions(gpu: "off")`, and `WetWorld.backend()` reports the TypeScript kernel on one thread with the TS message. If the TS core changes either, change the Swift side with it.

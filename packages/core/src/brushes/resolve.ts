@@ -126,7 +126,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('culture', 'culture', ['species', 'reach', 'branching', 'wander', 'appetite', 'digest', 'fuse', 'thickness', 'glow'], CULTURE_ENGINES),
   ...each('echo', 'echo', ['count', 'delay', 'decay', 'dx', 'dy', 'rotate', 'scale'], ECHO_ENGINES),
   ...each('gravity', 'gravity', ['mass', 'reach', 'sign', 'override'], GRAVITY_ENGINES),
-  ...each('undead', 'undead', ['rise', 'fade', 'lives'], ECHO_ENGINES),
+  ...each('undead', 'undead', ['rise', 'fade', 'lives', 'chaos'], ECHO_ENGINES),
   ...each('shy', 'shy', ['reach', 'speed', 'recover', 'afraid', 'falloff'], SHY_ENGINES),
   ...each('infection', 'infection', ['rate', 'jump', 'strength', 'reach', 'chaos'], ECHO_ENGINES),
   ...each('elastic', 'elastic', ['tension', 'damping', 'pins'], SHY_ENGINES),

@@ -1,0 +1,4 @@
+# [core/vector] Re-Pick a Saved Brush After Editing It, or the Brushstroke Keeps the Old Copy
+- **Issue / Symptom**: After "Edit brush…" saved a change to a library brush in place, the vector brushstroke using it still painted the old brush.
+- **Root Cause**: A brushstroke embeds a copy of a saved brush (`spec`) so the document renders without the library, and `setBrushstroke` only dropped that copy when the brush id changed. The controller's library snapshot is also re-read asynchronously after a library change, so looking the brush up straight after the save can still find the old one.
+- **Solution / Workaround**: `setBrushstroke` with a `brushId` (even the same one) drops the copy and looks the brush up again. The panels `await controller.refreshBrushes()` before calling it with the saved id (`keepColour: true`). Strokes that are not re-picked keep their copy, as documented.

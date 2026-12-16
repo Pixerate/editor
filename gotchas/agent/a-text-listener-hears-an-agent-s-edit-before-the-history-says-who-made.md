@@ -1,0 +1,5 @@
+# [core/tools] A Text Listener Hears an Agent's Edit Before the History Says Who Made It (#890)
+
+- **Issue / Symptom**: `createTextChangeFeed` tagged an agent's accepted proposal as `user` when the host's text listener called `check()` directly, though the edit was a history step with `origin: 'agent:<id>'`.
+- **Root Cause**: `HistoryManager.execute` runs the command (which changes the text and fires the host's listeners) before it emits `onCommit`. A synchronous check sees the new text while no commit is pending yet, so the origin falls back to `user`.
+- **Solution / Workaround**: The feed's `subscribe` option checks in a microtask, coalescing notifications, so the commit is noted first. React (`useTextChangeFeed`) and Svelte (`createTextChangeWatcher`) check after render / in an effect, which is already late enough. A host that calls `check()` itself right after an agent's edit should pass the origin (`check('agent:<id>')`) or call `noteOrigin` first. Tests of the feed's `subscribe` path must await a microtask before reading changes.

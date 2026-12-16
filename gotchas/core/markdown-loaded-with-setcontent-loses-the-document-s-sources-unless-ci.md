@@ -1,0 +1,5 @@
+# [core/citations] Markdown Loaded With `setContent` Loses the Document's Sources Unless Citations Carry Them
+
+- **Issue / Symptom**: After `setContent(markdown)`, Pandoc citations parsed into citation nodes showed as missing sources, and `[@key]` of a source added just before stayed as text.
+- **Root Cause**: `setContent` builds a new document whose attributes (`citationSources`, `citationStyle`) start empty, and tiptap-markdown's `parse.setup` runs before the parse with the old document, so the Markdown rule can only know the sources the document had before it.
+- **Solution / Workaround**: The Markdown rule reads the sources in `setup` (from the document before the parse) and writes each citation with its sources in `data-sources`; the citations plugin's `recoverSources` puts them back in the store on load. Add or import sources before loading Markdown; for Markdown already in the document use `convertPandocCitations` / `convert_pandoc_citations`. `markdownToTipTapHtml` reads citations only when given `citationSources`.

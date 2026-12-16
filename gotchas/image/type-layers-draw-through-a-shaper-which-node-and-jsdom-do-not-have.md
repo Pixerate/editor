@@ -1,0 +1,5 @@
+# [core/image-editor] Type Layers Draw Through a Shaper, Which Node and jsdom Do Not Have
+
+- **Issue / Symptom**: `addTextLayer` threw "Type layers need a text shaper" in tests, and a text annotation loaded in Node showed nothing.
+- **Root Cause**: Layout is ours, but fonts are not: metrics, advances and drawing come from a `TextShaper`. The default is `createCanvasTextShaper`, which needs a 2D canvas with `measureText` (jsdom's canvas has no context). A family is "missing" when it measures the same as both `monospace` and `serif`, so web fonts must be loaded before layout.
+- **Solution / Workaround**: Pass `textShaper` (for tests, `createOutlineTextShaper` with a font object; `tests/helpers/box-font.ts` is a deterministic box font) or call `setTextShaper`. Without one, type layers keep their stored pixels (`rendering: 'stored'`, saved as a PNG asset in v3 JSON) and edits that would draw them are refused. Migrated text annotations are created undrawn there and draw on the first edit where a shaper exists; at the top of the stack they still draw through the annotation overlay as before.

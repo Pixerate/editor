@@ -1,0 +1,5 @@
+# [core/video-editor] Captions Are Regenerated From the Transcript, Not Bound to It
+
+- **Issue / Symptom**: After cutting a passage or fixing a word in the transcript, the burned-in captions still showed the old words at the old times; a hand fix made with `edit_video_caption` vanished after the next `generate_video_captions`.
+- **Root Cause**: Captions are ordinary title clips on a caption track. Rewriting them inside every edit would turn each trim into a hidden caption rewrite, make undo steps bigger than the user's action and overwrite hand edits without asking, so the edit reducer leaves them alone.
+- **Solution / Workaround**: The caption track stores its rules, its `source` track and a `signature` of what it generated. `videoCaptionsStale(project, track)` (and `export_video_captions`'s `stale`) compares that with what the source would generate now; regenerate when it is stale. Make lasting word fixes in the transcript (`set_video_transcript`), and use `edit_video_caption` only for final touches after the cut is locked.
