@@ -1,0 +1,5 @@
+# [core|swift/paint] Authored Effect Ids Never Change What They Draw
+
+- **Issue / Symptom**: If saving an edited authored effect replaced the old one under the same id, effect paint pixels cached by `effectPaintKey` (effect id and values), baked effect layers and strokes painted earlier would disagree with the document after a reload, and undo couldn't bring the old look back.
+- **Root Cause**: Every cache in the paint editor keys effects by id, on the assumption (true for provider catalogs) that an id always draws the same thing.
+- **Solution / Workaround**: `save_authored_effect` always adds a new id (`authored.<name>`, `-2`, `-3`, …), and `remove_authored_effect` is refused while anything uses one. The authored effects provider is rebuilt whenever `doc.authoredEffects` changes identity (save, remove, undo, load), which also clears the authored renderer's description cache. Keyframed controls are left out of the description where the effect is used, since paint passes every control value and would otherwise pin them.

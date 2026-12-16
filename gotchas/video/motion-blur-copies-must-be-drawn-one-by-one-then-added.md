@@ -1,0 +1,5 @@
+# [core/video-editor] Motion Blur Copies Must Be Drawn One by One, Then Added
+
+- **Issue / Symptom**: A first version drew a blurred layer's copies straight onto the frame at 1/n opacity (or 1/(i+1), the "running average" trick). Edges of the streak leaned towards the first copy, a layer at opacity 0.5 came out at the wrong strength, and a title's text added onto its own background box instead of covering it.
+- **Root Cause**: Source-over at fractional alpha only averages where every copy covers the pixel; where some copies miss, the backdrop takes their share. Drawing each copy with `lighter` fixes the weights but also adds a layer's own primitives (box, then text; picture, then region dims) to each other.
+- **Solution / Workaround**: `drawMotionBlurred` draws each copy on its own scratch canvas (slot 5000 + 2 × depth + 1) with source-over, adds that into a second scratch (5000 + 2 × depth) at 1/n with `lighter`, then lays the sum on the frame once with the layer's opacity and blend. The SVG does the same with a group per copy at 1/n and `mix-blend-mode: plus-lighter` inside an isolated group. Without scratch canvases the layer is drawn once, sharp.

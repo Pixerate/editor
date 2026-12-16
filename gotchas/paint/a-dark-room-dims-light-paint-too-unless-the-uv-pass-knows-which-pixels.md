@@ -1,0 +1,5 @@
+# [core/paint-editor] A Dark Room Dims Light Paint Too Unless the UV Pass Knows Which Pixels Give Light
+
+- **Issue / Symptom**: With the room light off, light paint (neon, `light.amount`) showed only its halo: its own pixels went black, because the dimming pass ran before the light pass and dimmed every pixel by the daylight level.
+- **Root Cause**: The room light reuses the UV pass (`sceneUv` → `UvCache.render`), which multiplies every layer's colour by `ambient`. `LightCache.glow` only brightens the colour it is given, and the halo comes from the undimmed document surface, so the halo survived and the stroke did not.
+- **Solution / Workaround**: Pass the layer's light channel into `UvCache.render` and keep emissive pixels at `ambient + (1 − ambient)·min(1, 1.5·light)`. Anything new that gives off light must take the same route, or it disappears in the dark. Phosphor also needs a softer overdrive than fluorescent ink (`1 + 0.3·gain`, not `1 + 1.15·gain`) or a full charge washes its core out to white.

@@ -1,0 +1,5 @@
+# [core/brushes] `BUILTIN_BRUSHES` Is Derived From `BRUSH_PRESETS`; Don't Import It Into `brushes/resolve`
+
+- **Issue / Symptom**: Every facet preset in `BRUSH_PRESETS` used to need a hand-written flat twin in the paint editor's `BUILTIN_BRUSHES`. Deriving the list from the presets created an import cycle, because `brushes/resolve` imported `paint-editor/brushes` for `normalizePaintBrush`.
+- **Root Cause**: The engine brush type and its normaliser lived in the same module as the built-in list that has to resolve the presets.
+- **Solution / Workaround**: The engine brush (`PaintBrush`, its settings, `normalizePaintBrush`) lives in `paint-editor/brush-model.ts`, which `brushes/resolve` imports. `paint-editor/brushes.ts` re-exports it and builds `BUILTIN_BRUSHES` as `BRUSH_PRESETS.map((spec) => resolveBrush(spec, { builtin: true }))`. Add a preset to `BRUSH_PRESETS` only, then run `pnpm contracts`: `tests/brushes.test.ts` checks each built-in brush against the committed `resolved.json`. Never import `paint-editor/brushes` (or anything that does) from `brushes/resolve`, `brushes/presets` or `brush-model.ts`; use `brush-model` for engine types and the normaliser.

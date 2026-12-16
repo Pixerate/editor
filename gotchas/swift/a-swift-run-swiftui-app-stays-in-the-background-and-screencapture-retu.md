@@ -1,0 +1,4 @@
+# [swift] A `swift run` SwiftUI App Stays in the Background, and `screencapture` Returns Black
+- **Issue / Symptom**: `swift run --package-path apps/swift-demo` opened a window behind other apps that didn't take key presses, and `screencapture -x` from a terminal or agent produced an all-black image.
+- **Root Cause**: A SwiftPM executable is not an app bundle, so it starts with no regular activation policy. `screencapture` needs the Screen Recording permission for the calling process; without it, macOS returns black frames rather than an error.
+- **Solution / Workaround**: The demo's app delegate calls `NSApp.setActivationPolicy(.regular)` and `NSApp.activate(ignoringOtherApps:)` at launch. To check rendering without the permission, use `PIXERATE_DEMO_SNAPSHOT` (see above). Grant Screen Recording to the terminal when a real screenshot is needed.

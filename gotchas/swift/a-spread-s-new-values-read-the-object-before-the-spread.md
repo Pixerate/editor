@@ -1,0 +1,4 @@
+# [swift] A Spread's New Values Read the Object Before the Spread
+- **Issue / Symptom**: The first Swift port of `transformVectorEffects` and Free Distort's `mapEffects` turned an envelope preset under a skew into the flat identity mesh, not the warp it stood for.
+- **Root Cause**: The TS writes `{ ...e.params, style: 'mesh', mesh: mapVectorMeshPoints(vectorEnvelopeMesh(e.params, bounds), f) }`: every value in the literal is computed from the old `e.params` (style still a preset). The port set `params["style"] = "mesh"` first and then called `vectorEnvelopeMesh(params, …)`, which for a `mesh` style without a mesh returns the identity mesh.
+- **Solution / Workaround**: When porting a spread with computed members, compute every new value from the original object before assigning any of them (`let mesh = …; params["style"] = "mesh"; params["mesh"] = mesh.json`). `swift-vector-blend-vectors.test.ts` covers presets under a skew, a mirror and a distort.

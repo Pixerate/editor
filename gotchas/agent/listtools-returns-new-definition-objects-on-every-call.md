@@ -1,0 +1,5 @@
+# [core/tools] `listTools()` Returns New Definition Objects on Every Call
+
+- **Issue / Symptom**: A cache keyed by `McpToolDefinition` or `ToolsetInfo` objects (a `WeakMap`, or reusing a result when the `tools` array is the same) never hits on the real `search_tools` path, so `searchTools` kept re-indexing all ~580 tools (~14 ms per query, even one matching nothing).
+- **Root Cause**: `ToolRegistry.listTools()` builds each definition afresh (`toDefinition` spreads the `AgentTool`), `toolsets()` builds new `ToolsetInfo` objects, and `ToolRegistryView` filters them into new arrays per call. Some providers also build new tools, schemas included, on every `tools()` read (rich text formatting, `run_command`, the effects providers).
+- **Solution / Workaround**: Key per-tool caches by content: `search.ts` caches token sets by the text itself (`tokenCache`, cleared past 20k entries) and argument text by `inputSchema` object, which the spread keeps. That survives fresh listings and invalidates on any change to a name, title, description or toolset text. Don't rely on definition identity across `listTools()` calls.

@@ -1,0 +1,4 @@
+# [swift] `async let` Doesn't Start Calls in Order, Even on the Main Actor
+- **Issue / Symptom**: `AgentTextTests.testCallsByOneAgentRunOneAfterAnother` passed on macOS and failed in the iOS simulator job with the edits committed as `["I", "So"]` instead of `["So", "I"]`.
+- **Root Cause**: The test started two `perform` calls with `async let`. Each `async let` child starts on the global concurrent executor and then hops to the `@MainActor` function, so either call can reach the main actor (and the director's per-agent queue) first. The director was right to run them in arrival order; the arrival order was a race, and the slower simulator lost it.
+- **Solution / Workaround**: When a test needs concurrent calls to arrive in a known order, start them as `Task { @MainActor in … }` one after another: jobs on the main actor's serial executor start in the order they were enqueued. Use `async let` only when the order doesn't matter.

@@ -1,0 +1,5 @@
+# [core/animation-editor] A Segment's Value Is the Latest One *Started*, Not a Keyframe Track
+
+- **Issue / Symptom**: Treating an animation scene's compiled segments like keyframes (sorting by end, or blending overlapping segments) made entering nodes visible before they entered, and made the Flair export disagree with the editor's own frames.
+- **Root Cause**: The animation editor (and Flair's `svgFrame`) give a property the value of the latest segment to have started, holding its `from` before the first one. That is what hides a node until its `enter`. Segments of one command can start later than segments of a command compiled after it (an `enter: "draw"` fades its fill in at 60%), so tracks are not in start order while compiling.
+- **Solution / Workaround**: `activeSegment` scans the whole track for the latest start (ties go to the later segment) instead of breaking early, and `compileMotionScene` sorts each track by start once it is done. A `draw` on a stroke with no draw-on yet starts from 0, like an enter.

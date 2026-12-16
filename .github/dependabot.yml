@@ -9,7 +9,7 @@ updates:
     groups:
       # Groups match in order, so TipTap updates (majors included, #921) always
       # land in one PR: mixing @tiptap/* versions installs two ProseMirror copies.
-      # See GOTCHAS.md: "TipTap Must Be a Peer Dependency".
+      # See gotchas/repo: "TipTap Must Be a Peer Dependency".
       tiptap:
         patterns:
           - "@tiptap/*"

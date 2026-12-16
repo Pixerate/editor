@@ -1,0 +1,5 @@
+# [core/video-editor] ffmpeg's `lut3d` Cannot Protect Skin Tones, and Most Adjustment Clips Are Not Filters
+
+- **Issue / Symptom**: Exports did not match the preview for LUTs with `preserveSkinTones`, or for adjustment clips with masks, fades, part opacity or scope `track`.
+- **Root Cause**: Skin protection is a per-pixel mix weighted by the pixel's chroma, which `lut3d` cannot express. An adjustment clip changes the composite of several overlays. ffmpeg's timeline `enable` can switch a grade on the composite for the clip's span, but cannot fade or mask it without splitting the whole graph.
+- **Solution / Workaround**: `toVideoFfmpeg` draws a full-opacity grade or LUT on the composite with `enable='between(t,…)'` for scopes `underneath` and `all`. It refuses masks and other adjustment clips (`videoFfmpegUnsupportedFeatures` names them) unless given `frames` rendered with `renderVideoFrameExact`. Skin protection is applied in the preview and frame renders; the export adds a note. EDLs leave adjustment clips out rather than writing black events.

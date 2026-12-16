@@ -1,0 +1,5 @@
+# [core|swift/paint] A Layer's Flow Map Is Set in Three Places, and a Snapshot Brings Back the Old One (#962)
+
+- **Issue / Symptom**: A surface's current reached layers that were wet when it was chosen, but not a layer made afterwards, a layer whose own flow map went back to `none`, or the layers after an undo or `extendCanvas`.
+- **Root Cause**: `ensureLane`, `setFlow` and `extend` each built the lane's flow field from that layer's own spec, and `WetWorld.restore` puts back the flow fields a snapshot holds (closures laid out on the canvas size of the time).
+- **Solution / Workaround**: Every path goes through `PaintWetLayers.applyFlow` (the layer's own spec, else `surfaceFlow`, else none), and `restore` and `extend` re-apply the current to lanes without their own. The controller syncs `surfaceFlow` from `doc.surface.settings.flow` with the tilt bias at the top of `emit`. A surface's current has no `center`; it turns about the canvas centre, so it needs no moving when the canvas grows.

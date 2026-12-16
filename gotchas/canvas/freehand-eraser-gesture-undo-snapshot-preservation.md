@@ -1,0 +1,5 @@
+# [core/canvas] Freehand Eraser Gesture Undo Snapshot Preservation
+
+- **Issue / Symptom**: Dragging an eraser across multiple nodes and subsequently executing undo either restored erased strokes out of order (distorting z-index ordering) or failed to restore earlier nodes in the same drag stroke when batching deletions.
+- **Root Cause**: If each node erasure removes the node dynamically or splices indices step-by-step without a baseline snapshot, undoing the compound command by re-inserting elements or reversing individual removals drifts relative to remaining nodes or fails to preserve original sibling ordering.
+- **Solution / Workaround**: In `createCanvasDrawController`, capture `dragStartNodes = [...options.getNodes()]` upon `startStroke` when `tool === 'eraser'`. During `endStroke`, if any nodes were deleted, register a single history command whose `undo` action restores the exact pre-drag snapshot (`options.setNodes(dragStartNodes)`), ensuring absolute fidelity of node list order, layer hierarchy, and z-indexes across continuous eraser sweeps.

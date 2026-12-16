@@ -1,0 +1,4 @@
+# [swift] HTMLToMarkdown Has Two Parsers, and macOS Tests Only One
+- **Issue / Symptom**: A paste-conversion change passes `swift test` on macOS and fails in the iOS simulator job, or the other way round.
+- **Root Cause**: `HTMLToMarkdown` uses Foundation's `XMLDocument` (tidy HTML) on macOS. iOS has no `XMLDocument`, so there it runs on `HTMLLiteDOM`, which mimics the subset of that API the converter uses (aliased in `HTMLToMarkdown.swift`). The two trees differ in whitespace (tidy trims and moves it), so they can't be compared node for node; only the Markdown output agrees.
+- **Solution / Workaround**: The paste cases in `ParserChecks` run on both: on `HTMLLiteDOM` in the iOS simulator job, or on macOS with `swift test --filter PixerateMarkdownTests -Xswiftc -DPIXERATE_HTML_LITE` (use a separate `--scratch-path`, since the flag rebuilds every target). Add new paste cases there, not only as macOS tests.

@@ -1,0 +1,4 @@
+# [swift] Light Paint Lives in a Twin Session, Not in the Layer
+- **Issue / Symptom**: Glowing dry brushes changed the layer's pixels, or their light was lost on undo.
+- **Root Cause**: The TS keeps light in a separate per-layer channel (`document.light`). Each stroke runs a light twin of the paint session that lays `light.amount` into that channel, and the compositor adds glow and spill as extra view layers.
+- **Solution / Workaround**: `PaintStrokeSession` owns an optional light twin committed with the stroke into `PaintDocumentState.light` (an `OrderedMap`, in layer order). `lightLayers` draws it when rendering. Wet light has no twin: it is a mass channel of the wet simulation, shaded by `WetWorld.lightDisplay` and committed with the stroke; thick paint's rim and clarity come from the material channel (`glowSurface`).

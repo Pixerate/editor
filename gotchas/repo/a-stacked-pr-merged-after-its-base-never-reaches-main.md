@@ -1,0 +1,5 @@
+# [monorepo] A Stacked PR Merged After Its Base Never Reaches `main`
+
+- **Issue / Symptom**: The smart object UI (`<SmartObjectPanel>`, the layer badges and the Edit Contents bar) was reviewed and merged as PR 3 of a stack (#225), but none of it was on `main`: the files had never existed there, while the core model and tools from PR 2 had.
+- **Root Cause**: #225 targeted the stack's branch, not `main`. That branch's own PR (#223) had already merged, so the squash commit landed on a branch nothing would merge again. GitHub shows such a PR as "Merged" all the same.
+- **Solution / Workaround**: Before merging a stacked PR, check its base: once the base branch's PR has merged, retarget the next PR to `main` first. To recover, cherry-pick the stranded commit onto a branch from today's `main` and treat it as the specification, not as text: here the panels had since moved to theme tokens (`styles.ts`), host controls (`ImageCheckbox` / `ImageRange` / `ImageSelect`), `layerHasThumbnail` and a generated parity section, and the demo script's tool names had changed. `git branch -r --contains <commit>` tells whether a merged commit is on `main`.

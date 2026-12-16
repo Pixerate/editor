@@ -1,0 +1,5 @@
+# [core/paint-editor] The Brush Library Is Async but the Paint Controller Is Not
+
+- **Issue / Symptom**: A `brushId` for a saved brush, passed with a library on persistent storage, came up as the default pencil. `saveBrush` and `importBrushes` now return promises. `list_brush_presets` showed a brush that `set_brush` didn't know yet.
+- **Root Cause**: `BrushLibrary` reads its storage asynchronously. The controller's state, `setBrush` and the strokes are synchronous, so it keeps a copy of the library (each brush as facets and as the engine paints it) and refreshes it when the library notifies.
+- **Solution / Workaround**: The built-in presets (and the `brushes` option) are in the copy from the start. A `brushId` the library hasn't listed yet is chosen once it has. Await `controller.whenBrushesLoaded()` after writing to a shared library from somewhere else (another editor, the brushes__* tools) before using the new id. The controller's own `saveBrush` / `removeBrush` / `importBrushes` refresh before they resolve.

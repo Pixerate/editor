@@ -1,0 +1,5 @@
+# [core/paint-editor] View-Only Layers Must Stay Out of Exports and the Export Compositor
+
+- **Issue / Symptom**: A tracing image could end up in an exported PNG or PSD, or a preview after a stroke could show stale tracing pixels.
+- **Root Cause**: The tracing image is drawn by the shared compositor as a content layer (`ImageNode`) between the paper and the paint. Exports, `pickColor` and `render_preview` use the same stack builder, and a compositor caches tiles by each step's signature, so a stack with the underlay and one without must not share a compositor (see "Dirty Rectangles Are Only Safe on a Compositor That Sees One Stack").
+- **Solution / Workaround**: `renderLayers(options, view)` adds `underlayLayers()` only for the viewport (`compositeTiles`, on `viewCompositor`); exports and picks use `exportCompositor` without it. The tracing node's `version` changes whenever its image, placement or the canvas size changes, so its tiles recomposite; its opacity is a normal layer property. Tests check that `compositePixels` never shows the tracing image.

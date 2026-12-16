@@ -1,0 +1,4 @@
+# [swift] Generated Swift Names: `Type` Members and Required Arguments That May Be Null
+- **Issue / Symptom**: The first generated `PaintToolArguments.swift` did not compile ("type member must not be named 'Type'"), and reading `set_paper_effect` arguments threw "effect is required." for `{ "effect": null }`, a call the schema allows.
+- **Root Cause**: An argument called `type` with an `enum` became a nested `enum Type`, which Swift reserves for metatypes (`Protocol`, `Self` and `Any` too). `effect` is required but its schema is `anyOf: [string, null]`, so a present `null` is valid and reads as `nil`.
+- **Solution / Workaround**: `scripts/gen-swift.mjs` names such nested enums `TypeOption` (and so on), and makes a required argument optional in Swift when its schema allows `null` (the registry has already checked it is there). The Swift test reads every argument the recorded scenarios pass into its typed struct, which is how this was found.

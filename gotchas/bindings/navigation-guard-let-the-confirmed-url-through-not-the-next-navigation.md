@@ -1,0 +1,5 @@
+# [react/svelte] Navigation Guard: Let the Confirmed URL Through, Not the Next Navigation
+
+- **Issue / Symptom**: After "Leave anyway", a one-shot "bypass the guard" flag stayed on when `onNavigate` was an in-app router call. Nothing consumed it, so a later tab close with new unsaved work gave no warning. The next click anywhere, or the next `intercept()` / `beforeNavigate`, also went through unguarded.
+- **Root Cause**: The flag recorded *that* the user confirmed, not *what* they confirmed. Its only reset was the next navigation event, which an in-app route change may never send. SvelteKit's `goto()` doesn't help either: it awaits route resolution before calling `beforeNavigate`, so the flag can't simply be cleared once `onNavigate` returns.
+- **Solution / Workaround**: Both guards use `createNavigationBypass` from core. It lets through only a navigation to the confirmed URL, compared after resolving relative URLs, and only once. The allowance ends when the promise `onNavigate` returns settles, when the guard blocks another navigation, or on `cancelLeave`. `beforeunload` is let through only when the guard itself leaves with `window.location.href`.

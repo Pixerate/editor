@@ -1,0 +1,4 @@
+# [core/paint] WebGPU Shading Looks 240 Levels Off in Straight RGBA, Yet Is Within 1/255 on Screen
+- **Issue / Symptom**: Comparing Engine B's shaded wet tiles with the CPU's byte by byte found channels up to 243 apart, all at alpha 1..40.
+- **Root Cause**: Wet layer pixels are stored as straight (unpremultiplied) colour over the paper; the colour is `(film − (1 − a)·paper) / a`. At a tiny alpha a one-level difference in the composited film (GPU `exp`/`pow` against the CPU's tables) becomes a huge difference in the straight colour, though the pixel looks the same.
+- **Solution / Workaround**: Compare what shows: each pixel composited over the paper (`a·rgb + (1 − a)·paper`). Both engines round colour and alpha to bytes, so allow up to ~1.5 levels and require almost no pixels over 1 (`tests/paint-wet-gpu.test.ts`).

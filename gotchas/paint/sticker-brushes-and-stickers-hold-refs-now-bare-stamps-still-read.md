@@ -1,0 +1,5 @@
+# [core/paint-editor] Sticker Brushes and Stickers Hold Refs Now; Bare Stamps Still Read
+
+- **Issue / Symptom**: Code that compared `brush.sticker.stamps` with stamp names (`includes('star')`) or read `sticker.stamp` stopped matching: stamps are `editor:star`, and a host library's sticker has no `stamp`.
+- **Root Cause**: Sticker brushes and placed stickers name any sticker from any library by ref (`provider:id`). `normalizeStickerSettings` and document loading turn a bare editor stamp into its `editor:` ref, and `Sticker.ref` replaces `stamp`, which is kept (optional) only for editor stamps.
+- **Solution / Workaround**: Compare refs (`normalizeStickerRef`, `editorStampOf`, `stickerStamp(sticker)`). `toggleStickerRef` replaces `toggleStamp` for brush lists. The editor's stamps still draw procedurally, so old brushes and documents paint the same pixels (checked by a digest in `tests/stickers.test.ts`). A combined provider (`combineStickerProviders`) is `namespaced`: its ids are already refs, so use `stickerRefOf` / `stickerIdFor` rather than joining ids by hand.

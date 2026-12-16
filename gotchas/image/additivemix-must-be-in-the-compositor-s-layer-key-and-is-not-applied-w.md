@@ -1,0 +1,5 @@
+# [core/image-editor] `additiveMix` Must Be in the Compositor's Layer Key, and Is Not Applied With Layer Effects (#652)
+
+- **Issue / Symptom**: A cached tile would keep showing the old composite after `additiveMix` changed; a layer with layer effects ignored its mix.
+- **Root Cause**: `RasterCompositor` caches tiles by `propsKey(layer)`, which lists every property that changes pixels. A layer with active effects composites its content and effects together in `compositeLayerEffects`, which knows only blend, opacity and fill.
+- **Solution / Workaround**: `propsKey` adds `{ additiveMix }` only when it is below 1 (keys of other layers are unchanged). `additiveMixRefusal` refuses the mix on layers with active effects, adjustment layers (they filter, nothing is added), pigment layers (they mix by amount) and pass-through groups (no composite of their own); the panels disable their slider with that reason. A layer that gets effects after its mix was set renders without the mix; put glows on their own layer. `additiveMix: 1` deletes the key, so documents without it serialize as before.

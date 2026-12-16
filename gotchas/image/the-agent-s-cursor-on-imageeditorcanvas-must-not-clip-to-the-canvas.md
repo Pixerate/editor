@@ -1,0 +1,5 @@
+# [react|svelte/image-editor] The Agent's Cursor on `ImageEditorCanvas` Must Not Clip to the Canvas
+
+- **Issue / Symptom**: After the canvas moved out of `ImageEditor` into `ImageEditorCanvas`, the agent's cursor vanished whenever playback clicked a tab or visited a slider: it was drawn, but outside the canvas box.
+- **Root Cause**: `PresenceLayer` is `position: absolute; inset: 0; overflow: hidden` over its parent. `ImageEditor` used to put it over its whole root, so tabs and panels were inside it; the canvas component draws it over the canvas only, while `open` and `target` steps aim at the host's chrome around it.
+- **Solution / Workaround**: `PresenceLayer` takes `clip={false}`, and `ImageEditorCanvas` uses it, with its root `position: relative` and only the inner canvas box `overflow: hidden`. The cursor then reaches any chrome inside the nearest clipping ancestor. Hosts whose chrome is outside a clipping ancestor (a flow node, a scroll box) should answer those refs through `locate` / `locateElement` with chrome inside it, or accept the cursor stopping at the edge.

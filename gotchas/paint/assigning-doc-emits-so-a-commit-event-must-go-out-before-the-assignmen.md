@@ -1,0 +1,5 @@
+# [swift/paint-editor] Assigning `doc` Emits, So a Commit Event Must Go Out Before the Assignment's Emit
+
+- **Issue / Symptom**: A paint change feed on the Swift `PaintEditorController` reported a step as the user's (`origin: "user"`, no `commit`) when an agent made it, or reported an undo in two halves.
+- **Root Cause**: `PaintEditorController.doc` has a `didSet` that calls `emit()`, so listeners hear the change the moment `doc` is assigned. The TS controller assigns the document, calls `notifyCommit`, then `emit()`, and `createPaintChangeFeed` relies on that order: it takes the step's origin from the last commit event when `subscribe` fires. Undo and redo also assign `doc` more than once (the age, then the wet paint and guides), each assignment emitting.
+- **Solution / Workaround**: Where a history step lands (`commit`, `group`, `flushCulturePreview`), assign with `setDocSilently`, then `notifyCommit`, then `emit()`. Undo and redo run their body inside `holdingEmits` (which makes `emit` wait) and announce the change once, after the commit event. New code that pushes onto `undoStack` must do the same.

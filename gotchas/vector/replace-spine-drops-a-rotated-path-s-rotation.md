@@ -1,0 +1,4 @@
+# [core/vector] Replace Spine Drops a Rotated Path's Rotation
+- **Issue / Symptom**: `vector.replaceSpine` with a path that has a rotation (`transform`) makes a spine that runs the way the path ran before it was turned: a horizontal line rotated 90° gives a horizontal spine.
+- **Root Cause**: `replaceBlendSpine` maps the path into the blend's space with `transformVectorNode({ subpaths: [first] }, m).subpaths[0]`. `transformVectorNode` puts the rigid part of `m` (rotation and translation) into the node's `transform` and bakes only the residual into the anchors, and that `transform` is thrown away.
+- **Solution / Workaround**: Not fixed: the Swift port (`ControllerBlends.swift`) does the same, so both agree. A fix maps the anchors through the whole matrix (as `bakeIntoGeometry` does with `mapAnchor`), then re-records the scenarios that replace a spine and updates the Swift port with it.

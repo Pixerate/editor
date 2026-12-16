@@ -1,0 +1,4 @@
+# [svelte/runes] A Getter-Based Wrapper Must Not Re-Apply Unchanged Controlled Content
+- **Issue / Symptom**: In Svelte's `usePromptEditor`, changing an unrelated prop (e.g. `placeholder`) reset the editor to the parent's `content`, throwing away text the parent had not taken up from `onContentChange`. React's hook did not do this.
+- **Root Cause**: A Svelte `$effect` re-reads the whole props getter whenever any prop changes, whereas React's content `useEffect` only runs when `content` changes. Comparing `content` against the editor's text on every run therefore overwrote un-echoed edits.
+- **Solution / Workaround**: `syncPromptEditor(editor, config, previous)` in core applies content only when `config.content !== previous.content` and it differs from the editor's text. Pass the previous config from both bindings.

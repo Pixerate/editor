@@ -1,0 +1,4 @@
+# [swift] Going to a Page Moves the Viewport, Which the Render Data's Transform Shows
+- **Issue / Symptom**: A command replay that ran `vector.goToPage` and then compared the scene render data failed on `transform` alone (`translate(0 0) scale(1)` against `translate(40 -440) scale(1)`), while the scenario's own steps passed (they record no render data after it).
+- **Root Cause**: `goToPage` brings the page into view (`zoomToFit` with a canvas size, otherwise `setViewport` with the page's corner 40 px in), and `getVectorSceneRenderData` writes the viewport into `transform`. The Swift controller had a fixed zoom of 1 and no viewport.
+- **Solution / Workaround**: The controller has a `viewport` (`VectorViewport`) that only `setViewport`, `zoomToFit` and `goToPage` move, with the TS zoom range (0.05–64); `zoom` (pick distances) and `sceneRenderData` read it. Pointer panning and wheel zoom are still not ported; isolation mode still does not move the view.

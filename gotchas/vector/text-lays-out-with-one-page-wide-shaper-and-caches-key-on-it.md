@@ -1,0 +1,5 @@
+# [core/vector] Text Lays Out with One Page-Wide Shaper, and Caches Key on It
+
+- **Issue / Symptom**: After loading fonts (`setTextShaper`), text kept its old glyphs: expanded appearance, bounds and outlines were cached per node object, and the node objects had not changed.
+- **Root Cause**: Geometry helpers (`vectorNodeBounds`, `expandVectorAppearance`, hit-testing) are pure functions of the node, with no editor to ask for fonts, so text reaches its shaper through a module-level setting (`setVectorTextShaper`). Every cache keyed only by node object went stale when it changed.
+- **Solution / Workaround**: `setVectorTextShaper` bumps a generation that the appearance caches (`shapeCache`, `outlineCache`, `expandCache`) and the text caches store with each entry, and `controller.setTextShaper` also gives every text node a new object so views keyed on the document draw again. The shaper is shared by every vector editor on the page: set it once, before documents load where possible. Web fonts must be loaded before the Canvas shaper measures them, or the fallback's widths are cached.

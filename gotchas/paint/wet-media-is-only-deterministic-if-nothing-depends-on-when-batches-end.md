@@ -1,0 +1,5 @@
+# [core/paint] Wet Media Is Only Deterministic If Nothing Depends on When Batches End
+
+- **Issue / Symptom**: The same strokes could dry differently depending on frame rate, worker count or how many steps each frame ran.
+- **Root Cause**: Anything decided at a batch boundary (waking tiles, baking and freeing dry ones) depends on where the boundaries fall, and frames decide those.
+- **Solution / Workaround**: Time is the step `clock`, never wall time; edits (dabs) happen between batches and record the clock. Batches are at most `MAX_BATCH` (32) steps and never cross a multiple of `FREE_INTERVAL`. Tiles wake when anything *alive* (water on the surface or in the paper) comes within `STRIP` (64) cells of their edge, which stays ahead of anything that moves a cell a step, so an earlier or later wake-up changes nothing. Dry tiles are baked and freed only on multiples of `FREE_INTERVAL`, from the last step's flags (not the batch's), and only when no neighbour is alive. Dry cells must compute to exactly zero (that is why the edge field is 0 where dry). The tests run the same scene in different batchings and on 1–10 workers (in a browser) and compare hashes.

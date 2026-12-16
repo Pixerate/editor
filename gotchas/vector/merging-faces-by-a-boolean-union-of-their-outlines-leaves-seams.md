@@ -1,0 +1,5 @@
+# [core/vector] Merging Faces by a Boolean Union of Their Outlines Leaves Seams
+
+- **Issue / Symptom**: Shape Builder merges built by uniting the faces' own outlines can leave a hairline gap or a spur along the edge two faces shared, and a merged shape whose faces only touched at a corner could come out with a sliver.
+- **Root Cause**: Each face's outline is rebuilt separately (pieces joined back into exact sub-curves), so two faces' copies of a shared edge or corner are not guaranteed to be bit-identical; the union then sees two nearly coincident edges instead of one.
+- **Solution / Workaround**: `PlanarMap.merge` traces the union along the map's own half-edges: an edge whose two sides are both merged faces is skipped, so shared edges drop out exactly (vectorcraft's `Map::merge`). Covering shapes that lose faces are rebuilt the same way from the faces they keep, never by subtracting the merged shape. Pathfinder operations use one arrangement for all results (`pathBooleanSelect`) for the same reason.

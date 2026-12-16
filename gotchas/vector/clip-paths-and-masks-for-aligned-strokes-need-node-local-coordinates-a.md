@@ -1,0 +1,5 @@
+# [core|react|svelte/vector] Clip Paths and Masks for Aligned Strokes Need Node-Local Coordinates and Explicit Mask Bounds
+
+- **Issue / Symptom**: An inside / outside stroke is clipped in the wrong place on rotated nodes, or an outside stroke (and its arrowheads) is cropped at the shape's bounding box.
+- **Root Cause**: `clipPathUnits` / `maskContentUnits` default to `userSpaceOnUse`, which is the user space of the *referencing* element, transform included, so the clip shape must use the node's own coordinates (the same `d` as the fill), not document ones. A `<mask>` without `maskUnits="userSpaceOnUse"` and a box covers only the object's bounding box plus 10 %, which cuts a wide outside stroke.
+- **Solution / Workaround**: `vectorStrokeSvgParts` returns `clip.bounds` (the outline's bounds padded by `vectorStrokeReach`) and both canvases and the SVG export write `<mask maskUnits="userSpaceOnUse" x y width height>` with a white rect and the shape in black, inside the node's own `<g transform>`. Ids come from the canvas `idPrefix`, so two canvases on a page don't share clips.

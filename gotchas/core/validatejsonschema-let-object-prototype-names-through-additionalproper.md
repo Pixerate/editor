@@ -1,0 +1,5 @@
+# [core|swift] `validateJsonSchema` Let `Object.prototype` Names Through `additionalProperties: false` (Fixed in #766)
+
+- **Issue / Symptom**: A tool argument or style profile with a `toString`, `valueOf`, `hasOwnProperty` or `__defineGetter__` key passed a schema with `additionalProperties: false`, and `required: ["toString"]` was always met.
+- **Root Cause**: `tools/schema.ts` tested `key in properties` (and `obj[key] === undefined` for `required`), and both walk the prototype chain of a plain object, so inherited names counted as declared or present; the value was then validated against a function, which checks nothing.
+- **Solution / Workaround**: Both checks use `Object.hasOwn`, so those names are unknown properties like any other (and a required one must be an own key). Swift's `validateJSONSchema` dropped its `OBJECT_PROTOTYPE_NAMES` skip; the `schema` vectors in `swift-vectors.test.ts` and `style-invalid-profile` record it. Never use `in` or bracket lookups on a plain object to test whether text from a tool call or document names a declared key.

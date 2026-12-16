@@ -1,0 +1,5 @@
+# [swift/core] Asset Garbage Reports List References in the Storage's Key Order
+
+- **Issue / Symptom**: `find_unreferenced_<kind>_assets` returned the right counts but its `refs` in another order than the TS recording, and the store's stored keys came out in a different order than the TS `createMemoryStorage` map.
+- **Root Cause**: `collectEditorAssetGarbage` walks `storage.keys(prefix)` in the order the storage lists them; the TS memory storage is a `Map` (insertion order), and the first `MemoryEditorStorage` was a Swift `Dictionary` (no order).
+- **Solution / Workaround**: `MemoryEditorStorage` keeps insertion order (`orderedKeys`), so a conformance host gives the TS order. Storage that lists keys in another order (a folder: `DirectoryEditorStorage` sorts them) gives the same counts with `refs` in its own order, as the TS adapters do among themselves. The paint contract lists the store tools (its host has a store), so a Swift host or test that compares against the contract must pass `store:` to `createPaintDocumentToolProvider`.

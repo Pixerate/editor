@@ -1,0 +1,5 @@
+# [swift/paint] Hoist Struct Properties of a Class Out of Per-Cell Loops (#826)
+
+- **Issue / Symptom**: The first wet frame after a stroke took 25–35 ms on a 2048 × 1536 canvas (later frames about 6 ms); a second stroke didn't repeat it.
+- **Root Cause**: Water spreading into new tiles wakes them (`activate`), and each fills its paper heights (`fillPaper`) with `paper.heightAt(...)` per cell. `paper` is a struct (an array and a closure) stored on the `WetWorld` class, so each of the 258² reads paid an exclusivity check and retains, about 3.3 ms a tile instead of 0.2 ms; running the tiles on several cores didn't help while they all contended for the same reference counts.
+- **Solution / Workaround**: Read the closure into a local before the loop (`let heightAt = paper.heightAt`), and fill woken tiles' paper on every core (`paintParallel`). The same applies to any per-pixel loop in the Swift engine that reads a class's struct property; measure with `SPECIALTY_BENCH=1` (`first frame` column).

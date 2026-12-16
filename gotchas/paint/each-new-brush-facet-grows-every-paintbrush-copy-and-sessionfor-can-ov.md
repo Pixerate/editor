@@ -1,0 +1,5 @@
+# [swift/paint] Each New Brush Facet Grows Every `PaintBrush` Copy, and `sessionFor` Can Overflow the Conformance Stack
+
+- **Issue / Symptom**: After adding the `flock` facet, `testPaintScenarios` crashed with signal 10 on an `update_stroke` step (`drawLiveStroke` → `sessionFor` → `PaintStrokeSession.init` → twins → `DryStroke.init`), though no flock code ran there.
+- **Root Cause**: `PaintBrush` grew by 32 bytes, and debug builds keep many copies of it in each frame, so `sessionFor` alone reached about 213 KB and the path passed the 512 KB conformance task stack. Each new facet shrinks the headroom left by the ones before.
+- **Solution / Workaround**: Move whole branches of `sessionFor` into `@inline(never)` helpers (`scraperSessionDriver`, `wetSessionDriver`, `wetFilmBuffer`, `addFilmInputs`). To find the big frames, print each frame's size under lldb: `PIXERATE_PAINT_PROBE=all lldb --batch -o run -k "script [print(f.idx, f.GetSP()-lldb.thread.GetFrameAtIndex(f.idx-1).GetSP() if f.idx else 0, f.GetFunctionName()) for f in lldb.thread]" -- xctest -XCTest PixeratePaintTests.PaintScenarioProbeTests/testProbe .build/out/Products/Debug/PixeratePaintTests.xctest`.

@@ -1,0 +1,5 @@
+# A surface terrain must refill the wet world's paper, not only its flow
+
+- **Issue / Symptom**: Setting a terrain on a surface ran the water downhill but left pigment settling just as it did on flat paper; and a terrain set after the wet world existed had no effect on the paper heights at all.
+- **Root Cause**: The wet kernel reads the paper's height (`P_H`: blocking, pinning and absorption) from `WetPaperInput.heightAt`, which `wetPaperInput(paper)` built from the grain alone. Only `paperChanged()` and world creation refill it, and neither knew about the terrain.
+- **Solution / Workaround**: `wetPaperInput` takes the terrain and adds `TERRAIN_HEIGHT_GAIN × depth × (terrainHeight − 0.5)` to the grain height; `makeWorld`, `paperChanged()` and `setSurfaceTerrain` all build the paper through the controller's `paperInput`, so the heights follow the surface. The height of each kind is chosen so its downhill matches `terrainField`'s push. Port both halves to Swift (`WetFlow.swift`, `Wet.swift`) and re-record `surface-terrain`.

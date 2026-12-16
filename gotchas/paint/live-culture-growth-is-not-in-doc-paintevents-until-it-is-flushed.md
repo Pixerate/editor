@@ -1,0 +1,4 @@
+# [core/paint] Live Culture Growth Is Not in `doc.paintEvents` Until It Is Flushed
+- **Issue / Symptom**: While biopaint grew live (`playCultures`), `render_xray` with `strokes: k`, `export_high_res` and time-lapse replays left out the growth on screen, and `set_age` during growth lost that growth's replay events for good (the threads stayed, but replay and export no longer drew them).
+- **Root Cause**: Live growth keeps its `culture-grow` events in `culturePreview.events` and adds them to the document only when the preview is flushed. Replays read `this.doc`, and `setAge` replaced `this.doc` (via `withAge`) without flushing, so `flushCulturePreview` saw `shown !== this.doc` and dropped the preview.
+- **Solution / Workaround**: Replays read `withCulturePreviewEvents()` (the shown document plus the pending events, committing nothing). Anything that replaces `this.doc` outside `commit` (like `setAge` / `setCultureOptions`) calls `flushCulturePreview()` first.

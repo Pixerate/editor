@@ -1,0 +1,5 @@
+# [core/tests] Real WebGL2 in Tests: Opt-In Headless Chromium, and jsdom Logs for Every `getContext`
+
+- **Issue / Symptom**: Neither Node nor jsdom has WebGL2, so the GPU path could only be tested with a stand-in context; and in jsdom every `canvas.getContext('webgl2')` printed "Not implemented: HTMLCanvasElement.prototype.getContext".
+- **Root Cause**: There is no headless WebGL2 for Node in the dependencies (`gl` is WebGL 1), and jsdom implements no canvas contexts.
+- **Solution / Workaround**: `defaultPixelWebGLContext` returns null when the user agent says jsdom, so editors in jsdom tests fall back to the CPU silently. `tests/pixel-glsl.test.ts` compiles every generated shader with `glslangValidator` when it is on the PATH, and compares real WebGL2 frames with the CPU within 2/255 when `PIXEL_GPU_PLAYWRIGHT` names a `playwright` module (headless Chromium): it bundles `pixel-webgl.ts` with the rolldown that vitest's vite already has, and launches Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader` (SwiftShader WebGL needs the second flag in current Chrome), or `PIXEL_GPU_ANGLE=metal` for the Mac's GPU. Both skip cleanly in CI.

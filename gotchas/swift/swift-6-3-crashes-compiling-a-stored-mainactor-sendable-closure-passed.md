@@ -1,0 +1,5 @@
+# [swift/ui] Swift 6.3 Crashes Compiling a Stored `@MainActor @Sendable` Closure Passed to `Binding(set:)`
+
+- **Issue / Symptom**: CI (Swift 6.3.3) failed every Swift job with `fatal error encountered during compilation` / `SmallVector unable to grow` / `compile command failed due to signal 6`, in IR generation for `VectorPanels.swift`, while emitting a reabstraction thunk from an `@isolated(any) @Sendable (Double, Actor?) -> ()` closure. Swift 6.4 locally built and ran it fine.
+- **Root Cause**: `VectorStyleSlider` stored `let set: @MainActor @Sendable (Double) -> Void` and passed it straight to `Binding(get:set:)`. The conversion to the `@isolated(any)` closure type crashes 6.3's IRGen.
+- **Solution / Workaround**: Don't hand a stored global-actor-isolated `@Sendable` closure to SwiftUI API that takes a closure. Write the closure inline at the call (`Binding(get: { … }, set: { (v: Double) -> Void in … })`) and pass data (a key, a scale), not closures, into the view. A local build cannot catch this; CI's Swift version can (see the entry below on older CI compilers).

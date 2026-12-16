@@ -1,0 +1,4 @@
+# [swift] naga's CLI Leaves Metal Buffer Indices as Placeholders
+- **Issue / Symptom**: The MSL that `naga shade.wgsl shade.metal` writes compiles to nothing usable: every kernel argument is `[[user(fake0)]]`.
+- **Root Cause**: naga's Metal backend takes binding slots from a per-pipeline map, which its CLI has no option for, so it writes placeholders.
+- **Solution / Workaround**: `scripts/gen-msl.mjs` replaces each placeholder with `[[buffer(n)]]`, using the argument's WGSL `@binding(n)`, and puts naga's hidden `_buffer_sizes` argument after the last binding (`WET_SHADE_SIZES_INDEX`). It fails if an argument has no WGSL binding; `tests/swift-shaders.test.ts` checks each binding. Metal compiles the MSL with `mathMode = .safe` (`fastMathEnabled = false` before macOS 15 / iOS 18), or `exp` / `pow` drift further from the CPU's.

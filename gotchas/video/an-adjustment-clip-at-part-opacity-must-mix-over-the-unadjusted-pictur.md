@@ -1,0 +1,5 @@
+# [core/video-editor] An Adjustment Clip at Part Opacity Must Mix Over the Unadjusted Picture
+
+- **Issue / Symptom**: Drawn naively, an adjustment clip at 50% opacity (or fading in) fades the pictures beneath it towards the background, instead of mixing the adjusted look with the unadjusted picture.
+- **Root Cause**: An adjustment clip is evaluated as a group layer that holds the pictures it changes (like a compound clip), so the renderers can grade and run effects on the composite. Moving the pictures into the group took them out of the frame, so the group's opacity mixed against the background.
+- **Solution / Workaround**: When the adjusted copy does not cover everything fully (opacity below 1, fades, a blend mode, a mask, a wipe or iris), `videoFrameAt` keeps the unadjusted layers in place and draws the group over them. At full opacity it replaces them, so the pictures are drawn once. Scope `underneath` is applied while the tracks are evaluated (it wraps what has been drawn so far). Scopes `all` and `track` are applied after every track, because they reach tracks above the adjustment clip.

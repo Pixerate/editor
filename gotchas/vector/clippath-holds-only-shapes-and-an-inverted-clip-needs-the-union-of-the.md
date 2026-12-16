@@ -1,0 +1,5 @@
+# [core/vector] `<clipPath>` Holds Only Shapes, and an Inverted Clip Needs the Union of the Mask
+
+- **Issue / Symptom**: A clip whose mask was a group (or had path effects) clipped everything away; an inverted clip of two overlapping circles left their overlap visible.
+- **Root Cause**: A `<clipPath>` may contain shapes, text and `<use>`, not `<g>`; browsers ignore the group and the clip becomes empty. An even-odd "rectangle with the mask cut out" counts overlapping areas twice, so they flip back to shown, and a nonzero shape read even-odd loses its self-overlaps.
+- **Solution / Workaround**: `vectorMaskRegionShapes` flattens the mask into one path per drawn shape in the group's space (each with its own `clip-rule`). The inverted clip (pdfcraft's `clip_out`) is one even-odd path: a rectangle round the contents plus the boolean union of those shapes (`vectorMaskRegionPath`), whose contours never overlap. For import, the mask itself is kept in a hidden `<g data-vector-part="mask-source">`, because the flattened `<clipPath>` loses its paint, effects and structure.

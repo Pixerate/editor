@@ -1,0 +1,4 @@
+# [core/paint-editor] Migrating the Multi-Colour Brush Bit for Bit Needs Its Arithmetic, Not Just Its Gradient
+- **Issue / Symptom**: Converting `behavior.multicolor` to an equivalent gradient changed a few pixels of old strokes.
+- **Root Cause**: The old brush computed the colour position as `(index / length) % colours` and `j / (steps − 1) · (n − 1)`; a gradient sampler that finds the segment by comparing offsets computes `(t − o₀) / (o₁ − o₀)`, which differs in the last bits and can flip a byte after pigment mixing.
+- **Solution / Workaround**: `PaintGradientSampler` uses the same arithmetic when the stops are evenly spaced (`uniform`): the segment by `f = t · (n − 1)`, and for repeating `distance` in dabs `f = (travel / (length / segments)) % segments`. `tests/paint-gradient-migration.test.ts` keeps the pixel hashes the old code gave; keep them passing.

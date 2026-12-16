@@ -1,0 +1,5 @@
+# [core/raster] A Chiselled Bevel Reads the Shape Further Than It Paints
+
+- **Issue / Symptom**: Painting on a layer with a chisel-soft pillow emboss (`size: 8, soften: 2`) left pixels 4–6 levels off a fresh composite from the first dirty dab on. With satin in the same stack the mismatch disappeared.
+- **Root Cause**: `effectsMargin` (from `effectReach`) is both how far an effect paints and how far `patchEffectMaps` rebuilds around a change, so it must cover every pixel a map pixel depends on. A bevel's reach was `size + soften + 1`, which fits the smooth technique. Chiselled heights read the nearest edge up to `size + 2` px away (`edgeDistances`), plus one px for its Sobel normal; chisel-soft and soften then blur the heights again and the lighting reads one more px. Satin's larger margin covered the shortfall.
+- **Solution / Workaround**: `effectReach` adds those terms for chisel techniques. When an effect's renderer changes, recount its dependency radius (not only how far it paints) and test the effect alone, not only in a stack with a wider effect, in the incremental painting test in `raster-effects.test.ts`.

@@ -1,0 +1,5 @@
+# [ci] Re-running a Release That Failed at Publish Publishes Nothing
+
+- **Issue / Symptom**: The Release run for #317 failed at "Publish changed packages to npm" with `E503 Service Unavailable` from npm. Re-running the failed job succeeded but published nothing. A manual `workflow_dispatch` run then failed at "Version packages" with `No unreleased changesets found`. npm stayed one version behind `main`.
+- **Root Cause**: The workflow pushes its version commit before publishing, so `main` already had the new versions and no pending changesets. A re-run checks out the tip of `main` and skips ("No pending changesets found"). A manual run forces the release path, but `changeset version` exits 1 when there is nothing to version.
+- **Solution / Workaround**: The version step now runs only when changesets are pending. To publish a release whose publish step failed, start the workflow by hand: `gh workflow run release.yml --ref main`. It builds, tests and runs `changeset publish`, which publishes the versions npm is missing. Then compare `npm view @pixerate/editor version` with `main`.

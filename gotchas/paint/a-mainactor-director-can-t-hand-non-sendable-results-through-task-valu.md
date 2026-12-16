@@ -1,0 +1,5 @@
+# [swift/paint] A `@MainActor` Director Can't Hand Non-Sendable Results Through `Task.value`
+
+- **Issue / Symptom**: `PaintDirector` queues performances per actor in `Task { @MainActor in … }`, as `AgentTextDirector` does, but returning `[PaintPerformanceResult]` from the task fails to compile in Swift 6 ("non-Sendable type … cannot exit main actor-isolated context"), and so does a test that awaits a main-actor `Task` returning them.
+- **Root Cause**: The results carry the commands (`PaintStrokeInit`, `ReplayOptions`), which hold non-Sendable values, and `Task.value` is nonisolated, so its result must be `Sendable` even when both ends are on the main actor.
+- **Solution / Workaround**: The task returns `Void` and leaves the results in a main-actor dictionary keyed by call number, which `perform` reads after awaiting it. In tests, map the results to Sendable values (their `error` strings) inside the task. `PaintDirector.init` and `PaintPresence.init` are `nonisolated` (the controller and clock are `nonisolated(unsafe) let`) so setup code off the main actor, such as the conformance host, can make them; everything else runs on the main actor.

@@ -1,0 +1,4 @@
+# [core/vector] Gradient Paint Servers Mix Number and String Attributes, and Render Steps Compare Their Types
+- **Issue / Symptom**: A port of `vectorGradientSvgDefs` whose attributes were all numbers (or all strings) fails the `render: true` steps of the vector scenarios, though the SVG it would draw is the same.
+- **Root Cause**: The TS writes some attributes through `fmt` (`x1: "0.5"`, `fx`, `fy`, `fr`: strings rounded to 6 places, `-0` as `"0"`) and others as plain numbers (`cx: 0`, `cy: 0`, `r: 1`, and `x1: 0 … x2: 1` for a skewed frame). Render data is compared as JSON, where `"0"` is not `0`; only the SVG export turns both into the same text.
+- **Solution / Workaround**: Keep each attribute's JS type: `SvgGradientDef.attrs` is a `JSONObject` filled in the TS order with the TS value type (`gradientFmt` returns a string). Stop offsets are strings (`"50%"`) and `stopOpacity` a number.

@@ -1,0 +1,5 @@
+# [core/brushes] Keep the Brush Model Off the Renderers: Import Mark Settings From `mark-settings.ts`
+
+- **Issue / Symptom**: `@pixerate/editor/brushes` needs the sticker, particle and bristle settings (types, defaults, normalisers), which lived in `stickers.ts` and `procedural.ts` next to the stroke renderers. esbuild splits chunks by module, so importing them would put the renderers in every host that only reads brushes.
+- **Root Cause**: Code splitting assigns whole modules to chunks; tree-shaking does not split a module's unused classes into a chunk the entry never loads.
+- **Solution / Workaround**: The settings live in `paint-editor/mark-settings.ts`, which has no imports. `stickers.ts` and `procedural.ts` re-export them, so existing imports still work. Inside `brushes/` (and any future dependency-light module), import from `mark-settings.ts`. `entry-isolation.test.ts` checks that `brushes/index.js` reaches no stroke renderer. It does still reach the v1 `BUILTIN_BRUSHES` list, which shares `paint-editor/brushes.ts` with `normalizePaintBrush`, until the paint editor reads its presets from `BRUSH_PRESETS`.

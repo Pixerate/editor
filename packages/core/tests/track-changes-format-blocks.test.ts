@@ -418,7 +418,7 @@ describe("Tracked block changes", () => {
       '<ul class="list-disc pl-4"><li><p>a</p><ul class="list-disc pl-4"><li><p>b</p></li><li><p>c</p></li></ul></li></ul>';
     const other = createEditor(nested);
     // Outdent the last nested item ("c"). Outdenting an item with following
-    // siblings re-parents them, which is not recorded (see GOTCHAS.md).
+    // siblings re-parents them, which is not recorded (see gotchas/text).
     other.chain().setTextSelection(13).liftListItem("listItem").run();
     expect(other.getHTML()).toMatch(/<li><p>b<\/p><\/li><\/ul><\/li><li><p [^>]*>c<\/p><\/li><\/ul>$/);
     expect(summary(other)).toEqual(["block:Outdented from Bulleted list"]);

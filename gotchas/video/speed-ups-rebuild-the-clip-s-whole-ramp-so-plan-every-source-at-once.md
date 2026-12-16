@@ -1,0 +1,5 @@
+# [core/video-editor] Speed-Ups Rebuild the Clip's Whole Ramp, So Plan Every Source at Once
+
+- **Issue / Symptom**: Speeding up typing, then idle stretches in a second plan, either refused ("already has a speed ramp") or, with `replaceRamp`, dropped the typing speed-ups; a mute from the first plan blocked the second ("keys its volume").
+- **Root Cause**: A ramp is one set of `timeRemap` keys for the whole clip, and a new ramp cannot be composed onto an eased one exactly, so `planVideoSpeedUps` builds the ramp from the source at normal speed. Range ids are per call (`speed1`… in source order). Volume keys are in clip time, so they cannot survive a re-time either.
+- **Solution / Workaround**: Pass every source in one call (`source: ["typing", "idle-pointer"]`). To add ranges later, find again with `replaceRamp: true`: ranges already fast in the current ramp come back marked `applied`, and `videoSpeedUpInclude(ranges, id)` lists them plus the new one. A volume track made only of 0 and one level is recognised as an earlier speed-up's mute and rewritten (or removed) with the ramp; any other keyed volume, opacity or transform is refused.

@@ -1,0 +1,4 @@
+# [swift] Apple Pencil and Tablet Angles Are Mapped Without a Device Check
+- **Issue / Symptom**: Pen tilt maths takes Pointer Events' conventions (`tiltX` / `tiltY` in degrees, `altitudeAngle` / `azimuthAngle` in radians, azimuth clockwise from +x with y down). AppKit and UIKit report their own.
+- **Root Cause**: UIKit's `altitudeAngle` (π/2 upright) and `azimuthAngle(in:)` (in the view's y-down space) are used as they are. AppKit's `NSEvent.tilt` is -1…1 per axis (right and towards the user positive) and is scaled by 90°. `rollAngle` (Pencil Pro, iOS 17.5) and `NSEvent.rotation` become `twist` in degrees. Force is `force / maximumPossibleForce`.
+- **Solution / Workaround**: These follow the platform documentation and the unit tests, but nobody has checked them on a Pencil or a Wacom tablet yet. If shading leans the wrong way on a device, fix it in `PaintInputNSView.pointer` / `PaintInputUIView.pointer` (`PixeratePaintUI/PaintCanvasView.swift`), not in the engine.

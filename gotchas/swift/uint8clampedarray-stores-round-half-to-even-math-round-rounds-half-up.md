@@ -1,0 +1,4 @@
+# [swift] `Uint8ClampedArray` Stores Round Half to Even; `Math.round` Rounds Half Up
+- **Issue / Symptom**: Transform, mip and box-reduce pixels were one level off where a value landed exactly on .5, and `Math.round(-2.5)` ports gave -3.
+- **Root Cause**: Writing a number into a `Uint8ClampedArray` clamps to 0..255 and rounds to nearest, ties to even (NaN is 0); the TS code often stores unrounded values (`out[o] = acc / al`). `Math.round` rounds ties toward +∞, while Swift's `.rounded()` rounds them away from zero.
+- **Solution / Workaround**: Use `JS.u8c(v)` for every `Uint8ClampedArray` store and `JS.round(v)` for `Math.round` (`JS.u8c(JS.round(v))` where the TS rounds first). Typed-array stores that wrap (`Uint16Array`, `| 0`) are `JS.u16` / `JS.i32`, and `Float32Array` stores are `Float(v)`. The rounding test in `RasterVectorTests` pins these.
