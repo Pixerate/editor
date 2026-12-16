@@ -49,31 +49,46 @@ public func buildRefractionBackdrop(
     let pr = Double(paperRgb.0)
     let pg = Double(paperRgb.1)
     let pb = Double(paperRgb.2)
-
-    var p = 0
-    for y in 0..<ch {
-        for x in 0..<cw {
-            var r = pr
-            var g = pg
-            var b = pb
-            for l in active {
-                let lx = x - l.offset.x
-                let ly = y - l.offset.y
-                let px = readPixel(l.surface, lx, ly)
-                let aByte = px[3]
-                if aByte == 0 { continue }
-                let a = (Double(aByte) / 255.0) * l.opacity
-                let inv = 1.0 - a
-                r = r * inv + Double(px[0]) * a
-                g = g * inv + Double(px[1]) * a
-                b = b * inv + Double(px[2]) * a
-            }
-            rgba[p] = JS.u8c(JS.round(r))
-            rgba[p + 1] = JS.u8c(JS.round(g))
-            rgba[p + 2] = JS.u8c(JS.round(b))
-            rgba[p + 3] = 255
-            p += 4
+    // Composite one band of rows at a time, reading each layer's band in one `readRegion` (as
+    // `refraction.ts`): the same per-pixel arithmetic, in the same layer order.
+    let bandRows = Swift.min(ch, 256)
+    var r = [Double](repeating: 0, count: cw * bandRows)
+    var g = [Double](repeating: 0, count: cw * bandRows)
+    var b = [Double](repeating: 0, count: cw * bandRows)
+    var y0 = 0
+    while y0 < ch {
+        let rows = Swift.min(bandRows, ch - y0)
+        let n = cw * rows
+        for p in 0..<n {
+            r[p] = pr
+            g[p] = pg
+            b[p] = pb
         }
+        for l in active {
+            let band = readRegion(l.surface, RasterRect(x: -l.offset.x, y: y0 - l.offset.y, width: cw, height: rows))
+            band.withUnsafeBufferPointer { px in
+                var q = 0
+                for p in 0..<n {
+                    defer { q += 4 }
+                    let aByte = px[q + 3]
+                    if aByte == 0 { continue }
+                    let a = (Double(aByte) / 255.0) * l.opacity
+                    let inv = 1.0 - a
+                    r[p] = r[p] * inv + Double(px[q]) * a
+                    g[p] = g[p] * inv + Double(px[q + 1]) * a
+                    b[p] = b[p] * inv + Double(px[q + 2]) * a
+                }
+            }
+        }
+        var o = y0 * cw * 4
+        for p in 0..<n {
+            rgba[o] = JS.u8c(JS.round(r[p]))
+            rgba[o + 1] = JS.u8c(JS.round(g[p]))
+            rgba[o + 2] = JS.u8c(JS.round(b[p]))
+            rgba[o + 3] = 255
+            o += 4
+        }
+        y0 += rows
     }
     return RefractionBackdrop(width: cw, height: ch, rgba: rgba)
 }

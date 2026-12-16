@@ -1,5 +1,5 @@
 import { SRGB_TO_LINEAR } from '../paint/wet/film';
-import { readPixel, type TiledSurface } from '../raster/surface';
+import { readRegion, type TiledSurface } from '../raster/surface';
 
 /**
  * Cached canvas-resolution straight-RGBA composite of visible paper and non-refractive paint used
@@ -37,28 +37,37 @@ export function buildRefractionBackdrop(
   const pr = paperRgb[0] ?? 255;
   const pg = paperRgb[1] ?? 255;
   const pb = paperRgb[2] ?? 255;
-
-  for (let y = 0, p = 0; y < ch; y++) {
-    for (let x = 0; x < cw; x++, p += 4) {
-      let r = pr;
-      let g = pg;
-      let b = pb;
-      for (const l of active) {
-        const lx = x - l.offset.x;
-        const ly = y - l.offset.y;
-        const px = readPixel(l.surface, lx, ly);
-        const aByte = px[3] ?? 0;
+  // Composite one band of rows at a time, reading each layer's band in one `readRegion` (a
+  // `readPixel` per pixel and layer allocates and costs seconds on a large canvas, and this runs
+  // on every live-stroke frame). The per-pixel arithmetic is the same, in the same layer order.
+  const bandRows = Math.min(ch, 256);
+  const r = new Float64Array(cw * bandRows);
+  const g = new Float64Array(cw * bandRows);
+  const b = new Float64Array(cw * bandRows);
+  const px = new Uint8ClampedArray(cw * bandRows * 4);
+  for (let y0 = 0; y0 < ch; y0 += bandRows) {
+    const rows = Math.min(bandRows, ch - y0);
+    const n = cw * rows;
+    r.fill(pr, 0, n);
+    g.fill(pg, 0, n);
+    b.fill(pb, 0, n);
+    for (const l of active) {
+      const band = readRegion(l.surface, { x: -l.offset.x, y: y0 - l.offset.y, width: cw, height: rows }, px.subarray(0, n * 4));
+      for (let p = 0, q = 0; p < n; p++, q += 4) {
+        const aByte = band[q + 3];
         if (aByte <= 0) continue;
         const a = (aByte / 255) * l.opacity;
         const inv = 1 - a;
-        r = r * inv + (px[0] ?? 0) * a;
-        g = g * inv + (px[1] ?? 0) * a;
-        b = b * inv + (px[2] ?? 0) * a;
+        r[p] = r[p] * inv + band[q] * a;
+        g[p] = g[p] * inv + band[q + 1] * a;
+        b[p] = b[p] * inv + band[q + 2] * a;
       }
-      rgba[p] = Math.round(r);
-      rgba[p + 1] = Math.round(g);
-      rgba[p + 2] = Math.round(b);
-      rgba[p + 3] = 255;
+    }
+    for (let p = 0, o = y0 * cw * 4; p < n; p++, o += 4) {
+      rgba[o] = Math.round(r[p]);
+      rgba[o + 1] = Math.round(g[p]);
+      rgba[o + 2] = Math.round(b[p]);
+      rgba[o + 3] = 255;
     }
   }
   return { width: cw, height: ch, rgba };
