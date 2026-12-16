@@ -3882,7 +3882,8 @@
       "tube": "Paint tube",
       "knife": "Palette knife",
       "roller": "Roller",
-      "gloop": "Gloop pen"
+      "gloop": "Gloop pen",
+      "trowel": "Heavy trowel"
     },
     "particleKinds": {
       "string": "Strings",

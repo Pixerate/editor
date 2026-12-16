@@ -248,6 +248,7 @@ function engineControls(brush: Pick<PaintBrush, 'engine'> & { wet?: PaintBrush['
         title: 'Thick paint',
         sliders: [
           { path: 'impasto.thickness', label: 'Thickness', min: 0, max: 1, step: 0.01 },
+          { path: 'impasto.sculpt', label: 'Sculpt depth', min: 0, max: 1, step: 0.01 },
           { path: 'impasto.gloss', label: 'Gloss', min: 0, max: 1, step: 0.01 },
           { path: 'impasto.metallic', label: 'Metallic', min: 0, max: 1, step: 0.01 },
           { path: 'impasto.reflection', label: 'Reflection', min: 0, max: 1, step: 0.01 },

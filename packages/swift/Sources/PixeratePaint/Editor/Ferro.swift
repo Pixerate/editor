@@ -538,7 +538,8 @@ public func bakeFerroIntoThick(
             puff: baseThick.puff,
             wax: baseThick.wax,
             flock: baseThick.flock,
-            reflection: baseThick.reflection
+            reflection: baseThick.reflection,
+            sculpt: baseThick.sculpt
         ),
         maxSpikeHeight: maxSpikeHeight,
         spikePixels: spikePixels,

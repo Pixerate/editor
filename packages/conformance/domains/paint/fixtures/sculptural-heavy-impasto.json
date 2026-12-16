@@ -1,0 +1,180 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "sculptural-heavy-impasto",
+  "description": "Sculptural heavy impasto strokes with cast shadows, cavity AO creases, marbled across-tip trowel ribbons, and dynamic relighting.",
+  "setup": {
+    "width": 96,
+    "height": 96
+  },
+  "steps": [
+    {
+      "tool": "set_lighting",
+      "arguments": {
+        "azimuth": 32,
+        "elevation": 32,
+        "relief": 0.9
+      },
+      "expect": {
+        "result": {
+          "azimuth": 32,
+          "elevation": 32,
+          "relief": 0.9
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "heavy-mound",
+        "color": "#cf9545",
+        "seed": 11,
+        "points": [
+          {
+            "x": 28,
+            "y": 54,
+            "pressure": 0.9
+          },
+          {
+            "x": 54,
+            "y": 66,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 57,
+            "width": 70,
+            "x": 6,
+            "y": 32
+          },
+          "dabs": 18,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#cf9545"
+          },
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "heavy-trowel",
+        "seed": 22,
+        "points": [
+          {
+            "x": 18,
+            "y": 62,
+            "pressure": 0.9
+          },
+          {
+            "x": 44,
+            "y": 48,
+            "pressure": 1
+          },
+          {
+            "x": 70,
+            "y": 32,
+            "pressure": 0.92
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 107,
+            "width": 128,
+            "x": -21,
+            "y": -6
+          },
+          "dabs": 24,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#595c56"
+          },
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "heavy-impasto",
+        "color": "#4860a6",
+        "seed": 33,
+        "points": [
+          {
+            "x": 78,
+            "y": 14,
+            "pressure": 0.95
+          },
+          {
+            "x": 58,
+            "y": 30,
+            "pressure": 0.95
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 73,
+            "width": 77,
+            "x": 30,
+            "y": -15
+          },
+          "dabs": 13,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#4860a6"
+          },
+          "portalExits": [],
+          "strokeId": "s3"
+        },
+        "pixels": {
+          "file": "png/sculptural-heavy-impasto.4.png",
+          "width": 96,
+          "height": 96,
+          "sha256": "279b6386863aea07bef6db60bb6a24024de5ed9663de0bd1434e9a7ca0cb2a2c",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_lighting",
+      "arguments": {
+        "azimuth": 205,
+        "elevation": 28,
+        "relief": 0.9
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "azimuth": 205,
+          "elevation": 28,
+          "relief": 0.9
+        },
+        "pixels": {
+          "file": "png/sculptural-heavy-impasto.5.png",
+          "width": 96,
+          "height": 96,
+          "sha256": "fc06da351d7b6915696c33f7827b6ad21e6b18a91b8c575f6b66a0c4395dc81f",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}

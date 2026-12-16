@@ -12774,6 +12774,10 @@
               {
                 "value": "gloop",
                 "label": "Gloop pen"
+              },
+              {
+                "value": "trowel",
+                "label": "Heavy trowel"
               }
             ],
             "value": "gloop"
@@ -12787,6 +12791,16 @@
             "max": 1,
             "step": 0.01,
             "value": 1
+          },
+          {
+            "kind": "slider",
+            "path": "behaviour.thick.sculpt",
+            "label": "Sculpt depth",
+            "ariaLabel": "Brush sculpt depth",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
           },
           {
             "kind": "slider",
@@ -30648,6 +30662,10 @@
               {
                 "value": "gloop",
                 "label": "Gloop pen"
+              },
+              {
+                "value": "trowel",
+                "label": "Heavy trowel"
               }
             ],
             "value": "brush"
@@ -30661,6 +30679,16 @@
             "max": 1,
             "step": 0.01,
             "value": 0.7
+          },
+          {
+            "kind": "slider",
+            "path": "behaviour.thick.sculpt",
+            "label": "Sculpt depth",
+            "ariaLabel": "Brush sculpt depth",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
           },
           {
             "kind": "slider",
@@ -33861,6 +33889,10 @@
               {
                 "value": "gloop",
                 "label": "Gloop pen"
+              },
+              {
+                "value": "trowel",
+                "label": "Heavy trowel"
               }
             ],
             "value": "tube"
@@ -33874,6 +33906,16 @@
             "max": 1,
             "step": 0.01,
             "value": 0.6
+          },
+          {
+            "kind": "slider",
+            "path": "behaviour.thick.sculpt",
+            "label": "Sculpt depth",
+            "ariaLabel": "Brush sculpt depth",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
           },
           {
             "kind": "slider",
@@ -35740,6 +35782,10 @@
               {
                 "value": "gloop",
                 "label": "Gloop pen"
+              },
+              {
+                "value": "trowel",
+                "label": "Heavy trowel"
               }
             ],
             "value": "brush"
@@ -35753,6 +35799,16 @@
             "max": 1,
             "step": 0.01,
             "value": 0.7
+          },
+          {
+            "kind": "slider",
+            "path": "behaviour.thick.sculpt",
+            "label": "Sculpt depth",
+            "ariaLabel": "Brush sculpt depth",
+            "min": 0,
+            "max": 1,
+            "step": 0.01,
+            "value": 0
           },
           {
             "kind": "slider",

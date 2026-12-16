@@ -812,6 +812,7 @@ final class VortexStrokeDriver {
             var wax = relief.wax
             var flock = relief.flock
             var reflection = relief.reflection
+            var sculpt = relief.sculpt
             if let field, field.maxDisplacement > 1e-4 {
                 let wHeight = warpTiledSurfaceChannel(height, field, warpOpts)
                 let wMat = warpTiledSurfaceNearest(material, field, warpOpts)
@@ -839,6 +840,11 @@ final class VortexStrokeDriver {
                     reflection = wRefl.surface
                     warpBounds = unionRectOpt(warpBounds, wRefl.bounds)
                 }
+                if let s = sculpt {
+                    let wSculpt = warpTiledSurfaceChannel(s, field, warpOpts)
+                    sculpt = wSculpt.surface
+                    warpBounds = unionRectOpt(warpBounds, wSculpt.bounds)
+                }
                 warpBounds = unionRectOpt(warpBounds, unionRectOpt(wHeight.bounds, unionRectOpt(wMat.bounds, wFilm.bounds)))
             }
             reliefChanged =
@@ -848,9 +854,10 @@ final class VortexStrokeDriver {
                 (puff != nil && surfaceDiffers(puff!, relief.puff!)) ||
                 (wax != nil && surfaceDiffers(wax!, relief.wax!)) ||
                 (flock != nil && surfaceDiffers(flock!, relief.flock!)) ||
-                (reflection != nil && surfaceDiffers(reflection!, relief.reflection!))
+                (reflection != nil && surfaceDiffers(reflection!, relief.reflection!)) ||
+                (sculpt != nil && surfaceDiffers(sculpt!, relief.sculpt!))
             if reliefChanged {
-                warpedRelief = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock, reflection: reflection)
+                warpedRelief = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock, reflection: reflection, sculpt: sculpt)
             }
         }
 

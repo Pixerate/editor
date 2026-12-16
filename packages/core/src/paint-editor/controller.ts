@@ -216,7 +216,7 @@ import { meltWax, MAX_WAX_PASSES, waxTilt } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
-import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
+import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, SCULPT_LIGHT_REACH, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import { buildReflectionEnv, type ReflectionEnv, type ReflectionLayerInput } from './reflection';
 import {
   DEFAULT_UV_LIGHT,
@@ -1621,7 +1621,9 @@ export class PaintEditorController {
     if (this.previewing) return;
     if (dirty === 'all' || this.dirty === 'all') this.dirty = 'all';
     else {
-      this.dirty.push(...dirty);
+      // Sculpted paint casts shadows and AO beyond the pixels that changed: repaint that far around them.
+      const reach = dirty.length && this.sculptPresent() ? SCULPT_LIGHT_REACH : 0;
+      this.dirty.push(...(reach ? dirty.map((r) => ({ x: r.x - reach, y: r.y - reach, width: r.width + 2 * reach, height: r.height + 2 * reach })) : dirty));
       if (dirty.length && this.doc.thick) {
         for (const [id, tc] of Object.entries(this.doc.thick)) {
           const rb = tc.reflection?.bounds;
@@ -1637,6 +1639,14 @@ export class PaintEditorController {
     this.cached = null;
     for (const l of [...this.listeners]) l();
     this.syncSchemeReplay();
+  }
+
+  /** Whether any layer, or the stroke in progress, has sculpted paint (see `SCULPT_LIGHT_REACH`). */
+  private sculptPresent(): boolean {
+    if ((this.session?.init.brush.impasto.sculpt ?? 0) > 0) return true;
+    if (this.liveThick?.channels.sculpt?.tiles.size) return true;
+    for (const tc of Object.values(this.doc.thick ?? {})) if (tc.sculpt?.tiles.size) return true;
+    return false;
   }
 
   /**
@@ -2452,6 +2462,7 @@ export class PaintEditorController {
                 ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}),
                 ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}),
                 ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}),
+                ...(tc.sculpt ? { sculpt: translateSurface(tc.sculpt, ox, oy) } : {}),
               },
             },
           };
@@ -5739,7 +5750,7 @@ export class PaintEditorController {
         const moveThick = (t: PaintDocumentState['thick']) => {
           const tc = t?.[layer.id];
           if (!tc) return t;
-          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}), ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}) } };
+          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}), ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}), ...(tc.sculpt ? { sculpt: translateSurface(tc.sculpt, ox, oy) } : {}) } };
         };
         this.doc = { ...this.doc, layers: mapLayer(this.doc.layers, layer.id, () => moved), ...(this.doc.thick?.[layer.id] ? { thick: moveThick(this.doc.thick) } : {}) };
         if (doc !== this.doc) doc = { ...doc, layers: mapLayer(doc.layers, layer.id, () => moved), ...(doc.thick?.[layer.id] ? { thick: moveThick(doc.thick) } : {}) };
@@ -10274,7 +10285,7 @@ export class PaintEditorController {
       if (settleFilm) ch = { ...ch, film: settleFilm };
       const fSurf = liveFerro?.layerId === id ? liveFerro.surface : ferro?.[id];
       const fSet = (liveFerro?.layerId === id ? liveFerro.settings : this.doc.ferroSettings?.[id]) ?? DEFAULT_FERRO;
-      const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0;
+      const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.sculpt?.tiles.size ?? 0) > 0;
       const hasFerro = Boolean(fSurf && fSurf.tiles.size > 0);
       const hasCracks = Boolean(ageCracks && l.surface.tiles.size > 0);
       if (!hasThick && !hasFerro && !hasCracks) continue;

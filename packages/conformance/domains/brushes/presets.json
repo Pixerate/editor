@@ -1270,6 +1270,144 @@
     }
   },
   {
+    "id": "heavy-impasto",
+    "name": "Heavy impasto",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "oil",
+    "family": "thick",
+    "tip": {
+      "shape": "flat",
+      "size": 46,
+      "hardness": 0.86,
+      "spacing": 0.045,
+      "angle": 90,
+      "roundness": 0.55
+    },
+    "dynamics": {
+      "smoothing": 0.3,
+      "rotation": "stroke",
+      "minSize": 0.6
+    },
+    "behaviour": {
+      "surface": "thick",
+      "exchange": {
+        "pickup": 0.14,
+        "mix": 0.25
+      },
+      "thick": {
+        "applicator": "trowel",
+        "thickness": 0.92,
+        "sculpt": 1,
+        "gloss": 0.92,
+        "load": 0.96,
+        "drag": 0.42
+      }
+    }
+  },
+  {
+    "id": "heavy-trowel",
+    "name": "Marbled trowel",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "oil",
+    "family": "thick",
+    "tip": {
+      "shape": "flat",
+      "size": 64,
+      "hardness": 0.88,
+      "spacing": 0.04,
+      "angle": 90,
+      "roundness": 0.45
+    },
+    "dynamics": {
+      "smoothing": 0.35,
+      "rotation": "stroke",
+      "minSize": 0.65
+    },
+    "behaviour": {
+      "surface": "thick",
+      "exchange": {
+        "pickup": 0.08,
+        "mix": 0.18
+      },
+      "thick": {
+        "applicator": "trowel",
+        "thickness": 0.95,
+        "sculpt": 1,
+        "gloss": 0.95,
+        "load": 0.98,
+        "drag": 0.45
+      }
+    },
+    "colour": {
+      "default": {
+        "type": "gradient",
+        "stops": [
+          {
+            "offset": 0,
+            "color": "#ca8f49"
+          },
+          {
+            "offset": 0.22,
+            "color": "#8b4e3a"
+          },
+          {
+            "offset": 0.44,
+            "color": "#4860a6"
+          },
+          {
+            "offset": 0.64,
+            "color": "#a64d30"
+          },
+          {
+            "offset": 0.82,
+            "color": "#4d67ae"
+          },
+          {
+            "offset": 1,
+            "color": "#e8d2d1"
+          }
+        ],
+        "space": "pigment",
+        "map": {
+          "by": "across-tip"
+        },
+        "softness": 0.85
+      },
+      "own": true
+    }
+  },
+  {
+    "id": "heavy-mound",
+    "name": "Heavy tube mound",
+    "kind": "mark",
+    "medium": "paint",
+    "variety": "oil",
+    "family": "thick",
+    "tip": {
+      "shape": "round",
+      "size": 36,
+      "hardness": 0.88,
+      "spacing": 0.045
+    },
+    "dynamics": {
+      "smoothing": 0.35,
+      "minSize": 0.5
+    },
+    "behaviour": {
+      "surface": "thick",
+      "thick": {
+        "applicator": "tube",
+        "thickness": 1,
+        "sculpt": 0.95,
+        "gloss": 0.92,
+        "load": 1,
+        "drag": 0.1
+      }
+    }
+  },
+  {
     "id": "metallic-paint",
     "name": "Metallic paint",
     "kind": "mark",
