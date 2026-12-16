@@ -36,7 +36,10 @@ This skill is the method. `pixerate-video-editor` has the full tool reference.
 
 1. **Read.** `get_video_project` for clips and their `grade`; where the host has a preview,
    `get_video_scopes` at a frame of each shot reads levels and colour in numbers.
-   **Check:** you know which shots are off and by how much.
+   **Log / flat footage gate:** if scopes show a compressed mid-grey luma spread and very low
+   saturation, confirm the camera log profile and apply a technical Log-to-Rec.709 LUT at
+   strength 1.0 before matching shots or adding a creative look.
+   **Check:** you know which shots are off, whether footage is log, and by how much.
 2. **Correct the reference shot** (`update_video_clip` `set.grade`): exposure first, then
    contrast, then white balance (`temperature`, `tint`). The grade object replaces the clip's
    whole grade, so pass every setting you want to keep.
@@ -66,6 +69,7 @@ This skill is the method. `pixerate-video-editor` has the full tool reference.
 | Blue or orange cast | `grade.temperature` against it |
 | Green or magenta cast | `grade.tint` against it |
 | Same correction on many shots from one setup | `copy_video_grade` |
+| Flat, low-saturation camera log footage | Technical Log-to-Rec.709 `set_video_lut` at strength 1.0 before grading |
 | One look for the whole piece | Adjustment clip on a top track |
 | A LUT look | `set_video_lut`, strength 0.3-0.7 |
 | Faces off under the look | Skin protection 0.5-0.8 (`set_video_lut` or `set_video_skin_protection`), or lower the strength |
@@ -93,6 +97,8 @@ for one stop under; check with scopes or frames on both sides of the cut.
 - **ffmpeg and skin protection.** The export's `lut3d` cannot protect skin; the export notes
   it, and the preview differs from the file. Lower the strength when that matters.
 - **Judging on one frame.** Check several frames per shot; light changes within shots.
+- **Skipping cut-to-cut scope checks.** Compare `get_video_scopes` on both sides of each cut so
+  matched shots hold consistent white balance and luminance.
 
 ## Tools used
 

@@ -78,6 +78,9 @@ See `pixerate-agent-tools` for errors and undo.
 - **Caption after cleanup.** Captions follow the cut only when generated, so make them once the
   dialogue is final (`generate_video_captions`, in `pixerate-video-editor`), and regenerate after
   any later cut.
+- **Audio & glossary hygiene.** After tight filler or stutter cuts, check `get_video_audio_levels`
+  (in `pixerate-video-editor`) for clipping or abrupt level jumps across edits, and confirm
+  proper nouns and brand terms are spelled consistently in the transcript before captioning.
 
 ## Tool reference
 
