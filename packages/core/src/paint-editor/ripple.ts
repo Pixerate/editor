@@ -29,6 +29,7 @@ import {
 import { brushRipple, type PaintBrush } from './brush-model';
 import { IDENTITY_COPY, type PenPoint, type StrokeCopy } from './engine';
 import type { Point2 } from './guides';
+import type { LayerInks } from './layer-inks';
 import type { ThickChannels } from './thick';
 import {
   classifyVortexShape,
@@ -47,14 +48,8 @@ export interface RippleStrokeSummary {
   skippedLayers: string[];
 }
 
-/** The smart-ink and ferrofluid channels painted with a layer, which a ripple moves with its paint. */
-export interface RippleInks {
-  fluor?: TiledSurface;
-  thermo?: TiledSurface;
-  chroma?: TiledSurface;
-  phosphor?: TiledSurface;
-  ferro?: TiledSurface;
-}
+/** The ink channels a ripple moves with a layer's paint. */
+export type RippleInks = LayerInks;
 
 export interface RippleTarget {
   id: string;

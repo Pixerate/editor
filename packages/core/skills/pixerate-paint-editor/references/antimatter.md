@@ -25,7 +25,12 @@ canvas, and detonates wherever it touches existing paint across every visible la
   - **Thick paint (`doc.thick`)**: on layers with impasto relief, the core lowers `height` and raises
     a rim around the blast (`crater` `0..1`, default `0.5`).
   - **Light paint (`doc.light`)**: blasts clear existing light in the core across target layers.
-  - Light and relief the blasts don't reach stay exactly as they were, including on a layer whose
+  - **Smart inks (`doc.fluor`, `thermo`, `chroma`, `phosphor`)**: the core burns off UV, heat, sun
+    and glow-in-the-dark ink with the paint, so a blast leaves a dark hole in glowing or UV paint.
+    Invisible UV ink has no daylight paint, so it burns but gives no fuel of its own.
+  - **Ferrofluid (`doc.ferro`)**: the core destroys `annihilate` of it, as it does of the paint
+    (none with `locks.transparency` on).
+  - Light, inks and relief the blasts don't reach stay exactly as they were, including on a layer whose
     pixels change elsewhere.
 - **Active layer extras.** Bare-canvas soot fade and ballistic sparks (`sparks` `0..1`, `sparkReach`
   `0.5..8` tip diameters) land on the **active layer only**, starting white-hot and cooling into the

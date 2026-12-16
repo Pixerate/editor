@@ -111,6 +111,7 @@ import {
 import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost, type StrokeSessionInit } from './stroke';
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
+import type { LayerInks } from './layer-inks';
 import { RippleStrokeDriver, type RippleLayerOutput, type RippleStrokeSummary, type RippleTarget } from './ripple';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
 import { ELASTIC_DT, ELASTIC_PLUCK_REACH, MAX_ELASTIC, MAX_ELASTIC_ADVANCE, MAX_ELASTIC_PLUCK, elasticChain, elasticPinned, elasticPoints, elasticStateFromJSON, elasticStateToJSON, stepElastic, type ElasticEntry, type ElasticInfo } from './elastic';
@@ -13029,6 +13030,7 @@ export class PaintEditorController {
           base: l.surface,
           baseLight: doc.light?.[l.id] ?? null,
           baseThick: doc.thick?.[l.id] ?? null,
+          baseInks: layerInksOf(doc, l.id),
         });
       }
     };
@@ -13042,6 +13044,7 @@ export class PaintEditorController {
     let thick = doc.thick;
     let light = doc.light;
     let cultures = doc.cultures;
+    let inks: LayerInkMaps = {};
     for (const o of outputs) {
       if (!o.changed) continue;
       const l = findLayer(layers, o.id)?.layer;
@@ -13053,6 +13056,7 @@ export class PaintEditorController {
       // `null` means the stroke left that channel as it was (not "cleared"): keep the layer's light and relief.
       if (o.thick !== null) thick = withLayerThick(thick, o.id, o.thick);
       if (o.light !== null) light = withLayerLight(light, o.id, o.light);
+      if (o.inks) inks = withLayerInks(doc, inks, o.id, o.inks);
     }
     return withLiveStroke(
       {
@@ -13062,6 +13066,7 @@ export class PaintEditorController {
         ...(cultures ? { cultures } : {}),
         ...(thick && Object.keys(thick).length ? { thick } : { thick: undefined }),
         ...(light && Object.keys(light).length ? { light } : { light: undefined }),
+        ...inks,
       },
       stroke,
     );
@@ -13170,13 +13175,7 @@ export class PaintEditorController {
           base: l.surface,
           baseLight: doc.light?.[l.id] ?? null,
           baseThick: doc.thick?.[l.id] ?? null,
-          baseInks: {
-            ...(doc.fluor?.[l.id] ? { fluor: doc.fluor[l.id] } : {}),
-            ...(doc.thermo?.[l.id] ? { thermo: doc.thermo[l.id] } : {}),
-            ...(doc.chroma?.[l.id] ? { chroma: doc.chroma[l.id] } : {}),
-            ...(doc.phosphor?.[l.id] ? { phosphor: doc.phosphor[l.id] } : {}),
-            ...(doc.ferro?.[l.id] ? { ferro: doc.ferro[l.id] } : {}),
-          },
+          baseInks: layerInksOf(doc, l.id),
         });
         if (!targetSet && l.id === activeLayerId) {
           reachedActive = true;
@@ -13195,7 +13194,7 @@ export class PaintEditorController {
     let thick = doc.thick;
     let light = doc.light;
     let cultures = doc.cultures;
-    let { fluor, thermo, chroma, phosphor, ferro } = doc;
+    let inks: LayerInkMaps = {};
     for (const o of outputs) {
       if (!o.changed) continue;
       const l = findLayer(layers, o.id)?.layer;
@@ -13210,11 +13209,7 @@ export class PaintEditorController {
       }
       if (o.thick !== null) thick = withLayerThick(thick, o.id, o.thick);
       if (o.light !== null) light = withLayerLight(light, o.id, o.light);
-      if (o.inks?.fluor) fluor = withLayerLight(fluor, o.id, o.inks.fluor);
-      if (o.inks?.thermo) thermo = withLayerLight(thermo, o.id, o.inks.thermo);
-      if (o.inks?.chroma) chroma = withLayerLight(chroma, o.id, o.inks.chroma);
-      if (o.inks?.phosphor) phosphor = withLayerLight(phosphor, o.id, o.inks.phosphor);
-      if (o.inks?.ferro) ferro = withLayerFerro(ferro, o.id, o.inks.ferro);
+      if (o.inks) inks = withLayerInks(doc, inks, o.id, o.inks);
     }
     return withLiveStroke(
       {
@@ -13224,11 +13219,7 @@ export class PaintEditorController {
         ...(cultures ? { cultures } : {}),
         ...(thick && Object.keys(thick).length ? { thick } : { thick: undefined }),
         ...(light && Object.keys(light).length ? { light } : { light: undefined }),
-        ...(fluor !== doc.fluor ? { fluor } : {}),
-        ...(thermo !== doc.thermo ? { thermo } : {}),
-        ...(chroma !== doc.chroma ? { chroma } : {}),
-        ...(phosphor !== doc.phosphor ? { phosphor } : {}),
-        ...(ferro !== doc.ferro ? { ferro } : {}),
+        ...inks,
       },
       stroke,
     );
@@ -14420,6 +14411,37 @@ function withLayerFerroSettings(
   if (next && ferro?.[layerId]?.tiles.size) out[layerId] = { amount: next.amount, wavelength: next.wavelength, threshold: next.threshold };
   else if (!ferro?.[layerId]?.tiles.size) delete out[layerId];
   return Object.keys(out).length ? out : undefined;
+}
+
+/** The document's ink and ferrofluid maps a multi-layer stroke has changed so far. */
+type LayerInkMaps = Partial<Pick<PaintDocumentState, 'fluor' | 'thermo' | 'chroma' | 'phosphor' | 'ferro' | 'ferroSettings'>>;
+
+/** A layer's ink and ferrofluid channels, or `null` when it has none. */
+function layerInksOf(doc: PaintDocumentState, id: string): LayerInks | null {
+  const inks: LayerInks = {
+    ...(doc.fluor?.[id] ? { fluor: doc.fluor[id] } : {}),
+    ...(doc.thermo?.[id] ? { thermo: doc.thermo[id] } : {}),
+    ...(doc.chroma?.[id] ? { chroma: doc.chroma[id] } : {}),
+    ...(doc.phosphor?.[id] ? { phosphor: doc.phosphor[id] } : {}),
+    ...(doc.ferro?.[id] ? { ferro: doc.ferro[id] } : {}),
+  };
+  return Object.keys(inks).length ? inks : null;
+}
+
+/** `maps` with one layer's changed ink channels set (a map left with no layers becomes `undefined`), starting from `doc`'s. */
+function withLayerInks(doc: PaintDocumentState, maps: LayerInkMaps, id: string, inks: LayerInks): LayerInkMaps {
+  const out = { ...maps };
+  for (const key of ['fluor', 'thermo', 'chroma', 'phosphor'] as const) {
+    const next = inks[key];
+    if (!next) continue;
+    const map = withLayerLight(key in out ? out[key] : doc[key], id, next);
+    out[key] = map && Object.keys(map).length ? map : undefined;
+  }
+  if (inks.ferro) {
+    out.ferro = withLayerFerro('ferro' in out ? out.ferro : doc.ferro, id, inks.ferro);
+    out.ferroSettings = withLayerFerroSettings('ferroSettings' in out ? out.ferroSettings : doc.ferroSettings, out.ferro, id, doc.ferroSettings?.[id] ?? null);
+  }
+  return out;
 }
 
 /** The id of backlit paper's light layer in renders and PSD exports (never a document layer). */
