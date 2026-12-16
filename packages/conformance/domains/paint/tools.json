@@ -3151,9 +3151,10 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
@@ -3178,6 +3179,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",
@@ -6090,9 +6097,10 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
@@ -6117,6 +6125,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -8774,9 +8788,10 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
@@ -8801,6 +8816,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -11675,9 +11696,10 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
@@ -11702,6 +11724,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -14258,9 +14286,10 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
@@ -14285,6 +14314,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -22678,9 +22713,10 @@
                                     "tube",
                                     "knife",
                                     "roller",
-                                    "gloop"
+                                    "gloop",
+                                    "prism"
                                   ],
-                                  "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                                  "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; prism: a faceted crystal ridge."
                                 },
                                 "thickness": {
                                   "type": "number",
@@ -22705,6 +22741,12 @@
                                   "minimum": 0,
                                   "maximum": 1,
                                   "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                                },
+                                "refraction": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                                 },
                                 "load": {
                                   "type": "number",
@@ -28567,9 +28609,10 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
@@ -28594,6 +28637,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",
@@ -31046,9 +31095,10 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
@@ -31073,6 +31123,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",

@@ -909,7 +909,7 @@ export function drawWaterOverlay(controller: PaintEditorController, ctx: Paint2D
 export const WET_MEDIUM_LABELS: Readonly<Record<WetMediumKind, string>> = { watercolor: 'Watercolour', gouache: 'Gouache', oil: 'Oil' };
 
 /** Labels of the impasto tools. */
-export const IMPASTO_TOOL_LABELS: Readonly<Record<ImpastoTool, string>> = { brush: 'Brush', tube: 'Paint tube', knife: 'Palette knife', roller: 'Roller', gloop: 'Gloop pen' };
+export const IMPASTO_TOOL_LABELS: Readonly<Record<ImpastoTool, string>> = { brush: 'Brush', tube: 'Paint tube', knife: 'Palette knife', roller: 'Roller', gloop: 'Gloop pen', prism: 'Prism' };
 
 /** The light sliders (thick paint and metallic paper). */
 export const LIGHT_SLIDERS: readonly SliderControl[] = [

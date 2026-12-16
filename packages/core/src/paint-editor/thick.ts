@@ -40,6 +40,7 @@ import { emptyWax, waxBytes } from './wax';
 import { eraseFlockPixel, flockDirection, flockPileByte, layFlockPixel, velvetShade } from './flock';
 import { ageKey, carveAgeCrackHeightTile, isAgeActive, type PaintAgeSettings } from './age';
 import { sampleReflectionEnv, type ReflectionEnv } from './reflection';
+import { sampleRefractionBackdrop, type RefractionBackdrop } from './refraction';
 
 /**
  * A tile nothing keeps, handed to a write past the surface range (#852) so the pixel is dropped
@@ -112,6 +113,8 @@ export interface ThickChannels {
   flock?: TiledSurface;
   /** Liquid-metal environment reflection strength per pixel (1 channel: 0 none .. 255 mirror), when any. */
   reflection?: TiledSurface;
+  /** Optical Snell refraction & chromatic dispersion per pixel (1 channel: 0 none .. 255 crystal glass), when any. */
+  refraction?: TiledSurface;
 }
 
 export function emptyThickChannels(): ThickChannels {
@@ -119,7 +122,7 @@ export function emptyThickChannels(): ThickChannels {
 }
 
 export function hasThickChannels(ch: ThickChannels | undefined): boolean {
-  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0 || (ch.wax?.tiles.size ?? 0) > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0));
+  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0 || (ch.wax?.tiles.size ?? 0) > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.refraction?.tiles.size ?? 0) > 0));
 }
 
 /** Height in pixels of the full 0..255 range, for the slopes. */
@@ -219,6 +222,18 @@ export function lightingKey(l: PaintLighting): string {
   return `${l.azimuth.toFixed(2)}|${l.elevation.toFixed(2)}|${l.relief.toFixed(3)}`;
 }
 
+const SPECTRAL_BANDS: readonly { ior: number; r: number; g: number; b: number }[] = [
+  { ior: 1.46, r: 1.0, g: 0.08, b: 0.02 },
+  { ior: 1.5, r: 0.85, g: 0.52, b: 0.04 },
+  { ior: 1.54, r: 0.55, g: 0.9, b: 0.08 },
+  { ior: 1.58, r: 0.06, g: 0.92, b: 0.42 },
+  { ior: 1.63, r: 0.04, g: 0.58, b: 0.98 },
+  { ior: 1.69, r: 0.52, g: 0.12, b: 1.0 },
+];
+const SPECTRAL_SUM_R = 3.02;
+const SPECTRAL_SUM_G = 3.12;
+const SPECTRAL_SUM_B = 2.54;
+
 /**
  * One tile of a thick or iridescent layer lit: `color` (RGBA, straight), the height, material and
  * thin-film channels of the tile, and the height of its 8 neighbours for the slopes at the border
@@ -237,11 +252,14 @@ export function lightTile(
   reflection: Uint8ClampedArray | null = null,
   env: ReflectionEnv | null = null,
   layerOffset: { x: number; y: number } = { x: 0, y: 0 },
+  refraction: Uint8ClampedArray | null = null,
+  refractionBackdrop: RefractionBackdrop | null = null,
 ): Uint8ClampedArray {
   const out = new Uint8ClampedArray(color);
   const hasRelief = Boolean(height && light.relief > 0);
   const hasReflection = Boolean(reflection && env);
-  if (!hasRelief && !film && !flock && !hasReflection) return out;
+  const hasRefraction = Boolean(refraction && refractionBackdrop);
+  if (!hasRelief && !film && !flock && !hasReflection && !hasRefraction) return out;
   const [lx, ly, lz] = lightVector(light);
   const [vx, vy, vz] = viewVector(viewTilt);
   const hv = [lx + vx, ly + vy, lz + vz];
@@ -264,7 +282,8 @@ export function lightTile(
     for (let x = 0; x < TILE; x++) {
       const p = y * TILE + x;
       const i = p * 4;
-      if (color[i + 3] === 0) continue;
+      const refr = hasRefraction ? refraction![p] / 255 : 0;
+      if (color[i + 3] === 0 && refr <= 0) continue;
       const fa = film ? film[i + 3] / 255 : 0;
       const h = hasRelief ? height![p] : 0;
       const gx = hasRelief ? (read(x + 1, y) - read(x - 1, y)) * 0.5 : 0;
@@ -273,7 +292,7 @@ export function lightTile(
       const gb = film ? film[i + 2] : 0;
       const va = flock ? flock[i] / 255 : 0;
       const refl = hasReflection ? reflection![p] / 255 : 0;
-      if (!hasSlope && fa <= 0 && gb === 0 && va <= 0 && refl <= 0) continue;
+      if (!hasSlope && fa <= 0 && gb === 0 && va <= 0 && refl <= 0 && refr <= 0) continue;
       let nx = 0;
       let ny = 0;
       let nz = 1;
@@ -350,6 +369,52 @@ export function lightTile(
         sheen = smoothstep(FLAKE_SHEEN_COS, 1, fh);
         if (gb & 128) flakeRgb = rainbowRgb(flake.hue + (1 - fh) * 9);
       }
+      let refrRgb: [number, number, number] | null = null;
+      let refrFresnel = 0;
+      let refrCaustic = 1;
+      let refrSpec = 0;
+      if (refr > 0 && refractionBackdrop) {
+        const dotNV = Math.max(0, Math.min(1, nx * vx + ny * vy + nz * vz));
+        const depth = (Math.max(8, h) / 255) * 64 * (0.35 + 0.65 * refr);
+        const cx = origin.x + x + layerOffset.x + 0.5;
+        const cy = origin.y + y + layerOffset.y + 0.5;
+        const ix = -vx;
+        const iy = -vy;
+        const iz = -vz;
+        const cosi = dotNV;
+        let sumR = 0;
+        let sumG = 0;
+        let sumB = 0;
+        for (const band of SPECTRAL_BANDS) {
+          const eta = 1 / band.ior;
+          const rad = 1 - eta * eta * (1 - cosi * cosi);
+          let rx: number;
+          let ry: number;
+          let rz: number;
+          if (rad < 0) {
+            const dotNI = nx * ix + ny * iy + nz * iz;
+            rx = ix - 2 * dotNI * nx;
+            ry = iy - 2 * dotNI * ny;
+            rz = iz - 2 * dotNI * nz;
+          } else {
+            const sk = Math.sqrt(rad);
+            const fac = eta * cosi - sk;
+            rx = eta * ix + fac * nx;
+            ry = eta * iy + fac * ny;
+            rz = eta * iz + fac * nz;
+          }
+          const tz = Math.max(0.22, Math.abs(rz));
+          const sample = sampleRefractionBackdrop(refractionBackdrop, cx + (rx / tz) * depth, cy + (ry / tz) * depth);
+          sumR += sample[0] * band.r;
+          sumG += sample[1] * band.g;
+          sumB += sample[2] * band.b;
+        }
+        refrRgb = [sumR / SPECTRAL_SUM_R, sumG / SPECTRAL_SUM_G, sumB / SPECTRAL_SUM_B];
+        refrFresnel = 0.04 + 0.96 * Math.pow(1 - dotNV, 4);
+        refrCaustic = 0.95 + 0.24 * smoothstep(0.55, 0.96, nz);
+        const nh = Math.max(0, nx * hx + ny * hy + nz * hz);
+        refrSpec = (Math.pow(nh, 120) * 1.15 + Math.pow(nh, 22) * 0.2) * (1 - va);
+      }
       for (let c = 0; c < 3; c++) {
         const a = SRGB_TO_LINEAR[color[i + c]];
         const fc = filmRgb ? filmRgb[c] : a;
@@ -374,6 +439,13 @@ export function lightTile(
           const reflMix = refl * (0.45 + 0.55 * fresnel) * (1 - va);
           v = v * (1 - reflMix * (0.55 + 0.35 * metal)) + reflColor * reflMix;
         }
+        if (refrRgb) {
+          const envSky = c === 2 ? 0.58 : c === 1 ? 0.55 : 0.52;
+          const glassV = refrRgb[c] * refrCaustic * (1 - refrFresnel * 0.35) + refrFresnel * envSky + refrSpec;
+          const colorAlpha = color[i + 3] / 255;
+          const glassMix = colorAlpha > 0 ? refr + (1 - refr) * (1 - colorAlpha) : 1;
+          v += (glassV - v) * glassMix;
+        }
         if (flake) {
           // The flake's colour: rainbow, the film's colour on a film, or the paint's own, deeper (metallic).
           // Holographic flakes are silver until they catch the light, then split it into a rainbow.
@@ -384,6 +456,10 @@ export function lightTile(
           v += (vf - v) * flake.cover;
         }
         out[i + c] = linearToSrgb8(v);
+      }
+      if (refrRgb && color[i + 3] < 255) {
+        const refrA = Math.round(smoothstep(0.02, 0.35, refr) * 255);
+        if (refrA > out[i + 3]) out[i + 3] = refrA;
       }
     }
   }
@@ -410,6 +486,7 @@ export class LitCache {
     layerCount = 1,
     offset: { x: number; y: number } = { x: 0, y: 0 },
     env: ReflectionEnv | null = null,
+    refractionBackdrop: RefractionBackdrop | null = null,
   ): TiledSurface {
     if (ferro && ferro.surface.tiles.size > 0) return this.litFerro(color, ch, light, viewTilt, ferro);
     const hasCracks = Boolean(age && isAgeActive(age) && age.cracks > 0 && light.relief > 0);
@@ -417,12 +494,16 @@ export class LitCache {
     const hasFilm = ch.film.tiles.size > 0;
     const hasFlock = (ch.flock?.tiles.size ?? 0) > 0;
     const hasReflection = Boolean(env && (ch.reflection?.tiles.size ?? 0) > 0);
-    if (!hasRelief && !hasFilm && !hasFlock && !hasReflection) return color;
-    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasCracks ? `|${ageKey(age!)}|${layerCount}` : ''}${hasCracks || hasReflection ? `|${offset.x},${offset.y}` : ''}`;
+    const hasRefraction = Boolean(refractionBackdrop && (ch.refraction?.tiles.size ?? 0) > 0);
+    if (!hasRelief && !hasFilm && !hasFlock && !hasReflection && !hasRefraction) return color;
+    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasCracks ? `|${ageKey(age!)}|${layerCount}` : ''}${hasCracks || hasReflection || hasRefraction ? `|${offset.x},${offset.y}` : ''}`;
     const out = new Map(color.tiles);
     const keys = new Set<TileKey>();
-    for (const key of color.tiles.keys()) keys.add(key);
-    for (const [key, tile] of color.tiles) {
+    const tileKeys = new Set<TileKey>();
+    for (const key of color.tiles.keys()) tileKeys.add(key);
+    if (hasRefraction) for (const key of ch.refraction!.tiles.keys()) tileKeys.add(key);
+    for (const key of tileKeys) {
+      const tile = color.tiles.get(key) ?? null;
       const tx = (key % 65536) - 32768;
       const ty = Math.floor(key / 65536) - 32768;
       const around = (dx: number, dy: number) => ch.height.tiles.get(tileKeyIn(tx + dx, ty + dy))?.data ?? null;
@@ -433,10 +514,12 @@ export class LitCache {
       const f = ch.film.tiles.get(key) ?? null;
       const fk = hasFlock ? (ch.flock!.tiles.get(key) ?? null) : null;
       const rf = hasReflection ? (ch.reflection!.tiles.get(key) ?? null) : null;
-      if (!any && !f && !fk && !rf) continue;
-      const h = hasRelief ? (ch.height.tiles.get(key) ?? null) : null;
-      const m = hasRelief || rf ? (ch.material.tiles.get(key) ?? null) : null;
-      const inputs: unknown[] = [tile, lk, m, f, fk, rf, rf ? env : null];
+      const rfr = hasRefraction ? (ch.refraction!.tiles.get(key) ?? null) : null;
+      if (!tile && !rfr) continue;
+      if (!any && !f && !fk && !rf && !rfr) continue;
+      keys.add(key);
+      const m = hasRelief || rf || rfr ? (ch.material.tiles.get(key) ?? null) : null;
+      const inputs: unknown[] = [tile, lk, m, f, fk, rf, rf ? env : null, rfr, rfr ? refractionBackdrop : null];
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const nk = tileKeyIn(tx + dx, ty + dy);
@@ -449,7 +532,7 @@ export class LitCache {
         out.set(key, cached.tile);
         continue;
       }
-      const cd = expand(tile, 4);
+      const cd = tile ? expand(tile, 4) : new Uint8ClampedArray(TILE * TILE * 4);
       const heightTileAt = (ntx: number, nty: number): Uint8ClampedArray | null => {
         const nk = tileKeyIn(ntx, nty);
         const ht = ch.height.tiles.get(nk);
@@ -477,6 +560,8 @@ export class LitCache {
         rf ? expand(rf, 1) : null,
         rf ? env : null,
         offset,
+        rfr ? expand(rfr, 1) : null,
+        rfr ? refractionBackdrop : null,
       );
       const lit: Tile = { data, uniform: null };
       this.tiles.set(key, { inputs, tile: lit });
@@ -1004,6 +1089,7 @@ export class ThickStrokeDriver {
   private readonly height = new Map<TileKey, Uint8ClampedArray>();
   private readonly material = new Map<TileKey, Uint8ClampedArray>();
   private readonly reflection = new Map<TileKey, Uint8ClampedArray>();
+  private readonly refraction = new Map<TileKey, Uint8ClampedArray>();
   private readonly film: FilmBuffer | null;
   private readonly puff: PuffBuffer | null;
   private readonly instantPuff: boolean;
@@ -1093,6 +1179,12 @@ export class ThickStrokeDriver {
       if (t) rTiles.set(k, t);
       else rTiles.delete(k);
     }
+    const refrTiles = new Map(this.init.channels.refraction?.tiles ?? []);
+    for (const [k, d] of this.refraction) {
+      const t = finishTile(new Uint8ClampedArray(d), 1, 0);
+      if (t) refrTiles.set(k, t);
+      else refrTiles.delete(k);
+    }
     void this.version;
     return {
       height: new TiledSurface(1, h, 0),
@@ -1102,6 +1194,7 @@ export class ThickStrokeDriver {
       ...(this.wax ? { wax: this.wax.surface() } : this.init.channels.wax ? { wax: this.init.channels.wax } : {}),
       ...((this.film?.flockSurface() ?? this.init.channels.flock) ? { flock: (this.film?.flockSurface() ?? this.init.channels.flock)! } : {}),
       ...(rTiles.size ? { reflection: new TiledSurface(1, rTiles, 0) } : {}),
+      ...(refrTiles.size ? { refraction: new TiledSurface(1, refrTiles, 0) } : {}),
     };
   }
 
@@ -1140,6 +1233,18 @@ export class ThickStrokeDriver {
       const base = this.init.channels.reflection?.tiles.get(key);
       t = base ? new Uint8ClampedArray(expand(base, 1)) : new Uint8ClampedArray(TILE * TILE);
       this.reflection.set(key, t);
+    }
+    return t;
+  }
+
+  private refractionTile(tx: number, ty: number): Uint8ClampedArray {
+    const key = tileKeyIn(tx, ty);
+    if (key < 0) return outsideTile(1);
+    let t = this.refraction.get(key);
+    if (!t) {
+      const base = this.init.channels.refraction?.tiles.get(key);
+      t = base ? new Uint8ClampedArray(expand(base, 1)) : new Uint8ClampedArray(TILE * TILE);
+      this.refraction.set(key, t);
     }
     return t;
   }
@@ -1226,6 +1331,7 @@ export class ThickStrokeDriver {
       this.knifeHeight(st, d, rect, tip, k, im.drag);
       this.paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity);
       this.paintReflection(rect, tip, k * 0.6, im.reflection);
+      this.paintRefraction(rect, tip, k * 0.6, im.refraction);
       this.film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction);
       if (this.puff && b.puff) this.puff.deposit(rect, tip, k * 0.6, b.puff, d);
       if (this.wax) this.wax.depositBytes(rect, tip, k * 0.6, this.waxBytes!, d);
@@ -1249,10 +1355,11 @@ export class ThickStrokeDriver {
     ex.pickUp(this.medium.sample(rect, tip));
     const total = ex.paint(this.paint);
     ex.drain();
-    const dep = Math.min(1, total) * k * (1 - 0.5 * im.thinner) * flow;
+    const refrPigment = im.refraction >= 0.85 ? 0 : (1 - im.refraction) * (1 - im.refraction);
+    const dep = Math.min(1, total) * k * (1 - 0.5 * im.thinner) * flow * refrPigment;
     if (dep > 0) {
       const cov = new Float32Array(n);
-      for (let p = 0; p < n; p++) cov[p] = tip[p] > 0 ? Math.min(1, tip[p] * (im.tool === 'roller' || im.tool === 'gloop' || im.tool === 'tube' ? 1.6 : 1.1)) : 0;
+      for (let p = 0; p < n; p++) cov[p] = tip[p] > 0 ? Math.min(1, tip[p] * (im.tool === 'roller' || im.tool === 'gloop' || im.tool === 'tube' || im.tool === 'prism' ? 1.6 : 1.1)) : 0;
       let field: Float32Array | null = null;
       if (effect) {
         field = new Float32Array(n * 3);
@@ -1293,6 +1400,14 @@ export class ThickStrokeDriver {
             h = Math.max(h0, Math.min(255, full * dome * (c > 0.2 ? 1 : c * 5)));
             break;
           }
+          case 'prism': {
+            const absU = Math.min(1, Math.abs(u));
+            const facet = absU < 0.14 ? 1 : Math.max(0, (1 - absU) / 0.86);
+            const rip = 1 + 0.06 * Math.sin((lx * nys - ly * nxs) * 0.22 + seed);
+            const edge = c > 0.2 ? 1 : c * 5;
+            h = Math.max(h0, Math.min(255, full * facet * rip * edge));
+            break;
+          }
           case 'roller': {
             const stipple = 0.75 + 0.5 * hash2(lx >> 1, ly >> 1, seed);
             h = h0 + (Math.min(255, full * 0.6 * stipple) - h0) * Math.min(1, c * 1.5);
@@ -1304,6 +1419,7 @@ export class ThickStrokeDriver {
     }
     this.paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity);
     this.paintReflection(rect, tip, k, im.reflection);
+    this.paintRefraction(rect, tip, k, im.refraction);
     this.film?.depositFor(b, rect, tip, k, d.pressure, d.direction);
     if (this.puff && b.puff) this.puff.deposit(rect, tip, k, b.puff, d);
     if (this.wax) this.wax.depositBytes(rect, tip, k, this.waxBytes!, d);
@@ -1378,6 +1494,22 @@ export class ThickStrokeDriver {
       }
     }
   }
+
+  private paintRefraction(rect: RasterRect, tip: Float32Array, k: number, refraction: number): void {
+    if (refraction <= 0 && !this.refraction.size && !(this.init.channels.refraction?.tiles.size ?? 0)) return;
+    const off = this.init.target.offset;
+    for (let yy = 0, p = 0; yy < rect.height; yy++) {
+      for (let xx = 0; xx < rect.width; xx++, p++) {
+        const c = Math.min(1, tip[p] * k);
+        if (c <= 0) continue;
+        const lx = rect.x + xx - off.x;
+        const ly = rect.y + yy - off.y;
+        const t = this.refractionTile(Math.floor(lx / TILE), Math.floor(ly / TILE));
+        const i = (ly & 255) * TILE + (lx & 255);
+        t[i] = Math.round(t[i] + (refraction * 255 - t[i]) * c);
+      }
+    }
+  }
 }
 
 function unionRects(a: RasterRect | null, b: RasterRect | null): RasterRect | null {
@@ -1417,13 +1549,18 @@ export interface SavedThickChannels {
   flock?: string;
   /** Greyscale PNG of the liquid-metal reflection strength (0..255), when any. */
   reflection?: string;
+  /** Greyscale PNG of optical refraction strength (0..255), when any. */
+  refraction?: string;
 }
 
-/** Channels → saved form (`null` when there is no relief, film, puff, wax, flock or reflection). */
+/** Channels → saved form (`null` when there is no relief, film, puff, wax, flock, reflection or refraction). */
 export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
   const b = unionRects(
-    unionRects(unionRects(unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null), ch.wax?.bounds ?? null), ch.flock?.bounds ?? null),
-    ch.reflection?.bounds ?? null,
+    unionRects(
+      unionRects(unionRects(unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null), ch.wax?.bounds ?? null), ch.flock?.bounds ?? null),
+      ch.reflection?.bounds ?? null,
+    ),
+    ch.refraction?.bounds ?? null,
   );
   if (!b) return null;
   const out: SavedThickChannels = {
@@ -1436,6 +1573,7 @@ export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
   if (ch.wax?.bounds) out.wax = pngDataUrl(b.width, b.height, readRegion(ch.wax, b), 4);
   if (ch.flock?.bounds) out.flock = pngDataUrl(b.width, b.height, readRegion(ch.flock, b), 4);
   if (ch.reflection?.bounds) out.reflection = pngDataUrl(b.width, b.height, readRegion(ch.reflection, b), 1);
+  if (ch.refraction?.bounds) out.refraction = pngDataUrl(b.width, b.height, readRegion(ch.refraction, b), 1);
   return out;
 }
 
@@ -1475,6 +1613,11 @@ export function thickFromJSON(raw: unknown): ThickChannels {
     const rd = p.channels === 1 ? p.data : Uint8ClampedArray.from({ length: p.width * p.height }, (_, i) => p.data[i * 4]);
     return surfaceFromSavedPixels({ width: p.width, height: p.height, data: rd }, 1, r.rect.x, r.rect.y);
   })() : null;
+  const refraction = typeof r.refraction === 'string' ? (() => {
+    const p = decode(r.refraction, true);
+    const rd = p.channels === 1 ? p.data : Uint8ClampedArray.from({ length: p.width * p.height }, (_, i) => p.data[i * 4]);
+    return surfaceFromSavedPixels({ width: p.width, height: p.height, data: rd }, 1, r.rect.x, r.rect.y);
+  })() : null;
   return {
     height: surfaceFromSavedPixels({ width: h.width, height: h.height, data: hd }, 1, r.rect.x, r.rect.y),
     material: surfaceFromSavedPixels({ width: m.width, height: m.height, data: m.data }, 4, r.rect.x, r.rect.y),
@@ -1483,5 +1626,6 @@ export function thickFromJSON(raw: unknown): ThickChannels {
     ...(wax && wax.tiles.size ? { wax } : {}),
     ...(flock && flock.tiles.size ? { flock } : {}),
     ...(reflection && reflection.tiles.size ? { reflection } : {}),
+    ...(refraction && refraction.tiles.size ? { refraction } : {}),
   };
 }

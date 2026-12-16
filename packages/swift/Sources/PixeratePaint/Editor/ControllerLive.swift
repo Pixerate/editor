@@ -307,7 +307,7 @@ extension PaintEditorController {
             live.set(layer.id, list)
             o.liveStrokes = live
             let prev = o.thick?.get(layer.id) ?? emptyThickChannels()
-            let ch = ThickChannels(height: prev.height, material: prev.material, film: drawn.film, puff: prev.puff, wax: prev.wax, flock: prev.flock, reflection: prev.reflection)
+            let ch = ThickChannels(height: prev.height, material: prev.material, film: drawn.film, puff: prev.puff, wax: prev.wax, flock: prev.flock, reflection: prev.reflection, refraction: prev.refraction)
             if hasThickChannels(ch) {
                 var t = o.thick ?? OrderedMap()
                 t.set(layer.id, ch)
@@ -353,7 +353,7 @@ extension PaintEditorController {
             if !film.tiles.isEmpty || st.brush.iridescence != nil || st.brush.glitter != nil || st.brush.flock != nil {
                 var t = o.thick ?? OrderedMap()
                 let prev = t.get(plain.id) ?? emptyThickChannels()
-                t.set(plain.id, ThickChannels(height: prev.height, material: prev.material, film: film, puff: prev.puff, wax: prev.wax, flock: prev.flock, reflection: prev.reflection))
+                t.set(plain.id, ThickChannels(height: prev.height, material: prev.material, film: film, puff: prev.puff, wax: prev.wax, flock: prev.flock, reflection: prev.reflection, refraction: prev.refraction))
                 o.thick = t
             }
             var lights = o.light ?? OrderedMap()

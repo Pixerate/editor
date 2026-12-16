@@ -631,12 +631,19 @@ extension PaintEditorController {
             let ch = liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))
             return !(ch?.reflection?.tiles.isEmpty ?? true)
         }
-        if needsEnv {
+        var refractionBackdrop: RefractionBackdrop? = nil
+        let needsRefraction = ids.contains { id in
+            guard findLayer(out, id)?.layer.isPixel == true else { return false }
+            let ch = liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))
+            return !(ch?.refraction?.tiles.isEmpty ?? true)
+        }
+        if needsEnv || needsRefraction {
             let scene = sceneUv(roomLight, uvLight)
             let effectivePaper = scene.on ? uvPaper(doc.paper, scene) : doc.paper
             let rgbArr = hexToRgb8(effectivePaper.color)
             let pRgb = (rgbArr[0], rgbArr[1], rgbArr[2])
             var envInputs: [ReflectionLayerInput] = []
+            var refrInputs: [RefractionLayerInput] = []
             func collect(_ list: [PaintLayer], _ parentOpacity: Double) {
                 for layer in list {
                     if !layer.visible || layer.opacity <= 0 { continue }
@@ -646,28 +653,50 @@ extension PaintEditorController {
                     } else if layer.isPixel && !layer.pixelSurface.tiles.isEmpty {
                         let lCh = liveThick?.layerId == layer.id ? liveThick!.channels : blastViewThick(layer.id, thick?.get(layer.id))
                         envInputs.append(ReflectionLayerInput(visible: true, opacity: op, surface: layer.pixelSurface, offset: layer.pixelOffset, reflection: lCh?.reflection))
+                        refrInputs.append(RefractionLayerInput(visible: true, opacity: op, surface: layer.pixelSurface, offset: layer.pixelOffset, refraction: lCh?.refraction))
                     }
                 }
             }
             collect(out, 1)
-            var surfaces: [ObjectIdentifier?] = []
-            var keep: [TiledSurface] = []
-            var scalars: [Double] = [Double(doc.canvas.width), Double(doc.canvas.height), Double(pRgb.0), Double(pRgb.1), Double(pRgb.2)]
-            for e in envInputs {
-                surfaces.append(ObjectIdentifier(e.surface))
-                keep.append(e.surface)
-                surfaces.append(e.reflection.map(ObjectIdentifier.init))
-                if let r = e.reflection { keep.append(r) }
-                scalars.append(e.opacity)
-                scalars.append(Double(e.offset.x))
-                scalars.append(Double(e.offset.y))
+            if needsEnv {
+                var surfaces: [ObjectIdentifier?] = []
+                var keep: [TiledSurface] = []
+                var scalars: [Double] = [Double(doc.canvas.width), Double(doc.canvas.height), Double(pRgb.0), Double(pRgb.1), Double(pRgb.2)]
+                for e in envInputs {
+                    surfaces.append(ObjectIdentifier(e.surface))
+                    keep.append(e.surface)
+                    surfaces.append(e.reflection.map(ObjectIdentifier.init))
+                    if let r = e.reflection { keep.append(r) }
+                    scalars.append(e.opacity)
+                    scalars.append(Double(e.offset.x))
+                    scalars.append(Double(e.offset.y))
+                }
+                if let cached = reflectionCache, cached.surfaces == surfaces, cached.scalars == scalars {
+                    env = cached.env
+                } else {
+                    let built = buildReflectionEnv(doc.canvas.width, doc.canvas.height, pRgb, envInputs)
+                    reflectionCache = (surfaces, scalars, keep, built)
+                    env = built
+                }
             }
-            if let cached = reflectionCache, cached.surfaces == surfaces, cached.scalars == scalars {
-                env = cached.env
-            } else {
-                let built = buildReflectionEnv(doc.canvas.width, doc.canvas.height, pRgb, envInputs)
-                reflectionCache = (surfaces, scalars, keep, built)
-                env = built
+            if needsRefraction {
+                var surfaces: [ObjectIdentifier?] = []
+                var keep: [TiledSurface] = []
+                var scalars: [Double] = [Double(doc.canvas.width), Double(doc.canvas.height), Double(pRgb.0), Double(pRgb.1), Double(pRgb.2)]
+                for e in refrInputs {
+                    surfaces.append(ObjectIdentifier(e.surface))
+                    keep.append(e.surface)
+                    scalars.append(e.opacity)
+                    scalars.append(Double(e.offset.x))
+                    scalars.append(Double(e.offset.y))
+                }
+                if let cached = refractionCache, cached.surfaces == surfaces, cached.scalars == scalars {
+                    refractionBackdrop = cached.backdrop
+                } else {
+                    let built = buildRefractionBackdrop(doc.canvas.width, doc.canvas.height, pRgb, refrInputs)
+                    refractionCache = (surfaces, scalars, keep, built)
+                    refractionBackdrop = built
+                }
             }
         }
         for id in ids {
@@ -683,10 +712,11 @@ extension PaintEditorController {
                 : nil
             let hasCracks = ageCracks != nil && !l.pixelSurface.tiles.isEmpty
             let hasRefl = !(ch.reflection?.tiles.isEmpty ?? true)
-            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && ferroInput == nil && !hasCracks { continue }
+            let hasRefr = !(ch.refraction?.tiles.isEmpty ?? true)
+            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && !hasRefr && ferroInput == nil && !hasCracks { continue }
             let cache = litCaches[id] ?? LitCache()
             litCaches[id] = cache
-            let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil)
+            let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil, hasRefr ? refractionBackdrop : nil)
             if lit !== l.pixelSurface { out = mapLayer(out, id) { $0.withSurface(lit) } }
         }
         return out

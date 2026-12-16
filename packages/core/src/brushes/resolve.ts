@@ -159,7 +159,7 @@ export const BRUSH_FIELDS: readonly BrushField[] = [
   ...each('ghost', 'ghost', ['linger', 'smear', 'trigger'], ['wet']),
   ...each('mutation', 'mutation', ['settle', 'patience', 'fade'], ['dab', 'wet', 'impasto', 'particle', 'bristle']),
   f('behaviour.thick.applicator', 'impasto.tool', ['impasto']),
-  ...each('behaviour.thick', 'impasto', ['thickness', 'gloss', 'metallic', 'reflection', 'load', 'thinner', 'drag', 'rim', 'clarity'], ['impasto']),
+  ...each('behaviour.thick', 'impasto', ['thickness', 'gloss', 'metallic', 'reflection', 'refraction', 'load', 'thinner', 'drag', 'rim', 'clarity'], ['impasto']),
   // Marks.
   f('marks.physics', 'particle.kind', ['particle']),
   ...each('marks', 'particle', ['render', 'count', 'size', 'spread', 'stiffness', 'damping', 'speed', 'gravity', 'life', 'interval', 'ribbonFill', 'ribbonPairs', 'waveAmplitude', 'waveLength', 'wavePhaseJitter'], ['particle']),
