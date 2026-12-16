@@ -6,7 +6,8 @@ import PixerateRaster
  * Shy paint (#839, `paint-editor/shy.ts` and the controller's shy section): a stroke laid with a
  * `shy` brush moves away. When a later stroke comes within its `reach` (the pen path of any stroke
  * when it is afraid of the cursor; a mark stroke's paint on its layer when it is afraid of paint),
- * its footprint pixels move away by up to `speed` whole pixels, in that stroke's undo step, cut so
+ * the part of it nearest that stroke bends away by up to `speed` px, falling off smoothly to
+ * nothing `falloff` px along, its footprint pixels warped with it in that stroke's undo step, cut so
  * it stays on the canvas. With `recover`, a stroke left alone creeps that fraction of the way home.
  */
 
@@ -27,15 +28,18 @@ public struct ShySettings: Equatable, Sendable {
     public var recover: Double
     /// `cursor`, `paint` or `both`.
     public var afraid: String
+    /// How far one flinch spreads along the stroke, px from its point nearest the intruder, 8..400.
+    public var falloff: Double
 
-    public init(reach: Double = 24, speed: Double = 8, recover: Double = 0, afraid: String = "both") {
+    public init(reach: Double = 24, speed: Double = 8, recover: Double = 0, afraid: String = "both", falloff: Double = 48) {
         self.reach = reach
         self.speed = speed
         self.recover = recover
         self.afraid = afraid
+        self.falloff = falloff
     }
 
-    public var json: JSONValue { ["reach": .number(reach), "speed": .number(speed), "recover": .number(recover), "afraid": .string(afraid)] }
+    public var json: JSONValue { ["reach": .number(reach), "speed": .number(speed), "recover": .number(recover), "afraid": .string(afraid), "falloff": .number(falloff)] }
 }
 
 public let DEFAULT_SHY = ShySettings()
@@ -50,7 +54,8 @@ public func normalizeShy(_ raw: JSONObject, _ base: ShySettings = DEFAULT_SHY) -
         reach: yRound4(rangeValue(raw["reach"], 4, 120, base.reach)),
         speed: yRound4(rangeValue(raw["speed"], 1, 40, base.speed)),
         recover: yRound4(rangeValue(raw["recover"], 0, 1, base.recover)),
-        afraid: a == "cursor" || a == "paint" || a == "both" ? a! : base.afraid
+        afraid: a == "cursor" || a == "paint" || a == "both" ? a! : base.afraid,
+        falloff: yRound4(rangeValue(raw["falloff"], 8, 400, base.falloff))
     )
 }
 
@@ -79,13 +84,17 @@ public struct ShyEntry: Equatable, Sendable {
     public var id: String
     public var strokeId: String
     public var layerId: String
-    /// How far its paint sits from where it was laid, whole document px.
+    /// How far its whole paint sits from where it was laid, whole document px (documents saved before shy paint bent locally).
     public var offset: ShyOffset
+    /// How far each part sits from where it was laid on top of `offset`: x, y pairs for the points of `shyShape`, px (1e-4); nil when no part moved.
+    public var bend: [Double]? = nil
     /// How many times it has retreated.
     public var retreats: Int
 
     public var json: JSONObject {
-        ["id": .string(id), "strokeId": .string(strokeId), "layerId": .string(layerId), "offset": offset.json, "retreats": .number(Double(retreats))]
+        var o: JSONObject = ["id": .string(id), "strokeId": .string(strokeId), "layerId": .string(layerId), "offset": offset.json, "retreats": .number(Double(retreats))]
+        if let bend { o["bend"] = .array(bend.map { .number($0) }) }
+        return o
     }
 }
 
@@ -107,7 +116,12 @@ public func shyStateFromJSON(_ raw: JSONValue) -> ShyState? {
         guard entries.count < MAX_SHY, let e = r.objectValue, let id = e["id"]?.stringValue, let sid = e["strokeId"]?.stringValue, let lid = e["layerId"]?.stringValue,
               let off = e["offset"]?.objectValue, let x = off["x"]?.finite, let y = off["y"]?.finite, isWhole(x), isWhole(y),
               let ret = e["retreats"]?.finite, isWhole(ret), ret >= 0 else { continue }
-        entries.append(ShyEntry(id: id, strokeId: sid, layerId: lid, offset: ShyOffset(x: Int(x), y: Int(y)), retreats: Int(ret)))
+        var bend: [Double]? = nil
+        if let raw = e["bend"]?.arrayValue, raw.count >= 2, raw.count <= SHY_PATH_SAMPLES * 2, raw.count % 2 == 0 {
+            let vals = raw.compactMap(\.finite)
+            if vals.count == raw.count { bend = vals.map(yRound4) }
+        }
+        entries.append(ShyEntry(id: id, strokeId: sid, layerId: lid, offset: ShyOffset(x: Int(x), y: Int(y)), bend: bend, retreats: Int(ret)))
     }
     return ShyState(next: Int(next), entries: entries)
 }
@@ -122,6 +136,146 @@ public func shyPath(_ points: [PenPoint], _ offset: ShyOffset = ShyOffset(x: 0, 
         let p = points[Int(JS.round(Double(i * (n - 1)) / Double(SHY_PATH_SAMPLES - 1)))]
         return Point2(x: p.x + ox, y: p.y + oy)
     }
+}
+
+/// The most spacing between the points of a shy stroke's shape, px.
+public let SHY_SPACING = 4.0
+
+/// A shy stroke's shape as laid: its pen path resampled evenly along its length (`shyShape` in `shy.ts`).
+public func shyShape(_ points: [PenPoint]) -> [Point2] {
+    let n = points.count
+    if n == 0 { return [] }
+    var cum = [0.0]
+    if n > 1 {
+        for i in 1 ..< n {
+            let dx = points[i].x - points[i - 1].x
+            let dy = points[i].y - points[i - 1].y
+            cum.append(cum[i - 1] + (dx * dx + dy * dy).squareRoot())
+        }
+    }
+    let len = cum[n - 1]
+    if !(len > 0) { return [Point2(x: points[0].x, y: points[0].y)] }
+    let count = Swift.min(SHY_PATH_SAMPLES, Swift.max(2, Int(JS.ceil(len / SHY_SPACING)) + 1))
+    var out: [Point2] = []
+    out.reserveCapacity(count)
+    var j = 1
+    for i in 0 ..< count {
+        let d = i == count - 1 ? len : (len * Double(i)) / Double(count - 1)
+        while j < n - 1 && cum[j] < d { j += 1 }
+        let a = points[j - 1]
+        let b = points[j]
+        let seg = cum[j] - cum[j - 1]
+        let t = seg > 0 ? yClamp((d - cum[j - 1]) / seg, 0, 1) : 0
+        out.append(Point2(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+    }
+    return out
+}
+
+/// Where a watched stroke's shape sits now: `shape` moved by the entry's offset and bend.
+public func shyEntryShape(_ shape: [Point2], _ e: ShyEntry) -> [Point2] {
+    let bend = e.bend.flatMap { $0.count == shape.count * 2 ? $0 : nil }
+    let ox = Double(e.offset.x)
+    let oy = Double(e.offset.y)
+    return shape.enumerated().map { i, p in Point2(x: p.x + ox + (bend?[i * 2] ?? 0), y: p.y + oy + (bend?[i * 2 + 1] ?? 0)) }
+}
+
+/// The bend that puts `shape` at `now` on top of `offset`, or nil when nothing moved beyond it.
+public func shyBendOf(_ shape: [Point2], _ now: [Point2], _ offset: ShyOffset) -> [Double]? {
+    var bend: [Double] = []
+    var any = false
+    for i in shape.indices {
+        let bx = yRound4(now[i].x - shape[i].x - Double(offset.x)) + 0
+        let by = yRound4(now[i].y - shape[i].y - Double(offset.y)) + 0
+        if bx != 0 || by != 0 { any = true }
+        bend.append(bx)
+        bend.append(by)
+    }
+    return any ? bend : nil
+}
+
+/// The part of `now` that moved furthest from `shape`: its move rounded to whole px.
+public func shyPeak(_ shape: [Point2], _ now: [Point2]) -> ShyOffset {
+    var bx = 0.0
+    var by = 0.0
+    var most = 0.0
+    for i in shape.indices {
+        let dx = now[i].x - shape[i].x
+        let dy = now[i].y - shape[i].y
+        let m = dx * dx + dy * dy
+        if m > most {
+            most = m
+            bx = dx
+            by = dy
+        }
+    }
+    return ShyOffset(x: Int(JS.round(bx)), y: Int(JS.round(by)))
+}
+
+/// How much of a flinch reaches `p`: 1 at `at`, falling smoothly to 0 at `radius` px.
+public func shyFalloff(_ p: Point2, _ at: Point2, _ radius: Double) -> Double {
+    let dx = p.x - at.x
+    let dy = p.y - at.y
+    let r2 = radius * radius
+    let d2 = dx * dx + dy * dy
+    if d2 >= r2 { return 0 }
+    let t = 1 - d2 / r2
+    return t * t
+}
+
+/// The radius a flinch of `move` spreads over on `shape` (`shyBendRadius` in `shy.ts`).
+public func shyBendRadius(_ falloff: Double, _ move: ShyOffset, _ shape: [Point2]) -> Double {
+    var gap = 0.0
+    if shape.count > 1 {
+        for i in 1 ..< shape.count {
+            let dx = shape[i].x - shape[i - 1].x
+            let dy = shape[i].y - shape[i - 1].y
+            gap = Swift.max(gap, (dx * dx + dy * dy).squareRoot())
+        }
+    }
+    let mx = Double(move.x)
+    let my = Double(move.y)
+    return Swift.max(falloff, 2 * (mx * mx + my * my).squareRoot(), 2 * gap)
+}
+
+/// The points of `shape` a flinch at `at` reaches.
+public func shyReached(_ shape: [Point2], _ at: Point2, _ radius: Double) -> [Point2] {
+    shape.filter { shyFalloff($0, at, radius) > 0 }
+}
+
+/// `shape` after a flinch of `move` at `at`.
+public func shyBend(_ shape: [Point2], _ at: Point2, _ move: ShyOffset, _ radius: Double) -> [Point2] {
+    let mx = Double(move.x)
+    let my = Double(move.y)
+    return shape.map { p in
+        let w = shyFalloff(p, at, radius)
+        return w > 0 ? Point2(x: p.x + mx * w, y: p.y + my * w) : p
+    }
+}
+
+/// Where the paint at `q` comes from after a flinch of `move` at `at` (`shyBendSource` in `shy.ts`).
+public func shyBendSource(_ q: Point2, _ at: Point2, _ move: ShyOffset, _ radius: Double) -> Point2 {
+    let mx = Double(move.x)
+    let my = Double(move.y)
+    var w = shyFalloff(q, at, radius)
+    for _ in 0 ..< 3 { w = shyFalloff(Point2(x: q.x - mx * w, y: q.y - my * w), at, radius) }
+    return Point2(x: mx * w, y: my * w)
+}
+
+/// Where the paint at `q` comes from when the shape's points moved from `from` to `to` (`shyBlendSource` in `shy.ts`).
+public func shyBlendSource(_ q: Point2, _ from: [Point2], _ to: [Point2]) -> Point2 {
+    var sx = 0.0
+    var sy = 0.0
+    var sw = 0.0
+    for i in to.indices {
+        let dx = q.x - to[i].x
+        let dy = q.y - to[i].y
+        let d = dx * dx + dy * dy + 1
+        let w = 1 / (d * d)
+        sx += (to[i].x - from[i].x) * w
+        sy += (to[i].y - from[i].y) * w
+        sw += w
+    }
+    return sw > 0 ? Point2(x: sx / sw, y: sy / sw) : Point2(x: 0, y: 0)
 }
 
 private func closestOnSegment(_ p: Point2, _ a: Point2, _ b: Point2) -> Point2 {
@@ -231,19 +385,16 @@ public func shyClampMove(_ bounds: RasterRect, _ move: ShyOffset, _ width: Int, 
     return ShyOffset(x: axis(bounds.x, bounds.width, move.x, width), y: axis(bounds.y, bounds.height, move.y, height))
 }
 
-/// `surface` with the stroke's footprint (within `radius` of `path`, document px) moved by `move` whole px.
-public func moveShyFootprint(_ surface: TiledSurface, _ path: [Point2], _ radius: Double, _ move: ShyOffset, _ layerOffset: LayerOffset) -> TiledSurface {
-    if move.x == 0 && move.y == 0 { return surface }
-    let mx = Double(move.x)
-    let my = Double(move.y)
-    let moved = path.map { Point2(x: $0.x + mx, y: $0.y + my) }
-    let a = shyBounds(path, radius)
-    let b = shyBounds(moved, radius)
+/// `surface` with the stroke's footprint warped from `before` to `after` (`warpShyFootprint` in `shy.ts`): the surface and the document px it changed.
+public func warpShyFootprint(_ surface: TiledSurface, _ before: [Point2], _ after: [Point2], _ radius: Double, _ source: (Double, Double) -> Point2, _ maxShift: Double, _ layerOffset: LayerOffset) -> (surface: TiledSurface, area: RasterRect?) {
+    let a = shyBounds(before, radius)
+    let b = shyBounds(after, radius)
     let x0 = Swift.min(a.x, b.x)
     let y0 = Swift.min(a.y, b.y)
     let box = RasterRect(x: x0, y: y0, width: Swift.max(a.x + a.width, b.x + b.width) - x0, height: Swift.max(a.y + a.height, b.y + b.height) - y0)
+    let pad = Int(JS.ceil(maxShift)) + 1
     let local = RasterRect(x: box.x - layerOffset.x, y: box.y - layerOffset.y, width: box.width, height: box.height)
-    let src = RasterRect(x: local.x - move.x, y: local.y - move.y, width: box.width, height: box.height)
+    let src = RasterRect(x: local.x - pad, y: local.y - pad, width: box.width + pad * 2, height: box.height + pad * 2)
     let from = readRegion(surface, src)
     var out = readRegion(surface, local)
     let r2 = radius * radius
@@ -256,20 +407,35 @@ public func moveShyFootprint(_ surface: TiledSurface, _ path: [Point2], _ radius
         }
         return false
     }
-    var changed = false
+    var ax0 = Int.max, ay0 = Int.max, ax1 = Int.min, ay1 = Int.min
     for j in 0 ..< box.height {
         for i in 0 ..< box.width {
             let x = Double(box.x + i) + 0.5
             let y = Double(box.y + j) + 0.5
-            if !inside(moved, x, y) && !inside(path, x, y) { continue }
+            let d = source(x, y)
+            let sx = Int(JS.round(d.x))
+            let sy = Int(JS.round(d.y))
+            if sx == 0 && sy == 0 { continue }
+            if !inside(after, x, y) && !inside(before, x, y) { continue }
+            let fi = Swift.min(Swift.max(i - sx + pad, 0), src.width - 1)
+            let fj = Swift.min(Swift.max(j - sy + pad, 0), src.height - 1)
             let k = (j * box.width + i) * 4
-            for c in 0 ..< 4 where out[k + c] != from[k + c] {
-                out[k + c] = from[k + c]
+            let f = (fj * src.width + fi) * 4
+            var changed = false
+            for c in 0 ..< 4 where out[k + c] != from[f + c] {
+                out[k + c] = from[f + c]
                 changed = true
+            }
+            if changed {
+                ax0 = Swift.min(ax0, box.x + i)
+                ay0 = Swift.min(ay0, box.y + j)
+                ax1 = Swift.max(ax1, box.x + i + 1)
+                ay1 = Swift.max(ay1, box.y + j + 1)
             }
         }
     }
-    return changed ? writeRegion(surface, local, out) : surface
+    if ax0 == Int.max { return (surface, nil) }
+    return (writeRegion(surface, local, out), RasterRect(x: ax0, y: ay0, width: ax1 - ax0, height: ay1 - ay0))
 }
 
 /// A shy stroke's move in one step, as the stroke result reports it.
@@ -278,16 +444,24 @@ public struct ShyMove: Equatable, Sendable {
     public var strokeId: String
     /// `retreat` or `recover`.
     public var kind: String
+    /// The whole-px move of the part that moved most this step.
     public var moved: ShyOffset
+    /// The furthest any part now sits from where it was laid, whole px.
     public var offset: ShyOffset
     /// The stroke that scared it (a retreat).
     public var from: String?
+    /// Where it flinched from, px (a retreat).
+    public var at: ShyOffset? = nil
+    /// The document px whose paint changed.
+    public var area: RasterRect? = nil
     /// The canvas edge held it.
     public var cornered: Bool
 
     public var json: JSONValue {
         var o: JSONObject = ["id": .string(id), "strokeId": .string(strokeId), "kind": .string(kind), "moved": moved.json, "offset": offset.json]
         if let from { o["from"] = .string(from) }
+        if let at { o["at"] = at.json }
+        if let area { o["area"] = area.json }
         if cornered { o["cornered"] = .bool(true) }
         return .object(o)
     }
@@ -328,7 +502,8 @@ extension PaintEditorController {
                 entries.append(e)
                 continue
             }
-            let path = shyPath(stroke.points, e.offset)
+            let laid = shyShape(stroke.points)
+            let path = shyEntryShape(laid, e)
             let radius = shyRadius(stroke)
             var near: (gap: Double, from: Point2, to: Point2, by: String)? = nil
             for b in intruders {
@@ -338,24 +513,49 @@ extension PaintEditorController {
                 let gap = n.d - radius - (paint ? b.brush.tip.size / 2 : 0)
                 if gap < s.reach && (near == nil || gap < near!.gap) { near = (gap, n.from, n.to, b.id) }
             }
-            var move: ShyOffset
+            // A retreat bends the part nearest the intruder away; a creep back moves each part that fraction of its own way home.
+            let after: [Point2]
+            let source: (Double, Double) -> Point2
+            var shift = 0.0
+            let moved: ShyOffset
             if let near {
-                move = shyRetreat(s, near.gap, near.from, near.to, shyCentroid(path))
-            } else if s.recover > 0 && (e.offset.x != 0 || e.offset.y != 0) {
-                func home(_ v: Int) -> Int { v == 0 ? 0 : -v.signum() * Swift.max(1, Int(JS.round(Double(abs(v)) * s.recover))) }
-                move = ShyOffset(x: home(e.offset.x), y: home(e.offset.y))
+                let at = near.to
+                var move = shyRetreat(s, near.gap, near.from, near.to, shyCentroid(path))
+                let reachR = shyBendRadius(s.falloff, move, path)
+                move = shyClampMove(shyBounds(shyReached(path, at, reachR), radius), move, next.canvas.width, next.canvas.height)
+                let bendR = shyBendRadius(s.falloff, move, path)
+                after = shyBend(path, at, move, bendR)
+                let m = move
+                source = { x, y in shyBendSource(Point2(x: x, y: y), at, m, bendR) }
+                shift = Double(Swift.max(abs(move.x), abs(move.y)))
+                moved = move
+            } else if s.recover > 0 && path.indices.contains(where: { path[$0].x != laid[$0].x || path[$0].y != laid[$0].y }) {
+                after = path.indices.map { i in
+                    let p = path[i]
+                    let dx = p.x - laid[i].x
+                    let dy = p.y - laid[i].y
+                    let m = (dx * dx + dy * dy).squareRoot()
+                    if !(m > 0) { return p }
+                    let k = Swift.min(m, Swift.max(1, m * s.recover)) / m
+                    return Point2(x: p.x - dx * k, y: p.y - dy * k)
+                }
+                let before = path
+                let home = after
+                source = { x, y in shyBlendSource(Point2(x: x, y: y), before, home) }
+                for i in path.indices { shift = Swift.max(shift, abs(path[i].x - after[i].x), abs(path[i].y - after[i].y)) }
+                moved = shyPeak(path, after)
             } else {
                 entries.append(e)
                 continue
             }
-            move = shyClampMove(shyBounds(path, radius), move, next.canvas.width, next.canvas.height)
-            let surface = moveShyFootprint(layer.pixelSurface, path, radius, move, layer.pixelOffset)
-            if surface !== layer.pixelSurface { layers = mapLayer(layers, e.layerId) { $0.withSurface(surface) } }
-            var moved = e
-            moved.offset = ShyOffset(x: e.offset.x + move.x, y: e.offset.y + move.y)
-            if near != nil { moved.retreats += 1 }
-            entries.append(moved)
-            moves.append(ShyMove(id: e.id, strokeId: e.strokeId, kind: near != nil ? "retreat" : "recover", moved: move, offset: moved.offset, from: near?.by, cornered: move.x == 0 && move.y == 0))
+            let warped: (surface: TiledSurface, area: RasterRect?) = near != nil && moved.x == 0 && moved.y == 0 ? (layer.pixelSurface, nil) : warpShyFootprint(layer.pixelSurface, path, after, radius, source, shift, layer.pixelOffset)
+            if warped.surface !== layer.pixelSurface { layers = mapLayer(layers, e.layerId) { $0.withSurface(warped.surface) } }
+            var updated = e
+            updated.bend = shyBendOf(laid, after, e.offset)
+            if near != nil { updated.retreats += 1 }
+            entries.append(updated)
+            let at = near.map { ShyOffset(x: Int(JS.round($0.to.x)), y: Int(JS.round($0.to.y))) }
+            moves.append(ShyMove(id: e.id, strokeId: e.strokeId, kind: near != nil ? "retreat" : "recover", moved: moved, offset: shyPeak(laid, shyEntryShape(laid, updated)), from: near?.by, at: at, area: warped.area, cornered: near != nil && moved.x == 0 && moved.y == 0))
         }
         for s in born {
             guard s.brush.shy != nil, entries.count < MAX_SHY, let l = findLayer(layers, s.layerId)?.layer, l.isPixel else { continue }
@@ -376,12 +576,22 @@ extension PaintEditorController {
         let list: [JSONValue] = (doc.shy?.entries ?? []).map { e in
             let stroke = doc.strokes.first(where: { $0.id == e.strokeId })
             var o = e.json
-            o["bounds"] = stroke.map { shyBounds(shyPath($0.points, e.offset), shyRadius($0)).json } ?? .null
+            o["bend"] = nil
+            o["offset"] = shyFurthest(e).json
+            o["bounds"] = stroke.map { shyBounds(shyEntryShape(shyShape($0.points), e), shyRadius($0)).json } ?? .null
             o["reach"] = stroke?.brush.shy.map { .number($0.reach) } ?? .null
             o["afraid"] = stroke?.brush.shy.map { .string($0.afraid) } ?? .null
+            o["falloff"] = stroke?.brush.shy.map { .number($0.falloff) } ?? .null
             return .object(o)
         }
         return ["shy": .array(list)]
+    }
+
+    /// The furthest any part of a watched stroke sits from where it was laid, whole px (its offset when its stroke is gone).
+    public func shyFurthest(_ e: ShyEntry) -> ShyOffset {
+        guard let stroke = doc.strokes.first(where: { $0.id == e.strokeId }) else { return e.offset }
+        let laid = shyShape(stroke.points)
+        return shyPeak(laid, shyEntryShape(laid, e))
     }
 
     /// The watched shy strokes (nil before any was laid).

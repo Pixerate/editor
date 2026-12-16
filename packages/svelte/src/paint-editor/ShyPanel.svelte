@@ -8,7 +8,8 @@
   }
   let { controller, class: className = '' }: Props = $props();
   const editor = paintEditorState(() => controller);
-  const entries = $derived(editor.current.document.shy?.entries ?? []);
+  // listShy gives each stroke's furthest moved part (shy paint bends locally).
+  const entries = $derived(editor.current.document.shy ? controller.listShy().shy : []);
   let error = $state<string | null>(null);
   const run = (fn: () => unknown) => attempt(fn, (m) => (error = m));
 </script>
@@ -29,7 +30,7 @@
   {/if}
   {#each entries as e (e.id)}
     <div class="flex items-center justify-between text-[11px]" data-shy={e.id}>
-      <span class="font-mono text-slate-300">{e.id} · {e.strokeId} {e.offset.x || e.offset.y ? `fled ${e.offset.x}, ${e.offset.y} px` : 'at home'} · {e.retreats}×</span>
+      <span class="font-mono text-slate-300">{e.id} · {e.strokeId} {e.offset.x || e.offset.y ? `moved up to ${e.offset.x}, ${e.offset.y} px` : 'at home'} · {e.retreats}×</span>
       <button type="button" aria-label={`Calm ${e.id}`} class="px-1 text-slate-400 hover:text-white" onclick={() => run(() => controller.calmShy({ ids: [e.id] }))}>⊘</button>
     </div>
   {/each}

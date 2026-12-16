@@ -761,7 +761,7 @@ private func gravityPreviewModel(wells: Bool) -> PaintEditorModel {
     PaintGravityPanel(model: gravityPreviewModel(wells: true)).padding().frame(width: 280)
 }
 
-/// Shy paint (#839): the shy brush and how far each shy stroke has fled from where it was laid.
+/// Shy paint (#839): the shy brush and how far the most moved part of each shy stroke sits from where it was laid.
 public struct PaintShyPanel: View {
     let model: PaintEditorModel
     public init(model: PaintEditorModel) { self.model = model }
@@ -782,7 +782,8 @@ public struct PaintShyPanel: View {
             .controlSize(.small)
             ForEach(entries, id: \.id) { e in
                 HStack {
-                    Text(e.offset.x != 0 || e.offset.y != 0 ? "\(e.id) · \(e.strokeId) fled \(e.offset.x), \(e.offset.y) px · \(e.retreats)×" : "\(e.id) · \(e.strokeId) at home · \(e.retreats)×").font(.caption)
+                    let peak = model.controller.shyFurthest(e)
+                    Text(peak.x != 0 || peak.y != 0 ? "\(e.id) · \(e.strokeId) moved up to \(peak.x), \(peak.y) px · \(e.retreats)×" : "\(e.id) · \(e.strokeId) at home · \(e.retreats)×").font(.caption)
                     Spacer()
                     Button { model.calmShy([e.id]) } label: { Image(systemName: "hand.raised") }
                         .buttonStyle(.plain)

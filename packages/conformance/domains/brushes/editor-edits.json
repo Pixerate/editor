@@ -57725,7 +57725,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "tool",
       "tool": "eraser",
       "tip": {
@@ -57748,7 +57748,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "variety": "shy",
       "family": "living",
@@ -57779,7 +57779,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "family": "living",
@@ -57810,7 +57810,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -57841,7 +57841,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -57873,7 +57873,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -57905,7 +57905,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -57938,7 +57938,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -57971,7 +57971,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58003,7 +58003,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58035,7 +58035,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58068,7 +58068,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58101,7 +58101,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58134,7 +58134,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58169,7 +58169,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58204,7 +58204,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58236,7 +58236,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58269,7 +58269,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58301,7 +58301,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58334,7 +58334,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58367,7 +58367,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58400,7 +58400,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58433,7 +58433,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58466,7 +58466,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58499,7 +58499,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58534,7 +58534,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58571,7 +58571,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58608,7 +58608,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58643,7 +58643,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58680,7 +58680,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58715,7 +58715,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58748,7 +58748,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58781,7 +58781,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58814,7 +58814,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58847,7 +58847,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58880,7 +58880,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58913,7 +58913,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58941,7 +58941,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -58973,7 +58973,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59005,7 +59005,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59033,12 +59033,45 @@
   },
   {
     "brush": "wallflower",
+    "path": "shy.falloff",
+    "value": 400,
+    "result": {
+      "id": "wallflower",
+      "name": "Wallflower",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "shy",
+      "family": "living",
+      "tip": {
+        "shape": "round",
+        "size": 10,
+        "hardness": 0.8,
+        "spacing": 0.08
+      },
+      "dynamics": {
+        "smoothing": 0.35,
+        "minSize": 0.5
+      },
+      "shy": {
+        "reach": 30,
+        "speed": 10,
+        "falloff": 400
+      },
+      "colour": {
+        "default": "#be185d"
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "wallflower",
     "path": "shy.afraid",
     "value": "cursor",
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59071,7 +59104,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59106,7 +59139,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59141,7 +59174,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59176,7 +59209,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59212,7 +59245,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59248,7 +59281,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59284,7 +59317,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59320,7 +59353,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59358,7 +59391,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59393,7 +59426,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59429,7 +59462,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59462,7 +59495,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59495,7 +59528,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59533,7 +59566,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",
@@ -59572,7 +59605,7 @@
     "result": {
       "id": "wallflower",
       "name": "Wallflower",
-      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+      "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
       "kind": "mark",
       "medium": "ink",
       "variety": "shy",

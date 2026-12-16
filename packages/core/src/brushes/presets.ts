@@ -1073,14 +1073,14 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   },
   // --- Shy paint (#839): strokes that move away from later strokes ---
   {
-    id: 'wallflower', name: 'Wallflower', description: 'Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).', kind: 'mark', medium: 'ink', variety: 'shy', family: 'living',
+    id: 'wallflower', name: 'Wallflower', description: 'Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).', kind: 'mark', medium: 'ink', variety: 'shy', family: 'living',
     tip: { shape: 'round', size: 10, hardness: 0.8, spacing: 0.08 },
     dynamics: { smoothing: 0.35, minSize: 0.5 },
     shy: { reach: 30, speed: 10 },
     colour: { default: '#be185d' },
   },
   {
-    id: 'skittish', name: 'Skittish', description: 'Dry scatter that flees the pen of any later stroke that comes near, then creeps back when left alone. Paint near it to make it move (shyMoves in the result; list_shy).', kind: 'mark', medium: 'dry', variety: 'shy', family: 'living',
+    id: 'skittish', name: 'Skittish', description: 'Dry scatter that flinches from the pen of any later stroke that comes near: only the part of it near the pen bulges away, and it creeps back when left alone. Paint near one end to bend that end (shyMoves in the result; list_shy).', kind: 'mark', medium: 'dry', variety: 'shy', family: 'living',
     tip: { shape: 'round', size: 18, hardness: 0.5 },
     marks: { kind: 'scatter', density: 0.6, size: 0.05 },
     shy: { reach: 40, speed: 16, recover: 0.5, afraid: 'cursor' },
