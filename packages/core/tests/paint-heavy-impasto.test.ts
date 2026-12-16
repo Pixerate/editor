@@ -6,6 +6,7 @@ import {
   renderBrushThumbnail,
 } from '../src/paint-editor';
 import { readRegion } from '../src/raster/surface';
+import { SCULPT_LIGHT_REACH } from '../src/paint-editor/thick';
 
 function fnv1a(bytes: ArrayLike<number>): { hash: number; sum: number } {
   let h = 0x811c9dc5;
@@ -25,6 +26,28 @@ function lumaAt(data: Uint8ClampedArray, w: number, x: number, y: number): numbe
 }
 
 describe('sculptural heavy impasto (impasto.sculpt & trowel applicator)', () => {
+  it('repaints as far as sculpted paint casts its shadow while the stroke is live', () => {
+    const dirtyOf = (sculpt: number) => {
+      const c = new PaintEditorController({ width: 256, height: 256 });
+      const s = c.beginStroke({ brushId: 'heavy-mound', brush: { impasto: { sculpt } }, seed: 3 });
+      c.takeDirty();
+      s.push([0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ x: 120 + i * 2, y: 128, pressure: 1 })));
+      const d = c.takeDirty();
+      s.end();
+      if (d === 'all') throw new Error('expected rectangles');
+      expect(d.length).toBeGreaterThan(0);
+      const x0 = Math.min(...d.map((r) => r.x));
+      const y0 = Math.min(...d.map((r) => r.y));
+      const x1 = Math.max(...d.map((r) => r.x + r.width));
+      const y1 = Math.max(...d.map((r) => r.y + r.height));
+      return { x0, y0, x1, y1 };
+    };
+    const classic = dirtyOf(0);
+    const sculpted = dirtyOf(1);
+    expect(sculpted).toEqual({ x0: classic.x0 - SCULPT_LIGHT_REACH, y0: classic.y0 - SCULPT_LIGHT_REACH, x1: classic.x1 + SCULPT_LIGHT_REACH, y1: classic.y1 + SCULPT_LIGHT_REACH });
+  });
+
+
   it('exposes Sculpt depth slider, trowel applicator, and heavy presets', () => {
     const c = new PaintEditorController({ width: 128, height: 128 });
     for (const id of ['heavy-impasto', 'heavy-trowel', 'heavy-mound']) {

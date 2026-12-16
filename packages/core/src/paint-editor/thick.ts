@@ -131,6 +131,11 @@ const AMBIENT = 0.38;
 const SCULPT_H_SCALE = 2.4 / 255;
 const SCULPT_BASE_RELIEF_PX = 22;
 const SCULPT_SHADOW_STEPS = 26;
+/**
+ * How far (px) a sculpted pixel changes the lighting around it: the cast-shadow ray (plus its
+ * bilinear neighbour) and the cavity-AO ring. Dirty rectangles grow by this when sculpt is present.
+ */
+export const SCULPT_LIGHT_REACH = SCULPT_SHADOW_STEPS + 2;
 const AO_COS = [1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2, 0, Math.SQRT1_2] as const;
 const AO_SIN = [0, Math.SQRT1_2, 1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2] as const;
 

@@ -19,6 +19,27 @@ final class PaintHeavyImpastoTests: XCTestCase {
         return (h, sum)
     }
 
+    /// Sculpted paint shades pixels up to `SCULPT_LIGHT_REACH` away (cast shadow, AO): a live
+    /// stroke's dirty rectangles must reach that far, or the view keeps stale shading there.
+    func testLiveSculptStrokeDirtiesAsFarAsItsShadow() throws {
+        func dirty(_ sculpt: Double) throws -> (Int, Int, Int, Int) {
+            let c = try PaintEditorController(width: 256, height: 256)
+            var i = PaintStrokeInit(brushId: "heavy-mound", brush: ["impasto": ["sculpt": .number(sculpt)]], seed: 3)
+            i.snapToPerspective = false
+            let live = try c.beginStroke(i)
+            let before = c.version
+            live.push((0..<8).map { PenPoint(x: 120 + Double($0) * 2, y: 128, pressure: 1) })
+            let d = try XCTUnwrap(c.dirtySince(before))
+            try live.end()
+            XCTAssertFalse(d.isEmpty)
+            return (d.map(\.x).min()!, d.map(\.y).min()!, d.map { $0.x + $0.width }.max()!, d.map { $0.y + $0.height }.max()!)
+        }
+        let classic = try dirty(0)
+        let sculpted = try dirty(1)
+        let r = SCULPT_LIGHT_REACH
+        XCTAssertTrue(sculpted == (classic.0 - r, classic.1 - r, classic.2 + r, classic.3 + r), "\(sculpted) vs \(classic) padded by \(r)")
+    }
+
     func testPresetsExposeSculptControlsAndTrowelApplicator() throws {
         let c = try PaintEditorController(width: 128, height: 128)
         for id in ["heavy-impasto", "heavy-trowel", "heavy-mound"] {

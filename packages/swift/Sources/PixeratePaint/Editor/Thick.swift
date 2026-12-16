@@ -98,6 +98,9 @@ private let AMBIENT = 0.38
 private let SCULPT_H_SCALE = 2.4 / 255.0
 private let SCULPT_BASE_RELIEF_PX = 22.0
 private let SCULPT_SHADOW_STEPS = 26
+/// How far (px) a sculpted pixel changes the lighting around it (`SCULPT_LIGHT_REACH` in `thick.ts`):
+/// the cast-shadow ray plus its bilinear neighbour and the cavity-AO ring.
+let SCULPT_LIGHT_REACH = SCULPT_SHADOW_STEPS + 2
 private let SQRT1_2 = 0.5.squareRoot()
 private let AO_COS = [1.0, SQRT1_2, 0.0, -SQRT1_2, -1.0, -SQRT1_2, 0.0, SQRT1_2]
 private let AO_SIN = [0.0, SQRT1_2, 1.0, SQRT1_2, 0.0, -SQRT1_2, -1.0, -SQRT1_2]

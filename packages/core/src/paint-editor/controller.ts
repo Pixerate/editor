@@ -216,7 +216,7 @@ import { meltWax, MAX_WAX_PASSES, waxTilt } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
-import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
+import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, SCULPT_LIGHT_REACH, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import { buildReflectionEnv, type ReflectionEnv, type ReflectionLayerInput } from './reflection';
 import {
   DEFAULT_UV_LIGHT,
@@ -1621,7 +1621,9 @@ export class PaintEditorController {
     if (this.previewing) return;
     if (dirty === 'all' || this.dirty === 'all') this.dirty = 'all';
     else {
-      this.dirty.push(...dirty);
+      // Sculpted paint casts shadows and AO beyond the pixels that changed: repaint that far around them.
+      const reach = dirty.length && this.sculptPresent() ? SCULPT_LIGHT_REACH : 0;
+      this.dirty.push(...(reach ? dirty.map((r) => ({ x: r.x - reach, y: r.y - reach, width: r.width + 2 * reach, height: r.height + 2 * reach })) : dirty));
       if (dirty.length && this.doc.thick) {
         for (const [id, tc] of Object.entries(this.doc.thick)) {
           const rb = tc.reflection?.bounds;
@@ -1637,6 +1639,14 @@ export class PaintEditorController {
     this.cached = null;
     for (const l of [...this.listeners]) l();
     this.syncSchemeReplay();
+  }
+
+  /** Whether any layer, or the stroke in progress, has sculpted paint (see `SCULPT_LIGHT_REACH`). */
+  private sculptPresent(): boolean {
+    if ((this.session?.init.brush.impasto.sculpt ?? 0) > 0) return true;
+    if (this.liveThick?.channels.sculpt?.tiles.size) return true;
+    for (const tc of Object.values(this.doc.thick ?? {})) if (tc.sculpt?.tiles.size) return true;
+    return false;
   }
 
   /**

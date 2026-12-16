@@ -299,18 +299,30 @@ extension PaintEditorController {
         }
         version += 1
         var mergedDirty = dirty
+        // Sculpted paint casts shadows and AO beyond the pixels that changed: repaint that far around them.
+        if let dirty, !dirty.isEmpty, sculptPresent() {
+            let r = SCULPT_LIGHT_REACH
+            mergedDirty = dirty.map { RasterRect(x: $0.x - r, y: $0.y - r, width: $0.width + 2 * r, height: $0.height + 2 * r) }
+        }
         if let dirty, !dirty.isEmpty, let thick = doc.thick {
             var extra: [RasterRect] = []
             for (id, tc) in thick {
                 guard let rb = tc.reflection?.bounds, let l = findLayer(doc.layers, id)?.layer, l.visible else { continue }
                 extra.append(RasterRect(x: rb.x + l.pixelOffset.x, y: rb.y + l.pixelOffset.y, width: rb.width, height: rb.height))
             }
-            if !extra.isEmpty { mergedDirty = dirty + extra }
+            if !extra.isEmpty { mergedDirty = (mergedDirty ?? dirty) + extra }
         }
         dirtyLog.append((version, mergedDirty))
         if dirtyLog.count > MAX_DIRTY_LOG { dirtyLog.removeFirst(dirtyLog.count - MAX_DIRTY_LOG) }
         for l in Array(listeners.values) { l() }
         syncSchemeReplay()
+    }
+
+    /// Whether any layer, or the stroke in progress, has sculpted paint (see `SCULPT_LIGHT_REACH`).
+    func sculptPresent() -> Bool {
+        if let l = liveStroke, l.open, l.shown.initValues.brush.impasto.sculpt > 0 { return true }
+        for (_, tc) in doc.thick ?? OrderedMap() where !(tc.sculpt?.tiles.isEmpty ?? true) { return true }
+        return false
     }
 
     /**
