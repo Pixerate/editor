@@ -196,3 +196,28 @@ describe('chromic facets through the tools', () => {
     expect(c.getState().brush.id).toBe('add-water');
   });
 });
+
+describe('chroma channel across strokes', () => {
+  // Strokes 300 px apart sit in different 256 px tiles: a new stroke must not drop the earlier ones' tiles.
+  const WIDE = 800;
+  const xs = [40, 340, 640];
+  const stroke = (x0: number) => [0, 1, 2, 3, 4].map((i) => ({ x: x0 + i * 15, y: 60, pressure: 1 }));
+  const wideAt = (c: PaintEditorController, x: number) => {
+    const i = (60 * WIDE + x) * 4;
+    return Array.from(c.compositePixels().data.slice(i, i + 3));
+  };
+
+  it('keeps every photochromic stroke on a layer, so the sun turns them all', () => {
+    const c = new PaintEditorController({ width: WIDE, height: H, paper: 'smooth' });
+    xs.forEach((x, k) => c.paintStroke({ points: stroke(x), brushId: 'ink-pen', brush: { tip: { size: 24 }, photochromic: { uvColor: '#6d28d9', threshold: 0.3 } }, color: PALE, seed: k + 1 }));
+    c.setUvLight({ on: true, strength: 1, ambient: 1 });
+    for (const x of xs) expect(dist(wideAt(c, x + 30), '#6d28d9'), `stroke at x=${x}`).toBeLessThan(12);
+  });
+
+  it('keeps every hydrochromic stroke on a layer, so water turns them all', () => {
+    const c = new PaintEditorController({ width: WIDE, height: H, paper: 'smooth', wet: { kernel: 'wasm', threads: 0, gpu: 'off' } });
+    xs.forEach((x, k) => c.paintStroke({ points: stroke(x), brushId: 'ink-pen', brush: { tip: { size: 24 }, hydrochromic: { wetColor: '#0284c7', threshold: 0.3 } }, color: PALE, seed: k + 1 }));
+    c.paintStroke({ points: [{ x: 20, y: 60, pressure: 1 }, { x: 780, y: 60, pressure: 1 }], brushId: 'add-water', brush: { tip: { size: 50 } }, seed: 9 });
+    for (const x of xs) expect(dist(wideAt(c, x + 30), '#0284c7'), `stroke at x=${x}`).toBeLessThan(12);
+  });
+});
