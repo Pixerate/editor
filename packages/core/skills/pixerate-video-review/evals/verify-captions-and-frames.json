@@ -1,0 +1,41 @@
+{
+	"prompt": "Check this spoken video before export: make sure captions are generated from its transcript, inspect frames, and confirm an up-to-date SRT export is ready.",
+	"fixture": {
+		"editor": "video",
+		"setup": [
+			{
+				"tool": "add_video_asset",
+				"args": { "id": "talk", "kind": "video", "src": "talk.mp4", "duration": 6000, "width": 1920, "height": 1080 }
+			},
+			{
+				"tool": "add_video_clip",
+				"args": { "track": "v1", "clip": { "type": "media", "asset": "talk", "id": "c1", "start": 0, "duration": 6000 } }
+			},
+			{
+				"tool": "set_video_transcript",
+				"args": { "asset": "talk", "text": "1\n00:00:00,500 --> 00:00:02,500\nWelcome to the studio.\n\n2\n00:00:03,000 --> 00:00:05,500\nLet us review the cut.\n" }
+			}
+		]
+	},
+	"checks": [
+		{
+			"why": "caption track exists on the timeline",
+			"tool": "get_video_project",
+			"expect": { "tracks": { "$some": { "captions": { "source": "v1" } } } }
+		},
+		{
+			"why": "SRT export is current and non-empty",
+			"tool": "export_video_captions",
+			"args": { "format": "srt" },
+			"expect": { "stale": false, "count": { "$min": 2 } }
+		},
+		{ "why": "project has zero validation errors", "tool": "check_video_project", "expect": { "errors": 0 } }
+	],
+	"solution": [
+		{ "tool": "get_video_transcript" },
+		{ "tool": "generate_video_captions", "args": { "maxChars": 40, "maxLines": 2 } },
+		{ "tool": "render_video_frame", "args": { "times": [1500, 4000] } },
+		{ "tool": "export_video_captions", "args": { "format": "srt" } },
+		{ "tool": "check_video_project" }
+	]
+}

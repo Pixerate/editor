@@ -56,8 +56,9 @@ loudness see `pixerate-bgm-alignment`.
    one with `set_video_transcript` first): it maps every word through the trims, speed-ups and
    cuts, and keeps the style on a caption track at the top. Size them for the frame (decision
    table), `anchor: "bottom"` with a `margin` that clears the interface, `reveal: "word"` for
-   the feed's word-by-word look. Fix a misheard word in the transcript and regenerate, or one
-   line with `edit_video_caption`; restyle with `set_video_caption_style`.
+   the feed's word-by-word look. Check proper nouns and brand terms against the brief, break
+   multi-line cues at natural phrase boundaries (`references/caption-line-breaks.md`), and fix
+   misheard lines with `edit_video_caption`.
    **Check:** `render_video_frame` mid-caption: readable, inside the safe area, nothing covered.
 6. **Titles.** A video track above the footage (`add_video_track` with `at: 0`), then text clips
    (`add_video_clip` `type: "text"`) with `transform.y` in the upper safe area, `animateIn` /
@@ -68,7 +69,8 @@ loudness see `pixerate-bgm-alignment`.
    **Check:** titles are on a top track and inside the safe area, clear of the captions.
 7. **Sound.** Music under, dialogue on top (`pixerate-bgm-alignment`); the first second should
    work without sound and with it.
-8. **Check and export.** `check_video_project`; `export_video_ffmpeg` with the loudness target
+8. **Check and export.** `check_video_project`; verify peak/silence sanity (`get_video_audio_levels`)
+   and black/clipped frames (`get_video_scopes`); `export_video_ffmpeg` with the loudness target
    (it burns the captions in); `export_video_captions` `format: "srt"` (or `"vtt"`) for a
    caption file to upload alongside. **Check:** the export is not `stale`; regenerate if it is.
 
@@ -126,7 +128,7 @@ margin: 380, reveal: "word", lineGrowth: "center" }` → `render_video_frame` at
 
 ## Tools used
 
-- `get_video_project`, `get_video_transcript`, `get_video_frame`, `find_video_gaps`, `check_video_project`: read and check
+- `get_video_project`, `get_video_transcript`, `get_video_frame`, `get_video_scopes`, `get_video_audio_levels`, `find_video_gaps`, `check_video_project`: read and check
 - `set_video_settings`: the frame size
 - `update_video_clip`, `set_video_keyframes`: fit, reframe and move the picture
 - `set_video_frame_style`, `list_video_aspect_presets`: a vertical or square frame around a landscape picture that must not be cropped
