@@ -1,0 +1,5 @@
+# [core|swift/paint] "Surface" Means Three Things in the Paint Code (#967)
+
+- **Issue / Symptom**: `surface` turns up as a raster layer's pixels (`TiledSurface`, `layer.surface`), as the media kinds a brush host paints (`BrushHostProfile.surfaces`: dry, wet, thick), and now as what a painting is on (`PaintDocumentState.surface`, the document's `surface` key, `list_surfaces` / `set_surface`). Searching for one finds the others, and a document's `surface` is easy to mistake for pixel data.
+- **Root Cause**: The surface series (#959–#967) chose "surface" for the ground under the paint because hosts and agents already call it that; renaming `BrushHostProfile.surfaces` would break hosts.
+- **Solution / Workaround**: A painting's surface is `PaintSurface` (`paint-editor/surface.ts`, `Editor/Surface.swift`); it is never pixels, and missing means the paper alone (`surfaceOfPaper`). A grounded surface *is* its paper, so `setPaper` drops it, while surfaces of other families keep it. Unknown keys of a saved surface are rule settings of a later version and must be written back, not dropped (`normalizeSurface` keeps them, minus `__proto__`, `constructor` and `prototype`).

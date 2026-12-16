@@ -1,0 +1,4 @@
+# [swift] Provider Effect Ids Are an Enum in TS Only Once the Catalog Has Loaded
+- **Issue / Symptom**: `apply_effect` with a generator id, or `set_paper_effect` with a filter id, failed in TS with `invalid_arguments` ("Expected one of …") but in Swift with `tool_failed` and the controller's message ("… is a generator effect, and light on dried paint takes filter effects …").
+- **Root Cause**: `createEffectToolProvider` fetches the provider's catalog in the background and only then narrows `effect` arguments to an `enum` of matching ids. The contracts (`tools.json`) are exported without a catalog, so their schemas, which the Swift tools use, take any id; the TS host's schemas change shape once the fetch lands.
+- **Solution / Workaround**: Scenarios should not depend on the enum (the recorded ones do not); both ports refuse the wrong use, only with different codes. Compare a wrong-use call by its outcome, not its code, when testing by hand.

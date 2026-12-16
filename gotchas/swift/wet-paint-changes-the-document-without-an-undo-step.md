@@ -1,0 +1,4 @@
+# [swift] Wet Paint Changes the Document Without an Undo Step
+- **Issue / Symptom**: Committing a live wet stroke against the editor's current document gives it an undo step that goes back to the wet pixels painted so far, not to the layer before the stroke.
+- **Root Cause**: The wet layer's display is the layer's pixels: `PaintWetLayers.syncDisplays` writes them into `doc` as the paint flows (not an undo step), so `doc` at the end of a stroke already holds wet pixels. The TS controller keeps the document from when the stroke began for a wet stroke's undo step, and the wet simulation's snapshots in the history entry (`HistoryEntry.wet`).
+- **Solution / Workaround**: `PaintLiveStroke` keeps the document from `beginStroke` and commits a wet stroke against it; `beginWetOp` snapshots the world before any change to wet paint, and `commit` stores both snapshots. Cancel restores the snapshot and the layers.

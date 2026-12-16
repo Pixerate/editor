@@ -1,0 +1,5 @@
+# [conformance] Contract Files Are Generated: Change the Code, Then Run `pnpm contracts`
+
+- **Issue / Symptom**: `brush-contracts.test.ts` fails with "matches the code" after a change to a preset, the brush schema, a profile, the resolver, migration, the library tools or the editor sections.
+- **Root Cause**: `packages/conformance/domains/brushes/*.json` are snapshots of `brushContracts()`, committed so the Swift port can conform to them. They are meant to change whenever the behaviour they describe changes.
+- **Solution / Workaround**: Build the core, then run `pnpm contracts` (`node scripts/export-contracts.mjs`) and commit the changed files with the change that caused them. Never edit them by hand. Keep the package version out of the contracts: a release would change every file. Bump `BRUSH_CONTRACT_FORMAT_VERSION` only when a file changes shape. `@pixerate/conformance` is private, so changesets skip it: a first npm publish needs npm's trusted publishing set up for the new name first.

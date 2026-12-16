@@ -1,0 +1,5 @@
+# [core/tools] A Discovery View Only Helps Clients That Refresh on `list_changed`
+
+- **Issue / Symptom**: In a discovery view (`registry.view({ discovery: true })`), `enable_tools` succeeds but the model still can't call the enabled tool, or calls it and the client says the tool doesn't exist.
+- **Root Cause**: MCP clients only let the model call tools from their last `tools/list`. The view announces each change with `notifications/tools/list_changed` (through `createMcpServer`'s `send`, or the bridge's `tools` message), and a client that ignores it keeps the old list. The view itself accepts calls to any allowed tool by name, enabled or not, but the client never sends them.
+- **Solution / Workaround**: Serve discovery views only to clients that support `listChanged` (Claude Code, Claude Desktop), and make sure the server has a `send` so the notification goes out. For an API host with its own loop, re-read `view.listTools()` before every model request (as `tests/evals/tool-selection.eval.ts` does). For clients that don't refresh, scope with `toolsets` instead of discovering.

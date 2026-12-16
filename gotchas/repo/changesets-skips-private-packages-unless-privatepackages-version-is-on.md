@@ -1,0 +1,4 @@
+# [monorepo] Changesets Skips Private Packages Unless `privatePackages.version` Is On
+- **Issue / Symptom**: `@pixerate/swift` changesets (#559, #593) stayed in `.changeset/` after their releases, the package stayed at 0.0.0, and "Tag the Swift package" never tagged a version. `changeset version` printed "All files have been updated" and changed nothing.
+- **Root Cause**: `@changesets/config` 4 defaults `privatePackages` to `{ version: false, tag: false }`, so a private package's changesets are never applied.
+- **Solution / Workaround**: `.changeset/config.json` sets `"privatePackages": { "version": true, "tag": false }`: private packages are versioned (the release workflow tags `v<version>` for `@pixerate/swift` itself) and changesets adds no `name@version` tags for them. Check with `changeset status --verbose` that a private package's changeset shows up under "Packages to be bumped".

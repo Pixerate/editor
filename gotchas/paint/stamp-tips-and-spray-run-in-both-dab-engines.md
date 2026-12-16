@@ -1,0 +1,5 @@
+# [core/paint-editor] Stamp Tips and Spray Run in Both Dab Engines
+
+- **Issue / Symptom**: A stamp tip, or `marks: scatter`, painted round single dabs when the brush also picked paint up or used gradient paint.
+- **Root Cause**: A dab brush paints through `DryStroke`, or through `PaintDabStroke` (the exchange path) when it picks paint up or takes gradient paint. At first only `DryStroke` asked `stampSampler` for the tip and scattered droplets.
+- **Solution / Workaround**: Both engines rasterise stamp tips (`rasterizeStampDab`) and expand dabs into droplets with the shared `sprayDroplets(dab, spray, seed)`. In the exchange path each droplet picks up and lays paint, so a dirty spray mixes droplet by droplet. Keep droplet generation in that one helper so the two engines can't drift. The normaliser still drops scatter marks on bristle, wet and thick brushes and on the Mixer Brush, which have engines of their own. Provider sticker art must be loaded first (`prepareStickers`, which `set_brush` and `paint_stroke` call); until it is, the tip paints round. Canvas, vector and image profiles refuse stamp tips and scatter marks.

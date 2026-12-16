@@ -1,0 +1,5 @@
+# [core/canvas] React Flow Drags Bypass History, and the Drop Lands After `onNodeDragStop`
+
+- **Issue / Symptom**: Dragging a node on the canvas could not be undone, and a canvas `EditorDocument` built only on the `HistoryManager` never noticed the move, so autosave wrote nothing.
+- **Root Cause**: React Flow (and Svelte Flow) apply drag positions through `onNodesChange` straight into host state; nothing records a history step. When the drop's final position arrives, React has not re-rendered yet inside `onNodeDragStop`, so state read there is one frame stale.
+- **Solution / Workaround**: `createCanvasGestureRecorder({ getNodes, setNodes, getEdges, setEdges, history })`: call `begin()` in `onNodeDragStart` and `end("Move")` a frame after `onNodeDragStop` (`requestAnimationFrame`), reading nodes through a ref. It records one undo step only when something other than selection or measurement changed. For change events without history, `useCanvasEditorDocument` / `createCanvasDocument` compare the nodes and edges without runtime fields, and skip frames where a node is still `dragging`.

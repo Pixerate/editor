@@ -1,0 +1,5 @@
+# [core/video-editor] The ffmpeg Layout Export Crops the Slot From a Transparent Full Frame
+
+- **Issue / Symptom**: The camera bubble's crop came out one pixel off (`crop=1081:...:419:...` instead of `1080:...:420:...` for a 1080 px square from a 1920 px frame), and cropping the clip's own picture could not follow its cover fit and zoom keys.
+- **Root Cause**: The slot is mapped back into the frame in floating point, so a bound that should be exactly 420 comes out as 419.9999999 and `floor` / `ceil` widen the crop. The clip's own picture is in source pixels, before its fit and transform.
+- **Solution / Workaround**: Each laid-out clip is first placed as usual on a transparent full frame (`[lt]`), then split per steady segment (`videoLayoutSegments`). Each segment crops the slot's region with a 1e-6 tolerance before rounding, scales it, cuts the corners with a `geq` alpha (`videoRoundedRectExpr`) and overlays with `enable='gte(t,a)*lt(t,b)'`. Transitions are cut and `shrinkWhenZoomed` is left out, each with a note; render through the canvas preview when they matter.

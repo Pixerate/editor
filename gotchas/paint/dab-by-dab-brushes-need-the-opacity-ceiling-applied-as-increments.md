@@ -1,0 +1,5 @@
+# [core/paint-editor] Dab-by-Dab Brushes Need the Opacity Ceiling Applied as Increments
+
+- **Issue / Symptom**: A dab brush given a pick-up ratio or multi-colour (so it paints dab by dab instead of through one coverage buffer) built up to full opacity wherever its dabs overlapped, ignoring the brush opacity. It looked very different from the same brush with pick-up 0.
+- **Root Cause**: The dry engine composites the stroke's accumulated coverage once, so overlapping dabs never pass `opacity`. Laying each dab's own coverage at `opacity` composites it again and again.
+- **Solution / Workaround**: `PaintDabStroke` keeps a stroke `CoverageMap` for dab brushes. It lays only what each dab adds: `k = (c₁ − c₀)·o / (1 − c₀·o)`. Successive source-over composites with these `k` multiply out to the single composite at `c·o`, so a one-colour Normal stroke matches the dry engine to within rounding (tested at ≤ 3 levels). Other blend modes are applied per increment, which is close to but not exactly the single composite. The Mixer Brush keeps photocraft's per-dab deposit with no ceiling.

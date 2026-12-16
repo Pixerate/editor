@@ -1,0 +1,5 @@
+# [core/paint-editor] The Film Channel's Blue Byte Is Packed Glitter: Never Interpolate or Zero It
+
+- **Issue / Symptom**: Glitter flakes change size, turn holographic or vanish after a warp, resample or iridescent stroke over them.
+- **Root Cause**: `ThickChannels.film` carries thin-film iridescence in R, G and A and glitter in B (`glitterByte`: bits 0-4 flake density, 5-6 size index into `GLITTER_SIZES`, 7 holographic). B is a bit field, not a level: averaging two pixels' bytes makes a different flake size or kind, and code that wrote `B = 0` alongside a film (the old `FilmBuffer.deposit` / `erase`) wiped the glitter under it.
+- **Solution / Workaround**: Move the film channel with nearest sampling (as `vortex.ts` does with `warpTiledSurfaceNearest`), never bilinear. Lay film and glitter through `FilmBuffer.depositFor`, and only touch B with `depositGlitter` and `erase` (which lowers the density bits and keeps the rest). Flake placement and tilt come from `glitterFlakeAt`'s hash of the flake's cell in layer space, so moving coverage (smudge, blender) moves where flakes are allowed, not the flakes themselves.

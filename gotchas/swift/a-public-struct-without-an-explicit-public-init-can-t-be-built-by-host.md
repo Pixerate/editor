@@ -1,0 +1,5 @@
+# [swift] A `public struct` Without an Explicit `public init` Can't Be Built by Hosts
+
+- **Issue / Symptom**: Code outside the module fails with "initializer is inaccessible due to 'internal' protection level" when building an options struct such as `ReplayOptions(strokeIds:)`, so the public method that takes it (`replayStrokes`) is unusable. The package's own tests never notice (#747).
+- **Root Cause**: Swift's implicit memberwise initializer is always `internal`, even on a `public struct` with all-`public` fields. Test targets use `@testable import`, which exposes internal symbols.
+- **Solution / Workaround**: Give every public struct a host must construct (options, settings, init values) an explicit `public init` with the same labels and order as the memberwise one, `nil` defaults for optionals (as the memberwise one has) and `@escaping` on closure fields. Prove it with a test file that uses plain `import` (`PaintPublicInitTests.swift`, `VectorPublicInitTests.swift`). Result types the module only returns don't need one.

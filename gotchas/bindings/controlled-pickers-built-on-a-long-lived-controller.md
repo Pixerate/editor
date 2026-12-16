@@ -1,0 +1,5 @@
+# [react/gradient] Controlled Pickers Built on a Long-Lived Controller
+
+- **Issue / Symptom**: React `FillPicker` stopped reporting gradient edits after switching from solid to gradient. Bound to a parent's value, every edit also added a "Set Gradient" undo step and moved the selection back to the first stop.
+- **Root Cause**: The `GradientController` is created once, so the `onChange` passed to it kept the `mode` and `onChange` values from the first render. Each value the parent passed back was loaded with `setGradient`, which records an undo step and resets the selection, even when it was only the picker's own change returning.
+- **Solution / Workaround**: Read the latest props through a ref inside controller callbacks (pass `readOnly` as a function for the same reason). Load host values with `controller.load()`, which adds no undo step and keeps the selection, and skip a value equal to the CSS the picker just emitted. Svelte's `$state` avoids the stale `mode`, but the echo and undo problems apply there too.

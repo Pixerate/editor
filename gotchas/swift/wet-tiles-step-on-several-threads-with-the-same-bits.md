@@ -1,0 +1,4 @@
+# [swift] Wet Tiles Step on Several Threads with the Same Bits
+- **Issue / Symptom**: Stepping tiles one after another left all but one core idle (a fully wet 2048² canvas took 223 ms a step).
+- **Root Cause**: Nothing needed it: within a step each tile reads only its own slot (its halo holds the neighbours' last values) and writes only its own next set and deposits, and halos are refilled from the neighbours' interiors after every tile has stepped.
+- **Solution / Workaround**: `runHere` steps the tiles with `DispatchQueue.concurrentPerform`, then fills the halos the same way, and merges the flags in tile order. `WetWorld.threads` (default: every core) changes only the speed; `WetKernelTests` compares 1 and 8 threads bit for bit. Edits and the display still run between batches on the calling thread.

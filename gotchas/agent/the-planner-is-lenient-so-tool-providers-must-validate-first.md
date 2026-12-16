@@ -1,0 +1,5 @@
+# [core/agent] The Planner Is Lenient, So Tool Providers Must Validate First
+
+- **Issue / Symptom**: `edit_canvas { operation: "remove_nodes", nodeIds: ["typo"] }` reported `applied: 1`, and nothing happened. An added node without an id got a generated id the agent never saw, so its next `connect` call used a made-up id.
+- **Root Cause**: `planAgentCommand` is built for UI choreography. It falls back instead of failing (unknown anchor → place beside the last node) and plans steps for ids that don't exist, leaving `applySteps` to ignore them. The provider returned only step types.
+- **Solution / Workaround**: `createEditorMcpToolProvider` runs `validateAgentCommand(command, snapshot)` before planning. Unknown ids, an id that already exists, self-edges and unordered ranges come back as tool errors naming the bad id. Results include `created: { nodes, edges }` with the generated ids. Hosts that call the planner directly should call `validateAgentCommand` too. Prompt positions are host-defined, so only their order is checked.

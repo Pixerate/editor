@@ -1,0 +1,5 @@
+# [swift] The Swift Core Must Read and Write JSON the Way JavaScript Does
+
+- **Issue / Symptom**: Ported code that used `JSONSerialization` or `Codable` produced schema validation messages in a different order, `Unknown property` errors for the wrong key first, and serialised documents that differed from the TS core's (`1e-07` for `1e-7`, keys reordered).
+- **Root Cause**: JavaScript objects keep insertion order, except that integer-like keys ("2", "10") come first, ascending. `JSON.stringify` prints numbers as `Number.prototype.toString` (plain digits from 1e-6 up to 1e21, exponents with no leading zero outside). Messages and listings in the TS core depend on both, and Foundation's JSON follows neither.
+- **Solution / Workaround**: `PixerateCore` has its own `JSONValue` / `JSONObject` (insertion order with JavaScript's integer-key rule), parser and `stringified()` (`jsNumber`). Use them for anything compared with the TS core. `packages/core/tests/swift-vectors.test.ts` writes the vectors the Swift tests read (`UPDATE_SWIFT_VECTORS=1` to rewrite after an intended change), and fails when the TS outputs drift from the committed file.

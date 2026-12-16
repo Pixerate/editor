@@ -1,0 +1,5 @@
+# [core/canvas] Self-Registering Modules Are Dropped Because the Package Is `sideEffects: false`
+
+- **Issue / Symptom**: A module that only calls `registerFamilyScene(...)` at import time (and exports nothing anyone uses) works in tests but draws nothing in an app build: the family falls back to plain boxes.
+- **Root Cause**: `packages/core/package.json` declares `"sideEffects": false`, so consumers' bundlers may drop any module whose exports are unused, together with its top-level registration call. Family *layouts* are safe only because `diagram/registry.ts` imports each adapter module for its exported adapter, which keeps the module (and its `registerFamilyLayout` call).
+- **Solution / Workaround**: Family scenes export a function each (`pieScene`, `ganttScene`, …) and `canvas/mermaid/families/index.ts` collects them in `BUILTIN_FAMILY_SCENES`, which `scene.ts` imports to seed its registry. Keep new built-in registries static like this; reserve `register*` for hosts adding their own.

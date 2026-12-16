@@ -1,0 +1,5 @@
+# [core/agent] Agents Can't Turn Plain Text into ProseMirror Positions
+
+- **Issue / Symptom**: An agent read the document with `get_text`, counted characters to the word it wanted, and called `insert_text { at }`. The text landed a few characters off, more so further down the document.
+- **Root Cause**: Editing tools take ProseMirror document positions. Each block boundary adds positions that don't exist in the plain text (`<p>a</p><p>b</p>`: "b" is at 4, not at offset 2), and inline nodes count as one position. Plain-text offsets and document positions only agree at the start of the first paragraph.
+- **Solution / Workaround**: Never ask a model to compute positions. `find_text` returns `{from, to}` for each match, and `get_text { blocks: true }` returns each textblock's `from`/`to`. Edits by content go through `replace_text`, which searches and replaces in one transaction (last match first, so earlier positions stay valid). Any new tool that takes positions must have a read tool that returns them.

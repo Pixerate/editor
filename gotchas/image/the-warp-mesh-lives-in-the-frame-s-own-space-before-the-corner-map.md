@@ -1,0 +1,5 @@
+# [core/image-editor] The Warp Mesh Lives in the Frame's Own Space, Before the Corner Map
+
+- **Issue / Symptom**: After a perspective, the warp mesh drawn on screen sat a little off the warped pixels near the far edge, and dragging a mesh point after a rotation moved it in the wrong direction.
+- **Root Cause**: A Free Transform is a warp of the untransformed frame followed by the corner map (`transformMap`), as in photocraft. The mesh's control points are in the frame's space. Mapping control points through a projective map does not give the Bézier patch of the mapped surface, only a close one, and pointer moves are in document space.
+- **Solution / Workaround**: `FreeTransformTool` maps pointer positions into the frame's space through the inverse corner map before `dragWarpMeshPoint` / `pullWarpMesh`, and draws the control points through the corner map. The drawing is exact for affine corners and approximate for perspective, but the resampling always uses the exact composition. Leaving Warp mode keeps the mesh, so a warp and a perspective commit together.

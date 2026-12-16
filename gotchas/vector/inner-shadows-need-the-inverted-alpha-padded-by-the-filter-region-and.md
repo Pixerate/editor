@@ -1,0 +1,5 @@
+# [core/vector] Inner Shadows Need the Inverted Alpha Padded by the Filter Region, and Blur Radius Is Twice the Deviation
+
+- **Issue / Symptom**: An inner shadow showed a hard line along one side of the shape, and a "4 px" blur looked twice as soft as in CSS or Figma.
+- **Root Cause**: The inner shadow is the inverse of the silhouette (`feComponentTransfer` alpha `1 0`), offset, blurred and clipped back to the shape. The inverse only exists inside the filter region, so when the region ends close to the shape the offset pulls the region's transparent edge in. CSS `blur()` / `box-shadow` and Figma take a radius whose standard deviation is half of it; `feGaussianBlur` takes the deviation.
+- **Solution / Workaround**: `vectorFilterSvg` uses `filterUnits="userSpaceOnUse"` with the region padded by `vectorFilterReach` (offset + 1.5 × blur + spread for every shadow and glow, inner ones included, plus layer blurs) around the node's paint bounds (`vectorNodeLocalPaintBounds`: geometry plus stroke reach), and writes `stdDeviation = blur / 2`. The region is in the node's own space, so it follows rigid transforms and zoom.

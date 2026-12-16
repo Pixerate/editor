@@ -1,0 +1,4 @@
+# [swift] The Markdown Format Manifest Is Generated, Like the Contracts
+- **Issue / Symptom**: Editing `packages/markdown-conformance/manifest.json` fails the core test `swift-generated.test.ts` and the Swift CI job, or a new command never appears in Swash's Format menu.
+- **Root Cause**: `PixerateMarkdown/FormatManifest.generated.swift` is written from the manifest by `scripts/gen-swift-markdown.mjs` (it used to be generated in Swash from its npm copy). The generator refuses surfaces, `enabledWhen` conditions and command ids the Swift engine doesn't implement.
+- **Solution / Workaround**: After changing the manifest, add any new `FormatSurface` / `FormatCondition` case or `FormatCommand(manifestID:params:)` mapping, run `pnpm gen:swift` (it runs both generators) and commit the Swift file. Swash picks up the change when it bumps its pin.

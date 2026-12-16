@@ -1,0 +1,5 @@
+# [core/raster] Layer Effects Read Pixels Beyond the Tile, So Tile Signatures and Dirty Rects Must Grow
+
+- **Issue / Symptom**: A shadow cast into a neighbouring tile did not update after a stroke near the tile edge, and a tile with no layer pixels never showed the shadow at all.
+- **Root Cause**: The compositor caches a tile by the surface tiles it reads and recomposites only inside `dirty` rectangles. A layer with effects changes pixels up to its effects' reach (`effectsMargin`) away from its own pixels.
+- **Solution / Workaround**: Effect maps are built once over the layer's region (its bounds grown by the margin) and cropped per tile, so tiles always match a whole-image render. `effectSig` reads the layer's tiles within the margin around the tile, or the whole region when an effect is laid out over the layer's bounds (aligned gradients, gradient strokes, linked patterns, noise). `compositeTiles` grows every dirty rectangle by the stack's largest margin. Do not put the region rect into a local stack's signature: the region grows as you paint elsewhere, and every tile would recomposite.

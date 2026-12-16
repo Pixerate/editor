@@ -1,0 +1,5 @@
+# [core/raster] A Running-Sum Blur Is Not Exactly Zero After It Passes a Shape
+
+- **Issue / Symptom**: A drop shadow with Noise speckled whole rows of the canvas far from the shape, and a tiled render differed from a whole-image render by up to 53 levels.
+- **Root Cause**: The effect blur is two box passes as running sums (`inner += next - leaving`). After the window leaves a shape the sum is about 1e-16, not 0. Noise adds speckle to any coverage above 0, so it lit up that residue. The residue runs to the end of the row, so how far it reaches depends on where the map's region ends.
+- **Solution / Workaround**: `tentLine` (`raster/effects/render.ts`) flushes values below `BLUR_EPS` (1e-7) to 0, and `noise` skips coverage at or below it. Keep both if you change the blur. Effects with noise also count as non-local in `effectsAreLocal`. The running sums are now also exact (inputs rounded to multiples of 2⁻³², `BLUR_FIX`), so a blurred value no longer depends on where its line starts; see "Patched Effect Maps Must Equal a Full Build".

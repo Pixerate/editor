@@ -1,0 +1,4 @@
+# [swift] The Swift Tool Bridge Client Lives on the Main Actor
+- **Issue / Symptom**: `ToolRegistry` is not `Sendable`, while `URLSessionWebSocketTask` calls back on its session's queue, so a bridge client that touched the registry from those callbacks would not compile under Swift 6 (or would race).
+- **Root Cause**: Editors and their registries are main-thread objects, as in the browser; socket callbacks are not.
+- **Solution / Workaround**: `ToolBridgeClient` and `URLSessionToolBridgeSocket` are `@MainActor`; the session uses `delegateQueue: .main` and receive callbacks hop with `Task { @MainActor in … }`. Tool calls run in main-actor tasks; `cancel` cancels the task and drops its result, since the Swift `callTool` has no abort signal. Tests drive the client through a fake `ToolBridgeSocket`; `ToolBridgeLiveTests` uses a real bridge when `PIXERATE_BRIDGE_TEST_PORT` is set.

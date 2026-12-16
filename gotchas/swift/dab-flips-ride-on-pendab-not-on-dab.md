@@ -1,0 +1,4 @@
+# [swift] Dab Flips Ride on `PenDab`, Not on `Dab`
+- **Issue / Symptom**: Porting `dynamics.flip` by adding `flip` to `Dab` would touch every engine that builds dabs, and a spray droplet or a light-paint twin could lose it.
+- **Root Cause**: In TS `PenDab extends Dab`, so `{ ...d }` copies `flip` into every mark made from a dab. In Swift `PenDab` holds a `Dab` (`d.dab`), and the stamp rasterizer takes a `Dab`.
+- **Solution / Workaround**: `flip` is a field of `PenDab`, passed explicitly to `rasterizeStampDab(_:_:…)` with the dab's own index as the stamp seed. `sprayDroplets` copies the whole `PenDab`, so droplets keep it. New per-dab state from the walker belongs on `PenDab` the same way, and engine JSON keeps the TS key order (`dynamics.count` / `flip` after `scatter`, `tipGrain` between `spray` and `paint`), written only when not the default.

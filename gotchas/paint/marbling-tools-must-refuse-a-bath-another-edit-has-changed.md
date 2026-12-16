@@ -1,0 +1,5 @@
+# [core/paint-editor] Marbling Tools Must Refuse a Bath Another Edit Has Changed
+
+- **Issue / Symptom**: A fill or filter through another tool changed a bath layer's pixels, and the next drop redrew the bath from its operations, silently throwing that edit away.
+- **Root Cause**: A bath layer's pixels are derived from its operations. Any other write to the layer leaves the pixels and the operations out of step, with no way to fold the edit back into the operations.
+- **Solution / Workaround**: The controller remembers the surface and offset it last drew for each bath (`marblingDrawn`, a WeakMap keyed by the bath object). If the layer's surface is no longer that one, marbling tools refuse with "print it or undo that edit" and `get_marbling` reports `inSync: false`. Ordinary brushes refuse an in-sync bath layer outright (`requireMarblingLayer`). A marbling brush stroke runs a session that lays nothing (it forces `engine: 'portal'` on the session's brush), and its path becomes operations only when it ends, so the live stroke never writes to the bath.

@@ -1,0 +1,5 @@
+# [color/dual] CSS `light-dark()` Requires `color-scheme: light dark;` on an Ancestor
+
+- **Issue / Symptom**: Exported `light-dark(#ffffff, #000000)` tokens always render the light colour in the browser, even when the user or operating system is in dark mode (`prefers-color-scheme: dark`).
+- **Root Cause**: The CSS Color 4 `light-dark()` function strictly requires the element or an ancestor (typically `:root`) to declare `color-scheme: light dark;` (or `color-scheme: dark;`). Without an active `color-scheme` context, browsers default to `light` regardless of media queries.
+- **Solution / Workaround**: `dualColorsToCss()` with strategy `'light-dark'` automatically includes `:root { color-scheme: light dark; ... }`. When applying `light-dark()` variables manually or targeting scoped components, ensure `color-scheme: light dark;` is applied to the root or wrapper element. Use `dualColorsToCss` with strategy `'media'` or `'class'` if targeting older browsers or environments that use CSS class toggling (e.g. `.dark`) instead of native `color-scheme`.

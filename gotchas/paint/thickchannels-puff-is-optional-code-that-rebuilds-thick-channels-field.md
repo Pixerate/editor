@@ -1,0 +1,5 @@
+# [core/paint-editor] `ThickChannels.puff` Is Optional: Code That Rebuilds Thick Channels Field by Field Drops It
+
+- **Issue / Symptom**: Unpuffed puff paint stops puffing after the layer is moved, scraped, warped by a vortex stroke or touched by ferrofluid: `paint_heat` returns `puffed: []` over strokes that were laid with `puff`.
+- **Root Cause**: The puff channel is an optional fourth member of `ThickChannels` (most layers have none). Code that builds a new `{ height, material, film }` object instead of spreading the old one (translate on move or crop, the scraper and ferrofluid results, the vortex relief warp, a stroke session's `thickChannels()`) silently leaves it out, and nothing fails: the layer just loses its charge.
+- **Solution / Workaround**: When you rebuild thick channels, carry `puff` along (`...(tc.puff ? { puff: … } : {})`, translated or warped with nearest sampling like the film), or spread the old channels first. Check `hasThickChannels` and `thickToJSON`, which count and save it, when adding another optional channel. The Swift port has the same rule.

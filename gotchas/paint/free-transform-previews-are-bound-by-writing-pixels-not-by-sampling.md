@@ -1,0 +1,5 @@
+# [core/raster] Free Transform Previews Are Bound by Writing Pixels, Not by Sampling
+
+- **Issue / Symptom**: Dragging a Free Transform handle on a 4000 × 3000 layer took 200–700 ms per update even with one sample per 4 × 4 block, so the preview lagged far behind the pointer.
+- **Root Cause**: Each update read the full-resolution source into float windows for every destination tile, and then copied each block sample into the output with small `TypedArray.fill` calls (about three million per update). Sampling itself was a small part of the cost.
+- **Solution / Workaround**: A `FreeTransformSession` keeps a box-reduced copy of each moving surface per preview factor (`reduceSurface`) and transforms that through the map composed with the scale, so a preview at 25 % reads a sixteenth of the pixels. `transformSurface` with `step` samples one block row first, then writes packed 32-bit pixels down the block rows. The mesh warp rasterizes only each block's first pixel when previewing. Commit always resamples the full source at full quality. Measure with `RASTER_TRANSFORM_BENCH=1` (`tests/raster-transform.bench.test.ts`).

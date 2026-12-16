@@ -1,0 +1,4 @@
+# [swift] JS `Map` Order and Object Identity in the Raster Caches
+- **Issue / Symptom**: The compositor's caches and tile maps rely on `Map` insertion order (LRU eviction, `changedTiles` order) and on object identity (`WeakMap`s keyed by layers, tiles and layer arrays; `compositeTiles` reporting whether a tile buffer is the cached one).
+- **Root Cause**: Swift dictionaries are unordered, and Swift arrays (the layer lists and pixel buffers) have no identity.
+- **Solution / Workaround**: `OrderedMap` reproduces `Map` order (set keeps the place, delete then set moves to the end), `IdentityCache` stands in for `WeakMap` (entries hold their key weakly and are found only while it lives), layers and tiles are classes, and a composited tile is a `TileResult` object so `changed` compares identity. The steps and effect reach the TS memoises per layer array are rebuilt per call (one pass over the layers).

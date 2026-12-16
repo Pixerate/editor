@@ -1,0 +1,5 @@
+# [core/tools] Markdown House-Style Fixes Must Be Narrowed, Not Applied Over the Whole Finding (#890)
+
+- **Issue / Symptom**: Applying the `heading-case` fix for `# The **Big** Launch` over the heading's whole range wrote `The big launch` and deleted the `**`; a list item's added full stop landed inside `**now**` or inside a code span's backticks.
+- **Root Cause**: The house-style checks run on plain block text (`markdownStyleState` leaves syntax out) and return a replacement for the whole match. Mapped back to the source, that range spans the syntax between the text pieces, and an append at the end of the text maps to the end of the last piece, before closing syntax.
+- **Solution / Workaround**: `narrowMarkdownStyleTarget` trims each certain fix to the whole words it changes, rewrites same-length changes character by character around syntax, and drops the replacement (leaving the finding uncertain) when it can only apply by changing syntax. Appends go to the end of the block's content (`block.to`, past closing syntax). `richTextBlockPos(block, offset, end)` maps a range's end to the end of the earlier segment so it never takes in the syntax between segments.

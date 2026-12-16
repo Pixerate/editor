@@ -1,0 +1,4 @@
+# [core/paint] Flushing a Live Preview Inside `commit` Loses It When `next` Was Built From the Preview
+- **Issue / Symptom**: Adding a layer (or any non-stroke command) while biopaint was growing live dropped the `culture-grow` paint events, so replay and high-res export lost the threads.
+- **Root Cause**: Callers build `next` (and the default `before`) from `this.doc`, the live preview document, before calling `commit`. `commit` then flushed the preview (adding the events to a new document and pushing "Culture growth"), and the caller's `next` replaced that document without the events.
+- **Solution / Workaround**: `flushCultureInto(next, before)` flushes first and carries the flushed events into `next` (and moves `before` to the flushed document). `commitOrAmend`, `redo` and `setCultureOptions` flush too. Any new live-preview mechanism must rebase what callers built from the preview, not only flush it.

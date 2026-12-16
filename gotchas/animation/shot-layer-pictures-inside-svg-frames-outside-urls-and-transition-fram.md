@@ -1,0 +1,5 @@
+# [core/animation-editor] Shot Layer Pictures Inside SVG Frames: Outside URLs and Transition Frames
+
+- **Issue / Symptom**: (1) A layer's picture subject showed on the live stage but not in PNG frames, in a filter's input or in a transition's `from` / `to`. (2) Drawing a transition's frames to feed the provider asked for the same transition again.
+- **Root Cause**: (1) The live stage draws inline SVG, where an `<image href="https://…">` loads. A rasterized frame is an SVG drawn through `Image`, and an SVG used as an image loads no outside resources, so those pictures came out blank. (2) A transition's `to` is the frame at the same moment, and that frame is itself a transition frame.
+- **Solution / Workaround**: (1) `MotionLayersEngine.subject` turns picture URLs into `data:` URLs through the host's `loadImage`, and frames use them once they are ready. This needs the picture's server to allow cross-origin use. (2) The engine's `frameSvg` draws with `transitions: false`, and it waits for the layer pictures those frames need (`idleExcept`) before rasterizing them. Keep both when changing how frames are drawn.

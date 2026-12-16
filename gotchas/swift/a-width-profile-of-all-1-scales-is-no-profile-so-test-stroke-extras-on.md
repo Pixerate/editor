@@ -1,0 +1,4 @@
+# [swift] A Width Profile of All-1 Scales Is No Profile, So Test Stroke Extras on the Sanitised Profile
+- **Issue / Symptom**: The first Swift `hasStrokeExtras` (render data and SVG export) treated any non-empty `strokeWidthProfile` as a variable-width stroke (and the first mask outline refused it), while the TS draws `[{ t: 0, left: 1, right: 1 }, { t: 1, left: 1, right: 1 }]` (what `vector.setWidthProfile` with an empty `taper` stores) as a plain stroke.
+- **Root Cause**: `stroke.ts` reads the profile through `strokeWidthProfileOf`, which sanitises it and returns `null` when `isUniformWidthProfile`; the stored array itself stays as given.
+- **Solution / Workaround**: Ask `strokeWidthProfileOf(style)` (`VectorStroke.swift`), never the raw array, whether a stroke is profiled: `hasStrokeExtras`, `vectorStrokeReach`, `arrowheadWeight` and `vectorStrokeLineArea` all do. Only `withStyle` and `sanitizeVectorStrokeSettings` look at the raw array, to store or drop it.

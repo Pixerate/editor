@@ -1,0 +1,5 @@
+# [core/brushes] Brush Image Sources Are `source:` Stamp Refs, Not Stickers
+
+- **Issue / Symptom**: An image tip (`tip.stamps: ['source:leaf']`) painted round, or `create_brush` refused it with "can't load sticker", or objects marks dropped it.
+- **Root Cause**: Image tips reuse the stamp-tip path, so a source ref goes wherever sticker refs go. The sticker art cache (`StickerArtCache`) knows nothing about the brush library, and a sticker provider called with `source:…` fails. Objects marks lay editable stickers on a sticker layer, which an image source is not.
+- **Solution / Workaround**: Read stamp art through one lookup that sends `source:` refs to `BrushSourceArtCache` and everything else to the sticker cache (`PaintEditorController.stampArt`; preview renderers take `paintBrushPreviewRenderer(paper, { library })`). `brushStickerRefs` leaves `source:` refs out, and the library tools check them against `library.getSource`, not the sticker provider. `normalizeBrushSpec` drops source refs from objects marks with a problem. The provider id `source` is reserved, like `editor`.

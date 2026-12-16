@@ -1,0 +1,4 @@
+# [core/paint] WGSL Kernels: Reserved Words, Dynamic Indexing and One Hot Atomic
+- **Issue / Symptom**: The halo shader failed to compile only with "is invalid due to a previous error"; the step ran at half the expected speed.
+- **Root Cause**: `from` is a reserved word in WGSL. `createComputePipeline` errors don't name the line: `getCompilationInfo()` on the shader module does. Speed: every one of the 65,536 threads of a tile did `atomicOr` on one flag word each step, and loops over 9 directions indexed private arrays dynamically (spilled to memory).
+- **Solution / Workaround**: Read `getCompilationInfo()` and put its messages in the error (`gpu.ts`). OR flags into a `var<workgroup>` atomic and let one thread per workgroup touch global memory. Generate the per-direction code unrolled from TypeScript. The step is then bandwidth-bound (~47 floats per cell-step for this model).

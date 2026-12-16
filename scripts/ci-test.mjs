@@ -12,7 +12,7 @@
 //    Those reads are not imports, so 3 never selects them. They are cheap.
 //
 // Every shard computes the same list and runs its part of it, so the shards never overlap.
-// After `pnpm build`. See GOTCHAS.md, "PR CI Runs Only the Affected Tests".
+// After `pnpm build`. See gotchas/repo, "PR CI Runs Only the Affected Tests".
 //
 // Usage: [BASE_SHA=<commit>] node scripts/ci-test.mjs [--shard=1/4] [--list]
 //   No BASE_SHA: every test. --list prints the selection without running it.

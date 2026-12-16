@@ -1,0 +1,5 @@
+# [core/image-editor/psd] Vertical Type in PSD: `Ornt`, `WritingDirection` and `BaselineDirection`
+
+- **Issue / Symptom**: Vertical Photoshop type came in laid out horizontally, and our vertical type would have gone out horizontal.
+- **Root Cause**: The orientation lives in the `TySh` descriptor (`Ornt`: `Hrzn` / `Vrtc`) and in EngineData's `Rendered.Shapes.WritingDirection` and `Lines.WritingDirection` (0 horizontal, 2 vertical). Upright Latin (Standard Vertical Roman Alignment off) is the style's `BaselineDirection`.
+- **Solution / Workaround**: Import reads `Ornt` into `TypeLayer.orientation` and `BaselineDirection` 1 into `upright` (2, rotated, is what ag-psd and our export write as the default; 3, tate-chu-yoko, is approximated with a note). Export writes all three. The value mapping and Photoshop's vertical point origin (we use the top of the first column's centre line, and a box's right edge) are inferred, not verified against Photoshop files: check a real vertical PSD before relying on exact placement. `typeSignature` adds `'vertical'` only for vertical layers so horizontal layers loaded from older documents keep their stored `TySh`.

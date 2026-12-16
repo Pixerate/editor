@@ -1,0 +1,4 @@
+# [swift] Replays Read Paint Events, so Moving the Document Must Move Them Too
+- **Issue / Symptom**: After `extend_canvas` with `left` or `top`, a Swift time-lapse or high-res export put a sticker layer's stickers (and a stroke layer's strokes) back where they were before the canvas grew, and the saved `paintEvents` differed from the TS core's.
+- **Root Cause**: Replays repaint sticker and stroke layers from their `paintEvents` (`stickers`, `live-strokes`), not from the document's current lists. The TS `extendCanvas` moves the stickers and strokes inside those events (rounding sticker centres to hundredths); the Swift `shiftDocument` only moved the document's own lists.
+- **Solution / Workaround**: `shiftDocument` moves `stickers` and `live-strokes` event data (and the in-memory strokes of `PaintEvent`) with the same rounding as the TS core. Anything new that moves paint must move the events too; a replay after the move is the test.
