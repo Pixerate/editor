@@ -2551,6 +2551,13 @@ export const PARITY_AREAS: ParityArea[] = [
         "swift": "✅ `ReflectionEnv`, `ReflectionLayerInput`, `buildReflectionEnv`, `studioReflectionEnv`, `sampleReflectionEnv`, `ImpastoSettings`, `ThickChannels`; reflection shading in LitCache/ThickStrokeDriver and Reflection slider & presets in `PaintBrushPanel`"
       },
       {
+        "feature": "Sculptural Heavy Impasto Paint (`behaviour.thick.sculpt` 0..1 / `impasto.sculpt` and `applicator: 'trowel'` laying a 1-channel `ThickChannels.sculpt` surface, saved as `sculpt`; pillowed trowel cross-section with C1 height displacement, scalloped outer ooze berms, and `across-tip` multi-colour gradient marbling in `ThickStrokeDriver`; composited with 5×5 derivative normals, 26-step bilinear heightfield cast shadows spilling onto bare canvas and flat paint, 8-direction 2-ring cavity AO creases, and curvature-boosted wet clear-coat highlights in `lightTile` / `LitCache`; relights dynamically with `set_lighting`; presets `heavy-impasto`, `heavy-trowel`, `heavy-mound`)",
+        "core": "`ThickChannels.sculpt`, `ThickStrokeDriver` (`trowel` & `across-tip` field), `lightTile`, `LitCache` (`/paint-editor`); `BrushThick.sculpt` & `trowel` applicator (`/brushes`)",
+        "react": "`<BrushPanel>` (`<BrushEditor>`) Heavy trowel tool & Sculpt depth slider; presets `heavy-impasto`, `heavy-trowel`, `heavy-mound`",
+        "svelte": "`<BrushPanel>` (`<BrushEditor>`) Heavy trowel tool & Sculpt depth slider; presets `heavy-impasto`, `heavy-trowel`, `heavy-mound`",
+        "swift": "✅ `ThickChannels`, `ImpastoSettings`, `trowel` applicator and sculptural cast-shadow / AO / wet-gloss shader, matching TS conformance pixels (`sculptural-heavy-impasto`); Heavy trowel tool and Sculpt depth slider in `PaintBrushPanel`"
+      },
+      {
         "feature": "Puff paint (the `puff` brush facet on thick paint, `expansion`, `threshold`, `foam` and `instant`; strokes lay an unpuffed charge in the layer's puff channel and heat via `paint_heat` / `advance_heat` puffs it into a raised, matte, paler bead with multi-scale spherical pillowing, carved cellular pores and cavity AO shading baked into the relief once and for good, or `instant: true` auto-puffs each stroke as it finishes without heat; heat tools return `puffed`; presets `puff-paint`, `foamy-puff`, `quick-puff`, `cloud-puff`, `sponge-puff`; a Puff paint specialty kind whose guide adapts to `instant` or offers heat; agents set it with `set_brush`)",
         "core": "`bakePuff`, `bakeInstantPuff`, `PuffBuffer`, `puffFoamAt`, `puffLobeAt`, `DEFAULT_PUFF` (`/paint-editor`); the `puff` facet in `/brushes`",
         "react": "`<BrushEditor>` Puff paint controls (Specialty: puff height, puff heat, foam); `<SpecialtyPanel>` heat (`/paint-editor`)",

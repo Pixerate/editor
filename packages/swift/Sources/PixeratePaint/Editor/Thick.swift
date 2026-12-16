@@ -31,8 +31,10 @@ public struct ThickChannels {
     public var flock: TiledSurface?
     /// Liquid-metal environment reflection strength per pixel (1 channel: 0 none .. 255 mirror), when any.
     public var reflection: TiledSurface?
+    /// Sculptural heavy-body depth per pixel (1 channel: 0 classic relief .. 255 heavy cast shadows, cavity AO and wet gloss), when any.
+    public var sculpt: TiledSurface?
 
-    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0), puff: TiledSurface? = nil, wax: TiledSurface? = nil, flock: TiledSurface? = nil, reflection: TiledSurface? = nil) {
+    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0), puff: TiledSurface? = nil, wax: TiledSurface? = nil, flock: TiledSurface? = nil, reflection: TiledSurface? = nil, sculpt: TiledSurface? = nil) {
         self.height = height
         self.material = material
         self.film = film
@@ -40,6 +42,7 @@ public struct ThickChannels {
         self.wax = wax
         self.flock = flock
         self.reflection = reflection
+        self.sculpt = sculpt
     }
 }
 
@@ -47,10 +50,10 @@ public func emptyThickChannels() -> ThickChannels {
     ThickChannels(height: emptySurface(1, 0), material: emptySurface(4, 0), film: emptySurface(4, 0))
 }
 
-/// Whether a layer's thick channels carry any relief, thin-film coat, unpuffed puff paint, wax, flock or reflection.
+/// Whether a layer's thick channels carry any relief, thin-film coat, unpuffed puff paint, wax, flock, reflection or sculpt.
 public func hasThickChannels(_ ch: ThickChannels?) -> Bool {
     guard let ch else { return false }
-    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty || !(ch.puff?.tiles.isEmpty ?? true) || !(ch.wax?.tiles.isEmpty ?? true) || !(ch.flock?.tiles.isEmpty ?? true) || !(ch.reflection?.tiles.isEmpty ?? true)
+    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty || !(ch.puff?.tiles.isEmpty ?? true) || !(ch.wax?.tiles.isEmpty ?? true) || !(ch.flock?.tiles.isEmpty ?? true) || !(ch.reflection?.tiles.isEmpty ?? true) || !(ch.sculpt?.tiles.isEmpty ?? true)
 }
 
 /// Viewer tilt for thin-film iridescence and specular highlights (`-1..1` on each axis; `{ 0, 0 }` is straight-on).
@@ -92,6 +95,12 @@ public func normalizeLighting(azimuth: Double?, elevation: Double?, relief: Doub
 /// Height in pixels of the full 0..255 range, for the slopes.
 private let RELIEF_PX = 7.0
 private let AMBIENT = 0.38
+private let SCULPT_H_SCALE = 2.4 / 255.0
+private let SCULPT_BASE_RELIEF_PX = 22.0
+private let SCULPT_SHADOW_STEPS = 26
+private let SQRT1_2 = 0.5.squareRoot()
+private let AO_COS = [1.0, SQRT1_2, 0.0, -SQRT1_2, -1.0, -SQRT1_2, 0.0, SQRT1_2]
+private let AO_SIN = [0.0, SQRT1_2, 1.0, SQRT1_2, 0.0, -SQRT1_2, -1.0, -SQRT1_2]
 
 /// Light vector (towards the light) for a lighting.
 private func lightVector(_ l: PaintLighting) -> (Double, Double, Double) {
@@ -198,10 +207,28 @@ public func glitterFlakeAt(_ x: Int, _ y: Int, _ g: Int) -> GlitterFlake? {
  * thin-film channels of the tile, and the height of its neighbours for the slopes at the border.
  * Returns a new RGBA tile.
  */
-func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) -> [UInt8]?, _ material: [UInt8]?, _ light: PaintLighting, _ film: [UInt8]? = nil, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ origin: (x: Int, y: Int) = (0, 0), _ flock: [UInt8]? = nil, _ reflection: [UInt8]? = nil, _ env: ReflectionEnv? = nil, _ layerOffset: LayerOffset = LayerOffset(x: 0, y: 0)) -> [UInt8] {
+func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) -> [UInt8]?, _ material: [UInt8]?, _ light: PaintLighting, _ film: [UInt8]? = nil, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ origin: (x: Int, y: Int) = (0, 0), _ flock: [UInt8]? = nil, _ reflection: [UInt8]? = nil, _ env: ReflectionEnv? = nil, _ layerOffset: LayerOffset = LayerOffset(x: 0, y: 0), _ sculpt: [UInt8]? = nil, _ sculptAround: ((Int, Int) -> [UInt8]?)? = nil) -> [UInt8] {
     var out = color
     let hasHeight = height != nil && light.relief > 0
     let hasReflection = reflection != nil && env != nil
+    var hasSculpt = false
+    var sculptNeighborhood: [[UInt8]?]? = nil
+    var heightNeighborhood: [[UInt8]?]? = nil
+    if hasHeight && (sculpt != nil || sculptAround != nil) {
+        var sn = [[UInt8]?](repeating: nil, count: 9)
+        var hn = [[UInt8]?](repeating: nil, count: 9)
+        for dy in -1...1 {
+            for dx in -1...1 {
+                let idx = (dy + 1) * 3 + dx + 1
+                let st = dx == 0 && dy == 0 ? sculpt : sculptAround?(dx, dy)
+                sn[idx] = st
+                if st != nil { hasSculpt = true }
+                hn[idx] = dx == 0 && dy == 0 ? height : heightAround(dx, dy)
+            }
+        }
+        sculptNeighborhood = sn
+        heightNeighborhood = hn
+    }
     if !hasHeight && film == nil && flock == nil && !hasReflection { return out }
     let (lx, ly, lz) = lightVector(light)
     let (vx, vy, vz) = viewVector(viewTilt)
@@ -218,32 +245,121 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
         let dx = x < 0 ? -1 : x >= TILE ? 1 : 0
         let dy = y < 0 ? -1 : y >= TILE ? 1 : 0
         let key = (dy + 1) * 3 + dx + 1
+        if let hn = heightNeighborhood {
+            guard let t = hn[key] else { return 0 }
+            return Double(t[(y - dy * TILE) * TILE + (x - dx * TILE)])
+        }
         if around[key] == nil { around[key] = .some(heightAround(dx, dy)) }
         guard let t = around[key]! else { return 0 }
         return Double(t[(y - dy * TILE) * TILE + (x - dx * TILE)])
     }
+    func readS(_ x: Int, _ y: Int) -> Double {
+        guard let sn = sculptNeighborhood else { return 0 }
+        if x >= 0 && y >= 0 && x < TILE && y < TILE { return sculpt.map { Double($0[y * TILE + x]) } ?? 0 }
+        let dx = x < 0 ? -1 : x >= TILE ? 1 : 0
+        let dy = y < 0 ? -1 : y >= TILE ? 1 : 0
+        guard let t = sn[(dy + 1) * 3 + dx + 1] else { return 0 }
+        return Double(t[(y - dy * TILE) * TILE + (x - dx * TILE)])
+    }
+    func sampleBilinearH(_ fx: Double, _ fy: Double) -> Double {
+        let x0 = Int(JS.floor(fx))
+        let y0 = Int(JS.floor(fy))
+        let ax = fx - Double(x0)
+        let ay = fy - Double(y0)
+        let h00 = read(x0, y0)
+        let h10 = read(x0 + 1, y0)
+        let h01 = read(x0, y0 + 1)
+        let h11 = read(x0 + 1, y0 + 1)
+        return h00 * (1 - ax) * (1 - ay) + h10 * ax * (1 - ay) + h01 * (1 - ax) * ay + h11 * ax * ay
+    }
+    let hLen = JS.hypot(lx, ly)
+    let invHLen = hLen > 0 ? hLen : 1e-6
+    let rx = lx / invHLen
+    let ry = ly / invHLen
+    let raySlope = lz / invHLen
+    let sculptReliefPx = SCULPT_BASE_RELIEF_PX * light.relief
+    let sculptFlatDiffuse = 0.35 + 0.65 * Swift.max(0.25, lz)
     for y in 0..<TILE {
         for x in 0..<TILE {
             let p = y * TILE + x
             let i = p * 4
-            if color[i + 3] == 0 { continue }
-            let fa = film.map { Double($0[i + 3]) / 255 } ?? 0
             let h: UInt8 = hasHeight ? height![p] : 0
+            let h0Val = Double(h) * SCULPT_H_SCALE
+            var maxBlock = 0.0
+            if hasSculpt && hasHeight {
+                for d in 1...SCULPT_SHADOW_STEPS {
+                    let df = Double(d)
+                    let sx = Double(x) + rx * df
+                    let sy = Double(y) + ry * df
+                    let sh = sampleBilinearH(sx, sy)
+                    if !(sh > 0) { continue }
+                    let ss = readS(Int(JS.round(sx)), Int(JS.round(sy))) / 255.0
+                    if !(ss > 0) { continue }
+                    let rayH = h0Val + (df / sculptReliefPx) * raySlope
+                    let diffH = sh * SCULPT_H_SCALE - rayH
+                    if diffH > 0 {
+                        let soft = 1.0 - (df / Double(SCULPT_SHADOW_STEPS)) * 0.45
+                        let occ = Swift.min(1.0, diffH * 3.4 * soft) * ss
+                        if occ > maxBlock { maxBlock = occ }
+                        if maxBlock >= 0.96 { break }
+                    }
+                }
+            }
+            let shadowAlpha = maxBlock > 0 ? Swift.min(0.62, maxBlock * 0.56) : 0.0
+            if color[i + 3] == 0 {
+                if shadowAlpha > 0 {
+                    out[i] = 18
+                    out[i + 1] = 22
+                    out[i + 2] = 32
+                    out[i + 3] = UInt8(JS.round(shadowAlpha * 255.0))
+                }
+                continue
+            }
+            let sc = hasSculpt ? (sculpt.map { Double($0[p]) / 255.0 } ?? 0.0) : 0.0
+            let fa = film.map { Double($0[i + 3]) / 255 } ?? 0
             let gx = hasHeight ? (read(x + 1, y) - read(x - 1, y)) * 0.5 : 0
             let gy = hasHeight ? (read(x, y + 1) - read(x, y - 1)) * 0.5 : 0
             let hasSlope = hasHeight && (h != 0 || gx != 0 || gy != 0)
             let gb = film.map { Int($0[i + 2]) } ?? 0
             let va = flock.map { Double($0[i]) / 255 } ?? 0
             let refl = hasReflection ? Double(reflection![p]) / 255.0 : 0.0
-            if !hasSlope && fa <= 0 && gb == 0 && va <= 0 && refl <= 0 { continue }
+            if !hasSlope && fa <= 0 && gb == 0 && va <= 0 && refl <= 0 && sc <= 0 && !(maxBlock > 0) { continue }
             var nx = 0.0, ny = 0.0, nz = 1.0
-            if hasSlope {
-                nx = -gx * k
-                ny = -gy * k
-                let nl = JS.hypot(nx, ny, 1)
-                nx /= nl
-                ny /= nl
-                nz = 1 / nl
+            if hasSlope || (hasHeight && sc > 0) {
+                if hasSlope {
+                    nx = -gx * k
+                    ny = -gy * k
+                    let nl = JS.hypot(nx, ny, 1)
+                    nx /= nl
+                    ny /= nl
+                    nz = 1 / nl
+                }
+                if sc > 0 {
+                    let gx5 =
+                        (read(x + 1, y) - read(x - 1, y)) * 0.28 +
+                        (read(x + 2, y) - read(x - 2, y)) * 0.11 +
+                        (read(x + 1, y - 1) - read(x - 1, y - 1) + read(x + 1, y + 1) - read(x - 1, y + 1)) * 0.14
+                    let gy5 =
+                        (read(x, y + 1) - read(x, y - 1)) * 0.28 +
+                        (read(x, y + 2) - read(x, y - 2)) * 0.11 +
+                        (read(x - 1, y + 1) - read(x - 1, y - 1) + read(x + 1, y + 1) - read(x + 1, y - 1)) * 0.14
+                    let ks = SCULPT_H_SCALE * sculptReliefPx
+                    var snx = -gx5 * ks
+                    var sny = -gy5 * ks
+                    let snl = JS.hypot(snx, sny, 1)
+                    snx /= snl
+                    sny /= snl
+                    let snz = 1 / snl
+                    if sc >= 0.999 {
+                        nx = snx; ny = sny; nz = snz
+                    } else {
+                        let bnx = nx + (snx - nx) * sc
+                        let bny = ny + (sny - ny) * sc
+                        let bnz = nz + (snz - nz) * sc
+                        let bnl = JS.hypot(bnx, bny, bnz)
+                        nx = bnx / bnl; ny = bny / bnl; nz = bnz / bnl
+                    }
+                }
             }
             var filmRgb: (Double, Double, Double)? = nil
             if fa > 0, let film {
@@ -261,15 +377,44 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
             let metal = material.map { Double($0[i + 1]) / 255 } ?? 0
             var shade = 1.0
             var spec = 0.0
-            if hasSlope {
-                let diffuse = Swift.max(0, nx * lx + ny * ly + nz * lz)
-                shade = (AMBIENT + (1 - AMBIENT) * diffuse) / flatDiffuse
+            if hasSlope || (hasHeight && sc > 0) {
+                var ao = 1.0
+                var curvature = 0.0
+                if sc > 0 {
+                    var ringNear = 0.0
+                    var ringFar = 0.0
+                    for a in 0..<8 {
+                        ringNear += read(Int(JS.round(Double(x) + AO_COS[a] * 3)), Int(JS.round(Double(y) + AO_SIN[a] * 3)))
+                        ringFar += read(Int(JS.round(Double(x) + AO_COS[a] * 8)), Int(JS.round(Double(y) + AO_SIN[a] * 8)))
+                    }
+                    let ringNearVal = ringNear * 0.125 * SCULPT_H_SCALE
+                    let ringFarVal = ringFar * 0.125 * SCULPT_H_SCALE
+                    let valley = Swift.max(0, (ringNearVal - h0Val) * 0.72 + (ringFarVal - h0Val) * 0.52)
+                    ao = 1 - sc * Swift.min(0.62, valley * 0.75)
+                    curvature = Swift.max(0, h0Val - ringNearVal)
+                }
+                let dotNL = nx * lx + ny * ly + nz * lz
+                let diffuse = Swift.max(0, dotNL)
+                let classicShade = (AMBIENT + (1 - AMBIENT) * diffuse) / flatDiffuse
                 let shininess = 6 + 90 * gloss
                 let nh = Swift.max(0, nx * hx + ny * hy + nz * hz)
                 // Only slopes catch a highlight: subtract what a flat surface would show.
-                spec = Swift.max(0, JS.pow(nh, shininess) - JS.pow(hz, shininess)) * (0.25 + 0.75 * gloss) * light.relief
-                // Velvet's pile hides the paint's gloss.
-                spec *= 1 - va
+                let classicSpec = Swift.max(0, JS.pow(nh, shininess) - JS.pow(hz, shininess)) * (0.25 + 0.75 * gloss) * light.relief * (1 - va)
+                if sc > 0 {
+                    let shadow = 1 - 0.62 * maxBlock
+                    let wrap = Swift.max(0, (dotNL + 0.38) / 1.38)
+                    let shadeS = (0.35 * ao + 0.65 * (diffuse * 0.72 + wrap * 0.28) * shadow * (0.72 + 0.28 * ao)) / sculptFlatDiffuse
+                    let specBroad = Swift.max(0, JS.pow(nh, 12 + 28 * gloss) - JS.pow(hz, 12 + 28 * gloss)) * 0.24 * gloss
+                    let specWet = Swift.max(0, JS.pow(nh, 100 + 185 * gloss) - JS.pow(hz, 100 + 185 * gloss)) * (0.95 + 2.55 * Swift.min(0.95, curvature * 1.9)) * gloss
+                    let specS = (specBroad + specWet) * (0.2 + 0.8 * shadow) * light.relief * (1 - va)
+                    shade = classicShade + (shadeS - classicShade) * sc
+                    spec = classicSpec + (specS - classicSpec) * sc
+                } else {
+                    shade = classicShade * (1 - 0.62 * maxBlock)
+                    spec = classicSpec * (1 - 0.62 * maxBlock)
+                }
+            } else if maxBlock > 0 {
+                shade = 1 - 0.62 * maxBlock
             }
             // Flocked velvet: a matte pile whose tone and sheen follow the fibres' direction (see `Flock.swift`).
             let velvet = va > 0 ? velvetShade(flock!, i, origin.x + x, origin.y + y, nx, ny, nz, vx, vy, vz, hx, hy, hz) : nil
@@ -316,17 +461,20 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
                 }
             }
             let fArr: [Double]? = filmRgb.map { [$0.0, $0.1, $0.2] }
+            let coolShadow = maxBlock > 0 ? 0.62 * maxBlock * 0.035 * (sc > 0 ? sc : 1) : 0.0
             for c in 0..<3 {
                 let a = SRGB_TO_LINEAR[Int(color[i + c])]
                 let fc = fArr?[c] ?? a
+                let effShade = c == 2 ? shade + coolShadow : shade
                 var v: Double
-                if hasSlope {
+                if hasSlope || (hasHeight && sc > 0) {
                     let tint = metal * a + (1 - metal)
                     let diff = fa > 0 ? a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a) : a
                     let specTint = fa > 0 ? tint * (1 - fa) + fc * fa : tint
-                    v = diff * shade * (1 - 0.35 * metal) + spec * specTint * (1 + metal)
+                    v = diff * effShade * (1 - 0.35 * metal) + spec * specTint * (1 + metal)
                 } else {
-                    v = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a)
+                    let base = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a)
+                    v = maxBlock > 0 ? base * effShade : base
                 }
                 if let velvet {
                     let vv = v * velvet.tone + velvet.sheen * (0.12 + 0.6 * a) * (0.5 + 0.5 * shade)
@@ -351,6 +499,15 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
                     v += (vf - v) * flake.cover
                 }
                 out[i + c] = UInt8(linearToSrgb8(v))
+            }
+            if shadowAlpha > 0 && color[i + 3] < 255 {
+                let srcA = Double(color[i + 3]) / 255.0
+                let combA = srcA + shadowAlpha * (1.0 - srcA)
+                let wPaint = combA > 0 ? srcA / combA : 1.0
+                out[i] = UInt8(JS.round(18.0 * (1.0 - wPaint) + Double(out[i]) * wPaint))
+                out[i + 1] = UInt8(JS.round(22.0 * (1.0 - wPaint) + Double(out[i + 1]) * wPaint))
+                out[i + 2] = UInt8(JS.round(32.0 * (1.0 - wPaint) + Double(out[i + 2]) * wPaint))
+                out[i + 3] = UInt8(JS.round(combA * 255.0))
             }
         }
     }
@@ -379,6 +536,8 @@ final class LitCache {
         if let ferro, !ferro.surface.tiles.isEmpty { return litFerro(color, ch, light, viewTilt, ferro) }
         let hasCracks = age != nil && isAgeActive(age!) && age!.cracks > 0 && light.relief > 0
         let hasHeight = (!ch.height.tiles.isEmpty || hasCracks) && light.relief > 0
+        let sculptTiles = ch.sculpt?.tiles
+        let hasSculpt = hasHeight && !(sculptTiles?.isEmpty ?? true)
         let hasFilm = !ch.film.tiles.isEmpty
         let flockTiles = ch.flock?.tiles
         let hasFlock = !(flockTiles?.isEmpty ?? true)
@@ -388,29 +547,60 @@ final class LitCache {
         let ck = "\(hasCracks ? "\(ageKey(age!))|\(layerCount)" : "")\(hasCracks || hasReflection ? "|\(offset.x),\(offset.y)" : "")"
         var out = color.tiles
         var keys = Set<TileKey>()
-        var work: [(key: TileKey, tile: Tile, material: Tile?, film: Tile?, flock: Tile?, reflection: Tile?, inputs: [ObjectIdentifier?], keep: [Tile])] = []
-        for (key, tile) in color.tiles {
-            keys.insert(key)
+        var allKeys: [TileKey] = []
+        for (key, _) in color.tiles {
+            if keys.insert(key).inserted { allKeys.append(key) }
+        }
+        if hasSculpt, let sculptTiles {
+            for (skey, _) in sculptTiles {
+                let (stx, sty) = tileCoord(skey)
+                for dy in -1...1 {
+                    for dx in -1...1 {
+                        let nk = tileKeyIn(stx + dx, sty + dy)
+                        if nk >= 0, keys.insert(nk).inserted { allKeys.append(nk) }
+                    }
+                }
+            }
+        }
+        var work: [(key: TileKey, tile: Tile?, material: Tile?, film: Tile?, flock: Tile?, reflection: Tile?, sculpt: Tile?, inputs: [ObjectIdentifier?], keep: [Tile])] = []
+        for key in allKeys {
+            let tile = color.tiles.get(key)
             let (tx, ty) = tileCoord(key)
             func around(_ dx: Int, _ dy: Int) -> Tile? { hasHeight ? ch.height.tiles.get(tileKeyIn(tx + dx, ty + dy)) : nil }
             let f = ch.film.tiles.get(key)
             let fk = hasFlock ? flockTiles!.get(key) : nil
             let rf = hasReflection ? reflTiles!.get(key) : nil
-            var any = f != nil || fk != nil || rf != nil || hasCracks
+            let scTile = hasSculpt ? sculptTiles!.get(key) : nil
+            var anySculptAround = scTile != nil
+            if hasSculpt, !anySculptAround, let sculptTiles {
+                for dy in -1...1 where !anySculptAround {
+                    for dx in -1...1 where !anySculptAround {
+                        if sculptTiles.get(tileKeyIn(tx + dx, ty + dy)) != nil { anySculptAround = true }
+                    }
+                }
+            }
+            if tile == nil && !anySculptAround { continue }
+            var any = f != nil || fk != nil || rf != nil || hasCracks || anySculptAround
             if hasHeight && !any {
                 for dy in -1...1 where !any { for dx in -1...1 where !any { if around(dx, dy) != nil { any = true } } }
             }
             if !any { continue }
-            let m = hasHeight || rf != nil ? ch.material.tiles.get(key) : nil
-            var inputs: [ObjectIdentifier?] = [ObjectIdentifier(tile), m.map(ObjectIdentifier.init), f.map(ObjectIdentifier.init), fk.map(ObjectIdentifier.init), rf.map(ObjectIdentifier.init), rf != nil ? env.map(ObjectIdentifier.init) : nil]
+            let m = hasHeight || rf != nil || anySculptAround ? ch.material.tiles.get(key) : nil
+            var inputs: [ObjectIdentifier?] = [tile.map(ObjectIdentifier.init), m.map(ObjectIdentifier.init), f.map(ObjectIdentifier.init), fk.map(ObjectIdentifier.init), rf.map(ObjectIdentifier.init), rf != nil ? env.map(ObjectIdentifier.init) : nil, scTile.map(ObjectIdentifier.init)]
             // The tiles the identifiers stand for, held while the entry lives so an identifier can't be reused.
-            var keep: [Tile] = [tile]
-            for t in [m, f, fk, rf] { if let t { keep.append(t) } }
+            var keep: [Tile] = []
+            if let tile { keep.append(tile) }
+            for t in [m, f, fk, rf, scTile] { if let t { keep.append(t) } }
             for dy in -1...1 {
                 for dx in -1...1 {
                     let a = around(dx, dy)
                     inputs.append(a.map(ObjectIdentifier.init))
                     if let a { keep.append(a) }
+                    if hasSculpt {
+                        let s = sculptTiles?.get(tileKeyIn(tx + dx, ty + dy))
+                        inputs.append(s.map(ObjectIdentifier.init))
+                        if let s { keep.append(s) }
+                    }
                     if hasCracks {
                         let c = color.tiles.get(tileKeyIn(tx + dx, ty + dy))
                         inputs.append(c.map(ObjectIdentifier.init))
@@ -422,7 +612,7 @@ final class LitCache {
                 out.set(key, cached.tile)
                 continue
             }
-            work.append((key, tile, m, f, fk, rf, inputs, keep))
+            work.append((key, tile, m, f, fk, rf, scTile, inputs, keep))
         }
         // Each tile is lit from the surfaces alone (its own tiles and the heights around it): light the stale ones on every core.
         var litTiles = [Tile?](repeating: nil, count: work.count)
@@ -431,7 +621,7 @@ final class LitCache {
             paintParallel(work.count) { i in
                 let w = work[i]
                 let (tx, ty) = tileCoord(w.key)
-                let cd = expandTile(w.tile, 4)
+                let cd = w.tile.map { expandTile($0, 4) } ?? [UInt8](repeating: 0, count: TILE * TILE * 4)
                 func heightTileAt(_ ntx: Int, _ nty: Int) -> [UInt8]? {
                     let nk = tileKeyIn(ntx, nty)
                     let ht = ch.height.tiles.get(nk)
@@ -441,12 +631,22 @@ final class LitCache {
                     return carveAgeCrackHeightTile(ct, baseH, ntx, nty, offset, age!, layerCount)
                 }
                 let hd = hasHeight ? heightTileAt(tx, ty) : nil
-                let data = lightTile(cd, hd, { dx, dy in heightTileAt(tx + dx, ty + dy) }, w.material.map { expandTile($0, 4) }, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE), w.flock.map { expandTile($0, 4) }, w.reflection.map { expandTile($0, 1) }, w.reflection != nil ? env : nil, offset)
-                buf[i] = Tile(data: data, uniform: nil)
+                let sculptAroundAt: ((Int, Int) -> [UInt8]?)? = hasSculpt ? { dx, dy in
+                    sculptTiles?.get(tileKeyIn(tx + dx, ty + dy)).map { expandTile($0, 1) }
+                } : nil
+                let data = lightTile(cd, hd, { dx, dy in heightTileAt(tx + dx, ty + dy) }, w.material.map { expandTile($0, 4) }, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE), w.flock.map { expandTile($0, 4) }, w.reflection.map { expandTile($0, 1) }, w.reflection != nil ? env : nil, offset, w.sculpt.map { expandTile($0, 1) }, sculptAroundAt)
+                if w.tile == nil {
+                    buf[i] = finishTile(data, 4, 0)
+                } else {
+                    buf[i] = Tile(data: data, uniform: nil)
+                }
             }
         }
         for (i, w) in work.enumerated() {
-            let litTile = litTiles[i]!
+            guard let litTile = litTiles[i] else {
+                tiles[w.key] = nil
+                continue
+            }
             tiles[w.key] = (w.inputs, w.keep, w.reflection != nil ? env : nil, light, viewTilt, ck, litTile)
             out.set(w.key, litTile)
         }
@@ -938,9 +1138,11 @@ final class ThickStrokeDriver {
     private let medium: TileMedium
     private let copies: [StrokeCopy]
     private let sampler: PaintGradientSampler?
+    private let tipTable: [PaintGradientSample]?
     private var height = OrderedMap<TileKey, ByteTile>()
     private var material = OrderedMap<TileKey, ByteTile>()
     private var reflection = OrderedMap<TileKey, ByteTile>()
+    private var sculpt = OrderedMap<TileKey, ByteTile>()
     private let film: FilmBuffer?
     private let puff: PuffBuffer?
     private let instantPuff: Bool
@@ -975,12 +1177,14 @@ final class ThickStrokeDriver {
         puff = b.puff != nil ? PuffBuffer(instantPuff ? emptyPuff() : (i.channels.puff ?? emptyPuff()), i.target.offset) : nil
         wax = b.encaustic != nil ? PuffBuffer(i.channels.wax ?? emptyWax(), i.target.offset) : nil
         waxSettingBytes = b.encaustic.map(waxBytes)
+        let isTrowel = b.impasto.tool == "trowel"
         if var g = i.paint {
-            if g.map.by == "across-tip" { g.map = PaintGradientMapping(by: "distance", length: 300, repeat: "mirror") }
+            if g.map.by == "across-tip" && !isTrowel { g.map = PaintGradientMapping(by: "distance", length: 300, repeat: "mirror") }
             sampler = PaintGradientSampler(g, seed: i.seed, phaseOffset: i.paintPhase)
         } else {
             sampler = nil
         }
+        tipTable = sampler?.acrossTip == true && isTrowel ? sampler!.tipTable(64) : nil
     }
 
     /// What copy 0 carries after the dabs so far.
@@ -1012,7 +1216,9 @@ final class ThickStrokeDriver {
         for (k, d) in material { if let t = finishTile(d.data, 4, 0) { m.set(k, t) } else { _ = m.delete(k) } }
         var r = initValues.channels.reflection?.tiles ?? OrderedMap<TileKey, Tile>()
         for (k, d) in reflection { if let t = finishTile(d.data, 1, 0) { r.set(k, t) } else { _ = r.delete(k) } }
-        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: instantPuff ? initValues.channels.puff : (puff?.surface() ?? initValues.channels.puff), wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock, reflection: r.isEmpty ? nil : TiledSurface(channels: 1, tiles: r, defaultValue: 0))
+        var s = initValues.channels.sculpt?.tiles ?? OrderedMap<TileKey, Tile>()
+        for (k, d) in sculpt { if let t = finishTile(d.data, 1, 0) { s.set(k, t) } else { _ = s.delete(k) } }
+        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: instantPuff ? initValues.channels.puff : (puff?.surface() ?? initValues.channels.puff), wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock, reflection: r.isEmpty ? nil : TiledSurface(channels: 1, tiles: r, defaultValue: 0), sculpt: s.isEmpty ? nil : TiledSurface(channels: 1, tiles: s, defaultValue: 0))
     }
 
     private lazy var outsideReflection = ByteTile([UInt8](repeating: 0, count: TILE * TILE))
@@ -1023,6 +1229,17 @@ final class ThickStrokeDriver {
         if let t = reflection.get(key) { return t }
         let t = ByteTile(initValues.channels.reflection?.tiles.get(key)?.data ?? [UInt8](repeating: 0, count: TILE * TILE))
         reflection.set(key, t)
+        return t
+    }
+
+    private lazy var outsideSculpt = ByteTile([UInt8](repeating: 0, count: TILE * TILE))
+
+    private func sculptTile(_ tx: Int, _ ty: Int) -> ByteTile {
+        let key = tileKeyIn(tx, ty)
+        if key < 0 { return outsideSculpt }
+        if let t = sculpt.get(key) { return t }
+        let t = ByteTile(initValues.channels.sculpt?.tiles.get(key)?.data ?? [UInt8](repeating: 0, count: TILE * TILE))
+        sculpt.set(key, t)
         return t
     }
 
@@ -1133,6 +1350,7 @@ final class ThickStrokeDriver {
             knifeHeight(st, d, rect, tip, k, im.drag)
             paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity)
             paintReflection(rect, tip, k * 0.6, im.reflection)
+            paintSculpt(rect, tip, k * 0.6, im.sculpt)
             film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction)
             if let puff, let ps = b.puff { puff.deposit(rect, tip, k * 0.6, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
             if let wax, let wb = waxSettingBytes { wax.depositBytes(rect, tip, k * 0.6, wb, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
@@ -1148,6 +1366,9 @@ final class ThickStrokeDriver {
             let px = Int(JS.floor(d.dab.x)), py = Int(JS.floor(d.dab.y))
             if effect.map != nil || (px >= 0 && py >= 0 && px < effect.width && py < effect.height) { centre = sampleEffectAt(effect, d.dab.x, d.dab.y, EffectDabPlace(d)).rgb }
             ex.setReservoirColor(centre[0], centre[1], centre[2])
+        } else if let tipTable {
+            let mid = tipTable[Int(JS.floor(Double(tipTable.count) * 0.5))]
+            ex.setReservoirColor(mid.rgb[0], mid.rgb[1], mid.rgb[2])
         } else if let sampler {
             let g = sampler.dab(d.params)
             ex.setReservoirColor(g.rgb[0], g.rgb[1], g.rgb[2])
@@ -1157,19 +1378,50 @@ final class ThickStrokeDriver {
         let total = ex.paint(&paintColor)
         ex.drain()
         let dep = Swift.min(1, total) * k * (1 - 0.5 * im.thinner) * flow
+        let seed = initValues.seed
         if dep > 0 {
-            let boost = im.tool == "roller" || im.tool == "gloop" || im.tool == "tube" ? 1.6 : 1.1
+            let boost = im.tool == "roller" || im.tool == "gloop" || im.tool == "tube" || im.tool == "trowel" ? 1.6 : 1.1
             var cov = tip.map { $0 > 0 ? Float(Swift.min(1, Double($0) * boost)) : 0 }
             var field: [Float]? = nil
             if let effect {
                 var f = [Float](repeating: 0, count: n * 3)
                 effectDabField(effect, rect, &cov, centre, paintColor, &f, 0, d)
                 field = f
+            } else if let tipTable {
+                var f = [Float](repeating: 0, count: n * 3)
+                let last = Double(tipTable.count - 1)
+                let lastIdx = tipTable.count - 1
+                let pickBlend = b.behavior.mix * 0.35
+                var p = 0
+                for yy in 0..<rect.height {
+                    for xx in 0..<rect.width {
+                        defer { p += 1 }
+                        if cov[p] <= 0 { continue }
+                        let dx = rect.x + xx, dy = rect.y + yy
+                        let lx = dx - off.x, ly = dy - off.y
+                        let uRaw = ((Double(dx) + 0.5 - d.dab.x) * nxs + (Double(dy) + 0.5 - d.dab.y) * nys) / r
+                        let uWarp = uRaw + (smoothNoise2(Double(lx) / 42.0, Double(ly) / 42.0, seed + 7) - 0.5) * 0.06
+                        let pos = Swift.max(0.0, Swift.min(1.0, (uWarp + 1.0) * 0.5)) * last
+                        let k0 = Int(JS.floor(pos))
+                        let k1 = Swift.min(lastIdx, k0 + 1)
+                        let bf = pos - Double(k0)
+                        let s0 = tipTable[k0]
+                        let s1 = tipTable[k1]
+                        let sr = s0.rgb[0] + (s1.rgb[0] - s0.rgb[0]) * bf
+                        let sg = s0.rgb[1] + (s1.rgb[1] - s0.rgb[1]) * bf
+                        let sb = s0.rgb[2] + (s1.rgb[2] - s0.rgb[2]) * bf
+                        let sa = s0.alpha + (s1.alpha - s0.alpha) * bf
+                        cov[p] *= Float(sa)
+                        f[p * 3] = Float(sr + (paintColor[0] - sr) * pickBlend)
+                        f[p * 3 + 1] = Float(sg + (paintColor[1] - sg) * pickBlend)
+                        f[p * 3 + 2] = Float(sb + (paintColor[2] - sb) * pickBlend)
+                    }
+                }
+                field = f
             }
             medium.deposit(rect, cov, dep, paintColor, ex.paintPigment, field)
         }
         // Height.
-        let seed = initValues.seed
         var p = 0
         for yy in 0..<rect.height {
             for xx in 0..<rect.width {
@@ -1198,6 +1450,19 @@ final class ThickStrokeDriver {
                 case "roller":
                     let stipple = 0.75 + 0.5 * PixerateRandom.hash2(lx >> 1, ly >> 1, seed)
                     h = h0 + (Swift.min(255, full * 0.6 * stipple) - h0) * Swift.min(1, c * 1.5)
+                case "trowel":
+                    let absU = Swift.min(1.0, Swift.abs(u))
+                    let pillow = Swift.max(0.0, 1.0 - 0.68 * absU * absU).squareRoot()
+                    let fold = (smoothNoise2(Double(lx) / 28.0, Double(ly) / 28.0, seed + 55) - 0.5) * 0.2 + (smoothNoise2(Double(lx) / 11.0, Double(ly) / 11.0, seed + 91) - 0.5) * 0.06
+                    let sideActive = smoothstep(-0.15, 0.45, u)
+                    let lipWave = 0.55 + 0.9 * Swift.max(0.0, smoothNoise2(Double(lx) / 22.0, Double(ly) / 22.0, seed + 67) - 0.25)
+                    let bellArg = (absU - 0.82) / 0.16
+                    let bermBell = JS.exp(-(bellArg * bellArg)) * lipWave
+                    let edge = smoothstep(0.0, 0.45, c)
+                    let target = full * (0.5 * (0.64 + 0.36 * pillow) + fold + 0.24 * (0.14 + 0.86 * sideActive) * bermBell)
+                    let scrapeRate = 0.45 * im.drag
+                    let displaced = Swift.max(target, h0 * (1.0 - scrapeRate) + target * scrapeRate)
+                    h = h0 + (Swift.min(255.0, displaced) - h0) * edge * 0.92
                 default:
                     break
                 }
@@ -1206,6 +1471,7 @@ final class ThickStrokeDriver {
         }
         paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity)
         paintReflection(rect, tip, k, im.reflection)
+        paintSculpt(rect, tip, k, im.sculpt)
         film?.depositFor(b, rect, tip, k, d.pressure, d.direction)
         if let puff, let ps = b.puff { puff.deposit(rect, tip, k, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
         if let wax, let wb = waxSettingBytes { wax.depositBytes(rect, tip, k, wb, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
@@ -1281,6 +1547,23 @@ final class ThickStrokeDriver {
             }
         }
     }
+
+    private func paintSculpt(_ rect: RasterRect, _ tip: [Float], _ k: Double, _ val: Double) {
+        if val <= 0 { return }
+        let off = initValues.target.offset
+        var p = 0
+        for yy in 0..<rect.height {
+            for xx in 0..<rect.width {
+                defer { p += 1 }
+                let c = Swift.min(1.0, Double(tip[p]) * k * 1.4)
+                if c <= 0 { continue }
+                let lx = rect.x + xx - off.x, ly = rect.y + yy - off.y
+                let t = sculptTile(lx >> 8, ly >> 8)
+                let i = (ly & 255) * TILE + (lx & 255)
+                t.data[i] = JS.u8c(JS.round(Double(t.data[i]) + (val * 255.0 - Double(t.data[i])) * c))
+            }
+        }
+    }
 }
 
 /// Height and thin-film statistics of a layer's relief (for tools).
@@ -1296,9 +1579,9 @@ func reliefInfo(_ ch: ThickChannels) -> (bounds: RasterRect?, maxHeight: Int, ti
     )
 }
 
-/// Channels → saved form (`{ rect, height, material, film?, puff?, wax?, flock?, reflection? }`, PNG data URLs), or nil when there is no relief, film, puff, wax, flock or reflection.
+/// Channels → saved form (`{ rect, height, material, film?, puff?, wax?, flock?, reflection?, sculpt? }`, PNG data URLs), or nil when there is no relief, film, puff, wax, flock, reflection or sculpt.
 func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
-    guard let b = unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(ch.height.bounds, ch.film.bounds), ch.puff?.bounds), ch.wax?.bounds), ch.flock?.bounds), ch.reflection?.bounds) else { return nil }
+    guard let b = unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(ch.height.bounds, ch.film.bounds), ch.puff?.bounds), ch.wax?.bounds), ch.flock?.bounds), ch.reflection?.bounds), ch.sculpt?.bounds) else { return nil }
     var out: JSONObject = [
         "rect": b.json,
         "height": .string(pngDataUrl(b.width, b.height, readRegion(ch.height, b), 1)),
@@ -1318,6 +1601,9 @@ func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
     }
     if let reflection = ch.reflection, reflection.bounds != nil {
         out["reflection"] = .string(pngDataUrl(b.width, b.height, readRegion(reflection, b), 1))
+    }
+    if let sculpt = ch.sculpt, sculpt.bounds != nil {
+        out["sculpt"] = .string(pngDataUrl(b.width, b.height, readRegion(sculpt, b), 1))
     }
     return .object(out)
 }
@@ -1453,6 +1739,13 @@ func thickFromJSON(_ raw: JSONValue) throws -> ThickChannels {
         let surface = try surfaceAtSavedRect(r["rect"], width: p.width, height: p.height, data: rd, channels: 1)
         if !surface.tiles.isEmpty { reflection = surface }
     }
+    var sculpt: TiledSurface? = nil
+    if let sculptUrl = r["sculpt"]?.stringValue {
+        let p = try decode(sculptUrl, true)
+        let sd = p.channels == 1 ? p.data : (0..<(p.width * p.height)).map { p.data[$0 * 4] }
+        let surface = try surfaceAtSavedRect(r["rect"], width: p.width, height: p.height, data: sd, channels: 1)
+        if !surface.tiles.isEmpty { sculpt = surface }
+    }
     return ThickChannels(
         height: try surfaceAtSavedRect(r["rect"], width: h.width, height: h.height, data: hd, channels: 1),
         material: try surfaceAtSavedRect(r["rect"], width: m.width, height: m.height, data: m.data, channels: 4),
@@ -1460,7 +1753,8 @@ func thickFromJSON(_ raw: JSONValue) throws -> ThickChannels {
         puff: puff,
         wax: wax,
         flock: flock,
-        reflection: reflection
+        reflection: reflection,
+        sculpt: sculpt
     )
 }
 

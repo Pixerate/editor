@@ -683,7 +683,8 @@ extension PaintEditorController {
                 : nil
             let hasCracks = ageCracks != nil && !l.pixelSurface.tiles.isEmpty
             let hasRefl = !(ch.reflection?.tiles.isEmpty ?? true)
-            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && ferroInput == nil && !hasCracks { continue }
+            let hasSculpt = !(ch.sculpt?.tiles.isEmpty ?? true)
+            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && !hasSculpt && ferroInput == nil && !hasCracks { continue }
             let cache = litCaches[id] ?? LitCache()
             litCaches[id] = cache
             let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil)

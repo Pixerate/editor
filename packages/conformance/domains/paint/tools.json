@@ -3151,15 +3151,22 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
@@ -6090,15 +6097,22 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -8774,15 +8788,22 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -11675,15 +11696,22 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -14258,15 +14286,22 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -22678,15 +22713,22 @@
                                     "tube",
                                     "knife",
                                     "roller",
-                                    "gloop"
+                                    "gloop",
+                                    "trowel"
                                   ],
-                                  "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                                  "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling."
                                 },
                                 "thickness": {
                                   "type": "number",
                                   "minimum": 0,
                                   "maximum": 1,
                                   "description": "How far the paint stands up (default 0.6)."
+                                },
+                                "sculpt": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                                 },
                                 "gloss": {
                                   "type": "number",
@@ -28567,15 +28609,22 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
@@ -31046,15 +31095,22 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
