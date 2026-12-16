@@ -1246,6 +1246,105 @@
     }
   },
   {
+    "name": "its been",
+    "typed": "its been a while ",
+    "expect": {
+      "text": "It's been a while ",
+      "checks": [
+        "sentence-case",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before a participle at a clause end",
+    "typed": "how its found.",
+    "lexicon": {
+      "found": "verb"
+    },
+    "expect": {
+      "text": "How it's found.",
+      "checks": [
+        "sentence-case",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before a participle + preposition",
+    "typed": "I think its done by hand ",
+    "expect": {
+      "text": "I think it's done by hand ",
+      "checks": [
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before a participle + noun stays",
+    "typed": "its found objects ",
+    "lexicon": {
+      "found": "verb",
+      "objects": "noun"
+    },
+    "expect": {
+      "text": "Its found objects ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "its before a regular participle + noun stays",
+    "typed": "its painted walls ",
+    "lexicon": {
+      "painted": "verb",
+      "walls": "noun"
+    },
+    "expect": {
+      "text": "Its painted walls ",
+      "checks": [
+        "sentence-case"
+      ]
+    }
+  },
+  {
+    "name": "its after a verb and before a participle stays",
+    "typed": "I like its painted.",
+    "lexicon": {
+      "painted": "verb"
+    },
+    "expect": {
+      "text": "I like its painted.",
+      "checks": []
+    }
+  },
+  {
+    "name": "its before a participle and a closing quote",
+    "typed": "he asked how its found\".",
+    "lexicon": {
+      "found": "verb"
+    },
+    "expect": {
+      "text": "He asked how it's found\".",
+      "checks": [
+        "sentence-case",
+        "contractions"
+      ]
+    }
+  },
+  {
+    "name": "its before a participle and a closing bracket",
+    "typed": "(how its done).",
+    "expect": {
+      "text": "(How it's done).",
+      "checks": [
+        "sentence-case",
+        "contractions"
+      ]
+    }
+  },
+  {
     "name": "question then declarative statement gets a full stop",
     "typed": "How does this work? That is the whole point\n",
     "expect": {
