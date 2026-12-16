@@ -59,8 +59,8 @@ Ask when you cannot tell from the request; say what you assumed when you can.
    direction from the decision table.
    **Look before you choose.** A paint you haven't used yet, or a choice between a few, is
    settled by eye, not by its description: `preview_brush` each candidate in the colour you
-   plan for that zone. It draws a sample stroke on this canvas's paper, so set the paper first
-   (step 1). It shows a fresh stroke only: what a paint does over time or under a tool (fading,
+   plan for that zone. It draws a sample stroke on this canvas's paper (set it first, step 1), or
+   on another one with `paper` when you are still choosing the paper. It shows a fresh stroke only: what a paint does over time or under a tool (fading,
    cycling, glowing in the dark, melting under heat) is in its `describe_brush` behaviour.
 4. **Make the layers, bottom to top.** `add_layer` for each pass in painting order, each with
    `aboveId` set to the one made before it.
