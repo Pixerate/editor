@@ -57,6 +57,11 @@ Ask when you cannot tell from the request; say what you assumed when you can.
    fails (a sunset sky reads as red roofs). Narrow a building's polygon to its light or red
    pixels so its strokes stay off the sky around it. For each zone pick a paint and a stroke
    direction from the decision table.
+   **Look before you choose.** A paint you haven't used yet, or a choice between a few, is
+   settled by eye, not by its description: `preview_brush` each candidate in the colour you
+   plan for that zone. It draws a sample stroke on this canvas's paper, so set the paper first
+   (step 1). It shows a fresh stroke only: what a paint does over time or under a tool (fading,
+   cycling, glowing in the dark, melting under heat) is in its `describe_brush` behaviour.
 4. **Make the layers, bottom to top.** `add_layer` for each pass in painting order, each with
    `aboveId` set to the one made before it.
    **Check:** `list_layers` (top first) is the reverse of that order.
@@ -195,6 +200,8 @@ each; highlights last with small `impasto-brush` strokes.
   phosphor brushes (variety `glow-in-the-dark`); neon, ribbons and gels are light paint.
 - **A blend last.** Blending after the detail and accents smears them. Blend each form right
   after its body pass (step 7), and finish with contours and accents.
+- **Choosing paints by name.** "Pearl", "ghost" or "crayon" say little about how a paint lands
+  on this paper. `preview_brush` the candidates in the zone's colour before the pass, not after.
 - **Never looking back.** Repeating a pass without a preview repeats its mistake. `render_preview`
   after every pass and compare it with the reference before the next.
 - **One stroke per call.** Hundreds of `paint_stroke` calls are slow and fill the undo history;
@@ -213,3 +220,7 @@ each; highlights last with small `impasto-brush` strokes.
 - `get_mixer_brush`: what a Mixer Brush carries, when blending with one (the `blender`,
   `smudge`, `wet-smudge` and `mixer-brush` brushes blend a form's colours).
 - `render_preview`, `export_image`: checking each pass, and output.
+
+From the brush library (`pixerate-brushes`): `list_brush_presets`, `describe_brush` and
+`preview_brush` find paints, say what they do, and show how each looks in your colour on this
+paper before you use it.

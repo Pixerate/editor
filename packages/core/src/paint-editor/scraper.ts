@@ -350,6 +350,7 @@ export class ScraperStrokeDriver {
           ...(entry.baseThick.wax ? { wax: entry.baseThick.wax } : {}),
           ...(entry.baseThick.flock ? { flock: entry.baseThick.flock } : {}),
           ...(entry.baseThick.reflection ? { reflection: entry.baseThick.reflection } : {}),
+          ...(entry.baseThick.sculpt ? { sculpt: entry.baseThick.sculpt } : {}),
           ...(entry.baseThick.refraction ? { refraction: entry.baseThick.refraction } : {}),
         };
         if (hasThickChannels(ch)) nextThick[entry.layer.id] = ch;

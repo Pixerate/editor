@@ -93,6 +93,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -265,6 +266,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -460,6 +462,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -632,6 +635,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -828,6 +832,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -1000,6 +1005,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -1194,6 +1200,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -1366,6 +1373,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -1567,6 +1575,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -1739,6 +1748,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.45,
         "metallic": 0,
         "reflection": 0,
@@ -1937,6 +1947,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.45,
         "metallic": 0,
         "reflection": 0,
@@ -2109,6 +2120,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -2303,6 +2315,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -2475,6 +2488,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -2671,6 +2685,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -2843,6 +2858,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -3037,6 +3053,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -3210,6 +3227,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -3472,6 +3490,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -3678,6 +3697,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -3862,6 +3882,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -4033,6 +4054,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -4225,6 +4247,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -4397,6 +4420,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -4593,6 +4617,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -4768,6 +4793,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,
@@ -4954,6 +4980,7 @@
       "impasto": {
         "tool": "brush",
         "thickness": 0.6,
+        "sculpt": 0,
         "gloss": 0.4,
         "metallic": 0,
         "reflection": 0,

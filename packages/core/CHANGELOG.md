@@ -1,5 +1,17 @@
 # @pixerate/editor
 
+## 0.424.1
+
+### Patch Changes
+
+- 4bdf179: The `pixerate-paint-from-reference` skill now has the painter look at a `preview_brush` of each unfamiliar or competing paint, in the colour planned for the zone and on the canvas's own paper, before choosing it, instead of choosing by name and description alone.
+
+## 0.424.0
+
+### Minor Changes
+
+- 64f6aef: Add sculptural heavy impasto paint (`behaviour.thick.sculpt` / `impasto.sculpt` and `applicator: 'trowel'`) with cast shadows, cavity AO creases, 5×5 normals, curvature-boosted wet gloss, across-tip trowel marbling, and presets `heavy-impasto`, `heavy-trowel`, and `heavy-mound`.
+
 ## 0.423.0
 
 ### Minor Changes

@@ -66,6 +66,7 @@ This skill is the method. `pixerate-paint-editor` has the full tool reference an
 | Visible bristle ridges | `impasto-brush`, `bristle-round` |
 | Scraped, smeared texture | `palette-knife` (a tool: lay thick paint first, then knife it) |
 | Blobs of paint straight from the tube | `paint-tube` |
+| Heavy sculptural slabs, cast shadows & marbled trowel ribbons | `heavy-impasto`, `heavy-trowel` (across-tip multi-colour gradient), `heavy-mound` |
 | A glossy bead or line | `gloop-pen` |
 | A glowing, glassy bead (a neon or glass tube) | `glow-gel` (light paint with rim and clarity, on dark paper; one loop per layer where they cross) |
 | Dry, broken strokes over texture | `dry-brush`, or a lower `behaviour.thick.load` |

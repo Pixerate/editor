@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.145.0
+
+### Minor Changes
+
+- 64f6aef: Add sculptural heavy impasto paint (`behaviour.thick.sculpt` / `impasto.sculpt` and `applicator: 'trowel'`) with cast shadows, cavity AO creases, 5×5 normals, curvature-boosted wet gloss, across-tip trowel marbling, and presets `heavy-impasto`, `heavy-trowel`, and `heavy-mound`.
+
 ## 0.144.0
 
 ### Minor Changes

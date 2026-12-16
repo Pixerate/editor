@@ -10,9 +10,13 @@
   material (gloss, metallic) next to its colour, lit at render time by `set_lighting`
   (azimuth, elevation, relief). Tools: `impasto-brush` (bristle ridges), `paint-tube` (blobs),
   `palette-knife` (scrapes the relief flat and smears the paint), `paint-roller` (flat stippled
-  band), `gloop-pen` (glossy bead), `metallic-paint` (highlights in the paint's colour),
-  `prism-paint` (faceted clear crystal ridges with `impasto.refraction` Cauchy dispersion), and
-  `crystal-lens` (smooth refractive glass bead).
+  band), `gloop-pen` (glossy bead), `metallic-paint` (highlights in the paint's colour), plus
+  sculptural heavy-body presets (`behaviour.thick.sculpt` 0..1: 26-step directional cast shadows,
+  8-direction cavity AO creases, 5×5 derivative normals, and curvature-boosted clear-coat gloss):
+  `heavy-impasto` (`applicator: "trowel"` pillowed slabs with scalloped outer ooze rims),
+  `heavy-trowel` (marbled across-tip multi-colour trowel ribbons), and `heavy-mound` (high-relief
+  sculptural tube mounds), plus `prism-paint` (faceted clear crystal ridges with
+  `impasto.refraction` Cauchy dispersion) and `crystal-lens` (smooth refractive glass bead).
 - **Loading and thinner**: `behaviour.wet.load` / `behaviour.thick.load` below 1 make the brush run out along a
   long stroke (dry-brush ends); `thinner` makes paint flatter and more transparent.
 - **Light** is a view of the relief, not paint: move it (`set_lighting`) to read the texture

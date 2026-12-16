@@ -244,17 +244,20 @@ export function normalizeWetBrush(raw: Partial<WetBrushSettings> = {}, base: Wet
  * What an impasto brush does on a thick-paint layer: `brush` (paint with body: colour and relief),
  * `tube` (squeezes blobs of paint straight from the tube), `knife` (a palette knife: scrapes the
  * relief flat and smears the paint along), `roller` (a flat, even band with a stipple), `gloop`
- * (a thick, glossy, rounded line), `prism` (a faceted optical crystal ridge).
+ * (a thick, glossy, rounded line), `trowel` (thick pillowed heavy-body slab with scalloped rolled
+ * edge berms and across-tip marbling), `prism` (a faceted optical crystal ridge).
  */
-export type ImpastoTool = 'brush' | 'tube' | 'knife' | 'roller' | 'gloop' | 'prism';
+export type ImpastoTool = 'brush' | 'tube' | 'knife' | 'roller' | 'gloop' | 'trowel' | 'prism';
 
-export const IMPASTO_TOOLS: readonly ImpastoTool[] = ['brush', 'tube', 'knife', 'roller', 'gloop', 'prism'];
+export const IMPASTO_TOOLS: readonly ImpastoTool[] = ['brush', 'tube', 'knife', 'roller', 'gloop', 'trowel', 'prism'];
 
 /** Impasto engine settings, each 0..1. */
 export interface ImpastoSettings {
   tool: ImpastoTool;
   /** How thick the paint stands up (relief per stroke). */
   thickness: number;
+  /** Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0). */
+  sculpt: number;
   /** Shine of the paint when lit (0 matte .. 1 wet-looking gloss). */
   gloss: number;
   /** Metallic paint: highlights take the paint's colour (gold, copper, silver). */
@@ -275,7 +278,7 @@ export interface ImpastoSettings {
   clarity: number;
 }
 
-export const DEFAULT_IMPASTO: Readonly<ImpastoSettings> = { tool: 'brush', thickness: 0.6, gloss: 0.4, metallic: 0, reflection: 0, refraction: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0 };
+export const DEFAULT_IMPASTO: Readonly<ImpastoSettings> = { tool: 'brush', thickness: 0.6, sculpt: 0, gloss: 0.4, metallic: 0, reflection: 0, refraction: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0 };
 
 /** Light paint: how much light a brush lays with its colour (see `doc.light`). */
 export interface LightSettings {
@@ -650,6 +653,7 @@ export function normalizeImpasto(raw: Partial<ImpastoSettings> = {}, base: Impas
   return {
     tool: IMPASTO_TOOLS.includes(raw.tool as ImpastoTool) ? (raw.tool as ImpastoTool) : base.tool,
     thickness: unit(raw.thickness, base.thickness),
+    sculpt: unit(raw.sculpt, base.sculpt ?? 0),
     gloss: unit(raw.gloss, base.gloss),
     metallic: unit(raw.metallic, base.metallic),
     reflection: unit(raw.reflection, base.reflection ?? 0),

@@ -126,6 +126,19 @@ const SCRATCH: Scratch[] = [
     solution: [{ tool: "create_brush", args: { id: "titanium-impasto", name: "Titanium impasto", basedOn: "impasto-brush", colour: { default: "#f5f3ee" }, behaviour: { thick: { gloss: 0.7 } } } }],
   },
   {
+    id: "thick-sculptural-trowel",
+    type: "thick",
+    host: "paint",
+    brief: "A heavy sculptural palette-trowel oil paint with deep cast shadows and collision creases (sculpt depth near 1) and high wet gloss.",
+    checks: [
+      { why: "thick impasto surface", expect: { brush: { behaviour: { surface: "thick" } } } },
+      { why: "sculptural heavy depth", expect: { brush: { behaviour: { thick: { sculpt: { $min: 0.7 } } } } } },
+      { why: "trowel applicator", expect: { brush: { behaviour: { thick: { applicator: "trowel" } } } } },
+      { why: "wet gloss", expect: { brush: { behaviour: { thick: { gloss: { $min: 0.7 } } } } } },
+    ],
+    solution: [{ tool: "create_brush", args: { id: "sculptural-trowel", name: "Sculptural trowel", basedOn: "heavy-impasto" } }],
+  },
+  {
     id: "metallic-gold-leaf",
     type: "metallic",
     host: "paint",

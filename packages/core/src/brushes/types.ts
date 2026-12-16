@@ -369,6 +369,8 @@ export interface BrushThick {
   applicator?: ImpastoTool;
   /** Relief per stroke (default 0.6). */
   thickness?: number;
+  /** Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0). */
+  sculpt?: number;
   /** Shine (default 0.4). */
   gloss?: number;
   /** Metallic highlights (default 0). */

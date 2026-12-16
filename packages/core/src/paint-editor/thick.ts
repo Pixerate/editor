@@ -115,6 +115,8 @@ export interface ThickChannels {
   reflection?: TiledSurface;
   /** Optical Snell refraction & chromatic dispersion per pixel (1 channel: 0 none .. 255 crystal glass), when any. */
   refraction?: TiledSurface;
+  /** Sculptural heavy-body depth per pixel (1 channel: 0 classic relief .. 255 heavy cast shadows, cavity AO and wet gloss), when any. */
+  sculpt?: TiledSurface;
 }
 
 export function emptyThickChannels(): ThickChannels {
@@ -122,12 +124,23 @@ export function emptyThickChannels(): ThickChannels {
 }
 
 export function hasThickChannels(ch: ThickChannels | undefined): boolean {
-  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0 || (ch.wax?.tiles.size ?? 0) > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.refraction?.tiles.size ?? 0) > 0));
+  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0 || (ch.wax?.tiles.size ?? 0) > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.sculpt?.tiles.size ?? 0) > 0 || (ch.refraction?.tiles.size ?? 0) > 0));
 }
 
 /** Height in pixels of the full 0..255 range, for the slopes. */
 const RELIEF_PX = 7;
 const AMBIENT = 0.38;
+/** Sculptural shader constants: maps 0..255 height byte to 0..2.4 relief units with 22 px relief scaling. */
+const SCULPT_H_SCALE = 2.4 / 255;
+const SCULPT_BASE_RELIEF_PX = 22;
+const SCULPT_SHADOW_STEPS = 26;
+/**
+ * How far (px) a sculpted pixel changes the lighting around it: the cast-shadow ray (plus its
+ * bilinear neighbour) and the cavity-AO ring. Dirty rectangles grow by this when sculpt is present.
+ */
+export const SCULPT_LIGHT_REACH = SCULPT_SHADOW_STEPS + 2;
+const AO_COS = [1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2, 0, Math.SQRT1_2] as const;
+const AO_SIN = [0, Math.SQRT1_2, 1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2] as const;
 
 /** Light vector (towards the light) for a lighting. */
 function lightVector(l: PaintLighting): [number, number, number] {
@@ -252,6 +265,8 @@ export function lightTile(
   reflection: Uint8ClampedArray | null = null,
   env: ReflectionEnv | null = null,
   layerOffset: { x: number; y: number } = { x: 0, y: 0 },
+  sculpt: Uint8ClampedArray | null = null,
+  sculptAround: ((dx: number, dy: number) => Uint8ClampedArray | null) | null = null,
   refraction: Uint8ClampedArray | null = null,
   refractionBackdrop: RefractionBackdrop | null = null,
 ): Uint8ClampedArray {
@@ -259,6 +274,22 @@ export function lightTile(
   const hasRelief = Boolean(height && light.relief > 0);
   const hasReflection = Boolean(reflection && env);
   const hasRefraction = Boolean(refraction && refractionBackdrop);
+  let hasSculpt = false;
+  let sculptNeighborhood: (Uint8ClampedArray | null)[] | null = null;
+  let heightNeighborhood: (Uint8ClampedArray | null)[] | null = null;
+  if (hasRelief && (sculpt || sculptAround)) {
+    sculptNeighborhood = new Array<Uint8ClampedArray | null>(9).fill(null);
+    heightNeighborhood = new Array<Uint8ClampedArray | null>(9).fill(null);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const idx = (dy + 1) * 3 + dx + 1;
+        const st = dx === 0 && dy === 0 ? sculpt : (sculptAround?.(dx, dy) ?? null);
+        sculptNeighborhood[idx] = st;
+        if (st) hasSculpt = true;
+        heightNeighborhood[idx] = dx === 0 && dy === 0 ? height : heightAround(dx, dy);
+      }
+    }
+  }
   if (!hasRelief && !film && !flock && !hasReflection && !hasRefraction) return out;
   const [lx, ly, lz] = lightVector(light);
   const [vx, vy, vz] = viewVector(viewTilt);
@@ -274,47 +305,162 @@ export function lightTile(
     if (x >= 0 && y >= 0 && x < TILE && y < TILE) return height[y * TILE + x];
     const dx = x < 0 ? -1 : x >= TILE ? 1 : 0;
     const dy = y < 0 ? -1 : y >= TILE ? 1 : 0;
-    const t = heightAround(dx, dy);
+    const t = heightNeighborhood ? heightNeighborhood[(dy + 1) * 3 + dx + 1] : heightAround(dx, dy);
     if (!t) return 0;
     return t[(y - dy * TILE) * TILE + (x - dx * TILE)];
   };
+  const readS = (x: number, y: number): number => {
+    if (!sculptNeighborhood) return 0;
+    if (x >= 0 && y >= 0 && x < TILE && y < TILE) return sculpt ? sculpt[y * TILE + x] : 0;
+    const dx = x < 0 ? -1 : x >= TILE ? 1 : 0;
+    const dy = y < 0 ? -1 : y >= TILE ? 1 : 0;
+    const t = sculptNeighborhood[(dy + 1) * 3 + dx + 1];
+    if (!t) return 0;
+    return t[(y - dy * TILE) * TILE + (x - dx * TILE)];
+  };
+  const sampleBilinearH = (fx: number, fy: number): number => {
+    const x0 = Math.floor(fx);
+    const y0 = Math.floor(fy);
+    const ax = fx - x0;
+    const ay = fy - y0;
+    const h00 = read(x0, y0);
+    const h10 = read(x0 + 1, y0);
+    const h01 = read(x0, y0 + 1);
+    const h11 = read(x0 + 1, y0 + 1);
+    return h00 * (1 - ax) * (1 - ay) + h10 * ax * (1 - ay) + h01 * (1 - ax) * ay + h11 * ax * ay;
+  };
+  const hLen = Math.hypot(lx, ly) || 1e-6;
+  const rx = lx / hLen;
+  const ry = ly / hLen;
+  const raySlope = lz / hLen;
+  const sculptReliefPx = SCULPT_BASE_RELIEF_PX * light.relief;
+  const sculptFlatDiffuse = 0.35 + 0.65 * Math.max(0.25, lz);
   for (let y = 0; y < TILE; y++) {
     for (let x = 0; x < TILE; x++) {
       const p = y * TILE + x;
       const i = p * 4;
       const refr = hasRefraction ? refraction![p] / 255 : 0;
-      if (color[i + 3] === 0 && refr <= 0) continue;
-      const fa = film ? film[i + 3] / 255 : 0;
       const h = hasRelief ? height![p] : 0;
+      const h0Val = h * SCULPT_H_SCALE;
+      let maxBlock = 0;
+      if (hasSculpt && hasRelief) {
+        for (let d = 1; d <= SCULPT_SHADOW_STEPS; d++) {
+          const sx = x + rx * d;
+          const sy = y + ry * d;
+          const sh = sampleBilinearH(sx, sy);
+          if (!(sh > 0)) continue;
+          const ss = readS(Math.round(sx), Math.round(sy)) / 255;
+          if (!(ss > 0)) continue;
+          const rayH = h0Val + (d / sculptReliefPx) * raySlope;
+          const diffH = sh * SCULPT_H_SCALE - rayH;
+          if (diffH > 0) {
+            const soft = 1 - (d / SCULPT_SHADOW_STEPS) * 0.45;
+            const occ = Math.min(1, diffH * 3.4 * soft) * ss;
+            if (occ > maxBlock) maxBlock = occ;
+            if (maxBlock >= 0.96) break;
+          }
+        }
+      }
+      const shadowAlpha = maxBlock > 0 ? Math.min(0.62, maxBlock * 0.56) : 0;
+      if (color[i + 3] === 0 && refr <= 0) {
+        if (shadowAlpha > 0) {
+          out[i] = 18;
+          out[i + 1] = 22;
+          out[i + 2] = 32;
+          out[i + 3] = Math.round(shadowAlpha * 255);
+        }
+        continue;
+      }
+      const sc = hasSculpt && sculpt ? sculpt[p] / 255 : 0;
+      const fa = film ? film[i + 3] / 255 : 0;
       const gx = hasRelief ? (read(x + 1, y) - read(x - 1, y)) * 0.5 : 0;
       const gy = hasRelief ? (read(x, y + 1) - read(x, y - 1)) * 0.5 : 0;
       const hasSlope = hasRelief && (h !== 0 || gx !== 0 || gy !== 0);
       const gb = film ? film[i + 2] : 0;
       const va = flock ? flock[i] / 255 : 0;
       const refl = hasReflection ? reflection![p] / 255 : 0;
-      if (!hasSlope && fa <= 0 && gb === 0 && va <= 0 && refl <= 0 && refr <= 0) continue;
+      if (!hasSlope && fa <= 0 && gb === 0 && va <= 0 && refl <= 0 && sc <= 0 && refr <= 0 && !(maxBlock > 0)) continue;
       let nx = 0;
       let ny = 0;
       let nz = 1;
       let shade = 1;
-      const gloss = hasSlope || refl > 0 ? (material ? material[i] / 255 : 0.3) : 0.3;
-      const metal = hasSlope || refl > 0 ? (material ? material[i + 1] / 255 : 0) : 0;
+      const gloss = hasSlope || refl > 0 || sc > 0 ? (material ? material[i] / 255 : 0.3) : 0.3;
+      const metal = hasSlope || refl > 0 || sc > 0 ? (material ? material[i + 1] / 255 : 0) : 0;
       let spec = 0;
-      if (hasSlope) {
-        nx = -gx * k;
-        ny = -gy * k;
-        const nl = Math.hypot(nx, ny, 1);
-        nx /= nl;
-        ny /= nl;
-        nz = 1 / nl;
-        const diffuse = Math.max(0, nx * lx + ny * ly + nz * lz);
-        shade = (AMBIENT + (1 - AMBIENT) * diffuse) / flatDiffuse;
+      let curvature = 0;
+      let ao = 1;
+      if (hasSlope || (hasRelief && sc > 0)) {
+        if (hasSlope) {
+          nx = -gx * k;
+          ny = -gy * k;
+          const nl = Math.hypot(nx, ny, 1);
+          nx /= nl;
+          ny /= nl;
+          nz = 1 / nl;
+        }
+        if (sc > 0) {
+          const gx5 =
+            (read(x + 1, y) - read(x - 1, y)) * 0.28 +
+            (read(x + 2, y) - read(x - 2, y)) * 0.11 +
+            (read(x + 1, y - 1) - read(x - 1, y - 1) + read(x + 1, y + 1) - read(x - 1, y + 1)) * 0.14;
+          const gy5 =
+            (read(x, y + 1) - read(x, y - 1)) * 0.28 +
+            (read(x, y + 2) - read(x, y - 2)) * 0.11 +
+            (read(x - 1, y + 1) - read(x - 1, y - 1) + read(x + 1, y + 1) - read(x + 1, y - 1)) * 0.14;
+          const ks = SCULPT_H_SCALE * sculptReliefPx;
+          let snx = -gx5 * ks;
+          let sny = -gy5 * ks;
+          const snl = Math.hypot(snx, sny, 1);
+          snx /= snl;
+          sny /= snl;
+          const snz = 1 / snl;
+          if (sc >= 0.999) {
+            nx = snx;
+            ny = sny;
+            nz = snz;
+          } else {
+            const bnx = nx + (snx - nx) * sc;
+            const bny = ny + (sny - ny) * sc;
+            const bnz = nz + (snz - nz) * sc;
+            const bnl = Math.hypot(bnx, bny, bnz);
+            nx = bnx / bnl;
+            ny = bny / bnl;
+            nz = bnz / bnl;
+          }
+          let ringNear = 0;
+          let ringFar = 0;
+          for (let a = 0; a < 8; a++) {
+            ringNear += read(Math.round(x + AO_COS[a] * 3), Math.round(y + AO_SIN[a] * 3));
+            ringFar += read(Math.round(x + AO_COS[a] * 8), Math.round(y + AO_SIN[a] * 8));
+          }
+          const ringNearVal = ringNear * 0.125 * SCULPT_H_SCALE;
+          const ringFarVal = ringFar * 0.125 * SCULPT_H_SCALE;
+          const valley = Math.max(0, (ringNearVal - h0Val) * 0.72 + (ringFarVal - h0Val) * 0.52);
+          ao = 1 - sc * Math.min(0.62, valley * 0.75);
+          curvature = Math.max(0, h0Val - ringNearVal);
+        }
+        const dotNL = nx * lx + ny * ly + nz * lz;
+        const diffuse = Math.max(0, dotNL);
+        const classicShade = (AMBIENT + (1 - AMBIENT) * diffuse) / flatDiffuse;
         const shininess = 6 + 90 * gloss;
         const nh = Math.max(0, nx * hx + ny * hy + nz * hz);
         // Only slopes catch a highlight: subtract what a flat surface would show.
-        spec = Math.max(0, Math.pow(nh, shininess) - Math.pow(hz, shininess)) * (0.25 + 0.75 * gloss) * light.relief;
-        // Velvet's pile hides the paint's gloss.
-        spec *= 1 - va;
+        const classicSpec = Math.max(0, Math.pow(nh, shininess) - Math.pow(hz, shininess)) * (0.25 + 0.75 * gloss) * light.relief * (1 - va);
+        if (sc > 0) {
+          const shadow = 1 - 0.62 * maxBlock;
+          const wrap = Math.max(0, (dotNL + 0.38) / 1.38);
+          const shadeS = (0.35 * ao + 0.65 * (diffuse * 0.72 + wrap * 0.28) * shadow * (0.72 + 0.28 * ao)) / sculptFlatDiffuse;
+          const specBroad = Math.max(0, Math.pow(nh, 12 + 28 * gloss) - Math.pow(hz, 12 + 28 * gloss)) * 0.24 * gloss;
+          const specWet = Math.max(0, Math.pow(nh, 100 + 185 * gloss) - Math.pow(hz, 100 + 185 * gloss)) * (0.95 + 2.55 * Math.min(0.95, curvature * 1.9)) * gloss;
+          const specS = (specBroad + specWet) * (0.2 + 0.8 * shadow) * light.relief * (1 - va);
+          shade = classicShade + (shadeS - classicShade) * sc;
+          spec = classicSpec + (specS - classicSpec) * sc;
+        } else {
+          shade = classicShade * (1 - 0.62 * maxBlock);
+          spec = classicSpec * (1 - 0.62 * maxBlock);
+        }
+      } else if (maxBlock > 0) {
+        shade = 1 - 0.62 * maxBlock;
       }
       let envRgb: [number, number, number] | null = null;
       let studioMul = 1;
@@ -388,23 +534,23 @@ export function lightTile(
         for (const band of SPECTRAL_BANDS) {
           const eta = 1 / band.ior;
           const rad = 1 - eta * eta * (1 - cosi * cosi);
-          let rx: number;
-          let ry: number;
-          let rz: number;
+          let dx: number;
+          let dy: number;
+          let dz: number;
           if (rad < 0) {
             const dotNI = nx * ix + ny * iy + nz * iz;
-            rx = ix - 2 * dotNI * nx;
-            ry = iy - 2 * dotNI * ny;
-            rz = iz - 2 * dotNI * nz;
+            dx = ix - 2 * dotNI * nx;
+            dy = iy - 2 * dotNI * ny;
+            dz = iz - 2 * dotNI * nz;
           } else {
             const sk = Math.sqrt(rad);
             const fac = eta * cosi - sk;
-            rx = eta * ix + fac * nx;
-            ry = eta * iy + fac * ny;
-            rz = eta * iz + fac * nz;
+            dx = eta * ix + fac * nx;
+            dy = eta * iy + fac * ny;
+            dz = eta * iz + fac * nz;
           }
-          const tz = Math.max(0.22, Math.abs(rz));
-          const sample = sampleRefractionBackdrop(refractionBackdrop, cx + (rx / tz) * depth, cy + (ry / tz) * depth);
+          const tz = Math.max(0.22, Math.abs(dz));
+          const sample = sampleRefractionBackdrop(refractionBackdrop, cx + (dx / tz) * depth, cy + (dy / tz) * depth);
           sumR += sample[0] * band.r;
           sumG += sample[1] * band.g;
           sumB += sample[2] * band.b;
@@ -415,17 +561,20 @@ export function lightTile(
         const nh = Math.max(0, nx * hx + ny * hy + nz * hz);
         refrSpec = (Math.pow(nh, 120) * 1.15 + Math.pow(nh, 22) * 0.2) * (1 - va);
       }
+      const coolShadow = maxBlock > 0 ? 0.62 * maxBlock * 0.035 * (sc > 0 ? sc : 1) : 0;
       for (let c = 0; c < 3; c++) {
         const a = SRGB_TO_LINEAR[color[i + c]];
         const fc = filmRgb ? filmRgb[c] : a;
+        const effShade = c === 2 ? shade + coolShadow : shade;
         let v: number;
-        if (hasSlope) {
+        if (hasSlope || (hasRelief && sc > 0)) {
           const tint = metal * a + (1 - metal);
           const diff = fa > 0 ? a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a) : a;
           const specTint = fa > 0 ? tint * (1 - fa) + fc * fa : tint;
-          v = diff * shade * (1 - 0.35 * metal) + spec * specTint * (1 + metal);
+          v = diff * effShade * (1 - 0.35 * metal) + spec * specTint * (1 + metal);
         } else {
-          v = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a);
+          const base = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a);
+          v = maxBlock > 0 ? base * effShade : base;
         }
         if (velvet) {
           const vv = v * velvet.tone + velvet.sheen * (0.12 + 0.6 * a) * (0.5 + 0.5 * shade);
@@ -461,6 +610,15 @@ export function lightTile(
         const refrA = Math.round(smoothstep(0.02, 0.35, refr) * 255);
         if (refrA > out[i + 3]) out[i + 3] = refrA;
       }
+      if (shadowAlpha > 0 && out[i + 3] < 255) {
+        const srcA = out[i + 3] / 255;
+        const combA = srcA + shadowAlpha * (1 - srcA);
+        const wPaint = combA > 0 ? srcA / combA : 1;
+        out[i] = Math.round(18 * (1 - wPaint) + out[i] * wPaint);
+        out[i + 1] = Math.round(22 * (1 - wPaint) + out[i + 1] * wPaint);
+        out[i + 2] = Math.round(32 * (1 - wPaint) + out[i + 2] * wPaint);
+        out[i + 3] = Math.round(combA * 255);
+      }
     }
   }
   return out;
@@ -491,6 +649,7 @@ export class LitCache {
     if (ferro && ferro.surface.tiles.size > 0) return this.litFerro(color, ch, light, viewTilt, ferro);
     const hasCracks = Boolean(age && isAgeActive(age) && age.cracks > 0 && light.relief > 0);
     const hasRelief = (ch.height.tiles.size > 0 || hasCracks) && light.relief > 0;
+    const hasSculpt = hasRelief && (ch.sculpt?.tiles.size ?? 0) > 0;
     const hasFilm = ch.film.tiles.size > 0;
     const hasFlock = (ch.flock?.tiles.size ?? 0) > 0;
     const hasReflection = Boolean(env && (ch.reflection?.tiles.size ?? 0) > 0);
@@ -499,10 +658,20 @@ export class LitCache {
     const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasCracks ? `|${ageKey(age!)}|${layerCount}` : ''}${hasCracks || hasReflection || hasRefraction ? `|${offset.x},${offset.y}` : ''}`;
     const out = new Map(color.tiles);
     const keys = new Set<TileKey>();
-    const tileKeys = new Set<TileKey>();
-    for (const key of color.tiles.keys()) tileKeys.add(key);
-    if (hasRefraction) for (const key of ch.refraction!.tiles.keys()) tileKeys.add(key);
-    for (const key of tileKeys) {
+    for (const key of color.tiles.keys()) keys.add(key);
+    if (hasSculpt) {
+      for (const skey of ch.sculpt!.tiles.keys()) {
+        const { tx: stx, ty: sty } = tileCoord(skey);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nk = tileKeyIn(stx + dx, sty + dy);
+            if (nk >= 0) keys.add(nk);
+          }
+        }
+      }
+    }
+    if (hasRefraction) for (const key of ch.refraction!.tiles.keys()) keys.add(key);
+    for (const key of keys) {
       const tile = color.tiles.get(key) ?? null;
       const tx = (key % 65536) - 32768;
       const ty = Math.floor(key / 65536) - 32768;
@@ -514,16 +683,25 @@ export class LitCache {
       const f = ch.film.tiles.get(key) ?? null;
       const fk = hasFlock ? (ch.flock!.tiles.get(key) ?? null) : null;
       const rf = hasReflection ? (ch.reflection!.tiles.get(key) ?? null) : null;
+      const scTile = hasSculpt ? (ch.sculpt!.tiles.get(key) ?? null) : null;
+      let anySculptAround = Boolean(scTile);
+      if (hasSculpt && !anySculptAround) {
+        for (let dy = -1; dy <= 1 && !anySculptAround; dy++) {
+          for (let dx = -1; dx <= 1 && !anySculptAround; dx++) {
+            if (ch.sculpt!.tiles.get(tileKeyIn(tx + dx, ty + dy))) anySculptAround = true;
+          }
+        }
+      }
       const rfr = hasRefraction ? (ch.refraction!.tiles.get(key) ?? null) : null;
-      if (!tile && !rfr) continue;
-      if (!any && !f && !fk && !rf && !rfr) continue;
-      keys.add(key);
-      const m = hasRelief || rf || rfr ? (ch.material.tiles.get(key) ?? null) : null;
-      const inputs: unknown[] = [tile, lk, m, f, fk, rf, rf ? env : null, rfr, rfr ? refractionBackdrop : null];
+      if (!tile && !anySculptAround && !rfr) continue;
+      if (!any && !f && !fk && !rf && !anySculptAround && !rfr) continue;
+      const m = hasRelief || rf || anySculptAround || rfr ? (ch.material.tiles.get(key) ?? null) : null;
+      const inputs: unknown[] = [tile, lk, m, f, fk, rf, rf ? env : null, scTile, rfr, rfr ? refractionBackdrop : null];
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const nk = tileKeyIn(tx + dx, ty + dy);
           inputs.push(hasRelief ? (ch.height.tiles.get(nk) ?? null) : null);
+          if (hasSculpt) inputs.push(ch.sculpt!.tiles.get(nk) ?? null);
           if (hasCracks) inputs.push(color.tiles.get(nk) ?? null);
         }
       }
@@ -547,6 +725,13 @@ export class LitCache {
       const hd = hasRelief ? heightTileAt(tx, ty) : null;
       const md = m ? expand(m, 4) : null;
       const fd = f ? expand(f, 4) : null;
+      const scd = scTile ? expand(scTile, 1) : null;
+      const sculptAroundAt = hasSculpt
+        ? (dx: number, dy: number): Uint8ClampedArray | null => {
+            const st = ch.sculpt!.tiles.get(tileKeyIn(tx + dx, ty + dy));
+            return st ? expand(st, 1) : null;
+          }
+        : null;
       const data = lightTile(
         cd,
         hd,
@@ -560,9 +745,21 @@ export class LitCache {
         rf ? expand(rf, 1) : null,
         rf ? env : null,
         offset,
+        scd,
+        sculptAroundAt,
         rfr ? expand(rfr, 1) : null,
         rfr ? refractionBackdrop : null,
       );
+      if (!tile) {
+        const litEmpty = finishTile(data, 4, 0);
+        if (litEmpty) {
+          this.tiles.set(key, { inputs, tile: litEmpty });
+          out.set(key, litEmpty);
+        } else {
+          this.tiles.delete(key);
+        }
+        continue;
+      }
       const lit: Tile = { data, uniform: null };
       this.tiles.set(key, { inputs, tile: lit });
       out.set(key, lit);
@@ -1090,6 +1287,7 @@ export class ThickStrokeDriver {
   private readonly material = new Map<TileKey, Uint8ClampedArray>();
   private readonly reflection = new Map<TileKey, Uint8ClampedArray>();
   private readonly refraction = new Map<TileKey, Uint8ClampedArray>();
+  private readonly sculpt = new Map<TileKey, Uint8ClampedArray>();
   private readonly film: FilmBuffer | null;
   private readonly puff: PuffBuffer | null;
   private readonly instantPuff: boolean;
@@ -1124,14 +1322,17 @@ export class ThickStrokeDriver {
     this.puff = b.puff ? new PuffBuffer(this.instantPuff ? emptyPuff() : (init.channels.puff ?? emptyPuff()), init.target.offset) : null;
     this.wax = b.encaustic ? new PuffBuffer(init.channels.wax ?? emptyWax(), init.target.offset) : null;
     this.waxBytes = b.encaustic ? waxBytes(b.encaustic) : null;
-    // Across the tip makes no sense for a loaded impasto tip: the colour follows the dab instead.
-    this.sampler = init.paint ? new PaintGradientSampler(init.paint.map.by === 'across-tip' ? { ...init.paint, map: { by: 'distance', length: 300, repeat: 'mirror' } } : init.paint, init.seed, init.paintPhase ?? 0) : null;
+    const isTrowel = b.impasto.tool === 'trowel';
+    // Trowel uses across-tip gradients directly to lay marbled multi-colour ribbons; other tools fall back to distance.
+    this.sampler = init.paint ? new PaintGradientSampler(init.paint.map.by === 'across-tip' && !isTrowel ? { ...init.paint, map: { by: 'distance', length: 300, repeat: 'mirror' } } : init.paint, init.seed, init.paintPhase ?? 0) : null;
+    this.tipTable = this.sampler?.acrossTip && isTrowel ? this.sampler.tipTable(64) : null;
   }
 
   private readonly copies: readonly StrokeCopy[];
   private readonly gate: CopyGate;
   private readonly makeState: (i: number) => CopyState;
   private readonly sampler: PaintGradientSampler | null;
+  private readonly tipTable: PaintGradientSample[] | null;
   private readonly sample: PaintGradientSample = { rgb: [0, 0, 0], alpha: 1 };
 
   /** What copy 0 carries after the dabs so far. */
@@ -1185,6 +1386,12 @@ export class ThickStrokeDriver {
       if (t) refrTiles.set(k, t);
       else refrTiles.delete(k);
     }
+    const sTiles = new Map(this.init.channels.sculpt?.tiles ?? []);
+    for (const [k, d] of this.sculpt) {
+      const t = finishTile(new Uint8ClampedArray(d), 1, 0);
+      if (t) sTiles.set(k, t);
+      else sTiles.delete(k);
+    }
     void this.version;
     return {
       height: new TiledSurface(1, h, 0),
@@ -1195,6 +1402,7 @@ export class ThickStrokeDriver {
       ...((this.film?.flockSurface() ?? this.init.channels.flock) ? { flock: (this.film?.flockSurface() ?? this.init.channels.flock)! } : {}),
       ...(rTiles.size ? { reflection: new TiledSurface(1, rTiles, 0) } : {}),
       ...(refrTiles.size ? { refraction: new TiledSurface(1, refrTiles, 0) } : {}),
+      ...(sTiles.size ? { sculpt: new TiledSurface(1, sTiles, 0) } : {}),
     };
   }
 
@@ -1245,6 +1453,18 @@ export class ThickStrokeDriver {
       const base = this.init.channels.refraction?.tiles.get(key);
       t = base ? new Uint8ClampedArray(expand(base, 1)) : new Uint8ClampedArray(TILE * TILE);
       this.refraction.set(key, t);
+    }
+    return t;
+  }
+
+  private sculptTile(tx: number, ty: number): Uint8ClampedArray {
+    const key = tileKeyIn(tx, ty);
+    if (key < 0) return outsideTile(1);
+    let t = this.sculpt.get(key);
+    if (!t) {
+      const base = this.init.channels.sculpt?.tiles.get(key);
+      t = base ? new Uint8ClampedArray(expand(base, 1)) : new Uint8ClampedArray(TILE * TILE);
+      this.sculpt.set(key, t);
     }
     return t;
   }
@@ -1332,6 +1552,7 @@ export class ThickStrokeDriver {
       this.paintMaterial(rect, tip, k * 0.6, im.gloss, im.metallic, im.rim, im.clarity);
       this.paintReflection(rect, tip, k * 0.6, im.reflection);
       this.paintRefraction(rect, tip, k * 0.6, im.refraction);
+      this.paintSculpt(rect, tip, k * 0.6, im.sculpt);
       this.film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction);
       if (this.puff && b.puff) this.puff.deposit(rect, tip, k * 0.6, b.puff, d);
       if (this.wax) this.wax.depositBytes(rect, tip, k * 0.6, this.waxBytes!, d);
@@ -1347,6 +1568,9 @@ export class ThickStrokeDriver {
     if (effect) {
       sampleEffectAt(effect, d.x, d.y, this.centre, d);
       ex.setReservoirColor(this.centre[0], this.centre[1], this.centre[2]);
+    } else if (this.tipTable) {
+      const mid = this.tipTable[Math.floor(this.tipTable.length * 0.5)];
+      ex.setReservoirColor(mid.rgb[0], mid.rgb[1], mid.rgb[2]);
     } else if (this.sampler) {
       const g = this.sampler.dab(d, this.sample);
       ex.setReservoirColor(g.rgb[0], g.rgb[1], g.rgb[2]);
@@ -1355,20 +1579,51 @@ export class ThickStrokeDriver {
     ex.pickUp(this.medium.sample(rect, tip));
     const total = ex.paint(this.paint);
     ex.drain();
+    // Clear refractive paint (crystal, glass) carries little or no pigment of its own.
     const refrPigment = im.refraction >= 0.85 ? 0 : (1 - im.refraction) * (1 - im.refraction);
     const dep = Math.min(1, total) * k * (1 - 0.5 * im.thinner) * flow * refrPigment;
+    const seed = this.init.seed;
     if (dep > 0) {
       const cov = new Float32Array(n);
-      for (let p = 0; p < n; p++) cov[p] = tip[p] > 0 ? Math.min(1, tip[p] * (im.tool === 'roller' || im.tool === 'gloop' || im.tool === 'tube' || im.tool === 'prism' ? 1.6 : 1.1)) : 0;
+      const boost = im.tool === 'roller' || im.tool === 'gloop' || im.tool === 'tube' || im.tool === 'trowel' || im.tool === 'prism' ? 1.6 : 1.1;
+      for (let p = 0; p < n; p++) cov[p] = tip[p] > 0 ? Math.min(1, tip[p] * boost) : 0;
       let field: Float32Array | null = null;
       if (effect) {
         field = new Float32Array(n * 3);
         effectDabField(effect, rect, cov, this.centre, this.paint, field, 0, d);
+      } else if (this.tipTable) {
+        field = new Float32Array(n * 3);
+        const last = this.tipTable.length - 1;
+        const pickBlend = b.behavior.mix * 0.35;
+        for (let yy = 0, p = 0; yy < rect.height; yy++) {
+          for (let xx = 0; xx < rect.width; xx++, p++) {
+            if (cov[p] <= 0) continue;
+            const dx = rect.x + xx;
+            const dy = rect.y + yy;
+            const lx = dx - off.x;
+            const ly = dy - off.y;
+            const uRaw = ((dx + 0.5 - d.x) * nxs + (dy + 0.5 - d.y) * nys) / r;
+            const uWarp = uRaw + (smoothNoise2(lx / 42, ly / 42, seed + 7) - 0.5) * 0.06;
+            const pos = Math.max(0, Math.min(1, (uWarp + 1) * 0.5)) * last;
+            const k0 = Math.floor(pos);
+            const k1 = Math.min(last, k0 + 1);
+            const bf = pos - k0;
+            const s0 = this.tipTable[k0];
+            const s1 = this.tipTable[k1];
+            const sr = s0.rgb[0] + (s1.rgb[0] - s0.rgb[0]) * bf;
+            const sg = s0.rgb[1] + (s1.rgb[1] - s0.rgb[1]) * bf;
+            const sb = s0.rgb[2] + (s1.rgb[2] - s0.rgb[2]) * bf;
+            const sa = s0.alpha + (s1.alpha - s0.alpha) * bf;
+            cov[p] *= sa;
+            field[p * 3] = sr + (this.paint[0] - sr) * pickBlend;
+            field[p * 3 + 1] = sg + (this.paint[1] - sg) * pickBlend;
+            field[p * 3 + 2] = sb + (this.paint[2] - sb) * pickBlend;
+          }
+        }
       }
       this.medium.deposit(rect, cov, dep, this.paint, ex.paintPigment, field);
     }
     // Height.
-    const seed = this.init.seed;
     for (let yy = 0, p = 0; yy < rect.height; yy++) {
       for (let xx = 0; xx < rect.width; xx++, p++) {
         const c = tip[p];
@@ -1413,6 +1668,20 @@ export class ThickStrokeDriver {
             h = h0 + (Math.min(255, full * 0.6 * stipple) - h0) * Math.min(1, c * 1.5);
             break;
           }
+          case 'trowel': {
+            const absU = Math.min(1, Math.abs(u));
+            const pillow = Math.sqrt(Math.max(0, 1 - 0.68 * absU * absU));
+            const fold = (smoothNoise2(lx / 28, ly / 28, seed + 55) - 0.5) * 0.2 + (smoothNoise2(lx / 11, ly / 11, seed + 91) - 0.5) * 0.06;
+            const sideActive = smoothstep(-0.15, 0.45, u);
+            const lipWave = 0.55 + 0.9 * Math.max(0, smoothNoise2(lx / 22, ly / 22, seed + 67) - 0.25);
+            const bermBell = Math.exp(-(((absU - 0.82) / 0.16) ** 2)) * lipWave;
+            const edge = smoothstep(0, 0.45, c);
+            const target = full * (0.5 * (0.64 + 0.36 * pillow) + fold + 0.24 * (0.14 + 0.86 * sideActive) * bermBell);
+            const scrapeRate = 0.45 * im.drag;
+            const displaced = Math.max(target, h0 * (1 - scrapeRate) + target * scrapeRate);
+            h = h0 + (Math.min(255, displaced) - h0) * edge * 0.92;
+            break;
+          }
         }
         this.setH(lx, ly, Math.round(Math.max(0, Math.min(255, h))));
       }
@@ -1420,6 +1689,7 @@ export class ThickStrokeDriver {
     this.paintMaterial(rect, tip, k, im.gloss * (1 - 0.3 * im.thinner), im.metallic, im.rim, im.clarity);
     this.paintReflection(rect, tip, k, im.reflection);
     this.paintRefraction(rect, tip, k, im.refraction);
+    this.paintSculpt(rect, tip, k, im.sculpt);
     this.film?.depositFor(b, rect, tip, k, d.pressure, d.direction);
     if (this.puff && b.puff) this.puff.deposit(rect, tip, k, b.puff, d);
     if (this.wax) this.wax.depositBytes(rect, tip, k, this.waxBytes!, d);
@@ -1510,6 +1780,22 @@ export class ThickStrokeDriver {
       }
     }
   }
+
+  private paintSculpt(rect: RasterRect, tip: Float32Array, k: number, sculpt: number): void {
+    if (sculpt <= 0) return;
+    const off = this.init.target.offset;
+    for (let yy = 0, p = 0; yy < rect.height; yy++) {
+      for (let xx = 0; xx < rect.width; xx++, p++) {
+        const c = Math.min(1, tip[p] * k * 1.4);
+        if (c <= 0) continue;
+        const lx = rect.x + xx - off.x;
+        const ly = rect.y + yy - off.y;
+        const t = this.sculptTile(Math.floor(lx / TILE), Math.floor(ly / TILE));
+        const i = (ly & 255) * TILE + (lx & 255);
+        t[i] = Math.round(t[i] + (sculpt * 255 - t[i]) * c);
+      }
+    }
+  }
 }
 
 function unionRects(a: RasterRect | null, b: RasterRect | null): RasterRect | null {
@@ -1551,14 +1837,19 @@ export interface SavedThickChannels {
   reflection?: string;
   /** Greyscale PNG of optical refraction strength (0..255), when any. */
   refraction?: string;
+  /** Greyscale PNG of the sculptural heavy-body depth (0..255), when any. */
+  sculpt?: string;
 }
 
-/** Channels → saved form (`null` when there is no relief, film, puff, wax, flock, reflection or refraction). */
+/** Channels → saved form (`null` when there is no relief, film, puff, wax, flock, reflection, sculpt or refraction). */
 export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
   const b = unionRects(
     unionRects(
-      unionRects(unionRects(unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null), ch.wax?.bounds ?? null), ch.flock?.bounds ?? null),
-      ch.reflection?.bounds ?? null,
+      unionRects(
+        unionRects(unionRects(unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null), ch.wax?.bounds ?? null), ch.flock?.bounds ?? null),
+        ch.reflection?.bounds ?? null,
+      ),
+      ch.sculpt?.bounds ?? null,
     ),
     ch.refraction?.bounds ?? null,
   );
@@ -1574,6 +1865,7 @@ export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
   if (ch.flock?.bounds) out.flock = pngDataUrl(b.width, b.height, readRegion(ch.flock, b), 4);
   if (ch.reflection?.bounds) out.reflection = pngDataUrl(b.width, b.height, readRegion(ch.reflection, b), 1);
   if (ch.refraction?.bounds) out.refraction = pngDataUrl(b.width, b.height, readRegion(ch.refraction, b), 1);
+  if (ch.sculpt?.bounds) out.sculpt = pngDataUrl(b.width, b.height, readRegion(ch.sculpt, b), 1);
   return out;
 }
 
@@ -1618,6 +1910,11 @@ export function thickFromJSON(raw: unknown): ThickChannels {
     const rd = p.channels === 1 ? p.data : Uint8ClampedArray.from({ length: p.width * p.height }, (_, i) => p.data[i * 4]);
     return surfaceFromSavedPixels({ width: p.width, height: p.height, data: rd }, 1, r.rect.x, r.rect.y);
   })() : null;
+  const sculpt = typeof r.sculpt === 'string' ? (() => {
+    const p = decode(r.sculpt, true);
+    const sd = p.channels === 1 ? p.data : Uint8ClampedArray.from({ length: p.width * p.height }, (_, i) => p.data[i * 4]);
+    return surfaceFromSavedPixels({ width: p.width, height: p.height, data: sd }, 1, r.rect.x, r.rect.y);
+  })() : null;
   return {
     height: surfaceFromSavedPixels({ width: h.width, height: h.height, data: hd }, 1, r.rect.x, r.rect.y),
     material: surfaceFromSavedPixels({ width: m.width, height: m.height, data: m.data }, 4, r.rect.x, r.rect.y),
@@ -1627,5 +1924,6 @@ export function thickFromJSON(raw: unknown): ThickChannels {
     ...(flock && flock.tiles.size ? { flock } : {}),
     ...(reflection && reflection.tiles.size ? { reflection } : {}),
     ...(refraction && refraction.tiles.size ? { refraction } : {}),
+    ...(sculpt && sculpt.tiles.size ? { sculpt } : {}),
   };
 }

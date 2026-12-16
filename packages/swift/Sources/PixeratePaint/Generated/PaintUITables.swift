@@ -689,6 +689,7 @@ public struct PaintUILabelsImpastoTools: Equatable, Sendable {
     public var knife: String
     public var roller: String
     public var gloop: String
+    public var trowel: String
     public var prism: String
 
     public init(json: JSONValue) throws {
@@ -698,6 +699,7 @@ public struct PaintUILabelsImpastoTools: Equatable, Sendable {
         knife = try ContractTable.field(o["knife"]?.stringValue, "knife", "PaintUILabelsImpastoTools")
         roller = try ContractTable.field(o["roller"]?.stringValue, "roller", "PaintUILabelsImpastoTools")
         gloop = try ContractTable.field(o["gloop"]?.stringValue, "gloop", "PaintUILabelsImpastoTools")
+        trowel = try ContractTable.field(o["trowel"]?.stringValue, "trowel", "PaintUILabelsImpastoTools")
         prism = try ContractTable.field(o["prism"]?.stringValue, "prism", "PaintUILabelsImpastoTools")
     }
 }
