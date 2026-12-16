@@ -904,6 +904,7 @@ export class VortexStrokeDriver {
       let material = init.relief.material;
       let film = preFilm ?? init.relief.film;
       let puff = init.relief.puff ?? null;
+      let puffStyle = init.relief.puffStyle ?? null;
       let wax = init.relief.wax ?? null;
       let flock = init.relief.flock ?? null;
       let reflection = init.relief.reflection ?? null;
@@ -928,6 +929,11 @@ export class VortexStrokeDriver {
           const wPuff = warpTiledSurfaceNearest(puff, field, { offset: init.offset, selection: init.selection });
           puff = wPuff.surface;
           warpBounds = unionRect(warpBounds, wPuff.bounds);
+        }
+        if (puffStyle) {
+          const wPuffStyle = warpTiledSurfaceNearest(puffStyle, field, { offset: init.offset, selection: init.selection });
+          puffStyle = wPuffStyle.surface;
+          warpBounds = unionRect(warpBounds, wPuffStyle.bounds);
         }
         if (wax) {
           const wWax = warpTiledSurfaceNearest(wax, field, { offset: init.offset, selection: init.selection });
@@ -956,12 +962,13 @@ export class VortexStrokeDriver {
         surfaceDiffers(material, init.relief.material) ||
         surfaceDiffers(film, init.relief.film) ||
         (puff !== null && surfaceDiffers(puff, init.relief.puff!)) ||
+        (puffStyle !== null && surfaceDiffers(puffStyle, init.relief.puffStyle!)) ||
         (wax !== null && surfaceDiffers(wax, init.relief.wax!)) ||
         (flock !== null && surfaceDiffers(flock, init.relief.flock!)) ||
         (reflection !== null && surfaceDiffers(reflection, init.relief.reflection!)) ||
         (sculpt !== null && surfaceDiffers(sculpt, init.relief.sculpt!));
       if (reliefChanged) {
-        this.warpedRelief = { height, material, film, ...(puff ? { puff } : {}), ...(wax ? { wax } : {}), ...(flock ? { flock } : {}), ...(reflection ? { reflection } : {}), ...(sculpt ? { sculpt } : {}) };
+        this.warpedRelief = { height, material, film, ...(puff ? { puff } : {}), ...(puffStyle ? { puffStyle } : {}), ...(wax ? { wax } : {}), ...(flock ? { flock } : {}), ...(reflection ? { reflection } : {}), ...(sculpt ? { sculpt } : {}) };
       }
     }
 

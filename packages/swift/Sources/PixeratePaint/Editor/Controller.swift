@@ -738,7 +738,7 @@ public final class PaintEditorController {
                     if let m = next.groundMemory?.get(id), dx != 0 || dy != 0 { var g = next.groundMemory!; g.set(id, translateSurface(m, dx, dy)); d.groundMemory = g }
                     if let ch = next.thick?.get(id), (dx != 0 || dy != 0) {
                         var t = next.thick!
-                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }, reflection: ch.reflection.map { translateSurface($0, dx, dy) }, sculpt: ch.sculpt.map { translateSurface($0, dx, dy) }))
+                        t.set(id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, puffStyle: ch.puffStyle.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }, reflection: ch.reflection.map { translateSurface($0, dx, dy) }, sculpt: ch.sculpt.map { translateSurface($0, dx, dy) }))
                         d.thick = t
                     }
                 }
@@ -2034,7 +2034,7 @@ public final class PaintEditorController {
                 o.layers = mapLayer(doc.layers, moved.id) { _ in moved }
                 if let ch = doc.thick?.get(moved.id) {
                     var t = doc.thick!
-                    t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }, reflection: ch.reflection.map { translateSurface($0, dx, dy) }, sculpt: ch.sculpt.map { translateSurface($0, dx, dy) }))
+                    t.set(moved.id, ThickChannels(height: translateSurface(ch.height, dx, dy), material: translateSurface(ch.material, dx, dy), film: translateSurface(ch.film, dx, dy), puff: ch.puff.map { translateSurface($0, dx, dy) }, puffStyle: ch.puffStyle.map { translateSurface($0, dx, dy) }, wax: ch.wax.map { translateSurface($0, dx, dy) }, flock: ch.flock.map { translateSurface($0, dx, dy) }, reflection: ch.reflection.map { translateSurface($0, dx, dy) }, sculpt: ch.sculpt.map { translateSurface($0, dx, dy) }))
                     o.thick = t
                 }
                 if let c = doc.cultures?.get(moved.id) {

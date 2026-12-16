@@ -35,7 +35,7 @@ import {
   type FerroLayerInput,
 } from './ferro';
 import { hash2 } from './noise';
-import { emptyPuff, PuffBuffer } from './puff';
+import { emptyPuff, PUFF_MARSHMALLOW_GLOSS, PuffBuffer, puffSmax } from './puff';
 import { emptyWax, waxBytes } from './wax';
 import { eraseFlockPixel, flockDirection, flockPileByte, layFlockPixel, velvetShade } from './flock';
 import { ageKey, carveAgeCrackHeightTile, isAgeActive, type PaintAgeSettings } from './age';
@@ -106,6 +106,8 @@ export interface ThickChannels {
   film: TiledSurface;
   /** Unpuffed puff paint per pixel (4 channels: R charge, G expansion, B threshold, A foam; see `puff.ts`), when any. */
   puff?: TiledSurface;
+  /** Unpuffed puff style mask per pixel (1 channel: 0..127 porous, 128..255 marshmallow), when any. */
+  puffStyle?: TiledSurface;
   /** Encaustic wax per pixel (4 channels: R amount, G melt point, B flow, A blend; see `wax.ts`), when any. */
   wax?: TiledSurface;
   /** Flocked velvet per pixel (4 channels: R amount, G/B pile direction x/y, A pile length and sheen; see `flock.ts`), when any. */
@@ -121,7 +123,7 @@ export function emptyThickChannels(): ThickChannels {
 }
 
 export function hasThickChannels(ch: ThickChannels | undefined): boolean {
-  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0 || (ch.wax?.tiles.size ?? 0) > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.sculpt?.tiles.size ?? 0) > 0));
+  return Boolean(ch && (ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.puff?.tiles.size ?? 0) > 0 || (ch.puffStyle?.tiles.size ?? 0) > 0 || (ch.wax?.tiles.size ?? 0) > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.sculpt?.tiles.size ?? 0) > 0));
 }
 
 /** Height in pixels of the full 0..255 range, for the slopes. */
@@ -1193,6 +1195,7 @@ interface CopyState {
   /** Height patch carried by the knife. */
   carried: Float32Array | null;
   amount: number;
+  lastMarshmallowDist: number;
 }
 
 /** One impasto stroke: colour through the exchange, height and material into live channel tiles. */
@@ -1205,9 +1208,11 @@ export class ThickStrokeDriver {
   private readonly material = new Map<TileKey, Uint8ClampedArray>();
   private readonly reflection = new Map<TileKey, Uint8ClampedArray>();
   private readonly sculpt = new Map<TileKey, Uint8ClampedArray>();
+  private readonly puffStyle = new Map<TileKey, Uint8ClampedArray>();
   private readonly film: FilmBuffer | null;
   private readonly puff: PuffBuffer | null;
   private readonly instantPuff: boolean;
+  private readonly marshmallowInstant: boolean;
   private readonly wax: PuffBuffer | null;
   private readonly waxBytes: [number, number, number] | null;
   private readonly paint: RgbTriple = [0, 0, 0];
@@ -1230,13 +1235,15 @@ export class ThickStrokeDriver {
       smudge: b.impasto.tool === 'knife' ? new SmudgeTip({ strength: 0.85, length: 0.6 + 0.38 * b.impasto.drag, mixing: b.behavior.mixing }, b.tip.size * 1.2) : null,
       carried: null,
       amount: 1,
+      lastMarshmallowDist: -1e9,
     });
     // A closed portal exit (#1011) builds its state, smudge patch included, when it opens.
     this.states = copies.map((c, i) => ((c.from ?? 0) === 0 ? this.makeState(i) : null));
     this.medium = new TileMedium(init.target, {});
     this.film = b.iridescence || b.glitter || b.flock ? new FilmBuffer(init.channels.film, init.target.offset, null, init.channels.flock ?? null) : null;
-    this.instantPuff = Boolean(b.puff?.instant);
-    this.puff = b.puff ? new PuffBuffer(this.instantPuff ? emptyPuff() : (init.channels.puff ?? emptyPuff()), init.target.offset) : null;
+    this.marshmallowInstant = Boolean(b.puff?.style === 'marshmallow' && b.puff.instant);
+    this.instantPuff = Boolean(b.puff?.instant && !this.marshmallowInstant);
+    this.puff = b.puff && !this.marshmallowInstant ? new PuffBuffer(this.instantPuff ? emptyPuff() : (init.channels.puff ?? emptyPuff()), init.target.offset) : null;
     this.wax = b.encaustic ? new PuffBuffer(init.channels.wax ?? emptyWax(), init.target.offset) : null;
     this.waxBytes = b.encaustic ? waxBytes(b.encaustic) : null;
     const isTrowel = b.impasto.tool === 'trowel';
@@ -1303,12 +1310,19 @@ export class ThickStrokeDriver {
       if (t) sTiles.set(k, t);
       else sTiles.delete(k);
     }
+    const psTiles = new Map(this.init.channels.puffStyle?.tiles ?? []);
+    for (const [k, d] of this.puffStyle) {
+      const t = finishTile(new Uint8ClampedArray(d), 1, 0);
+      if (t) psTiles.set(k, t);
+      else psTiles.delete(k);
+    }
     void this.version;
     return {
       height: new TiledSurface(1, h, 0),
       material: new TiledSurface(4, m, 0),
       film: this.film ? this.film.surface() : this.init.channels.film,
       ...(!this.instantPuff && this.puff ? { puff: this.puff.surface() } : this.init.channels.puff ? { puff: this.init.channels.puff } : {}),
+      ...(psTiles.size ? { puffStyle: new TiledSurface(1, psTiles, 0) } : {}),
       ...(this.wax ? { wax: this.wax.surface() } : this.init.channels.wax ? { wax: this.init.channels.wax } : {}),
       ...((this.film?.flockSurface() ?? this.init.channels.flock) ? { flock: (this.film?.flockSurface() ?? this.init.channels.flock)! } : {}),
       ...(rTiles.size ? { reflection: new TiledSurface(1, rTiles, 0) } : {}),
@@ -1367,6 +1381,18 @@ export class ThickStrokeDriver {
     return t;
   }
 
+  private puffStyleTile(tx: number, ty: number): Uint8ClampedArray {
+    const key = tileKeyIn(tx, ty);
+    if (key < 0) return outsideTile(1);
+    let t = this.puffStyle.get(key);
+    if (!t) {
+      const base = this.init.channels.puffStyle?.tiles.get(key);
+      t = base ? new Uint8ClampedArray(expand(base, 1)) : new Uint8ClampedArray(TILE * TILE);
+      this.puffStyle.set(key, t);
+    }
+    return t;
+  }
+
   private getH(x: number, y: number): number {
     const t = this.heightTile(Math.floor(x / TILE), Math.floor(y / TILE), false);
     return t ? t[(y & 255) * TILE + (x & 255)] : 0;
@@ -1412,17 +1438,25 @@ export class ThickStrokeDriver {
     for (const d of dabs) {
       const rect = dabRect(d, this.init.brush.tip.hardness);
       if (rect.width <= 0 || rect.height <= 0) continue;
-      this.dab(copy, d, rect);
-      rects.push(rect);
+      const dirty = this.dab(copy, d, rect);
+      if (dirty) rects.push(dirty);
       this.dabCount++;
     }
     if (dabs.length) this.version++;
   }
 
-  private dab(copy: number, d: PenDab, rect: RasterRect): void {
+  private dab(copy: number, d: PenDab, rect: RasterRect): RasterRect | null {
     const b = this.init.brush;
     const im = b.impasto;
     const st = this.state(copy);
+    const nxs = Math.sin(d.direction);
+    const nys = Math.cos(d.direction);
+    const r = Math.max(0.5, d.radius);
+    if (this.marshmallowInstant) {
+      const stepDist = Math.max(2, r * (0.48 - 0.16 * (b.puff?.foam ?? 0.5)));
+      if (d.travel - st.lastMarshmallowDist < stepDist) return null;
+      st.lastMarshmallowDist = d.travel;
+    }
     const n = rect.width * rect.height;
     if (this.tip.length < n) this.tip = new Float32Array(n);
     const tip = this.tip.subarray(0, n);
@@ -1438,10 +1472,6 @@ export class ThickStrokeDriver {
     }
     const off = this.init.target.offset;
     const k = Math.min(1, d.alpha * d.opacity * b.tip.opacity) * st.amount;
-    // Across-the-stroke coordinate for bristle ridges and the roller's stipple.
-    const nxs = Math.sin(d.direction);
-    const nys = Math.cos(d.direction);
-    const r = Math.max(0.5, d.radius);
 
     if (im.tool === 'knife') {
       // Scrape: the relief flattens towards its low points and is dragged along; the paint smears.
@@ -1451,9 +1481,12 @@ export class ThickStrokeDriver {
       this.paintReflection(rect, tip, k * 0.6, im.reflection);
       this.paintSculpt(rect, tip, k * 0.6, im.sculpt);
       this.film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction);
-      if (this.puff && b.puff) this.puff.deposit(rect, tip, k * 0.6, b.puff, d);
+      if (this.puff && b.puff) {
+        this.puff.deposit(rect, tip, k * 0.6, b.puff, d);
+        if (b.puff.style === 'marshmallow') this.paintPuffStyle(rect, tip, k * 0.6);
+      }
       if (this.wax) this.wax.depositBytes(rect, tip, k * 0.6, this.waxBytes!, d);
-      return;
+      return rect;
     }
     const thick = im.thickness * (1 - 0.8 * im.thinner);
     // The paint runs out along the stroke (a knife carries none, so it never runs out).
@@ -1476,6 +1509,9 @@ export class ThickStrokeDriver {
     ex.pickUp(this.medium.sample(rect, tip));
     const total = ex.paint(this.paint);
     ex.drain();
+    if (this.marshmallowInstant) {
+      return this.applyMarshmallowDab(d, k, flow, nxs, nys, r);
+    }
     const dep = Math.min(1, total) * k * (1 - 0.5 * im.thinner) * flow;
     const seed = this.init.seed;
     if (dep > 0) {
@@ -1577,8 +1613,153 @@ export class ThickStrokeDriver {
     this.paintReflection(rect, tip, k, im.reflection);
     this.paintSculpt(rect, tip, k, im.sculpt);
     this.film?.depositFor(b, rect, tip, k, d.pressure, d.direction);
-    if (this.puff && b.puff) this.puff.deposit(rect, tip, k, b.puff, d);
+    if (this.puff && b.puff) {
+      this.puff.deposit(rect, tip, k, b.puff, d);
+      if (b.puff.style === 'marshmallow') this.paintPuffStyle(rect, tip, k);
+    }
     if (this.wax) this.wax.depositBytes(rect, tip, k, this.waxBytes!, d);
+    return rect;
+  }
+
+  private applyMarshmallowDab(
+    d: PenDab,
+    k: number,
+    flow: number,
+    nxs: number,
+    nys: number,
+    r: number,
+  ): RasterRect {
+    const b = this.init.brush;
+    const im = b.impasto;
+    const ps = b.puff!;
+    const off = this.init.target.offset;
+    const seed = this.init.seed;
+    const sel = this.init.target.selection;
+    const expansion = ps.expansion;
+    const foam = ps.foam;
+
+    const spheres: Array<{ x: number; y: number; r: number; h: number }> = [];
+    const jA = (hash2(d.index, 1, seed) - 0.5) * 0.22 * r;
+    const jB = (hash2(d.index, 2, seed) - 0.5) * 0.34 * r * foam;
+    const s0r = r * (0.85 + 0.55 * expansion) * (0.88 + 0.24 * hash2(d.index, 3, seed));
+    const s0h = Math.min(255, Math.max(16, (170 + 85 * expansion) * Math.min(1, 0.35 + 0.65 * d.pressure) * k));
+    spheres.push({ x: d.x + nys * jA + nxs * jB, y: d.y - nxs * jA + nys * jB, r: s0r, h: s0h });
+
+    let side1 = 1;
+    if (foam >= 0.25) {
+      side1 = hash2(d.index, 4, seed) > 0.5 ? 1 : -1;
+      const off1 = r * (0.45 + 0.45 * hash2(d.index, 5, seed)) * side1;
+      const s1r = r * (0.6 + 0.5 * expansion) * (0.7 + 0.35 * hash2(d.index, 6, seed));
+      const s1h = s0h * (0.72 + 0.22 * hash2(d.index, 7, seed));
+      spheres.push({ x: d.x + nxs * off1, y: d.y + nys * off1, r: s1r, h: s1h });
+    }
+    if (foam >= 0.65) {
+      const side2 = -side1;
+      const off2 = r * (0.4 + 0.45 * hash2(d.index, 8, seed)) * side2;
+      const s2r = r * (0.55 + 0.48 * expansion) * (0.65 + 0.35 * hash2(d.index, 9, seed));
+      const s2h = s0h * (0.68 + 0.24 * hash2(d.index, 10, seed));
+      spheres.push({ x: d.x + nxs * off2, y: d.y + nys * off2, r: s2r, h: s2h });
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const s of spheres) {
+      minX = Math.min(minX, Math.floor(s.x - s.r));
+      minY = Math.min(minY, Math.floor(s.y - s.r));
+      maxX = Math.max(maxX, Math.ceil(s.x + s.r));
+      maxY = Math.max(maxY, Math.ceil(s.y + s.r));
+    }
+    const sphereRect: RasterRect = {
+      x: minX,
+      y: minY,
+      width: Math.max(1, maxX - minX),
+      height: Math.max(1, maxY - minY),
+    };
+    const count = sphereRect.width * sphereRect.height;
+    const cov = new Float32Array(count);
+    const field = new Float32Array(count * 3);
+    const kIntra = 12 + 18 * foam;
+    const pr = this.paint[0];
+    const pg = this.paint[1];
+    const pb = this.paint[2];
+    const maxC = Math.max(0.05, pr, pg, pb);
+
+    for (let yy = 0, p = 0; yy < sphereRect.height; yy++) {
+      const dy = sphereRect.y + yy;
+      for (let xx = 0; xx < sphereRect.width; xx++, p++) {
+        const dx = sphereRect.x + xx;
+        const selMask = sel ? (dx >= 0 && dy >= 0 && dx < sel.width && dy < sel.height ? sel.data[dy * sel.width + dx] / 255 : 0) : 1;
+        if (selMask <= 0) continue;
+        let ch = 0;
+        let top1 = 0;
+        let top2 = 0;
+        for (const s of spheres) {
+          const sx = (dx + 0.5 - s.x) / Math.max(0.5, s.r);
+          const sy = (dy + 0.5 - s.y) / Math.max(0.5, s.r);
+          const u2 = sx * sx + sy * sy;
+          if (u2 >= 1) continue;
+          const lobe = s.h * Math.sqrt(1 - u2);
+          ch = ch === 0 ? lobe : puffSmax(ch, lobe, Math.min(kIntra, Math.min(ch, lobe) * 1.5));
+          if (lobe > top1) {
+            top2 = top1;
+            top1 = lobe;
+          } else if (lobe > top2) {
+            top2 = lobe;
+          }
+        }
+        if (ch <= 0.15) continue;
+        const lx = dx - off.x;
+        const ly = dy - off.y;
+        const h0 = this.getH(lx, ly);
+        const lobeSeam = top2 > 2 ? smoothstep(5.0, 0.2, top1 - top2) * 0.42 : 0;
+        const stackSeam = h0 > 4 && ch > h0 * 0.7 ? smoothstep(14, 0.5, Math.abs(ch - h0)) * 0.48 : 0;
+        const edgeCov = smoothstep(0.5, 16, ch) * selMask;
+        const kStack = Math.min(6, Math.min(h0, ch) * 0.8);
+        const merged = h0 === 0 ? ch : puffSmax(h0, ch, kStack);
+        this.setH(lx, ly, Math.round(Math.max(0, Math.min(255, h0 + (merged - h0) * selMask))));
+
+        const mt = this.materialTile(Math.floor(lx / TILE), Math.floor(ly / TILE));
+        const mi = ((ly & 255) * TILE + (lx & 255)) * 4;
+        const prevG = mt[mi + 3] === 0 ? 77 : mt[mi];
+        mt[mi] = Math.round(prevG + (PUFF_MARSHMALLOW_GLOSS - prevG) * edgeCov);
+        mt[mi + 1] = Math.round(mt[mi + 1] * (1 - edgeCov));
+        mt[mi + 2] = 0;
+        mt[mi + 3] = Math.max(mt[mi + 3], Math.round(255 * edgeCov));
+
+        if (im.sculpt > 0) {
+          const stTile = this.sculptTile(Math.floor(lx / TILE), Math.floor(ly / TILE));
+          const si = (ly & 255) * TILE + (lx & 255);
+          stTile[si] = Math.round(stTile[si] + (im.sculpt * 255 - stTile[si]) * edgeCov);
+        }
+
+        const seam = Math.max(lobeSeam, stackSeam);
+        const sssAmount = Math.max(0, Math.min(0.85, seam * 1.15 + (1 - Math.min(1, ch / 120)) * 0.28));
+        for (let c = 0; c < 3; c++) {
+          const baseC = this.paint[c];
+          const crown = baseC + (1 - baseC) * 0.24;
+          const sss = baseC * (0.62 + 0.28 * (baseC / maxC));
+          field[p * 3 + c] = Math.max(0, Math.min(1, crown * (1 - sssAmount) + sss * sssAmount));
+        }
+        cov[p] = edgeCov * Math.min(1, k) * flow;
+      }
+    }
+    this.medium.deposit(sphereRect, cov, 1, this.paint, null, field);
+    return sphereRect;
+  }
+
+  private paintPuffStyle(rect: RasterRect, tip: Float32Array, k: number): void {
+    const off = this.init.target.offset;
+    for (let yy = 0, p = 0; yy < rect.height; yy++) {
+      for (let xx = 0; xx < rect.width; xx++, p++) {
+        if (tip[p] * k <= 0) continue;
+        const lx = rect.x + xx - off.x;
+        const ly = rect.y + yy - off.y;
+        const t = this.puffStyleTile(Math.floor(lx / TILE), Math.floor(ly / TILE));
+        t[(ly & 255) * TILE + (lx & 255)] = 255;
+      }
+    }
   }
 
   /** The knife: flattens the relief under it and carries some of it along (a patch, like a smudge). */
@@ -1707,16 +1888,21 @@ export interface SavedThickChannels {
   reflection?: string;
   /** Greyscale PNG of the sculptural heavy-body depth (0..255), when any. */
   sculpt?: string;
+  /** Greyscale PNG of the unpuffed puff style mask (0..127 porous, 128..255 marshmallow), when any. */
+  puffStyle?: string;
 }
 
 /** Channels → saved form (`null` when there is no relief, film, puff, wax, flock, reflection or sculpt). */
 export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
   const b = unionRects(
     unionRects(
-      unionRects(unionRects(unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null), ch.wax?.bounds ?? null), ch.flock?.bounds ?? null),
-      ch.reflection?.bounds ?? null,
+      unionRects(
+        unionRects(unionRects(unionRects(unionRects(ch.height.bounds, ch.film.bounds), ch.puff?.bounds ?? null), ch.wax?.bounds ?? null), ch.flock?.bounds ?? null),
+        ch.reflection?.bounds ?? null,
+      ),
+      ch.sculpt?.bounds ?? null,
     ),
-    ch.sculpt?.bounds ?? null,
+    ch.puffStyle?.bounds ?? null,
   );
   if (!b) return null;
   const out: SavedThickChannels = {
@@ -1730,6 +1916,7 @@ export function thickToJSON(ch: ThickChannels): SavedThickChannels | null {
   if (ch.flock?.bounds) out.flock = pngDataUrl(b.width, b.height, readRegion(ch.flock, b), 4);
   if (ch.reflection?.bounds) out.reflection = pngDataUrl(b.width, b.height, readRegion(ch.reflection, b), 1);
   if (ch.sculpt?.bounds) out.sculpt = pngDataUrl(b.width, b.height, readRegion(ch.sculpt, b), 1);
+  if (ch.puffStyle?.bounds) out.puffStyle = pngDataUrl(b.width, b.height, readRegion(ch.puffStyle, b), 1);
   return out;
 }
 
@@ -1774,11 +1961,17 @@ export function thickFromJSON(raw: unknown): ThickChannels {
     const sd = p.channels === 1 ? p.data : Uint8ClampedArray.from({ length: p.width * p.height }, (_, i) => p.data[i * 4]);
     return surfaceFromSavedPixels({ width: p.width, height: p.height, data: sd }, 1, r.rect.x, r.rect.y);
   })() : null;
+  const puffStyle = typeof r.puffStyle === 'string' ? (() => {
+    const p = decode(r.puffStyle, true);
+    const sd = p.channels === 1 ? p.data : Uint8ClampedArray.from({ length: p.width * p.height }, (_, i) => p.data[i * 4]);
+    return surfaceFromSavedPixels({ width: p.width, height: p.height, data: sd }, 1, r.rect.x, r.rect.y);
+  })() : null;
   return {
     height: surfaceFromSavedPixels({ width: h.width, height: h.height, data: hd }, 1, r.rect.x, r.rect.y),
     material: surfaceFromSavedPixels({ width: m.width, height: m.height, data: m.data }, 4, r.rect.x, r.rect.y),
     film,
     ...(puff && puff.tiles.size ? { puff } : {}),
+    ...(puffStyle && puffStyle.tiles.size ? { puffStyle } : {}),
     ...(wax && wax.tiles.size ? { wax } : {}),
     ...(flock && flock.tiles.size ? { flock } : {}),
     ...(reflection && reflection.tiles.size ? { reflection } : {}),

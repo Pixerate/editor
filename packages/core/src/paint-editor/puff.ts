@@ -28,14 +28,18 @@ const THRESHOLD_MIN = 0.05;
 const THRESHOLD_SPAN = 0.9;
 /** How much of the low relief under it a full puff levels (the foam swells over brush ridges). */
 const PUFF_LEVEL = 0.6;
-/** Gloss (0..255) a fully puffed pixel ends at: matte foam. */
+/** Gloss (0..255) a fully puffed porous pixel ends at: matte foam. */
 const PUFF_GLOSS = 10;
+/** Gloss (0..255) a fully puffed marshmallow pixel ends at: soft satin skin. */
+export const PUFF_MARSHMALLOW_GLOSS = 44;
 /** How much paler fully puffed paint turns (0..1 toward white). */
 const PUFF_PALE = 0.2;
 /** Size of the foam's cells in pixels. */
 const FOAM_CELL = 4;
 /** Size of macro pillowed foam lobes in pixels. */
 const LOBE_CELL = 11;
+/** Cell size (px) of smooth billowing marshmallow blobs. */
+const MARSHMALLOW_CELL = 16;
 
 const full = (t: Tile, channels: 1 | 4): Uint8ClampedArray => {
   if (t.data.length === TILE * TILE * channels) return t.data;
@@ -84,6 +88,50 @@ export function puffFoamAt(x: number, y: number): number {
     }
   }
   return Math.max(0, 1 - best / 0.5);
+}
+
+/** Polynomial smooth maximum (`k` = blend radius; returns `Math.max(a, b)` when `k <= 0`). */
+export function puffSmax(a: number, b: number, k: number): number {
+  if (k <= 0) return Math.max(a, b);
+  const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k));
+  return a + (b - a) * h + k * h * (1 - h);
+}
+
+/**
+ * Coarse smooth marshmallow metaball field at layer pixel `(x, y)`: billows in soft rounded
+ * domes fused with `puffSmax` (`dome` 0..1) and returns a seam pinch (`crease` 0..1) where two
+ * neighbouring lobes kiss without breaking the smooth surface into pores.
+ */
+export function puffMarshmallowAt(x: number, y: number): { dome: number; crease: number } {
+  const fx = x / MARSHMALLOW_CELL;
+  const fy = y / MARSHMALLOW_CELL;
+  const cx = Math.floor(fx);
+  const cy = Math.floor(fy);
+  let fused = 0;
+  let top1 = 0;
+  let top2 = 0;
+  const rad2 = 0.85;
+  for (let j = -1; j <= 1; j++) {
+    for (let i = -1; i <= 1; i++) {
+      const px = cx + i + 0.12 + 0.76 * hash2(cx + i, cy + j, 0x9fa);
+      const py = cy + j + 0.12 + 0.76 * hash2(cx + i, cy + j, 0x9fb);
+      const dx = px - fx;
+      const dy = py - fy;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= rad2) continue;
+      const lobe = Math.sqrt(Math.max(0, 1 - d2 / rad2));
+      fused = fused === 0 ? lobe : puffSmax(fused, lobe, 0.22);
+      if (lobe > top1) {
+        top2 = top1;
+        top1 = lobe;
+      } else if (lobe > top2) {
+        top2 = lobe;
+      }
+    }
+  }
+  const dome = Math.max(0, Math.min(1, fused));
+  const crease = top2 > 0.08 ? Math.max(0, Math.min(1, 1 - (top1 - top2) / 0.24)) : 0;
+  return { dome, crease: crease * crease };
 }
 
 /**
@@ -240,6 +288,7 @@ export function bakePuff(color: TiledSurface, ch: ThickChannels, offset: { x: nu
   const puff = ch.puff;
   if (!puff || puff.tiles.size === 0 || field.max <= 0) return null;
   const puffOut = new Map(puff.tiles);
+  const puffStyleOut = ch.puffStyle?.tiles.size ? new Map(ch.puffStyle.tiles) : null;
   const heightOut = new Map(ch.height.tiles);
   const materialOut = new Map(ch.material.tiles);
   const colorOut = new Map(color.tiles);
@@ -252,6 +301,9 @@ export function bakePuff(color: TiledSurface, ch: ThickChannels, offset: { x: nu
     const tx = (key % 65536) - 32768;
     const ty = Math.floor(key / 65536) - 32768;
     const p = new Uint8ClampedArray(full(tile, 4));
+    const psTile = puffStyleOut?.get(key) ?? null;
+    let ps = psTile ? new Uint8ClampedArray(full(psTile, 1)) : null;
+    let psChanged = false;
     let h: Uint8ClampedArray | null = null;
     let m: Uint8ClampedArray | null = null;
     let c: Uint8ClampedArray | null = null;
@@ -261,7 +313,13 @@ export function bakePuff(color: TiledSurface, ch: ThickChannels, offset: { x: nu
         const q = yy * TILE + xx;
         const i = q * 4;
         const charge = p[i];
-        if (charge === 0) continue;
+        if (charge === 0) {
+          if (ps && ps[q] !== 0) {
+            ps[q] = 0;
+            psChanged = true;
+          }
+          continue;
+        }
         const expansion = p[i + 1] / 255;
         const threshold = puffThresholdOf(p[i + 2]);
         const foam = p[i + 3] / 255;
@@ -274,8 +332,14 @@ export function bakePuff(color: TiledSurface, ch: ThickChannels, offset: { x: nu
         const spent = Math.max(1, Math.round(charge * f));
         const used = spent / 255;
         const left = charge - spent;
-        if (left <= 0) p.fill(0, i, i + 4);
-        else p[i] = left;
+        const isMarshmallow = Boolean(ps && ps[q] > 127);
+        if (left <= 0) {
+          p.fill(0, i, i + 4);
+          if (ps && ps[q] !== 0) {
+            ps[q] = 0;
+            psChanged = true;
+          }
+        } else p[i] = left;
         changed = true;
         if (!h) h = new Uint8ClampedArray(heightOut.get(key) ? full(heightOut.get(key)!, 1) : new Uint8ClampedArray(TILE * TILE));
         if (!m) m = new Uint8ClampedArray(materialOut.get(key) ? full(materialOut.get(key)!, 4) : new Uint8ClampedArray(TILE * TILE * 4));
@@ -283,33 +347,56 @@ export function bakePuff(color: TiledSurface, ch: ThickChannels, offset: { x: nu
           const ct = colorOut.get(key);
           c = ct ? new Uint8ClampedArray(full(ct, 4)) : null;
         }
-        // Height: multi-scale pillowed dome broken by cellular pores and fine surface grain.
-        const dome = used * (1.35 - 0.35 * used);
-        const bubbles = puffFoamAt(lx, ly);
-        const lobe = puffLobeAt(lx, ly);
-        const pore = Math.max(0, 1 - bubbles / 0.45);
-        const poreCarve = pore * pore;
-        const grain = hash2(lx, ly, 0x9f3) - 0.5;
-        const pillow = 0.88 + 0.12 * Math.sqrt(lobe);
-        const foamRelief = 1 - foam * (0.22 * (1 - Math.sqrt(bubbles)) + 0.42 * poreCarve);
-        // The foam swells the paint toward the top of the height range, so it ends higher than it was
-        // however thick it went on (brush ridges under it soften as it swells over them).
-        const rise = Math.max(0, dome * expansion * PUFF_RISE * pillow * foamRelief + foam * 0.025 * grain * used);
-        const base = h[q] * (1 - PUFF_LEVEL * (spent / charge) * (1 - h[q] / 255));
-        h[q] = Math.max(h[q], Math.min(255, Math.round(base + (255 - base) * rise)));
-        // Material: matte foam, no metal; a pixel with no material yet becomes solid matte. `k` is
-        // the share of this pixel's charge spent now.
         const k = spent / charge;
         const gloss = m[i + 3] === 0 ? 77 : m[i];
-        m[i] = Math.round(gloss + (PUFF_GLOSS - gloss) * k);
-        m[i + 1] = Math.round(m[i + 1] * (1 - k));
-        if (m[i + 3] === 0) m[i + 3] = 255;
-        // Colour: the foam scatters light so peaks turn paler while deep carved pores catch cavity AO.
-        const poreAo = 1 - 0.28 * foam * poreCarve * k;
-        if (c && c[i + 3] > 0) {
-          for (let j = 0; j < 3; j++) {
-            const pale = c[i + j] + (255 - c[i + j]) * PUFF_PALE * k;
-            c[i + j] = Math.round(pale * poreAo);
+        if (isMarshmallow) {
+          const mm = puffMarshmallowAt(lx, ly);
+          const dome = Math.pow(used, 0.72);
+          const lobe = 0.72 + 0.28 * mm.dome;
+          const rise = Math.max(0, dome * expansion * 0.92 * lobe);
+          const base = h[q] * (1 - 0.75 * k * (1 - h[q] / 255));
+          h[q] = Math.max(h[q], Math.min(255, Math.round(base + (255 - base) * rise)));
+          m[i] = Math.round(gloss + (PUFF_MARSHMALLOW_GLOSS - gloss) * k);
+          m[i + 1] = Math.round(m[i + 1] * (1 - k));
+          if (m[i + 3] === 0) m[i + 3] = 255;
+          if (c && c[i + 3] > 0) {
+            const maxC = Math.max(1, c[i], c[i + 1], c[i + 2]);
+            const pale = 0.26 * (1 - mm.crease) * k;
+            const sssW = Math.min(0.85, (mm.crease * 0.9 + (1 - mm.dome) * 0.35) * k);
+            for (let j = 0; j < 3; j++) {
+              const chC = c[i + j];
+              const crownC = chC + (255 - chC) * pale;
+              const sssC = chC * (0.62 + 0.28 * (chC / maxC));
+              c[i + j] = Math.round(Math.max(0, Math.min(255, crownC * (1 - sssW) + sssC * sssW)));
+            }
+          }
+        } else {
+          // Height: multi-scale pillowed dome broken by cellular pores and fine surface grain.
+          const dome = used * (1.35 - 0.35 * used);
+          const bubbles = puffFoamAt(lx, ly);
+          const lobe = puffLobeAt(lx, ly);
+          const pore = Math.max(0, 1 - bubbles / 0.45);
+          const poreCarve = pore * pore;
+          const grain = hash2(lx, ly, 0x9f3) - 0.5;
+          const pillow = 0.88 + 0.12 * Math.sqrt(lobe);
+          const foamRelief = 1 - foam * (0.22 * (1 - Math.sqrt(bubbles)) + 0.42 * poreCarve);
+          // The foam swells the paint toward the top of the height range, so it ends higher than it was
+          // however thick it went on (brush ridges under it soften as it swells over them).
+          const rise = Math.max(0, dome * expansion * PUFF_RISE * pillow * foamRelief + foam * 0.025 * grain * used);
+          const base = h[q] * (1 - PUFF_LEVEL * k * (1 - h[q] / 255));
+          h[q] = Math.max(h[q], Math.min(255, Math.round(base + (255 - base) * rise)));
+          // Material: matte foam, no metal; a pixel with no material yet becomes solid matte. `k` is
+          // the share of this pixel's charge spent now.
+          m[i] = Math.round(gloss + (PUFF_GLOSS - gloss) * k);
+          m[i + 1] = Math.round(m[i + 1] * (1 - k));
+          if (m[i + 3] === 0) m[i + 3] = 255;
+          // Colour: the foam scatters light so peaks turn paler while deep carved pores catch cavity AO.
+          const poreAo = 1 - 0.28 * foam * poreCarve * k;
+          if (c && c[i + 3] > 0) {
+            for (let j = 0; j < 3; j++) {
+              const pale = c[i + j] + (255 - c[i + j]) * PUFF_PALE * k;
+              c[i + j] = Math.round(pale * poreAo);
+            }
           }
         }
         pixels++;
@@ -321,10 +408,15 @@ export function bakePuff(color: TiledSurface, ch: ThickChannels, offset: { x: nu
         if (dy > y1) y1 = dy;
       }
     }
-    if (!changed) continue;
+    if (!changed && !psChanged) continue;
     const pt = finishTile(p, 4, 0);
     if (pt) puffOut.set(key, pt);
     else puffOut.delete(key);
+    if (puffStyleOut && psChanged && ps) {
+      const pst = finishTile(ps, 1, 0);
+      if (pst) puffStyleOut.set(key, pst);
+      else puffStyleOut.delete(key);
+    }
     if (h) {
       const ht = finishTile(h, 1, 0);
       if (ht) heightOut.set(key, ht);
@@ -341,14 +433,19 @@ export function bakePuff(color: TiledSurface, ch: ThickChannels, offset: { x: nu
     }
   }
   if (pixels === 0) return null;
+  const thickOut: ThickChannels = {
+    ...ch,
+    height: new TiledSurface(1, heightOut, 0),
+    material: new TiledSurface(4, materialOut, 0),
+    puff: new TiledSurface(4, puffOut, 0),
+  };
+  if (puffStyleOut) {
+    if (puffStyleOut.size) thickOut.puffStyle = new TiledSurface(1, puffStyleOut, 0);
+    else delete thickOut.puffStyle;
+  }
   return {
     color: new TiledSurface(4, colorOut, color.defaultValue),
-    thick: {
-      ...ch,
-      height: new TiledSurface(1, heightOut, 0),
-      material: new TiledSurface(4, materialOut, 0),
-      puff: new TiledSurface(4, puffOut, 0),
-    },
+    thick: thickOut,
     bounds: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 },
     pixels,
   };

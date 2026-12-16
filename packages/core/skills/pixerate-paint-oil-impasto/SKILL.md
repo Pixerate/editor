@@ -73,7 +73,7 @@ This skill is the method. `pixerate-paint-editor` has the full tool reference an
 | A metallic highlight | `metallic-paint` |
 | Iridescent structural colour (beetle shell, soap film, pearl glaze) | `scarab-lacquer`, `soap-film`, `pearl-glaze` (or `iridescence` facet); tilt view with `set_view_tilt` |
 | Glitter or flaked paint (craft glitter, metal flake, holographic) | `fine-glitter`, `gold-glitter`, `holographic-glitter` (or the `glitter` facet; `colourshift-flake` for flaked colourshift); check it at two or three `set_view_tilt` angles, since only a few flakes flash at any one angle |
-| Puff paint (3D fabric paint, raised dots and lettering) | `puff-paint`, `foamy-puff` or `quick-puff` (or the `puff` facet on a thick brush); paint the lines, then `paint_heat` over them to puff them, and read `puffed` in its result to check what rose. To skip the heat, use `cloud-puff` (pillowy) or `sponge-puff` (porous), or set `puff.instant: true`: each stroke puffs as it finishes |
+| Puff paint (3D fabric paint, raised dots, spongy foam or smooth marshmallow clouds) | Porous heat-activated: `puff-paint`, `foamy-puff`, `quick-puff`; porous auto-puff: `cloud-puff`, `sponge-puff`; smooth billowing marshmallow / expanding foam: `marshmallow-puff` (auto-puff) or `expanding-foam` (heat with `paint_heat`). Set `puff.style` (`"porous"` or `"marshmallow"`) on custom puff brushes. |
 | Paint that stays exactly as laid | `set_instant_dry` on |
 
 ## Recipes

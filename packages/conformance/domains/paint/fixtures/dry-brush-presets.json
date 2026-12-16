@@ -1773,6 +1773,36 @@
               "category": "impasto",
               "engine": "impasto",
               "family": "reactive",
+              "id": "marshmallow-puff",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Marshmallow puff",
+              "size": 28,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
+              "id": "expanding-foam",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Expanding foam",
+              "size": 24,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "puff"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "reactive",
               "id": "encaustic-wax",
               "kind": "mark",
               "marks": "continuous",
@@ -2475,7 +2505,7 @@
             }
           ],
           "host": "paint",
-          "total": 165
+          "total": 167
         }
       }
     },

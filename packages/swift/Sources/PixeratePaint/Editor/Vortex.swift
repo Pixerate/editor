@@ -809,6 +809,7 @@ final class VortexStrokeDriver {
             var material = relief.material
             var film = preFilm ?? relief.film
             var puff = relief.puff
+            var puffStyle = relief.puffStyle
             var wax = relief.wax
             var flock = relief.flock
             var reflection = relief.reflection
@@ -824,6 +825,11 @@ final class VortexStrokeDriver {
                     let wPuff = warpTiledSurfaceNearest(p, field, warpOpts)
                     puff = wPuff.surface
                     warpBounds = unionRectOpt(warpBounds, wPuff.bounds)
+                }
+                if let ps = puffStyle {
+                    let wPuffStyle = warpTiledSurfaceNearest(ps, field, warpOpts)
+                    puffStyle = wPuffStyle.surface
+                    warpBounds = unionRectOpt(warpBounds, wPuffStyle.bounds)
                 }
                 if let w = wax {
                     let wWax = warpTiledSurfaceNearest(w, field, warpOpts)
@@ -852,12 +858,13 @@ final class VortexStrokeDriver {
                 surfaceDiffers(material, relief.material) ||
                 surfaceDiffers(film, relief.film) ||
                 (puff != nil && surfaceDiffers(puff!, relief.puff!)) ||
+                (puffStyle != nil && surfaceDiffers(puffStyle!, relief.puffStyle!)) ||
                 (wax != nil && surfaceDiffers(wax!, relief.wax!)) ||
                 (flock != nil && surfaceDiffers(flock!, relief.flock!)) ||
                 (reflection != nil && surfaceDiffers(reflection!, relief.reflection!)) ||
                 (sculpt != nil && surfaceDiffers(sculpt!, relief.sculpt!))
             if reliefChanged {
-                warpedRelief = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock, reflection: reflection, sculpt: sculpt)
+                warpedRelief = ThickChannels(height: height, material: material, film: film, puff: puff, puffStyle: puffStyle, wax: wax, flock: flock, reflection: reflection, sculpt: sculpt)
             }
         }
 

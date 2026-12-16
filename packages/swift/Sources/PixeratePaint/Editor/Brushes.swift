@@ -371,6 +371,8 @@ func readGlitter(_ raw: JSONValue?, _ base: GlitterSettings?) -> GlitterSettings
     )
 }
 
+public let PUFF_STYLES = ["porous", "marshmallow"]
+
 /**
  * Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat passes
  * its threshold (see `Puff.swift`).
@@ -384,29 +386,39 @@ public struct PuffSettings: Equatable, Sendable {
     public var foam: Double
     /// Puff immediately when each stroke finishes without needing heat (default false).
     public var instant: Bool
+    /// Surface style (`nil` / `"porous"` default matte foam, or `"marshmallow"` billowing metaball domes).
+    public var style: String?
 
-    public init(expansion: Double = 0.7, threshold: Double = 0.5, foam: Double = 0.5, instant: Bool = false) {
+    public init(expansion: Double = 0.7, threshold: Double = 0.5, foam: Double = 0.5, instant: Bool = false, style: String? = nil) {
         self.expansion = expansion
         self.threshold = threshold
         self.foam = foam
         self.instant = instant
+        self.style = style == "marshmallow" ? "marshmallow" : nil
     }
 
     var json: JSONValue {
         var o: JSONObject = ["expansion": .number(expansion), "threshold": .number(threshold), "foam": .number(foam)]
         if instant { o["instant"] = .bool(true) }
+        if let style { o["style"] = .string(style) }
         return .object(o)
     }
 }
 
-public let DEFAULT_PUFF = PuffSettings(expansion: 0.7, threshold: 0.5, foam: 0.5, instant: false)
+public let DEFAULT_PUFF = PuffSettings(expansion: 0.7, threshold: 0.5, foam: 0.5, instant: false, style: nil)
 
 func readPuff(_ raw: JSONValue?, _ base: PuffSettings?) -> PuffSettings? {
     guard let raw else { return base }
     if raw == .null { return nil }
     guard let r = raw.objectValue else { return base }
     let b = base ?? DEFAULT_PUFF
-    return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam), instant: boolValue(r["instant"], b.instant))
+    let style: String?
+    if let s = r["style"]?.stringValue {
+        style = s == "marshmallow" ? "marshmallow" : nil
+    } else {
+        style = b.style
+    }
+    return PuffSettings(expansion: unitValue(r["expansion"], b.expansion), threshold: rangeValue(r["threshold"], 0.05, 0.95, b.threshold), foam: unitValue(r["foam"], b.foam), instant: boolValue(r["instant"], b.instant), style: style)
 }
 
 /// Encaustic wax (#1082): thick paint that melts where the canvas is hot, flows and blends, then sets (see `Wax.swift`).

@@ -3487,6 +3487,14 @@
                   "instant": {
                     "type": "boolean",
                     "description": "Puff immediately when each stroke finishes without needing heat (default false)."
+                  },
+                  "style": {
+                    "type": "string",
+                    "enum": [
+                      "porous",
+                      "marshmallow"
+                    ],
+                    "description": "Surface style: \"porous\" (default, matte cellular foam) or \"marshmallow\" (smooth billowing metaball domes with satin skin and subsurface-scattered creases)."
                   }
                 },
                 "additionalProperties": false
@@ -6433,6 +6441,14 @@
                       "instant": {
                         "type": "boolean",
                         "description": "Puff immediately when each stroke finishes without needing heat (default false)."
+                      },
+                      "style": {
+                        "type": "string",
+                        "enum": [
+                          "porous",
+                          "marshmallow"
+                        ],
+                        "description": "Surface style: \"porous\" (default, matte cellular foam) or \"marshmallow\" (smooth billowing metaball domes with satin skin and subsurface-scattered creases)."
                       }
                     },
                     "additionalProperties": false
@@ -9124,6 +9140,14 @@
                       "instant": {
                         "type": "boolean",
                         "description": "Puff immediately when each stroke finishes without needing heat (default false)."
+                      },
+                      "style": {
+                        "type": "string",
+                        "enum": [
+                          "porous",
+                          "marshmallow"
+                        ],
+                        "description": "Surface style: \"porous\" (default, matte cellular foam) or \"marshmallow\" (smooth billowing metaball domes with satin skin and subsurface-scattered creases)."
                       }
                     },
                     "additionalProperties": false
@@ -12032,6 +12056,14 @@
                       "instant": {
                         "type": "boolean",
                         "description": "Puff immediately when each stroke finishes without needing heat (default false)."
+                      },
+                      "style": {
+                        "type": "string",
+                        "enum": [
+                          "porous",
+                          "marshmallow"
+                        ],
+                        "description": "Surface style: \"porous\" (default, matte cellular foam) or \"marshmallow\" (smooth billowing metaball domes with satin skin and subsurface-scattered creases)."
                       }
                     },
                     "additionalProperties": false
@@ -14622,6 +14654,14 @@
                       "instant": {
                         "type": "boolean",
                         "description": "Puff immediately when each stroke finishes without needing heat (default false)."
+                      },
+                      "style": {
+                        "type": "string",
+                        "enum": [
+                          "porous",
+                          "marshmallow"
+                        ],
+                        "description": "Surface style: \"porous\" (default, matte cellular foam) or \"marshmallow\" (smooth billowing metaball domes with satin skin and subsurface-scattered creases)."
                       }
                     },
                     "additionalProperties": false
@@ -23049,6 +23089,14 @@
                             "instant": {
                               "type": "boolean",
                               "description": "Puff immediately when each stroke finishes without needing heat (default false)."
+                            },
+                            "style": {
+                              "type": "string",
+                              "enum": [
+                                "porous",
+                                "marshmallow"
+                              ],
+                              "description": "Surface style: \"porous\" (default, matte cellular foam) or \"marshmallow\" (smooth billowing metaball domes with satin skin and subsurface-scattered creases)."
                             }
                           },
                           "additionalProperties": false
@@ -28945,6 +28993,14 @@
                   "instant": {
                     "type": "boolean",
                     "description": "Puff immediately when each stroke finishes without needing heat (default false)."
+                  },
+                  "style": {
+                    "type": "string",
+                    "enum": [
+                      "porous",
+                      "marshmallow"
+                    ],
+                    "description": "Surface style: \"porous\" (default, matte cellular foam) or \"marshmallow\" (smooth billowing metaball domes with satin skin and subsurface-scattered creases)."
                   }
                 },
                 "additionalProperties": false
@@ -31431,6 +31487,14 @@
                   "instant": {
                     "type": "boolean",
                     "description": "Puff immediately when each stroke finishes without needing heat (default false)."
+                  },
+                  "style": {
+                    "type": "string",
+                    "enum": [
+                      "porous",
+                      "marshmallow"
+                    ],
+                    "description": "Surface style: \"porous\" (default, matte cellular foam) or \"marshmallow\" (smooth billowing metaball domes with satin skin and subsurface-scattered creases)."
                   }
                 },
                 "additionalProperties": false

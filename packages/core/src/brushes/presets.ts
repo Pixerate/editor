@@ -845,6 +845,24 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     puff: { expansion: 0.9, foam: 1, instant: true },
     colour: { default: '#fb923c', palette: ['#fb923c', '#38bdf8', '#a3e635', '#c084fc', '#f8fafc'] },
   },
+  // Marshmallow puff: billowing smooth metaball foam spheres with satin skin and subsurface-scattered creases.
+  {
+    id: 'marshmallow-puff', name: 'Marshmallow puff', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 28, hardness: 0.9, spacing: 0.08 },
+    dynamics: { smoothing: 0.4, minSize: 0.25 },
+    behaviour: { surface: 'thick', thick: { applicator: 'gloop', thickness: 0.7, gloss: 0.2, load: 1, drag: 0.05 } },
+    puff: { style: 'marshmallow', expansion: 0.95, foam: 0.8, instant: true },
+    colour: { default: '#fbcfe8', palette: ['#fbcfe8', '#ffffff', '#bae6fd', '#fde68a', '#bbf7d0', '#ddd6fe'] },
+  },
+  // Expanding foam: heat-activated smooth marshmallow foam that stays flat until warmed, then billows cleanly.
+  {
+    id: 'expanding-foam', name: 'Expanding foam', kind: 'mark', medium: 'paint', variety: 'puff', family: 'reactive',
+    tip: { shape: 'round', size: 24, hardness: 0.9, spacing: 0.05 },
+    dynamics: { smoothing: 0.35, minSize: 0.4 },
+    behaviour: { surface: 'thick', thick: { applicator: 'tube', thickness: 0.55, gloss: 0.22, load: 1, drag: 0.1 } },
+    puff: { style: 'marshmallow', expansion: 0.92, threshold: 0.45, foam: 0.85 },
+    colour: { default: '#fef3c7', palette: ['#fef3c7', '#fbcfe8', '#e0f2fe', '#dcfce7', '#f3e8ff'] },
+  },
   // --- Encaustic wax: thick wax paint that melts, flows and blends when heated, then sets ---
   {
     id: 'encaustic-wax', name: 'Encaustic wax', kind: 'mark', medium: 'paint', variety: 'encaustic', family: 'reactive',

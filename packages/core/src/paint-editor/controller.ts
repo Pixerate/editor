@@ -2459,6 +2459,7 @@ export class PaintEditorController {
                 material: translateSurface(tc.material, ox, oy),
                 film: translateSurface(tc.film, ox, oy),
                 ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}),
+                ...(tc.puffStyle ? { puffStyle: translateSurface(tc.puffStyle, ox, oy) } : {}),
                 ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}),
                 ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}),
                 ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}),
@@ -5750,7 +5751,7 @@ export class PaintEditorController {
         const moveThick = (t: PaintDocumentState['thick']) => {
           const tc = t?.[layer.id];
           if (!tc) return t;
-          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}), ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}), ...(tc.sculpt ? { sculpt: translateSurface(tc.sculpt, ox, oy) } : {}) } };
+          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.puffStyle ? { puffStyle: translateSurface(tc.puffStyle, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}), ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}), ...(tc.sculpt ? { sculpt: translateSurface(tc.sculpt, ox, oy) } : {}) } };
         };
         this.doc = { ...this.doc, layers: mapLayer(this.doc.layers, layer.id, () => moved), ...(this.doc.thick?.[layer.id] ? { thick: moveThick(this.doc.thick) } : {}) };
         if (doc !== this.doc) doc = { ...doc, layers: mapLayer(doc.layers, layer.id, () => moved), ...(doc.thick?.[layer.id] ? { thick: moveThick(doc.thick) } : {}) };

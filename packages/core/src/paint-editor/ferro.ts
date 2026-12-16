@@ -528,6 +528,7 @@ export function bakeFerroIntoThick(
       material: new TiledSurface(4, materialTiles, 0),
       film: baseThick.film,
       ...(baseThick.puff ? { puff: baseThick.puff } : {}),
+      ...(baseThick.puffStyle ? { puffStyle: baseThick.puffStyle } : {}),
       ...(baseThick.wax ? { wax: baseThick.wax } : {}),
       ...(baseThick.flock ? { flock: baseThick.flock } : {}),
       ...(baseThick.reflection ? { reflection: baseThick.reflection } : {}),

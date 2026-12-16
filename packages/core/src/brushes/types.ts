@@ -528,6 +528,9 @@ export interface BrushEncaustic {
   blend?: number;
 }
 
+export const PUFF_STYLES = ['porous', 'marshmallow'] as const;
+export type PuffStyle = (typeof PUFF_STYLES)[number];
+
 /** Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas is heated. */
 export interface BrushPuff {
   /** How high it puffs, 0..1 (default 0.7). */
@@ -538,6 +541,8 @@ export interface BrushPuff {
   foam?: number;
   /** Puff immediately when each stroke finishes without needing heat (default false). */
   instant?: boolean;
+  /** Surface style: 'porous' (default matte cellular foam) or 'marshmallow' (smooth billowing metaball domes with satin skin). */
+  style?: PuffStyle;
 }
 
 /** When a ghost brush's fade starts: immediately (`immediate`, default) or once claimed by an agent (`agent`). */
