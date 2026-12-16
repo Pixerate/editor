@@ -1,0 +1,5 @@
+# [react/svelte tests] jsdom 31.3 Pointer Capture Throws for Synthetic Pointers
+
+- **Issue / Symptom**: After the dependency bump to jsdom 31.3.0, every React and Svelte test that drags (vector tools, marquees, clip moves and trims, selection brushes) failed: no marquee, nothing moved, and Vitest reported an uncaught `NotFoundError: No active pointer with the given id (0) is found.`
+- **Root Cause**: jsdom 31.3 implements `Element.setPointerCapture` / `releasePointerCapture` and checks the pointer is active. It models only one mouse (`pointerId` 1), with its buttons always up, and `dispatchEvent` does not change that state, so the synthetic `PointerEvent`s the tests dispatch are never active. Before 31.3 the methods did not exist, and the components' `setPointerCapture?.(id)` calls did nothing.
+- **Solution / Workaround**: `packages/react/tests/setup-pointer-capture.ts` and `packages/svelte/tests/setup-pointer-capture.ts` (Vitest `setupFiles`) make capture a no-op again in jsdom. Keep `?.` on capture calls in components. Don't fake an active pointer id in tests: jsdom will route nothing differently anyway, since it never delivers captured events.

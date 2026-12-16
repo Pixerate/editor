@@ -102,7 +102,7 @@ export const BRUSH_SPECIALTIES: readonly BrushSpecialtyInfo[] = [
     label: 'Encaustic wax',
     group: 'Encaustic wax',
     summary: 'Hot wax paint that melts, flows and blends when you heat it, then sets.',
-    howToUse: 'Paint thick strokes of wax, then heat them (the heat brush, or let time pass while it is warm): where the heat passes the wax\'s melt point it goes molten, its ridges slump and level, neighbouring colours run into each other, and it ends glossier. Molten wax also runs out of its stroke onto the paper or paint around it, thinning as it goes, further the runnier it is (flow), and downhill when the canvas is tilted. It sets as it cools, and melts again whenever you reheat it. Paint a block of colours side by side and melt them together.',
+    howToUse: 'Paint thick strokes of wax, then heat them (the heat brush, or let time pass while it is warm): where the heat passes the wax\'s melt point it goes molten, its ridges slump and level, neighbouring colours run into each other, and it ends glossier. Molten wax also runs out of its stroke onto the paper or paint around it, thinning as it goes, further the runnier it is (flow). Tilt the canvas and keep the heat on, and it gathers at its downhill edge into drips that run down as opaque beads, further the runnier it is, until they reach a cool part of the canvas. It sets as it cools, and melts again whenever you reheat it. Paint a block of colours side by side and melt them together.',
   },
   {
     id: 'flock',

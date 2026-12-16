@@ -8540,7 +8540,7 @@ export class PaintEditorController {
     if (!thick || field.max <= 0) return { doc, melted: [] };
     let next = doc;
     const melted: MeltedLayer[] = [];
-    // Molten wax runs downhill on a tilted canvas, as wet paint does.
+    // Molten wax drips downhill on a tilted canvas.
     const tilt = waxTilt(this.wet.effectiveTilt());
     for (const [id, ch] of Object.entries(thick)) {
       if (!ch.wax?.tiles.size) continue;

@@ -897,7 +897,7 @@ extension PaintEditorController {
         guard let thick = d.thick, field.max > 0 else { return (d, []) }
         var next = d
         var melted: [JSONValue] = []
-        // Molten wax runs downhill on a tilted canvas, as wet paint does.
+        // Molten wax drips downhill on a tilted canvas.
         let tilt = waxTilt(wet.effectiveTilt)
         for (id, ch) in thick {
             guard let wax = ch.wax, !wax.tiles.isEmpty else { continue }
