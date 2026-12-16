@@ -175,7 +175,8 @@ func renderBrushThumbnail(_ brush: PaintBrush, paper: PaperSettings, width w: In
         if let ch = thick {
             let pRgbArr = hexToRgb8(paper.color)
             let reflEnv = (ch.reflection?.tiles.isEmpty == false) ? studioReflectionEnv(width, height, (pRgbArr[0], pRgbArr[1], pRgbArr[2])) : nil
-            lit = LitCache().lit(surface, ch, DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, nil, nil, 1, LayerOffset(x: 0, y: 0), reflEnv)
+            let refrBackdrop = (ch.refraction?.tiles.isEmpty == false) ? studioRefractionBackdrop(width, height, (pRgbArr[0], pRgbArr[1], pRgbArr[2])) : nil
+            lit = LitCache().lit(surface, ch, DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, nil, nil, 1, LayerOffset(x: 0, y: 0), reflEnv, refrBackdrop)
         } else {
             lit = surface
         }

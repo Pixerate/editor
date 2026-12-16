@@ -152,7 +152,7 @@ let BRUSH_FIELDS: [BrushField] = {
     out += each("ghost", "ghost", ["linger", "smear"], ["wet"])
     out += each("mutation", "mutation", ["settle", "patience", "fade"], ["dab", "wet", "impasto", "particle", "bristle"])
     out.append(f("behaviour.thick.applicator", "impasto.tool", ["impasto"]))
-    out += each("behaviour.thick", "impasto", ["thickness", "sculpt", "gloss", "metallic", "reflection", "load", "thinner", "drag", "rim", "clarity"], ["impasto"])
+    out += each("behaviour.thick", "impasto", ["thickness", "sculpt", "gloss", "metallic", "reflection", "refraction", "load", "thinner", "drag", "rim", "clarity"], ["impasto"])
     out.append(f("marks.physics", "particle.kind", ["particle"]))
     out += each("marks", "particle", ["render", "count", "size", "spread", "stiffness", "damping", "speed", "gravity", "life", "interval", "ribbonFill", "ribbonPairs", "waveAmplitude", "waveLength", "wavePhaseJitter"], ["particle"])
     out.append(f("marks.stampOrder", "particle.dotTextureOrder", ["particle"]))

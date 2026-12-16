@@ -784,10 +784,6 @@
           {
             "facet": "behaviour.surface",
             "severity": "error"
-          },
-          {
-            "facet": "motion",
-            "severity": "error"
           }
         ]
       },
@@ -796,10 +792,6 @@
         "issues": [
           {
             "facet": "behaviour.surface",
-            "severity": "error"
-          },
-          {
-            "facet": "motion",
             "severity": "error"
           }
         ]
@@ -810,9 +802,41 @@
           {
             "facet": "behaviour.surface",
             "severity": "error"
-          },
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "crystal-lens",
+    "hosts": {
+      "paint": {
+        "ok": true,
+        "issues": []
+      },
+      "image": {
+        "ok": false,
+        "issues": [
           {
-            "facet": "motion",
+            "facet": "behaviour.surface",
+            "severity": "error"
+          }
+        ]
+      },
+      "canvas": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
+            "severity": "error"
+          }
+        ]
+      },
+      "vector": {
+        "ok": false,
+        "issues": [
+          {
+            "facet": "behaviour.surface",
             "severity": "error"
           }
         ]

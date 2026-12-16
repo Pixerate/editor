@@ -224,6 +224,7 @@ private func engineControls(_ brush: PaintBrush) -> BrushEngineControls? {
             s("impasto.gloss", "Gloss", 0, 1, 0.01),
             s("impasto.metallic", "Metallic", 0, 1, 0.01),
             s("impasto.reflection", "Reflection", 0, 1, 0.01),
+            s("impasto.refraction", "Refraction", 0, 1, 0.01),
             s("impasto.load", "Load", 0, 1, 0.01),
             s("impasto.thinner", "Thinner", 0, 1, 0.01),
             s("impasto.drag", "Drag", 0, 1, 0.01),

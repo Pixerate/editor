@@ -10794,6 +10794,46 @@
   },
   {
     "brush": "glow-gel",
+    "path": "behaviour.thick.refraction",
+    "value": 1,
+    "result": {
+      "id": "glow-gel",
+      "name": "Glow gel",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "gel",
+      "family": "glow",
+      "tip": {
+        "shape": "round",
+        "size": 16,
+        "hardness": 0.9,
+        "spacing": 0.05
+      },
+      "dynamics": {
+        "smoothing": 0.5,
+        "minSize": 0.6
+      },
+      "behaviour": {
+        "surface": "thick",
+        "thick": {
+          "applicator": "gloop",
+          "thickness": 1,
+          "gloss": 0.95,
+          "load": 1,
+          "drag": 0,
+          "rim": 0.8,
+          "clarity": 0.5,
+          "refraction": 1
+        }
+      },
+      "light": {
+        "amount": 0.85
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "glow-gel",
     "path": "behaviour.thick.load",
     "value": 1,
     "result": {
@@ -33094,6 +33134,54 @@
   },
   {
     "brush": "scarab-lacquer",
+    "path": "behaviour.thick.refraction",
+    "value": 1,
+    "result": {
+      "id": "scarab-lacquer",
+      "name": "Scarab lacquer",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "iridescent",
+      "family": "iridescent",
+      "tip": {
+        "shape": "round",
+        "size": 22,
+        "hardness": 0.75,
+        "spacing": 0.06
+      },
+      "dynamics": {
+        "smoothing": 0.25,
+        "minSize": 0.3
+      },
+      "behaviour": {
+        "surface": "thick",
+        "thick": {
+          "thickness": 0.7,
+          "gloss": 0.85,
+          "metallic": 0.5,
+          "refraction": 1
+        }
+      },
+      "iridescence": {
+        "thickness": 480,
+        "pressureToThickness": 0.35,
+        "ior": 1.65
+      },
+      "colour": {
+        "default": "#065f46",
+        "palette": [
+          "#065f46",
+          "#1e3a8a",
+          "#581c87",
+          "#7c2d12",
+          "#111827"
+        ]
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "scarab-lacquer",
     "path": "behaviour.thick.load",
     "value": 1,
     "result": {
@@ -38301,6 +38389,55 @@
   },
   {
     "brush": "puff-paint",
+    "path": "behaviour.thick.refraction",
+    "value": 1,
+    "result": {
+      "id": "puff-paint",
+      "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "puff",
+      "family": "reactive",
+      "tip": {
+        "shape": "round",
+        "size": 16,
+        "hardness": 0.9,
+        "spacing": 0.05
+      },
+      "dynamics": {
+        "smoothing": 0.4,
+        "minSize": 0.6
+      },
+      "behaviour": {
+        "surface": "thick",
+        "thick": {
+          "applicator": "tube",
+          "gloss": 0.35,
+          "load": 1,
+          "drag": 0.1,
+          "refraction": 1
+        }
+      },
+      "puff": {
+        "expansion": 0.75,
+        "foam": 0.45
+      },
+      "colour": {
+        "default": "#ec4899",
+        "palette": [
+          "#ec4899",
+          "#38bdf8",
+          "#facc15",
+          "#22c55e",
+          "#ffffff"
+        ]
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "puff-paint",
     "path": "behaviour.thick.load",
     "value": 1,
     "result": {
@@ -41187,6 +41324,51 @@
           "load": 1,
           "drag": 0.2,
           "reflection": 1
+        }
+      },
+      "encaustic": {},
+      "colour": {
+        "default": "#c2410c",
+        "palette": [
+          "#c2410c",
+          "#facc15",
+          "#0f766e",
+          "#1e3a8a",
+          "#f5f5f4"
+        ]
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "encaustic-wax",
+    "path": "behaviour.thick.refraction",
+    "value": 1,
+    "result": {
+      "id": "encaustic-wax",
+      "name": "Encaustic wax",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "encaustic",
+      "family": "reactive",
+      "tip": {
+        "shape": "round",
+        "size": 26,
+        "hardness": 0.85,
+        "spacing": 0.05
+      },
+      "dynamics": {
+        "smoothing": 0.35,
+        "minSize": 0.6
+      },
+      "behaviour": {
+        "surface": "thick",
+        "thick": {
+          "thickness": 0.7,
+          "gloss": 0.45,
+          "load": 1,
+          "drag": 0.2,
+          "refraction": 1
         }
       },
       "encaustic": {},

@@ -532,6 +532,7 @@ export function bakeFerroIntoThick(
       ...(baseThick.flock ? { flock: baseThick.flock } : {}),
       ...(baseThick.reflection ? { reflection: baseThick.reflection } : {}),
       ...(baseThick.sculpt ? { sculpt: baseThick.sculpt } : {}),
+      ...(baseThick.refraction ? { refraction: baseThick.refraction } : {}),
     },
     maxSpikeHeight,
     spikePixels,

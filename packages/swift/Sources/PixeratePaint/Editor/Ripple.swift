@@ -647,6 +647,7 @@ final class RippleStrokeDriver {
                 var flock = baseThick.flock
                 var reflection = baseThick.reflection
                 var sculpt = baseThick.sculpt
+                var refraction = baseThick.refraction
                 if let p = puff {
                     let wPuff = warpTiledSurfaceNearest(p, field, channelOpts)
                     puff = wPuff.surface
@@ -672,6 +673,11 @@ final class RippleStrokeDriver {
                     sculpt = wSculpt.surface
                     layerBounds = unionRectOpt(layerBounds, wSculpt.bounds)
                 }
+                if let rf = refraction {
+                    let wRefraction = warpTiledSurfaceChannel(rf, field, channelOpts)
+                    refraction = wRefraction.surface
+                    layerBounds = unionRectOpt(layerBounds, wRefraction.bounds)
+                }
                 reliefChanged =
                     surfaceDiffers(height, baseThick.height) ||
                     surfaceDiffers(material, baseThick.material) ||
@@ -680,9 +686,10 @@ final class RippleStrokeDriver {
                     (wax != nil && surfaceDiffers(wax!, baseThick.wax!)) ||
                     (flock != nil && surfaceDiffers(flock!, baseThick.flock!)) ||
                     (reflection != nil && surfaceDiffers(reflection!, baseThick.reflection!)) ||
-                    (sculpt != nil && surfaceDiffers(sculpt!, baseThick.sculpt!))
+                    (sculpt != nil && surfaceDiffers(sculpt!, baseThick.sculpt!)) ||
+                    (refraction != nil && surfaceDiffers(refraction!, baseThick.refraction!))
                 if reliefChanged {
-                    nextThick = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock, reflection: reflection, sculpt: sculpt)
+                    nextThick = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock, reflection: reflection, sculpt: sculpt, refraction: refraction)
                     layerBounds = unionRectOpt(layerBounds, unionRectOpt(wHeight.bounds, unionRectOpt(wMat.bounds, wFilm.bounds)))
                 }
             }
