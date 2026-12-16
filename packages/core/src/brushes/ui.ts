@@ -318,6 +318,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
           slider({ path: 'infection.jump', label: 'Jumps gaps (px)', min: 0, max: 12, step: 1 }),
           slider({ path: 'infection.strength', label: 'Strength', min: 0, max: 1, step: 0.01 }),
           slider({ path: 'infection.reach', label: 'Reach (px)', min: 8, max: 1000, step: 1 }),
+          slider({ path: 'infection.chaos', label: 'Chaos', min: 0, max: 1, step: 0.01 }),
         ]
       : []),
     shyOk && full(profile.weathering ?? 'none') && withNote({ kind: 'toggle', path: 'weathering', label: 'Weathers by the surface', ariaLabel: 'Brush weathering', value: Boolean(brush.weathering) }),

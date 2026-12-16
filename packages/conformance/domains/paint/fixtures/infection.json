@@ -1,7 +1,7 @@
 {
   "$schema": "../../../schema/fixture.schema.json",
   "id": "infection",
-  "description": "Infection paint (#831): a contagion stroke on the end of a dark bar starts an outbreak; as the infection clock runs, its front moves along the bar by chamfer distance and turns the paint green, but bare canvas keeps a separate block safe; a blight outbreak jumps a narrow gap; cure_infection stops one as an undo step; bad ids and clock steps fail usefully.",
+  "description": "Infection paint (#831): a contagion stroke on the end of a dark bar starts an outbreak; as the infection clock runs, its front grows along the bar unevenly (chaos: seeded fingers and pockets caught later, so the paint goes mottled) and turns it green, but bare canvas keeps a separate block safe; a wilder blight outbreak jumps a narrow gap and runs on past its reach until every pocket is caught; cure_infection stops one as an undo step; bad ids and clock steps fail usefully.",
   "setup": {
     "width": 96,
     "height": 64
@@ -273,10 +273,10 @@
       "expect": {
         "result": {
           "bounds": {
-            "height": 36,
-            "width": 46,
-            "x": 5,
-            "y": 17
+            "height": 34,
+            "width": 23,
+            "x": 6,
+            "y": 19
           },
           "clock": 3,
           "seconds": 3,
@@ -284,25 +284,25 @@
           "spread": [
             {
               "bounds": {
-                "height": 6,
-                "width": 46,
-                "x": 5,
-                "y": 17
+                "height": 4,
+                "width": 23,
+                "x": 6,
+                "y": 19
               },
               "id": "i1",
-              "infected": 304,
+              "infected": 105,
               "reached": 36,
               "strokeId": "s5"
             },
             {
               "bounds": {
                 "height": 6,
-                "width": 24,
-                "x": 5,
+                "width": 7,
+                "x": 20,
                 "y": 47
               },
               "id": "i2",
-              "infected": 267,
+              "infected": 45,
               "reached": 12,
               "strokeId": "s6"
             }
@@ -313,7 +313,7 @@
           "file": "png/infection.8.png",
           "width": 96,
           "height": 64,
-          "sha256": "c830aea48b32a0ed469da8f025c3b091aafdcbc7bdbda9537f9d12bb74fe3d69",
+          "sha256": "372bbf183cbe90eec1231fded702d2322f73c56b2bf9ab41a5023dd21954625b",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -361,10 +361,10 @@
       "expect": {
         "result": {
           "bounds": {
-            "height": 38,
-            "width": 59,
-            "x": 10,
-            "y": 15
+            "height": 6,
+            "width": 30,
+            "x": 5,
+            "y": 47
           },
           "clock": 13,
           "seconds": 10,
@@ -372,13 +372,13 @@
           "spread": [
             {
               "bounds": {
-                "height": 38,
-                "width": 59,
-                "x": 10,
-                "y": 15
+                "height": 6,
+                "width": 30,
+                "x": 5,
+                "y": 47
               },
               "id": "i2",
-              "infected": 607,
+              "infected": 115,
               "reached": 52,
               "strokeId": "s6"
             }
@@ -389,7 +389,7 @@
           "file": "png/infection.11.png",
           "width": 96,
           "height": 64,
-          "sha256": "f9f44d585f091aaacee9ba2efc07f7f51ac21e6e87db26b77784b019a2128d9c",
+          "sha256": "e158f6b6044dabf86ad5bfe704f17d966d5759d1ee0bb9dd5490b080f79617c3",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -405,12 +405,125 @@
             {
               "colour": "#e7e5e4",
               "id": "i2",
-              "infected": 874,
+              "infected": 160,
               "layerId": "@1",
               "rate": 4,
               "reach": 160,
               "reached": 52,
               "state": "spreading",
+              "strokeId": "s6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "advance_infection",
+      "arguments": {
+        "seconds": 120
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 38,
+            "width": 86,
+            "x": 5,
+            "y": 15
+          },
+          "clock": 133,
+          "seconds": 120,
+          "skipped": [],
+          "spread": [
+            {
+              "bounds": {
+                "height": 38,
+                "width": 86,
+                "x": 5,
+                "y": 15
+              },
+              "id": "i2",
+              "infected": 1085,
+              "reached": 160,
+              "strokeId": "s6"
+            }
+          ],
+          "spreading": 1
+        },
+        "pixels": {
+          "file": "png/infection.13.png",
+          "width": 96,
+          "height": 64,
+          "sha256": "e039207666a52174a87ebadc33fe9150a271e91d9cdba0894ed79c64b1bb9b75",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "advance_infection",
+      "arguments": {
+        "seconds": 120
+      },
+      "expect": {
+        "result": {
+          "bounds": null,
+          "clock": 253,
+          "seconds": 120,
+          "skipped": [],
+          "spread": [
+            {
+              "bounds": null,
+              "id": "i2",
+              "infected": 0,
+              "reached": 160,
+              "strokeId": "s6"
+            }
+          ],
+          "spreading": 1
+        }
+      }
+    },
+    {
+      "tool": "advance_infection",
+      "arguments": {
+        "seconds": 120
+      },
+      "expect": {
+        "result": {
+          "bounds": null,
+          "clock": 373,
+          "seconds": 120,
+          "skipped": [],
+          "spread": [
+            {
+              "bounds": null,
+              "id": "i2",
+              "infected": 0,
+              "reached": 160,
+              "strokeId": "s6"
+            }
+          ],
+          "spreading": 0
+        }
+      }
+    },
+    {
+      "tool": "list_infections",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "clock": 373,
+          "infections": [
+            {
+              "colour": "#e7e5e4",
+              "id": "i2",
+              "infected": 1245,
+              "layerId": "@1",
+              "rate": 4,
+              "reach": 160,
+              "reached": 160,
+              "state": "spent",
               "strokeId": "s6"
             }
           ]
@@ -459,7 +572,7 @@
             {
               "colour": "#16a34a",
               "id": "i1",
-              "infected": 304,
+              "infected": 105,
               "layerId": "@1",
               "rate": 12,
               "reach": 300,
@@ -470,7 +583,7 @@
             {
               "colour": "#e7e5e4",
               "id": "i2",
-              "infected": 267,
+              "infected": 45,
               "layerId": "@1",
               "rate": 4,
               "reach": 160,

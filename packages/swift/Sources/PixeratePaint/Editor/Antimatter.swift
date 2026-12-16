@@ -56,6 +56,8 @@ public struct AntimatterTarget {
     public var base: TiledSurface
     public var baseLight: TiledSurface?
     public var baseThick: ThickChannels?
+    /// Pre-stroke smart-ink and ferrofluid channels, if any.
+    public var baseInks: LayerInks? = nil
 }
 
 /// Per-layer output surfaces produced by `AntimatterStrokeDriver`.
@@ -64,6 +66,8 @@ public struct AntimatterLayerOutput {
     public var surface: TiledSurface
     public var light: TiledSurface?
     public var thick: ThickChannels?
+    /// The ink channels the blasts burned (only those that changed), or nil.
+    public var inks: LayerInks? = nil
     public var changed: Bool
 }
 
@@ -471,10 +475,73 @@ public final class AntimatterStrokeDriver {
         outputs.removeAll()
         editedIds.removeAll()
         let built = buildOutputs(heat, heatOrder, heatCoords) { _ in 1 }
-        for out in built {
+        for var out in built {
+            if let tgt = initValues.targets.first(where: { $0.id == out.id }) { out.inks = burnInks(tgt) }
+            if out.inks != nil { out.changed = true }
             outputs[out.id] = out
             if out.changed { editedIds.insert(out.id) }
         }
+    }
+
+    /**
+     * Burns a layer's ink channels under the blasts, as its light is: fluorescence and phosphor fade
+     * with the core, and thermochromic and chroma ink, whose alpha is a code that must not be scaled,
+     * go where the core is at least half. Ferrofluid is matter, so it loses the same share as the
+     * paint's alpha (`annihilate`, none on a layer with locked transparency).
+     */
+    private func burnInks(_ tgt: AntimatterTarget) -> LayerInks? {
+        guard let inks = tgt.baseInks else { return nil }
+        let annihilate = tgt.lockTransparency ? 0 : initValues.brush.antimatter.annihilate
+        var out = LayerInks()
+        var changed = false
+        func burn(_ key: WritableKeyPath<LayerInks, TiledSurface?>, channels: Int, isCode: Bool = false, share: Double = 1) {
+            guard let base = inks[keyPath: key], !base.tiles.isEmpty else { return }
+            var touched: [TileKey: [UInt8]] = [:]
+            var order: [TileKey] = []
+            for hk in heatOrder {
+                guard let hData = heat[hk], let (dtx, dty) = heatCoords[hk] else { continue }
+                for oy in 0..<TILE {
+                    let ly = dty * TILE + oy - tgt.offset.y
+                    let lty = Int(JS.floor(Double(ly) / Double(TILE)))
+                    for ox in 0..<TILE {
+                        let core = heatProfile(Double(hData[oy * TILE + ox])).core
+                        if core <= 0 || (isCode && core < 0.5) { continue }
+                        let lx = dtx * TILE + ox - tgt.offset.x
+                        let ltx = Int(JS.floor(Double(lx) / Double(TILE)))
+                        let lk = tileKeyIn(ltx, lty)
+                        if lk < 0 { continue }
+                        guard let src = base.tiles.get(lk) else { continue }
+                        let i = ((ly - lty * TILE) * TILE + (lx - ltx * TILE)) * channels
+                        let v0 = src.data[i + channels - 1]
+                        if v0 == 0 { continue }
+                        let v1 = isCode ? 0 : UInt8(Swift.min(255, Swift.max(0, Int(JS.round(Double(v0) * (1 - core * share))))))
+                        if v1 == v0 { continue }
+                        if touched[lk] == nil {
+                            touched[lk] = src.data
+                            order.append(lk)
+                        }
+                        if v1 == 0 {
+                            for k in 0..<channels { touched[lk]![i + k] = 0 }
+                        } else {
+                            touched[lk]![i + channels - 1] = v1
+                        }
+                    }
+                }
+            }
+            if order.isEmpty { return }
+            var tiles = base.tiles
+            for lk in order {
+                if let ft = finishTile(touched[lk]!, channels, 0) { tiles.set(lk, ft) } else { _ = tiles.delete(lk) }
+            }
+            out[keyPath: key] = TiledSurface(channels: channels, tiles: tiles, defaultValue: 0)
+            changed = true
+        }
+        burn(\.fluor, channels: 4)
+        burn(\.thermo, channels: 4, isCode: true)
+        burn(\.chroma, channels: 4, isCode: true)
+        burn(\.phosphor, channels: 4)
+        burn(\.ferro, channels: 1, share: annihilate)
+        return changed ? out : nil
     }
 
     private func buildOutputs(

@@ -4711,7 +4711,8 @@
       "rate": 4,
       "jump": 6,
       "strength": 0.5,
-      "reach": 160
+      "reach": 160,
+      "chaos": 0.8
     },
     "colour": {
       "default": "#57534e"

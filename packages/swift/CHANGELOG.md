@@ -1,5 +1,17 @@
 # @pixerate/swift
 
+## 0.142.3
+
+### Patch Changes
+
+- c565450: Antimatter blasts burn UV, thermochromic, photochromic, hydrochromic and glow-in-the-dark ink, and ferrofluid, with the paint they belong to. These effects used to stay behind under the blast.
+
+## 0.142.2
+
+### Patch Changes
+
+- 3647a2e: Text mechanics: `its` before a past participle waits for the next word. `its found objects` and `its painted walls` stay possessive, while `How its found.`, `its done by hand` and `its gone now` become `it's`; `its been` is always `it's`. `its` after a verb with an object or a preposition (`I like its painted.`, `with its hidden.`) stays. A closing quote or bracket between a clause's last word and its stop (`"How its found".`, `(how its done).`) no longer hides the word from the check. The Swift engine matches.
+
 ## 0.142.1
 
 ### Patch Changes

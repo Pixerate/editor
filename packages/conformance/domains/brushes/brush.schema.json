@@ -1779,7 +1779,7 @@
     },
     "infection": {
       "type": "object",
-      "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+      "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
       "properties": {
         "rate": {
           "type": "number",
@@ -1804,6 +1804,12 @@
           "minimum": 8,
           "maximum": 1000,
           "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+        },
+        "chaos": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "How unevenly it grows, like a living culture (0..1, default 0.5): 0 is a smooth front that recolours caught paint evenly; higher sends fingers ahead through some paint, branches round other patches and leaves pockets that are caught later, so caught strokes go mottled before they are covered. rate is then the pace through the slowest paint (fingers run up to 1 + 3 x chaos times faster). Seeded by the stroke, so replays match; by reach it has caught the same paint as with 0."
         }
       },
       "additionalProperties": false

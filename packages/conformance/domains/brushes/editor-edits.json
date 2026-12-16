@@ -60808,6 +60808,37 @@
   },
   {
     "brush": "contagion",
+    "path": "infection.chaos",
+    "value": 1,
+    "result": {
+      "id": "contagion",
+      "name": "Contagion",
+      "kind": "mark",
+      "medium": "ink",
+      "variety": "infection",
+      "family": "living",
+      "tip": {
+        "shape": "round",
+        "size": 8,
+        "hardness": 0.85,
+        "spacing": 0.08
+      },
+      "dynamics": {
+        "smoothing": 0.3,
+        "minSize": 0.5
+      },
+      "infection": {
+        "rate": 12,
+        "chaos": 1
+      },
+      "colour": {
+        "default": "#16a34a"
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "contagion",
     "path": "weathering",
     "value": true,
     "result": {

@@ -1097,7 +1097,7 @@ export const BRUSH_PRESETS: readonly Brush[] = [
   {
     id: 'blight', name: 'Blight', kind: 'mark', medium: 'paint', variety: 'infection', family: 'living',
     tip: { shape: 'round', size: 14, hardness: 0.6 },
-    infection: { rate: 4, jump: 6, strength: 0.5, reach: 160 },
+    infection: { rate: 4, jump: 6, strength: 0.5, reach: 160, chaos: 0.8 },
     colour: { default: '#57534e' },
   },
   // --- Weathering paint (#861): paint that goes where the surface under it lets it ---
