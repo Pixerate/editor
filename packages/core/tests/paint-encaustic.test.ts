@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PaintEditorController, createPaintEditorToolProvider } from '../src/paint-editor';
-import { MAX_WAX_PASSES, meltWax, waxBytes, waxMeltOf, waxRunFloor, waxTilt } from '../src/paint-editor/wax';
+import { MAX_WAX_PASSES, meltWax, WAX_COVER_HEIGHT, waxBytes, waxDripBead, waxDripHash, waxDripLane, waxMeltOf, waxRunFloor, waxTilt } from '../src/paint-editor/wax';
 import { emptyThickChannels, type ThickChannels } from '../src/paint-editor/thick';
 import { puffThresholdByte } from '../src/paint-editor/puff';
 import { createHeatField } from '../src/paint-editor/heat';
@@ -318,6 +318,174 @@ describe('molten wax runs out of its stroke', () => {
     // Spread out, it is on average no thinner than half its floor (the very edge is thinner).
     expect((64 * 60) / a1).toBeGreaterThan(waxRunFloor(255) / 2);
     expect(Math.abs(readRegion(thick.height, rect).reduce((a, v) => a + v, 0) - 64 * 60)).toBeLessThan(a1 * 0.5);
+  });
+});
+
+describe('molten wax drips down a tilted canvas', () => {
+  const DW = 240;
+  const DH = 200;
+  const all = { x: 0, y: 0, width: DW, height: DH };
+  const tiltedEditor = (brushId = 'encaustic-wax', brush: Record<string, unknown> = { encaustic: { flow: 1 }, impasto: { thickness: 1 } }, tilt: { angle: number; direction: number } | null = { angle: 90, direction: 0 }) => {
+    const c = new PaintEditorController({ width: DW, height: DH, paper: 'smooth', wet: { kernel: 'wasm', threads: 0, gpu: 'off' } });
+    // A horizontal band of wax across the top.
+    c.paintStroke({ brushId, brush: brush as never, color: '#c2410c', seed: 3, points: Array.from({ length: 41 }, (_, i) => ({ x: 20 + i * 5, y: 40, pressure: 1 })) });
+    if (tilt) c.setCanvasTilt(tilt);
+    return c;
+  };
+  /** Keeps the band and the canvas below it hot for `calls` calls, as a painter holding a heat gun on it does. */
+  const holdHeat = (c: PaintEditorController, calls: number, radius = 100, y = 100) => {
+    for (let i = 0; i < calls; i++) {
+      c.paintHeat({ points: [{ x: 20, y }, { x: 220, y }], radius });
+      c.advanceHeat(10);
+    }
+  };
+  const read = (c: PaintEditorController) => ({ wax: readRegion(ch(c).wax!, all), height: readRegion(ch(c).height, all), color: readRegion(surface(c), all) });
+  /** The lowest row with any wax, and with opaque wax (thick enough to hide the paper, with its colour on). */
+  const reach = (c: PaintEditorController) => {
+    const { wax, height, color } = read(c);
+    let any = 0;
+    let opaque = 0;
+    for (let p = 0; p < DW * DH; p++) {
+      if (!wax[p * 4]) continue;
+      const y = Math.floor(p / DW);
+      any = Math.max(any, y);
+      if (height[p] >= WAX_COVER_HEIGHT && color[p * 4 + 3] > 200) opaque = Math.max(opaque, y);
+    }
+    return { any, opaque };
+  };
+  const bottomOf = (c: PaintEditorController) => reach(c).any;
+  const volume = (c: PaintEditorController) => readRegion(ch(c).height, all).reduce((a, v) => a + v, 0);
+  const waxCount = (c: PaintEditorController) => readRegion(ch(c).wax!, all).filter((v, i) => i % 4 === 0 && v > 0).length;
+
+  it('gathers into a few opaque drips that run well past the stroke, with a bead at the head', () => {
+    const c = tiltedEditor();
+    const start = bottomOf(c);
+    holdHeat(c, 8);
+    const { any, opaque } = reach(c);
+    // Opaque all the way down: the drips run at least 60 px past the stroke and stay thick and coloured.
+    expect(opaque).toBeGreaterThan(start + 60);
+    expect(any - opaque).toBeLessThanOrEqual(2);
+    // Drips, not a sheet: 40 px below the stroke, opaque wax covers only a few narrow lanes.
+    const row = start + 40;
+    const { wax, height, color } = read(c);
+    const runs: number[] = [];
+    let run = 0;
+    for (let x = 0; x < DW; x++) {
+      const p = row * DW + x;
+      if (wax[p * 4] && height[p] >= WAX_COVER_HEIGHT) run++;
+      else if (run) (runs.push(run), (run = 0));
+    }
+    expect(runs.length).toBeGreaterThanOrEqual(2);
+    expect(runs.length).toBeLessThanOrEqual(8);
+    for (const r of runs) expect(r).toBeLessThanOrEqual(10);
+    // The wax's own orange, hiding the white paper.
+    for (let x = 0; x < DW; x++) {
+      const p = row * DW + x;
+      if (!wax[p * 4] || height[p] < WAX_COVER_HEIGHT) continue;
+      expect(color[p * 4 + 3]).toBeGreaterThan(200);
+      expect(color[p * 4]).toBeGreaterThan(color[p * 4 + 2] + 100);
+    }
+    // Each drip ends in a bead thicker than the trail it leaves.
+    for (let x = 0; x < DW; x++) {
+      let head = -1;
+      for (let y = row; y < DH; y++) if (wax[(y * DW + x) * 4]) head = y;
+      if (head < row + 10 || height[row * DW + x] < WAX_COVER_HEIGHT) continue;
+      let bead = 0;
+      for (let y = head - 6; y <= head; y++) bead = Math.max(bead, height[y * DW + x]);
+      expect(bead).toBeGreaterThanOrEqual(WAX_COVER_HEIGHT);
+    }
+  });
+
+  it('is seeded: the same canvas and heat drip the same way every time', () => {
+    const a = tiltedEditor();
+    const b = tiltedEditor();
+    holdHeat(a, 4);
+    holdHeat(b, 4);
+    expect(read(a)).toEqual(read(b));
+    expect(a.compositePixels().data).toEqual(b.compositePixels().data);
+    // Lanes are fixed in the document by the tilt, and the hash is plain 32-bit integer arithmetic.
+    const tilt = waxTilt({ angle: 90, direction: 0 })!;
+    expect(waxDripLane(tilt, 37, 5)).toEqual(waxDripLane(tilt, 37, 150));
+    expect(waxDripHash(-7, 3)).toBeGreaterThanOrEqual(0);
+    expect(waxDripHash(-7, 3)).toBeLessThan(1);
+    expect(waxDripHash(12345, 6)).toBe(waxDripHash(12345, 6));
+    expect(waxDripLane(waxTilt({ angle: 0, direction: 0 }) ?? { x: 0, y: 0 }, 10, 10)).toBeNull();
+  });
+
+  it('keeps its volume as it drips', () => {
+    const c = tiltedEditor();
+    const v0 = volume(c);
+    holdHeat(c, 6);
+    expect(bottomOf(c)).toBeGreaterThan(100);
+    // Rounding each pixel to a whole level moves the total by at most half a level per wax pixel.
+    expect(Math.abs(volume(c) - v0)).toBeLessThan(waxCount(c) * 0.5);
+  });
+
+  it('runs further the runnier the wax: Wax glaze, then Encaustic wax, then Beeswax impasto, which barely moves', () => {
+    const travel = (id: string) => {
+      const c = tiltedEditor(id, {});
+      const start = bottomOf(c);
+      holdHeat(c, 9);
+      return bottomOf(c) - start;
+    };
+    const glaze = travel('wax-glaze');
+    const wax = travel('encaustic-wax');
+    const beeswax = travel('beeswax-impasto');
+    expect(glaze).toBeGreaterThan(wax);
+    expect(wax).toBeGreaterThan(40);
+    expect(beeswax).toBeLessThan(wax / 3);
+    expect(beeswax).toBeLessThan(15);
+    // Stiff wax needs a much fuller head to drip than runny wax, and gentle tilts more than steep ones.
+    const lane = { d: 0, stick: 1 };
+    expect(waxDripBead(Math.round(0.3 * 255), 1, lane)).toBeGreaterThan(waxDripBead(255, 1, lane) * 2);
+    expect(waxDripBead(255, 0.5, lane)).toBe(waxDripBead(255, 1, lane) * 2);
+  });
+
+  it('stops where the canvas is too cool to melt it, and runs on when the heat follows', () => {
+    // Heat only a band around the stroke: the drips set at its edge.
+    const c = tiltedEditor();
+    const start = bottomOf(c);
+    holdHeat(c, 10, 40, 40);
+    const set = bottomOf(c);
+    expect(set, `${start} ${set}`).toBeGreaterThan(start + 5);
+    expect(set).toBeLessThan(start + 40);
+    holdHeat(c, 3, 30, 40);
+    expect(bottomOf(c)).toBeLessThanOrEqual(set + 1);
+    // Cooled, it stays where it is.
+    c.clearHeat();
+    const cold = ch(c);
+    expect(c.advanceHeat(10).melted).toEqual([]);
+    expect(ch(c)).toBe(cold);
+    // Heat brought down after the drips lets them keep going.
+    holdHeat(c, 6, 60, 80);
+    expect(bottomOf(c)).toBeGreaterThan(set + 20);
+  });
+
+  it('runs down whichever way the canvas tilts', () => {
+    const left = tiltedEditor('encaustic-wax', { encaustic: { flow: 1 }, impasto: { thickness: 1 } }, { angle: 90, direction: 30 });
+    holdHeat(left, 6);
+    const { wax } = read(left);
+    // Down and to the left (direction 30): the lowest wax is left of where the stroke ends.
+    let low = -1;
+    let lowX = 0;
+    for (let p = 0; p < DW * DH; p++) if (wax[p * 4] && Math.floor(p / DW) > low) (low = Math.floor(p / DW)), (lowX = p % DW);
+    expect(low).toBeGreaterThan(100);
+    const lane = waxDripLane(waxTilt({ angle: 90, direction: 30 })!, lowX, low);
+    expect(lane).not.toBeNull();
+  });
+
+  it('on a flat canvas spreads a little and levels, as before: no drips', () => {
+    const c = tiltedEditor('encaustic-wax', { encaustic: { flow: 1 }, impasto: { thickness: 1 } }, null);
+    const start = bottomOf(c);
+    const top0 = Math.floor(readRegion(ch(c).wax!, all).findIndex((v, i) => i % 4 === 0 && v > 0) / 4 / DW);
+    holdHeat(c, 6, 100, 40);
+    const top1 = Math.floor(readRegion(ch(c).wax!, all).findIndex((v, i) => i % 4 === 0 && v > 0) / 4 / DW);
+    const spreadDown = bottomOf(c) - start;
+    const spreadUp = top0 - top1;
+    expect(spreadDown).toBeLessThan(40);
+    // Evenly, with no downhill: it spreads as far up as down.
+    expect(spreadDown).toBeGreaterThan(0);
+    expect(Math.abs(spreadDown - spreadUp), `${spreadDown} ${spreadUp}`).toBeLessThanOrEqual(3);
   });
 });
 

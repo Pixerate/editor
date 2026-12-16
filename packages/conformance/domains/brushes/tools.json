@@ -1632,7 +1632,7 @@
           },
           "encaustic": {
             "type": "object",
-            "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+            "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
             "properties": {
               "melt": {
                 "type": "number",
@@ -1644,7 +1644,7 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
-                "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
               },
               "blend": {
                 "type": "number",
@@ -4111,7 +4111,7 @@
           },
           "encaustic": {
             "type": "object",
-            "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+            "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
             "properties": {
               "melt": {
                 "type": "number",
@@ -4123,7 +4123,7 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
-                "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
               },
               "blend": {
                 "type": "number",

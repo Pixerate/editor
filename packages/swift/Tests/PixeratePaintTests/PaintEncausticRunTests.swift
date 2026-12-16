@@ -50,8 +50,8 @@ final class PaintEncausticRunTests: XCTestCase {
         // (preset, tilt direction, wax pixels before, ran on paint_heat, wax pixels after, height sum after, colour sum after), from the TS engine.
         let expected: [(String, Double?, Int, Int, Int, Int, Int)] = [
             ("wax-glaze", nil, 2756, 171, 3361, 161523, 1799884),
-            ("wax-glaze", 90, 2756, 210, 3488, 161590, 1838700),
-            ("wax-glaze", 270, 2756, 274, 3455, 161567, 1851872),
+            ("wax-glaze", 90, 2756, 22, 2869, 161571, 1824407),
+            ("wax-glaze", 270, 2756, 35, 2853, 161597, 1813290),
             ("encaustic-wax", nil, 1954, 132, 2261, 298574, 1248682),
             ("beeswax-impasto", nil, 2336, 67, 2408, 414638, 1424652),
         ]
@@ -161,5 +161,141 @@ final class PaintEncausticRunTests: XCTestCase {
         XCTAssertEqual(area(), a1)
         XCTAssertGreaterThan(a1, 36)
         XCTAssertGreaterThan(Double(36 * 60) / Double(a1), waxRunFloor(255) / 2)
+    }
+
+    // MARK: Drips on a tilted canvas
+
+    private let dw = 120
+    private let dh = 200
+    private var dall: RasterRect { RasterRect(x: 0, y: 0, width: dw, height: dh) }
+    private let runny: JSONObject = ["encaustic": ["flow": 1], "impasto": ["thickness": 1]]
+
+    /// A horizontal band of wax across the top of a 120 × 200 canvas, tilted upright to `direction` when given.
+    private func waxBand(_ brushId: String = "encaustic-wax", brush: JSONObject? = nil, direction: Double? = 0) throws -> PaintEditorController {
+        let c = try PaintEditorController(width: Double(dw), height: Double(dh), paperPreset: "smooth")
+        _ = try c.paintStroke(PaintStrokeInit(color: "#c2410c", brushId: brushId, brush: brush, seed: 3), points: (0..<21).map { PenPoint(x: 10 + Double($0) * 5, y: 40, pressure: 1) })
+        if let direction { _ = try c.setCanvasTilt(angle: 90, direction: direction) }
+        return c
+    }
+
+    /// Keeps the band and the canvas below it hot for `calls` calls, as a painter holding a heat gun on it does.
+    private func holdHeat(_ c: PaintEditorController, _ calls: Int, radius: Double = 100, y: Double = 100) throws {
+        for _ in 0..<calls {
+            _ = try c.paintHeat(points: [Point2(x: 10, y: y), Point2(x: 110, y: y)], radius: radius)
+            _ = try c.advanceHeat(steps: 10)
+        }
+    }
+
+    /// The lowest row with wax, the wax pixel count, the height sum and the colour sum.
+    private func dripState(_ c: PaintEditorController) throws -> (lowest: Int, n: Int, v: Int, col: Int) {
+        let wax = readRegion(try XCTUnwrap(thick(c).wax), dall)
+        var lowest = 0, n = 0
+        for p in 0..<(dw * dh) where wax[p * 4] > 0 {
+            lowest = p / dw
+            n += 1
+        }
+        let layer = try XCTUnwrap(findLayer(c.doc.layers, XCTUnwrap(c.doc.activeLayerId))?.layer)
+        return (lowest, n, readRegion(try thick(c).height, dall).reduce(0) { $0 + Int($1) }, readRegion(layer.pixelSurface, dall).reduce(0) { $0 + Int($1) })
+    }
+
+    func testDripsMatchTypeScript() throws {
+        // (direction, held heat calls, lowest wax row before, after, wax pixels, height sum, colour sum), from the TS engine.
+        let expected: [(Double, Int, Int, Int, Int, Int, Int)] = [
+            (0, 8, 52, 174, 6124, 578834, 3402765),
+            (30, 6, 52, 128, 4316, 572503, 2473159),
+        ]
+        for (direction, calls, start, lowest, n, v, col) in expected {
+            let c = try waxBand(brush: runny, direction: direction)
+            XCTAssertEqual(try dripState(c).lowest, start)
+            try holdHeat(c, calls)
+            let s = try dripState(c)
+            XCTAssertEqual(s.lowest, lowest, "direction \(direction) lowest")
+            XCTAssertEqual(s.n, n, "direction \(direction) wax pixels")
+            XCTAssertEqual(s.v, v, "direction \(direction) volume")
+            XCTAssertEqual(s.col, col, "direction \(direction) colour")
+        }
+    }
+
+    func testDripsAreOpaqueNarrowAndSeeded() throws {
+        let c = try waxBand(brush: runny)
+        let start = try dripState(c).lowest
+        // The stroke's ends lie a little past the canvas edges: count the wax there too.
+        let wide = RasterRect(x: -40, y: 0, width: dw + 80, height: dh)
+        func volume() throws -> (v: Int, n: Int) {
+            let wax = readRegion(try XCTUnwrap(thick(c).wax), wide)
+            return (readRegion(try thick(c).height, wide).reduce(0) { $0 + Int($1) }, stride(from: 0, to: wax.count, by: 4).filter { wax[$0] > 0 }.count)
+        }
+        let v0 = try volume().v
+        try holdHeat(c, 8)
+        let wax = readRegion(try XCTUnwrap(thick(c).wax), dall)
+        let height = readRegion(try thick(c).height, dall)
+        let layer = try XCTUnwrap(findLayer(c.doc.layers, XCTUnwrap(c.doc.activeLayerId))?.layer)
+        let color = readRegion(layer.pixelSurface, dall)
+        // 40 px below the stroke: a few narrow runs of opaque orange wax, not a sheet.
+        let row = start + 40
+        var runs: [Int] = [], run = 0
+        for x in 0..<dw {
+            let p = row * dw + x
+            if wax[p * 4] > 0 && Double(height[p]) >= WAX_COVER_HEIGHT {
+                run += 1
+                XCTAssertGreaterThan(color[p * 4 + 3], 200)
+                XCTAssertGreaterThan(Int(color[p * 4]), Int(color[p * 4 + 2]) + 100)
+            } else if run > 0 { runs.append(run); run = 0 }
+        }
+        XCTAssertEqual(runs.count, 3)
+        for r in runs { XCTAssertLessThanOrEqual(r, 10) }
+        // Opaque at least 60 px past the stroke.
+        var opaque = 0
+        for p in 0..<(dw * dh) where wax[p * 4] > 0 && Double(height[p]) >= WAX_COVER_HEIGHT && color[p * 4 + 3] > 200 { opaque = p / dw }
+        XCTAssertGreaterThan(opaque, start + 60)
+        // Volume is kept (to half a level a wax pixel). The lanes are fixed in the document by the tilt.
+        let s = try volume()
+        XCTAssertLessThan(abs(s.v - v0), s.n / 2)
+        XCTAssertEqual(waxDripLane((0, 1), 37, 5), waxDripLane((0, 1), 37, 150))
+        XCTAssertNil(waxDripLane((0, 0), 10, 10))
+    }
+
+    func testDripsRunFurtherTheRunnierTheWax() throws {
+        func travel(_ id: String) throws -> Int {
+            let c = try waxBand(id)
+            let start = try dripState(c).lowest
+            try holdHeat(c, 9)
+            return try dripState(c).lowest - start
+        }
+        // From the TS engine: Wax glaze 104, Encaustic wax 72, Beeswax impasto 7.
+        let glaze = try travel("wax-glaze")
+        let wax = try travel("encaustic-wax")
+        let beeswax = try travel("beeswax-impasto")
+        XCTAssertEqual([glaze, wax, beeswax], [104, 72, 7])
+        XCTAssertGreaterThan(waxDripBead(JS.round(0.3 * 255), 1, WaxDripLane(d: 0, stick: 1)), waxDripBead(255, 1, WaxDripLane(d: 0, stick: 1)) * 2)
+    }
+
+    func testDripsStopOnCoolCanvasAndGoOnWhenHeated() throws {
+        let c = try waxBand(brush: runny)
+        let start = try dripState(c).lowest
+        try holdHeat(c, 10, radius: 40, y: 40)
+        let set = try dripState(c).lowest
+        XCTAssertGreaterThan(set, start + 5)
+        XCTAssertLessThan(set, start + 40)
+        try holdHeat(c, 3, radius: 40, y: 40)
+        XCTAssertLessThanOrEqual(try dripState(c).lowest, set + 1)
+        _ = try c.clearHeat()
+        XCTAssertEqual(try c.advanceHeat(steps: 10)["melted"]?.arrayValue?.count, 0)
+        try holdHeat(c, 6, radius: 60, y: 80)
+        XCTAssertGreaterThan(try dripState(c).lowest, set + 20)
+    }
+
+    func testFlatCanvasSpreadsEvenlyWithoutDrips() throws {
+        let c = try waxBand(brush: runny, direction: nil)
+        let wax0 = readRegion(try XCTUnwrap(thick(c).wax), dall)
+        let top0 = (0..<(dw * dh)).first { wax0[$0 * 4] > 0 }! / dw
+        let start = try dripState(c).lowest
+        try holdHeat(c, 6, radius: 100, y: 40)
+        let wax1 = readRegion(try XCTUnwrap(thick(c).wax), dall)
+        let top1 = (0..<(dw * dh)).first { wax1[$0 * 4] > 0 }! / dw
+        let down = try dripState(c).lowest - start
+        XCTAssertGreaterThan(down, 0)
+        XCTAssertLessThan(down, 40)
+        XCTAssertLessThanOrEqual(abs(down - (top0 - top1)), 3)
     }
 }
