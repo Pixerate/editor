@@ -897,7 +897,7 @@ public struct SetBrushArguments: Sendable {
     public var glitter: JSONValue?
     /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
     public var puff: JSONValue?
-    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated.
+    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
     /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
     public var flock: JSONValue?
@@ -919,9 +919,9 @@ public struct SetBrushArguments: Sendable {
     public var gravity: JSONValue?
     /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var undead: JSONValue?
-    /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    /// Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
-    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var infection: JSONValue?
     /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var elastic: JSONValue?
@@ -4555,7 +4555,7 @@ public struct CreateBrushArguments: Sendable {
     public var glitter: JSONValue?
     /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
     public var puff: JSONValue?
-    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated.
+    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
     /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
     public var flock: JSONValue?
@@ -4577,9 +4577,9 @@ public struct CreateBrushArguments: Sendable {
     public var gravity: JSONValue?
     /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var undead: JSONValue?
-    /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    /// Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
-    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var infection: JSONValue?
     /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var elastic: JSONValue?
@@ -4769,7 +4769,7 @@ public struct UpdateBrushArguments: Sendable {
     public var glitter: JSONValue?
     /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
     public var puff: JSONValue?
-    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated.
+    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
     /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
     public var flock: JSONValue?
@@ -4791,9 +4791,9 @@ public struct UpdateBrushArguments: Sendable {
     public var gravity: JSONValue?
     /// Undead paint: erase or paint over the stroke and it seeps back after a while, fainter each time, until its lives run out or it is sealed (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var undead: JSONValue?
-    /// Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
+    /// Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var shy: JSONValue?
-    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
+    /// Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools).
     public var infection: JSONValue?
     /// Elastic paint: the stroke stays springy after the pen lifts, a chain along its path pulling toward straight between its pins and settling as the elastic clock runs; it must be painted on a stroke layer (add_layer type strokes), which redraws it as it moves (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools).
     public var elastic: JSONValue?

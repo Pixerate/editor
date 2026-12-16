@@ -112,10 +112,8 @@ func finalizeChromaStroke(_ twinOut: TiledSurface, _ before: TiledSurface, _ rgb
         let afterTile = twinOut.tiles.get(key)
         let beforeTile = before.tiles.get(key)
         if let a = afterTile, let b = beforeTile, a === b { continue }
-        guard let afterTile else {
-            _ = out.delete(key)
-            continue
-        }
+        // The twin paints on an empty channel: a tile it never reached is one this stroke left alone.
+        guard let afterTile else { continue }
         let a = chromaFull4(afterTile)
         let b = beforeTile.map(chromaFull4)
         var dst = [UInt8](repeating: 0, count: TILE * TILE * 4)

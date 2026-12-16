@@ -345,9 +345,9 @@ const FLOCK = object('Flocked velvet: a fuzzy, matte pile of fibres laid in the 
   crush: unit('How much the pile direction varies in patches, 0..1 (default 0; crushed velvet is high).'),
 });
 
-const ENCAUSTIC = object('Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface "thick"). Paint editor only.', {
+const ENCAUSTIC = object('Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface "thick"). Paint editor only.', {
   melt: num(0.05, 0.95, 'Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre, falling off to its radius).'),
-  flow: unit('How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6).'),
+  flow: unit('How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke).'),
   blend: unit('How much neighbouring colours mix when molten, 0..1 (default 0.5).'),
 });
 
@@ -433,11 +433,12 @@ const UNDEAD = object('Undead paint: erase or paint over the stroke and it seeps
   lives: num(1, 9, 'How many times it comes back before it rests for good (1..9, default 3; rounded).'),
 });
 
-const INFECTION = object('Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke\'s colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.', {
+const INFECTION = object('Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke\'s colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.', {
   rate: num(1, 60, 'How fast the front moves through paint, px per simulated second (1..60, default 8).'),
   jump: num(0, 12, 'How far it reaches over bare canvas from paint, px, so it crosses gaps up to twice this wide (0..12, default 2; 0 spreads only through touching paint; rounded).'),
   strength: num(0, 1, 'How far infected paint shifts toward the stroke\'s colour (0..1, default 0.75; 1 turns it the stroke\'s colour).'),
   reach: num(8, 1000, 'How far from the stroke\'s path it spreads before it stops, px (8..1000, default 300; rounded).'),
+  chaos: unit('How unevenly it grows, like a living culture (0..1, default 0.5): 0 is a smooth front that recolours caught paint evenly; higher sends fingers ahead through some paint, branches round other patches and leaves pockets that are caught later, so caught strokes go mottled before they are covered. rate is then the pace through the slowest paint (fingers run up to 1 + 3 x chaos times faster). Seeded by the stroke, so replays match; by reach it has caught the same paint as with 0.'),
 });
 
 const WEATHERING = object('Weathering paint: the paint goes where the surface under it lets it, as model washes, dry-brushing and rust do, read from the layer\'s thick paint before the stroke: recess keeps it to hollows, ridge to raised edges, metal to metallic paint; each pixel keeps the product of (1 - w + w x share). On a flat layer recess and ridge paint has nowhere to go (paint_stroke reports weathering.kept). Dab, Mixer Brush, particle and bristle marks on pixel layers; not wet or thick paint or tools.', {
@@ -452,11 +453,12 @@ const ELASTIC = object('Elastic paint: the stroke stays springy after the pen li
   pins: oneOf(['ends', 'start', 'none'], 'Which ends are held: ends (both, default; it straightens between them), start (the end swings free) or none (it straightens without being held).'),
 });
 
-const SHY = object('Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.', {
+const SHY = object('Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.', {
   reach: num(4, 120, 'How far away it notices a stroke, px from its edge (4..120, default 24).'),
-  speed: num(1, 40, 'The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8).'),
+  speed: num(1, 40, 'The most its nearest part retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8).'),
   recover: num(0, 1, 'The fraction of the way home it creeps back each time a later stroke leaves it alone (0..1, default 0: it stays where it fled).'),
   afraid: oneOf(['cursor', 'paint', 'both'], 'What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint\'s edge) or both (default).'),
+  falloff: num(8, 400, 'How far one flinch spreads along the stroke, px from its point nearest the stroke that scared it (8..400, default 48): the move fades smoothly to nothing there, so the stroke bends away and its far parts stay put. Never less than twice the move, so the paint stays joined. Large values move a short stroke almost as one piece.'),
 });
 
 const TIME = object('Time paint: an eraser that brings the layer back to how it looked depth undo steps ago where it passes, instead of taking paint away (a local undo; eraser tools only, kind tool and tool eraser). It reaches back only as far as the editor\'s undo history; the stroke result reports time { depth, reached, before }. Wet paint and stroke layers refuse it.', {

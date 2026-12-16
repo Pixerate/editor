@@ -1632,7 +1632,7 @@
           },
           "encaustic": {
             "type": "object",
-            "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+            "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
             "properties": {
               "melt": {
                 "type": "number",
@@ -1644,7 +1644,7 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
-                "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
               },
               "blend": {
                 "type": "number",
@@ -2065,11 +2065,11 @@
             ]
           },
           "shy": {
-            "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+            "description": "Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
             "anyOf": [
               {
                 "type": "object",
-                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                "description": "Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
                 "properties": {
                   "reach": {
                     "type": "number",
@@ -2081,7 +2081,7 @@
                     "type": "number",
                     "minimum": 1,
                     "maximum": 40,
-                    "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                    "description": "The most its nearest part retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
                   },
                   "recover": {
                     "type": "number",
@@ -2097,6 +2097,12 @@
                       "both"
                     ],
                     "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                  },
+                  "falloff": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 400,
+                    "description": "How far one flinch spreads along the stroke, px from its point nearest the stroke that scared it (8..400, default 48): the move fades smoothly to nothing there, so the stroke bends away and its far parts stay put. Never less than twice the move, so the paint stays joined. Large values move a short stroke almost as one piece."
                   }
                 },
                 "additionalProperties": false
@@ -2108,11 +2114,11 @@
             ]
           },
           "infection": {
-            "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+            "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
             "anyOf": [
               {
                 "type": "object",
-                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
                 "properties": {
                   "rate": {
                     "type": "number",
@@ -2137,6 +2143,12 @@
                     "minimum": 8,
                     "maximum": 1000,
                     "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                  },
+                  "chaos": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How unevenly it grows, like a living culture (0..1, default 0.5): 0 is a smooth front that recolours caught paint evenly; higher sends fingers ahead through some paint, branches round other patches and leaves pockets that are caught later, so caught strokes go mottled before they are covered. rate is then the pace through the slowest paint (fingers run up to 1 + 3 x chaos times faster). Seeded by the stroke, so replays match; by reach it has caught the same paint as with 0."
                   }
                 },
                 "additionalProperties": false
@@ -4093,7 +4105,7 @@
           },
           "encaustic": {
             "type": "object",
-            "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels) and blends with neighbouring wax while molten, and sets again as it cools; it melts again whenever reheated. Flows only into other wax. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+            "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
             "properties": {
               "melt": {
                 "type": "number",
@@ -4105,7 +4117,7 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1,
-                "description": "How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6)."
+                "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
               },
               "blend": {
                 "type": "number",
@@ -4526,11 +4538,11 @@
             ]
           },
           "shy": {
-            "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
+            "description": "Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them. Pass null to remove the shy facet.",
             "anyOf": [
               {
                 "type": "object",
-                "description": "Shy paint: a later stroke that comes within reach makes the stroke retreat, moving its paint away in the same undo step (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
+                "description": "Shy paint: a later stroke that comes within reach makes the part of the stroke nearest it flinch away, bending its paint away there in the same undo step while parts further than falloff stay put (dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools). paint_stroke reports the moves (shyMoves); list_shy and calm_shy see and calm them.",
                 "properties": {
                   "reach": {
                     "type": "number",
@@ -4542,7 +4554,7 @@
                     "type": "number",
                     "minimum": 1,
                     "maximum": 40,
-                    "description": "The most it retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
+                    "description": "The most its nearest part retreats from one stroke, px; the nearer the stroke, the further (1..40, default 8)."
                   },
                   "recover": {
                     "type": "number",
@@ -4558,6 +4570,12 @@
                       "both"
                     ],
                     "description": "What it shrinks from: cursor (the pen path of any later stroke, any layer), paint (paint a later mark stroke lays on its layer, measured from that paint's edge) or both (default)."
+                  },
+                  "falloff": {
+                    "type": "number",
+                    "minimum": 8,
+                    "maximum": 400,
+                    "description": "How far one flinch spreads along the stroke, px from its point nearest the stroke that scared it (8..400, default 48): the move fades smoothly to nothing there, so the stroke bends away and its far parts stay put. Never less than twice the move, so the paint stays joined. Large values move a short stroke almost as one piece."
                   }
                 },
                 "additionalProperties": false
@@ -4569,11 +4587,11 @@
             ]
           },
           "infection": {
-            "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
+            "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it. Pass null to remove the infection facet.",
             "anyOf": [
               {
                 "type": "object",
-                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour; bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
+                "description": "Infection paint: the stroke starts an outbreak that spreads from its path through paint already on its layer as the infection clock runs, shifting the paint it reaches toward the stroke's colour with an uneven, branching front (chaos); bare canvas more than twice jump wide stops it (dab, Mixer Brush, impasto, particle and bristle marks; not wet paint or tools). list_infections, advance_infection and cure_infection see, run and stop it.",
                 "properties": {
                   "rate": {
                     "type": "number",
@@ -4598,6 +4616,12 @@
                     "minimum": 8,
                     "maximum": 1000,
                     "description": "How far from the stroke's path it spreads before it stops, px (8..1000, default 300; rounded)."
+                  },
+                  "chaos": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How unevenly it grows, like a living culture (0..1, default 0.5): 0 is a smooth front that recolours caught paint evenly; higher sends fingers ahead through some paint, branches round other patches and leaves pockets that are caught later, so caught strokes go mottled before they are covered. rate is then the pace through the slowest paint (fingers run up to 1 + 3 x chaos times faster). Seeded by the stroke, so replays match; by reach it has caught the same paint as with 0."
                   }
                 },
                 "additionalProperties": false

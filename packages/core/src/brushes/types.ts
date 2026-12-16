@@ -520,7 +520,7 @@ export interface BrushFlock {
 export interface BrushEncaustic {
   /** Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre). */
   melt?: number;
-  /** How runny it is when molten: how fast its relief slumps and levels, 0..1 (default 0.6). */
+  /** How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke onto bare paper or paint. */
   flow?: number;
   /** How much neighbouring colours mix when molten, 0..1 (default 0.5). */
   blend?: number;
@@ -661,7 +661,8 @@ export interface BrushUndead {
 /**
  * Infection paint (`infection`, #831): the stroke starts an outbreak that spreads from its path
  * through paint already on its layer (crossing bare canvas only up to `jump` px from paint), shifting what it
- * reaches toward the stroke's colour, at `rate` px a simulated second, up to `reach` px. Dab,
+ * reaches toward the stroke's colour, at `rate` px a simulated second (at least; with `chaos`
+ * fingers run ahead and pockets are left behind, like a culture), up to `reach` px. Dab,
  * Mixer Brush, impasto, particle and bristle marks; not wet paint or tools.
  */
 /**
@@ -703,6 +704,13 @@ export interface BrushInfection {
   strength?: number;
   /** How far from the stroke's path it spreads before it stops, px, 8..1000 (default 300). */
   reach?: number;
+  /**
+   * How unevenly it grows, 0..1 (default 0.5): 0 a smooth front that recolours caught strokes
+   * evenly; higher runs fingers ahead down some paint, branches and leaves pockets that are caught
+   * later, so caught strokes go mottled before they are covered. Seeded by the stroke, so replays
+   * match; by `reach` it has caught the same paint as with 0.
+   */
+  chaos?: number;
 }
 
 /**
@@ -717,9 +725,11 @@ export interface BrushTime {
 }
 
 /**
- * Shy paint (`shy`, #839): a later stroke that comes within `reach` of the stroke makes it retreat
- * by up to `speed` px, moving its paint away (the pen path of any stroke, `cursor`, or the paint
- * of a mark stroke on its layer, `paint`, or both). With `recover` it creeps back when left alone.
+ * Shy paint (`shy`, #839): a later stroke that comes within `reach` of the stroke makes the part of
+ * it nearest that stroke flinch away by up to `speed` px (the pen path of any stroke, `cursor`, or
+ * the paint of a mark stroke on its layer, `paint`, or both). The flinch falls off over `falloff`
+ * px along the stroke, so it bends away there and its far parts stay put. With `recover` it creeps
+ * back when left alone.
  * Dab, Mixer Brush, particle and bristle marks; not wet or thick paint or tools.
  */
 export interface BrushShy {
@@ -731,6 +741,8 @@ export interface BrushShy {
   recover?: number;
   /** What it shrinks from: `cursor`, `paint` or `both` (default). */
   afraid?: 'cursor' | 'paint' | 'both';
+  /** How far one flinch spreads along the stroke, px from its point nearest the intruder, 8..400 (default 48); beyond it the stroke stays put. */
+  falloff?: number;
 }
 
 /**

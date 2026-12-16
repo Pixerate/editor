@@ -111,13 +111,14 @@ import {
 import { brushLoadForStroke, PaintStrokeSession, type PaintStrokeResult, type PortalExitResult, type PortalSummary, type StrokeSessionHost, type StrokeSessionInit } from './stroke';
 import { EraserPreviewMask, type PaintEraseInit, type PaintEraseResult, type PaintEraseSession } from './erase-gesture';
 import { AntimatterStrokeDriver, type AntimatterLayerOutput, type AntimatterTarget } from './antimatter';
+import type { LayerInks } from './layer-inks';
 import { RippleStrokeDriver, type RippleLayerOutput, type RippleStrokeSummary, type RippleTarget } from './ripple';
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
 import { ELASTIC_DT, ELASTIC_PLUCK_REACH, MAX_ELASTIC, MAX_ELASTIC_ADVANCE, MAX_ELASTIC_PLUCK, elasticChain, elasticPinned, elasticPoints, elasticStateFromJSON, elasticStateToJSON, stepElastic, type ElasticEntry, type ElasticInfo } from './elastic';
-import { infectionLimit, infectionReach, infectionSeeds, infectionStateFromJSON, infectionStateToJSON, spreadInfection, MAX_INFECTIONS, MAX_INFECTION_ADVANCE, type InfectionEntry } from './infection';
+import { infectionEnd, infectionLimit, infectionReach, infectionSeeds, infectionStateFromJSON, infectionStateToJSON, spreadInfection, MAX_INFECTIONS, MAX_INFECTION_ADVANCE, type InfectionEntry } from './infection';
 import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
 import { timeComposite, timeDepth, type TimeReach } from './time';
-import { describeShy, moveShyFootprint, shyBounds, shyCentroid, shyClampMove, shyNearest, shyPath, shyRetreat, shyStateFromJSON, shyStateToJSON, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
+import { describeShy, shyBend, shyBendOf, shyBendRadius, shyBendSource, shyBlendSource, shyBounds, shyCentroid, shyClampMove, shyEntryShape, shyNearest, shyPath, shyPeak, shyReached, shyRetreat, shyShape, shyStateFromJSON, shyStateToJSON, warpShyFootprint, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
 import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
 import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
@@ -211,7 +212,7 @@ import {
 import { effectPaintKey, effectPaintSize, isPaintEffectPaint, readEffectStrokeMap, readPaintEffectPaint, withStrokePath, type EffectPaintPixels, type PaintEffectPaint } from './effect-paint';
 import { checkPaintEffectPlace, effectLayersToJSON, effectPaintFromHint, mixPixels, nextPaperEffectVersion, overPixels, PaintEffectsRenderer, PAPER_EFFECT_BLENDS, paperEffectFromJSON, paperEffectToJSON, readPaintEffectSource, type PaintEffectPlace, type PaintEffectSource, type PaintPaperEffect, type PaperEffectBlend } from './effects';
 import { bakeInstantPuff, bakePuff } from './puff';
-import { meltWax, MAX_WAX_PASSES } from './wax';
+import { meltWax, MAX_WAX_PASSES, waxTilt } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
@@ -585,8 +586,10 @@ export interface PuffedLayer {
   pixels: number;
 }
 
-/** A layer whose encaustic wax melted: where (document pixels) and how many pixels were molten. */
-export type MeltedLayer = PuffedLayer;
+/** A layer whose encaustic wax melted: where (document pixels), how many pixels were molten, and how many pixels with no wax it ran onto. */
+export interface MeltedLayer extends PuffedLayer {
+  ran: number;
+}
 
 /** Wax relaxation passes per `paint_heat` call. */
 const WAX_PASSES_PER_HEAT = 12;
@@ -6020,10 +6023,17 @@ export class PaintEditorController {
           this.emit(rects);
           return;
         }
-        // Weathering paint shows only where it will stay (#861): what the stroke ends with, not paint that vanishes at pen-up.
-        const weathering = this.session?.init.brush.weathering;
-        const under = weathering ? findLayer(this.doc.layers, layerId)?.layer : undefined;
-        this.live = { layerId, surface: weathering && isPixelLayer(under) ? applyWeathering(weathering, under.surface, surface, this.doc.thick?.[layerId]).surface : surface };
+        // The live stroke shows what pen-up keeps: the ground's deposit rule (#964), then weathering (#861), as commit applies them.
+        const ls = this.session;
+        const deposit = ls?.deposit && !ls.init.wet && !ls.thickChannels() ? ls.deposit : null;
+        const weathering = ls?.init.wet ? undefined : ls?.init.brush.weathering;
+        const under = deposit || weathering ? findLayer(this.doc.layers, layerId)?.layer : undefined;
+        let shown = surface;
+        if (isPixelLayer(under)) {
+          if (deposit) shown = applySurfaceDeposit(deposit, under.surface, shown, under.offset, this.doc.canvas.width, this.doc.canvas.height);
+          if (weathering) shown = applyWeathering(weathering, under.surface, shown, this.doc.thick?.[layerId]).surface;
+        }
+        this.live = { layerId, surface: shown };
         const ch = this.session?.thickChannels();
         this.liveThick = ch ? { layerId, channels: ch } : null;
         const fc = this.session?.ferroChannel();
@@ -7329,8 +7339,9 @@ export class PaintEditorController {
 
   /**
    * `next` with its shy strokes answering one undo step from `base`: each shy stroke that a
-   * stroke laid in this step came within reach of retreats (its footprint pixels move away, whole
-   * px, kept on the canvas); one left alone creeps back by its `recover`; shy strokes laid in this
+   * stroke laid in this step came within reach of retreats (the part nearest that stroke bends
+   * away, falling off over its `falloff`, its footprint pixels warped with it and kept on the
+   * canvas); one left alone creeps back by its `recover`; shy strokes laid in this
    * step start being watched; one whose layer was cleared or deleted, or whose stroke is gone,
    * stops. Pen-down strokes only, so a replay of the same tools moves the same paint.
    */
@@ -7358,7 +7369,8 @@ export class PaintEditorController {
         entries.push(e);
         continue;
       }
-      const path = shyPath(stroke.points, e.offset);
+      const laid = shyShape(stroke.points);
+      const path = shyEntryShape(laid, e);
       const radius = this.shyRadius(stroke);
       let near: { gap: number; from: ShyPoint; to: ShyPoint; by: string } | null = null;
       for (const b of intruders) {
@@ -7368,21 +7380,58 @@ export class PaintEditorController {
         const gap = n.d - radius - (paint ? b.brush.tip.size / 2 : 0);
         if (gap < s.reach && (!near || gap < near.gap)) near = { gap, from: n.from, to: n.to, by: b.id };
       }
-      let move: { x: number; y: number };
-      if (near) move = shyRetreat(s, near.gap, near.from, near.to, shyCentroid(path));
-      else if (s.recover > 0 && (e.offset.x || e.offset.y)) {
-        const home = (v: number) => (v === 0 ? 0 : -Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * s.recover)));
-        move = { x: home(e.offset.x), y: home(e.offset.y) };
+      // A retreat bends the part of the stroke nearest the intruder away from it, falling off to
+      // nothing `falloff` px along; a creep back moves each part that fraction of its own way home.
+      let after: ShyPoint[];
+      let source: (x: number, y: number) => { x: number; y: number };
+      let shift: number;
+      let moved: { x: number; y: number };
+      if (near) {
+        const at = near.to;
+        let move = shyRetreat(s, near.gap, near.from, near.to, shyCentroid(path));
+        const reachR = shyBendRadius(s.falloff, move, path);
+        move = shyClampMove(shyBounds(shyReached(path, at, reachR), radius), move, next.canvas.width, next.canvas.height);
+        const bendR = shyBendRadius(s.falloff, move, path);
+        after = shyBend(path, at, move, bendR);
+        source = (x, y) => shyBendSource({ x, y }, at, move, bendR);
+        shift = Math.max(Math.abs(move.x), Math.abs(move.y));
+        moved = move;
+      } else if (s.recover > 0 && path.some((p, i) => p.x !== laid[i].x || p.y !== laid[i].y)) {
+        after = path.map((p, i) => {
+          const dx = p.x - laid[i].x;
+          const dy = p.y - laid[i].y;
+          const m = Math.sqrt(dx * dx + dy * dy);
+          if (!(m > 0)) return { x: p.x, y: p.y };
+          const k = Math.min(m, Math.max(1, m * s.recover)) / m;
+          return { x: p.x - dx * k, y: p.y - dy * k };
+        });
+        const before = path;
+        const home = after;
+        source = (x, y) => shyBlendSource({ x, y }, before, home);
+        shift = 0;
+        for (let i = 0; i < path.length; i++) shift = Math.max(shift, Math.abs(path[i].x - after[i].x), Math.abs(path[i].y - after[i].y));
+        moved = shyPeak(path, after);
       } else {
         entries.push(e);
         continue;
       }
-      move = shyClampMove(shyBounds(path, radius), move, next.canvas.width, next.canvas.height);
-      const surface = moveShyFootprint(layer.surface, path, radius, move, layer.offset);
+      const warped = near && !moved.x && !moved.y ? { surface: layer.surface, area: null } : warpShyFootprint(layer.surface, path, after, radius, source, shift, layer.offset);
+      const surface = warped.surface;
       if (surface !== layer.surface) layers = mapLayer(layers, e.layerId, (l) => ({ ...(l as PaintPixelLayer), surface }));
-      const moved: ShyEntry = { ...e, offset: { x: e.offset.x + move.x, y: e.offset.y + move.y }, retreats: e.retreats + (near ? 1 : 0) };
-      entries.push(moved);
-      moves.push({ id: e.id, strokeId: e.strokeId, kind: near ? 'retreat' : 'recover', moved: move, offset: { ...moved.offset }, ...(near ? { from: near.by } : {}), ...(!move.x && !move.y ? { cornered: true } : {}) });
+      const bend = shyBendOf(laid, after, e.offset);
+      const { bend: _was, ...rest } = e;
+      const updated: ShyEntry = { ...rest, ...(bend ? { bend } : {}), retreats: e.retreats + (near ? 1 : 0) };
+      entries.push(updated);
+      moves.push({
+        id: e.id,
+        strokeId: e.strokeId,
+        kind: near ? 'retreat' : 'recover',
+        moved,
+        offset: shyPeak(laid, shyEntryShape(laid, updated)),
+        ...(near ? { from: near.by, at: { x: Math.round(near.to.x) || 0, y: Math.round(near.to.y) || 0 } } : {}),
+        ...(warped.area ? { area: warped.area } : {}),
+        ...(near && !moved.x && !moved.y ? { cornered: true } : {}),
+      });
     }
     for (const s of born) {
       if (!s.brush.shy || entries.length >= MAX_SHY || !isPixelLayer(findLayer(layers, s.layerId)?.layer)) continue;
@@ -7400,7 +7449,10 @@ export class PaintEditorController {
     return {
       shy: entries.map((e) => {
         const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
-        return describeShy(e, stroke ? shyBounds(shyPath(stroke.points, e.offset), this.shyRadius(stroke)) : null, stroke?.brush.shy ?? null);
+        if (!stroke) return describeShy(e, e.offset, null, null);
+        const laid = shyShape(stroke.points);
+        const now = shyEntryShape(laid, e);
+        return describeShy(e, shyPeak(laid, now), shyBounds(now, this.shyRadius(stroke)), stroke.brush.shy ?? null);
       }),
     };
   }
@@ -7871,8 +7923,10 @@ export class PaintEditorController {
   /** An outbreak as the tools describe it. */
   private describeInfection(e: InfectionEntry): { id: string; strokeId: string; layerId: string; colour: string; rate: number; reach: number; reached: number; infected: number; state: 'spreading' | 'spent' } {
     const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
-    const reach = stroke?.brush.infection?.reach ?? e.reached;
-    return { id: e.id, strokeId: e.strokeId, layerId: e.layerId, colour: stroke?.color ?? '#000000', rate: stroke?.brush.infection?.rate ?? 0, reach, reached: e.reached, infected: e.infected, state: e.reached >= reach ? 'spent' : 'spreading' };
+    const settings = stroke?.brush.infection;
+    const reach = settings?.reach ?? e.reached;
+    // With chaos the front runs on past `reach` (to `infectionEnd`) to catch the pockets it left.
+    return { id: e.id, strokeId: e.strokeId, layerId: e.layerId, colour: stroke?.color ?? '#000000', rate: settings?.rate ?? 0, reach, reached: Math.min(e.reached, reach), infected: e.infected, state: e.reached >= (settings ? infectionEnd(settings) : e.reached) ? 'spent' : 'spreading' };
   }
 
   /** The outbreaks the painting watches, in the order they started, and the infection clock. */
@@ -7896,7 +7950,10 @@ export class PaintEditorController {
       throw new PaintEditorError(`seconds ${raw} is out of range; use simulated seconds above 0, at most ${MAX_INFECTION_ADVANCE}.`);
     }
     const state = this.doc.infection;
-    const reachOf = (e: InfectionEntry) => this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.infection?.reach ?? 0;
+    const reachOf = (e: InfectionEntry) => {
+      const settings = this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.infection;
+      return settings ? infectionEnd(settings) : 0;
+    };
     if (!state?.entries.some((e) => e.reached < reachOf(e))) {
       return { seconds, clock: state?.clock ?? 0, spread: [], skipped: [], spreading: 0, bounds: null };
     }
@@ -7909,7 +7966,7 @@ export class PaintEditorController {
     const entries = state.entries.map((e): InfectionEntry => {
       const stroke = this.doc.strokes.find((s) => s.id === e.strokeId);
       const settings = stroke?.brush.infection;
-      if (!settings || e.reached >= settings.reach) return e;
+      if (!settings || e.reached >= infectionEnd(settings)) return e;
       const layer = findLayer(layers, e.layerId)?.layer;
       if (!isPixelLayer(layer)) return e;
       if (isLayerLocked(layer, 'pixels') || this.wet.isWet(layer.id)) {
@@ -7920,7 +7977,8 @@ export class PaintEditorController {
       const from = infectionLimit(e.reached);
       const to = infectionLimit(reached);
       if (to <= from) return { ...e, reached };
-      // Every pixel within `to` is within to / 3 px (Chebyshev) of a seed; pad by the gap it jumps.
+      // Every pixel within `to` (a cost at least its chamfer distance) is within to / 3 px
+      // (Chebyshev) of a seed; pad by the gap it jumps.
       const pad = Math.floor(to / 3) + settings.jump + 1;
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const [x, y] of e.seeds) {
@@ -7936,14 +7994,14 @@ export class PaintEditorController {
       const hex = (stroke!.color ?? '#000000').replace('#', '');
       const colour: [number, number, number] = [parseInt(hex.slice(0, 2), 16) || 0, parseInt(hex.slice(2, 4), 16) || 0, parseInt(hex.slice(4, 6), 16) || 0];
       const seeds = e.seeds.map(([x, y]) => [x - rx, y - ry] as [number, number]);
-      const r = spreadInfection(pixels, rw, rh, seeds, settings.jump, from, to, colour, settings.strength);
+      const r = spreadInfection(pixels, rw, rh, seeds, settings.jump, from, to, colour, settings.strength, { amount: settings.chaos, seed: stroke!.seed, x: rx, y: ry, reachLimit: infectionLimit(settings.reach) });
       const box = r.changed ? { x: rx + r.changed.x, y: ry + r.changed.y, width: r.changed.width, height: r.changed.height } : null;
       if (r.changed) {
         const surface = writeRegion(layer.surface, local, pixels);
         layers = mapLayer(layers, layer.id, (l) => ({ ...(l as PaintPixelLayer), surface }));
         bounds = unionRect(bounds, box);
       }
-      spread.push({ id: e.id, strokeId: e.strokeId, reached, infected: r.reached, bounds: box });
+      spread.push({ id: e.id, strokeId: e.strokeId, reached: Math.min(reached, settings.reach), infected: r.reached, bounds: box });
       return { ...e, reached, infected: e.infected + r.reached };
     });
     this.doc = { ...this.doc, layers, infection: { clock, next: state.next, entries } };
@@ -7989,7 +8047,10 @@ export class PaintEditorController {
       const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
       last = now;
       const state = this.doc.infection;
-      const spreading = state?.entries.some((e) => e.reached < (this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.infection?.reach ?? 0));
+      const spreading = state?.entries.some((e) => {
+        const settings = this.doc.strokes.find((s) => s.id === e.strokeId)?.brush.infection;
+        return !!settings && e.reached < infectionEnd(settings);
+      });
       if (!spreading) acc = 0;
       else if (!(this.session || this.grouping || this.previewing || this.wet.busy || this.erase)) {
         acc = Math.min(MAX_INFECTION_ADVANCE, acc + dt * speed);
@@ -8458,21 +8519,24 @@ export class PaintEditorController {
 
   /**
    * Melts the encaustic wax on every unlocked pixel layer where `field` passes its melt point and
-   * lets it flow for `passes` passes (`meltWax`). Returns `doc` itself when nothing melted.
+   * lets it flow, and run out of its strokes (downhill on a tilted canvas), for `passes` passes
+   * (`meltWax`). Returns `doc` itself when nothing melted.
    */
   private waxFromHeat(doc: PaintDocumentState, field: HeatField, passes: number): { doc: PaintDocumentState; melted: MeltedLayer[] } {
     const thick = doc.thick;
     if (!thick || field.max <= 0) return { doc, melted: [] };
     let next = doc;
     const melted: MeltedLayer[] = [];
+    // Molten wax runs downhill on a tilted canvas, as wet paint does.
+    const tilt = waxTilt(this.wet.effectiveTilt());
     for (const [id, ch] of Object.entries(thick)) {
       if (!ch.wax?.tiles.size) continue;
       const layer = findLayer(next.layers, id)?.layer;
       if (!isPixelLayer(layer) || isLayerLocked(layer, 'pixels')) continue;
-      const m = meltWax(layer.surface, next.thick![id]!, layer.offset, field, passes);
+      const m = meltWax(layer.surface, next.thick![id]!, layer.offset, field, passes, { tilt, keepAlpha: isLayerLocked(layer, 'transparency') });
       if (!m) continue;
       next = { ...next, layers: mapLayer(next.layers, id, (l) => ({ ...(l as PaintPixelLayer), surface: m.color })), thick: { ...next.thick, [id]: m.thick } };
-      melted.push({ layerId: id, bounds: m.bounds, pixels: m.pixels });
+      melted.push({ layerId: id, bounds: m.bounds, pixels: m.pixels, ran: m.ran });
     }
     return { doc: next, melted };
   }
@@ -12975,6 +13039,7 @@ export class PaintEditorController {
           base: l.surface,
           baseLight: doc.light?.[l.id] ?? null,
           baseThick: doc.thick?.[l.id] ?? null,
+          baseInks: layerInksOf(doc, l.id),
         });
       }
     };
@@ -12988,6 +13053,7 @@ export class PaintEditorController {
     let thick = doc.thick;
     let light = doc.light;
     let cultures = doc.cultures;
+    let inks: LayerInkMaps = {};
     for (const o of outputs) {
       if (!o.changed) continue;
       const l = findLayer(layers, o.id)?.layer;
@@ -12999,6 +13065,7 @@ export class PaintEditorController {
       // `null` means the stroke left that channel as it was (not "cleared"): keep the layer's light and relief.
       if (o.thick !== null) thick = withLayerThick(thick, o.id, o.thick);
       if (o.light !== null) light = withLayerLight(light, o.id, o.light);
+      if (o.inks) inks = withLayerInks(doc, inks, o.id, o.inks);
     }
     return withLiveStroke(
       {
@@ -13008,6 +13075,7 @@ export class PaintEditorController {
         ...(cultures ? { cultures } : {}),
         ...(thick && Object.keys(thick).length ? { thick } : { thick: undefined }),
         ...(light && Object.keys(light).length ? { light } : { light: undefined }),
+        ...inks,
       },
       stroke,
     );
@@ -13116,13 +13184,7 @@ export class PaintEditorController {
           base: l.surface,
           baseLight: doc.light?.[l.id] ?? null,
           baseThick: doc.thick?.[l.id] ?? null,
-          baseInks: {
-            ...(doc.fluor?.[l.id] ? { fluor: doc.fluor[l.id] } : {}),
-            ...(doc.thermo?.[l.id] ? { thermo: doc.thermo[l.id] } : {}),
-            ...(doc.chroma?.[l.id] ? { chroma: doc.chroma[l.id] } : {}),
-            ...(doc.phosphor?.[l.id] ? { phosphor: doc.phosphor[l.id] } : {}),
-            ...(doc.ferro?.[l.id] ? { ferro: doc.ferro[l.id] } : {}),
-          },
+          baseInks: layerInksOf(doc, l.id),
         });
         if (!targetSet && l.id === activeLayerId) {
           reachedActive = true;
@@ -13141,7 +13203,7 @@ export class PaintEditorController {
     let thick = doc.thick;
     let light = doc.light;
     let cultures = doc.cultures;
-    let { fluor, thermo, chroma, phosphor, ferro } = doc;
+    let inks: LayerInkMaps = {};
     for (const o of outputs) {
       if (!o.changed) continue;
       const l = findLayer(layers, o.id)?.layer;
@@ -13156,11 +13218,7 @@ export class PaintEditorController {
       }
       if (o.thick !== null) thick = withLayerThick(thick, o.id, o.thick);
       if (o.light !== null) light = withLayerLight(light, o.id, o.light);
-      if (o.inks?.fluor) fluor = withLayerLight(fluor, o.id, o.inks.fluor);
-      if (o.inks?.thermo) thermo = withLayerLight(thermo, o.id, o.inks.thermo);
-      if (o.inks?.chroma) chroma = withLayerLight(chroma, o.id, o.inks.chroma);
-      if (o.inks?.phosphor) phosphor = withLayerLight(phosphor, o.id, o.inks.phosphor);
-      if (o.inks?.ferro) ferro = withLayerFerro(ferro, o.id, o.inks.ferro);
+      if (o.inks) inks = withLayerInks(doc, inks, o.id, o.inks);
     }
     return withLiveStroke(
       {
@@ -13170,11 +13228,7 @@ export class PaintEditorController {
         ...(cultures ? { cultures } : {}),
         ...(thick && Object.keys(thick).length ? { thick } : { thick: undefined }),
         ...(light && Object.keys(light).length ? { light } : { light: undefined }),
-        ...(fluor !== doc.fluor ? { fluor } : {}),
-        ...(thermo !== doc.thermo ? { thermo } : {}),
-        ...(chroma !== doc.chroma ? { chroma } : {}),
-        ...(phosphor !== doc.phosphor ? { phosphor } : {}),
-        ...(ferro !== doc.ferro ? { ferro } : {}),
+        ...inks,
       },
       stroke,
     );
@@ -14366,6 +14420,37 @@ function withLayerFerroSettings(
   if (next && ferro?.[layerId]?.tiles.size) out[layerId] = { amount: next.amount, wavelength: next.wavelength, threshold: next.threshold };
   else if (!ferro?.[layerId]?.tiles.size) delete out[layerId];
   return Object.keys(out).length ? out : undefined;
+}
+
+/** The document's ink and ferrofluid maps a multi-layer stroke has changed so far. */
+type LayerInkMaps = Partial<Pick<PaintDocumentState, 'fluor' | 'thermo' | 'chroma' | 'phosphor' | 'ferro' | 'ferroSettings'>>;
+
+/** A layer's ink and ferrofluid channels, or `null` when it has none. */
+function layerInksOf(doc: PaintDocumentState, id: string): LayerInks | null {
+  const inks: LayerInks = {
+    ...(doc.fluor?.[id] ? { fluor: doc.fluor[id] } : {}),
+    ...(doc.thermo?.[id] ? { thermo: doc.thermo[id] } : {}),
+    ...(doc.chroma?.[id] ? { chroma: doc.chroma[id] } : {}),
+    ...(doc.phosphor?.[id] ? { phosphor: doc.phosphor[id] } : {}),
+    ...(doc.ferro?.[id] ? { ferro: doc.ferro[id] } : {}),
+  };
+  return Object.keys(inks).length ? inks : null;
+}
+
+/** `maps` with one layer's changed ink channels set (a map left with no layers becomes `undefined`), starting from `doc`'s. */
+function withLayerInks(doc: PaintDocumentState, maps: LayerInkMaps, id: string, inks: LayerInks): LayerInkMaps {
+  const out = { ...maps };
+  for (const key of ['fluor', 'thermo', 'chroma', 'phosphor'] as const) {
+    const next = inks[key];
+    if (!next) continue;
+    const map = withLayerLight(key in out ? out[key] : doc[key], id, next);
+    out[key] = map && Object.keys(map).length ? map : undefined;
+  }
+  if (inks.ferro) {
+    out.ferro = withLayerFerro('ferro' in out ? out.ferro : doc.ferro, id, inks.ferro);
+    out.ferroSettings = withLayerFerroSettings('ferroSettings' in out ? out.ferroSettings : doc.ferroSettings, out.ferro, id, doc.ferroSettings?.[id] ?? null);
+  }
+  return out;
 }
 
 /** The id of backlit paper's light layer in renders and PSD exports (never a document layer). */

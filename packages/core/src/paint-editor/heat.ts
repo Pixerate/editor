@@ -166,10 +166,8 @@ export function finalizeThermoStroke(twinOut: TiledSurface, before: TiledSurface
     const afterTile = twinOut.tiles.get(key);
     const beforeTile = before.tiles.get(key);
     if (afterTile === beforeTile) continue;
-    if (!afterTile) {
-      out.delete(key);
-      continue;
-    }
+    // The twin paints on an empty channel: a tile it never reached is one this stroke left alone.
+    if (!afterTile) continue;
     const aData = expand4(afterTile);
     const bData = beforeTile ? expand4(beforeTile) : null;
     const dst = new Uint8ClampedArray(TILE * TILE * 4);

@@ -1,5 +1,43 @@
 # @pixerate/swift
 
+## 0.142.3
+
+### Patch Changes
+
+- c565450: Antimatter blasts burn UV, thermochromic, photochromic, hydrochromic and glow-in-the-dark ink, and ferrofluid, with the paint they belong to. These effects used to stay behind under the blast.
+
+## 0.142.2
+
+### Patch Changes
+
+- 3647a2e: Text mechanics: `its` before a past participle waits for the next word. `its found objects` and `its painted walls` stay possessive, while `How its found.`, `its done by hand` and `its gone now` become `it's`; `its been` is always `it's`. `its` after a verb with an object or a preposition (`I like its painted.`, `with its hidden.`) stays. A closing quote or bracket between a clause's last word and its stop (`"How its found".`, `(how its done).`) no longer hides the word from the check. The Swift engine matches.
+
+## 0.142.1
+
+### Patch Changes
+
+- 9d2d900: Every thermochromic, photochromic and hydrochromic stroke on a layer now reacts to heat, sunlight or water. A new stroke used to drop the earlier strokes' ink from the layer's channel wherever they sat in other 256 px tiles, so only the latest stroke changed colour.
+
+## 0.142.0
+
+### Minor Changes
+
+- c18c1e2: Shy paint now flinches locally. When a later stroke comes near a shy stroke, only the part nearest it bends or bulges away. The shift falls off smoothly with distance from the nearest point, so the far parts stay exactly where they were laid, and the paint stays joined where the moved part meets the still part. A new `falloff` setting on the `shy` facet (8..400 px, default 48) sets how far along the stroke one flinch spreads. The bend is never narrower than twice the move.
+
+  `shyMoves` now reports `at` (the point it flinched from) and `area` (the pixels that changed). `moved` is the move of the part that moved most, and `offset` is the furthest any part sits from where it was laid. `list_shy` reports `falloff` and the same `offset`. Saved shy entries carry each part's shift as `bend`, and documents saved before this change still load. `recover` brings each part home by its own distance. The shy panels in React, Svelte and SwiftUI show the furthest move. `moveShyFootprint` is replaced by `warpShyFootprint`, `shyShape` and `shyBend`.
+
+## 0.141.1
+
+### Patch Changes
+
+- ec3c274: A stroke painted live now shows the ground's surface deposit rule (patchy gesso, waxed board, …) while the pen is down, as pen-up lays it, instead of full-strength paint that turns patchy at pen-up.
+
+## 0.141.0
+
+### Minor Changes
+
+- b982488: Molten encaustic wax now runs out of its stroke. Where the heat passes its melt point, wax spreads onto neighbouring bare paper or ordinary paint, carrying its colour, height and settings, so those pixels become wax that melts, sets and reheats like any other. It keeps its volume, so it thins as it spreads, and stops once it is down to a floor set by the `encaustic.flow` setting (`waxRunFloor`: 3 height levels at flow 1, 33 at 0.5, 123 at 0). `Wax glaze` (flow 0.9) runs thin and far, `Encaustic wax` (0.6) a few pixels, `Wax stick` (0.45) a little, and `Beeswax impasto` (0.3) hardly leaves its stroke. On a tilted canvas (`set_canvas_tilt`) molten wax runs downhill. It still sets as it cools, and `clear_heat` sets it at once. `paint_heat` and `advance_heat` report `ran`, the pixels the wax ran onto, for each layer in `melted`. `meltWax`, `waxBytes`, `waxMeltOf`, `waxRunFloor`, `waxTilt` and `MAX_WAX_PASSES` are now exported from `@pixerate/editor/paint-editor`. The Swift engine matches the TypeScript pixels.
+
 ## 0.140.1
 
 ### Patch Changes

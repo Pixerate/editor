@@ -4620,7 +4620,7 @@
   {
     "id": "wallflower",
     "name": "Wallflower",
-    "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and it moves away in the same step (shyMoves in the result; list_shy).",
+    "description": "Ink that edges away from later strokes. One stroke on its own stays put: paint another stroke within its reach (about 30 px) and the part of it nearest that stroke bends away in the same step, while its far parts stay where they are (shyMoves in the result; list_shy).",
     "kind": "mark",
     "medium": "ink",
     "variety": "shy",
@@ -4646,7 +4646,7 @@
   {
     "id": "skittish",
     "name": "Skittish",
-    "description": "Dry scatter that flees the pen of any later stroke that comes near, then creeps back when left alone. Paint near it to make it move (shyMoves in the result; list_shy).",
+    "description": "Dry scatter that flinches from the pen of any later stroke that comes near: only the part of it near the pen bulges away, and it creeps back when left alone. Paint near one end to bend that end (shyMoves in the result; list_shy).",
     "kind": "mark",
     "medium": "dry",
     "variety": "shy",
@@ -4711,7 +4711,8 @@
       "rate": 4,
       "jump": 6,
       "strength": 0.5,
-      "reach": 160
+      "reach": 160,
+      "chaos": 0.8
     },
     "colour": {
       "default": "#57534e"

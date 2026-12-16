@@ -317,6 +317,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
           slider({ path: 'infection.jump', label: 'Jumps gaps (px)', min: 0, max: 12, step: 1 }),
           slider({ path: 'infection.strength', label: 'Strength', min: 0, max: 1, step: 0.01 }),
           slider({ path: 'infection.reach', label: 'Reach (px)', min: 8, max: 1000, step: 1 }),
+          slider({ path: 'infection.chaos', label: 'Chaos', min: 0, max: 1, step: 0.01 }),
         ]
       : []),
     shyOk && full(profile.weathering ?? 'none') && withNote({ kind: 'toggle', path: 'weathering', label: 'Weathers by the surface', ariaLabel: 'Brush weathering', value: Boolean(brush.weathering) }),
@@ -340,6 +341,7 @@ export function brushEditorSections(brush: Brush, profile: BrushHostProfile = PA
           slider({ path: 'shy.reach', label: 'Notices within (px)', min: 4, max: 120, step: 1 }),
           slider({ path: 'shy.speed', label: 'Retreats up to (px)', min: 1, max: 40, step: 1 }),
           slider({ path: 'shy.recover', label: 'Creeps back', min: 0, max: 1, step: 0.01 }),
+          slider({ path: 'shy.falloff', label: 'Flinch spreads (px)', min: 8, max: 400, step: 1 }),
           choice('shy.afraid', 'Afraid of', options(['both', 'cursor', 'paint'], { both: 'Cursor and paint', cursor: 'Cursor', paint: 'Paint' })),
         ]
       : []),

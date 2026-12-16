@@ -588,7 +588,7 @@ private func livingControls(_ x: EditorContext) -> [BrushEditorControl?] {
         [x.slider("undead.rise", "Rises after (s)", 0.5, 60, 0.5), x.slider("undead.fade", "Fade per return", 0, 0.9, 0.01), x.slider("undead.lives", "Lives", 1, 9, 1)]
     }
     facet(echoOk && x.full(profile.infection ?? "none"), "infection", "Infects other paint", "Brush infection") {
-        [x.slider("infection.rate", "Spreads (px/s)", 1, 60, 1), x.slider("infection.jump", "Jumps gaps (px)", 0, 12, 1), x.slider("infection.strength", "Strength", 0, 1, 0.01), x.slider("infection.reach", "Reach (px)", 8, 1000, 1)]
+        [x.slider("infection.rate", "Spreads (px/s)", 1, 60, 1), x.slider("infection.jump", "Jumps gaps (px)", 0, 12, 1), x.slider("infection.strength", "Strength", 0, 1, 0.01), x.slider("infection.reach", "Reach (px)", 8, 1000, 1), x.slider("infection.chaos", "Chaos", 0, 1, 0.01)]
     }
     facet(shyOk && x.full(profile.weathering ?? "none"), "weathering", "Weathers by the surface", "Brush weathering") {
         [x.slider("weathering.recess", "Into recesses", 0, 1, 0.01), x.slider("weathering.ridge", "Onto ridges", 0, 1, 0.01), x.slider("weathering.metal", "Onto metal", 0, 1, 0.01)]
@@ -601,6 +601,7 @@ private func livingControls(_ x: EditorContext) -> [BrushEditorControl?] {
             x.slider("shy.reach", "Notices within (px)", 4, 120, 1),
             x.slider("shy.speed", "Retreats up to (px)", 1, 40, 1),
             x.slider("shy.recover", "Creeps back", 0, 1, 0.01),
+            x.slider("shy.falloff", "Flinch spreads (px)", 8, 400, 1),
             x.choice("shy.afraid", "Afraid of", options(["both", "cursor", "paint"], ["both": "Cursor and paint", "cursor": "Cursor", "paint": "Paint"])),
         ]
     }

@@ -2343,7 +2343,8 @@ public final class PaintEditorController {
                     offset: l.pixelOffset,
                     base: base,
                     baseLight: d.light?.get(l.id),
-                    baseThick: d.thick?.get(l.id)
+                    baseThick: d.thick?.get(l.id),
+                    baseInks: LayerInks(d, l.id)
                 ))
             }
         }
@@ -2395,13 +2396,7 @@ public final class PaintEditorController {
                     base: base,
                     baseLight: d.light?.get(l.id),
                     baseThick: d.thick?.get(l.id),
-                    baseInks: RippleInks(
-                        fluor: d.fluor?.get(l.id),
-                        thermo: d.thermo?.get(l.id),
-                        chroma: d.chroma?.get(l.id),
-                        phosphor: d.phosphor?.get(l.id),
-                        ferro: d.ferro?.get(l.id)
-                    )
+                    baseInks: LayerInks(d, l.id)
                 ))
                 if targetSet == nil && l.id == activeLayerId {
                     reachedActive = true
@@ -2670,11 +2665,7 @@ public final class PaintEditorController {
                     o.layers = nextLayers
                     for ro in rpOutputs {
                         if let l = ro.light { o.settingLight(ro.id, l) }
-                        if let ink = ro.inks?.fluor { o.settingFluor(ro.id, ink) }
-                        if let ink = ro.inks?.thermo { o.settingThermo(ro.id, ink) }
-                        if let ink = ro.inks?.chroma { o.settingChroma(ro.id, ink) }
-                        if let ink = ro.inks?.phosphor { o.settingPhosphor(ro.id, ink) }
-                        if let ink = ro.inks?.ferro { o.settingFerro(ro.id, ink, settings: d.ferroSettings?.get(ro.id) ?? DEFAULT_FERRO) }
+                        o.settingInks(ro.id, ro.inks)
                         if let th = ro.thick {
                             var t = o.thick ?? OrderedMap()
                             if hasThickChannels(th) { t.set(ro.id, th) } else { _ = t.delete(ro.id) }
@@ -2689,6 +2680,7 @@ public final class PaintEditorController {
                     o.layers = nextLayers
                     for ao in amOutputs {
                         if let l = ao.light { o.settingLight(ao.id, l) }
+                        o.settingInks(ao.id, ao.inks)
                         if let th = ao.thick {
                             var t = o.thick ?? OrderedMap()
                             if hasThickChannels(th) { t.set(ao.id, th) } else { _ = t.delete(ao.id) }

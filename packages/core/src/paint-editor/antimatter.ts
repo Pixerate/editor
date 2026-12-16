@@ -20,6 +20,7 @@ import {
   type AntimatterSettings,
   type InvertMode,
 } from './mark-settings';
+import type { LayerInks } from './layer-inks';
 import { hash2, rand01, randSigned } from './noise';
 import type { ThickChannels } from './thick';
 
@@ -76,6 +77,8 @@ export interface AntimatterTarget {
   baseLight?: TiledSurface | null;
   /** Pre-stroke thick-paint channels (`doc.thick[id]`), if any. */
   baseThick?: ThickChannels | null;
+  /** Pre-stroke smart-ink and ferrofluid channels (`doc.fluor[id]` and the rest), if any. */
+  baseInks?: LayerInks | null;
 }
 
 /** Per-layer output surfaces produced by `AntimatterStrokeDriver`. */
@@ -84,6 +87,8 @@ export interface AntimatterLayerOutput {
   surface: TiledSurface;
   light: TiledSurface | null;
   thick: ThickChannels | null;
+  /** The ink channels the blasts burned (only those that changed), or `null`. */
+  inks: LayerInks | null;
   changed: boolean;
 }
 
@@ -473,10 +478,69 @@ export class AntimatterStrokeDriver {
     this.editedIds.clear();
     const built = this.buildOutputs(this.heat, this.heatCoords, () => 1);
     for (const out of built) {
+      const tgt = this.init.targets.find((t) => t.id === out.id);
+      out.inks = tgt ? this.burnInks(tgt) : null;
+      if (out.inks) out.changed = true;
       this.outputs.set(out.id, out);
       if (out.changed) this.editedIds.add(out.id);
     }
   }
+  /**
+   * Burns a layer's ink channels under the blasts, as its light is: fluorescence and phosphor fade
+   * with the core, and thermochromic and chroma ink, whose alpha is a code that must not be scaled,
+   * go where the core is at least half. Ferrofluid is matter, so it loses the same share as the
+   * paint's alpha (`annihilate`, none on a layer with locked transparency).
+   */
+  private burnInks(tgt: AntimatterTarget): LayerInks | null {
+    const inks = tgt.baseInks;
+    if (!inks) return null;
+    const annihilate = tgt.lockTransparency ? 0 : this.init.brush.antimatter.annihilate;
+    const out: LayerInks = {};
+    let changed = false;
+    for (const key of ['fluor', 'thermo', 'chroma', 'phosphor', 'ferro'] as const) {
+      const base = inks[key];
+      if (!base || base.tiles.size === 0) continue;
+      const channels = key === 'ferro' ? 1 : 4;
+      const isCode = key === 'thermo' || key === 'chroma';
+      const touched = new Map<TileKey, Uint8ClampedArray>();
+      for (const [hk, hData] of this.heat) {
+        const { tx: dtx, ty: dty } = this.heatCoords.get(hk)!;
+        for (let oy = 0; oy < TILE; oy++) {
+          const ly = dty * TILE + oy - tgt.offset.y;
+          const lty = Math.floor(ly / TILE);
+          for (let ox = 0; ox < TILE; ox++) {
+            const { core } = heatProfile(hData[oy * TILE + ox]);
+            if (core <= 0 || (isCode && core < 0.5)) continue;
+            const lx = dtx * TILE + ox - tgt.offset.x;
+            const ltx = Math.floor(lx / TILE);
+            const lk = tileKeyIn(ltx, lty);
+            const src = lk < 0 ? undefined : base.tiles.get(lk);
+            if (!src) continue;
+            const i = ((ly - lty * TILE) * TILE + (lx - ltx * TILE)) * channels;
+            const v0 = src.data[i + channels - 1];
+            if (v0 === 0) continue;
+            const v1 = isCode ? 0 : Math.round(v0 * (1 - core * (key === 'ferro' ? annihilate : 1)));
+            if (v1 === v0) continue;
+            let buf = touched.get(lk);
+            if (!buf) touched.set(lk, (buf = new Uint8ClampedArray(src.data)));
+            if (v1 === 0) buf.fill(0, i, i + channels);
+            else buf[i + channels - 1] = v1;
+          }
+        }
+      }
+      if (!touched.size) continue;
+      const tiles = new Map<TileKey, Tile>(base.tiles);
+      for (const [lk, buf] of touched) {
+        const ft = finishTile(buf, channels, 0);
+        if (ft) tiles.set(lk, ft);
+        else tiles.delete(lk);
+      }
+      out[key] = new TiledSurface(channels, tiles, 0);
+      changed = true;
+    }
+    return changed ? out : null;
+  }
+
   /**
    * Builds per-layer outputs for the given `heatMap` and blast progress function `progressOf(b)`.
    * At `progressOf(b) === 1`, no flash or shock ring is drawn and sparks reach 100%, matching the
@@ -688,6 +752,7 @@ export class AntimatterStrokeDriver {
         surface: changed ? new TiledSurface(4, tiles, 0) : tgt.base,
         light: lightOut,
         thick: thickOut,
+        inks: null,
         changed,
       });
     }
