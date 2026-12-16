@@ -10,7 +10,9 @@ import PixerateRaster
  * shifts toward the stroke's colour by `strength`. It stops at `reach`, or when it is cured.
  *
  * Distances are integer chamfer distances (3 along a row or column, 4 diagonally), so the Swift
- * port reaches exactly the pixels the TypeScript core does.
+ * port reaches exactly the pixels the TypeScript core does. With `chaos`, each step also costs a
+ * seeded amount (`infectionCost`) and each pixel holds out a while (`infectionHold`), so the front
+ * runs in fingers and leaves pockets; it runs on to `infectionEnd` so it ends up catching the same.
  */
 
 /// The engines whose strokes can infect.
@@ -34,16 +36,24 @@ public struct InfectionSettings: Equatable, Sendable {
     public var strength: Double
     /// How far from the stroke's path it spreads before it stops, px, 8..1000.
     public var reach: Int
+    /// How unevenly it grows, 0..1: 0 a smooth even front, 1 fingers, branches and late pockets.
+    public var chaos: Double
 
-    public init(rate: Double = 8, jump: Int = 2, strength: Double = 0.75, reach: Int = 300) {
+    public init(rate: Double = 8, jump: Int = 2, strength: Double = 0.75, reach: Int = 300, chaos: Double = 0.5) {
         self.rate = rate
         self.jump = jump
         self.strength = strength
         self.reach = reach
+        self.chaos = chaos
     }
 
-    public var json: JSONValue { ["rate": .number(rate), "jump": .number(Double(jump)), "strength": .number(strength), "reach": .number(Double(reach))] }
+    public var json: JSONValue { ["rate": .number(rate), "jump": .number(Double(jump)), "strength": .number(strength), "reach": .number(Double(reach)), "chaos": .number(chaos)] }
 }
+
+/// The most a pixel adds to the cost of a step into it, at `chaos` 1 (a plain step costs 3 or 4).
+public let CHAOS_COST = 24
+/// The longest a pixel holds out after the front reaches it, at `chaos` 1, in cost units (3 per px).
+public let CHAOS_HOLD = 240
 
 public let DEFAULT_INFECTION = InfectionSettings()
 
@@ -55,7 +65,8 @@ public func normalizeInfection(_ raw: JSONObject, _ base: InfectionSettings = DE
         rate: iRound4(rangeValue(raw["rate"], 1, 60, base.rate)),
         jump: Int(JS.round(rangeValue(raw["jump"], 0, 12, Double(base.jump)))),
         strength: iRound4(rangeValue(raw["strength"], 0, 1, base.strength)),
-        reach: Int(JS.round(rangeValue(raw["reach"], 8, 1000, Double(base.reach))))
+        reach: Int(JS.round(rangeValue(raw["reach"], 8, 1000, Double(base.reach)))),
+        chaos: iRound4(rangeValue(raw["chaos"], 0, 1, base.chaos))
     )
 }
 
@@ -108,16 +119,114 @@ public func infectionSeeds(_ points: [PenPoint]) -> [[Int]] {
     return (0 ..< MAX_INFECTION_SEEDS).map { all[($0 * (all.count - 1)) / (MAX_INFECTION_SEEDS - 1)] }
 }
 
-/// How far the front of an outbreak has gone at `clock`.
-public func infectionReach(_ s: InfectionSettings, _ born: Double, _ clock: Double) -> Double {
-    Swift.min(Double(s.reach), iRound4(s.rate * Swift.max(0, clock - born)))
+/// How far the front goes before it is spent: `reach`, and with chaos far enough on to catch the dearest pockets (`infectionEnd` in TS).
+public func infectionEnd(_ s: InfectionSettings) -> Double {
+    if s.chaos <= 0 { return Double(s.reach) }
+    let limit = s.reach * (3 + Int(Foundation.floor(s.chaos * Double(CHAOS_COST)))) + Int(Foundation.floor(s.chaos * Double(CHAOS_HOLD)))
+    return Foundation.ceil(Double(limit * 10000) / 3) / 10000
 }
 
-/// The chamfer distance limit (3 per px) of a reach in px.
-public func infectionLimit(_ reached: Double) -> Int { Int(Foundation.floor(reached * 3)) }
+/// How far the front of an outbreak has gone at `clock`.
+public func infectionReach(_ s: InfectionSettings, _ born: Double, _ clock: Double) -> Double {
+    Swift.min(infectionEnd(s), iRound4(s.rate * Swift.max(0, clock - born)))
+}
+
+/// The chamfer distance (or arrival cost) limit, 3 per px, of a reach in px.
+public func infectionLimit(_ reached: Double) -> Int { Int(Foundation.floor(reached * 3 + 1e-6)) }
+
+private func lattice(_ cx: Int, _ cy: Int, _ salt: Int) -> Int { Int(Foundation.floor(PixerateRandom.hash2(cx, cy, salt) * 256)) }
+
+private func valueNoise(_ x: Int, _ y: Int, _ c: Int, _ salt: Int) -> Double {
+    let cx = Int(Foundation.floor(Double(x) / Double(c)))
+    let cy = Int(Foundation.floor(Double(y) / Double(c)))
+    let fx = x - cx * c
+    let fy = y - cy * c
+    let v = lattice(cx, cy, salt) * (c - fx) * (c - fy) + lattice(cx + 1, cy, salt) * fx * (c - fy) + lattice(cx, cy + 1, salt) * (c - fx) * fy + lattice(cx + 1, cy + 1, salt) * fx * fy
+    return Double(v) / Double(255 * c * c)
+}
+
+private func chaosSalt(_ seed: Int) -> Int { Int(Int32(truncatingIfNeeded: Int32(truncatingIfNeeded: seed) &* 3)) }
+
+/// What a pixel at document (x, y) adds to the cost of a step into it (`infectionCost` in TS).
+public func infectionCost(_ x: Int, _ y: Int, _ seed: Int, _ chaos: Double) -> Int {
+    if chaos <= 0 { return 0 }
+    let s = chaosSalt(seed)
+    let vein = Swift.abs(2 * (0.7 * valueNoise(x, y, 11, s + 1) + 0.3 * valueNoise(x, y, 5, s + 2)) - 1)
+    let t = Swift.min(1, vein * 2.5)
+    return Int(Foundation.floor(chaos * Double(CHAOS_COST) * t * t * (3 - 2 * t)))
+}
+
+/// How long a pixel at document (x, y) holds out after the front reaches it (`infectionHold` in TS).
+public func infectionHold(_ x: Int, _ y: Int, _ seed: Int, _ chaos: Double) -> Int {
+    if chaos <= 0 { return 0 }
+    let s = chaosSalt(seed)
+    let n = 0.8 * valueNoise(x, y, 8, s + 3) + 0.2 * (Double(lattice(x, y, s + 4)) / 255)
+    let t = Swift.min(1, Swift.max(0, (n - 0.35) / 0.3))
+    return Int(Foundation.floor(chaos * Double(CHAOS_HOLD) * t * t * (3 - 2 * t)))
+}
+
+/// How an outbreak grows unevenly (`InfectionChaos` in TS).
+public struct InfectionChaos: Sendable {
+    public var amount: Double
+    public var seed: Int
+    /// The region's top left in document pixels.
+    public var x: Int
+    public var y: Int
+    /// Paint further than this plain chamfer distance from the seeds is never caught.
+    public var reachLimit: Int
+
+    public init(amount: Double, seed: Int, x: Int, y: Int, reachLimit: Int) {
+        self.amount = amount
+        self.seed = seed
+        self.x = x
+        self.y = y
+        self.reachLimit = reachLimit
+    }
+}
+
+/// Dijkstra over a bucket queue (`chamfer` in TS): costs 3 / 4 a step plus `extra` of the pixel entered; `visit` on each settled pixel.
+private func chamfer(_ pass: [UInt8], _ width: Int, _ height: Int, _ seeds: [[Int]], _ limit: Int, _ extra: [Int32]?, _ visit: (Int, Int) -> Void) -> [Int32] {
+    var dist = [Int32](repeating: -1, count: width * height)
+    var buckets = [[Int]](repeating: [], count: limit + 1)
+    for s in seeds {
+        let sx = s[0], sy = s[1]
+        if sx < 0 || sy < 0 || sx >= width || sy >= height { continue }
+        let i = sy * width + sx
+        if pass[i] == 0 || dist[i] == 0 { continue }
+        dist[i] = 0
+        buckets[0].append(i)
+    }
+    for d in 0 ... limit {
+        var b = 0
+        while b < buckets[d].count {
+            let i = buckets[d][b]
+            b += 1
+            if dist[i] != Int32(d) { continue }
+            visit(i, d)
+            let x = i % width
+            let y = i / width
+            for dy in -1 ... 1 {
+                let ny = y + dy
+                if ny < 0 || ny >= height { continue }
+                for dx in -1 ... 1 {
+                    if dx == 0 && dy == 0 { continue }
+                    let nx = x + dx
+                    if nx < 0 || nx >= width { continue }
+                    let j = ny * width + nx
+                    if pass[j] == 0 { continue }
+                    let nd = d + (dx != 0 && dy != 0 ? 4 : 3) + (extra.map { Int($0[j]) } ?? 0)
+                    if nd > limit || (dist[j] >= 0 && Int(dist[j]) <= nd) { continue }
+                    dist[j] = Int32(nd)
+                    buckets[nd].append(j)
+                }
+            }
+        }
+    }
+    return dist
+}
 
 /// Spreads an outbreak through `pixels` (straight RGBA, `width` × `height`) in place (`spreadInfection` in `infection.ts`).
-public func spreadInfection(_ pixels: inout [UInt8], _ width: Int, _ height: Int, _ seeds: [[Int]], _ jump: Int, _ fromLimit: Int, _ toLimit: Int, _ colour: (Int, Int, Int), _ strength: Double) -> (reached: Int, changed: RasterRect?) {
+public func spreadInfection(_ pixels: inout [UInt8], _ width: Int, _ height: Int, _ seeds: [[Int]], _ jump: Int, _ fromLimit: Int, _ toLimit: Int, _ colour: (Int, Int, Int), _ strength: Double, chaos: InfectionChaos? = nil) -> (reached: Int, changed: RasterRect?) {
     let n = width * height
     if n <= 0 || toLimit <= fromLimit { return (0, nil) }
     var paint = [UInt8](repeating: 0, count: n)
@@ -146,57 +255,43 @@ public func spreadInfection(_ pixels: inout [UInt8], _ width: Int, _ height: Int
             }
         }
     }
-    var dist = [Int32](repeating: -1, count: n)
-    var buckets = [[Int]](repeating: [], count: toLimit + 1)
-    for s in seeds {
-        let sx = s[0], sy = s[1]
-        if sx < 0 || sy < 0 || sx >= width || sy >= height { continue }
-        let i = sy * width + sx
-        if pass[i] == 0 || dist[i] == 0 { continue }
-        dist[i] = 0
-        buckets[0].append(i)
+    let wild = (chaos?.amount ?? 0) > 0
+    let plain: [Int32]? = wild ? chamfer(pass, width, height, seeds, chaos!.reachLimit, nil) { _, _ in } : nil
+    var extra: [Int32]? = nil
+    var hold: [Int32]? = nil
+    if wild, let ch = chaos {
+        var e = [Int32](repeating: 0, count: n)
+        var h = [Int32](repeating: 0, count: n)
+        for i in 0 ..< n where pass[i] != 0 {
+            let x = i % width
+            let y = i / width
+            e[i] = Int32(infectionCost(ch.x + x, ch.y + y, ch.seed, ch.amount))
+            if paint[i] != 0 { h[i] = Int32(infectionHold(ch.x + x, ch.y + y, ch.seed, ch.amount)) }
+        }
+        extra = e
+        hold = h
     }
     var reached = 0
     var cx0 = width, cy0 = height, cx1 = -1, cy1 = -1
     let (tr, tg, tb) = (Double(colour.0), Double(colour.1), Double(colour.2))
-    for d in 0 ... toLimit {
-        var b = 0
-        while b < buckets[d].count {
-            let i = buckets[d][b]
-            b += 1
-            if dist[i] != Int32(d) { continue }
-            let x = i % width
-            let y = i / width
-            if d > fromLimit && paint[i] == 1 {
-                let k = i * 4
-                let r = pixels[k], g = pixels[k + 1], bl = pixels[k + 2]
-                pixels[k] = JS.u8c(Double(r) + (tr - Double(r)) * strength)
-                pixels[k + 1] = JS.u8c(Double(g) + (tg - Double(g)) * strength)
-                pixels[k + 2] = JS.u8c(Double(bl) + (tb - Double(bl)) * strength)
-                if pixels[k] != r || pixels[k + 1] != g || pixels[k + 2] != bl {
-                    cx0 = Swift.min(cx0, x)
-                    cx1 = Swift.max(cx1, x)
-                    cy0 = Swift.min(cy0, y)
-                    cy1 = Swift.max(cy1, y)
-                }
-                reached += 1
-            }
-            for dy in -1 ... 1 {
-                let ny = y + dy
-                if ny < 0 || ny >= height { continue }
-                for dx in -1 ... 1 {
-                    if dx == 0 && dy == 0 { continue }
-                    let nx = x + dx
-                    if nx < 0 || nx >= width { continue }
-                    let j = ny * width + nx
-                    if pass[j] == 0 { continue }
-                    let nd = d + (dx != 0 && dy != 0 ? 4 : 3)
-                    if nd > toLimit || (dist[j] >= 0 && Int(dist[j]) <= nd) { continue }
-                    dist[j] = Int32(nd)
-                    buckets[nd].append(j)
-                }
-            }
+    _ = chamfer(pass, width, height, seeds, toLimit, extra) { i, cost in
+        let d = hold.map { cost + Int($0[i]) } ?? cost
+        if d <= fromLimit || d > toLimit || paint[i] == 0 { return }
+        if let plain, plain[i] < 0 { return }
+        let x = i % width
+        let y = i / width
+        let k = i * 4
+        let r = pixels[k], g = pixels[k + 1], bl = pixels[k + 2]
+        pixels[k] = JS.u8c(Double(r) + (tr - Double(r)) * strength)
+        pixels[k + 1] = JS.u8c(Double(g) + (tg - Double(g)) * strength)
+        pixels[k + 2] = JS.u8c(Double(bl) + (tb - Double(bl)) * strength)
+        if pixels[k] != r || pixels[k + 1] != g || pixels[k + 2] != bl {
+            cx0 = Swift.min(cx0, x)
+            cx1 = Swift.max(cx1, x)
+            cy0 = Swift.min(cy0, y)
+            cy1 = Swift.max(cy1, y)
         }
+        reached += 1
     }
     return (reached, cx1 < 0 ? nil : RasterRect(x: cx0, y: cy0, width: cx1 - cx0 + 1, height: cy1 - cy0 + 1))
 }
@@ -277,10 +372,11 @@ extension PaintEditorController {
     private func describeInfection(_ e: InfectionEntry) -> JSONValue {
         let found = infectionSettings(e)
         let reach = found.map { Double($0.settings.reach) } ?? e.reached
+        let end = found.map { infectionEnd($0.settings) } ?? e.reached
         return [
             "id": .string(e.id), "strokeId": .string(e.strokeId), "layerId": .string(e.layerId), "colour": .string(found?.stroke.color ?? "#000000"),
-            "rate": .number(found?.settings.rate ?? 0), "reach": .number(reach), "reached": .number(e.reached), "infected": .number(Double(e.infected)),
-            "state": .string(e.reached >= reach ? "spent" : "spreading"),
+            "rate": .number(found?.settings.rate ?? 0), "reach": .number(reach), "reached": .number(Swift.min(e.reached, reach)), "infected": .number(Double(e.infected)),
+            "state": .string(e.reached >= end ? "spent" : "spreading"),
         ]
     }
 
@@ -298,13 +394,14 @@ extension PaintEditorController {
         (doc.infection?.entries ?? []).map { e in
             let found = infectionSettings(e)
             let reach = found.map { Double($0.settings.reach) } ?? e.reached
-            return InfectionSummary(id: e.id, strokeId: e.strokeId, colour: found?.stroke.color ?? "#000000", reach: reach, reached: e.reached, infected: e.infected, spent: e.reached >= reach)
+            let end = found.map { infectionEnd($0.settings) } ?? e.reached
+            return InfectionSummary(id: e.id, strokeId: e.strokeId, colour: found?.stroke.color ?? "#000000", reach: reach, reached: Swift.min(e.reached, reach), infected: e.infected, spent: e.reached >= end)
         }
     }
 
     /// Whether an outbreak is still spreading.
     public var hasSpreadingInfection: Bool {
-        doc.infection?.entries.contains { e in infectionSettings(e).map { e.reached < Double($0.settings.reach) } ?? false } ?? false
+        doc.infection?.entries.contains { e in infectionSettings(e).map { e.reached < infectionEnd($0.settings) } ?? false } ?? false
     }
 
     /**
@@ -329,7 +426,7 @@ extension PaintEditorController {
         let cw = doc.canvas.width, ch = doc.canvas.height
         var entries: [InfectionEntry] = []
         for e in state.entries {
-            guard let (stroke, settings) = infectionSettings(e), e.reached < Double(settings.reach), let layer = findLayer(layers, e.layerId)?.layer, layer.isPixel else {
+            guard let (stroke, settings) = infectionSettings(e), e.reached < infectionEnd(settings), let layer = findLayer(layers, e.layerId)?.layer, layer.isPixel else {
                 entries.append(e)
                 continue
             }
@@ -365,14 +462,15 @@ extension PaintEditorController {
             let local = RasterRect(x: rx - off.x, y: ry - off.y, width: rw, height: rh)
             var pixels = readRegion(layer.pixelSurface, local)
             let seeds = e.seeds.map { [$0[0] - rx, $0[1] - ry] }
-            let r = spreadInfection(&pixels, rw, rh, seeds, settings.jump, from, to, hexColour(stroke.color), settings.strength)
+            let r = spreadInfection(&pixels, rw, rh, seeds, settings.jump, from, to, hexColour(stroke.color), settings.strength,
+                                    chaos: InfectionChaos(amount: settings.chaos, seed: stroke.seed, x: rx, y: ry, reachLimit: infectionLimit(Double(settings.reach))))
             let box = r.changed.map { RasterRect(x: rx + $0.x, y: ry + $0.y, width: $0.width, height: $0.height) }
             if box != nil {
                 let surface = writeRegion(layer.pixelSurface, local, pixels)
                 layers = mapLayer(layers, layer.id) { $0.withSurface(surface) }
                 bounds = unionRectOpt(bounds, box)
             }
-            spread.append(["id": .string(e.id), "strokeId": .string(e.strokeId), "reached": .number(reached), "infected": .number(Double(r.reached)), "bounds": rectJSON(box)])
+            spread.append(["id": .string(e.id), "strokeId": .string(e.strokeId), "reached": .number(Swift.min(reached, Double(settings.reach))), "infected": .number(Double(r.reached)), "bounds": rectJSON(box)])
             next.infected = e.infected + r.reached
             entries.append(next)
         }
@@ -382,7 +480,7 @@ extension PaintEditorController {
             $0.infection = InfectionState(clock: clock, next: state.next, entries: entries)
         }
         emit()
-        let spreading = entries.filter { e in infectionSettings(e).map { e.reached < Double($0.settings.reach) } ?? false }.count
+        let spreading = entries.filter { e in infectionSettings(e).map { e.reached < infectionEnd($0.settings) } ?? false }.count
         return ["seconds": .number(seconds), "clock": .number(clock), "spread": .array(spread), "skipped": .array(skipped), "spreading": .number(Double(spreading)), "bounds": rectJSON(bounds)]
     }
 

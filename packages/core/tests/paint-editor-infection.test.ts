@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PaintEditorController, createPaintEditorToolProvider } from '../src/paint-editor';
-import { infectionSeeds, infectionStateFromJSON, normalizeInfection, spreadInfection, MAX_INFECTION_SEEDS } from '../src/paint-editor/infection';
+import { infectionCost, infectionEnd, infectionHold, infectionSeeds, infectionStateFromJSON, normalizeInfection, spreadInfection, CHAOS_COST, CHAOS_HOLD, INFECTION_ALPHA, MAX_INFECTION_SEEDS } from '../src/paint-editor/infection';
 import { normalizeBrushSpec, resolveBrush, resolveFamily } from '../src/brushes';
 import { ToolRegistry } from '../src/tools/registry';
-import { readPixel, type TiledSurface } from '../src/raster/surface';
+import { readPixel, readRegion, type TiledSurface } from '../src/raster/surface';
 
 const pt = (x: number, y: number, pressure = 1) => ({ x, y, pressure });
 const ok = (res: { isError?: boolean; structuredContent?: unknown; content: unknown[] }) => {
@@ -25,17 +25,29 @@ function setup() {
 const surface = (c: PaintEditorController): TiledSurface => (c.document.layers[0] as { surface: TiledSurface }).surface;
 const green = (c: PaintEditorController, x: number, y: number) => readPixel(surface(c), x, y)[1];
 
-/** A dark marker bar along y = 32, a separate dark block below it, then a contagion stroke on the bar's left end. */
-async function outbreak(r: ToolRegistry) {
-  ok(await r.callTool('paint_stroke', { brushId: 'marker', color: '#0f172a', seed: 1, brush: { tip: { size: 6 } }, points: [pt(8, 32), pt(88, 32)] }));
-  ok(await r.callTool('paint_stroke', { brushId: 'marker', color: '#0f172a', seed: 2, brush: { tip: { size: 6 } }, points: [pt(40, 52), pt(56, 52)] }));
-  return ok(await r.callTool('paint_stroke', { brushId: 'contagion', color: '#16a34a', seed: 3, points: [pt(10, 32), pt(14, 32)] }));
+/**
+ * A dark marker bar along y = 32 (`size` px thick), a separate dark block below it, then a
+ * contagion stroke on the bar's left end (`chaos` 0 spreads evenly, as before chaos existed).
+ */
+async function outbreak(r: ToolRegistry, chaos = 0, size = 6, seed = 3) {
+  ok(await r.callTool('paint_stroke', { brushId: 'marker', color: '#0f172a', seed: 1, brush: { tip: { size } }, points: [pt(8, 32), pt(88, 32)] }));
+  ok(await r.callTool('paint_stroke', { brushId: 'marker', color: '#0f172a', seed: 2, brush: { tip: { size: 6 } }, points: [pt(40, 56), pt(56, 56)] }));
+  return ok(await r.callTool('paint_stroke', { brushId: 'contagion', color: '#16a34a', seed, brush: { infection: { chaos } }, points: [pt(10, 32), pt(14, 32)] }));
+}
+
+/** The whole layer's pixels. */
+const pixelsOf = (c: PaintEditorController) => readRegion(surface(c), { x: 0, y: 0, width: c.document.canvas.width, height: c.document.canvas.height });
+
+/** Runs an outbreak's clock `seconds` on, in steps of at most a minute. */
+function run(c: PaintEditorController, seconds: number) {
+  for (let left = seconds; left > 0; left -= 60) c.advanceInfection(Math.min(60, left));
 }
 
 describe('infection settings', () => {
   it('normalizes into range', () => {
-    expect(normalizeInfection({})).toEqual({ rate: 8, jump: 2, strength: 0.75, reach: 300 });
-    expect(normalizeInfection({ rate: 0, jump: 40.4, strength: 2, reach: 1 })).toEqual({ rate: 1, jump: 12, strength: 1, reach: 8 });
+    expect(normalizeInfection({})).toEqual({ rate: 8, jump: 2, strength: 0.75, reach: 300, chaos: 0.5 });
+    expect(normalizeInfection({ rate: 0, jump: 40.4, strength: 2, reach: 1, chaos: 3 })).toEqual({ rate: 1, jump: 12, strength: 1, reach: 8, chaos: 1 });
+    expect(normalizeInfection({ chaos: -1 }).chaos).toBe(0);
   });
 
   it('seeds from whole pixels of the path, without repeats, at most MAX_INFECTION_SEEDS', () => {
@@ -55,7 +67,8 @@ describe('infection settings', () => {
 
   it('is a facet of dry mark brushes, dropped from tools and wet paint, and living', () => {
     const b = normalizeBrushSpec({ id: 'x', name: 'X', kind: 'mark', medium: 'ink', tip: { shape: 'round' }, infection: { rate: 20 } });
-    expect(resolveBrush(b).infection).toEqual({ rate: 20, jump: 2, strength: 0.75, reach: 300 });
+    expect(resolveBrush(b).infection).toEqual({ rate: 20, jump: 2, strength: 0.75, reach: 300, chaos: 0.5 });
+    expect(resolveBrush({ ...b, infection: { chaos: 0.9 } }).infection?.chaos).toBe(0.9);
     expect(resolveFamily({ ...b, family: undefined })).toBe('living');
     const problems: string[] = [];
     expect(normalizeBrushSpec({ id: 't', name: 'T', kind: 'tool', tool: 'eraser', tip: { shape: 'round' }, infection: {} }, problems).infection).toBeUndefined();
@@ -85,6 +98,48 @@ describe('spreadInfection', () => {
     expect(spreadInfection(px2, w, 1, [[0, 0]], 0, 0, 300, [255, 255, 255], 1).reached).toBe(4);
   });
 
+  it('spreads the same with chaos 0 as without it', () => {
+    const w = 24;
+    const a = new Uint8ClampedArray(w * w * 4);
+    for (let i = 0; i < w * w; i++) if ((i * 7) % 5) a.set([10, 20, 30, 255], i * 4);
+    const b = a.slice();
+    const plain = spreadInfection(a, w, w, [[3, 3]], 1, 6, 60, [200, 0, 0], 0.5);
+    const zero = spreadInfection(b, w, w, [[3, 3]], 1, 6, 60, [200, 0, 0], 0.5, { amount: 0, seed: 9, x: 0, y: 0, reachLimit: 60 });
+    expect(zero).toEqual(plain);
+    expect([...b]).toEqual([...a]);
+  });
+
+  it('with chaos, costs and holds are seeded, in range, and the end leaves time to catch everything', () => {
+    for (let i = 0; i < 400; i++) {
+      const [x, y] = [(i * 37) % 101, (i * 53) % 97];
+      const cost = infectionCost(x, y, 5, 1);
+      const hold = infectionHold(x, y, 5, 1);
+      expect(cost).toBeGreaterThanOrEqual(0);
+      expect(cost).toBeLessThanOrEqual(CHAOS_COST);
+      expect(hold).toBeGreaterThanOrEqual(0);
+      expect(hold).toBeLessThanOrEqual(CHAOS_HOLD);
+      expect(infectionCost(x, y, 5, 1)).toBe(cost);
+      expect(infectionCost(x, y, 5, 0)).toBe(0);
+    }
+    const varied = new Set(Array.from({ length: 400 }, (_, i) => infectionHold(i % 40, (i / 40) | 0, 5, 1)));
+    expect(varied.size).toBeGreaterThan(10);
+    expect(infectionEnd(normalizeInfection({ reach: 100, chaos: 0 }))).toBe(100);
+    // (100 × (3 + 12) + 120) / 3 = 540.
+    expect(infectionEnd(normalizeInfection({ reach: 100, chaos: 0.5 }))).toBe(540);
+  });
+
+  it('with chaos, never recolours bare canvas, even where it jumps a gap', () => {
+    const w = 40;
+    const px = new Uint8ClampedArray(w * w * 4);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (x % 9 !== 4) px.set([0, 0, 0, 255], (y * w + x) * 4);
+    const before = px.slice();
+    spreadInfection(px, w, w, [[0, 0]], 2, 0, 100000, [255, 255, 255], 1, { amount: 1, seed: 3, x: 0, y: 0, reachLimit: 100000 });
+    for (let i = 0; i < w * w; i++) {
+      if (before[i * 4 + 3] < INFECTION_ALPHA) expect([...px.slice(i * 4, i * 4 + 4)]).toEqual([...before.slice(i * 4, i * 4 + 4)]);
+      else if (i) expect(px[i * 4]).toBe(255);
+    }
+  });
+
   it('blends toward the colour by strength', () => {
     const px = new Uint8ClampedArray([0, 0, 0, 255, 100, 0, 200, 255]);
     spreadInfection(px, 2, 1, [[0, 0]], 0, 0, 3, [200, 100, 0], 0.5);
@@ -108,10 +163,73 @@ describe('infection paint in the editor', () => {
     ok(await r.callTool('advance_infection', { seconds: 30 }));
     expect(green(c, 86, 32)).toBeGreaterThan(100);
     // The block below is cut off by bare canvas.
-    expect(green(c, 48, 52)).toBeLessThan(60);
+    expect(green(c, 48, 56)).toBeLessThan(60);
     const spent = ok(await r.callTool('list_infections', {}));
     expect(spent.infections[0]).toMatchObject({ reached: 300, state: 'spent' });
     expect(ok(await r.callTool('advance_infection', {}))).toMatchObject({ spread: [], spreading: 0 });
+  });
+
+  it('with chaos, grows unevenly: partway, the caught bar is mottled, not an even fill', async () => {
+    const { c, r } = setup();
+    await outbreak(r, 0.5, 14);
+    const { c: even, r: re } = setup();
+    await outbreak(re, 0, 14);
+    run(c, 4);
+    run(even, 4);
+    const caught = (cc: PaintEditorController) => {
+      const px = pixelsOf(cc);
+      const w = cc.document.canvas.width;
+      const on: boolean[] = [];
+      for (let y = 26; y <= 38; y++) for (let x = 0; x < w; x++) on.push(px[(y * w + x) * 4 + 3] >= INFECTION_ALPHA && px[(y * w + x) * 4 + 1] > 80);
+      return { on, w };
+    };
+    // Even: every caught pixel lies left of every uncaught one in its row (a clean front).
+    const pockets = ({ on, w }: { on: boolean[]; w: number }) => {
+      let count = 0;
+      for (let row = 0; row < on.length / w; row++) {
+        let last = -1;
+        for (let x = 0; x < w; x++) if (on[row * w + x]) last = x;
+        for (let x = 16; x < last - 2; x++) if (!on[row * w + x]) count++;
+      }
+      return count;
+    };
+    const wild = caught(c);
+    expect(wild.on.filter(Boolean).length).toBeGreaterThan(50);
+    expect(pockets(wild)).toBeGreaterThan(20);
+    expect(pockets(caught(even))).toBe(0);
+    // Its fingers run at rate, but pockets wait: fewer pixels are caught than with an even front.
+    expect(c.listInfections().infections[0]).toMatchObject({ reached: 48, state: 'spreading' });
+  });
+
+  it('with chaos, is the same twice under the same seed, and differs with another', async () => {
+    const paintOnce = async (seed: number) => {
+      const { c, r } = setup();
+      await outbreak(r, 0.8, 14, seed);
+      run(c, 5);
+      return pixelsOf(c);
+    };
+    const a = await paintOnce(3);
+    expect([...(await paintOnce(3))]).toEqual([...a]);
+    expect([...(await paintOnce(4))]).not.toEqual([...a]);
+  });
+
+  it('with chaos, ends up catching exactly what an even front does, and leaves bare canvas alone', async () => {
+    const { c, r } = setup();
+    await outbreak(r, 1, 14);
+    const { c: even, r: re } = setup();
+    await outbreak(re, 0, 14);
+    const start = pixelsOf(c);
+    run(even, 30);
+    expect(even.listInfections().infections[0].state).toBe('spent');
+    run(c, 30);
+    expect(c.listInfections().infections[0]).toMatchObject({ reached: 300, state: 'spreading' });
+    run(c, 400);
+    expect(c.listInfections().infections[0]).toMatchObject({ reached: 300, state: 'spent' });
+    const end = pixelsOf(c);
+    expect([...end]).toEqual([...pixelsOf(even)]);
+    for (let i = 0; i < start.length; i += 4) if (start[i + 3] < INFECTION_ALPHA) expect(end.slice(i, i + 4)).toEqual(start.slice(i, i + 4));
+    // The block below is cut off by bare canvas.
+    expect(green(c, 48, 56)).toBeLessThan(60);
   });
 
   it('cures as one undo step, after which it stops', async () => {

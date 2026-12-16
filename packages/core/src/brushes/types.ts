@@ -661,7 +661,8 @@ export interface BrushUndead {
 /**
  * Infection paint (`infection`, #831): the stroke starts an outbreak that spreads from its path
  * through paint already on its layer (crossing bare canvas only up to `jump` px from paint), shifting what it
- * reaches toward the stroke's colour, at `rate` px a simulated second, up to `reach` px. Dab,
+ * reaches toward the stroke's colour, at `rate` px a simulated second (at least; with `chaos`
+ * fingers run ahead and pockets are left behind, like a culture), up to `reach` px. Dab,
  * Mixer Brush, impasto, particle and bristle marks; not wet paint or tools.
  */
 /**
@@ -703,6 +704,13 @@ export interface BrushInfection {
   strength?: number;
   /** How far from the stroke's path it spreads before it stops, px, 8..1000 (default 300). */
   reach?: number;
+  /**
+   * How unevenly it grows, 0..1 (default 0.5): 0 a smooth front that recolours caught strokes
+   * evenly; higher runs fingers ahead down some paint, branches and leaves pockets that are caught
+   * later, so caught strokes go mottled before they are covered. Seeded by the stroke, so replays
+   * match; by `reach` it has caught the same paint as with 0.
+   */
+  chaos?: number;
 }
 
 /**
