@@ -5682,6 +5682,12 @@ All contributors and AI assistants should check this file before starting work a
 - **Root Cause**: Inside `<Tooltip>{#snippet children(props)}{@render children(props)}{/snippet}</Tooltip>`, the inner `children` snippet shadows the prop of the same name, so the snippet renders itself.
 - **Solution / Workaround**: Rename the prop when destructuring (`let { children: trigger } = $props()`) and render `trigger` inside the inner snippet.
 
+### [core/paint] A Stroke Rebuilt From Its Raw Points Must Follow the Smoothed Path
+
+- **Issue / Symptom**: An undead return grown along a stroke's recorded `points` (resampled densely so it can wander) came back on a visibly different path from the stroke it replaced: sharp corners where the original had rounded ones, especially for short strokes with few samples.
+- **Root Cause**: Recorded strokes keep the raw pen samples. The dab engines smooth position (`tip.smoothing`) and pressure (`pressureSmoothing`) per sample with `PenSmoother` and then catch up to the last raw sample, so a stroke with sparse samples is painted far from its polyline. Resampling the raw polyline densely leaves the smoother almost nothing to do, so the rebuilt stroke follows the raw corners instead.
+- **Solution / Workaround**: Build new paths on the smoothed path (`undeadSmoothedPath`, which repeats the smoother and the catch-up sample; Swift `Undead.swift` has the same), and paint them with `tip.smoothing` and `pressureSmoothing` at 0. The smoothed path keeps the raw sample indices, plus one catch-up point, so index-based data such as portal exits still lines up. Any other feature that repaints a stroke from new points needs the same step.
+
 ### [core|swift/paint] With `chaos`, an Infection Outbreak Is Not Done When `reached` Hits `reach`
 
 - **Issue / Symptom**: A demo or test that advances an infection outbreak for `reach / rate` seconds and expects the caught strokes to be fully recoloured finds them still mottled. `list_infections` shows `reached` equal to `reach` but `state: 'spreading'`.

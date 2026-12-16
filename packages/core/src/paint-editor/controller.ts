@@ -116,7 +116,7 @@ import { RippleStrokeDriver, type RippleLayerOutput, type RippleStrokeSummary, t
 import { describeGravityWell, gravityWellsFromJSON, gravityWellToJSON, makeGravityWell, nextWellId, wellPull, GRAVITY_SIGNS, MAX_GRAVITY_WELLS, type GravityWell, type GravityWellInfo, type GravitySign } from './gravity';
 import { ELASTIC_DT, ELASTIC_PLUCK_REACH, MAX_ELASTIC, MAX_ELASTIC_ADVANCE, MAX_ELASTIC_PLUCK, elasticChain, elasticPinned, elasticPoints, elasticStateFromJSON, elasticStateToJSON, stepElastic, type ElasticEntry, type ElasticInfo } from './elastic';
 import { infectionEnd, infectionLimit, infectionReach, infectionSeeds, infectionStateFromJSON, infectionStateToJSON, spreadInfection, MAX_INFECTIONS, MAX_INFECTION_ADVANCE, type InfectionEntry } from './infection';
-import { describeUndead, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
+import { describeUndead, undeadReturnPieces, undeadSmoothedPath, undeadStateFromJSON, undeadStateToJSON, undeadStrength, MAX_UNDEAD, MAX_UNDEAD_ADVANCE, type UndeadEntry } from './undead';
 import { timeComposite, timeDepth, type TimeReach } from './time';
 import { describeShy, shyBend, shyBendOf, shyBendRadius, shyBendSource, shyBlendSource, shyBounds, shyCentroid, shyClampMove, shyEntryShape, shyNearest, shyPath, shyPeak, shyReached, shyRetreat, shyShape, shyStateFromJSON, shyStateToJSON, warpShyFootprint, MAX_SHY, type ShyEntry, type ShyMove, type ShyPoint } from './shy';
 import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
@@ -7538,11 +7538,12 @@ export class PaintEditorController {
 
   /**
    * Moves the undead clock on by `seconds` simulated seconds (above 0, at most
-   * `MAX_UNDEAD_ADVANCE`, default 1) and brings back the strokes that are due: each is painted
-   * again over whatever covered it, fainter by its `fade`, as a new recorded stroke. Not an undo
-   * step. A stroke whose lives run out rests for good.
+   * `MAX_UNDEAD_ADVANCE`, default 1) and brings back the strokes that are due: each seeps back over
+   * whatever covered it, fainter by its `fade`, as new recorded strokes: fragments grown from seed
+   * points along its path and tendrils off it, as uneven as its `chaos` (`undeadReturnPieces`; one
+   * exact copy at chaos 0). Not an undo step. A stroke whose lives run out rests for good.
    */
-  advanceUndead(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; risen: Array<{ id: string; strokeId: string; n: number; riseStrokeId: string | null; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; reason: string }>; rising: number; bounds: RasterRect | null } {
+  advanceUndead(secondsOrOptions: number | { seconds?: number } = 1): { seconds: number; clock: number; risen: Array<{ id: string; strokeId: string; n: number; riseStrokeId: string | null; riseStrokeIds: string[]; bounds: RasterRect | null }>; skipped: Array<{ id: string; strokeId: string; reason: string }>; rising: number; bounds: RasterRect | null } {
     this.requireIdle('advancing undead paint');
     const raw = typeof secondsOrOptions === 'number' ? secondsOrOptions : secondsOrOptions?.seconds;
     const seconds = raw ?? 1;
@@ -7556,7 +7557,7 @@ export class PaintEditorController {
     const clock = Math.round((state.clock + seconds) * 10000) / 10000;
     let doc = this.doc;
     let bounds: RasterRect | null = null;
-    const risen: Array<{ id: string; strokeId: string; n: number; riseStrokeId: string | null; bounds: RasterRect | null }> = [];
+    const risen: Array<{ id: string; strokeId: string; n: number; riseStrokeId: string | null; riseStrokeIds: string[]; bounds: RasterRect | null }> = [];
     const skipped: Array<{ id: string; strokeId: string; reason: string }> = [];
     const entries: UndeadEntry[] = [];
     // Due strokes rise in the order they are due, then the order they were laid.
@@ -7574,12 +7575,24 @@ export class PaintEditorController {
       }
       const u = stroke.brush.undead;
       const n = e.risen + 1;
-      const brush = normalizePaintBrush({ tip: { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n) }, undead: null, echo: null, gravity: null, shy: null, infection: null, elastic: null }, stroke.brush);
       const paint = stroke.paint ? { paint: stroke.paint } : {};
-      const run = this.runStroke(doc, { layerId: stroke.layerId, color: stroke.color, brush, seed: stroke.seed + n, copies: stroke.copies ?? [], portalExits: stroke.portalExits ?? [], stencils: false, maskStencils: stroke.stencils ?? [], deposit: stroke.deposit ?? null, ...paint, ...(stroke.load ? { load: stroke.load } : {}) }, stroke.points);
-      doc = run.doc;
-      bounds = unionRect(bounds, run.result.bounds);
-      risen.push({ id: e.id, strokeId: e.strokeId, n, riseStrokeId: run.result.strokeId, bounds: run.result.bounds });
+      // It seeps back in pieces grown from seed points along the path (one piece, the stroke itself, at chaos 0).
+      const smooth = u.chaos > 0 && (stroke.brush.tip.smoothing > 0 || stroke.brush.pressureSmoothing > 0);
+      const path = smooth ? undeadSmoothedPath(stroke.points, stroke.brush.tip.smoothing, stroke.brush.pressureSmoothing) : stroke.points;
+      const pieces = undeadReturnPieces(path, stroke.brush.tip.size, u.chaos, stroke.seed, n, stroke.portalExits ?? []);
+      const ids: string[] = [];
+      let riseBounds: RasterRect | null = null;
+      for (let p = 0; p < pieces.length; p++) {
+        const piece = pieces[p];
+        const tip = { ...stroke.brush.tip, opacity: stroke.brush.tip.opacity * undeadStrength(u, n), ...(piece.size !== 1 ? { size: stroke.brush.tip.size * piece.size } : {}), ...(smooth ? { smoothing: 0 } : {}) };
+        const brush = normalizePaintBrush({ tip, ...(smooth ? { pressureSmoothing: 0 } : {}), undead: null, echo: null, gravity: null, shy: null, infection: null, elastic: null }, stroke.brush);
+        const run = this.runStroke(doc, { layerId: stroke.layerId, color: stroke.color, brush, seed: stroke.seed + n + 7919 * p, copies: stroke.copies ?? [], portalExits: piece.exits, stencils: false, maskStencils: stroke.stencils ?? [], deposit: stroke.deposit ?? null, ...paint, ...(stroke.load ? { load: stroke.load } : {}) }, piece.points);
+        doc = run.doc;
+        if (run.result.strokeId) ids.push(run.result.strokeId);
+        riseBounds = unionRect(riseBounds, run.result.bounds);
+      }
+      bounds = unionRect(bounds, riseBounds);
+      risen.push({ id: e.id, strokeId: e.strokeId, n, riseStrokeId: ids[0] ?? null, riseStrokeIds: ids, bounds: riseBounds });
       done.set(e.id, n >= u.lives ? null : { ...e, risen: n, at: null });
     }
     for (const e of state.entries) {

@@ -275,23 +275,29 @@
       "expect": {
         "result": {
           "bounds": {
-            "height": 64,
-            "width": 20,
-            "x": 12,
-            "y": 0
+            "height": 63,
+            "width": 24,
+            "x": 11,
+            "y": 1
           },
           "clock": 2,
           "risen": [
             {
               "bounds": {
-                "height": 64,
-                "width": 20,
-                "x": 12,
-                "y": 0
+                "height": 63,
+                "width": 24,
+                "x": 11,
+                "y": 1
               },
               "id": "u1",
               "n": 1,
               "riseStrokeId": "s5",
+              "riseStrokeIds": [
+                "s5",
+                "s6",
+                "s7",
+                "s8"
+              ],
               "strokeId": "s1"
             }
           ],
@@ -303,7 +309,7 @@
           "file": "png/undead.8.png",
           "width": 64,
           "height": 64,
-          "sha256": "f4dcd3775370382febee4205df910caf82ee3066323e2d2886dfe379628d6dbb",
+          "sha256": "7d1d0028c2cef347812cee56b120649ca40635e31c60759ed179f90e641fbe51",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -360,22 +366,26 @@
         "result": {
           "bounds": {
             "height": 78,
-            "width": 42,
-            "x": 27,
-            "y": -7
+            "width": 53,
+            "x": 19,
+            "y": -8
           },
           "clock": 10,
           "risen": [
             {
               "bounds": {
                 "height": 78,
-                "width": 42,
-                "x": 27,
-                "y": -7
+                "width": 53,
+                "x": 19,
+                "y": -8
               },
               "id": "u2",
               "n": 1,
-              "riseStrokeId": "s6",
+              "riseStrokeId": "s9",
+              "riseStrokeIds": [
+                "s9",
+                "s10"
+              ],
               "strokeId": "s2"
             }
           ],
@@ -387,7 +397,7 @@
           "file": "png/undead.10.png",
           "width": 64,
           "height": 64,
-          "sha256": "86a3380364fe9c6a11f6f4a26db19dc446ac599714521e68f0da32a76d888b77",
+          "sha256": "1762905fafe021a4cdb71c0d384b095f58221e69ca34b20dd943f2c7fd122f84",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -490,13 +500,13 @@
           "dabs": 35,
           "layerId": "@1",
           "portalExits": [],
-          "strokeId": "s7"
+          "strokeId": "s11"
         },
         "document": {
           "document": {
             "activeLayerId": "@1",
             "assets": {
-              "@1": "pixerate-asset:3pm-2e59zpuc2wz"
+              "@1": "pixerate-asset:442-1yt7nk66pks"
             },
             "dpi": 300,
             "format": "pixerate-paint",
@@ -571,7 +581,11 @@
                   "s4",
                   "s5",
                   "s6",
-                  "s7"
+                  "s7",
+                  "s8",
+                  "s9",
+                  "s10",
+                  "s11"
                 ]
               }
             },
@@ -593,6 +607,7 @@
                     "spacing": 0.08
                   },
                   "undead": {
+                    "chaos": 0.7,
                     "fade": 0.4,
                     "lives": 2,
                     "rise": 2
@@ -633,6 +648,7 @@
                     "size": 22
                   },
                   "undead": {
+                    "chaos": 0.3,
                     "fade": 0,
                     "lives": 9,
                     "rise": 10
@@ -735,8 +751,7 @@
               {
                 "brush": {
                   "dynamics": {
-                    "minSize": 0.4,
-                    "smoothing": 0.35
+                    "minSize": 0.4
                   },
                   "family": "ethereal",
                   "id": "grave-ink",
@@ -757,13 +772,43 @@
                 "points": [
                   {
                     "pressure": 1,
-                    "x": 20,
-                    "y": 8
+                    "x": 18.790969762440902,
+                    "y": 9.408496937478382
                   },
                   {
                     "pressure": 1,
-                    "x": 24,
-                    "y": 56
+                    "x": 19.556488755738542,
+                    "y": 13.137971614385494
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 20.57280454157418,
+                    "y": 16.846546558581107
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 21.514863721475404,
+                    "y": 20.56130955327125
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22.064065101657796,
+                    "y": 24.308810697937968
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22.545323704239593,
+                    "y": 28.06197374073806
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 23.184144627021727,
+                    "y": 31.802006590188135
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 23.823620649372074,
+                    "y": 35.54198484800751
                   }
                 ],
                 "seed": 2
@@ -771,8 +816,177 @@
               {
                 "brush": {
                   "dynamics": {
-                    "pressureOpacity": true,
-                    "smoothing": 0.3
+                    "minSize": 0.4
+                  },
+                  "family": "ethereal",
+                  "id": "grave-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Grave ink",
+                  "tip": {
+                    "hardness": 0.85,
+                    "opacity": 0.6,
+                    "shape": "round",
+                    "size": 8,
+                    "spacing": 0.08
+                  }
+                },
+                "color": "#3f1d38",
+                "id": "s6",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 21.0509641930193,
+                    "y": 32.859762206113835
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 21.93265031865231,
+                    "y": 36.68395349194463
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22.44465281567034,
+                    "y": 40.538951746826655
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22.655185791565927,
+                    "y": 44.41907246180224
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22.774538713995742,
+                    "y": 48.30679151456661
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22.904300421205196,
+                    "y": 52.19364316859936
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 23.145776304483462,
+                    "y": 56.07118530795971
+                  }
+                ],
+                "seed": 7921
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.4
+                  },
+                  "family": "ethereal",
+                  "id": "grave-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Grave ink",
+                  "tip": {
+                    "hardness": 0.85,
+                    "opacity": 0.6,
+                    "shape": "round",
+                    "size": 3.2,
+                    "spacing": 0.08
+                  }
+                },
+                "color": "#3f1d38",
+                "id": "s7",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 20.525942469015718,
+                    "y": 14.31130962818861
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 22.214651352456773,
+                    "y": 15.289425292271186
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 23.85876681806995,
+                    "y": 16.3407731324592
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 25.754062662792688,
+                    "y": 16.805855497544304
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 27.412148659502613,
+                    "y": 17.835029327784312
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 28.96194504823997,
+                    "y": 19.02102220246488
+                  }
+                ],
+                "seed": 15840
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.4
+                  },
+                  "family": "ethereal",
+                  "id": "grave-ink",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Grave ink",
+                  "tip": {
+                    "hardness": 0.85,
+                    "opacity": 0.6,
+                    "shape": "round",
+                    "size": 3.2,
+                    "spacing": 0.08
+                  }
+                },
+                "color": "#3f1d38",
+                "id": "s8",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 22.59715387877077,
+                    "y": 39.165846545249224
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 24.522965567180208,
+                    "y": 38.751085538993486
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 26.2871150914651,
+                    "y": 37.874413532202986
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 27.95037784762394,
+                    "y": 36.81879316696765
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 29.430389627476444,
+                    "y": 35.518661449401115
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 31.18697560342669,
+                    "y": 34.626931075005565
+                  }
+                ],
+                "seed": 23759
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "pressureOpacity": true
                   },
                   "family": "ethereal",
                   "id": "revenant",
@@ -788,21 +1002,96 @@
                   }
                 },
                 "color": "#7f1d1d",
-                "id": "s6",
+                "id": "s9",
                 "layerId": "@1",
                 "points": [
                   {
                     "pressure": 1,
-                    "x": 44,
-                    "y": 10
+                    "x": 45.52201307908187,
+                    "y": 9.723270349257842
                   },
                   {
                     "pressure": 1,
-                    "x": 52,
-                    "y": 54
+                    "x": 47.2345077279118,
+                    "y": 18.501052158124388
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 49.101893608091515,
+                    "y": 27.25067192492733
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 51.01809190152512,
+                    "y": 35.991416707502296
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 52.87702379011673,
+                    "y": 44.7425735636849
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 54.57134431883348,
+                    "y": 53.52365975802656
                   }
                 ],
                 "seed": 3
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "pressureOpacity": true
+                  },
+                  "family": "ethereal",
+                  "id": "revenant",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Revenant",
+                  "tip": {
+                    "angle": 30,
+                    "hardness": 0.7,
+                    "roundness": 0.45,
+                    "shape": "flat",
+                    "size": 8.8
+                  }
+                },
+                "color": "#7f1d1d",
+                "id": "s10",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 44.5720487087965,
+                    "y": 13.146267898380756
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 40.86249410200825,
+                    "y": 16.48514776558822
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 37.2288135697768,
+                    "y": 19.906445755835406
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 33.92525992549341,
+                    "y": 23.64749473543046
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 30.61315895514467,
+                    "y": 27.380978538877617
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 26.814451221354055,
+                    "y": 30.61806576378007
+                  }
+                ],
+                "seed": 7922
               },
               {
                 "brush": {
@@ -821,12 +1110,13 @@
                     "spacing": 0.08
                   },
                   "undead": {
+                    "chaos": 0.7,
                     "lives": 5,
                     "rise": 3
                   }
                 },
                 "color": "#3f1d38",
-                "id": "s7",
+                "id": "s11",
                 "layerId": "@1",
                 "points": [
                   {
@@ -925,7 +1215,7 @@
                   "id": "u3",
                   "layerId": "@1",
                   "risen": 0,
-                  "strokeId": "s7"
+                  "strokeId": "s11"
                 }
               ],
               "next": 4

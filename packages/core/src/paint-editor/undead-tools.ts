@@ -28,7 +28,7 @@ export function createUndeadTools(c: PaintEditorController): PaintAgentTool[] {
     {
       name: 'advance_undead',
       title: 'Advance undead paint',
-      description: `Moves the undead clock on by seconds (default 1, at most ${MAX_UNDEAD_ADVANCE}) and brings back the undead strokes that fall due: each is painted again over whatever erased or covered it, fainter by its fade, recorded as a new stroke. Not an undo step (undo the erase instead to stop a return). A stroke whose lives run out rests for good. Returns risen (with riseStrokeId and bounds), skipped (locked or gone layers) and how many are still rising.`,
+      description: `Moves the undead clock on by seconds (default 1, at most ${MAX_UNDEAD_ADVANCE}) and brings back the undead strokes that fall due: each seeps back over whatever erased or covered it, fainter by its fade, as unevenly as its chaos (fragments grown from a few seed points along its path that wander off the line, with thin tendrils; different each return, the same on replay; chaos 0 is an exact copy), recorded as new strokes. Not an undo step (undo the erase instead to stop a return). A stroke whose lives run out rests for good. Returns risen (with riseStrokeIds, every stroke the return laid, riseStrokeId the first, and bounds), skipped (locked or gone layers) and how many are still rising.`,
       inputSchema: {
         type: 'object',
         properties: {
