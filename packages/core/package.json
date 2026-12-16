@@ -585,7 +585,7 @@
     "markdown-it": "^15.0.3",
     "markdown-it-task-lists": "^2.1.1",
     "mermaid": "12.4.1",
-    "prosemirror-markdown": "^1.14.1",
+    "prosemirror-markdown": "1.14.0",
     "three": "0.187.0",
     "tiptap-markdown": "^0.9.0",
     "tsup": "^9.0.0",
@@ -612,7 +612,7 @@
     "@tiptap/suggestion": "^3.35.2",
     "markdown-it": "^15.0.3",
     "markdown-it-task-lists": "^2.1.1",
-    "prosemirror-markdown": "^1.14.1",
+    "prosemirror-markdown": "1.14.0",
     "three": ">=0.184.0"
   },
   "peerDependenciesMeta": {
