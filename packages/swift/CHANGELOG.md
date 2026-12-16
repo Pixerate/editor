@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.146.0
+
+### Minor Changes
+
+- e6f2254: Add optical refractive prism paint (`impasto.refraction` / `ThickChannels.refraction`) with a faceted `prism` applicator, 6-band Cauchy Snell spectral dispersion over cached `RefractionBackdrop` layers, updated `prism-paint` preset, new `crystal-lens` preset, UI `Refraction` slider, and full TypeScript/Swift parity.
+
 ## 0.145.0
 
 ### Minor Changes
