@@ -4449,6 +4449,8 @@ public struct PreviewBrushArguments: Sendable {
     public var height: Int?
     /// Paint colour #rrggbb, drawn as given (default: the brush's own default colour resolved for the paper, else a colour for its medium, kept readable on the paper).
     public var color: String?
+    /// Paper preset id from list_papers to draw on (default the canvas's paper).
+    public var paper: String?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -4456,6 +4458,7 @@ public struct PreviewBrushArguments: Sendable {
         width = try args.integer("width")
         height = try args.integer("height")
         color = try args.string("color")
+        paper = try args.string("paper")
     }
 }
 
