@@ -16,24 +16,53 @@ final class PaintConformanceTests: XCTestCase {
         var passed: [String] = []
         var skipped: [(String, String)] = []
         var failures: [ConformanceMismatch] = []
+        var toRun: [ConformanceScenario] = []
         for scenario in scenarios {
-            if let reason = scenario.skip["swift"] {
-                skipped.append((scenario.id, reason))
-                continue
+            if let reason = scenario.skip["swift"] { skipped.append((scenario.id, reason)) } else { toRun.append(scenario) }
+        }
+        // The scenarios are independent (each builds its own editor), so they run a few at a time: one
+        // after another they took over five minutes of every CI run. Results keep the scenarios' order.
+        let width = max(1, ProcessInfo.processInfo.activeProcessorCount)
+        var results = [ScenarioResult?](repeating: nil, count: toRun.count)
+        try await withThrowingTaskGroup(of: (Int, ScenarioResult).self) { group in
+            var next = 0
+            func add() {
+                guard next < toRun.count else { return }
+                let index = next, scenario = toRun[index]
+                next += 1
+                group.addTask { (index, try await Self.run(scenario)) }
             }
-            guard let paint = try? PaintConformanceHost(setup: scenario.setup) else {
-                XCTFail("\(scenario.id) is not skipped, but there is no Swift paint editor to run it against.")
-                continue
+            for _ in 0..<width { add() }
+            while let (index, result) = try await group.next() {
+                results[index] = result
+                add()
             }
-            // Also checks Swift's own save → load → save at each reload step (`RoundTripHost`).
-            let host = RoundTripHost(paint, scenario.id)
-            let outputs = try await runConformanceScenario(scenario, host: host)
-            XCTAssertEqual(host.checked, scenario.steps.filter(\.reload).count, "\(scenario.id) reloads checked")
-            let mismatches = compareConformance(scenario, outputs) { try decodeConformancePNG(Data(contentsOf: $0)) }
-            if mismatches.isEmpty { passed.append(scenario.id) } else { failures += mismatches }
+        }
+        for (scenario, result) in zip(toRun, results) {
+            switch result {
+            case .noHost: XCTFail("\(scenario.id) is not skipped, but there is no Swift paint editor to run it against.")
+            case let .ran(reloadsChecked, mismatches):
+                XCTAssertEqual(reloadsChecked, scenario.steps.filter(\.reload).count, "\(scenario.id) reloads checked")
+                if mismatches.isEmpty { passed.append(scenario.id) } else { failures += mismatches }
+            case nil: XCTFail("\(scenario.id) did not run")
+            }
         }
         for failure in failures { XCTFail(failure.description) }
         ConformanceReport.write(domain: "paint", passed: passed, skipped: skipped, failed: Set(failures.map(\.scenario)).count)
+    }
+
+    private enum ScenarioResult: Sendable {
+        case noHost
+        case ran(reloadsChecked: Int, mismatches: [ConformanceMismatch])
+    }
+
+    /// One scenario on its own editor. Also checks Swift's own save → load → save at each reload step (`RoundTripHost`).
+    private static func run(_ scenario: ConformanceScenario) async throws -> ScenarioResult {
+        guard let paint = try? PaintConformanceHost(setup: scenario.setup) else { return .noHost }
+        let host = RoundTripHost(paint, scenario.id)
+        let outputs = try await runConformanceScenario(scenario, host: host)
+        let mismatches = compareConformance(scenario, outputs) { try decodeConformancePNG(Data(contentsOf: $0)) }
+        return .ran(reloadsChecked: host.checked, mismatches: mismatches)
     }
 }
 
