@@ -384,10 +384,25 @@
               "marks": "continuous",
               "medium": "paint",
               "name": "Prism paint",
-              "size": 32,
+              "size": 28,
               "surface": "thick",
               "tip": "flat",
-              "variety": "acrylic"
+              "variety": "crystal"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "thick",
+              "id": "crystal-lens",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Crystal lens",
+              "size": 22,
+              "surface": "thick",
+              "tip": "round",
+              "variety": "crystal"
             },
             {
               "builtin": true,
@@ -2505,7 +2520,7 @@
             }
           ],
           "host": "paint",
-          "total": 167
+          "total": 168
         }
       }
     },

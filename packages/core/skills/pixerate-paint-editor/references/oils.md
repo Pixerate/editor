@@ -15,7 +15,8 @@
   8-direction cavity AO creases, 5×5 derivative normals, and curvature-boosted clear-coat gloss):
   `heavy-impasto` (`applicator: "trowel"` pillowed slabs with scalloped outer ooze rims),
   `heavy-trowel` (marbled across-tip multi-colour trowel ribbons), and `heavy-mound` (high-relief
-  sculptural tube mounds).
+  sculptural tube mounds), plus `prism-paint` (faceted clear crystal ridges with
+  `impasto.refraction` Cauchy dispersion) and `crystal-lens` (smooth refractive glass bead).
 - **Loading and thinner**: `behaviour.wet.load` / `behaviour.thick.load` below 1 make the brush run out along a
   long stroke (dry-brush ends); `thinner` makes paint flatter and more transparent.
 - **Light** is a view of the relief, not paint: move it (`set_lighting`) to read the texture

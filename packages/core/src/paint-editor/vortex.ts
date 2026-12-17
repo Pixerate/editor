@@ -909,6 +909,7 @@ export class VortexStrokeDriver {
       let flock = init.relief.flock ?? null;
       let reflection = init.relief.reflection ?? null;
       let sculpt = init.relief.sculpt ?? null;
+      let refraction = init.relief.refraction ?? null;
       if (field && field.maxDisplacement > 1e-4) {
         const wHeight = warpTiledSurfaceChannel(height, field, {
           offset: init.offset,
@@ -955,6 +956,11 @@ export class VortexStrokeDriver {
           sculpt = wSculpt.surface;
           warpBounds = unionRect(warpBounds, wSculpt.bounds);
         }
+        if (refraction) {
+          const wRefr = warpTiledSurfaceChannel(refraction, field, { offset: init.offset, selection: init.selection });
+          refraction = wRefr.surface;
+          warpBounds = unionRect(warpBounds, wRefr.bounds);
+        }
         warpBounds = unionRect(warpBounds, unionRect(wHeight.bounds, unionRect(wMat.bounds, wFilm.bounds)));
       }
       reliefChanged =
@@ -966,9 +972,10 @@ export class VortexStrokeDriver {
         (wax !== null && surfaceDiffers(wax, init.relief.wax!)) ||
         (flock !== null && surfaceDiffers(flock, init.relief.flock!)) ||
         (reflection !== null && surfaceDiffers(reflection, init.relief.reflection!)) ||
-        (sculpt !== null && surfaceDiffers(sculpt, init.relief.sculpt!));
+        (sculpt !== null && surfaceDiffers(sculpt, init.relief.sculpt!)) ||
+        (refraction !== null && surfaceDiffers(refraction, init.relief.refraction!));
       if (reliefChanged) {
-        this.warpedRelief = { height, material, film, ...(puff ? { puff } : {}), ...(puffStyle ? { puffStyle } : {}), ...(wax ? { wax } : {}), ...(flock ? { flock } : {}), ...(reflection ? { reflection } : {}), ...(sculpt ? { sculpt } : {}) };
+        this.warpedRelief = { height, material, film, ...(puff ? { puff } : {}), ...(puffStyle ? { puffStyle } : {}), ...(wax ? { wax } : {}), ...(flock ? { flock } : {}), ...(reflection ? { reflection } : {}), ...(sculpt ? { sculpt } : {}), ...(refraction ? { refraction } : {}) };
       }
     }
 

@@ -22,6 +22,7 @@ import { pigmentOf } from '../paint/wet/film';
 import { WetStrokeDriver, wetPaperInput } from './wet';
 import { DEFAULT_LIGHTING, emptyThickChannels, FilmBuffer, LitCache, type ThickChannels } from './thick';
 import { studioReflectionEnv } from './reflection';
+import { studioRefractionBackdrop } from './refraction';
 import { computeSpill, emptyLight, LightCache } from './light';
 import { computeUvSpill, emptyFluor, UvCache } from './heat';
 import { seedCultureFromStroke, stepLayerCulture } from '../paint/culture';
@@ -205,7 +206,8 @@ function paintTestStroke(surface: TiledSurface, brush: PaintBrush, paper: PaperS
   }
   // Thick paint is shown lit, light paint glowing, and fluorescent paint under UV, as on the canvas.
   const reflEnv = thick?.reflection?.tiles.size ? studioReflectionEnv(width, height, hexToRgb8(paper.color)) : null;
-  const lit = thick ? new LitCache().lit(result, thick, DEFAULT_LIGHTING, undefined, null, null, 1, { x: 0, y: 0 }, reflEnv) : result;
+  const refrBackdrop = thick?.refraction?.tiles.size ? studioRefractionBackdrop(width, height, hexToRgb8(paper.color)) : null;
+  const lit = thick ? new LitCache().lit(result, thick, DEFAULT_LIGHTING, undefined, null, null, 1, { x: 0, y: 0 }, reflEnv, refrBackdrop) : result;
   const glowed = light || thick ? new LightCache().glow(lit, light ?? undefined, thick ?? undefined) : lit;
   const uvLit = fluor ? new UvCache().render(glowed, fluor, { on: true, strength: 1, ambient: 0.15 }) : glowed;
   return { surface: uvLit, light, fluor };

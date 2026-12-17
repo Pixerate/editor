@@ -218,6 +218,7 @@ import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyP
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
 import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, SCULPT_LIGHT_REACH, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
 import { buildReflectionEnv, type ReflectionEnv, type ReflectionLayerInput } from './reflection';
+import { buildRefractionBackdrop, type RefractionBackdrop, type RefractionLayerInput } from './refraction';
 import {
   DEFAULT_UV_LIGHT,
   HEAT_DRY_THRESHOLD,
@@ -1247,6 +1248,7 @@ export class PaintEditorController {
   private viewTilt: PaintViewTilt = { ...DEFAULT_VIEW_TILT };
   private readonly litCaches = new Map<string, LitCache>();
   private reflectionCache: { inputs: unknown[]; env: ReflectionEnv } | null = null;
+  private refractionCache: { inputs: unknown[]; backdrop: RefractionBackdrop } | null = null;
   /** The live impasto stroke's channels. */
   private liveThick: { layerId: string; channels: ThickChannels } | null = null;
   /** The live ferrofluid stroke's channel. */
@@ -1626,11 +1628,11 @@ export class PaintEditorController {
       this.dirty.push(...(reach ? dirty.map((r) => ({ x: r.x - reach, y: r.y - reach, width: r.width + 2 * reach, height: r.height + 2 * reach })) : dirty));
       if (dirty.length && this.doc.thick) {
         for (const [id, tc] of Object.entries(this.doc.thick)) {
-          const rb = tc.reflection?.bounds;
-          if (!rb) continue;
+          const bounds = [tc.reflection?.bounds, tc.refraction?.bounds];
           const l = findLayer(this.doc.layers, id)?.layer;
-          if (isPixelLayer(l) && l.visible) {
-            this.dirty.push({ x: rb.x + l.offset.x, y: rb.y + l.offset.y, width: rb.width, height: rb.height });
+          if (!isPixelLayer(l) || !l.visible) continue;
+          for (const rb of bounds) {
+            if (rb) this.dirty.push({ x: rb.x + l.offset.x, y: rb.y + l.offset.y, width: rb.width, height: rb.height });
           }
         }
       }
@@ -2464,6 +2466,7 @@ export class PaintEditorController {
                 ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}),
                 ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}),
                 ...(tc.sculpt ? { sculpt: translateSurface(tc.sculpt, ox, oy) } : {}),
+                ...(tc.refraction ? { refraction: translateSurface(tc.refraction, ox, oy) } : {}),
               },
             },
           };
@@ -5751,7 +5754,7 @@ export class PaintEditorController {
         const moveThick = (t: PaintDocumentState['thick']) => {
           const tc = t?.[layer.id];
           if (!tc) return t;
-          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.puffStyle ? { puffStyle: translateSurface(tc.puffStyle, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}), ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}), ...(tc.sculpt ? { sculpt: translateSurface(tc.sculpt, ox, oy) } : {}) } };
+          return { ...t, [layer.id]: { height: translateSurface(tc.height, ox, oy), material: translateSurface(tc.material, ox, oy), film: translateSurface(tc.film, ox, oy), ...(tc.puff ? { puff: translateSurface(tc.puff, ox, oy) } : {}), ...(tc.puffStyle ? { puffStyle: translateSurface(tc.puffStyle, ox, oy) } : {}), ...(tc.wax ? { wax: translateSurface(tc.wax, ox, oy) } : {}), ...(tc.flock ? { flock: translateSurface(tc.flock, ox, oy) } : {}), ...(tc.reflection ? { reflection: translateSurface(tc.reflection, ox, oy) } : {}), ...(tc.sculpt ? { sculpt: translateSurface(tc.sculpt, ox, oy) } : {}), ...(tc.refraction ? { refraction: translateSurface(tc.refraction, ox, oy) } : {}) } };
         };
         this.doc = { ...this.doc, layers: mapLayer(this.doc.layers, layer.id, () => moved), ...(this.doc.thick?.[layer.id] ? { thick: moveThick(this.doc.thick) } : {}) };
         if (doc !== this.doc) doc = { ...doc, layers: mapLayer(doc.layers, layer.id, () => moved), ...(doc.thick?.[layer.id] ? { thick: moveThick(doc.thick) } : {}) };
@@ -10253,10 +10256,18 @@ export class PaintEditorController {
       const ch = liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id]);
       return Boolean(ch?.reflection?.tiles.size);
     });
-    if (needsEnv) {
+    const needsRefraction = [...ids].some((id) => {
+      const l = findLayer(out, id)?.layer;
+      if (!isPixelLayer(l)) return false;
+      const ch = liveMulti?.get(id) ?? (live?.layerId === id ? live.channels : animThick.get(id) ?? thick?.[id]);
+      return Boolean(ch?.refraction?.tiles.size);
+    });
+    let refractionBackdrop: RefractionBackdrop | null = null;
+    if (needsEnv || needsRefraction) {
       const effectivePaper = uvPaper(this.doc.paper, sceneUv(this.roomLight, this.uvLight));
       const pRgb = hexToRgb8(effectivePaper.color);
       const envInputs: ReflectionLayerInput[] = [];
+      const refrInputs: RefractionLayerInput[] = [];
       const collect = (list: readonly PaintLayer[], parentOpacity: number): void => {
         for (const layer of list) {
           if (!layer.visible || layer.opacity <= 0) continue;
@@ -10265,17 +10276,30 @@ export class PaintEditorController {
           else if (isPixelLayer(layer) && layer.surface.tiles.size > 0) {
             const lCh = liveMulti?.get(layer.id) ?? (live?.layerId === layer.id ? live.channels : animThick.get(layer.id) ?? thick?.[layer.id]);
             envInputs.push({ visible: true, opacity: op, surface: layer.surface, offset: layer.offset, reflection: lCh?.reflection ?? null });
+            refrInputs.push({ visible: true, opacity: op, surface: layer.surface, offset: layer.offset, refraction: lCh?.refraction ?? null });
           }
         }
       };
       collect(out, 1);
-      const keyInputs: unknown[] = [this.doc.canvas.width, this.doc.canvas.height, pRgb[0], pRgb[1], pRgb[2]];
-      for (const e of envInputs) keyInputs.push(e.surface, e.reflection ?? null, e.opacity, e.offset.x, e.offset.y);
-      if (this.reflectionCache && this.reflectionCache.inputs.length === keyInputs.length && this.reflectionCache.inputs.every((v, idx) => v === keyInputs[idx])) {
-        env = this.reflectionCache.env;
-      } else {
-        env = buildReflectionEnv(this.doc.canvas.width, this.doc.canvas.height, pRgb, envInputs);
-        this.reflectionCache = { inputs: keyInputs, env };
+      if (needsEnv) {
+        const keyInputs: unknown[] = [this.doc.canvas.width, this.doc.canvas.height, pRgb[0], pRgb[1], pRgb[2]];
+        for (const e of envInputs) keyInputs.push(e.surface, e.reflection ?? null, e.opacity, e.offset.x, e.offset.y);
+        if (this.reflectionCache && this.reflectionCache.inputs.length === keyInputs.length && this.reflectionCache.inputs.every((v, idx) => v === keyInputs[idx])) {
+          env = this.reflectionCache.env;
+        } else {
+          env = buildReflectionEnv(this.doc.canvas.width, this.doc.canvas.height, pRgb, envInputs);
+          this.reflectionCache = { inputs: keyInputs, env };
+        }
+      }
+      if (needsRefraction) {
+        const keyInputs: unknown[] = [this.doc.canvas.width, this.doc.canvas.height, pRgb[0], pRgb[1], pRgb[2]];
+        for (const e of refrInputs) keyInputs.push(e.surface, e.opacity, e.offset.x, e.offset.y);
+        if (this.refractionCache && this.refractionCache.inputs.length === keyInputs.length && this.refractionCache.inputs.every((v, idx) => v === keyInputs[idx])) {
+          refractionBackdrop = this.refractionCache.backdrop;
+        } else {
+          refractionBackdrop = buildRefractionBackdrop(this.doc.canvas.width, this.doc.canvas.height, pRgb, refrInputs);
+          this.refractionCache = { inputs: keyInputs, backdrop: refractionBackdrop };
+        }
       }
     }
     for (const id of ids) {
@@ -10286,7 +10310,7 @@ export class PaintEditorController {
       if (settleFilm) ch = { ...ch, film: settleFilm };
       const fSurf = liveFerro?.layerId === id ? liveFerro.surface : ferro?.[id];
       const fSet = (liveFerro?.layerId === id ? liveFerro.settings : this.doc.ferroSettings?.[id]) ?? DEFAULT_FERRO;
-      const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.sculpt?.tiles.size ?? 0) > 0;
+      const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.sculpt?.tiles.size ?? 0) > 0 || (ch.refraction?.tiles.size ?? 0) > 0;
       const hasFerro = Boolean(fSurf && fSurf.tiles.size > 0);
       const hasCracks = Boolean(ageCracks && l.surface.tiles.size > 0);
       if (!hasThick && !hasFerro && !hasCracks) continue;
@@ -10302,6 +10326,7 @@ export class PaintEditorController {
         paintedLayerCount,
         l.offset,
         (ch.reflection?.tiles.size ?? 0) > 0 ? env : null,
+        (ch.refraction?.tiles.size ?? 0) > 0 ? refractionBackdrop : null,
       );
       if (lit !== l.surface) out = mapLayer(out, id, () => ({ ...l, surface: lit }));
     }

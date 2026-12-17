@@ -752,6 +752,7 @@ export class RippleStrokeDriver {
         let flock = tgt.baseThick.flock;
         let reflection = tgt.baseThick.reflection;
         let sculpt = tgt.baseThick.sculpt;
+        let refraction = tgt.baseThick.refraction;
         if (puff) {
           const wPuff = warpTiledSurfaceNearest(puff, field, { offset: tgt.offset, selection: init.selection });
           puff = wPuff.surface;
@@ -782,6 +783,11 @@ export class RippleStrokeDriver {
           sculpt = wSculpt.surface;
           layerBounds = unionRect(layerBounds, wSculpt.bounds);
         }
+        if (refraction) {
+          const wRefraction = warpTiledSurfaceChannel(refraction, field, { offset: tgt.offset, selection: init.selection });
+          refraction = wRefraction.surface;
+          layerBounds = unionRect(layerBounds, wRefraction.bounds);
+        }
         reliefChanged =
           surfaceDiffers(height, tgt.baseThick.height) ||
           surfaceDiffers(material, tgt.baseThick.material) ||
@@ -791,7 +797,8 @@ export class RippleStrokeDriver {
           (wax !== undefined && surfaceDiffers(wax, tgt.baseThick.wax!)) ||
           (flock !== undefined && surfaceDiffers(flock, tgt.baseThick.flock!)) ||
           (reflection !== undefined && surfaceDiffers(reflection, tgt.baseThick.reflection!)) ||
-          (sculpt !== undefined && surfaceDiffers(sculpt, tgt.baseThick.sculpt!));
+          (sculpt !== undefined && surfaceDiffers(sculpt, tgt.baseThick.sculpt!)) ||
+          (refraction !== undefined && surfaceDiffers(refraction, tgt.baseThick.refraction!));
         if (reliefChanged) {
           nextThick = {
             height,
@@ -803,6 +810,7 @@ export class RippleStrokeDriver {
             ...(flock ? { flock } : {}),
             ...(reflection ? { reflection } : {}),
             ...(sculpt ? { sculpt } : {}),
+            ...(refraction ? { refraction } : {}),
           };
           layerBounds = unionRect(layerBounds, unionRect(wHeight.bounds, unionRect(wMat.bounds, wFilm.bounds)));
         }

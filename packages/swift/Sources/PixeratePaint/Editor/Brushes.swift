@@ -18,7 +18,7 @@ public let PAINT_FAMILIES = ["dry", "ink", "wet", "thick", "metallic", "spray", 
 public let WET_TOOLS = ["paint", "water", "dry", "blow", "blend", "smudge", "blot", "vortex"]
 public let VORTEX_DIRECTIONS = ["follow", "cw", "ccw"]
 public let WET_MEDIA = ["watercolor", "gouache", "oil"]
-public let IMPASTO_TOOLS = ["brush", "tube", "knife", "roller", "gloop", "trowel"]
+public let IMPASTO_TOOLS = ["brush", "tube", "knife", "roller", "gloop", "trowel", "prism"]
 public let MULTI_COLOR_MODES = ["off", "tip", "dab"]
 public let BRUSH_ROTATIONS = ["fixed", "stroke", "barrel"]
 public let STAMP_KINDS = ["dot", "star", "heart", "leaf", "flower", "confetti", "splat", "sparkle", "ring"]
@@ -76,6 +76,7 @@ public struct ImpastoSettings: Equatable, Sendable {
     public var gloss: Double
     public var metallic: Double
     public var reflection: Double
+    public var refraction: Double
     public var load: Double
     public var thinner: Double
     public var drag: Double
@@ -83,11 +84,11 @@ public struct ImpastoSettings: Equatable, Sendable {
     public var clarity: Double
 
     var json: JSONValue {
-        ["tool": .string(tool), "thickness": .number(thickness), "sculpt": .number(sculpt), "gloss": .number(gloss), "metallic": .number(metallic), "reflection": .number(reflection), "load": .number(load), "thinner": .number(thinner), "drag": .number(drag), "rim": .number(rim), "clarity": .number(clarity)]
+        ["tool": .string(tool), "thickness": .number(thickness), "sculpt": .number(sculpt), "gloss": .number(gloss), "metallic": .number(metallic), "reflection": .number(reflection), "refraction": .number(refraction), "load": .number(load), "thinner": .number(thinner), "drag": .number(drag), "rim": .number(rim), "clarity": .number(clarity)]
     }
 }
 
-public let DEFAULT_IMPASTO = ImpastoSettings(tool: "brush", thickness: 0.6, sculpt: 0, gloss: 0.4, metallic: 0, reflection: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0)
+public let DEFAULT_IMPASTO = ImpastoSettings(tool: "brush", thickness: 0.6, sculpt: 0, gloss: 0.4, metallic: 0, reflection: 0, refraction: 0, load: 0.9, thinner: 0, drag: 0.4, rim: 0, clarity: 0)
 
 func normalizeImpasto(_ raw: JSONObject, _ base: ImpastoSettings) -> ImpastoSettings {
     ImpastoSettings(
@@ -97,6 +98,7 @@ func normalizeImpasto(_ raw: JSONObject, _ base: ImpastoSettings) -> ImpastoSett
         gloss: unitValue(raw["gloss"], base.gloss),
         metallic: unitValue(raw["metallic"], base.metallic),
         reflection: unitValue(raw["reflection"], base.reflection),
+        refraction: unitValue(raw["refraction"], base.refraction),
         load: unitValue(raw["load"], base.load),
         thinner: unitValue(raw["thinner"], base.thinner),
         drag: unitValue(raw["drag"], base.drag),

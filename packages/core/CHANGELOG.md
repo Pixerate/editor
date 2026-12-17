@@ -1,5 +1,29 @@
 # @pixerate/editor
 
+## 0.426.1
+
+### Patch Changes
+
+- 1fc6a6d: The paint-from-reference skill says `preview_brush` can show a paint on another paper with `paper` while the paper is still being chosen.
+
+## 0.426.0
+
+### Minor Changes
+
+- e6f2254: Add optical refractive prism paint (`impasto.refraction` / `ThickChannels.refraction`) with a faceted `prism` applicator, 6-band Cauchy Snell spectral dispersion over cached `RefractionBackdrop` layers, updated `prism-paint` preset, new `crystal-lens` preset, UI `Refraction` slider, and full TypeScript/Swift parity.
+
+## 0.425.0
+
+### Minor Changes
+
+- a1be4d3: `preview_brush` takes an optional `paper`: a preset id from `list_papers` to draw the sample stroke on instead of the canvas's paper, so an agent can see how a paint lands on cotton canvas, black card or any other paper before choosing it. The canvas is not changed. The default colour is chosen to read on that paper, and an unknown id is refused with the closest ones. In TypeScript and Swift; a host whose renderer draws on one paper only refuses `paper`.
+
+## 0.424.1
+
+### Patch Changes
+
+- 4bdf179: The `pixerate-paint-from-reference` skill now has the painter look at a `preview_brush` of each unfamiliar or competing paint, in the colour planned for the zone and on the canvas's own paper, before choosing it, instead of choosing by name and description alone.
+
 ## 0.424.0
 
 ### Minor Changes

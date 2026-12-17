@@ -168,14 +168,20 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     motion: { cycleDuration: 1.6, cycleTurns: 4 },
     colour: { default: { type: 'gradient', stops: [{ offset: 0, color: '#ff1e56' }, { offset: 0.17, color: '#ff9f1c' }, { offset: 0.33, color: '#ffee32' }, { offset: 0.5, color: '#00f59b' }, { offset: 0.67, color: '#00bbf9' }, { offset: 0.83, color: '#7b2cbf' }, { offset: 1, color: '#ff1e56' }], space: 'oklab', map: { by: 'distance', length: 240, repeat: 'repeat', unit: 'px' } }, own: true },
   },
-  // Thick acrylic prism brush: impasto ridges whose rainbow gradient cycles briskly before setting.
+  // Refractive crystal prism paint: faceted clear optical ridges that bend and chromatically disperse underlying paint.
   {
-    id: 'prism-paint', name: 'Prism paint', kind: 'mark', medium: 'paint', variety: 'acrylic', family: 'thick',
-    tip: { shape: 'flat', size: 32, hardness: 0.85, spacing: 0.05, angle: 90, roundness: 0.55 },
-    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.55 },
-    behaviour: { surface: 'thick', thick: { thickness: 0.55, gloss: 0.55, load: 0.95, drag: 0.2 } },
-    motion: { cycleDuration: 1.8, cycleTurns: 4.5 },
-    colour: { default: { type: 'gradient', stops: [{ offset: 0, color: '#ff1e56' }, { offset: 0.17, color: '#ff9f1c' }, { offset: 0.33, color: '#ffee32' }, { offset: 0.5, color: '#00f59b' }, { offset: 0.67, color: '#00bbf9' }, { offset: 0.83, color: '#7b2cbf' }, { offset: 1, color: '#ff1e56' }], space: 'oklab', map: { by: 'distance', length: 280, repeat: 'repeat', unit: 'px' } }, own: true },
+    id: 'prism-paint', name: 'Prism paint', kind: 'mark', medium: 'paint', variety: 'crystal', family: 'thick',
+    tip: { shape: 'flat', size: 28, hardness: 0.9, spacing: 0.04, angle: 90, roundness: 0.5 },
+    dynamics: { smoothing: 0.35, rotation: 'stroke', minSize: 0.5 },
+    behaviour: { surface: 'thick', thick: { applicator: 'prism', thickness: 0.88, gloss: 0.96, refraction: 0.96, load: 1, drag: 0.08 } },
+    colour: { default: '#eef6ff' },
+  },
+  {
+    id: 'crystal-lens', name: 'Crystal lens', kind: 'mark', medium: 'paint', variety: 'crystal', family: 'thick',
+    tip: { shape: 'round', size: 22, hardness: 0.9, spacing: 0.05 },
+    dynamics: { smoothing: 0.4, minSize: 0.45 },
+    behaviour: { surface: 'thick', thick: { applicator: 'gloop', thickness: 0.85, gloss: 0.98, refraction: 0.96, load: 1, drag: 0.05 } },
+    colour: { default: '#f2f8ff' },
   },
   {
     id: 'mixer-brush', name: 'Mixer Brush', kind: 'mark', medium: 'paint', variety: 'mixer', family: 'wet',
