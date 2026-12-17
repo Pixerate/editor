@@ -42,7 +42,7 @@ const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
 export function defaultLightingWebGLContext(): WebGL2RenderingContext | null {
   const g = globalThis as {
     OffscreenCanvas?: new (w: number, h: number) => OffscreenCanvas;
-    document?: { createElement(tag: string): HTMLCanvasElement };
+    document?: { createElement(tag: string): { getContext(id: string, attrs?: unknown): unknown } };
     navigator?: { userAgent?: string };
   };
   if (g.navigator && /jsdom/i.test(g.navigator.userAgent ?? '')) return null;
