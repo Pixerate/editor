@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.426.1
+
+### Patch Changes
+
+- 1fc6a6d: The paint-from-reference skill says `preview_brush` can show a paint on another paper with `paper` while the paper is still being chosen.
+
 ## 0.426.0
 
 ### Minor Changes
