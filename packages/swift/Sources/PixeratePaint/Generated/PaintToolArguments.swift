@@ -2440,7 +2440,7 @@ public struct SetLightingArguments: Sendable {
     public var elevation: Double?
     /// How strongly the relief shows (default 0.7).
     public var relief: Double?
-    /// How strongly painted light-emitting strokes cast coloured light and shadows onto thick relief, 0..1 (default 0).
+    /// How strongly painted light-emitting strokes cast coloured light onto the paper and paint around them, with shadows where there is relief, 0..1 (default 0).
     public var emissiveCast: Double?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
