@@ -123,4 +123,31 @@ final class PaintMarshmallowPuffTests: XCTestCase {
         XCTAssertEqual(h2.hash, 1982473358)
         XCTAssertEqual(h2.sum, 16357891)
     }
+
+    /// Porous puff paint clears the marshmallow mask, and erasing all the unheated foam drops
+    /// the mask (`paint-marshmallow-puff.test.ts`).
+    func testPorousPuffClearsMaskAndEraserDropsOrphanedMask() throws {
+        func styleAt(_ c: PaintEditorController, _ id: String, _ x: Int, _ y: Int) -> Int {
+            guard let ps = c.doc.thick?.get(id)?.puffStyle else { return 0 }
+            return readPixel(ps, x, y)[0]
+        }
+        let row = [PenPoint(x: 24, y: 64, pressure: 1), PenPoint(x: 104, y: 64, pressure: 1)]
+        let c = try PaintEditorController(width: 128, height: 128, paperPreset: "smooth")
+        let id = try XCTUnwrap(c.doc.activeLayerId)
+        _ = try c.paintStroke(PaintStrokeInit(layerId: id, brushId: "expanding-foam"), points: row)
+        XCTAssertEqual(styleAt(c, id, 64, 64), 255)
+        _ = try c.paintStroke(PaintStrokeInit(layerId: id, brushId: "puff-paint"), points: row)
+        XCTAssertEqual(styleAt(c, id, 64, 64), 0)
+
+        let e = try PaintEditorController(width: 128, height: 128, paperPreset: "smooth")
+        let eid = try XCTUnwrap(e.doc.activeLayerId)
+        _ = try e.paintStroke(PaintStrokeInit(layerId: eid, brushId: "expanding-foam"), points: row)
+        XCTAssertGreaterThan(e.doc.thick?.get(eid)?.puffStyle?.tiles.count ?? 0, 0)
+        _ = try e.paintStroke(
+            PaintStrokeInit(layerId: eid, brushId: "eraser-hard", brush: ["tip": ["size": 120]]),
+            points: [PenPoint(x: 0, y: 64, pressure: 1), PenPoint(x: 128, y: 64, pressure: 1)]
+        )
+        XCTAssertEqual(e.doc.thick?.get(eid)?.puff?.tiles.count ?? 0, 0)
+        XCTAssertNil(e.doc.thick?.get(eid)?.puffStyle)
+    }
 }

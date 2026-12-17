@@ -279,6 +279,23 @@ export interface PuffBake {
   pixels: number;
 }
 
+
+/**
+ * The puff-style mask without the tiles whose puff charge is gone (the eraser removed it), or
+ * `undefined` when none is left: `bakePuff` only visits puff tiles, so an orphaned style tile
+ * would never be cleared and would turn later porous puff paint there into marshmallow.
+ */
+export function prunePuffStyle(style: TiledSurface | undefined, puff: TiledSurface): TiledSurface | undefined {
+  if (!style) return undefined;
+  const tiles = new Map<TileKey, Tile>();
+  let dropped = false;
+  for (const [key, tile] of style.tiles) {
+    if (puff.tiles.has(key)) tiles.set(key, tile);
+    else dropped = true;
+  }
+  if (!dropped) return style;
+  return tiles.size ? new TiledSurface(1, tiles, 0) : undefined;
+}
 /**
  * Spends the unpuffed charge where `field` is past each pixel's threshold: raises the height into
  * a foamy dome, turns the material matte and the colour paler. Returns null when nothing puffed.

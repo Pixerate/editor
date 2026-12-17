@@ -1477,7 +1477,7 @@ final class ThickStrokeDriver {
             film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction)
             if let puff, let ps = b.puff {
                 puff.deposit(rect, tip, k * 0.6, ps, dab: (d.dab.x, d.dab.y, d.dab.radius))
-                if ps.style == "marshmallow" { paintPuffStyle(rect, tip, k * 0.6) }
+                paintPuffStyle(rect, tip, k * 0.6, ps.style == "marshmallow")
             }
             if let wax, let wb = waxSettingBytes { wax.depositBytes(rect, tip, k * 0.6, wb, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
             return rect
@@ -1613,7 +1613,7 @@ final class ThickStrokeDriver {
         film?.depositFor(b, rect, tip, k, d.pressure, d.direction)
         if let puff, let ps = b.puff {
             puff.deposit(rect, tip, k, ps, dab: (d.dab.x, d.dab.y, d.dab.radius))
-            if ps.style == "marshmallow" { paintPuffStyle(rect, tip, k) }
+            paintPuffStyle(rect, tip, k, ps.style == "marshmallow")
         }
         if let wax, let wb = waxSettingBytes { wax.depositBytes(rect, tip, k, wb, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
         return rect
@@ -1755,8 +1755,11 @@ final class ThickStrokeDriver {
         return sphereRect
     }
 
-    private func paintPuffStyle(_ rect: RasterRect, _ tip: [Float], _ k: Double) {
+    /// Marks the puff style under the tip (`thick.ts`): marshmallow sets the mask, porous clears it.
+    private func paintPuffStyle(_ rect: RasterRect, _ tip: [Float], _ k: Double, _ marshmallow: Bool) {
+        if !marshmallow && puffStyle.isEmpty && (initValues.channels.puffStyle?.tiles.isEmpty ?? true) { return }
         let off = initValues.target.offset
+        let value: UInt8 = marshmallow ? 255 : 0
         var p = 0
         for yy in 0..<rect.height {
             for xx in 0..<rect.width {
@@ -1764,7 +1767,7 @@ final class ThickStrokeDriver {
                 if Double(tip[p]) * k <= 0 { continue }
                 let lx = rect.x + xx - off.x, ly = rect.y + yy - off.y
                 let t = puffStyleTile(lx >> 8, ly >> 8)
-                t.data[(ly & 255) * TILE + (lx & 255)] = 255
+                t.data[(ly & 255) * TILE + (lx & 255)] = value
             }
         }
     }

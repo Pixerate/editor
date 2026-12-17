@@ -2598,7 +2598,10 @@ public final class PaintEditorController {
                 var ch = d.thick?.get(session.layerId) ?? emptyThickChannels()
                 if let nextFilm { ch.film = nextFilm }
                 if let nextFlock { ch.flock = nextFlock }
-                if let nextPuff { ch.puff = nextPuff }
+                if let nextPuff {
+                    ch.puff = nextPuff
+                    ch.puffStyle = prunePuffStyle(ch.puffStyle, nextPuff)
+                }
                 if let nextWax { ch.wax = nextWax }
                 thick = ch
             }
@@ -2839,7 +2842,10 @@ public final class PaintEditorController {
                 var ch = doc.thick?.get(l.layerId) ?? emptyThickChannels()
                 if let f { ch.film = f }
                 if let fl = l.shown.flockChannel() ?? l.shown.initValues.wet?.driver.initValues.film?.flockSurface() { ch.flock = fl }
-                if let p { ch.puff = p }
+                if let p {
+                    ch.puff = p
+                    ch.puffStyle = prunePuffStyle(ch.puffStyle, p)
+                }
                 if let w { ch.wax = w }
                 return (l.layerId, ch)
             }

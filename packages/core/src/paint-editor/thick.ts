@@ -1586,7 +1586,7 @@ export class ThickStrokeDriver {
       this.film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction);
       if (this.puff && b.puff) {
         this.puff.deposit(rect, tip, k * 0.6, b.puff, d);
-        if (b.puff.style === 'marshmallow') this.paintPuffStyle(rect, tip, k * 0.6);
+        this.paintPuffStyle(rect, tip, k * 0.6, b.puff.style === 'marshmallow');
       }
       if (this.wax) this.wax.depositBytes(rect, tip, k * 0.6, this.waxBytes!, d);
       return rect;
@@ -1729,7 +1729,7 @@ export class ThickStrokeDriver {
     this.film?.depositFor(b, rect, tip, k, d.pressure, d.direction);
     if (this.puff && b.puff) {
       this.puff.deposit(rect, tip, k, b.puff, d);
-      if (b.puff.style === 'marshmallow') this.paintPuffStyle(rect, tip, k);
+      this.paintPuffStyle(rect, tip, k, b.puff.style === 'marshmallow');
     }
     if (this.wax) this.wax.depositBytes(rect, tip, k, this.waxBytes!, d);
     return rect;
@@ -1863,15 +1863,21 @@ export class ThickStrokeDriver {
     return sphereRect;
   }
 
-  private paintPuffStyle(rect: RasterRect, tip: Float32Array, k: number): void {
+  /**
+   * Marks the puff style under the tip: marshmallow sets the mask, porous clears it, so the
+   * last puff paint laid on a pixel decides how it bakes.
+   */
+  private paintPuffStyle(rect: RasterRect, tip: Float32Array, k: number, marshmallow: boolean): void {
+    if (!marshmallow && !this.puffStyle.size && !(this.init.channels.puffStyle?.tiles.size ?? 0)) return;
     const off = this.init.target.offset;
+    const value = marshmallow ? 255 : 0;
     for (let yy = 0, p = 0; yy < rect.height; yy++) {
       for (let xx = 0; xx < rect.width; xx++, p++) {
         if (tip[p] * k <= 0) continue;
         const lx = rect.x + xx - off.x;
         const ly = rect.y + yy - off.y;
         const t = this.puffStyleTile(Math.floor(lx / TILE), Math.floor(ly / TILE));
-        t[(ly & 255) * TILE + (lx & 255)] = 255;
+        t[(ly & 255) * TILE + (lx & 255)] = value;
       }
     }
   }

@@ -500,3 +500,17 @@ public func bakeInstantPuff(_ color: TiledSurface, _ ch: ThickChannels, _ instan
         pixels: pixels
     )
 }
+
+/// The puff-style mask without the tiles whose puff charge is gone (the eraser removed it), or nil
+/// when none is left (`puff.ts`): `bakePuff` only visits puff tiles, so an orphaned style tile
+/// would turn later porous puff paint there into marshmallow.
+func prunePuffStyle(_ style: TiledSurface?, _ puff: TiledSurface) -> TiledSurface? {
+    guard let style else { return nil }
+    var tiles = OrderedMap<TileKey, Tile>()
+    var dropped = false
+    for (key, tile) in style.tiles {
+        if puff.tiles.get(key) != nil { tiles.set(key, tile) } else { dropped = true }
+    }
+    if !dropped { return style }
+    return tiles.isEmpty ? nil : TiledSurface(channels: 1, tiles: tiles, defaultValue: 0)
+}

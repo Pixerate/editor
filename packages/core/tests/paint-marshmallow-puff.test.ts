@@ -220,4 +220,28 @@ describe('marshmallow & expanding-foam puff paint', () => {
     expect(fnv1a(c2.compositePixels().data)).toEqual({ hash: 1982473358, sum: 16357891 });
     expect(surfaceHash(c1.document.thick![c1.document.activeLayerId!]!.height).sum).toBeGreaterThan(0);
   });
+
+  it('lets porous puff paint clear the marshmallow mask, and the eraser drop orphaned mask tiles', () => {
+    const styleAt = (c: PaintEditorController, id: string, x: number, y: number): number => {
+      const ps = c.document.thick?.[id]?.puffStyle;
+      return ps ? readPixel(ps, x, y)[0]! : 0;
+    };
+    // Porous puff paint over unheated expanding foam bakes porous, not marshmallow.
+    const c = new PaintEditorController({ width: 128, height: 128, paper: 'smooth' });
+    const id = c.document.activeLayerId!;
+    const row = [{ x: 24, y: 64, pressure: 1 }, { x: 104, y: 64, pressure: 1 }];
+    c.paintStroke({ layerId: id, brushId: 'expanding-foam', points: row });
+    expect(styleAt(c, id, 64, 64)).toBe(255);
+    c.paintStroke({ layerId: id, brushId: 'puff-paint', points: row });
+    expect(styleAt(c, id, 64, 64)).toBe(0);
+
+    // Erasing all the unheated foam leaves no puff-style mask behind.
+    const e = new PaintEditorController({ width: 128, height: 128, paper: 'smooth' });
+    const eid = e.document.activeLayerId!;
+    e.paintStroke({ layerId: eid, brushId: 'expanding-foam', points: row });
+    expect(e.document.thick?.[eid]?.puffStyle?.tiles.size).toBeGreaterThan(0);
+    e.paintStroke({ layerId: eid, brushId: 'eraser-hard', brush: { tip: { size: 120 } }, points: [{ x: 0, y: 64, pressure: 1 }, { x: 128, y: 64, pressure: 1 }] });
+    expect(e.document.thick?.[eid]?.puff?.tiles.size ?? 0).toBe(0);
+    expect(e.document.thick?.[eid]?.puffStyle).toBeUndefined();
+  });
 });
