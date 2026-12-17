@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The DOM must exist before react-dom loads, or range inputs never fire onChange.
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ImageEditor, LayersPanel, useImageEditor } from '../src/image-editor';
@@ -19,6 +19,11 @@ beforeEach(() => {
   document.body.innerHTML = '<div id="root"></div>';
   container = document.getElementById('root') as HTMLDivElement;
   root = createRoot(container);
+});
+
+// Unmount, or the root outlives the test and keeps reacting to the subscriptions it holds.
+afterEach(() => {
+  act(() => root.unmount());
 });
 
 function setValue(el: HTMLInputElement | HTMLSelectElement, value: string) {

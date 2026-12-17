@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -21,6 +21,11 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
+});
+
+// Unmount, or the root outlives the test and keeps reacting to the subscriptions it holds.
+afterEach(() => {
+  act(() => root.unmount());
 });
 
 const links = { a: ["x"], b: ["x", "y"] };

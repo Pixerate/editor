@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -53,6 +53,11 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
+});
+
+// Unmount, or the root outlives the test and keeps reacting to the subscriptions it holds.
+afterEach(() => {
+  act(() => root.unmount());
 });
 
 describe('React Image Editor - useImageEditor hook', () => {
