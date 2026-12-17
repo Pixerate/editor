@@ -433,6 +433,16 @@ public final class PaintEditorController {
      * exports, replays and saved pixels always come from the CPU renderer.
      */
     public var authoredEffectsGPU = true
+    /// Relight live view frames of thick/sculptural/local lighting on Apple Metal when available (`thickLightingGPU`, default true).
+    public var thickLightingGPU = true
+    var lightingMetalEngine: ThickLightingMetalEngine? = nil
+    var lightingGpuLastFrame = false
+    var lightingGpuFallback: String? = nil
+
+    public var thickLightingGPUStatus: (gpu: Bool, renderer: String?, reason: String?) {
+        let renderer = lightingGpuLastFrame ? "metal" : lightingGpuFallback != nil ? "cpu" : nil
+        return (thickLightingGPU, renderer, lightingGpuLastFrame ? nil : lightingGpuFallback)
+    }
     /// The authored effects provider for the current `doc.authoredEffects` (made anew when they change).
     var authoredCache: (of: OrderedMap<String, PaintAuthoredEffect>?, provider: AuthoredEffectsProvider)?
     var catalogCache: (host: EffectProvider?, authored: AuthoredEffectsProvider, has: Bool, catalog: EffectProvider?)?
@@ -2915,7 +2925,12 @@ public final class PaintEditorController {
         if withBacklight && paper != false && layerIds == nil, let backlight = backlightLayer(base, baseIsCommitted: baseIsCommitted, liveThick: live) { top.append(ViewLayer(backlight)) }
         let scene = sceneUv(roomLight, uvLight)
         let effectivePaper = scene.on ? uvPaper(doc.paper, scene) : doc.paper
-        var under: [ViewLayer] = paper == false ? [] : [ViewLayer.paper(effectivePaper, light: lighting)]
+        let paperEmitters = (lighting.emissiveCast ?? 0) > 0 ? extractSceneLightEmitters(base, view: view) : nil
+        let paperLocalLights: (light: PaintLighting, emitters: [LightEmitter]?)? =
+            ((lighting.point != nil && (lighting.point?.intensity ?? 0) > 0) || !(paperEmitters?.isEmpty ?? true))
+            ? (lighting, paperEmitters)
+            : nil
+        var under: [ViewLayer] = paper == false ? [] : [ViewLayer.paper(effectivePaper, light: lighting, localLights: paperLocalLights)]
         if paper != false, let p = doc.paperEffect { under.append(paperEffectNode(p)) }
         var out = under + top
         if view && xrayView { out.append(xrayNode(base)) }

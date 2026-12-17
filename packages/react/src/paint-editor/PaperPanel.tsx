@@ -33,6 +33,7 @@ export const PaperPanel: React.FC<PaperPanelProps> = ({ controller, className })
     if (!(r.width > 0 && r.height > 0)) return;
     const x = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * canvas.width);
     const y = Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * canvas.height);
+    if (pointLight && pointLight.x === x && pointLight.y === y) return;
     attempt(() => controller.setPointLight({ x, y }));
   };
 

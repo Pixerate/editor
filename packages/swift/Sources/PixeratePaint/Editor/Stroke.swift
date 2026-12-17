@@ -279,6 +279,9 @@ final class PaintStrokeSession: PaintTileTarget {
     /// Ferrofluid paint while the stroke is open.
     func currentFerro() -> TiledSurface? { ferroTwin.map { shadowToFerro($0.currentSurface()) } }
 
+    /// Light paint while the stroke is open.
+    func currentLight() -> TiledSurface? { lightTwin.map { shadowToLight($0.currentSurface()) } }
+
     /// The light twin's session (its own frame: the init's debug frame is large).
     @inline(never)
     private static func makeLightTwin(_ i: StrokeSessionInit, _ light: TiledSurface) throws -> PaintStrokeSession {

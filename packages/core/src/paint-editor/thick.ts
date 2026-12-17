@@ -20,7 +20,8 @@ import { exchangeRates, PaintExchange, TileMedium, type MixerLoad, type PaintTil
 import { SRGB_TO_LINEAR, linearToSrgb8 } from '../paint/wet/film';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
-import { TILE, TiledSurface, finishTile, readRegion, surfaceFromSavedPixels, tileCoord, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
+import { TILE, TiledSurface, finishTile, readRegion, surfaceFromPixels, surfaceFromSavedPixels, tileCoord, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
+import type { ThickLightingWebGL } from './lighting-gpu';
 import { decodePng, parseDataUrl, pngDataUrl } from '../raster/png';
 import { GLITTER_SIZES, glitterSizeIndex, type FlockSettings, type GlitterSettings, type IridescenceSettings } from './brush-model';
 import type { PaintBrush } from './brushes';
@@ -77,8 +78,12 @@ export function normalizePointLight(raw: Partial<PaintPointLight> = {}, base: Pa
   const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   let color = base.color;
   if (typeof raw.color === 'string') {
-    const rgb = parseHexColor(raw.color, 'point light color');
-    color = rgbToHexColor(rgb[0], rgb[1], rgb[2]);
+    try {
+      const rgb = parseHexColor(raw.color, 'point light color');
+      color = rgbToHexColor(rgb[0], rgb[1], rgb[2]);
+    } catch {
+      color = base.color;
+    }
   }
   return {
     x: num(raw.x, base.x),
@@ -193,6 +198,8 @@ const SCULPT_SHADOW_STEPS = 26;
  * bilinear neighbour) and the cavity-AO ring. Dirty rectangles grow by this when sculpt is present.
  */
 export const SCULPT_LIGHT_REACH = SCULPT_SHADOW_STEPS + 2;
+/** How far (px) local point/emissive shadows reach around ridges (48 px max step + 2 px margin). */
+export const LOCAL_SHADOW_REACH = 50;
 const AO_COS = [1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2, 0, Math.SQRT1_2] as const;
 const AO_SIN = [0, Math.SQRT1_2, 1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2] as const;
 
@@ -340,32 +347,7 @@ export function lightTile(
   const hasRelief = Boolean(height && light.relief > 0);
   const hasReflection = Boolean(reflection && env);
   const hasRefraction = Boolean(refraction && refractionBackdrop);
-  const localLights: LocalLight[] = [];
-  if (light.point && light.point.intensity > 0) {
-    const rgb = parseHexColor(light.point.color, 'point light color');
-    localLights.push({
-      x: light.point.x,
-      y: light.point.y,
-      z: light.point.z,
-      radius: light.point.radius,
-      color: [SRGB_TO_LINEAR[rgb[0]], SRGB_TO_LINEAR[rgb[1]], SRGB_TO_LINEAR[rgb[2]]],
-      intensity: light.point.intensity,
-    });
-  }
-  const emCast = light.emissiveCast ?? 0;
-  if (emCast > 0 && emitters?.length) {
-    for (const em of emitters) {
-      if (!(em.intensity * emCast > 0)) continue;
-      localLights.push({
-        x: em.x,
-        y: em.y,
-        z: em.z,
-        radius: em.radius,
-        color: em.color,
-        intensity: em.intensity * emCast,
-      });
-    }
-  }
+  const { lights: localLights, dirScale } = collectLocalLights(light, emitters);
   const hasLocalLights = localLights.length > 0;
   let hasSculpt = false;
   let sculptNeighborhood: (Uint8ClampedArray | null)[] | null = null;
@@ -384,7 +366,6 @@ export function lightTile(
     }
   }
   if (!hasRelief && !film && !flock && !hasReflection && !hasRefraction && !hasLocalLights) return out;
-  const dirScale = light.point ? 0.22 : emCast > 0 && emitters?.length ? 1 - 0.55 * emCast : 1;
   const [lx, ly, lz] = lightVector(light);
   const [vx, vy, vz] = viewVector(viewTilt);
   const hv = [lx + vx, ly + vy, lz + vz];
@@ -529,7 +510,7 @@ export function lightTile(
       let spec = 0;
       let curvature = 0;
       let ao = 1;
-      if (color[i + 3] > 0 && (hasSlope || (hasRelief && sc > 0))) {
+      if ((color[i + 3] > 0 || refr > 0) && (hasSlope || (hasRelief && sc > 0))) {
         if (hasSlope) {
           nx = -gx * k;
           ny = -gy * k;
@@ -848,9 +829,158 @@ export function lightTile(
   return out;
 }
 
+function safePointRgb(hex: string): [number, number, number] {
+  try {
+    return parseHexColor(hex, 'point light color');
+  } catch {
+    return [255, 245, 230];
+  }
+}
+
+function collectLocalLights(
+  light: PaintLighting,
+  emitters: readonly LightEmitter[] | null | undefined,
+): { lights: LocalLight[]; dirScale: number } {
+  const lights: LocalLight[] = [];
+  if (light.point && light.point.intensity > 0) {
+    const rgb = safePointRgb(light.point.color);
+    lights.push({
+      x: light.point.x,
+      y: light.point.y,
+      z: light.point.z,
+      radius: light.point.radius,
+      color: [SRGB_TO_LINEAR[rgb[0]], SRGB_TO_LINEAR[rgb[1]], SRGB_TO_LINEAR[rgb[2]]],
+      intensity: light.point.intensity,
+    });
+  }
+  const emCast = light.emissiveCast ?? 0;
+  if (emCast > 0 && emitters?.length) {
+    for (const em of emitters) {
+      if (!(em.intensity * emCast > 0)) continue;
+      lights.push({
+        x: em.x,
+        y: em.y,
+        z: em.z,
+        radius: em.radius,
+        color: em.color,
+        intensity: em.intensity * emCast,
+      });
+    }
+  }
+  const dirScale = light.point ? 0.22 : emCast > 0 && emitters?.length ? 1 - 0.55 * emCast : 1;
+  return { lights, dirScale };
+}
+
+/**
+ * Applies the movable point light and emissive-paint lights to a paper RGBA tile post-cache so the
+ * underlying Perlin grain tile stays cached untouched across interactive drags.
+ */
+export function shadePaperLocalLights(
+  pixels: Uint8ClampedArray,
+  rect: RasterRect,
+  light: PaintLighting,
+  emitters: readonly LightEmitter[] | null = null,
+): Uint8ClampedArray {
+  const { lights, dirScale } = collectLocalLights(light, emitters);
+  if (lights.length === 0) return pixels;
+  const out = new Uint8ClampedArray(pixels);
+  const { x: rx, y: ry, width: w, height: h } = rect;
+  for (let py = 0; py < h; py++) {
+    const wy = ry + py + 0.5;
+    for (let px = 0; px < w; px++) {
+      const i = (py * w + px) * 4;
+      if (out[i + 3] === 0) continue;
+      const wx = rx + px + 0.5;
+      let ld0 = 0;
+      let ld1 = 0;
+      let ld2 = 0;
+      for (let li = 0; li < lights.length; li++) {
+        const em = lights[li];
+        const dx = em.x - wx;
+        const dy = em.y - wy;
+        const dz = em.z;
+        const dLen = Math.hypot(dx, dy, dz);
+        const atten = em.intensity / (1 + (dLen * dLen) / (em.radius * em.radius));
+        if (atten < 0.008) continue;
+        const lz = dz / Math.max(1, dLen);
+        const ndl = Math.max(0, lz);
+        const wrap = Math.max(0, (lz + 0.35) / 1.35);
+        const diffL = (0.14 + 0.86 * (ndl * 0.78 + wrap * 0.22)) * atten;
+        ld0 += diffL * em.color[0];
+        ld1 += diffL * em.color[1];
+        ld2 += diffL * em.color[2];
+      }
+      out[i] = linearToSrgb8(SRGB_TO_LINEAR[pixels[i]] * (dirScale + ld0));
+      out[i + 1] = linearToSrgb8(SRGB_TO_LINEAR[pixels[i + 1]] * (dirScale + ld1));
+      out[i + 2] = linearToSrgb8(SRGB_TO_LINEAR[pixels[i + 2]] * (dirScale + ld2));
+    }
+  }
+  return out;
+}
+
+const litTileIds = new WeakMap<Tile, number>();
+let nextLitTileId = 1;
+function litTileId(t: Tile): number {
+  let id = litTileIds.get(t);
+  if (id === undefined) litTileIds.set(t, (id = nextLitTileId++));
+  return id;
+}
+
+function tileBoundsRect(surface: TiledSurface, margin = 0): RasterRect | null {
+  if (surface.tiles.size === 0) return null;
+  let minTx = Infinity;
+  let minTy = Infinity;
+  let maxTx = -Infinity;
+  let maxTy = -Infinity;
+  for (const key of surface.tiles.keys()) {
+    const { tx, ty } = tileCoord(key);
+    if (tx < minTx) minTx = tx;
+    if (ty < minTy) minTy = ty;
+    if (tx > maxTx) maxTx = tx;
+    if (ty > maxTy) maxTy = ty;
+  }
+  return {
+    x: minTx * TILE - margin,
+    y: minTy * TILE - margin,
+    width: (maxTx - minTx + 1) * TILE + 2 * margin,
+    height: (maxTy - minTy + 1) * TILE + 2 * margin,
+  };
+}
+
+function unionTileRects(rects: Array<RasterRect | null>): RasterRect | null {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const r of rects) {
+    if (!r || !(r.width > 0 && r.height > 0)) continue;
+    if (r.x < x0) x0 = r.x;
+    if (r.y < y0) y0 = r.y;
+    if (r.x + r.width > x1) x1 = r.x + r.width;
+    if (r.y + r.height > y1) y1 = r.y + r.height;
+  }
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null;
+}
+
+function channelSignature(prefix: string, surface: TiledSurface | null | undefined): string {
+  if (!surface || surface.tiles.size === 0) return `${prefix}:0`;
+  const parts: string[] = [prefix];
+  const sorted = [...surface.tiles.entries()].sort((a, b) => a[0] - b[0]);
+  for (const [key, tile] of sorted) parts.push(`${key}=${litTileId(tile)}`);
+  return parts.join(',');
+}
+
+export interface LitCacheGpuOptions {
+  engine: ThickLightingWebGL | null;
+  layerId: string;
+  onGpu?: () => void;
+  onFallback?: (reason: string) => void;
+}
+
 /** Cache of lit tiles for one layer, by the identity of their inputs. */
 export class LitCache {
   private readonly tiles = new Map<TileKey, { inputs: unknown[]; tile: Tile }>();
+  private gpuCached: { key: string; surface: TiledSurface } | null = null;
 
   /**
    * The layer's pixels lit (tiles without relief, film or ferrofluid nearby are the colour tiles
@@ -870,8 +1000,10 @@ export class LitCache {
     env: ReflectionEnv | null = null,
     refractionBackdrop: RefractionBackdrop | null = null,
     emitters: readonly LightEmitter[] | null = null,
+    gpu?: LitCacheGpuOptions | null,
   ): TiledSurface {
-    if (ferro && ferro.surface.tiles.size > 0) return this.litFerro(color, ch, light, viewTilt, ferro);
+    const activeEmitters = (light.emissiveCast ?? 0) > 0 && emitters?.length ? emitters : null;
+    if (ferro && ferro.surface.tiles.size > 0) return this.litFerro(color, ch, light, viewTilt, ferro, offset, activeEmitters);
     const hasCracks = Boolean(age && isAgeActive(age) && age.cracks > 0 && light.relief > 0);
     const hasRelief = (ch.height.tiles.size > 0 || hasCracks) && light.relief > 0;
     const hasSculpt = hasRelief && (ch.sculpt?.tiles.size ?? 0) > 0;
@@ -879,11 +1011,59 @@ export class LitCache {
     const hasFlock = (ch.flock?.tiles.size ?? 0) > 0;
     const hasReflection = Boolean(env && (ch.reflection?.tiles.size ?? 0) > 0);
     const hasRefraction = Boolean(refractionBackdrop && (ch.refraction?.tiles.size ?? 0) > 0);
-    const activeEmitters = (light.emissiveCast ?? 0) > 0 && emitters?.length ? emitters : null;
     const hasLocalLights = Boolean((light.point && light.point.intensity > 0) || activeEmitters);
     if (!hasRelief && !hasFilm && !hasFlock && !hasReflection && !hasRefraction && !hasLocalLights) return color;
     const emKey = activeEmitters ? `|${lightEmittersKey(activeEmitters)}` : '';
     const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasCracks ? `|${ageKey(age!)}|${layerCount}` : ''}${hasCracks || hasReflection || hasRefraction || hasLocalLights ? `|${offset.x},${offset.y}` : ''}${emKey}`;
+    if (gpu?.engine && !hasFilm && !hasFlock && !hasReflection && !hasRefraction && !hasCracks) {
+      const engine = gpu.engine;
+      const sup = engine.support();
+      if (!sup.available) {
+        gpu.onFallback?.(sup.reason ?? 'WebGL2 unavailable');
+      } else {
+        const rect = unionTileRects([
+          tileBoundsRect(color, 0),
+          hasRelief ? tileBoundsRect(ch.height, hasLocalLights ? LOCAL_SHADOW_REACH : 2) : null,
+          hasSculpt ? tileBoundsRect(ch.sculpt!, hasLocalLights ? LOCAL_SHADOW_REACH : SCULPT_LIGHT_REACH) : null,
+        ]);
+        if (!rect) return color;
+        if (rect.width <= 4096 && rect.height <= 4096) {
+          const surfaceKey = [
+            `${rect.x},${rect.y},${rect.width},${rect.height}`,
+            channelSignature('c', color),
+            channelSignature('h', hasRelief ? ch.height : null),
+            channelSignature('m', ch.material),
+            channelSignature('s', hasSculpt ? ch.sculpt : null),
+          ].join('|');
+          const frameKey = `${surfaceKey}|${lk}`;
+          if (this.gpuCached?.key === frameKey) {
+            gpu.onGpu?.();
+            return this.gpuCached.surface;
+          }
+          let uploaded = engine.hasLayer(gpu.layerId, surfaceKey);
+          if (!uploaded) {
+            const cBytes = readRegion(color, rect);
+            const hBytes = hasRelief ? readRegion(ch.height, rect) : new Uint8ClampedArray(rect.width * rect.height);
+            const mBytes = ch.material.tiles.size > 0 ? readRegion(ch.material, rect) : null;
+            const sBytes = hasSculpt ? readRegion(ch.sculpt!, rect) : null;
+            uploaded = engine.uploadLayer(gpu.layerId, surfaceKey, rect.width, rect.height, cBytes, hBytes, mBytes, sBytes);
+          }
+          if (uploaded) {
+            const gpuLight = hasRelief ? light : { ...light, relief: 0 };
+            const rendered = engine.renderLayer(gpu.layerId, { x: rect.x + offset.x, y: rect.y + offset.y }, gpuLight, activeEmitters ?? [], viewTilt);
+            if (rendered) {
+              const outSurface = surfaceFromPixels({ width: rect.width, height: rect.height, data: rendered }, 4, rect.x, rect.y);
+              this.gpuCached = { key: frameKey, surface: outSurface };
+              gpu.onGpu?.();
+              return outSurface;
+            }
+          }
+          gpu.onFallback?.('WebGL2 lighting render failed');
+        } else {
+          gpu.onFallback?.('Layer bounds exceed 4096 px GPU texture limit');
+        }
+      }
+    }
     const out = new Map(color.tiles);
     const keys = new Set<TileKey>();
     for (const key of color.tiles.keys()) keys.add(key);
@@ -1015,9 +1195,19 @@ export class LitCache {
    * height field. Thick relief is lit even when `light.relief` is 0 here (the spikes need it), and
    * a thin film on the same layer still colours the lit tiles.
    */
-  private litFerro(color: TiledSurface, ch: ThickChannels, light: PaintLighting, viewTilt: PaintViewTilt, ferro: FerroLayerInput): TiledSurface {
+  private litFerro(
+    color: TiledSurface,
+    ch: ThickChannels,
+    light: PaintLighting,
+    viewTilt: PaintViewTilt,
+    ferro: FerroLayerInput,
+    offset: { x: number; y: number } = { x: 0, y: 0 },
+    emitters: readonly LightEmitter[] | null = null,
+  ): TiledSurface {
     const hasFerroSpikes = ferro.magnets.length > 0;
-    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}`;
+    const hasLocalLights = Boolean((light.point && light.point.intensity > 0) || emitters?.length);
+    const emKey = emitters?.length ? `|${lightEmittersKey(emitters)}` : '';
+    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasLocalLights ? `|${offset.x},${offset.y}` : ''}${emKey}`;
     const fk = ferroCacheKey(ferro);
     const out = new Map(color.tiles);
     const keys = new Set<TileKey>();
@@ -1099,7 +1289,7 @@ export class LitCache {
       };
 
       const hd = buildHeightTile(tx, ty);
-      const data = lightTile(cd, hd, (dx, dy) => buildHeightTile(tx + dx, ty + dy), md, light, film ? expand(film, 4) : null, viewTilt, { x: tx * TILE, y: ty * TILE });
+      const data = lightTile(cd, hd, (dx, dy) => buildHeightTile(tx + dx, ty + dy), md, light, film ? expand(film, 4) : null, viewTilt, { x: tx * TILE, y: ty * TILE }, null, null, null, offset, null, null, null, null, emitters);
       const lit: Tile = { data, uniform: null };
       this.tiles.set(key, { inputs, tile: lit });
       out.set(key, lit);

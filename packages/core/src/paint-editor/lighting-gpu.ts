@@ -78,6 +78,7 @@ uniform sampler2D uMaterialTex;
 uniform sampler2D uSculptTex;
 
 uniform vec2 uSize;
+uniform vec2 uOrigin;
 uniform int uFlipY;
 uniform int uHasMaterial;
 uniform int uHasSculpt;
@@ -141,7 +142,7 @@ void main() {
   int y = uFlipY != 0 ? (int(uSize.y) - 1 - int(gl_FragCoord.y)) : int(gl_FragCoord.y);
   ivec2 coord = ivec2(x, y);
   vec2 fCoord = vec2(float(x), float(y));
-  vec2 wxwy = fCoord + vec2(0.5);
+  vec2 wxwy = fCoord + uOrigin + vec2(0.5);
 
   vec4 col = texelFetch(uColorTex, coord, 0);
   float h = uRelief > 0.0 ? readH(coord) : 0.0;
@@ -367,6 +368,7 @@ interface ProgramHandles {
   uMaterialTex: WebGLUniformLocation | null;
   uSculptTex: WebGLUniformLocation | null;
   uSize: WebGLUniformLocation | null;
+  uOrigin: WebGLUniformLocation | null;
   uFlipY: WebGLUniformLocation | null;
   uHasMaterial: WebGLUniformLocation | null;
   uHasSculpt: WebGLUniformLocation | null;
@@ -383,6 +385,20 @@ interface ProgramHandles {
   uEmitCol: WebGLUniformLocation | null;
 }
 
+interface LayerGpuSlot {
+  width: number;
+  height: number;
+  colorTex: WebGLTexture;
+  heightTex: WebGLTexture;
+  materialTex: WebGLTexture;
+  sculptTex: WebGLTexture;
+  fbo: WebGLFramebuffer;
+  rbo: WebGLRenderbuffer;
+  hasMaterial: boolean;
+  hasSculpt: boolean;
+  surfaceKey: string;
+}
+
 /**
  * Real-time WebGL2 relighting renderer for thick & sculptural paint layers. Textures stay resident
  * on the GPU across interactive drags so only uniform values are uploaded per frame.
@@ -396,6 +412,7 @@ export class ThickLightingWebGL {
 
   static readonly lightReach = SCULPT_LIGHT_REACH;
 
+  framesRendered = 0;
   private readonly makeContext: () => WebGL2RenderingContext | null;
   private gl: WebGL2RenderingContext | null = null;
   private tried = false;
@@ -415,6 +432,7 @@ export class ThickLightingWebGL {
   private lastSculpt: Uint8ClampedArray | null = null;
   private hasMaterial = false;
   private hasSculpt = false;
+  private readonly layerSlots = new Map<string, LayerGpuSlot>();
   private disposed = false;
 
   constructor(options: ThickLightingWebGLOptions = {}) {
@@ -461,6 +479,7 @@ export class ThickLightingWebGL {
     this.lastSculpt = null;
     this.width = 0;
     this.height = 0;
+    this.layerSlots.clear();
     this.tried = false;
     this.why = 'WebGL2 context was lost.';
   }
@@ -522,6 +541,7 @@ export class ThickLightingWebGL {
       uMaterialTex: gl.getUniformLocation(program, 'uMaterialTex'),
       uSculptTex: gl.getUniformLocation(program, 'uSculptTex'),
       uSize: gl.getUniformLocation(program, 'uSize'),
+      uOrigin: gl.getUniformLocation(program, 'uOrigin'),
       uFlipY: gl.getUniformLocation(program, 'uFlipY'),
       uHasMaterial: gl.getUniformLocation(program, 'uHasMaterial'),
       uHasSculpt: gl.getUniformLocation(program, 'uHasSculpt'),
@@ -634,6 +654,99 @@ export class ThickLightingWebGL {
     return true;
   }
 
+  hasLayer(layerId: string, surfaceKey: string): boolean {
+    if (!this.gl || this.gl.isContextLost() || !this.handles) return false;
+    return this.layerSlots.get(layerId)?.surfaceKey === surfaceKey;
+  }
+
+  uploadLayer(
+    layerId: string,
+    surfaceKey: string,
+    width: number,
+    height: number,
+    color: Uint8ClampedArray,
+    heightMap: Uint8ClampedArray,
+    material: Uint8ClampedArray | null = null,
+    sculpt: Uint8ClampedArray | null = null,
+  ): boolean {
+    if (!(width > 0 && height > 0)) return false;
+    const gl = this.ensureContext();
+    if (!gl || !this.ensureProgram(gl)) return false;
+    let slot = this.layerSlots.get(layerId);
+    const resized = !slot || slot.width !== width || slot.height !== height;
+    if (resized || slot?.surfaceKey !== surfaceKey) {
+      if (!slot) {
+        const colorTex = this.createNearestTexture(gl);
+        const heightTex = this.createNearestTexture(gl);
+        const materialTex = this.createNearestTexture(gl);
+        const sculptTex = this.createNearestTexture(gl);
+        const fbo = gl.createFramebuffer();
+        const rbo = gl.createRenderbuffer();
+        if (!colorTex || !heightTex || !materialTex || !sculptTex || !fbo || !rbo) return false;
+        slot = { width, height, colorTex, heightTex, materialTex, sculptTex, fbo, rbo, hasMaterial: false, hasSculpt: false, surfaceKey: '' };
+        this.layerSlots.set(layerId, slot);
+      }
+      if (resized) {
+        slot.width = width;
+        slot.height = height;
+        gl.bindRenderbuffer(gl.RENDERBUFFER, slot.rbo);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, width, height);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, slot.fbo);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, slot.rbo);
+      }
+      this.uploadTexture(gl, slot.colorTex, 4, width, height, color);
+      this.uploadTexture(gl, slot.heightTex, 1, width, height, heightMap);
+      slot.hasMaterial = Boolean(material);
+      if (material) {
+        this.uploadTexture(gl, slot.materialTex, 4, width, height, material);
+      } else {
+        this.uploadTexture(gl, slot.materialTex, 4, 1, 1, new Uint8ClampedArray(4));
+      }
+      slot.hasSculpt = Boolean(sculpt);
+      if (sculpt) {
+        this.uploadTexture(gl, slot.sculptTex, 1, width, height, sculpt);
+      } else {
+        this.uploadTexture(gl, slot.sculptTex, 1, 1, 1, new Uint8ClampedArray(1));
+      }
+      slot.surfaceKey = surfaceKey;
+    }
+    return true;
+  }
+
+  dropLayer(layerId: string): void {
+    const slot = this.layerSlots.get(layerId);
+    if (!slot) return;
+    this.layerSlots.delete(layerId);
+    const gl = this.gl;
+    if (gl && !gl.isContextLost()) {
+      gl.deleteTexture(slot.colorTex);
+      gl.deleteTexture(slot.heightTex);
+      gl.deleteTexture(slot.materialTex);
+      gl.deleteTexture(slot.sculptTex);
+      gl.deleteFramebuffer(slot.fbo);
+      gl.deleteRenderbuffer(slot.rbo);
+    }
+  }
+
+  renderLayer(
+    layerId: string,
+    origin: { x: number; y: number },
+    lighting: PaintLighting,
+    emitters: readonly LightEmitter[] = [],
+    viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT,
+  ): Uint8ClampedArray | null {
+    const gl = this.gl;
+    const h = this.handles;
+    const slot = this.layerSlots.get(layerId);
+    if (!gl || !h || !slot || !(slot.width > 0 && slot.height > 0) || gl.isContextLost()) return null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, slot.fbo);
+    this.drawPass(gl, h, lighting, emitters, viewTilt, false, slot.width, slot.height, slot.colorTex, slot.heightTex, slot.materialTex, slot.sculptTex, slot.hasMaterial, slot.hasSculpt, origin);
+    const out = new Uint8ClampedArray(slot.width * slot.height * 4);
+    gl.readPixels(0, 0, slot.width, slot.height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(out.buffer));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return out;
+  }
+
   private drawPass(
     gl: WebGL2RenderingContext,
     h: ProgramHandles,
@@ -641,31 +754,41 @@ export class ThickLightingWebGL {
     emitters: readonly LightEmitter[],
     viewTilt: PaintViewTilt,
     flipY: boolean,
+    width = this.width,
+    height = this.height,
+    colorTex: WebGLTexture | null = this.colorTex,
+    heightTex: WebGLTexture | null = this.heightTex,
+    materialTex: WebGLTexture | null = this.materialTex,
+    sculptTex: WebGLTexture | null = this.sculptTex,
+    hasMaterial = this.hasMaterial,
+    hasSculpt = this.hasSculpt,
+    origin: { x: number; y: number } = { x: 0, y: 0 },
   ): void {
-    gl.viewport(0, 0, this.width, this.height);
+    gl.viewport(0, 0, width, height);
     gl.useProgram(h.program);
     if (h.vao) gl.bindVertexArray(h.vao);
 
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.colorTex);
+    gl.bindTexture(gl.TEXTURE_2D, colorTex);
     gl.uniform1i(h.uColorTex, 0);
 
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.heightTex);
+    gl.bindTexture(gl.TEXTURE_2D, heightTex);
     gl.uniform1i(h.uHeightTex, 1);
 
     gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, this.materialTex);
+    gl.bindTexture(gl.TEXTURE_2D, materialTex);
     gl.uniform1i(h.uMaterialTex, 2);
 
     gl.activeTexture(gl.TEXTURE3);
-    gl.bindTexture(gl.TEXTURE_2D, this.sculptTex);
+    gl.bindTexture(gl.TEXTURE_2D, sculptTex);
     gl.uniform1i(h.uSculptTex, 3);
 
-    gl.uniform2f(h.uSize, this.width, this.height);
+    gl.uniform2f(h.uSize, width, height);
+    if (h.uOrigin) gl.uniform2f(h.uOrigin, origin.x, origin.y);
     gl.uniform1i(h.uFlipY, flipY ? 1 : 0);
-    gl.uniform1i(h.uHasMaterial, this.hasMaterial ? 1 : 0);
-    gl.uniform1i(h.uHasSculpt, this.hasSculpt ? 1 : 0);
+    gl.uniform1i(h.uHasMaterial, hasMaterial ? 1 : 0);
+    gl.uniform1i(h.uHasSculpt, hasSculpt ? 1 : 0);
 
     const az = (lighting.azimuth * Math.PI) / 180;
     const el = (lighting.elevation * Math.PI) / 180;
@@ -684,7 +807,12 @@ export class ThickLightingWebGL {
     gl.uniform1f(h.uDirScale, dirScale);
 
     if (lighting.point && lighting.point.intensity > 0) {
-      const rgb = parseHexColor(lighting.point.color, 'point light color');
+      let rgb: [number, number, number] = [255, 245, 230];
+      try {
+        rgb = parseHexColor(lighting.point.color, 'point light color');
+      } catch {
+        rgb = [255, 245, 230];
+      }
       gl.uniform1i(h.uHasPoint, 1);
       gl.uniform3f(h.uPointPos, lighting.point.x, lighting.point.y, lighting.point.z);
       gl.uniform3f(h.uPointColor, SRGB_TO_LINEAR[rgb[0]], SRGB_TO_LINEAR[rgb[1]], SRGB_TO_LINEAR[rgb[2]]);
@@ -715,6 +843,7 @@ export class ThickLightingWebGL {
     if (h.uEmitCol) gl.uniform4fv(h.uEmitCol, emitCol);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.framesRendered++;
   }
 
   /** Renders into the offscreen FBO and returns straight RGBA pixels, or `null` when unsupported. */
@@ -761,7 +890,16 @@ export class ThickLightingWebGL {
       if (this.sculptTex) gl.deleteTexture(this.sculptTex);
       if (this.fbo) gl.deleteFramebuffer(this.fbo);
       if (this.rbo) gl.deleteRenderbuffer(this.rbo);
+      for (const slot of this.layerSlots.values()) {
+        gl.deleteTexture(slot.colorTex);
+        gl.deleteTexture(slot.heightTex);
+        gl.deleteTexture(slot.materialTex);
+        gl.deleteTexture(slot.sculptTex);
+        gl.deleteFramebuffer(slot.fbo);
+        gl.deleteRenderbuffer(slot.rbo);
+      }
     }
+    this.layerSlots.clear();
     this.gl = null;
     this.handles = null;
     this.colorTex = null;

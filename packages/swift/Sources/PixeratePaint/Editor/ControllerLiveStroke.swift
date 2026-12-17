@@ -299,10 +299,15 @@ extension PaintEditorController {
         }
         version += 1
         var mergedDirty = dirty
-        // Sculpted paint casts shadows and AO beyond the pixels that changed: repaint that far around them.
-        if let dirty, !dirty.isEmpty, sculptPresent() {
-            let r = SCULPT_LIGHT_REACH
-            mergedDirty = dirty.map { RasterRect(x: $0.x - r, y: $0.y - r, width: $0.width + 2 * r, height: $0.height + 2 * r) }
+        // Sculpted paint and local lights cast shadows/light beyond changed pixels.
+        if let dirty, !dirty.isEmpty {
+            let hasLocalLights = (lighting.point != nil && (lighting.point?.intensity ?? 0) > 0) || (lighting.emissiveCast ?? 0) > 0
+            let hasLiveLightPaint = (liveStroke?.open == true && liveStroke!.shown.initValues.brush.light.amount > 0) || !(doc.light?.isEmpty ?? true)
+            let emissiveReach = ((lighting.emissiveCast ?? 0) > 0 && hasLiveLightPaint) ? 512 : 0
+            let r = Swift.max(emissiveReach, Swift.max(hasLocalLights ? LOCAL_SHADOW_REACH : 0, sculptPresent() ? SCULPT_LIGHT_REACH : 0))
+            if r > 0 {
+                mergedDirty = dirty.map { RasterRect(x: $0.x - r, y: $0.y - r, width: $0.width + 2 * r, height: $0.height + 2 * r) }
+            }
         }
         if let dirty, !dirty.isEmpty, let thick = doc.thick {
             var extra: [RasterRect] = []
@@ -320,7 +325,6 @@ extension PaintEditorController {
 
     /// Whether any layer, or the stroke in progress, has sculpted paint (see `SCULPT_LIGHT_REACH`).
     func sculptPresent() -> Bool {
-        if lighting.point != nil || (lighting.emissiveCast ?? 0) > 0 { return true }
         if let l = liveStroke, l.open, l.shown.initValues.brush.impasto.sculpt > 0 { return true }
         for (_, tc) in doc.thick ?? OrderedMap() where !(tc.sculpt?.tiles.isEmpty ?? true) { return true }
         return false

@@ -110,7 +110,7 @@ kernel void thickInteractiveLight(
 
     int2 coord = int2(int(gid.x), int(gid.y));
     float2 fCoord = float2(float(gid.x), float(gid.y));
-    float2 wxwy = fCoord + 0.5f;
+    float2 wxwy = fCoord + u.pointMeta.zw + 0.5f;
 
     float4 col = colorTex.read(gid);
     float h = relief > 0.0f ? readH(heightTex, coord, maxX, maxY) : 0.0f;
@@ -344,6 +344,19 @@ private struct MetalEmitter {
     var colInt: SIMD4<Float>     // r, g, b, intensity
 }
 
+private struct MetalLayerSlot {
+    var width: Int
+    var height: Int
+    var colorTex: MTLTexture
+    var heightTex: MTLTexture
+    var matTex: MTLTexture
+    var sculptTex: MTLTexture
+    var outTex: MTLTexture
+    var hasMaterial: Bool
+    var hasSculpt: Bool
+    var surfaceKey: String
+}
+
 /// Real-time Apple Metal GPU compute lighting engine for thick and sculptural paint (`ThickLightingMetalEngine`).
 public final class ThickLightingMetalEngine: @unchecked Sendable {
     private let lock = NSLock()
@@ -360,6 +373,7 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
     private var outTex: MTLTexture?
     private var texW = 0
     private var texH = 0
+    private var layerSlots: [String: MetalLayerSlot] = [:]
 
     private init(device: MTLDevice, queue: MTLCommandQueue, pipeline: MTLComputePipelineState) {
         self.device = device
@@ -385,10 +399,7 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
         }
     }
 
-    private func ensureTextures(width: Int, height: Int) -> Bool {
-        if texW == width, texH == height, colorTex != nil, heightTex != nil, matTex != nil, sculptTex != nil, outTex != nil {
-            return true
-        }
+    private func allocTextureSet(width: Int, height: Int) -> (color: MTLTexture, height: MTLTexture, mat: MTLTexture, sculpt: MTLTexture, out: MTLTexture)? {
         let rgbaDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false)
         rgbaDesc.usage = [.shaderRead]
         let r8Desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: width, height: height, mipmapped: false)
@@ -400,10 +411,101 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
               let m = device.makeTexture(descriptor: rgbaDesc),
               let s = device.makeTexture(descriptor: r8Desc),
               let o = device.makeTexture(descriptor: outDesc)
-        else { return false }
-        colorTex = c; heightTex = h; matTex = m; sculptTex = s; outTex = o
+        else { return nil }
+        return (c, h, m, s, o)
+    }
+
+    private func ensureTextures(width: Int, height: Int) -> Bool {
+        if texW == width, texH == height, colorTex != nil, heightTex != nil, matTex != nil, sculptTex != nil, outTex != nil {
+            return true
+        }
+        guard let set = allocTextureSet(width: width, height: height) else { return false }
+        colorTex = set.color; heightTex = set.height; matTex = set.mat; sculptTex = set.sculpt; outTex = set.out
         texW = width; texH = height
         return true
+    }
+
+    public func hasLayer(_ layerId: String, surfaceKey: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return layerSlots[layerId]?.surfaceKey == surfaceKey
+    }
+
+    public func removeLayer(_ layerId: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        layerSlots.removeValue(forKey: layerId)
+    }
+
+    public func uploadLayer(
+        _ layerId: String,
+        surfaceKey: String,
+        width: Int,
+        height: Int,
+        color: [UInt8],
+        heightMap: [UInt8],
+        material: [UInt8]? = nil,
+        sculpt: [UInt8]? = nil
+    ) -> Bool {
+        guard width > 0, height > 0 else { return false }
+        lock.lock()
+        defer { lock.unlock() }
+        var slot = layerSlots[layerId]
+        let resized = slot == nil || slot!.width != width || slot!.height != height
+        if resized || slot?.surfaceKey != surfaceKey {
+            if resized {
+                guard let set = allocTextureSet(width: width, height: height) else { return false }
+                slot = MetalLayerSlot(width: width, height: height, colorTex: set.color, heightTex: set.height, matTex: set.mat, sculptTex: set.sculpt, outTex: set.out, hasMaterial: false, hasSculpt: false, surfaceKey: "")
+            }
+            guard var active = slot else { return false }
+            let region = MTLRegionMake2D(0, 0, width, height)
+            if color.count == width * height * 4 {
+                active.colorTex.replace(region: region, mipmapLevel: 0, withBytes: color, bytesPerRow: width * 4)
+            }
+            if heightMap.count == width * height {
+                active.heightTex.replace(region: region, mipmapLevel: 0, withBytes: heightMap, bytesPerRow: width)
+            }
+            let hasMat = material != nil && material!.count == width * height * 4
+            if let material, hasMat {
+                active.matTex.replace(region: region, mipmapLevel: 0, withBytes: material, bytesPerRow: width * 4)
+            }
+            let hasSculpt = sculpt != nil && sculpt!.count == width * height
+            if let sculpt, hasSculpt {
+                active.sculptTex.replace(region: region, mipmapLevel: 0, withBytes: sculpt, bytesPerRow: width)
+            }
+            active.hasMaterial = hasMat
+            active.hasSculpt = hasSculpt
+            active.surfaceKey = surfaceKey
+            layerSlots[layerId] = active
+        }
+        return true
+    }
+
+    public func renderLayer(
+        _ layerId: String,
+        origin: (x: Int, y: Int),
+        lighting: PaintLighting,
+        emitters: [LightEmitter] = [],
+        viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT
+    ) -> [UInt8]? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let slot = layerSlots[layerId] else { return nil }
+        return dispatch(
+            width: slot.width,
+            height: slot.height,
+            colorTex: slot.colorTex,
+            heightTex: slot.heightTex,
+            matTex: slot.matTex,
+            sculptTex: slot.sculptTex,
+            outTex: slot.outTex,
+            hasMat: slot.hasMaterial,
+            hasSculpt: slot.hasSculpt,
+            origin: origin,
+            lighting: lighting,
+            emitters: emitters,
+            viewTilt: viewTilt
+        )
     }
 
     /**
@@ -444,6 +546,40 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
             sculptTex.replace(region: region, mipmapLevel: 0, withBytes: sculpt, bytesPerRow: width)
         }
 
+        return dispatch(
+            width: width,
+            height: height,
+            colorTex: colorTex,
+            heightTex: heightTex,
+            matTex: matTex,
+            sculptTex: sculptTex,
+            outTex: outTex,
+            hasMat: hasMat,
+            hasSculpt: hasSculpt,
+            origin: (0, 0),
+            lighting: lighting,
+            emitters: emitters,
+            viewTilt: viewTilt
+        )
+    }
+
+    private func dispatch(
+        width: Int,
+        height: Int,
+        colorTex: MTLTexture,
+        heightTex: MTLTexture,
+        matTex: MTLTexture,
+        sculptTex: MTLTexture,
+        outTex: MTLTexture,
+        hasMat: Bool,
+        hasSculpt: Bool,
+        origin: (x: Int, y: Int),
+        lighting: PaintLighting,
+        emitters: [LightEmitter],
+        viewTilt: PaintViewTilt
+    ) -> [UInt8]? {
+        let region = MTLRegionMake2D(0, 0, width, height)
+
         let az = (lighting.azimuth * Double.pi) / 180.0
         let el = (lighting.elevation * Double.pi) / 180.0
         let lx = Float(JS.cos(el) * JS.sin(az))
@@ -472,7 +608,7 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
             viewVec: SIMD4<Float>(Float(vxRaw / vl), Float(vyRaw / vl), Float(vzRaw / vl), dirScale),
             pointPos: ptPos,
             pointCol: ptCol,
-            pointMeta: SIMD4<Float>(ptRad, Float(activeEmitters.count), 0, 0)
+            pointMeta: SIMD4<Float>(ptRad, Float(activeEmitters.count), Float(origin.x), Float(origin.y))
         )
 
         var emBufData = activeEmitters.map { em in
@@ -516,6 +652,10 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
 public final class ThickLightingMetalEngine: @unchecked Sendable {
     public let adapter: String? = nil
     public private(set) var framesRendered = 0
+    public func hasLayer(_ layerId: String, surfaceKey: String) -> Bool { false }
+    public func removeLayer(_ layerId: String) {}
+    public func uploadLayer(_ layerId: String, surfaceKey: String, width: Int, height: Int, color: [UInt8], heightMap: [UInt8], material: [UInt8]? = nil, sculpt: [UInt8]? = nil) -> Bool { false }
+    public func renderLayer(_ layerId: String, origin: (x: Int, y: Int), lighting: PaintLighting, emitters: [LightEmitter] = [], viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT) -> [UInt8]? { nil }
     public static func create() -> (engine: ThickLightingMetalEngine?, support: ThickLightingGpuSupport) {
         (nil, ThickLightingGpuSupport(supported: false, reason: "Metal is unavailable on this platform.", adapter: nil))
     }

@@ -245,7 +245,10 @@ extension PaintEditorController {
         }
         let l = ext["lighting"]?.objectValue ?? JSONObject()
         let savedPt = l["point"]?.objectValue.map { p in
-            normalizePointLight(x: p["x"]?.numberValue, y: p["y"]?.numberValue, z: p["z"]?.numberValue, color: p["color"]?.stringValue, intensity: p["intensity"]?.numberValue, radius: p["radius"]?.numberValue, DEFAULT_POINT_LIGHT)
+            if let rawCol = p["color"]?.stringValue, parseHexColour(rawCol) == nil {
+                problems.append("lighting.point.color \"\(rawCol)\" is not a #rrggbb colour; using \(DEFAULT_POINT_LIGHT.color).")
+            }
+            return normalizePointLight(x: p["x"]?.numberValue, y: p["y"]?.numberValue, z: p["z"]?.numberValue, color: p["color"]?.stringValue, intensity: p["intensity"]?.numberValue, radius: p["radius"]?.numberValue, DEFAULT_POINT_LIGHT)
         }
         lighting = normalizeLighting(azimuth: l["azimuth"]?.numberValue, elevation: l["elevation"]?.numberValue, relief: l["relief"]?.numberValue, emissiveCast: l["emissiveCast"]?.numberValue, point: savedPt, DEFAULT_LIGHTING)
         let uv = ext["uvLight"]?.objectValue ?? JSONObject()
@@ -255,6 +258,7 @@ extension PaintEditorController {
         glow = GlowState(charge: savedCharge.flatMap { $0.isFinite ? Swift.min(1, Swift.max(0, $0)) : nil } ?? DEFAULT_GLOW.charge)
         age = normalizeAge(ext["age"]?.objectValue ?? state.age?.json.objectValue, DEFAULT_AGE)
         if age != DEFAULT_AGE { state = state.with { $0.age = self.age } }
+        for id in litCaches.keys { lightingMetalEngine?.removeLayer(id) }
         litCaches.removeAll()
         uvCaches.removeAll()
         thermoCaches.removeAll()

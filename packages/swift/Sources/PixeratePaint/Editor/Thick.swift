@@ -124,6 +124,15 @@ public func normalizeLighting(azimuth: Double?, elevation: Double?, relief: Doub
     return l
 }
 
+func viewTiltKey(_ v: PaintViewTilt) -> String {
+    "\(String(format: "%.3f", v.x))|\(String(format: "%.3f", v.y))"
+}
+
+func lightingKey(_ l: PaintLighting) -> String {
+    let ptPart = l.point.map { "|\($0.x),\($0.y),\($0.z),\($0.color),\($0.intensity),\($0.radius)" } ?? ""
+    return "\(l.azimuth)|\(l.elevation)|\(l.relief)|\(l.emissiveCast ?? 0)\(ptPart)"
+}
+
 /// Height in pixels of the full 0..255 range, for the slopes.
 private let RELIEF_PX = 7.0
 private let AMBIENT = 0.38
@@ -133,6 +142,8 @@ private let SCULPT_SHADOW_STEPS = 26
 /// How far (px) a sculpted pixel changes the lighting around it (`SCULPT_LIGHT_REACH` in `thick.ts`):
 /// the cast-shadow ray plus its bilinear neighbour and the cavity-AO ring.
 let SCULPT_LIGHT_REACH = SCULPT_SHADOW_STEPS + 2
+/// How far (px) local point/emissive shadows reach around ridges (`LOCAL_SHADOW_REACH` in `thick.ts`).
+public let LOCAL_SHADOW_REACH = 50
 private let SQRT1_2 = 0.5.squareRoot()
 private let AO_COS = [1.0, SQRT1_2, 0.0, -SQRT1_2, -1.0, -SQRT1_2, 0.0, SQRT1_2]
 private let AO_SIN = [0.0, SQRT1_2, 1.0, SQRT1_2, 0.0, -SQRT1_2, -1.0, -SQRT1_2]
@@ -268,17 +279,7 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
     let hasHeight = height != nil && light.relief > 0
     let hasReflection = reflection != nil && env != nil
     let hasRefraction = refraction != nil && refractionBackdrop != nil
-    var localLights: [LocalLight] = []
-    if let pt = light.point, pt.intensity > 0 {
-        let rgb = parseHexColour(pt.color) ?? [255, 245, 230]
-        localLights.append(LocalLight(x: pt.x, y: pt.y, z: pt.z, radius: pt.radius, color: (SRGB_TO_LINEAR[rgb[0]], SRGB_TO_LINEAR[rgb[1]], SRGB_TO_LINEAR[rgb[2]]), intensity: pt.intensity))
-    }
-    let emCast = light.emissiveCast ?? 0.0
-    if emCast > 0, let emitters, !emitters.isEmpty {
-        for em in emitters where em.intensity * emCast > 0 {
-            localLights.append(LocalLight(x: em.x, y: em.y, z: em.z, radius: em.radius, color: em.color, intensity: em.intensity * emCast))
-        }
-    }
+    let (localLights, dirScale) = collectLocalLights(light, emitters)
     let hasLocalLights = !localLights.isEmpty
     var hasSculpt = false
     var sculptNeighborhood: [[UInt8]?]? = nil
@@ -299,7 +300,6 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
         heightNeighborhood = hn
     }
     if !hasHeight && film == nil && flock == nil && !hasReflection && !hasRefraction && !hasLocalLights { return out }
-    let dirScale = light.point != nil ? 0.22 : (emCast > 0 && !(emitters?.isEmpty ?? true) ? 1.0 - 0.55 * emCast : 1.0)
     let (lx, ly, lz) = lightVector(light)
     let (vx, vy, vz) = viewVector(viewTilt)
     let hl = JS.hypot(lx + vx, ly + vy, lz + vz)
@@ -440,7 +440,7 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
             }
             if color[i + 3] > 0 && !hasSlope && fa <= 0 && gb == 0 && va <= 0 && refl <= 0 && sc <= 0 && refr <= 0 && !(maxBlock > 0) && !hasLocalLights { continue }
             var nx = 0.0, ny = 0.0, nz = 1.0
-            if color[i + 3] > 0 && (hasSlope || (hasHeight && sc > 0)) {
+            if (color[i + 3] > 0 || refr > 0) && (hasSlope || (hasHeight && sc > 0)) {
                 if hasSlope {
                     nx = -gx * k
                     ny = -gy * k
@@ -493,7 +493,7 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
             var shade = 1.0
             var spec = 0.0
             var ao = 1.0
-            if color[i + 3] > 0 && (hasSlope || (hasHeight && sc > 0)) {
+            if (color[i + 3] > 0 || refr > 0) && (hasSlope || (hasHeight && sc > 0)) {
                 var curvature = 0.0
                 if sc > 0 {
                     var ringNear = 0.0
@@ -779,14 +779,117 @@ private func expandTile(_ t: Tile, _ channels: Int) -> [UInt8] {
     return out
 }
 
+private func collectLocalLights(_ light: PaintLighting, _ emitters: [LightEmitter]?) -> (lights: [LocalLight], dirScale: Double) {
+    var localLights: [LocalLight] = []
+    if let pt = light.point, pt.intensity > 0 {
+        let rgb = parseHexColour(pt.color) ?? [255, 245, 230]
+        localLights.append(LocalLight(x: pt.x, y: pt.y, z: pt.z, radius: pt.radius, color: (SRGB_TO_LINEAR[rgb[0]], SRGB_TO_LINEAR[rgb[1]], SRGB_TO_LINEAR[rgb[2]]), intensity: pt.intensity))
+    }
+    let emCast = light.emissiveCast ?? 0.0
+    if emCast > 0, let emitters, !emitters.isEmpty {
+        for em in emitters where em.intensity * emCast > 0 {
+            localLights.append(LocalLight(x: em.x, y: em.y, z: em.z, radius: em.radius, color: em.color, intensity: em.intensity * emCast))
+        }
+    }
+    let dirScale = light.point != nil ? 0.22 : (emCast > 0 && !(emitters?.isEmpty ?? true) ? 1.0 - 0.55 * emCast : 1.0)
+    return (localLights, dirScale)
+}
+
+/// Applies the movable point light and emissive-paint lights to a paper RGBA tile post-cache (`shadePaperLocalLights` in `thick.ts`).
+public func shadePaperLocalLights(_ pixels: [UInt8], _ rect: RasterRect, _ light: PaintLighting, _ emitters: [LightEmitter]? = nil) -> [UInt8] {
+    let (lights, dirScale) = collectLocalLights(light, emitters)
+    if lights.isEmpty { return pixels }
+    var out = pixels
+    let w = rect.width, h = rect.height
+    for py in 0..<h {
+        let wy = Double(rect.y + py) + 0.5
+        for px in 0..<w {
+            let i = (py * w + px) * 4
+            if out[i + 3] == 0 { continue }
+            let wx = Double(rect.x + px) + 0.5
+            var ld0 = 0.0, ld1 = 0.0, ld2 = 0.0
+            for em in lights {
+                let dx = em.x - wx, dy = em.y - wy, dz = em.z
+                let dLen = JS.hypot(dx, dy, dz)
+                let atten = em.intensity / (1.0 + (dLen * dLen) / (em.radius * em.radius))
+                if atten < 0.008 { continue }
+                let lz = dz / Swift.max(1.0, dLen)
+                let ndl = Swift.max(0.0, lz)
+                let wrap = Swift.max(0.0, (lz + 0.35) / 1.35)
+                let diffL = (0.14 + 0.86 * (ndl * 0.78 + wrap * 0.22)) * atten
+                ld0 += diffL * em.color.0
+                ld1 += diffL * em.color.1
+                ld2 += diffL * em.color.2
+            }
+            out[i] = UInt8(linearToSrgb8(SRGB_TO_LINEAR[Int(pixels[i])] * (dirScale + ld0)))
+            out[i + 1] = UInt8(linearToSrgb8(SRGB_TO_LINEAR[Int(pixels[i + 1])] * (dirScale + ld1)))
+            out[i + 2] = UInt8(linearToSrgb8(SRGB_TO_LINEAR[Int(pixels[i + 2])] * (dirScale + ld2)))
+        }
+    }
+    return out
+}
+
+private func tileBoundsRect(_ surface: TiledSurface, margin: Int = 0) -> RasterRect? {
+    if surface.tiles.isEmpty { return nil }
+    var minTx = Int.max, minTy = Int.max, maxTx = Int.min, maxTy = Int.min
+    for (key, _) in surface.tiles {
+        let (tx, ty) = tileCoord(key)
+        if tx < minTx { minTx = tx }
+        if ty < minTy { minTy = ty }
+        if tx > maxTx { maxTx = tx }
+        if ty > maxTy { maxTy = ty }
+    }
+    return RasterRect(
+        x: minTx * TILE - margin,
+        y: minTy * TILE - margin,
+        width: (maxTx - minTx + 1) * TILE + 2 * margin,
+        height: (maxTy - minTy + 1) * TILE + 2 * margin
+    )
+}
+
+private func unionRects(_ rects: [RasterRect?]) -> RasterRect? {
+    var x0 = Int.max, y0 = Int.max, x1 = Int.min, y1 = Int.min
+    for r in rects {
+        guard let r, r.width > 0, r.height > 0 else { continue }
+        if r.x < x0 { x0 = r.x }
+        if r.y < y0 { y0 = r.y }
+        if r.x + r.width > x1 { x1 = r.x + r.width }
+        if r.y + r.height > y1 { y1 = r.y + r.height }
+    }
+    return x1 > x0 && y1 > y0 ? RasterRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0) : nil
+}
+
+private func channelSignature(_ prefix: String, _ surface: TiledSurface?, keep: inout [Tile]) -> String {
+    guard let surface, !surface.tiles.isEmpty else { return "\(prefix):0" }
+    var items: [(TileKey, Tile)] = []
+    for (k, v) in surface.tiles { items.append((k, v)) }
+    items.sort { $0.0 < $1.0 }
+    var parts = [prefix]
+    for (k, v) in items {
+        keep.append(v)
+        let idVal = UInt(bitPattern: ObjectIdentifier(v))
+        parts.append("\(k)=\(idVal)")
+    }
+    return parts.joined(separator: ",")
+}
+
+struct LitCacheGpuOptions {
+    var engine: ThickLightingMetalEngine?
+    var layerId: String
+    var onGpu: (() -> Void)?
+    var onFallback: ((String) -> Void)?
+}
+
 /// Cache of lit tiles for one layer, by the identity of their inputs (`LitCache`).
 final class LitCache {
     private var tiles: [TileKey: (inputs: [ObjectIdentifier?], keep: [Tile], envRef: ReflectionEnv?, refrRef: RefractionBackdrop?, light: PaintLighting, viewTilt: PaintViewTilt, ferroKey: String, tile: Tile)] = [:]
+    private var gpuCached: (key: String, surface: TiledSurface, keep: [Tile])? = nil
 
     /// The layer's pixels lit (tiles without relief, thin film or ferrofluid nearby are the colour tiles themselves).
     /// Without ferrofluid this is the thick-paint / thin-film pass; with it, `litFerro` (see `thick.ts`).
-    func lit(_ color: TiledSurface, _ ch: ThickChannels, _ light: PaintLighting, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ ferro: FerroLayerInput? = nil, _ age: PaintAgeSettings? = nil, _ layerCount: Int = 1, _ offset: LayerOffset = LayerOffset(x: 0, y: 0), _ env: ReflectionEnv? = nil, _ refractionBackdrop: RefractionBackdrop? = nil, _ emitters: [LightEmitter]? = nil) -> TiledSurface {
-        if let ferro, !ferro.surface.tiles.isEmpty { return litFerro(color, ch, light, viewTilt, ferro) }
+    func lit(_ color: TiledSurface, _ ch: ThickChannels, _ light: PaintLighting, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ ferro: FerroLayerInput? = nil, _ age: PaintAgeSettings? = nil, _ layerCount: Int = 1, _ offset: LayerOffset = LayerOffset(x: 0, y: 0), _ env: ReflectionEnv? = nil, _ refractionBackdrop: RefractionBackdrop? = nil, _ emitters: [LightEmitter]? = nil, _ gpu: LitCacheGpuOptions? = nil) -> TiledSurface {
+        let activeEmitters = (light.emissiveCast ?? 0) > 0 && !(emitters?.isEmpty ?? true) ? emitters : nil
+        if let ferro, !ferro.surface.tiles.isEmpty { return litFerro(color, ch, light, viewTilt, ferro, offset, activeEmitters) }
         let hasCracks = age != nil && isAgeActive(age!) && age!.cracks > 0 && light.relief > 0
         let hasHeight = (!ch.height.tiles.isEmpty || hasCracks) && light.relief > 0
         let sculptTiles = ch.sculpt?.tiles
@@ -798,11 +901,52 @@ final class LitCache {
         let hasReflection = env != nil && !(reflTiles?.isEmpty ?? true)
         let refrTiles = ch.refraction?.tiles
         let hasRefraction = refractionBackdrop != nil && !(refrTiles?.isEmpty ?? true)
-        let activeEmitters = (light.emissiveCast ?? 0) > 0 && !(emitters?.isEmpty ?? true) ? emitters : nil
         let hasLocalLights = (light.point != nil && (light.point?.intensity ?? 0) > 0) || activeEmitters != nil
         if !hasHeight && !hasFilm && !hasFlock && !hasReflection && !hasRefraction && !hasLocalLights { return color }
         let emKey = activeEmitters != nil ? "|\(lightEmittersKey(activeEmitters))" : ""
         let ck = "\(hasCracks ? "\(ageKey(age!))|\(layerCount)" : "")\(hasCracks || hasReflection || hasRefraction || hasLocalLights ? "|\(offset.x),\(offset.y)" : "")\(emKey)"
+        if let gpu, let engine = gpu.engine, !hasFilm && !hasFlock && !hasReflection && !hasRefraction && !hasCracks {
+            let rect = unionRects([
+                tileBoundsRect(color, margin: 0),
+                hasHeight ? tileBoundsRect(ch.height, margin: hasLocalLights ? LOCAL_SHADOW_REACH : 2) : nil,
+                hasSculpt ? tileBoundsRect(ch.sculpt!, margin: hasLocalLights ? LOCAL_SHADOW_REACH : SCULPT_LIGHT_REACH) : nil,
+            ])
+            guard let rect else { return color }
+            if rect.width <= 4096, rect.height <= 4096 {
+                var keep: [Tile] = []
+                let surfaceKey = [
+                    "\(rect.x),\(rect.y),\(rect.width),\(rect.height)",
+                    channelSignature("c", color, keep: &keep),
+                    channelSignature("h", hasHeight ? ch.height : nil, keep: &keep),
+                    channelSignature("m", ch.material, keep: &keep),
+                    channelSignature("s", hasSculpt ? ch.sculpt : nil, keep: &keep),
+                ].joined(separator: "|")
+                let frameKey = "\(surfaceKey)|\(lightingKey(light))|\(viewTiltKey(viewTilt))\(ck)"
+                if let gc = gpuCached, gc.key == frameKey {
+                    gpu.onGpu?()
+                    return gc.surface
+                }
+                var uploaded = engine.hasLayer(gpu.layerId, surfaceKey: surfaceKey)
+                if !uploaded {
+                    let cBytes = readRegion(color, rect)
+                    let hBytes = hasHeight ? readRegion(ch.height, rect) : [UInt8](repeating: 0, count: rect.width * rect.height)
+                    let mBytes = !ch.material.tiles.isEmpty ? readRegion(ch.material, rect) : nil
+                    let sBytes = hasSculpt ? readRegion(ch.sculpt!, rect) : nil
+                    uploaded = engine.uploadLayer(gpu.layerId, surfaceKey: surfaceKey, width: rect.width, height: rect.height, color: cBytes, heightMap: hBytes, material: mBytes, sculpt: sBytes)
+                }
+                var gpuLight = light
+                if !hasHeight { gpuLight.relief = 0 }
+                if uploaded, let rendered = engine.renderLayer(gpu.layerId, origin: (rect.x + offset.x, rect.y + offset.y), lighting: gpuLight, emitters: activeEmitters ?? [], viewTilt: viewTilt) {
+                    let outSurface = surfaceFromPixels(width: rect.width, height: rect.height, data: rendered, channels: 4, x: rect.x, y: rect.y)
+                    gpuCached = (frameKey, outSurface, keep)
+                    gpu.onGpu?()
+                    return outSurface
+                }
+                gpu.onFallback?("Metal lighting render failed")
+            } else {
+                gpu.onFallback?("Layer bounds exceed 4096 px GPU texture limit")
+            }
+        }
         var out = color.tiles
         var keys = Set<TileKey>()
         var allKeys: [TileKey] = []
@@ -932,9 +1076,11 @@ final class LitCache {
     /// The ferrofluid lighting pass: carrier colour, gloss / metal material and (near magnets) spike
     /// heights blended into the thick relief, lit even when `light.relief` is 0; a thin film on the
     /// same layer still colours the lit tiles.
-    private func litFerro(_ color: TiledSurface, _ ch: ThickChannels, _ light: PaintLighting, _ viewTilt: PaintViewTilt, _ ferro: FerroLayerInput) -> TiledSurface {
+    private func litFerro(_ color: TiledSurface, _ ch: ThickChannels, _ light: PaintLighting, _ viewTilt: PaintViewTilt, _ ferro: FerroLayerInput, _ offset: LayerOffset = LayerOffset(x: 0, y: 0), _ emitters: [LightEmitter]? = nil) -> TiledSurface {
         let hasFerroSpikes = !ferro.magnets.isEmpty
-        let fk = ferroCacheKey(ferro)
+        let hasLocalLights = (light.point != nil && (light.point?.intensity ?? 0) > 0) || !(emitters?.isEmpty ?? true)
+        let emKey = !(emitters?.isEmpty ?? true) ? "|\(lightEmittersKey(emitters))" : ""
+        let fk = "\(ferroCacheKey(ferro))\(hasLocalLights ? "|\(offset.x),\(offset.y)\(emKey)" : "")"
         var out = color.tiles
         var keys = OrderedMap<TileKey, Bool>()
         for k in color.tiles.keys { keys.set(k, true) }
@@ -1027,7 +1173,7 @@ final class LitCache {
                     md = mBuf
                 }
                 let hd = buildHeightTile(tx, ty)
-                let data = lightTile(cd, hd, { dx, dy in buildHeightTile(tx + dx, ty + dy) }, md, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE))
+                let data = lightTile(cd, hd, { dx, dy in buildHeightTile(tx + dx, ty + dy) }, md, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE), nil, nil, nil, offset, nil, nil, nil, nil, emitters)
                 buf[i] = Tile(data: data, uniform: nil)
             }
         }

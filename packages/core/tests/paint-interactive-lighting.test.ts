@@ -335,4 +335,240 @@ describe('interactive lighting, movable point light, and emissive casting', () =
     gpu.dispose();
     expect(gpu.render(DEFAULT_LIGHTING)).toBeNull();
   });
+
+  it('wires WebGL2 lighting into live compositeTiles with zero texture re-upload on drag while compositePixels stays CPU', () => {
+    const calls: string[] = [];
+    const mockGl = {
+      VERTEX_SHADER: 1,
+      FRAGMENT_SHADER: 2,
+      COMPILE_STATUS: 3,
+      LINK_STATUS: 4,
+      ARRAY_BUFFER: 5,
+      STATIC_DRAW: 6,
+      FLOAT: 7,
+      TEXTURE_2D: 8,
+      TEXTURE_MIN_FILTER: 9,
+      TEXTURE_MAG_FILTER: 10,
+      TEXTURE_WRAP_S: 11,
+      TEXTURE_WRAP_T: 12,
+      NEAREST: 13,
+      CLAMP_TO_EDGE: 14,
+      UNPACK_ALIGNMENT: 15,
+      R8: 16,
+      RED: 17,
+      RGBA8: 18,
+      RGBA: 19,
+      UNSIGNED_BYTE: 20,
+      FRAMEBUFFER: 21,
+      RENDERBUFFER: 22,
+      COLOR_ATTACHMENT0: 23,
+      TEXTURE0: 24,
+      TRIANGLE_STRIP: 25,
+      isContextLost: () => false,
+      createShader: () => ({}),
+      shaderSource: () => {},
+      compileShader: () => {},
+      getShaderParameter: () => true,
+      getShaderInfoLog: () => '',
+      deleteShader: () => {},
+      createProgram: () => ({}),
+      attachShader: () => {},
+      linkProgram: () => {},
+      getProgramParameter: () => true,
+      getProgramInfoLog: () => '',
+      deleteProgram: () => {},
+      createVertexArray: () => ({}),
+      bindVertexArray: () => {},
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      bufferData: () => {},
+      getAttribLocation: () => 0,
+      enableVertexAttribArray: () => {},
+      vertexAttribPointer: () => {},
+      getUniformLocation: (_p: unknown, n: string) => ({ n }),
+      createTexture: () => ({}),
+      bindTexture: () => {},
+      texParameteri: () => {},
+      pixelStorei: () => {},
+      texImage2D: () => {
+        calls.push('texImage2D');
+      },
+      createFramebuffer: () => ({}),
+      createRenderbuffer: () => ({}),
+      bindFramebuffer: () => {},
+      bindRenderbuffer: () => {},
+      renderbufferStorage: () => {},
+      framebufferRenderbuffer: () => {},
+      viewport: () => {},
+      useProgram: () => {},
+      activeTexture: () => {},
+      uniform1i: () => {},
+      uniform1f: () => {},
+      uniform2f: () => {},
+      uniform3f: () => {},
+      uniform4fv: () => {},
+      drawArrays: () => {
+        calls.push('drawArrays');
+      },
+      readPixels: (_x: number, _y: number, _w: number, _h: number, _f: number, _t: number, out: Uint8Array) => {
+        out.fill(200);
+      },
+      deleteVertexArray: () => {},
+      deleteBuffer: () => {},
+      deleteTexture: () => {},
+      deleteFramebuffer: () => {},
+      deleteRenderbuffer: () => {},
+    } as unknown as WebGL2RenderingContext;
+
+    const gpu = new ThickLightingWebGL({ context: () => mockGl });
+    const c = new PaintEditorController({ width: 128, height: 128, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 }, thickLightingGPU: gpu });
+    c.paintStroke({
+      brushId: 'heavy-mound',
+      color: '#d4863e',
+      seed: 7,
+      points: [
+        { x: 64, y: 64, pressure: 1 },
+        { x: 70, y: 64, pressure: 1 },
+      ],
+    });
+    c.setPointLight({ x: 32, y: 32, z: 72, color: '#fff2d8', intensity: 1.8, radius: 180 });
+    c.compositeTiles({ x: 0, y: 0, width: 128, height: 128 }, () => {});
+    expect(c.thickLightingGPUStatus.renderer).toBe('webgl2');
+    const uploadsAfterFirst = calls.filter((x) => x === 'texImage2D').length;
+    const drawsAfterFirst = calls.filter((x) => x === 'drawArrays').length;
+    expect(uploadsAfterFirst).toBeGreaterThan(0);
+    expect(drawsAfterFirst).toBe(1);
+
+    calls.length = 0;
+    for (let step = 1; step <= 3; step++) {
+      c.setPointLight({ x: 32 + step * 16, y: 40 });
+      c.compositeTiles({ x: 0, y: 0, width: 128, height: 128 }, () => {});
+    }
+    // Dragging point light updates uniforms only: 0 texture re-uploads and 3 GPU draws.
+    expect(calls.filter((x) => x === 'texImage2D').length).toBe(0);
+    expect(calls.filter((x) => x === 'drawArrays').length).toBe(3);
+
+    calls.length = 0;
+    c.compositePixels();
+    expect(calls.length).toBe(0);
+    c.dispose();
+    gpu.dispose();
+  });
+
+  it('dims paper, flat thin layers, thick layers, and ferrofluid consistently outside point light radius', () => {
+    const c = new PaintEditorController({ width: 256, height: 256, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 } });
+    c.setPaper({ color: '#e6e6e6' });
+    c.paintStroke({
+      brushId: 'heavy-mound',
+      color: '#d8d8d8',
+      seed: 1,
+      points: [
+        { x: 210, y: 210, pressure: 1 },
+        { x: 214, y: 210, pressure: 1 },
+      ],
+    });
+    const flatLayer = c.addLayer({ name: 'FlatThin' });
+    c.paintStroke({
+      layerId: flatLayer.id,
+      brushId: 'ink-pen',
+      color: '#d8d8d8',
+      seed: 2,
+      points: [
+        { x: 210, y: 128, pressure: 1 },
+        { x: 216, y: 128, pressure: 1 },
+      ],
+    });
+    const baseImg = c.compositePixels();
+    const basePaper = luma(rgbFrom(baseImg, 220, 40));
+    const baseFlat = luma(rgbFrom(baseImg, 212, 128));
+    const baseThick = luma(rgbFrom(baseImg, 212, 210));
+
+    c.setPointLight({ x: 20, y: 20, z: 60, color: '#ffffff', intensity: 1.5, radius: 70 });
+    const litImg = c.compositePixels();
+    const litPaper = luma(rgbFrom(litImg, 220, 40));
+    const litFlat = luma(rgbFrom(litImg, 212, 128));
+    const litThick = luma(rgbFrom(litImg, 212, 210));
+
+    expect(litPaper).toBeLessThan(basePaper * 0.65);
+    expect(litFlat).toBeLessThan(baseFlat * 0.65);
+    expect(litThick).toBeLessThan(baseThick * 0.65);
+    expect(Math.abs(litFlat / baseFlat - litPaper / basePaper)).toBeLessThan(0.15);
+
+    const ferroLayer = c.addLayer({ name: 'Ferro' });
+    c.paintStroke({
+      layerId: ferroLayer.id,
+      brushId: 'ferrofluid',
+      color: '#888888',
+      seed: 3,
+      points: [
+        { x: 30, y: 30, pressure: 1 },
+        { x: 40, y: 30, pressure: 1 },
+      ],
+    });
+    const ferroBright = luma(rgbFrom(c.compositePixels(), 35, 30));
+    c.setPointLight({ x: 230, y: 230, z: 60, color: '#ffffff', intensity: 1.8, radius: 70 });
+    const ferroDim = luma(rgbFrom(c.compositePixels(), 35, 30));
+    expect(ferroBright).toBeGreaterThan(ferroDim);
+  });
+
+  it('expands dirty rectangles for local shadows (50 px) and emissive strokes (512 px)', () => {
+    const c = new PaintEditorController({ width: 512, height: 512, wet: { kernel: 'wasm', threads: 0 } });
+    c.setPointLight({ x: 100, y: 100 });
+    const s1 = c.beginStroke({ brushId: 'heavy-mound', color: '#d4863e', seed: 4 });
+    c.takeDirty();
+    s1.push([
+      { x: 256, y: 256, pressure: 1 },
+      { x: 258, y: 256, pressure: 1 },
+    ]);
+    const ptDirty = c.takeDirty();
+    expect(Array.isArray(ptDirty)).toBe(true);
+    if (Array.isArray(ptDirty)) {
+      const box = ptDirty[0];
+      expect(box.x).toBeLessThanOrEqual(256 - 50);
+      expect(box.x + box.width).toBeGreaterThanOrEqual(258 + 50);
+    }
+    s1.cancel();
+
+    c.clearPointLight();
+    c.setLighting({ emissiveCast: 1 });
+    const s2 = c.beginStroke({ brushId: 'neon-marker', color: '#22e5ff', seed: 9 });
+    c.takeDirty();
+    s2.push([
+      { x: 256, y: 256, pressure: 1 },
+      { x: 260, y: 256, pressure: 1 },
+    ]);
+    const emDirty = c.takeDirty();
+    expect(Array.isArray(emDirty)).toBe(true);
+    if (Array.isArray(emDirty)) {
+      const span = Math.max(...emDirty.map((r) => r.width));
+      expect(span).toBeGreaterThanOrEqual(1024);
+    }
+    s2.cancel();
+  });
+
+  it('loads documents with invalid saved point.color leniently and logs a problem', () => {
+    const c = new PaintEditorController({ width: 64, height: 64, wet: { kernel: 'wasm', threads: 0 } });
+    c.setPointLight({ x: 30, y: 32, color: '#336699' });
+    const saved = c.toJSON() as { lighting: { point: { color: string } } } & Record<string, unknown>;
+    saved.lighting.point.color = 'not-a-hex';
+
+    const loaded = new PaintEditorController({ width: 16, height: 16, wet: { kernel: 'wasm', threads: 0 } });
+    const res = loaded.loadJSON(saved as never);
+    expect(res.some((p) => p.includes('lighting.point.color'))).toBe(true);
+    expect(loaded.getLighting().point?.color).toBe(DEFAULT_POINT_LIGHT.color);
+    expect(loaded.getLighting().point?.x).toBe(30);
+  });
+
+  it('includes open live light-paint strokes in extractSceneLightEmitters when view is true', () => {
+    const c = new PaintEditorController({ width: 128, height: 128, wet: { kernel: 'wasm', threads: 0 } });
+    c.setLighting({ emissiveCast: 1 });
+    const s = c.beginStroke({ brushId: 'neon-marker', color: '#ff5500', seed: 11 });
+    s.push([
+      { x: 40, y: 40, pressure: 1 },
+      { x: 60, y: 40, pressure: 1 },
+    ]);
+    expect(c.extractSceneLightEmitters(undefined, false)).toHaveLength(0);
+    expect(c.extractSceneLightEmitters(undefined, true).length).toBeGreaterThan(0);
+    s.cancel();
+  });
 });

@@ -255,7 +255,7 @@
           "file": "png/interactive-lighting.8.png",
           "width": 128,
           "height": 128,
-          "sha256": "ed5effc8ffa1dfceaf56f198205042a4b548a44e7c8a405e4db63f3925c3f175",
+          "sha256": "4955512e1e8d6cd0f11556fc8299941cb6162857feba7127e09e37e62817df99",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -290,7 +290,7 @@
           "file": "png/interactive-lighting.9.png",
           "width": 128,
           "height": 128,
-          "sha256": "fb80aa0608e2cbf03a32d5341a8bc418a5c5785c07d317c1737bd2d8a390a8c8",
+          "sha256": "84a90590763488af891c58c7432900e33d179ad0dbdd0c78ba937ae97bd01d2c",
           "maxDelta": 2,
           "meanDelta": 0.1
         }
@@ -451,7 +451,7 @@
           "file": "png/interactive-lighting.12.png",
           "width": 128,
           "height": 128,
-          "sha256": "a89a857c792b1cde6e2cbc51f7bfdd494b7e11a6367e5327d9800209a8168af5",
+          "sha256": "802cd371e61aae4b5df13d039f704146dd962cb04a1f9dccd403d216ce9de9bb",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

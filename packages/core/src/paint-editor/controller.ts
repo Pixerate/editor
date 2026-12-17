@@ -216,7 +216,8 @@ import { meltWax, MAX_WAX_PASSES, waxTilt } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
-import { DEFAULT_LIGHTING, DEFAULT_POINT_LIGHT, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizePointLight, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, SCULPT_LIGHT_REACH, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintPointLight, type PaintViewTilt, type ThickChannels } from './thick';
+import { DEFAULT_LIGHTING, DEFAULT_POINT_LIGHT, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, LOCAL_SHADOW_REACH, normalizeLighting, normalizePointLight, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, SCULPT_LIGHT_REACH, thickFromJSON, thickToJSON, type FilmSettleData, type LitCacheGpuOptions, type PaintLighting, type PaintPointLight, type PaintViewTilt, type ThickChannels } from './thick';
+import { ThickLightingWebGL } from './lighting-gpu';
 import { buildReflectionEnv, type ReflectionEnv, type ReflectionLayerInput } from './reflection';
 import { buildRefractionBackdrop, type RefractionBackdrop, type RefractionLayerInput } from './refraction';
 import {
@@ -423,6 +424,12 @@ export interface PaintEditorOptions extends Partial<PaintCanvas> {
    * (`authoredEffectsGPUStatus` says why). The same switch as Swift's `authoredEffectsGPU`.
    */
   authoredEffectsGPU?: boolean | PixelWebGL;
+  /**
+   * Relight thick and sculptural paint layers in live view frames with WebGL2 when available
+   * (default true; a `ThickLightingWebGL` uses that context instead of the shared one). Exports,
+   * replays and saved pixels always use the deterministic CPU `lightTile` renderer.
+   */
+  thickLightingGPU?: boolean | ThickLightingWebGL;
   /** Wet media: kernel, threads, speed (steps per second) and the memory kept for undoing wet strokes. */
   wet?: PaintWetOptions;
   /** The sticker library (default the editor's own stamps, `editorStickers()`); see `setStickersProvider`. */
@@ -1314,6 +1321,11 @@ export class PaintEditorController {
   private gpuFallback: string | null = null;
   /** Whether the last live frame of an authored effect was drawn on the GPU. */
   private gpuLastFrame = false;
+  /** Relight live view frames of thick paint on WebGL2 when available (`thickLightingGPU`, default true). */
+  thickLightingGPU: boolean;
+  private lightingWebGL: ThickLightingWebGL | null;
+  private lightingGpuFallback: string | null = null;
+  private lightingGpuLastFrame = false;
   private paperEffectNodeCache: ImageNode | null = null;
   private mutations: MutationEntry[] = [];
   private nextMutationId = 1;
@@ -1334,6 +1346,8 @@ export class PaintEditorController {
     this.authoredLimits = { ...AUTHORED_DEFAULT_LIMITS, ...options.authoredEffectLimits };
     this.authoredEffectsGPU = options.authoredEffectsGPU !== false;
     this.pixelWebGL = options.authoredEffectsGPU instanceof PixelWebGL ? options.authoredEffectsGPU : null;
+    this.thickLightingGPU = options.thickLightingGPU !== false;
+    this.lightingWebGL = options.thickLightingGPU instanceof ThickLightingWebGL ? options.thickLightingGPU : null;
     this.rasterizeSticker = options.rasterizeSticker ?? defaultStickerRasterizer;
     if (options.stickers) this.stickers.set(options.stickers);
     this.doc = createPaintDocument({ width: options.width, height: options.height, dpi: options.dpi, paper: this.resolvePaper(options.paper) });
@@ -1624,8 +1638,15 @@ export class PaintEditorController {
     if (this.previewing) return;
     if (dirty === 'all' || this.dirty === 'all') this.dirty = 'all';
     else {
-      // Sculpted paint casts shadows and AO beyond the pixels that changed: repaint that far around them.
-      const reach = dirty.length && this.sculptPresent() ? SCULPT_LIGHT_REACH : 0;
+      // Sculpted paint and local lights cast shadows/light beyond changed pixels.
+      const hasLocalLights = Boolean((this.lighting.point && this.lighting.point.intensity > 0) || (this.lighting.emissiveCast ?? 0) > 0);
+      const emissiveReach =
+        dirty.length &&
+        (this.lighting.emissiveCast ?? 0) > 0 &&
+        (Object.keys(this.doc.light ?? {}).length > 0 || (this.session?.init.brush.light.amount ?? 0) > 0 || (this.liveLightMulti?.size ?? 0) > 0)
+          ? 512
+          : 0;
+      const reach = dirty.length ? Math.max(emissiveReach, hasLocalLights ? LOCAL_SHADOW_REACH : 0, this.sculptPresent() ? SCULPT_LIGHT_REACH : 0) : 0;
       this.dirty.push(...(reach ? dirty.map((r) => ({ x: r.x - reach, y: r.y - reach, width: r.width + 2 * reach, height: r.height + 2 * reach })) : dirty));
       if (dirty.length && this.doc.thick) {
         for (const [id, tc] of Object.entries(this.doc.thick)) {
@@ -1646,7 +1667,6 @@ export class PaintEditorController {
 
   /** Whether any layer, or the stroke in progress, has sculpted paint (see `SCULPT_LIGHT_REACH`). */
   private sculptPresent(): boolean {
-    if (this.lighting.point || (this.lighting.emissiveCast ?? 0) > 0) return true;
     if ((this.session?.init.brush.impasto.sculpt ?? 0) > 0) return true;
     if (this.liveThick?.channels.sculpt?.tiles.size) return true;
     for (const tc of Object.values(this.doc.thick ?? {})) if (tc.sculpt?.tiles.size) return true;
@@ -3699,6 +3719,15 @@ export class PaintEditorController {
   get authoredEffectsGPUStatus(): { gpu: boolean; renderer: 'webgl2' | 'cpu' | null; reason: string | null } {
     const renderer = this.gpuLastFrame ? 'webgl2' : this.gpuFallback !== null ? 'cpu' : null;
     return { gpu: this.authoredEffectsGPU, renderer, reason: this.gpuLastFrame ? null : this.gpuFallback };
+  }
+
+  /**
+   * How live view frames of thick/sculptural/local lighting are rendered: `webgl2` or `cpu` (`null` before rendered).
+   * Exports, replays and conformance checks always run on the deterministic CPU `lightTile` path.
+   */
+  get thickLightingGPUStatus(): { gpu: boolean; renderer: 'webgl2' | 'cpu' | null; reason: string | null } {
+    const renderer = this.lightingGpuLastFrame ? 'webgl2' : this.lightingGpuFallback !== null ? 'cpu' : null;
+    return { gpu: this.thickLightingGPU, renderer, reason: this.lightingGpuLastFrame ? null : this.lightingGpuFallback };
   }
 
   /**
@@ -8670,11 +8699,12 @@ export class PaintEditorController {
   }
 
   /** Extracts up to 16 clustered point emitters from visible layers carrying light paint (`doc.light`). */
-  extractSceneLightEmitters(layers: readonly PaintLayer[] = this.doc.layers, view = false): LightEmitter[] {
+  extractSceneLightEmitters(layers?: readonly PaintLayer[], view = false): LightEmitter[] {
     const lightMap = this.doc.light ?? {};
     const liveLight = view ? this.liveLightMulti : null;
     const animLight = view ? this.animatedLight : null;
     const collected: LightEmitterLayerInput[] = [];
+    const live = view ? this.session : null;
     const visit = (list: readonly PaintLayer[], parentOpacity: number): void => {
       for (const layer of list) {
         if (!layer.visible || layer.opacity <= 0) continue;
@@ -8682,14 +8712,17 @@ export class PaintEditorController {
         if (layer.type === 'group') {
           visit(layer.children, op);
         } else if (isPixelLayer(layer)) {
-          const lSurf = liveLight?.has(layer.id) ? (liveLight.get(layer.id) ?? undefined) : animLight?.has(layer.id) ? (animLight.get(layer.id) ?? undefined) : lightMap[layer.id];
+          const liveSingle = live?.open && live.layerId === layer.id ? live.currentLight() : null;
+          const lSurf = liveLight?.has(layer.id)
+            ? (liveLight.get(layer.id) ?? undefined)
+            : liveSingle ?? (animLight?.has(layer.id) ? (animLight.get(layer.id) ?? undefined) : lightMap[layer.id]);
           if (lSurf && lSurf.tiles.size > 0 && layer.surface.tiles.size > 0) {
             collected.push({ layerId: layer.id, surface: layer.surface, light: lSurf, offset: layer.offset, opacity: op });
           }
         }
       }
     };
-    visit(layers, 1);
+    visit(layers ?? (view ? this.currentLayers(true) : this.doc.layers), 1);
     const keyInputs: unknown[] = [this.doc.canvas.width, this.doc.canvas.height];
     for (const c of collected) keyInputs.push(c.layerId, c.surface, c.light, c.offset.x, c.offset.y, c.opacity);
     if (this.emitterCache && this.emitterCache.inputs.length === keyInputs.length && this.emitterCache.inputs.every((v, i) => v === keyInputs[i])) {
@@ -9699,7 +9732,7 @@ export class PaintEditorController {
     const w = Math.round(width * scale);
     const h = Math.round(height * scale);
     if (w > 16384 || h > 16384) throw new PaintEditorError(`At scale ${scale} the canvas would be ${w}×${h}; the limit is 16384 px per side. Use a smaller scale.`);
-    const target = new PaintEditorController({ width: w, height: h, dpi: dpi * scale, brushLibrary: this.brushLibrary, wet: { ...this.wetOptions, gpu: 'off' }, authoredEffects: this.authoredPolicy, rawShaders: this.rawShaders, authoredEffectLimits: this.authoredLimits, authoredEffectsGPU: false });
+    const target = new PaintEditorController({ width: w, height: h, dpi: dpi * scale, brushLibrary: this.brushLibrary, wet: { ...this.wetOptions, gpu: 'off' }, authoredEffects: this.authoredPolicy, rawShaders: this.rawShaders, authoredEffectLimits: this.authoredLimits, authoredEffectsGPU: false, thickLightingGPU: false });
     target.replayTarget = true;
     target.brushEntries = this.brushEntries;
     target.brushSources.set(this.brushSources.all());
@@ -9782,6 +9815,8 @@ export class PaintEditorController {
     this.authoring?.session.dispose();
     this.authoring = null;
     this.effectPaintPixels.clear();
+    if (this.lightingWebGL) for (const id of this.litCaches.keys()) this.lightingWebGL.dropLayer(id);
+    this.litCaches.clear();
   }
 
   /** Resolves when wet paint is between steps (edits, undo and exports can run). */
@@ -10336,8 +10371,11 @@ export class PaintEditorController {
     const ferro = this.doc.ferro;
     const liveFerro = this.liveFerro;
     const ageCracks = useAge && isAgeActive(this.age) && this.age.cracks > 0 && this.lighting.relief > 0 ? this.age : null;
-    if (!thick && !live && !liveMulti && !animThick.size && !ferro && !liveFerro && !ageCracks) return layers;
+    const emitters = (this.lighting.emissiveCast ?? 0) > 0 ? this.extractSceneLightEmitters(layers, view) : null;
+    const hasLocalLights = Boolean((this.lighting.point && this.lighting.point.intensity > 0) || emitters?.length);
+    if (!thick && !live && !liveMulti && !animThick.size && !ferro && !liveFerro && !ageCracks && !hasLocalLights) return layers;
     let out = layers;
+    const SKIP_FLAT_LIGHT_BLENDS = new Set(['multiply', 'color-burn', 'linear-burn', 'darken', 'darker-color', 'watercolor', 'shadow', 'screen', 'linear-dodge', 'color-dodge', 'lighten', 'lighter-color', 'highlight']);
     const ids = new Set([
       ...Object.keys(thick ?? {}),
       ...(live ? [live.layerId] : []),
@@ -10346,6 +10384,7 @@ export class PaintEditorController {
       ...Object.keys(ferro ?? {}),
       ...(liveFerro ? [liveFerro.layerId] : []),
       ...(ageCracks ? flattenLayers(layers).filter((l) => isPixelLayer(l) && l.visible && l.surface.tiles.size > 0).map((l) => l.id) : []),
+      ...(hasLocalLights ? flattenLayers(layers).filter((l) => isPixelLayer(l) && l.visible && l.surface.tiles.size > 0 && !SKIP_FLAT_LIGHT_BLENDS.has(l.blend)).map((l) => l.id) : []),
     ]);
     const magnets = this.doc.magnets ?? [];
     let env: ReflectionEnv | null = null;
@@ -10401,7 +10440,11 @@ export class PaintEditorController {
         }
       }
     }
-    const emitters = (this.lighting.emissiveCast ?? 0) > 0 ? this.extractSceneLightEmitters(out, view) : null;
+    const gpuEngine = view && this.thickLightingGPU ? (this.lightingWebGL ?? (this.lightingWebGL = ThickLightingWebGL.shared())) : null;
+    if (view && !this.thickLightingGPU) {
+      this.lightingGpuLastFrame = false;
+      this.lightingGpuFallback = 'thickLightingGPU is off';
+    }
     for (const id of ids) {
       const l = findLayer(out, id)?.layer;
       if (!isPixelLayer(l)) continue;
@@ -10413,9 +10456,24 @@ export class PaintEditorController {
       const hasThick = ch.height.tiles.size > 0 || ch.material.tiles.size > 0 || ch.film.tiles.size > 0 || (ch.flock?.tiles.size ?? 0) > 0 || (ch.reflection?.tiles.size ?? 0) > 0 || (ch.sculpt?.tiles.size ?? 0) > 0 || (ch.refraction?.tiles.size ?? 0) > 0;
       const hasFerro = Boolean(fSurf && fSurf.tiles.size > 0);
       const hasCracks = Boolean(ageCracks && l.surface.tiles.size > 0);
-      if (!hasThick && !hasFerro && !hasCracks) continue;
+      const hasFlatLocal = Boolean(hasLocalLights && l.visible && l.surface.tiles.size > 0 && !SKIP_FLAT_LIGHT_BLENDS.has(l.blend));
+      if (!hasThick && !hasFerro && !hasCracks && !hasFlatLocal) continue;
       let cache = this.litCaches.get(id);
       if (!cache) this.litCaches.set(id, (cache = new LitCache()));
+      const gpuOpt: LitCacheGpuOptions | null = gpuEngine
+        ? {
+            engine: gpuEngine,
+            layerId: id,
+            onGpu: () => {
+              this.lightingGpuLastFrame = true;
+              this.lightingGpuFallback = null;
+            },
+            onFallback: (reason) => {
+              this.lightingGpuLastFrame = false;
+              this.lightingGpuFallback = reason;
+            },
+          }
+        : null;
       const lit = cache.lit(
         l.surface,
         ch,
@@ -10428,6 +10486,7 @@ export class PaintEditorController {
         (ch.reflection?.tiles.size ?? 0) > 0 ? env : null,
         (ch.refraction?.tiles.size ?? 0) > 0 ? refractionBackdrop : null,
         emitters,
+        gpuOpt,
       );
       if (lit !== l.surface) out = mapLayer(out, id, () => ({ ...l, surface: lit }));
     }
@@ -10538,7 +10597,12 @@ export class PaintEditorController {
     // Backlit paper shines through everything, the aged painting included: its light goes on top.
     const backlight = withBacklight && options.paper !== false && !options.layerIds ? this.backlightLayer(base) : null;
     if (backlight) top.push(backlight);
-    const under: ViewLayer[] = options.paper === false ? [] : [paperNode(uvPaper(this.doc.paper, sceneUv(this.roomLight, this.uvLight)), this.lighting)];
+    const paperEmitters = (this.lighting.emissiveCast ?? 0) > 0 ? this.extractSceneLightEmitters(base, view) : null;
+    const paperLocalLights =
+      (this.lighting.point && this.lighting.point.intensity > 0) || (paperEmitters && paperEmitters.length > 0)
+        ? { light: this.lighting, emitters: paperEmitters }
+        : null;
+    const under: ViewLayer[] = options.paper === false ? [] : [paperNode(uvPaper(this.doc.paper, sceneUv(this.roomLight, this.uvLight)), this.lighting, null, paperLocalLights)];
     if (options.paper !== false && this.doc.paperEffect) under.push(this.paperEffectNode(this.doc.paperEffect));
     if (view) under.push(...this.underlayLayers());
     if (view && this.xrayView) return [...under, ...top, this.xrayNode(base)];
@@ -10865,6 +10929,14 @@ export class PaintEditorController {
   /** Reads `layerChannels` and `lighting` from loaded extensions into the document. */
   private readThick(state: PaintDocumentState, ext: PaintDocumentExtensions, problems: string[]): PaintDocumentState {
     if (Array.isArray(ext.brushSources)) this.brushSources.set(ext.brushSources.map((x, i) => readBrushSource(x, `brushSources[${i}]`, problems)).filter((x) => x !== null));
+    const rawLighting = ext.lighting as { point?: { color?: unknown } } | undefined;
+    if (rawLighting?.point && typeof rawLighting.point.color === 'string') {
+      try {
+        parseHexColor(rawLighting.point.color, 'point light color');
+      } catch {
+        problems.push(`lighting.point.color "${rawLighting.point.color}" is not a #rrggbb colour; using ${DEFAULT_POINT_LIGHT.color}.`);
+      }
+    }
     this.lighting = normalizeLighting((ext.lighting as Partial<PaintLighting>) ?? {}, DEFAULT_LIGHTING);
     this.uvLight = normalizeUvLight((ext.uvLight as Partial<UvLightSettings>) ?? {}, DEFAULT_UV_LIGHT);
     this.roomLight = normalizeRoomLight((ext.roomLight as Partial<RoomLightSettings>) ?? {}, DEFAULT_ROOM_LIGHT);
@@ -10881,6 +10953,7 @@ export class PaintEditorController {
     ) {
       state = { ...state, age: { ...this.age } };
     }
+    if (this.lightingWebGL) for (const id of this.litCaches.keys()) this.lightingWebGL.dropLayer(id);
     this.litCaches.clear();
     this.uvCaches.clear();
     this.thermoCaches.clear();

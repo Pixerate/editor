@@ -50,6 +50,8 @@ public final class ViewLayer: CompositorLayer, @unchecked Sendable {
     public private(set) var paperLight: (azimuth: Double, elevation: Double)?
     /// The paper: time-machine ageing (yellowed varnish and dust), nil when unaged.
     public private(set) var paperAge: PaintAgeSettings?
+    /// The paper: local point and emissive light shading applied post-cache (`PaperNode.localLights`).
+    public private(set) var paperLocalLights: (light: PaintLighting, emitters: [LightEmitter]?)?
     private let kids: [ViewLayer]?
 
     public init(_ layer: RasterLayer) {
@@ -77,10 +79,11 @@ public final class ViewLayer: CompositorLayer, @unchecked Sendable {
     }
 
     /// The paper as a compositor layer; `light` relights metallic paper (`paperNode`); `age` applies yellowed varnish and dust.
-    public static func paper(_ paper: PaperSettings, light: PaintLighting? = nil, age: PaintAgeSettings? = nil) -> ViewLayer {
+    public static func paper(_ paper: PaperSettings, light: PaintLighting? = nil, age: PaintAgeSettings? = nil, localLights: (light: PaintLighting, emitters: [LightEmitter]?)? = nil) -> ViewLayer {
         let node = ViewLayer(kind: .paper(paper), id: PAPER_NODE_ID, name: "Paper")
         if (paper.metallic ?? 0) > 0, let light { node.paperLight = (light.azimuth, light.elevation) }
         if let age, isAgeActive(age), (age.varnish > 0 || age.dust > 0) { node.paperAge = age }
+        node.paperLocalLights = localLights
         return node
     }
 
@@ -150,7 +153,10 @@ func paintCompositorProfile() -> CompositorProfile<ViewLayer, BasicRasterSources
     }
     p.contentTile = { layer, r, _ in
         switch layer.kind {
-        case .paper(let paper): return paperTile(paper, r, light: layer.paperLight, age: layer.paperAge)
+        case .paper(let paper):
+            let base = paperTile(paper, r, light: layer.paperLight, age: layer.paperAge)
+            if let ll = layer.paperLocalLights { return shadePaperLocalLights(base, r, ll.light, ll.emitters) }
+            return base
         case .image(let image, _):
             var out = [UInt8](repeating: 0, count: r.width * r.height * 4)
             let x0 = Swift.max(0, r.x), y0 = Swift.max(0, r.y)
@@ -169,7 +175,7 @@ func paintCompositorProfile() -> CompositorProfile<ViewLayer, BasicRasterSources
     p.layerKey = { layer in
         switch layer.kind {
         case .paper(let paper):
-            if layer.paperLight != nil || layer.paperAge != nil {
+            if layer.paperLight != nil || layer.paperAge != nil || layer.paperLocalLights != nil {
                 var arr: [JSONValue] = [.object(paper.json)]
                 if let l = layer.paperLight {
                     arr.append(.number(l.azimuth))
@@ -178,7 +184,11 @@ func paintCompositorProfile() -> CompositorProfile<ViewLayer, BasicRasterSources
                     arr.append(.null)
                     arr.append(.null)
                 }
-                if let a = layer.paperAge { arr.append(.string(ageKey(a))) }
+                if let a = layer.paperAge { arr.append(.string(ageKey(a))) } else if layer.paperLocalLights != nil { arr.append(.null) }
+                if let ll = layer.paperLocalLights {
+                    let emKey = !(ll.emitters?.isEmpty ?? true) ? lightEmittersKey(ll.emitters) : ""
+                    arr.append(.string("\(lightingKey(ll.light))|\(emKey)"))
+                }
                 return .array(arr)
             }
             return .object(paper.json)

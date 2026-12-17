@@ -28,6 +28,7 @@
     if (!(r.width > 0 && r.height > 0)) return;
     const x = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * canvas.width);
     const y = Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * canvas.height);
+    if (pointLight && pointLight.x === x && pointLight.y === y) return;
     run(() => controller.setPointLight({ x, y }));
   };
   const previews = new Map(PAPER_LIBRARY.map((p) => [p.preset, { ...SWATCH, data: renderPaper({ ...p, shading: Math.max(0.8, p.shading) }, SWATCH) }]));

@@ -1131,7 +1131,10 @@ public struct PaintLightPanel: View {
                             DragGesture(minimumDistance: 0).onChanged { g in
                                 let rx = Swift.max(0, Swift.min(1, g.location.x / Swift.max(1, geo.size.width)))
                                 let ry = Swift.max(0, Swift.min(1, g.location.y / Swift.max(1, geo.size.height)))
-                                model.setPointLight(x: (rx * Double(canvas.width)).rounded(), y: (ry * Double(canvas.height)).rounded())
+                                let nxPt = (rx * Double(canvas.width)).rounded()
+                                let nyPt = (ry * Double(canvas.height)).rounded()
+                                if pt.x == nxPt && pt.y == nyPt { return }
+                                model.setPointLight(x: nxPt, y: nyPt)
                             }
                         )
                     }

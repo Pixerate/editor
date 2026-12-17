@@ -605,9 +605,10 @@ extension PaintEditorController {
         return lighting
     }
 
-    /// Extracts up to 16 clustered point emitters from visible layers carrying light paint (`doc.light`).
-    public func extractSceneLightEmitters(_ layers: [PaintLayer]? = nil) -> [LightEmitter] {
+    /// Extracts up to 16 clustered point emitters from visible layers carrying light paint (`doc.light`, live stroke, and blast view animation when `view` is true).
+    public func extractSceneLightEmitters(_ layers: [PaintLayer]? = nil, view: Bool = false) -> [LightEmitter] {
         let lightMap = doc.light ?? OrderedMap()
+        let liveLight = view ? liveStroke : nil
         var collected: [LightEmitterLayerInput] = []
         func visit(_ list: [PaintLayer], _ parentOpacity: Double) {
             for layer in list {
@@ -615,12 +616,16 @@ extension PaintEditorController {
                 let op = parentOpacity * layer.opacity
                 if let children = layer.children {
                     visit(children, op)
-                } else if layer.isPixel, let lSurf = lightMap.get(layer.id), !lSurf.tiles.isEmpty, !layer.pixelSurface.tiles.isEmpty {
-                    collected.append(LightEmitterLayerInput(layerId: layer.id, surface: layer.pixelSurface, light: lSurf, offset: layer.pixelOffset, opacity: op))
+                } else if layer.isPixel, !layer.pixelSurface.tiles.isEmpty {
+                    let liveSurf = (liveLight?.open == true && liveLight?.shown.layerId == layer.id) ? liveLight?.shown.currentLight() : nil
+                    let viewSurf = view ? blastViewLight(layer.id, lightMap.get(layer.id)) : lightMap.get(layer.id)
+                    if let lSurf = liveSurf ?? viewSurf, !lSurf.tiles.isEmpty {
+                        collected.append(LightEmitterLayerInput(layerId: layer.id, surface: layer.pixelSurface, light: lSurf, offset: layer.pixelOffset, opacity: op))
+                    }
                 }
             }
         }
-        visit(layers ?? doc.layers, 1.0)
+        visit(layers ?? (view ? currentLayers() : doc.layers), 1.0)
         var surfaces: [ObjectIdentifier] = []
         var scalars: [Double] = [Double(doc.canvas.width), Double(doc.canvas.height)]
         var layerIds: [String] = []
@@ -698,7 +703,14 @@ extension PaintEditorController {
         let ferro = doc.ferro
         let ageCracks = useAge && isAgeActive(age) && age.cracks > 0 && lighting.relief > 0 ? age : nil
         let blastIds = blastChannelLayerIds
-        if thick == nil && liveThick == nil && ferro == nil && liveFerro == nil && ageCracks == nil && blastIds.isEmpty { return layers }
+        let emitters = (lighting.emissiveCast ?? 0) > 0 ? extractSceneLightEmitters(layers, view: view) : nil
+        let hasLocalLights = (lighting.point != nil && (lighting.point?.intensity ?? 0) > 0) || !(emitters?.isEmpty ?? true)
+        if thick == nil && liveThick == nil && ferro == nil && liveFerro == nil && ageCracks == nil && blastIds.isEmpty && !hasLocalLights { return layers }
+        let skipFlatBlends: Set<GroupBlendMode> = [
+            .mode(.multiply), .mode(.colorBurn), .mode(.linearBurn), .mode(.darken), .mode(.darkerColor),
+            .mode(.watercolor), .mode(.shadow), .mode(.screen), .mode(.linearDodge), .mode(.colorDodge),
+            .mode(.lighten), .mode(.lighterColor), .mode(.highlight),
+        ]
         var ids = thick?.keys ?? []
         for id in blastIds where !ids.contains(id) { ids.append(id) }
         for id in ferro?.keys ?? [] where !ids.contains(id) { ids.append(id) }
@@ -706,6 +718,11 @@ extension PaintEditorController {
         if let live = liveFerro, !ids.contains(live.layerId) { ids.append(live.layerId) }
         if ageCracks != nil {
             for l in flattenLayers(layers) where l.isPixel && l.visible && !l.pixelSurface.tiles.isEmpty && !ids.contains(l.id) {
+                ids.append(l.id)
+            }
+        }
+        if hasLocalLights {
+            for l in flattenLayers(layers) where l.isPixel && l.visible && !l.pixelSurface.tiles.isEmpty && !skipFlatBlends.contains(l.blend) && !ids.contains(l.id) {
                 ids.append(l.id)
             }
         }
@@ -785,7 +802,23 @@ extension PaintEditorController {
                 }
             }
         }
-        let emitters = (lighting.emissiveCast ?? 0) > 0 ? extractSceneLightEmitters(out) : nil
+        var gpuEngine: ThickLightingMetalEngine? = nil
+        if view && thickLightingGPU {
+            if let existing = lightingMetalEngine {
+                gpuEngine = existing
+            } else {
+                let (eng, sup) = ThickLightingMetalEngine.shared()
+                lightingMetalEngine = eng
+                gpuEngine = eng
+                if eng == nil {
+                    lightingGpuLastFrame = false
+                    lightingGpuFallback = sup.reason ?? "Metal lighting unavailable"
+                }
+            }
+        } else if view && !thickLightingGPU {
+            lightingGpuLastFrame = false
+            lightingGpuFallback = "thickLightingGPU is off"
+        }
         for id in ids {
             guard let l = findLayer(out, id)?.layer, l.isPixel else { continue }
             var ch = (liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))) ?? emptyThickChannels()
@@ -801,10 +834,25 @@ extension PaintEditorController {
             let hasRefl = !(ch.reflection?.tiles.isEmpty ?? true)
             let hasSculpt = !(ch.sculpt?.tiles.isEmpty ?? true)
             let hasRefr = !(ch.refraction?.tiles.isEmpty ?? true)
-            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && !hasSculpt && !hasRefr && ferroInput == nil && !hasCracks { continue }
+            let hasFlatLocal = hasLocalLights && l.visible && !l.pixelSurface.tiles.isEmpty && !skipFlatBlends.contains(l.blend)
+            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && !hasSculpt && !hasRefr && ferroInput == nil && !hasCracks && !hasFlatLocal { continue }
             let cache = litCaches[id] ?? LitCache()
             litCaches[id] = cache
-            let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil, hasRefr ? refractionBackdrop : nil, emitters)
+            let gpuOpt: LitCacheGpuOptions? = gpuEngine.map { eng in
+                LitCacheGpuOptions(
+                    engine: eng,
+                    layerId: id,
+                    onGpu: { [weak self] in
+                        self?.lightingGpuLastFrame = true
+                        self?.lightingGpuFallback = nil
+                    },
+                    onFallback: { [weak self] reason in
+                        self?.lightingGpuLastFrame = false
+                        self?.lightingGpuFallback = reason
+                    }
+                )
+            }
+            let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil, hasRefr ? refractionBackdrop : nil, emitters, gpuOpt)
             if lit !== l.pixelSurface { out = mapLayer(out, id) { $0.withSurface(lit) } }
         }
         return out

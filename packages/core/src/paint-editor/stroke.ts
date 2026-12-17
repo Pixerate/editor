@@ -266,6 +266,7 @@ export class PaintStrokeSession {
   private antimatter: AntimatterStrokeDriver | null = null;
   /** Light paint: the stroke's twin over the light channel, and what it left there. */
   private readonly lightTwin: PaintStrokeSession | null = null;
+  private liveLightSurface: TiledSurface | null = null;
   private lightResult: TiledSurface | null = null;
   /** Ferrofluid paint: the stroke's twin over the ferrofluid channel, and what it left there. */
   private readonly ferroTwin: PaintStrokeSession | null = null;
@@ -484,8 +485,11 @@ export class PaintStrokeSession {
     const g = grey / 255;
     const hex = '#' + grey.toString(16).padStart(2, '0').repeat(3);
     const host: StrokeSessionHost = {
-      update: () => {},
+      update: (_id, surface) => {
+        this.liveLightSurface = shadowToLight(surface);
+      },
       commit: (_s, surface) => {
+        this.liveLightSurface = null;
         this.lightResult = surface ? shadowToLight(surface) : null;
       },
     };
@@ -604,6 +608,11 @@ export class PaintStrokeSession {
   /** Light paint: the layer's light channel after the stroke, or `null` when the stroke has no twin or left it unchanged. */
   lightChannel(): TiledSurface | null {
     return this.lightResult;
+  }
+
+  /** Light paint while the stroke is open. */
+  currentLight(): TiledSurface | null {
+    return this.liveLightSurface;
   }
 
   /** UV-fluorescent ink: the layer's fluorescence channel after the stroke, or `null` when unchanged. */
@@ -1094,6 +1103,7 @@ export class PaintStrokeSession {
     if (this.thermoTwin?.open) this.thermoTwin.cancel();
     if (this.chromaTwin?.open) this.chromaTwin.cancel();
     if (this.phosphorTwin?.open) this.phosphorTwin.cancel();
+    this.liveLightSurface = null;
     this.lightResult = null;
     if (this.ferroTwin?.open) this.ferroTwin.cancel();
     this.ferroResult = null;

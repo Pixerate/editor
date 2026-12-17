@@ -53,7 +53,7 @@ final class LightingMetalTests: XCTestCase {
         ]
 
         for (label, lighting, emitters) in modes {
-            let cpuOut = lightTile(s.color, s.height, { _, _ in nil }, s.material, lighting, nil, DEFAULT_VIEW_TILT, (0, 0), nil, nil, nil, LayerOffset(x: 0, y: 0), s.sculpt, nil, emitters)
+            let cpuOut = lightTile(s.color, s.height, { _, _ in nil }, s.material, lighting, nil, DEFAULT_VIEW_TILT, (0, 0), nil, nil, nil, LayerOffset(x: 0, y: 0), s.sculpt, nil, nil, nil, emitters)
             let gpuOut = gpu.render(width: w, height: h, color: s.color, heightMap: s.height, material: s.material, sculpt: s.sculpt, lighting: lighting, emitters: emitters)
             XCTAssertNotNil(gpuOut, "\(label) GPU output should exist")
             guard let gpuOut else { continue }
@@ -89,5 +89,33 @@ final class LightingMetalTests: XCTestCase {
         }
         let avgMs = totalMs / Double(frames)
         XCTAssertLessThan(avgMs, 16.6, "512x512 Metal relighting averaged \(avgMs)ms (target < 16.6ms for 60fps)")
+    }
+
+    func testControllerCompositeTilesUsesMetalWithoutReuploadingOnDrag() throws {
+        let gpu = try engine()
+        let c = try PaintEditorController(width: 128, height: 128)
+        c.lightingMetalEngine = gpu
+        _ = try c.paintStroke(
+            PaintStrokeInit(color: "#d4863e", brushId: "heavy-mound", seed: 7),
+            points: [PenPoint(x: 64, y: 64, pressure: 1), PenPoint(x: 70, y: 64, pressure: 1)]
+        )
+        _ = try c.setPointLight(x: 32, y: 32, z: 72, color: "#fff2d8", intensity: 1.8, radius: 180)
+        let beforeFrames = gpu.framesRendered
+        c.compositeTiles { _, _, _, _ in }
+        let afterFirst = gpu.framesRendered
+        XCTAssertEqual(c.thickLightingGPUStatus.renderer, "metal")
+        XCTAssertGreaterThan(afterFirst, beforeFrames)
+
+        // Dragging the point light should reuse cached layer textures and increment framesRendered
+        for step in 1...3 {
+            _ = try c.setPointLight(x: Double(32 + step * 16), y: 40)
+            c.compositeTiles { _, _, _, _ in }
+        }
+        XCTAssertEqual(gpu.framesRendered, afterFirst + 3)
+
+        // Export path (compositePixels) stays deterministic CPU and does not run Metal
+        let beforeCpu = gpu.framesRendered
+        _ = c.compositePixels()
+        XCTAssertEqual(gpu.framesRendered, beforeCpu)
     }
 }
