@@ -14,7 +14,7 @@ import { createBrushLibraryToolProvider, type BrushLibraryToolProviderOptions, t
 import type { AgentToolProvider } from '../tools/registry.js';
 import { bytesToBase64, encodePng } from '../raster/png';
 import type { PaintEditorController } from './controller';
-import { DEFAULT_PAPER, type PaperSettings } from './paper';
+import { DEFAULT_PAPER, PAPER_LIBRARY, paperPreset, type PaperSettings } from './paper';
 import { renderBrushThumbnail } from './thumbnails';
 
 export type PaintBrushLibraryToolProviderOptions = Omit<BrushLibraryToolProviderOptions, 'renderPreview'>;
@@ -33,15 +33,18 @@ export interface PaintBrushPreviewOptions {
  * the default paper). Any brush the paint editor renders, so also the image editor's. With
  * `options.library`, image tips and image grain are drawn from its sources.
  */
+/** Every library paper's colour by preset id: the papers `preview_brush` can draw on. */
+const PAPER_COLOURS: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(PAPER_LIBRARY.map((p) => [p.preset, p.color])));
+
 export function paintBrushPreviewRenderer(paper: () => PaperSettings = () => DEFAULT_PAPER, options: PaintBrushPreviewOptions = {}): BrushPreviewRenderer {
   const sources = new BrushSourceArtCache();
-  const draw = (brush: Brush, { width, height, color }: { width: number; height: number; color: string }) => {
+  const draw = (brush: Brush, { width, height, color, paper: on }: { width: number; height: number; color: string; paper?: string }) => {
     const stickers = options.stampArt?.();
     const stampArt = sources.with(stickers ?? (() => undefined));
-    const t = renderBrushThumbnail(resolveBrush(brush), { paper: paper(), width, height, color: color.toLowerCase(), stampArt });
+    const t = renderBrushThumbnail(resolveBrush(brush), { paper: (on !== undefined ? paperPreset(on) : undefined) ?? paper(), width, height, color: color.toLowerCase(), stampArt });
     return { data: bytesToBase64(encodePng(t.width, t.height, t.data)), mimeType: 'image/png' };
   };
-  const render = (brush: Brush, size: { width: number; height: number; color: string }) => {
+  const render = (brush: Brush, size: { width: number; height: number; color: string; paper?: string }) => {
     const ids = brushSourceIds(brush);
     if (!ids.length || !options.library) return draw(brush, size);
     const library = options.library;
@@ -50,7 +53,8 @@ export function paintBrushPreviewRenderer(paper: () => PaperSettings = () => DEF
       return draw(brush, size);
     });
   };
-  // The paper it paints on, so preview colours are chosen against it.
+  // The paper it paints on, so preview colours are chosen against it, and the library's papers it can paint on instead.
+  Object.defineProperty(render, 'papers', { value: PAPER_COLOURS, enumerable: true });
   return Object.defineProperty(render, 'paper', { get: () => paper().color, enumerable: true }) as BrushPreviewRenderer;
 }
 

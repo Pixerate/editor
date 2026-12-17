@@ -1,7 +1,7 @@
 {
   "$schema": "../../../schema/fixture.schema.json",
   "id": "encaustic",
-  "description": "Encaustic wax: wax strokes (the encaustic brush facet) lay impasto relief and record their melt point, flow and blend in the wax channel; paint_heat past the melt point melts them, levelling the relief, blending neighbouring wax colours, running out of the strokes onto the bare paper around them (melted[].ran) and leaving it glossier; advance_heat keeps molten wax flowing while it stays past its melt point; once cooled (clear_heat) it stays set, and heating it again melts it again; on a tilted canvas (set_canvas_tilt) the molten wax runs downhill.",
+  "description": "Encaustic wax: wax strokes (the encaustic brush facet) lay impasto relief and record their melt point, flow and blend in the wax channel; paint_heat past the melt point melts them, levelling the relief, blending neighbouring wax colours, running out of the strokes onto the bare paper around them (melted[].ran) and leaving it glossier; advance_heat keeps molten wax flowing while it stays past its melt point; once cooled (clear_heat) it stays set, and heating it again melts it again; on a tilted canvas (set_canvas_tilt) the molten wax runs downhill; tilted upright and kept hot, runny wax gathers at its downhill edge into seeded drips that run on as opaque beads over the paper and the strokes below.",
   "setup": {
     "width": 64,
     "height": 64,
@@ -530,13 +530,13 @@
             {
               "bounds": {
                 "height": 30,
-                "width": 28,
+                "width": 29,
                 "x": 13,
                 "y": 19
               },
               "layerId": "@1",
               "pixels": 659,
-              "ran": 2
+              "ran": 14
             }
           ],
           "puffed": []
@@ -545,7 +545,314 @@
           "file": "png/encaustic.12.png",
           "width": 64,
           "height": 64,
-          "sha256": "8a7299071a48f6a6f2994ef9ad80f767f549a0bf0e12b68c3a07e1a043e04d96",
+          "sha256": "f9b4a1a9334abf679e5cbe0ae63d78fdd4eb45376f655322760870d6cbbf8435",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "clear_heat",
+      "arguments": {},
+      "expect": {
+        "result": {
+          "cleared": true
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "encaustic-wax",
+        "color": "#b45309",
+        "seed": 6,
+        "brush": {
+          "tip": {
+            "size": 8
+          },
+          "encaustic": {
+            "flow": 1
+          },
+          "behaviour": {
+            "thick": {
+              "thickness": 1
+            }
+          }
+        },
+        "points": [
+          {
+            "x": 2,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 8,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 14,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 20,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 26,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 32,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 38,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 44,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 50,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 56,
+            "y": 5,
+            "pressure": 1
+          },
+          {
+            "x": 62,
+            "y": 5,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 16,
+            "width": 76,
+            "x": -6,
+            "y": -3
+          },
+          "dabs": 121,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#b45309"
+          },
+          "portalExits": [],
+          "strokeId": "s4"
+        }
+      }
+    },
+    {
+      "tool": "set_canvas_tilt",
+      "arguments": {
+        "angle": 90,
+        "direction": 0
+      },
+      "expect": {
+        "result": {
+          "stillWet": false,
+          "tilt": {
+            "angle": 90,
+            "direction": 0
+          }
+        }
+      }
+    },
+    {
+      "tool": "paint_heat",
+      "arguments": {
+        "points": [
+          {
+            "x": 8,
+            "y": 22
+          },
+          {
+            "x": 56,
+            "y": 22
+          }
+        ],
+        "radius": 26
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 44,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 176,
+          "max": 1,
+          "mean": 0.397,
+          "melted": [
+            {
+              "bounds": {
+                "height": 30,
+                "width": 64,
+                "x": 0,
+                "y": 7
+              },
+              "layerId": "@1",
+              "pixels": 951,
+              "ran": 96
+            }
+          ],
+          "puffed": []
+        },
+        "pixels": {
+          "file": "png/encaustic.16.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "633886bce6cb47baac5ea416d64f319cef4c7e8c28ac2c783d5bd1411136b016",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "advance_heat",
+      "arguments": {
+        "steps": 16
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 44,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 176,
+          "max": 0.565,
+          "mean": 0.244,
+          "melted": [
+            {
+              "bounds": {
+                "height": 20,
+                "width": 37,
+                "x": 5,
+                "y": 12
+              },
+              "layerId": "@1",
+              "pixels": 653,
+              "ran": 64
+            }
+          ],
+          "puffed": [],
+          "steps": 16
+        },
+        "pixels": {
+          "file": "png/encaustic.17.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "658db1995771abd04205990e714668aa8b898113427fc536ece095c92c45ce0a",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_heat",
+      "arguments": {
+        "points": [
+          {
+            "x": 8,
+            "y": 22
+          },
+          {
+            "x": 56,
+            "y": 22
+          }
+        ],
+        "radius": 26
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 48,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 190,
+          "max": 1,
+          "mean": 0.471,
+          "melted": [
+            {
+              "bounds": {
+                "height": 38,
+                "width": 68,
+                "x": -2,
+                "y": 1
+              },
+              "layerId": "@1",
+              "pixels": 1416,
+              "ran": 73
+            }
+          ],
+          "puffed": []
+        }
+      }
+    },
+    {
+      "tool": "advance_heat",
+      "arguments": {
+        "steps": 16
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 48,
+            "width": 64,
+            "x": 0,
+            "y": 0
+          },
+          "dried": [],
+          "hotCells": 192,
+          "max": 0.587,
+          "mean": 0.289,
+          "melted": [
+            {
+              "bounds": {
+                "height": 25,
+                "width": 59,
+                "x": 5,
+                "y": 9
+              },
+              "layerId": "@1",
+              "pixels": 944,
+              "ran": 49
+            }
+          ],
+          "puffed": [],
+          "steps": 16
+        },
+        "pixels": {
+          "file": "png/encaustic.19.png",
+          "width": 64,
+          "height": 64,
+          "sha256": "6467f3ca58fca69b319ec35c4085c92354280cae3bce3daa1f46acb9067fff7e",
           "maxDelta": 2,
           "meanDelta": 0.1
         }

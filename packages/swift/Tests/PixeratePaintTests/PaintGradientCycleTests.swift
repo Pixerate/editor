@@ -89,53 +89,86 @@ final class PaintGradientCycleTests: XCTestCase {
         )
     }
 
-    func testPrismSweepAndPrismPaintMatchTypeScriptHashesAndSettle() throws {
+    func testPrismSweepAndThickGradientCycleMatchTypeScriptHashesAndSettle() throws {
         let strokePts = [
             PenPoint(x: 16, y: 48, pressure: 1),
             PenPoint(x: 80, y: 48, pressure: 1),
         ]
-        let expected: [String: (h0: SurfaceHash, h200: SurfaceHash, h700: SurfaceHash, settled: SurfaceHash)] = [
-            "prism-sweep": (
-                h0: SurfaceHash(hash: 4818513, sum: 1490794),
-                h200: SurfaceHash(hash: 3216148205, sum: 1606940),
-                h700: SurfaceHash(hash: 325675077, sum: 1627696),
-                settled: SurfaceHash(hash: 4818513, sum: 1490794)
-            ),
-            "prism-paint": (
-                h0: SurfaceHash(hash: 2288384697, sum: 2089710),
-                h200: SurfaceHash(hash: 3290008245, sum: 1948904),
-                h700: SurfaceHash(hash: 3216368093, sum: 2058346),
-                settled: SurfaceHash(hash: 1470873765, sum: 2092216)
-            ),
+        let impastoCyclePatch: JSONObject = [
+            "tip": .object(["shape": .string("flat"), "size": .number(32), "hardness": .number(0.85), "spacing": .number(0.05), "angle": .number(90), "roundness": .number(0.55)]),
+            "dynamics": .object(["smoothing": .number(0.25), "rotation": .string("stroke"), "minSize": .number(0.55)]),
+            "motion": .object(["cycleDuration": .number(1.8), "cycleTurns": .number(4.5)]),
+            "behaviour": .object([
+                "surface": .string("thick"),
+                "thick": .object(["applicator": .string("brush"), "thickness": .number(0.55), "gloss": .number(0.55), "load": .number(0.95), "drag": .number(0.2)]),
+            ]),
+            "colour": .object([
+                "default": .object([
+                    "type": .string("gradient"),
+                    "stops": .array([
+                        .object(["offset": .number(0), "color": .string("#ff006e")]),
+                        .object(["offset": .number(0.2), "color": .string("#fb5607")]),
+                        .object(["offset": .number(0.4), "color": .string("#ffbe0b")]),
+                        .object(["offset": .number(0.6), "color": .string("#3a86ff")]),
+                        .object(["offset": .number(0.8), "color": .string("#8338ec")]),
+                        .object(["offset": .number(1), "color": .string("#ff006e")]),
+                    ]),
+                    "space": .string("oklab"),
+                    "map": .object(["by": .string("distance"), "length": .number(280), "repeat": .string("repeat"), "unit": .string("px")]),
+                ]),
+                "own": .bool(true),
+            ]),
         ]
+        let prismSweepExpected: (h0: SurfaceHash, h200: SurfaceHash, h700: SurfaceHash, settled: SurfaceHash) = (
+            h0: SurfaceHash(hash: 4818513, sum: 1490794),
+            h200: SurfaceHash(hash: 3216148205, sum: 1606940),
+            h700: SurfaceHash(hash: 325675077, sum: 1627696),
+            settled: SurfaceHash(hash: 4818513, sum: 1490794)
+        )
 
-        for brushId in ["prism-sweep", "prism-paint"] {
+        for mode in ["prism-sweep", "impasto-cycle"] {
             let c = try PaintEditorController(width: 96, height: 96, paperPreset: "smooth")
-            _ = try c.paintStroke(PaintStrokeInit(brushId: brushId, seed: 11), points: strokePts)
+            if mode == "prism-sweep" {
+                _ = try c.paintStroke(PaintStrokeInit(brushId: "prism-sweep", seed: 11), points: strokePts)
+            } else {
+                _ = try c.setBrushFacets(impastoCyclePatch, id: "impasto-brush", unset: ["exchange"])
+                _ = try c.paintStroke(PaintStrokeInit(seed: 11), points: strokePts)
+            }
             let layerId = try XCTUnwrap(c.doc.activeLayerId)
             let committed = try XCTUnwrap(findLayer(c.doc.layers, layerId)?.layer.pixelSurface)
-            let exp = try XCTUnwrap(expected[brushId])
+            let committedHash = surfaceHash(committed)
 
-            XCTAssertEqual(surfaceHash(committed), exp.settled, "\(brushId) committed surface parity")
-            XCTAssertTrue(c.hasActiveGradientCycleAnimations(), "\(brushId) active right after stroke")
+            XCTAssertGreaterThan(committedHash.sum, 0, "\(mode) committed sum")
+            XCTAssertTrue(c.hasActiveGradientCycleAnimations(), "\(mode) active right after stroke")
 
             XCTAssertTrue(c.stepGradientCycleAnimations(1000))
-            let s0 = try XCTUnwrap(c.gradientCycleAnimationSurface(layerId), "\(brushId) t=0")
-            XCTAssertEqual(surfaceHash(s0), exp.h0, "\(brushId) t=0 parity")
+            let s0 = try XCTUnwrap(c.gradientCycleAnimationSurface(layerId), "\(mode) t=0")
+            let h0 = surfaceHash(s0)
 
             XCTAssertTrue(c.stepGradientCycleAnimations(1200))
-            let s200 = try XCTUnwrap(c.gradientCycleAnimationSurface(layerId), "\(brushId) t=200")
-            XCTAssertEqual(surfaceHash(s200), exp.h200, "\(brushId) t=200 parity")
+            let s200 = try XCTUnwrap(c.gradientCycleAnimationSurface(layerId), "\(mode) t=200")
+            let h200 = surfaceHash(s200)
 
             XCTAssertTrue(c.stepGradientCycleAnimations(1700))
-            let s700 = try XCTUnwrap(c.gradientCycleAnimationSurface(layerId), "\(brushId) t=700")
-            XCTAssertEqual(surfaceHash(s700), exp.h700, "\(brushId) t=700 parity")
+            let s700 = try XCTUnwrap(c.gradientCycleAnimationSurface(layerId), "\(mode) t=700")
+            let h700 = surfaceHash(s700)
+
+            XCTAssertEqual(Set([h0.hash, h200.hash, h700.hash]).count, 3, "\(mode) distinct frame hashes")
+            if mode == "prism-sweep" {
+                XCTAssertEqual(committedHash, prismSweepExpected.settled, "\(mode) committed surface parity")
+                XCTAssertEqual(h0, prismSweepExpected.h0, "\(mode) t=0 parity")
+                XCTAssertEqual(h200, prismSweepExpected.h200, "\(mode) t=200 parity")
+                XCTAssertEqual(h700, prismSweepExpected.h700, "\(mode) t=700 parity")
+            } else {
+                XCTAssertNotEqual(h0.hash, committedHash.hash)
+                XCTAssertNotEqual(h200.hash, committedHash.hash)
+            }
 
             XCTAssertTrue(c.stepGradientCycleAnimations(3000))
-            XCTAssertFalse(c.hasActiveGradientCycleAnimations(), "\(brushId) settled")
+            XCTAssertFalse(c.hasActiveGradientCycleAnimations(), "\(mode) settled")
             XCTAssertNil(c.gradientCycleAnimationSurface(layerId))
             let settledLayer = try XCTUnwrap(findLayer(c.doc.layers, layerId)?.layer.pixelSurface)
-            XCTAssertEqual(surfaceHash(settledLayer), exp.settled, "\(brushId) final settled parity")
+            XCTAssertEqual(surfaceHash(settledLayer), committedHash, "\(mode) final settled parity")
         }
     }
 

@@ -11,11 +11,18 @@
  * heat field is past a pixel's melt point the wax is molten, by `f` 0..1 over `WAX_RAMP`; molten
  * neighbours exchange height (the relief slumps and levels) and colour (neighbouring colours blend),
  * in symmetric fluxes so the wax keeps its volume and its paint. Molten wax also runs out onto
- * neighbouring pixels that have no wax (bare paper or ordinary paint), downhill on its own relief
- * and on a tilted canvas: it carries its colour, height and settings there, so those pixels become
- * wax that melts, sets and reheats like any other. The volume it carries leaves the pixel it came
- * from, so the wax thins as it spreads, and it stops once it is down to `waxRunFloor` of its flow:
- * runny wax spreads thin and far, stiff wax hardly leaves its stroke. Remelted wax ends glossier.
+ * neighbouring pixels that have no wax (bare paper or ordinary paint), downhill on its own relief:
+ * it carries its colour, height and settings there, so those pixels become wax that melts, sets and
+ * reheats like any other. The volume it carries leaves the pixel it came from, so the wax thins as
+ * it spreads, and it stops once it is down to `waxRunFloor` of its flow: runny wax spreads thin and
+ * far, stiff wax hardly leaves its stroke. Remelted wax ends glossier.
+ *
+ * On a tilted canvas molten wax drips instead of spreading downhill as a film. It sags towards its
+ * downhill edge (carrying its colour), which holds, except in a few seeded lanes (`waxDripLane`):
+ * there the pooled wax moves on as a bead (`waxDripBead`), leaving an opaque trail
+ * (`WAX_DRIP_TRAIL`), and the wax above flows down the lane to feed it (`WAX_DRIP_FLOW`). A drip
+ * stops where the canvas is too cool to melt it or when nothing feeds it; runnier wax drips sooner
+ * and faster. A flat canvas is unaffected.
  * Unlike puff, nothing is spent: wax that cools below its melt point sets as it is, and melts again
  * the next time it is heated.
  */
@@ -44,6 +51,16 @@ export const WAX_RUN_FLOOR_SPAN = 120;
 export const WAX_TILT_PULL = 1;
 /** Wax at least this thick (height levels) hides what it ran onto; thinner wax is a translucent glaze. */
 export const WAX_COVER_HEIGHT = 24;
+/** On a tilted canvas, the width (px, across the slope) of the band each possible drip is seeded in (`waxDripLane`). */
+export const WAX_DRIP_SPACING = 44;
+/** How thick (height levels) the head of a drip of the runniest wax must be to move on one pixel on an upright canvas; stiffer wax and gentler tilts need more (`waxDripBead`). */
+export const WAX_DRIP_BEAD = 40;
+/** On a canvas tilted upright, the chance a full head of fully molten, fully runny wax moves on one pixel in a pass (so it runs about this many px a pass); it scales with the wax's flow and the tilt, over the lane's `stick`. */
+export const WAX_DRIP_SPEED = 1;
+/** On a canvas tilted upright, the share of its wax above the trail that fully runny molten wax in a drip passes one pixel downhill per pass (an upwind step, stable up to 1). */
+export const WAX_DRIP_FLOW = 0.7;
+/** What a moving drip leaves in each pixel it passes (height levels), and the film tilted molten wax keeps instead of draining away: thick enough to hide the paper. */
+export const WAX_DRIP_TRAIL = WAX_COVER_HEIGHT;
 
 /**
  * The thinnest wax (height levels) molten wax with this flow byte runs out to: it runs onto
@@ -61,6 +78,60 @@ export function waxTilt(tilt: { angle: number; direction: number } | null | unde
   const g = Math.sin((tilt.angle * Math.PI) / 180);
   const dir = (tilt.direction * Math.PI) / 180;
   return { x: -g * Math.sin(dir), y: g * Math.cos(dir) };
+}
+
+/** A deterministic hash of a whole number and a salt to 0..1 (the same in the Swift port). */
+export function waxDripHash(k: number, salt: number): number {
+  let h = (Math.imul(k | 0, 0x9e3779b1) ^ Math.imul(salt | 0, 0x85ebca6b)) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  h = Math.imul(h, 0x7feb352d) >>> 0;
+  h = (h ^ (h >>> 15)) >>> 0;
+  h = Math.imul(h, 0x846ca68b) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 4294967296;
+}
+
+/** A document pixel's place in the drip lanes (`waxDripLane`). */
+export interface WaxDripLane {
+  /** How far the pixel's centre is from its lane's centre line, as a share of the lane's half-width (0 on the line, 1 at its edge). */
+  d: number;
+  /** How hard the lane holds its wax back (0.7..1.6): a drip there needs this much more head to start and runs this much slower, so drips start and run at different rates. */
+  stick: number;
+}
+
+/**
+ * Where drips can form on a canvas tilted by `tilt` (`waxTilt`): narrow lanes running straight
+ * downhill, one seeded per `WAX_DRIP_SPACING` band across the slope (a fifth of the bands have
+ * none), 5 to 9 px wide. Returns a document pixel's place in its lane, or null outside every lane.
+ * The same canvas and tilt always give the same lanes, so stills are reproducible.
+ */
+export function waxDripLane(tilt: { x: number; y: number }, x: number, y: number): WaxDripLane | null {
+  const g = Math.sqrt(tilt.x * tilt.x + tilt.y * tilt.y);
+  if (!(g > 0)) return null;
+  // Across the slope: perpendicular to downhill.
+  const vx = -tilt.y / g;
+  const vy = tilt.x / g;
+  const s = (x + 0.5) * (Math.abs(vx) < 1e-9 ? 0 : vx) + (y + 0.5) * (Math.abs(vy) < 1e-9 ? 0 : vy);
+  const k0 = Math.floor(s / WAX_DRIP_SPACING);
+  let best: WaxDripLane | null = null;
+  for (let k = k0 - 1; k <= k0 + 1; k++) {
+    if (waxDripHash(k, 3) < 0.2) continue;
+    const c = (k + 0.2 + 0.6 * waxDripHash(k, 1)) * WAX_DRIP_SPACING;
+    const hw = 2.5 + 2 * waxDripHash(k, 2);
+    const d = Math.abs(s - c) / hw;
+    if (d <= 1 && (!best || d < best.d)) best = { d, stick: 0.7 + 0.9 * waxDripHash(k, 4) };
+  }
+  return best;
+}
+
+/**
+ * How thick (height levels) molten wax with this flow byte must be to move on one pixel as the head
+ * of a drip, where the tilt pulls it `down` (0..1, the component of `waxTilt` that way), into a
+ * pixel of `lane` (`waxDripLane`; its edges need a fuller head, so the head is rounded). Stiff wax
+ * and gentle tilts need a much fuller head, so they hardly drip.
+ */
+export function waxDripBead(flowByte: number, down: number, lane: WaxDripLane): number {
+  return ((WAX_DRIP_BEAD + waxRunFloor(flowByte)) * lane.stick * (1 + 0.5 * lane.d)) / down;
 }
 
 /** An empty wax channel. */
@@ -165,6 +236,9 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
   const flow = new Float64Array(size);
   const blend = new Float64Array(size);
   const S = new Float64Array(size * 3);
+  // How much of each pixel is wax (the amount byte, 0..1) and how molten it is (0..1).
+  const A = new Float64Array(size);
+  const melt = new Float64Array(size);
   let pixels = 0;
   for (let p = 0; p < size; p++) {
     const i = p * 4;
@@ -173,9 +247,11 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
     S[p * 3] = W[i + 1];
     S[p * 3 + 1] = W[i + 2];
     S[p * 3 + 2] = W[i + 3];
+    A[p] = W[i] / 255;
     const m = Math.max(0, Math.min(1, (temperature(p) - waxMeltOf(W[i + 1])) / WAX_RAMP));
     if (m <= 0) continue;
-    f[p] = m * (W[i] / 255);
+    melt[p] = m;
+    f[p] = m * A[p];
     flow[p] = f[p] * (W[i + 2] / 255);
     blend[p] = f[p] * (W[i + 3] / 255);
     pixels++;
@@ -206,8 +282,18 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
   let ranCount = 0;
   const gx = options.tilt ? options.tilt.x * WAX_TILT_PULL : 0;
   const gy = options.tilt ? options.tilt.y * WAX_TILT_PULL : 0;
+  const tilted = gx !== 0 || gy !== 0;
+  // On a tilted canvas: each pixel's place in the drip lanes (`waxDripLane`; null outside them).
+  const lane: Array<WaxDripLane | null> = tilted ? Array.from({ length: size }, (_, p) => waxDripLane(options.tilt!, rect.x + (p % w) + offset.x, rect.y + Math.floor(p / w) + offset.y)) : [];
+  // The film tilted molten wax keeps as the rest runs downhill: its run floor, or in a drip lane the
+  // trail a drip leaves, so the trail stays opaque.
+  const hold = (p: number) => (tilted && lane[p] ? Math.max(WAX_DRIP_TRAIL, waxRunFloor(S[p * 3 + 1])) : waxRunFloor(S[p * 3 + 1]));
   const dT = new Float64Array(size);
   const dP = new Float64Array(size * 4);
+  // On a tilted canvas the wax that moves carries its colour with it: premultiplied colour × thickness moved.
+  const dQ = new Float64Array(tilted ? size * 4 : 0);
+  // ... and how much of the pixel is wax: wax that runs into a pixel's soft stroke edge fills it.
+  const dA = new Float64Array(tilted ? size : 0);
   // What runs onto a pixel with no wax this pass: volume, and volume-weighted settings and colour.
   const gain = new Float64Array(size);
   const gainS = new Float64Array(size * 3);
@@ -215,6 +301,8 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
   for (let pass = 0; pass < n; pass++) {
     dT.fill(0);
     dP.fill(0);
+    dQ.fill(0);
+    dA.fill(0);
     gain.fill(0);
     gainS.fill(0);
     gainP.fill(0);
@@ -229,15 +317,25 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
           const kh = WAX_FLUX * Math.min(flow[p], flow[q]);
           if (kh > 0) {
             // Into p from q: the surface difference, plus the wax the tilt carries downhill (from q
-            // into p when p is downhill of q, by q's thickness, and the other way by p's).
+            // into p when p is downhill of q, by q's thickness, and the other way by p's), all but
+            // the film that clings to the canvas (`hold`).
             const g = k === 0 ? gx : gy;
-            let t = kh * (B[q] + T[q] - B[p] - T[p] - (g < 0 ? g * T[q] : g * T[p]));
+            let t = kh * (B[q] + T[q] - B[p] - T[p] - (g < 0 ? g * Math.max(0, T[q] - hold(q)) : g * Math.max(0, T[p] - hold(p))));
             // No more than a pixel's share of its own wax leaves it in a pass, and no more than its
             // share of the room left under the highest relief (255) arrives, so none is lost.
             if (t > 0) t = Math.min(t, WAX_FLUX * T[q], WAX_FLUX * (255 - B[p] - T[p]));
             else t = Math.max(t, -WAX_FLUX * T[p], -WAX_FLUX * (255 - B[q] - T[q]));
             dT[p] += t;
             dT[q] -= t;
+            if (tilted && t !== 0) {
+              const src = t > 0 ? q : p;
+              dA[p] += t * A[src];
+              dA[q] -= t * A[src];
+              for (let j = 0; j < 4; j++) {
+                dQ[p * 4 + j] += t * P[src * 4 + j];
+                dQ[q * 4 + j] -= t * P[src * 4 + j];
+              }
+            }
           }
           const kc = WAX_FLUX * Math.min(blend[p], blend[q]);
           if (kc > 0) {
@@ -257,13 +355,21 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           const q = ny * w + nx;
           if (!open[q] || isWax[q]) continue;
-          // Downhill on its own relief, plus what the tilt carries this way.
-          const drive = Math.max(0, B[p] + T[p] - B[q] - T[q]) + Math.max(0, DX[k] * gx + DY[k] * gy) * T[p];
+          // On a tilted canvas the downhill edge holds, but for the drips (below), and a drip does not
+          // spread out of its lane.
+          const down = DX[k] * gx + DY[k] * gy;
+          if (tilted && (down > 0 || (lane[p] && !lane[q]))) continue;
+          // Downhill on its own relief, less what the tilt holds back uphill.
+          const drive = B[p] + T[p] - B[q] - T[q] + down * T[p];
           if (drive <= 0) continue;
           const t = Math.min(WAX_FLUX * flow[p] * drive, WAX_FLUX * spare, WAX_FLUX * (255 - B[q]));
           if (t <= 0) continue;
           dT[p] -= t;
           dT[q] += t;
+          if (tilted) {
+            dA[p] -= t * A[p];
+            for (let j = 0; j < 4; j++) dQ[p * 4 + j] -= t * P[p * 4 + j];
+          }
           gain[q] += t;
           for (let j = 0; j < 3; j++) gainS[q * 3 + j] += S[p * 3 + j] * t;
           for (let j = 0; j < 4; j++) gainP[q * 4 + j] += P[p * 4 + j] * t;
@@ -271,8 +377,110 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
       }
     }
     for (let p = 0; p < size; p++) {
+      const t0 = T[p];
       T[p] += dT[p];
+      // The colour the moving wax carried, mixed by volume (tilted canvas only).
+      if (tilted && T[p] > 1e-9) {
+        for (let j = 0; j < 4; j++) P[p * 4 + j] = Math.max(0, (P[p * 4 + j] * t0 + dQ[p * 4 + j]) / T[p]);
+        if (melt[p] > 0) {
+          A[p] = Math.max(0, Math.min(1, (A[p] * t0 + dA[p]) / T[p]));
+          f[p] = melt[p] * A[p];
+          flow[p] = f[p] * (S[p * 3 + 1] / 255);
+          blend[p] = f[p] * (S[p * 3 + 2] / 255);
+        }
+      }
       for (let j = 0; j < 4; j++) P[p * 4 + j] += dP[p * 4 + j];
+    }
+    // Down a drip: on a tilted canvas, molten wax in a lane flows on downhill to the molten wax below
+    // it in the lane, upwind, up to `WAX_DRIP_FLOW` px a pass (faster than levelling can carry it).
+    if (tilted) {
+      dT.fill(0);
+      dQ.fill(0);
+      dA.fill(0);
+      for (let p = 0; p < size; p++) {
+        const lp = lane[p];
+        if (f[p] <= 0 || !lp) continue;
+        const spare = T[p] - hold(p);
+        if (spare <= 0) continue;
+        const x = p % w;
+        const y = Math.floor(p / w);
+        let total = 0;
+        for (let k = 0; k < 4; k++) total += Math.max(0, DX[k] * gx + DY[k] * gy);
+        for (let k = 0; k < 4; k++) {
+          const down = DX[k] * gx + DY[k] * gy;
+          if (down <= 0) continue;
+          const nx = x + DX[k];
+          const ny = y + DY[k];
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (f[q] <= 0 || !lane[q]) continue;
+          // Its share of the pull, and no more than half the room left under 255 (two pixels can flow into one).
+          // Stiff wax runs much slower than runny wax (by its flow squared), and a sticky lane slower.
+          const runny = S[p * 3 + 1] / 255;
+          const t = Math.min((WAX_DRIP_FLOW * Math.min(flow[p], flow[q]) * runny * down * spare) / (lp.stick * Math.max(1, total)), (WAX_DRIP_FLOW * spare * down) / total, 0.5 * (255 - B[q] - T[q]));
+          if (t <= 0) continue;
+          dT[p] -= t;
+          dT[q] += t;
+          dA[p] -= t * A[p];
+          dA[q] += t * A[p];
+          for (let j = 0; j < 4; j++) {
+            dQ[p * 4 + j] -= t * P[p * 4 + j];
+            dQ[q * 4 + j] += t * P[p * 4 + j];
+          }
+        }
+      }
+      for (let p = 0; p < size; p++) {
+        if (dT[p] === 0) continue;
+        const t0 = T[p];
+        T[p] += dT[p];
+        if (T[p] <= 1e-9) continue;
+        for (let j = 0; j < 4; j++) P[p * 4 + j] = Math.max(0, (P[p * 4 + j] * t0 + dQ[p * 4 + j]) / T[p]);
+        A[p] = Math.max(0, Math.min(1, (A[p] * t0 + dA[p]) / T[p]));
+        f[p] = melt[p] * A[p];
+        flow[p] = f[p] * (S[p * 3 + 1] / 255);
+        blend[p] = f[p] * (S[p * 3 + 2] / 255);
+      }
+    }
+    // Drips: on a tilted canvas, molten wax at the downhill edge whose head is full enough moves on
+    // one pixel down its lane as a bead, all but the trail it leaves, so it stays opaque as it runs.
+    if (tilted) {
+      for (let p = 0; p < size; p++) {
+        if (f[p] <= 0 || flow[p] <= 0) continue;
+        const x = p % w;
+        const y = Math.floor(p / w);
+        let total = 0;
+        let ways = 0;
+        for (let k = 0; k < 4; k++) {
+          const down = DX[k] * gx + DY[k] * gy;
+          if (down <= 0) continue;
+          const nx = x + DX[k];
+          const ny = y + DY[k];
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          const lq = lane[q];
+          if (!open[q] || isWax[q] || !lq) continue;
+          if (T[p] < waxDripBead(S[p * 3 + 1], down, lq)) continue;
+          // Whether it moves on this pass: by a seeded chance, faster the runnier, hotter and steeper.
+          const qx = rect.x + nx + offset.x;
+          const qy = rect.y + ny + offset.y;
+          if (waxDripHash(Math.imul(qx, 73856093) ^ Math.imul(qy, 19349663) ^ Math.imul(pass, 83492791), 6) >= (WAX_DRIP_SPEED * flow[p] * (S[p * 3 + 1] / 255) * down) / lq.stick) continue;
+          total += down;
+          ways |= 1 << k;
+        }
+        if (!ways) continue;
+        const bead = T[p] - hold(p);
+        for (let k = 0; k < 4; k++) {
+          if (!(ways & (1 << k))) continue;
+          const q = (y + DY[k]) * w + x + DX[k];
+          const t = Math.min((bead * (DX[k] * gx + DY[k] * gy)) / total, 255 - B[q] - gain[q]);
+          if (t <= 0) continue;
+          T[p] -= t;
+          T[q] += t;
+          gain[q] += t;
+          for (let j = 0; j < 3; j++) gainS[q * 3 + j] += S[p * 3 + j] * t;
+          for (let j = 0; j < 4; j++) gainP[q * 4 + j] += P[p * 4 + j] * t;
+        }
+      }
     }
     // Pixels the wax ran onto are wax now: its settings and colour, molten if they are hot enough.
     for (let p = 0; p < size; p++) {
@@ -283,8 +491,10 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
       ranCount++;
       for (let j = 0; j < 3; j++) S[p * 3 + j] = gainS[p * 3 + j] / g;
       for (let j = 0; j < 4; j++) P[p * 4 + j] = gainP[p * 4 + j] / g;
+      A[p] = 1;
       const m = Math.max(0, Math.min(1, (temperature(p) - waxMeltOf(S[p * 3])) / WAX_RAMP));
       if (m <= 0) continue;
+      melt[p] = m;
       f[p] = m;
       flow[p] = m * (S[p * 3 + 1] / 255);
       blend[p] = m * (S[p * 3 + 2] / 255);
@@ -293,7 +503,7 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
   const Ho = new Uint8ClampedArray(Hb);
   const Mo = new Uint8ClampedArray(M);
   const Co = new Uint8ClampedArray(Cb);
-  const Wo = ranCount > 0 ? new Uint8ClampedArray(W) : W;
+  const Wo = ranCount > 0 || tilted ? new Uint8ClampedArray(W) : W;
   let bx0 = Infinity;
   let by0 = Infinity;
   let bx1 = -Infinity;
@@ -315,7 +525,7 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
       for (let j = 0; j < 4; j++) P[i + j] = P[i + j] * cover + (j === 3 ? Cb[i + 3] : (Cb[i + j] * Cb[i + 3]) / 255) * keep;
       Wo[i] = 255;
       for (let j = 0; j < 3; j++) Wo[i + 1 + j] = Math.round(S[p * 3 + j]);
-    }
+    } else if (tilted) Wo[i] = Math.max(1, Math.round(A[p] * 255));
     const a = P[i + 3];
     const ar = Math.round(a);
     Co[i + 3] = ar;
@@ -331,7 +541,7 @@ export function meltWax(color: TiledSurface, ch: ThickChannels, offset: { x: num
       ...ch,
       height: writeRegion(ch.height, rect, Ho),
       material: writeRegion(ch.material, rect, Mo),
-      ...(ranCount > 0 ? { wax: writeRegion(wax, rect, Wo) } : {}),
+      ...(ranCount > 0 || tilted ? { wax: writeRegion(wax, rect, Wo) } : {}),
     },
     bounds: { x: rect.x + bx0 + offset.x, y: rect.y + by0 + offset.y, width: bx1 - bx0 + 1, height: by1 - by0 + 1 },
     pixels,

@@ -1,0 +1,711 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "prism-refraction",
+  "description": "Optical refractive prism paint (impasto.refraction): faceted prism-paint and smooth crystal-lens ridges bend and chromatically disperse underlying stripes using 6-band Cauchy Snell refraction over a cached RefractionBackdrop, react to set_view_tilt, and persist through document JSON reload.",
+  "setup": {
+    "width": 128,
+    "height": 96,
+    "paper": "smooth"
+  },
+  "steps": [
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "color": "#ef4444",
+        "brush": {
+          "tip": {
+            "size": 16
+          }
+        },
+        "points": [
+          {
+            "x": 12,
+            "y": 24,
+            "pressure": 1
+          },
+          {
+            "x": 116,
+            "y": 24,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 24,
+            "width": 128,
+            "x": 0,
+            "y": 12
+          },
+          "dabs": 131,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "color": "#22c55e",
+        "brush": {
+          "tip": {
+            "size": 16
+          }
+        },
+        "points": [
+          {
+            "x": 12,
+            "y": 48,
+            "pressure": 1
+          },
+          {
+            "x": 116,
+            "y": 48,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 24,
+            "width": 128,
+            "x": 0,
+            "y": 36
+          },
+          "dabs": 131,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "ink-pen",
+        "color": "#2563eb",
+        "brush": {
+          "tip": {
+            "size": 16
+          }
+        },
+        "points": [
+          {
+            "x": 12,
+            "y": 72,
+            "pressure": 1
+          },
+          {
+            "x": 116,
+            "y": 72,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 24,
+            "width": 128,
+            "x": 0,
+            "y": 60
+          },
+          "dabs": 131,
+          "layerId": "@1",
+          "portalExits": [],
+          "strokeId": "s3"
+        }
+      }
+    },
+    {
+      "tool": "add_layer",
+      "arguments": {
+        "name": "Crystal"
+      },
+      "expect": {
+        "result": {
+          "active": true,
+          "blend": "normal",
+          "bounds": null,
+          "clipped": false,
+          "depth": 0,
+          "id": "@2",
+          "locks": {},
+          "name": "Crystal",
+          "opacity": 1,
+          "parentId": null,
+          "type": "pixel",
+          "visible": true
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "prism-paint",
+        "seed": 7,
+        "points": [
+          {
+            "x": 28,
+            "y": 18,
+            "pressure": 0.9
+          },
+          {
+            "x": 46,
+            "y": 48,
+            "pressure": 1
+          },
+          {
+            "x": 30,
+            "y": 78,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 98,
+            "width": 50,
+            "x": 9,
+            "y": -1
+          },
+          "dabs": 60,
+          "layerId": "@2",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#1f2937"
+          },
+          "portalExits": [],
+          "strokeId": "s4"
+        },
+        "pixels": {
+          "file": "png/prism-refraction.5.png",
+          "width": 128,
+          "height": 96,
+          "sha256": "a0ff8d1fdd8db2eaebbbe23ff799ae2861191637e5907fd842f1a1b8210bc975",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "crystal-lens",
+        "seed": 13,
+        "points": [
+          {
+            "x": 76,
+            "y": 22,
+            "pressure": 0.9
+          },
+          {
+            "x": 96,
+            "y": 50,
+            "pressure": 1
+          },
+          {
+            "x": 82,
+            "y": 78,
+            "pressure": 0.9
+          }
+        ]
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 83,
+            "width": 41,
+            "x": 62,
+            "y": 8
+          },
+          "dabs": 57,
+          "layerId": "@2",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#1f2937"
+          },
+          "portalExits": [],
+          "strokeId": "s5"
+        },
+        "pixels": {
+          "file": "png/prism-refraction.6.png",
+          "width": 128,
+          "height": 96,
+          "sha256": "4da507016e93c07c9f86fa94ecbdfd42bccbfb41dd29c725250687d47b59e6ed",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_view_tilt",
+      "arguments": {
+        "x": 0.45,
+        "y": -0.35
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "x": 0.45,
+          "y": -0.35
+        },
+        "pixels": {
+          "file": "png/prism-refraction.7.png",
+          "width": 128,
+          "height": 96,
+          "sha256": "56c8520a77f3c1c10486a86bae30049e4491fa4572fcb7f784af7d39d841eb4c",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "list_layers",
+      "reload": true,
+      "document": true,
+      "pixels": true,
+      "expect": {
+        "result": {
+          "activeLayerId": "@2",
+          "layers": [
+            {
+              "active": true,
+              "blend": "normal",
+              "bounds": null,
+              "clipped": false,
+              "depth": 0,
+              "id": "@2",
+              "locks": {},
+              "name": "Crystal",
+              "opacity": 1,
+              "parentId": null,
+              "type": "pixel",
+              "visible": true
+            },
+            {
+              "active": false,
+              "blend": "normal",
+              "bounds": {
+                "height": 68,
+                "width": 124,
+                "x": 2,
+                "y": 14
+              },
+              "clipped": false,
+              "depth": 0,
+              "id": "@1",
+              "locks": {},
+              "name": "Layer 1",
+              "opacity": 1,
+              "parentId": null,
+              "type": "pixel",
+              "visible": true
+            }
+          ]
+        },
+        "loaded": [],
+        "document": {
+          "document": {
+            "activeLayerId": "@2",
+            "assets": {
+              "@1": "pixerate-asset:vm-21i2u9p5ccr"
+            },
+            "dpi": 300,
+            "format": "pixerate-paint",
+            "guides": {
+              "perspective": {
+                "enabled": false,
+                "points": [],
+                "snap": true
+              },
+              "references": [],
+              "stencils": [],
+              "symmetry": {
+                "center": {
+                  "x": 64,
+                  "y": 48
+                },
+                "mirror": true,
+                "mode": "off",
+                "rotation": 0,
+                "segments": 6
+              },
+              "tracing": null
+            },
+            "height": 96,
+            "layerChannels": {
+              "@2": {
+                "height": "pixerate-asset:336-5wf18j27yn",
+                "material": "pixerate-asset:4a6-27vzxeiq9un",
+                "rect": {
+                  "height": 256,
+                  "width": 256,
+                  "x": 0,
+                  "y": 0
+                },
+                "refraction": "pixerate-asset:2iu-1l5b8tsyn5e"
+              }
+            },
+            "layers": [
+              {
+                "asset": "@1",
+                "blend": "normal",
+                "id": "@1",
+                "name": "Layer 1",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true,
+                "x": 2,
+                "y": 14
+              },
+              {
+                "blend": "normal",
+                "id": "@2",
+                "name": "Crystal",
+                "offset": {
+                  "x": 0,
+                  "y": 0
+                },
+                "opacity": 1,
+                "type": "pixel",
+                "visible": true
+              }
+            ],
+            "paper": {
+              "absorption": 0.3,
+              "color": "#ffffff",
+              "depth": 0,
+              "dry": {
+                "contrast": 1,
+                "invert": false
+              },
+              "family": "smooth",
+              "name": "Smooth bristol",
+              "pattern": "smooth",
+              "permeability": 0.2,
+              "preset": "smooth",
+              "roughness": 0.05,
+              "scale": 1,
+              "seed": 1,
+              "shading": 0,
+              "tiling": "mirror",
+              "wet": {
+                "contrast": 1,
+                "invert": false
+              }
+            },
+            "strokeTails": {
+              "@1": {
+                "base": null,
+                "ids": [
+                  "s1",
+                  "s2",
+                  "s3"
+                ]
+              }
+            },
+            "strokes": [
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 16,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#ef4444",
+                "id": "s1",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 12,
+                    "y": 24
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 116,
+                    "y": 24
+                  }
+                ],
+                "seed": 301794027
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 16,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#22c55e",
+                "id": "s2",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 12,
+                    "y": 48
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 116,
+                    "y": 48
+                  }
+                ],
+                "seed": 992653278
+              },
+              {
+                "brush": {
+                  "dynamics": {
+                    "minSize": 0.25,
+                    "pressureSmoothing": 0.4,
+                    "smoothing": 0.5,
+                    "velocitySize": -0.45
+                  },
+                  "id": "ink-pen",
+                  "kind": "mark",
+                  "medium": "ink",
+                  "name": "Ink pen",
+                  "tip": {
+                    "shape": "round",
+                    "size": 16,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#2563eb",
+                "id": "s3",
+                "layerId": "@1",
+                "points": [
+                  {
+                    "pressure": 1,
+                    "x": 12,
+                    "y": 72
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 116,
+                    "y": 72
+                  }
+                ],
+                "seed": 1453580012
+              },
+              {
+                "brush": {
+                  "behaviour": {
+                    "surface": "thick",
+                    "thick": {
+                      "applicator": "prism",
+                      "drag": 0.08,
+                      "gloss": 0.96,
+                      "load": 1,
+                      "refraction": 0.96,
+                      "thickness": 0.88
+                    }
+                  },
+                  "dynamics": {
+                    "minSize": 0.5,
+                    "rotation": "stroke",
+                    "smoothing": 0.35
+                  },
+                  "id": "prism-paint",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Prism paint",
+                  "tip": {
+                    "angle": 90,
+                    "hardness": 0.9,
+                    "roundness": 0.5,
+                    "shape": "flat",
+                    "size": 28,
+                    "spacing": 0.04
+                  }
+                },
+                "color": "#1f2937",
+                "id": "s4",
+                "layerId": "@2",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.12156862745098039,
+                    0.1607843137254902,
+                    0.21568627450980393
+                  ]
+                },
+                "points": [
+                  {
+                    "pressure": 0.9,
+                    "x": 28,
+                    "y": 18
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 46,
+                    "y": 48
+                  },
+                  {
+                    "pressure": 0.9,
+                    "x": 30,
+                    "y": 78
+                  }
+                ],
+                "seed": 7
+              },
+              {
+                "brush": {
+                  "behaviour": {
+                    "surface": "thick",
+                    "thick": {
+                      "applicator": "gloop",
+                      "drag": 0.05,
+                      "gloss": 0.98,
+                      "load": 1,
+                      "refraction": 0.96,
+                      "thickness": 0.85
+                    }
+                  },
+                  "dynamics": {
+                    "minSize": 0.45,
+                    "smoothing": 0.4
+                  },
+                  "id": "crystal-lens",
+                  "kind": "mark",
+                  "medium": "paint",
+                  "name": "Crystal lens",
+                  "tip": {
+                    "hardness": 0.9,
+                    "shape": "round",
+                    "size": 22,
+                    "spacing": 0.05
+                  }
+                },
+                "color": "#1f2937",
+                "id": "s5",
+                "layerId": "@2",
+                "load": {
+                  "amount": 1,
+                  "pickup": null,
+                  "reservoir": [
+                    0.12156862745098039,
+                    0.1607843137254902,
+                    0.21568627450980393
+                  ]
+                },
+                "points": [
+                  {
+                    "pressure": 0.9,
+                    "x": 76,
+                    "y": 22
+                  },
+                  {
+                    "pressure": 1,
+                    "x": 96,
+                    "y": 50
+                  },
+                  {
+                    "pressure": 0.9,
+                    "x": 82,
+                    "y": 78
+                  }
+                ],
+                "seed": 13
+              }
+            ],
+            "swatches": [
+              {
+                "color": "#f7f5ee",
+                "name": "Warm white"
+              },
+              {
+                "color": "#f3d23a",
+                "name": "Lemon yellow"
+              },
+              {
+                "color": "#c8912f",
+                "name": "Yellow ochre"
+              },
+              {
+                "color": "#d23a2a",
+                "name": "Warm red"
+              },
+              {
+                "color": "#9e1f3d",
+                "name": "Crimson"
+              },
+              {
+                "color": "#8a4a2b",
+                "name": "Burnt earth"
+              },
+              {
+                "color": "#2f3f9e",
+                "name": "Deep blue"
+              },
+              {
+                "color": "#1d6f8f",
+                "name": "Cool blue"
+              },
+              {
+                "color": "#4f6e2c",
+                "name": "Leaf green"
+              },
+              {
+                "color": "#25221f",
+                "name": "Warm black"
+              }
+            ],
+            "unloggedComplete": true,
+            "version": 2,
+            "width": 128
+          },
+          "format": "pixerate.editor-document",
+          "formatVersion": 1,
+          "kind": "paint"
+        },
+        "pixels": {
+          "file": "png/prism-refraction.8.png",
+          "width": 128,
+          "height": 96,
+          "sha256": "56c8520a77f3c1c10486a86bae30049e4491fa4572fcb7f784af7d39d841eb4c",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}

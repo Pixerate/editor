@@ -1,5 +1,25 @@
 # @pixerate/swift
 
+## 0.146.0
+
+### Minor Changes
+
+- e6f2254: Add optical refractive prism paint (`impasto.refraction` / `ThickChannels.refraction`) with a faceted `prism` applicator, 6-band Cauchy Snell spectral dispersion over cached `RefractionBackdrop` layers, updated `prism-paint` preset, new `crystal-lens` preset, UI `Refraction` slider, and full TypeScript/Swift parity.
+
+## 0.145.0
+
+### Minor Changes
+
+- 64f6aef: Add sculptural heavy impasto paint (`behaviour.thick.sculpt` / `impasto.sculpt` and `applicator: 'trowel'`) with cast shadows, cavity AO creases, 5×5 normals, curvature-boosted wet gloss, across-tip trowel marbling, and presets `heavy-impasto`, `heavy-trowel`, and `heavy-mound`.
+
+## 0.144.0
+
+### Minor Changes
+
+- 0f0cc79: Molten encaustic wax drips on a tilted canvas. Instead of spreading downhill as an even film that thinned to a translucent glaze within about 10 px, the wax sags to its downhill edge, carrying its colour, and breaks into a few seeded drips (`waxDripLane`, the same canvas and tilt always give the same ones) that run straight downhill as opaque beads with an opaque trail while the canvas under them stays past the melt point. Runnier wax drips sooner and faster (Wax glaze furthest, Beeswax impasto barely sags); drips stop on a cool canvas or when the wax feeding them is spent, and volume is kept. With the heat held on an upright canvas, flow-1 wax drips 100 px or more within a few hundred passes. Flat canvases behave as before. New exports: `waxDripLane`, `waxDripBead`, `WaxDripLane`. The Swift engine matches the TypeScript pixels; the `encaustic` scenario gains an upright drip step.
+
+  Also: the optional `prosemirror-markdown` peer is pinned to `1.14.0`. Version 1.14.1 drops the opening `**` of bold text that holds an escaped pipe in a GFM table cell, and changes how heading cross-references survive a markdown round trip. The pin will be loosened once a later release passes those round trips.
+
 ## 0.143.1
 
 ### Patch Changes

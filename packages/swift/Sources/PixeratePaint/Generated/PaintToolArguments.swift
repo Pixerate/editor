@@ -897,7 +897,7 @@ public struct SetBrushArguments: Sendable {
     public var glitter: JSONValue?
     /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
     public var puff: JSONValue?
-    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated.
+    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
     /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
     public var flock: JSONValue?
@@ -4449,6 +4449,8 @@ public struct PreviewBrushArguments: Sendable {
     public var height: Int?
     /// Paint colour #rrggbb, drawn as given (default: the brush's own default colour resolved for the paper, else a colour for its medium, kept readable on the paper).
     public var color: String?
+    /// Paper preset id from list_papers to draw on (default the canvas's paper).
+    public var paper: String?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
@@ -4456,6 +4458,7 @@ public struct PreviewBrushArguments: Sendable {
         width = try args.integer("width")
         height = try args.integer("height")
         color = try args.string("color")
+        paper = try args.string("paper")
     }
 }
 
@@ -4555,7 +4558,7 @@ public struct CreateBrushArguments: Sendable {
     public var glitter: JSONValue?
     /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
     public var puff: JSONValue?
-    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated.
+    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
     /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
     public var flock: JSONValue?
@@ -4769,7 +4772,7 @@ public struct UpdateBrushArguments: Sendable {
     public var glitter: JSONValue?
     /// Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat (paint_heat, advance_heat, a heated surface) passes its threshold, like fabric puff paint under a heat gun.
     public var puff: JSONValue?
-    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated.
+    /// Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated.
     public var encaustic: JSONValue?
     /// Flocked velvet: a fuzzy, matte pile of fibres laid in the direction of each stroke, with a soft sheen that shifts as the light or view tilt changes; pile brushed different ways catches the light differently (light along the pile, darker against it).
     public var flock: JSONValue?

@@ -369,12 +369,16 @@ export interface BrushThick {
   applicator?: ImpastoTool;
   /** Relief per stroke (default 0.6). */
   thickness?: number;
+  /** Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0). */
+  sculpt?: number;
   /** Shine (default 0.4). */
   gloss?: number;
   /** Metallic highlights (default 0). */
   metallic?: number;
   /** Environment reflection strength: mirrors surrounding painted canvas and studio lighting (0..1, default 0). */
   reflection?: number;
+  /** Optical Snell refraction & chromatic dispersion: bends and splits underlying paint into rainbow spectra (0..1, default 0). */
+  refraction?: number;
   /** Paint loading (default 0.9). */
   load?: number;
   /** Thinner (default 0). */

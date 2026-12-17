@@ -8,5 +8,6 @@ export default defineConfig({
   resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
   test: {
     environment: 'jsdom',
+    setupFiles: ['tests/setup-pointer-capture.ts'],
   },
 });

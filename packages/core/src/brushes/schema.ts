@@ -259,11 +259,13 @@ const WET = object('Wet surface (watercolour, gouache, wet oil) and the wet tool
 });
 
 const THICK = object('Thick surface (impasto: paint with relief, lit by the canvas lighting). Missing fields take their defaults.', {
-  applicator: oneOf(IMPASTO_TOOLS, 'What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead.'),
+  applicator: oneOf(IMPASTO_TOOLS, 'What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge.'),
   thickness: unit('How far the paint stands up (default 0.6).'),
+  sculpt: unit('Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0).'),
   gloss: unit('Shine: 0 matte .. 1 wet-looking gloss (default 0.4).'),
   metallic: unit('Metallic: highlights take the paint colour, gold, copper, silver (default 0).'),
   reflection: unit('Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0).'),
+  refraction: unit('Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0).'),
   load: unit('Paint loading: 1 never runs out; lower, the stroke thins as the brush empties (default 0.9).'),
   thinner: unit('Thinner: flatter, more transparent paint (default 0).'),
   drag: unit('Knife and brush: how much of the paint under the tool is dragged along (default 0.4).'),
@@ -345,9 +347,9 @@ const FLOCK = object('Flocked velvet: a fuzzy, matte pile of fibres laid in the 
   crush: unit('How much the pile direction varies in patches, 0..1 (default 0; crushed velvet is high).'),
 });
 
-const ENCAUSTIC = object('Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface "thick"). Paint editor only.', {
+const ENCAUSTIC = object('Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface "thick"). Paint editor only.', {
   melt: num(0.05, 0.95, 'Canvas temperature at which it melts, 0.05..0.95 (default 0.4; paint_heat lays 1 at its centre, falling off to its radius).'),
-  flow: unit('How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke).'),
+  flow: unit('How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster).'),
   blend: unit('How much neighbouring colours mix when molten, 0..1 (default 0.5).'),
 });
 

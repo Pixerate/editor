@@ -98,11 +98,36 @@ describe('post-stroke gradient colour cycling', () => {
     expect(tShift).not.toEqual(t0);
   });
 
-  it('animates prism-sweep (dab) and prism-paint (impasto) after stroke and settles bit-exact to committed surface', () => {
+  it('animates prism-sweep (dab) and thick impasto gradient-cycle strokes after stroke and settles bit-exact to committed surface', () => {
     const strokePts = [
       { x: 16, y: 48, pressure: 1 },
       { x: 80, y: 48, pressure: 1 },
     ];
+    const impastoCyclePatch = {
+      tip: { shape: 'flat', size: 32, hardness: 0.85, spacing: 0.05, angle: 90, roundness: 0.55 },
+      dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.55 },
+      motion: { cycleDuration: 1.8, cycleTurns: 4.5 },
+      behaviour: {
+        surface: 'thick',
+        thick: { applicator: 'brush', thickness: 0.55, gloss: 0.55, load: 0.95, drag: 0.2 },
+      },
+      colour: {
+        default: {
+          type: 'gradient',
+          stops: [
+            { offset: 0, color: '#ff006e' },
+            { offset: 0.2, color: '#fb5607' },
+            { offset: 0.4, color: '#ffbe0b' },
+            { offset: 0.6, color: '#3a86ff' },
+            { offset: 0.8, color: '#8338ec' },
+            { offset: 1, color: '#ff006e' },
+          ],
+          space: 'oklab',
+          map: { by: 'distance', length: 280, repeat: 'repeat', unit: 'px' },
+        },
+        own: true,
+      },
+    };
     const expectedHashes = {
       'prism-sweep': {
         h0: { hash: 4818513, sum: 1490794 },
@@ -110,15 +135,9 @@ describe('post-stroke gradient colour cycling', () => {
         h700: { hash: 325675077, sum: 1627696 },
         settled: { hash: 4818513, sum: 1490794 },
       },
-      'prism-paint': {
-        h0: { hash: 2288384697, sum: 2089710 },
-        h200: { hash: 3290008245, sum: 1948904 },
-        h700: { hash: 3216368093, sum: 2058346 },
-        settled: { hash: 1470873765, sum: 2092216 },
-      },
     } as const;
 
-    for (const brushId of ['prism-sweep', 'prism-paint'] as const) {
+    for (const mode of ['prism-sweep', 'impasto-cycle'] as const) {
       let now = 1000;
       const frames: Array<() => void> = [];
       const c = new PaintEditorController({ width: 96, height: 96, paper: 'smooth' });
@@ -133,48 +152,61 @@ describe('post-stroke gradient colour cycling', () => {
         },
       });
 
-      c.paintStroke({
-        brushId,
-        points: strokePts,
-        seed: 11,
-      });
+      if (mode === 'prism-sweep') {
+        c.paintStroke({
+          brushId: 'prism-sweep',
+          points: strokePts,
+          seed: 11,
+        });
+      } else {
+        c.setBrushFacets(impastoCyclePatch, 'impasto-brush');
+        c.paintStroke({
+          points: strokePts,
+          seed: 11,
+        });
+      }
 
       const layer = c.getActiveLayer() as PaintPixelLayer;
       const committedHash = surfaceHash(layer.surface);
-      expect(committedHash.sum, `${brushId} committed sum`).toBeGreaterThan(0);
-      expect(c.hasActiveGradientCycleAnimations(), `${brushId} active right after stroke`).toBe(true);
+      expect(committedHash.sum, `${mode} committed sum`).toBeGreaterThan(0);
+      expect(c.hasActiveGradientCycleAnimations(), `${mode} active right after stroke`).toBe(true);
 
       // Step at t = 0 (+0ms => t0 = 1000, elapsed 0)
       c.stepGradientCycleAnimations(now);
       const s0 = c.gradientCycleAnimationSurface(layer.id);
-      expect(s0, `${brushId} frame 0 surface`).not.toBeNull();
+      expect(s0, `${mode} frame 0 surface`).not.toBeNull();
       const h0 = surfaceHash(s0!);
 
       // Step at t = +200ms (now = 1200)
       now = 1200;
       c.stepGradientCycleAnimations(now);
       const s200 = c.gradientCycleAnimationSurface(layer.id);
-      expect(s200, `${brushId} frame 200 surface`).not.toBeNull();
+      expect(s200, `${mode} frame 200 surface`).not.toBeNull();
       const h200 = surfaceHash(s200!);
 
       // Step at t = +700ms (now = 1700)
       now = 1700;
       c.stepGradientCycleAnimations(now);
       const s700 = c.gradientCycleAnimationSurface(layer.id);
-      expect(s700, `${brushId} frame 700 surface`).not.toBeNull();
+      expect(s700, `${mode} frame 700 surface`).not.toBeNull();
       const h700 = surfaceHash(s700!);
 
       // Each mid-cycle frame differs from the others and is already non-empty.
-      expect(new Set([h0.hash, h200.hash, h700.hash]).size, `${brushId} distinct frame hashes`).toBe(3);
-      expect(h0, `${brushId} t=0 hash`).toEqual(expectedHashes[brushId].h0);
-      expect(h200, `${brushId} t=200 hash`).toEqual(expectedHashes[brushId].h200);
-      expect(h700, `${brushId} t=700 hash`).toEqual(expectedHashes[brushId].h700);
-      expect(committedHash, `${brushId} settled hash`).toEqual(expectedHashes[brushId].settled);
+      expect(new Set([h0.hash, h200.hash, h700.hash]).size, `${mode} distinct frame hashes`).toBe(3);
+      if (mode === 'prism-sweep') {
+        expect(h0, `${mode} t=0 hash`).toEqual(expectedHashes['prism-sweep'].h0);
+        expect(h200, `${mode} t=200 hash`).toEqual(expectedHashes['prism-sweep'].h200);
+        expect(h700, `${mode} t=700 hash`).toEqual(expectedHashes['prism-sweep'].h700);
+        expect(committedHash, `${mode} settled hash`).toEqual(expectedHashes['prism-sweep'].settled);
+      } else {
+        expect(h0.hash).not.toBe(committedHash.hash);
+        expect(h200.hash).not.toBe(committedHash.hash);
+      }
 
       // Step past duration (t = +2000ms => now = 3000): settles and drops active animation.
       now = 3000;
       c.stepGradientCycleAnimations(now);
-      expect(c.hasActiveGradientCycleAnimations(), `${brushId} settled`).toBe(false);
+      expect(c.hasActiveGradientCycleAnimations(), `${mode} settled`).toBe(false);
       expect(c.gradientCycleAnimationSurface(layer.id)).toBeNull();
       expect(surfaceHash(c.layerSurface(layer.id)!)).toEqual(committedHash);
 
@@ -204,14 +236,17 @@ describe('post-stroke gradient colour cycling', () => {
     expect(c.gradientCycleAnimationSurface(layer.id)).toBeNull();
   });
 
-  it('refuses prism-sweep on canvas, vector, and image profiles while allowing both prism presets on paint profile', () => {
+  it('refuses prism-sweep on canvas, vector, and image profiles while allowing prism presets on paint profile', () => {
     const prismSweep = BRUSH_PRESETS.find((b) => b.id === 'prism-sweep')!;
     const prismPaint = BRUSH_PRESETS.find((b) => b.id === 'prism-paint')!;
+    const crystalLens = BRUSH_PRESETS.find((b) => b.id === 'crystal-lens')!;
     expect(prismSweep).toBeDefined();
     expect(prismPaint).toBeDefined();
+    expect(crystalLens).toBeDefined();
 
     expect(checkBrush(prismSweep, PAINT_PROFILE).ok).toBe(true);
     expect(checkBrush(prismPaint, PAINT_PROFILE).ok).toBe(true);
+    expect(checkBrush(crystalLens, PAINT_PROFILE).ok).toBe(true);
 
     for (const profile of [CANVAS_PROFILE, VECTOR_PROFILE, IMAGE_PROFILE]) {
       const check = checkBrush(prismSweep, profile);

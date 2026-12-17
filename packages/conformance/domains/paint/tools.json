@@ -3151,15 +3151,23 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
@@ -3178,6 +3186,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",
@@ -3486,7 +3500,7 @@
               },
               "encaustic": {
                 "type": "object",
-                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                 "properties": {
                   "melt": {
                     "type": "number",
@@ -3498,7 +3512,7 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
                   },
                   "blend": {
                     "type": "number",
@@ -6090,15 +6104,23 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -6117,6 +6139,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -6425,7 +6453,7 @@
                   },
                   "encaustic": {
                     "type": "object",
-                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                     "properties": {
                       "melt": {
                         "type": "number",
@@ -6437,7 +6465,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
                       },
                       "blend": {
                         "type": "number",
@@ -8774,15 +8802,23 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -8801,6 +8837,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -9109,7 +9151,7 @@
                   },
                   "encaustic": {
                     "type": "object",
-                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                     "properties": {
                       "melt": {
                         "type": "number",
@@ -9121,7 +9163,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
                       },
                       "blend": {
                         "type": "number",
@@ -11675,15 +11717,23 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -11702,6 +11752,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -12010,7 +12066,7 @@
                   },
                   "encaustic": {
                     "type": "object",
-                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                     "properties": {
                       "melt": {
                         "type": "number",
@@ -12022,7 +12078,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
                       },
                       "blend": {
                         "type": "number",
@@ -14258,15 +14314,23 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -14285,6 +14349,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -14593,7 +14663,7 @@
                   },
                   "encaustic": {
                     "type": "object",
-                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                    "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                     "properties": {
                       "melt": {
                         "type": "number",
@@ -14605,7 +14675,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                        "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
                       },
                       "blend": {
                         "type": "number",
@@ -19609,7 +19679,7 @@
         {
           "name": "paint_heat",
           "title": "Warm or cool the canvas",
-          "description": "Applies a heat brush along points on the document’s coarse heat field (radius in document pixels, default 24; temperature 0 cools .. 1 warms, default 1). Thermochromic strokes (thermochromic.hotColor) shift smoothly toward their hot colour where local temperature crosses their threshold, wet paint under hot tiles (temperature >= 0.5) dries in place, and puff paint (the puff brush facet) puffs where the heat passes its threshold, swelling into raised matte foam for good, and encaustic wax (the encaustic brush facet) melts where the heat passes its melt point: its relief slumps and levels, neighbouring wax colours blend, and it runs out of its stroke onto the bare paper or paint around it (thinning as it spreads, further the higher its flow, downhill on a tilted canvas: set_canvas_tilt), ending glossier (it sets again as it cools and melts again when reheated). One undo step. Returns the heat field stats (max, mean, hotCells, bounds), any dried wet layers, puffed: the layers whose puff paint puffed (layerId, bounds in document pixels, pixels), and melted: the layers whose wax melted, each with layerId, bounds (document pixels, covering the wax that ran out), pixels (how many were molten) and ran (how many pixels with no wax the molten wax ran onto).",
+          "description": "Applies a heat brush along points on the document’s coarse heat field (radius in document pixels, default 24; temperature 0 cools .. 1 warms, default 1). Thermochromic strokes (thermochromic.hotColor) shift smoothly toward their hot colour where local temperature crosses their threshold, wet paint under hot tiles (temperature >= 0.5) dries in place, and puff paint (the puff brush facet) puffs where the heat passes its threshold, swelling into raised matte foam for good, and encaustic wax (the encaustic brush facet) melts where the heat passes its melt point: its relief slumps and levels, neighbouring wax colours blend, and it runs out of its stroke onto the bare paper or paint around it (thinning as it spreads, further the higher its flow; on a tilted canvas, set_canvas_tilt, it gathers at its downhill edge into a few seeded drips that run downhill as opaque beads while the canvas under them stays past the melt point), ending glossier (it sets again as it cools and melts again when reheated). One undo step. Returns the heat field stats (max, mean, hotCells, bounds), any dried wet layers, puffed: the layers whose puff paint puffed (layerId, bounds in document pixels, pixels), and melted: the layers whose wax melted, each with layerId, bounds (document pixels, covering the wax that ran out), pixels (how many were molten) and ran (how many pixels with no wax the molten wax ran onto).",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -22678,15 +22748,23 @@
                                     "tube",
                                     "knife",
                                     "roller",
-                                    "gloop"
+                                    "gloop",
+                                    "trowel",
+                                    "prism"
                                   ],
-                                  "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                                  "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                                 },
                                 "thickness": {
                                   "type": "number",
                                   "minimum": 0,
                                   "maximum": 1,
                                   "description": "How far the paint stands up (default 0.6)."
+                                },
+                                "sculpt": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                                 },
                                 "gloss": {
                                   "type": "number",
@@ -22705,6 +22783,12 @@
                                   "minimum": 0,
                                   "maximum": 1,
                                   "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                                },
+                                "refraction": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                                 },
                                 "load": {
                                   "type": "number",
@@ -23013,7 +23097,7 @@
                         },
                         "encaustic": {
                           "type": "object",
-                          "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                          "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                           "properties": {
                             "melt": {
                               "type": "number",
@@ -23025,7 +23109,7 @@
                               "type": "number",
                               "minimum": 0,
                               "maximum": 1,
-                              "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                              "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
                             },
                             "blend": {
                               "type": "number",
@@ -27511,7 +27595,7 @@
         {
           "name": "preview_brush",
           "title": "Preview a brush",
-          "description": "Draws a sample S-stroke with a brush (by id) on a plain background and returns it as an image, to see a brush before painting with it or after create_brush / update_brush. Without color it draws in the brush's own default colour (a light / dark pair takes the side for the paper it is drawn on), else a colour for its medium, made darker or lighter until it reads on that paper, as the brush panel shows it. Returns the image plus id, width, height and color: the #rrggbb it drew in. Changes nothing.",
+          "description": "Draws a sample S-stroke with a brush (by id) on a plain background and returns it as an image, to see a brush before painting with it or after create_brush / update_brush. Where the host has papers, it draws on the canvas's paper, or on another one by preset id (paper) to see how the brush lands on it, without changing the canvas. Without color it draws in the brush's own default colour (a light / dark pair takes the side for the paper it is drawn on), else a colour for its medium, made darker or lighter until it reads on that paper, as the brush panel shows it. Returns the image plus id, width, height and color: the #rrggbb it drew in. Changes nothing.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -27536,6 +27620,11 @@
                 "type": "string",
                 "pattern": "^#[0-9a-fA-F]{6}$",
                 "description": "Paint colour #rrggbb, drawn as given (default: the brush's own default colour resolved for the paper, else a colour for its medium, kept readable on the paper)."
+              },
+              "paper": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "Paper preset id from list_papers to draw on (default the canvas's paper). The canvas is not changed."
               }
             },
             "required": [
@@ -28567,15 +28656,23 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
@@ -28594,6 +28691,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",
@@ -28902,7 +29005,7 @@
               },
               "encaustic": {
                 "type": "object",
-                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                 "properties": {
                   "melt": {
                     "type": "number",
@@ -28914,7 +29017,7 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
                   },
                   "blend": {
                     "type": "number",
@@ -31046,15 +31149,23 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
@@ -31073,6 +31184,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",
@@ -31381,7 +31498,7 @@
               },
               "encaustic": {
                 "type": "object",
-                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (downhill on a tilted canvas, thinning as it goes) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
+                "description": "Encaustic wax: thick paint that melts where the canvas heat (paint_heat, advance_heat) passes its melt point, flows (its relief slumps and levels), blends with neighbouring wax and runs out of its stroke onto neighbouring bare paper or paint (thinning as it goes; on a tilted canvas it gathers at its downhill edge into a few opaque drips that run downhill while the canvas under them stays hot) while molten, and sets again as it cools; it melts again whenever reheated. Thick paint only (behaviour.surface \"thick\"). Paint editor only.",
                 "properties": {
                   "melt": {
                     "type": "number",
@@ -31393,7 +31510,7 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke)."
+                    "description": "How runny it is when molten, 0..1 (default 0.6): how fast its relief slumps and levels, and how far it runs out of its stroke (it spreads until it is down to a floor of 3 height levels at 1, 33 at 0.5, 123 at 0; 0.9 runs, 0.3 hardly leaves its stroke; on a tilted canvas runnier wax also drips sooner and faster)."
                   },
                   "blend": {
                     "type": "number",

@@ -1,5 +1,43 @@
 # @pixerate/editor
 
+## 0.426.1
+
+### Patch Changes
+
+- 1fc6a6d: The paint-from-reference skill says `preview_brush` can show a paint on another paper with `paper` while the paper is still being chosen.
+
+## 0.426.0
+
+### Minor Changes
+
+- e6f2254: Add optical refractive prism paint (`impasto.refraction` / `ThickChannels.refraction`) with a faceted `prism` applicator, 6-band Cauchy Snell spectral dispersion over cached `RefractionBackdrop` layers, updated `prism-paint` preset, new `crystal-lens` preset, UI `Refraction` slider, and full TypeScript/Swift parity.
+
+## 0.425.0
+
+### Minor Changes
+
+- a1be4d3: `preview_brush` takes an optional `paper`: a preset id from `list_papers` to draw the sample stroke on instead of the canvas's paper, so an agent can see how a paint lands on cotton canvas, black card or any other paper before choosing it. The canvas is not changed. The default colour is chosen to read on that paper, and an unknown id is refused with the closest ones. In TypeScript and Swift; a host whose renderer draws on one paper only refuses `paper`.
+
+## 0.424.1
+
+### Patch Changes
+
+- 4bdf179: The `pixerate-paint-from-reference` skill now has the painter look at a `preview_brush` of each unfamiliar or competing paint, in the colour planned for the zone and on the canvas's own paper, before choosing it, instead of choosing by name and description alone.
+
+## 0.424.0
+
+### Minor Changes
+
+- 64f6aef: Add sculptural heavy impasto paint (`behaviour.thick.sculpt` / `impasto.sculpt` and `applicator: 'trowel'`) with cast shadows, cavity AO creases, 5×5 normals, curvature-boosted wet gloss, across-tip trowel marbling, and presets `heavy-impasto`, `heavy-trowel`, and `heavy-mound`.
+
+## 0.423.0
+
+### Minor Changes
+
+- 0f0cc79: Molten encaustic wax drips on a tilted canvas. Instead of spreading downhill as an even film that thinned to a translucent glaze within about 10 px, the wax sags to its downhill edge, carrying its colour, and breaks into a few seeded drips (`waxDripLane`, the same canvas and tilt always give the same ones) that run straight downhill as opaque beads with an opaque trail while the canvas under them stays past the melt point. Runnier wax drips sooner and faster (Wax glaze furthest, Beeswax impasto barely sags); drips stop on a cool canvas or when the wax feeding them is spent, and volume is kept. With the heat held on an upright canvas, flow-1 wax drips 100 px or more within a few hundred passes. Flat canvases behave as before. New exports: `waxDripLane`, `waxDripBead`, `WaxDripLane`. The Swift engine matches the TypeScript pixels; the `encaustic` scenario gains an upright drip step.
+
+  Also: the optional `prosemirror-markdown` peer is pinned to `1.14.0`. Version 1.14.1 drops the opening `**` of bold text that holds an escaped pipe in a GFM table cell, and changes how heading cross-references survive a markdown round trip. The pin will be loosened once a later release passes those round trips.
+
 ## 0.422.0
 
 ### Minor Changes
