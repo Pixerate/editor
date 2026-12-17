@@ -79,14 +79,14 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       name: 'set_lighting',
       title: 'Move the light',
       description:
-        'Sets where the light comes from for thick paint (impasto relief), thin-film iridescence and metallic paper: azimuth (degrees clockwise from the top of the canvas; 315 is top left), elevation (5 grazing, deep shadows .. 90 straight on, no relief), relief (0 flat .. 1 strong) and emissiveCast (0..1, how strongly visible light-paint strokes illuminate and cast shadows onto thick relief; default 0). Nothing is repainted: the relief and iridescence are lit at render time. Saved with the document, not an undo step. Returns the lighting.',
+        'Sets where the light comes from for thick paint (impasto relief), thin-film iridescence and metallic paper: azimuth (degrees clockwise from the top of the canvas; 315 is top left), elevation (5 grazing, deep shadows .. 90 straight on, no relief), relief (0 flat .. 1 strong) and emissiveCast (0..1, how strongly visible light-paint strokes light the paper and paint around them and cast shadows from thick relief; default 0). Nothing is repainted: the relief and iridescence are lit at render time. Saved with the document, not an undo step. Returns the lighting.',
       inputSchema: {
         type: 'object',
         properties: {
           azimuth: { type: 'number', minimum: -360, maximum: 360, description: 'Light direction in degrees clockwise from the top of the canvas (default 315).' },
           elevation: { type: 'number', minimum: 5, maximum: 90, description: 'Light height above the canvas in degrees (default 40).' },
           relief: { type: 'number', minimum: 0, maximum: 1, description: 'How strongly the relief shows (default 0.7).' },
-          emissiveCast: { type: 'number', minimum: 0, maximum: 1, description: 'How strongly painted light-emitting strokes cast coloured light and shadows onto thick relief, 0..1 (default 0).' },
+          emissiveCast: { type: 'number', minimum: 0, maximum: 1, description: 'How strongly painted light-emitting strokes cast coloured light onto the paper and paint around them, with shadows where there is relief, 0..1 (default 0).' },
         },
         additionalProperties: false,
       },
@@ -98,7 +98,7 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       name: 'set_point_light',
       title: 'Place or move the point light',
       description:
-        'Places or moves a 3D movable point light source over the canvas at (x, y) in document pixels, casting radial relief highlights and heightfield shadows across thick and sculptural paint. Saved with the document, not an undo step. Returns the updated lighting including point.',
+        'Places or moves a 3D movable point light source over the canvas at (x, y) in document pixels, lighting the paper and every visible paint layer near it: thin paint and paper brighten in its colour with distance, and thick and sculptural paint also take radial relief highlights and heightfield shadows. While it is on, the directional light drops to about a fifth, so the canvas away from it goes dark (raise radius or intensity to light more of it). Layers blended multiply, screen, darken, lighten, dodge, burn, watercolor, shadow or highlight are left unlit. Saved with the document, not an undo step. Returns the updated lighting including point.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -120,7 +120,7 @@ export function createPaintThickTools(c: PaintEditorController, options: { origi
       name: 'clear_point_light',
       title: 'Clear the point light',
       description:
-        'Removes the movable 3D point light source so thick and sculptural paint returns to global directional lighting only. Saved with the document, not an undo step. Returns the updated lighting.',
+        'Removes the movable 3D point light source so the paper and paint return to the directional light at full strength. Saved with the document, not an undo step. Returns the updated lighting.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       annotations: { title: 'Clear the point light', ...SET },
       handler: () => c.clearPointLight(),
