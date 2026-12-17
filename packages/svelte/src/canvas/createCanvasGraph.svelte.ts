@@ -174,8 +174,13 @@ export function createCanvasGraph<
         requestAnimationFrame(step);
       } else {
         // Animation completed: trigger final reactive update and change event, then any
-        // save that waited for it.
-        setNodes([...nodes]);
+        // save that waited for it. The landed node is a new object: Svelte Flow skips a node
+        // that is the object it last saw, and would leave it drawn short of its target.
+        setNodes(
+          nodes.map((n) =>
+            n.id === node.id ? { ...n, position: { ...targetPosition } } : n,
+          ),
+        );
         landed(node.id);
       }
     }

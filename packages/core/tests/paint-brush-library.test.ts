@@ -171,6 +171,19 @@ describe('the paint brush library tools', () => {
     expect(c.getStrokes()[0].brush.id).toBe('pink-highlighter');
   });
 
+  it('previews a brush on another paper without changing the canvas', async () => {
+    const { c, call } = setup();
+    const before = c.getState().document.paper.preset;
+    const own = await call('brushes__preview_brush', { id: 'crayon', width: 96, height: 32, color: '#7c3aed' });
+    const canvas = await call('brushes__preview_brush', { id: 'crayon', width: 96, height: 32, color: '#7c3aed', paper: 'cotton-canvas' });
+    expect(canvas.error).toBeNull();
+    expect(canvas.content[0]).toMatchObject({ type: 'image', mimeType: 'image/png' });
+    expect(canvas.data).toMatchObject({ paper: 'cotton-canvas', color: '#7c3aed' });
+    expect(canvas.content[0].data).not.toBe(own.content[0].data);
+    expect(c.getState().document.paper.preset).toBe(before);
+    expect((await call('brushes__preview_brush', { id: 'crayon', paper: 'cotton-canvass' })).error).toMatch(/No paper "cotton-canvass"\..*cotton-canvas.*list_papers/);
+  });
+
   it('refuses unknown brushes and patches with what to do', async () => {
     const { call } = setup();
     expect((await call('paint__set_brush', { id: 'highliter' })).error).toMatch(/Unknown brush "highliter"\. Closest: highlighter.*list_brush_presets/);

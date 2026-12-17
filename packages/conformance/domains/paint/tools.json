@@ -3151,15 +3151,23 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
@@ -3178,6 +3186,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",
@@ -6090,15 +6104,23 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -6117,6 +6139,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -8774,15 +8802,23 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -8801,6 +8837,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -11675,15 +11717,23 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -11702,6 +11752,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -14258,15 +14314,23 @@
                               "tube",
                               "knife",
                               "roller",
-                              "gloop"
+                              "gloop",
+                              "trowel",
+                              "prism"
                             ],
-                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                            "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                           },
                           "thickness": {
                             "type": "number",
                             "minimum": 0,
                             "maximum": 1,
                             "description": "How far the paint stands up (default 0.6)."
+                          },
+                          "sculpt": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                           },
                           "gloss": {
                             "type": "number",
@@ -14285,6 +14349,12 @@
                             "minimum": 0,
                             "maximum": 1,
                             "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                          },
+                          "refraction": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1,
+                            "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                           },
                           "load": {
                             "type": "number",
@@ -22678,15 +22748,23 @@
                                     "tube",
                                     "knife",
                                     "roller",
-                                    "gloop"
+                                    "gloop",
+                                    "trowel",
+                                    "prism"
                                   ],
-                                  "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                                  "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                                 },
                                 "thickness": {
                                   "type": "number",
                                   "minimum": 0,
                                   "maximum": 1,
                                   "description": "How far the paint stands up (default 0.6)."
+                                },
+                                "sculpt": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                                 },
                                 "gloss": {
                                   "type": "number",
@@ -22705,6 +22783,12 @@
                                   "minimum": 0,
                                   "maximum": 1,
                                   "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                                },
+                                "refraction": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1,
+                                  "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                                 },
                                 "load": {
                                   "type": "number",
@@ -27511,7 +27595,7 @@
         {
           "name": "preview_brush",
           "title": "Preview a brush",
-          "description": "Draws a sample S-stroke with a brush (by id) on a plain background and returns it as an image, to see a brush before painting with it or after create_brush / update_brush. Without color it draws in the brush's own default colour (a light / dark pair takes the side for the paper it is drawn on), else a colour for its medium, made darker or lighter until it reads on that paper, as the brush panel shows it. Returns the image plus id, width, height and color: the #rrggbb it drew in. Changes nothing.",
+          "description": "Draws a sample S-stroke with a brush (by id) on a plain background and returns it as an image, to see a brush before painting with it or after create_brush / update_brush. Where the host has papers, it draws on the canvas's paper, or on another one by preset id (paper) to see how the brush lands on it, without changing the canvas. Without color it draws in the brush's own default colour (a light / dark pair takes the side for the paper it is drawn on), else a colour for its medium, made darker or lighter until it reads on that paper, as the brush panel shows it. Returns the image plus id, width, height and color: the #rrggbb it drew in. Changes nothing.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -27536,6 +27620,11 @@
                 "type": "string",
                 "pattern": "^#[0-9a-fA-F]{6}$",
                 "description": "Paint colour #rrggbb, drawn as given (default: the brush's own default colour resolved for the paper, else a colour for its medium, kept readable on the paper)."
+              },
+              "paper": {
+                "type": "string",
+                "maxLength": 64,
+                "description": "Paper preset id from list_papers to draw on (default the canvas's paper). The canvas is not changed."
               }
             },
             "required": [
@@ -28567,15 +28656,23 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
@@ -28594,6 +28691,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",
@@ -31046,15 +31149,23 @@
                           "tube",
                           "knife",
                           "roller",
-                          "gloop"
+                          "gloop",
+                          "trowel",
+                          "prism"
                         ],
-                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead."
+                        "description": "What lays the paint (default brush). brush: bristle ridges; tube: blobs squeezed from the tube; knife: scrapes the relief flat and smears; roller: a flat stippled band; gloop: a thick glossy bead; trowel: thick pillowed heavy-body slab with scalloped rolled edge berms and across-tip marbling; prism: a faceted crystal ridge."
                       },
                       "thickness": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
                         "description": "How far the paint stands up (default 0.6)."
+                      },
+                      "sculpt": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Sculptural heavy-body depth: 0 classic relief .. 1 deep cast shadows, cavity AO creases, 5×5 normals and wet clear-coat highlights (default 0)."
                       },
                       "gloss": {
                         "type": "number",
@@ -31073,6 +31184,12 @@
                         "minimum": 0,
                         "maximum": 1,
                         "description": "Environment reflection: mirrors surrounding painted canvas and studio lighting (0 none .. 1 liquid chrome, default 0)."
+                      },
+                      "refraction": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Optical refraction & chromatic dispersion: bends underlying paint and splits edges into spectral rainbows (0 none .. 1 crystal prism, default 0)."
                       },
                       "load": {
                         "type": "number",

@@ -34,12 +34,17 @@ export interface BrushPreviewImage {
 
 /** Draws a sample stroke with a brush (the host's renderer: the paint engine, a canvas…). */
 export interface BrushPreviewRenderer {
-  (brush: Brush, options: { width: number; height: number; color: string }): BrushPreviewImage | Promise<BrushPreviewImage>;
+  (brush: Brush, options: { width: number; height: number; color: string; paper?: string }): BrushPreviewImage | Promise<BrushPreviewImage>;
   /**
    * What it draws on (#rrggbb), for `brushPreviewColours`: the paint engine's paper. Unset for a
    * transparent preview, which shows whatever the UI puts behind it.
    */
   readonly paper?: string;
+  /**
+   * The papers it can draw on instead of its own, by preset id, each with its colour (#rrggbb):
+   * `preview_brush`'s `paper`. Unset when it draws on one paper only.
+   */
+  readonly papers?: Readonly<Record<string, string>>;
 }
 
 export interface BrushLibraryToolProviderOptions {
@@ -322,7 +327,7 @@ export function createBrushLibraryTools(library: BrushLibrary, options: BrushLib
     tools.push({
       name: 'preview_brush',
       title: 'Preview a brush',
-      description: `Draws a sample S-stroke with a brush (by id) on a plain background and returns it as an image, to see a brush before painting with it or after create_brush / update_brush. Without color it draws in the brush's own default colour (a light / dark pair takes the side for the paper it is drawn on), else a colour for its medium, made darker or lighter until it reads on that paper, as the brush panel shows it. Returns the image plus id, width, height and color: the #rrggbb it drew in. Changes nothing.`,
+      description: `Draws a sample S-stroke with a brush (by id) on a plain background and returns it as an image, to see a brush before painting with it or after create_brush / update_brush. Where the host has papers, it draws on the canvas's paper, or on another one by preset id (paper) to see how the brush lands on it, without changing the canvas. Without color it draws in the brush's own default colour (a light / dark pair takes the side for the paper it is drawn on), else a colour for its medium, made darker or lighter until it reads on that paper, as the brush panel shows it. Returns the image plus id, width, height and color: the #rrggbb it drew in. Changes nothing.`,
       inputSchema: {
         type: 'object',
         properties: {
@@ -330,19 +335,28 @@ export function createBrushLibraryTools(library: BrushLibrary, options: BrushLib
           width: { type: 'integer', minimum: 32, maximum: 1024, description: 'Image width in px (default 256).' },
           height: { type: 'integer', minimum: 16, maximum: 512, description: 'Image height in px (default 96).' },
           color: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description: 'Paint colour #rrggbb, drawn as given (default: the brush\'s own default colour resolved for the paper, else a colour for its medium, kept readable on the paper).' },
+          paper: { type: 'string', maxLength: 64, description: 'Paper preset id from list_papers to draw on (default the canvas\'s paper). The canvas is not changed.' },
         },
         required: ['id'],
         additionalProperties: false,
       },
       annotations: { title: 'Preview a brush', ...READ },
-      handler: async ({ id, width, height, color }) => {
+      handler: async ({ id, width, height, color, paper }) => {
         const { brush } = await entry(id as string);
         const w = (width as number | undefined) ?? 256;
         const h = (height as number | undefined) ?? 96;
-        // As the brush panel previews it: the brush's colour for the renderer's paper, readable on it.
-        const used = ((color as string | undefined) ?? brushPreviewColours(brush, { profile, paper: render.paper }).color).toLowerCase();
-        const image = await render(brush, { width: w, height: h, color: used });
-        return { content: [{ type: 'image', data: image.data, mimeType: image.mimeType }], structuredContent: { id, width: w, height: h, color: used } };
+        const on = paper as string | undefined;
+        let paperColour = render.paper;
+        if (on !== undefined) {
+          const papers = render.papers;
+          if (!papers) throw new BrushLibraryError('invalid', `This host previews brushes on one paper only; leave out paper.`);
+          if (!(on in papers)) throw new BrushLibraryError('invalid', `No paper "${on}". ${closest(on, Object.keys(papers))}list_papers lists them.`);
+          paperColour = papers[on];
+        }
+        // As the brush panel previews it: the brush's colour for the paper it is drawn on, readable on it.
+        const used = ((color as string | undefined) ?? brushPreviewColours(brush, { profile, paper: paperColour }).color).toLowerCase();
+        const image = await render(brush, { width: w, height: h, color: used, ...(on !== undefined ? { paper: on } : {}) });
+        return { content: [{ type: 'image', data: image.data, mimeType: image.mimeType }], structuredContent: { id, width: w, height: h, color: used, ...(on !== undefined ? { paper: on } : {}) } };
       },
     });
   }

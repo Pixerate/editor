@@ -220,9 +220,11 @@ private func engineControls(_ brush: PaintBrush) -> BrushEngineControls? {
     case "impasto":
         var c = BrushEngineControls(title: "Thick paint", sliders: [
             s("impasto.thickness", "Thickness", 0, 1, 0.01),
+            s("impasto.sculpt", "Sculpt depth", 0, 1, 0.01),
             s("impasto.gloss", "Gloss", 0, 1, 0.01),
             s("impasto.metallic", "Metallic", 0, 1, 0.01),
             s("impasto.reflection", "Reflection", 0, 1, 0.01),
+            s("impasto.refraction", "Refraction", 0, 1, 0.01),
             s("impasto.load", "Load", 0, 1, 0.01),
             s("impasto.thinner", "Thinner", 0, 1, 0.01),
             s("impasto.drag", "Drag", 0, 1, 0.01),

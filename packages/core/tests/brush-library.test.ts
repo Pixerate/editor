@@ -450,6 +450,19 @@ describe('brush library tools', () => {
     expect(r.result).toEqual({ id: 'highlighter', width: 128, height: 96, color: '#fff200' });
     expect(render).toHaveBeenCalledWith(expect.objectContaining({ id: 'highlighter' }), { width: 128, height: 96, color: '#fff200' });
     expect((await call('preview_brush', { id: 'x', width: 10 })).error).toMatch(/width/);
+    expect((await call('preview_brush', { id: 'highlighter', paper: 'cotton-canvas' })).error).toMatch(/one paper only/);
+  });
+
+  it('previews on another paper when the renderer has papers', async () => {
+    const render = Object.assign(
+      vi.fn(() => ({ data: 'AAAA', mimeType: 'image/png' })),
+      { paper: '#ffffff', papers: { 'cold-pressed': '#ffffff', 'black-card': '#111111' } },
+    );
+    const { call } = setup({ renderPreview: render });
+    const r = await call('preview_brush', { id: 'highlighter', paper: 'black-card' });
+    expect(r.result).toMatchObject({ paper: 'black-card' });
+    expect(render).toHaveBeenCalledWith(expect.objectContaining({ id: 'highlighter' }), expect.objectContaining({ paper: 'black-card' }));
+    expect((await call('preview_brush', { id: 'highlighter', paper: 'black-crad' })).error).toMatch(/No paper "black-crad"\..*black-card/);
   });
 
   describe('preview colour', () => {

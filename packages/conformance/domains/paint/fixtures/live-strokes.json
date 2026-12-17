@@ -502,7 +502,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -693,7 +695,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -896,7 +900,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -1087,7 +1093,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -1290,7 +1298,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -1484,7 +1494,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -1684,7 +1696,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -2247,7 +2261,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -2438,7 +2454,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -2641,7 +2659,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -2832,7 +2852,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -3035,7 +3057,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -3229,7 +3253,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
@@ -3429,7 +3455,9 @@
                           "load": 0.9,
                           "metallic": 0,
                           "reflection": 0,
+                          "refraction": 0,
                           "rim": 0,
+                          "sculpt": 0,
                           "thickness": 0.6,
                           "thinner": 0,
                           "tool": "brush"
