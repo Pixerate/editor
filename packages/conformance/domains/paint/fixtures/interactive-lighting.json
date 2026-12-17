@@ -1,0 +1,461 @@
+{
+  "$schema": "../../../schema/fixture.schema.json",
+  "id": "interactive-lighting",
+  "description": "Movable 3D point light and emissive light-paint shadow casting onto sculptural impasto relief.",
+  "setup": {
+    "width": 128,
+    "height": 128
+  },
+  "steps": [
+    {
+      "tool": "set_paper",
+      "arguments": {
+        "color": "#1c1f26"
+      },
+      "expect": {
+        "result": {
+          "absorption": 0.7,
+          "color": "#1c1f26",
+          "depth": 0.5,
+          "dry": {
+            "contrast": 1,
+            "invert": false
+          },
+          "family": "watercolor",
+          "name": "Cold pressed watercolour",
+          "pattern": "cold-pressed",
+          "permeability": 0.5,
+          "preset": "cold-pressed",
+          "roughness": 0.6,
+          "scale": 1,
+          "seed": 1,
+          "shading": 0.5,
+          "tiling": "mirror",
+          "wet": {
+            "contrast": 1,
+            "invert": false
+          }
+        }
+      }
+    },
+    {
+      "tool": "set_lighting",
+      "arguments": {
+        "azimuth": 315,
+        "elevation": 36,
+        "relief": 0.9
+      },
+      "expect": {
+        "result": {
+          "azimuth": 315,
+          "elevation": 36,
+          "relief": 0.9
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "heavy-trowel",
+        "color": "#d4863e",
+        "seed": 17,
+        "points": [
+          {
+            "x": 36,
+            "y": 92,
+            "pressure": 0.92
+          },
+          {
+            "x": 76,
+            "y": 46,
+            "pressure": 1
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 125,
+            "width": 119,
+            "x": -3,
+            "y": 6
+          },
+          "dabs": 25,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#595c56"
+          },
+          "portalExits": [],
+          "strokeId": "s1"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "heavy-impasto",
+        "color": "#3a5c9e",
+        "seed": 29,
+        "points": [
+          {
+            "x": 58,
+            "y": 102,
+            "pressure": 0.95
+          },
+          {
+            "x": 98,
+            "y": 62,
+            "pressure": 0.95
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 97,
+            "width": 97,
+            "x": 29,
+            "y": 34
+          },
+          "dabs": 28,
+          "layerId": "@1",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#3a5c9e"
+          },
+          "portalExits": [],
+          "strokeId": "s2"
+        }
+      }
+    },
+    {
+      "tool": "add_layer",
+      "arguments": {
+        "name": "Neon"
+      },
+      "expect": {
+        "result": {
+          "active": true,
+          "blend": "normal",
+          "bounds": null,
+          "clipped": false,
+          "depth": 0,
+          "id": "@2",
+          "locks": {},
+          "name": "Neon",
+          "opacity": 1,
+          "parentId": null,
+          "type": "pixel",
+          "visible": true
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "glow-gel",
+        "color": "#ff9922",
+        "seed": 31,
+        "points": [
+          {
+            "x": 18,
+            "y": 24,
+            "pressure": 0.95
+          },
+          {
+            "x": 48,
+            "y": 20,
+            "pressure": 0.95
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 28,
+            "width": 53,
+            "x": 6,
+            "y": 8
+          },
+          "dabs": 39,
+          "layerId": "@2",
+          "mixerLoad": {
+            "amount": 1,
+            "pickup": null,
+            "reservoir": "#ff9922"
+          },
+          "portalExits": [],
+          "strokeId": "s3"
+        }
+      }
+    },
+    {
+      "tool": "paint_stroke",
+      "arguments": {
+        "brushId": "neon-marker",
+        "color": "#22e5ff",
+        "seed": 43,
+        "points": [
+          {
+            "x": 96,
+            "y": 106,
+            "pressure": 0.95
+          },
+          {
+            "x": 112,
+            "y": 82,
+            "pressure": 0.95
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "bounds": {
+            "height": 42,
+            "width": 34,
+            "x": 87,
+            "y": 73
+          },
+          "dabs": 58,
+          "layerId": "@2",
+          "portalExits": [],
+          "strokeId": "s4"
+        }
+      }
+    },
+    {
+      "tool": "set_point_light",
+      "arguments": {
+        "x": 26,
+        "y": 26,
+        "z": 68,
+        "color": "#fff2d8",
+        "intensity": 1.8,
+        "radius": 160
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "azimuth": 315,
+          "elevation": 36,
+          "point": {
+            "color": "#fff2d8",
+            "intensity": 1.8,
+            "radius": 160,
+            "x": 26,
+            "y": 26,
+            "z": 68
+          },
+          "relief": 0.9
+        },
+        "pixels": {
+          "file": "png/interactive-lighting.8.png",
+          "width": 128,
+          "height": 128,
+          "sha256": "4955512e1e8d6cd0f11556fc8299941cb6162857feba7127e09e37e62817df99",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "set_point_light",
+      "arguments": {
+        "x": 104,
+        "y": 104,
+        "z": 68,
+        "color": "#d8eeff",
+        "intensity": 1.8,
+        "radius": 160
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "azimuth": 315,
+          "elevation": 36,
+          "point": {
+            "color": "#d8eeff",
+            "intensity": 1.8,
+            "radius": 160,
+            "x": 104,
+            "y": 104,
+            "z": 68
+          },
+          "relief": 0.9
+        },
+        "pixels": {
+          "file": "png/interactive-lighting.9.png",
+          "width": 128,
+          "height": 128,
+          "sha256": "84a90590763488af891c58c7432900e33d179ad0dbdd0c78ba937ae97bd01d2c",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    },
+    {
+      "tool": "clear_point_light",
+      "expect": {
+        "result": {
+          "azimuth": 315,
+          "elevation": 36,
+          "relief": 0.9
+        }
+      }
+    },
+    {
+      "tool": "get_light_emitters",
+      "expect": {
+        "result": {
+          "emissiveCast": 0,
+          "emitters": [
+            {
+              "color": "#ff9922",
+              "intensity": 0.351,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 23.48,
+              "y": 23.47,
+              "z": 24
+            },
+            {
+              "color": "#ff9922",
+              "intensity": 0.3368,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 39.36,
+              "y": 22.5,
+              "z": 24
+            },
+            {
+              "color": "#22e5ff",
+              "intensity": 0.3136,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 106.08,
+              "y": 88.83,
+              "z": 24
+            },
+            {
+              "color": "#22e5ff",
+              "intensity": 0.3031,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 100.51,
+              "y": 101.59,
+              "z": 24
+            },
+            {
+              "color": "#ff9922",
+              "intensity": 0.2514,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 50.99,
+              "y": 21.11,
+              "z": 24
+            },
+            {
+              "color": "#ff9922",
+              "intensity": 0.2283,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 13.32,
+              "y": 24.13,
+              "z": 24
+            },
+            {
+              "color": "#22e5ff",
+              "intensity": 0.2272,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 113.69,
+              "y": 84.47,
+              "z": 24
+            },
+            {
+              "color": "#22e5ff",
+              "intensity": 0.2206,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 93.69,
+              "y": 104.83,
+              "z": 24
+            },
+            {
+              "color": "#ff9922",
+              "intensity": 0.2168,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 40.68,
+              "y": 13.99,
+              "z": 24
+            },
+            {
+              "color": "#ff9922",
+              "intensity": 0.1771,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 49.94,
+              "y": 14.02,
+              "z": 24
+            },
+            {
+              "color": "#ff9922",
+              "intensity": 0.167,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 28.54,
+              "y": 14.5,
+              "z": 24
+            },
+            {
+              "color": "#22e5ff",
+              "intensity": 0.1616,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 113.22,
+              "y": 78.49,
+              "z": 24
+            },
+            {
+              "color": "#22e5ff",
+              "intensity": 0.1601,
+              "layerId": "@2",
+              "radius": 80,
+              "x": 109.89,
+              "y": 78.5,
+              "z": 24
+            }
+          ],
+          "point": null
+        }
+      }
+    },
+    {
+      "tool": "set_lighting",
+      "arguments": {
+        "emissiveCast": 1
+      },
+      "pixels": true,
+      "expect": {
+        "result": {
+          "azimuth": 315,
+          "elevation": 36,
+          "emissiveCast": 1,
+          "relief": 0.9
+        },
+        "pixels": {
+          "file": "png/interactive-lighting.12.png",
+          "width": 128,
+          "height": 128,
+          "sha256": "802cd371e61aae4b5df13d039f704146dd962cb04a1f9dccd403d216ce9de9bb",
+          "maxDelta": 2,
+          "meanDelta": 0.1
+        }
+      }
+    }
+  ]
+}

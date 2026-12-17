@@ -148,6 +148,7 @@ extension PaintEditorController {
         target.doc.authoredEffects = doc.authoredEffects
         target.doc.paintImages = doc.paintImages
         target.authoredEffectsGPU = false
+        target.thickLightingGPU = false
         target.lighting = lighting
         target.uvLight = uvLight
         target.roomLight = roomLight

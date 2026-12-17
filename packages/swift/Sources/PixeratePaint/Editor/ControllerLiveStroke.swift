@@ -299,10 +299,15 @@ extension PaintEditorController {
         }
         version += 1
         var mergedDirty = dirty
-        // Sculpted paint casts shadows and AO beyond the pixels that changed: repaint that far around them.
-        if let dirty, !dirty.isEmpty, sculptPresent() {
-            let r = SCULPT_LIGHT_REACH
-            mergedDirty = dirty.map { RasterRect(x: $0.x - r, y: $0.y - r, width: $0.width + 2 * r, height: $0.height + 2 * r) }
+        // Sculpted paint and local lights cast shadows/light beyond changed pixels.
+        if let dirty, !dirty.isEmpty {
+            let hasLocalLights = (lighting.point != nil && (lighting.point?.intensity ?? 0) > 0) || (lighting.emissiveCast ?? 0) > 0
+            let hasLiveLightPaint = (liveStroke?.open == true && liveStroke!.shown.initValues.brush.light.amount > 0) || !(doc.light?.isEmpty ?? true)
+            let emissiveReach = ((lighting.emissiveCast ?? 0) > 0 && hasLiveLightPaint) ? 512 : 0
+            let r = Swift.max(emissiveReach, Swift.max(hasLocalLights ? LOCAL_SHADOW_REACH : 0, sculptPresent() ? SCULPT_LIGHT_REACH : 0))
+            if r > 0 {
+                mergedDirty = dirty.map { RasterRect(x: $0.x - r, y: $0.y - r, width: $0.width + 2 * r, height: $0.height + 2 * r) }
+            }
         }
         if let dirty, !dirty.isEmpty, let thick = doc.thick {
             var extra: [RasterRect] = []
@@ -407,9 +412,16 @@ extension PaintEditorController {
         let c = compositor ?? viewCompositor
         let id = ObjectIdentifier(c)
         // Changed tiles recomposite only where the canvas changed since this compositor's last call.
-        let dirty = compositedVersions[id].flatMap(dirtySince)
+        var dirty = compositedVersions[id].flatMap(dirtySince)
         compositedVersions[id] = version
-        c.compositeTiles(renderLayers(view: true), rect, sources(), onTile, CompositeCallOptions(checkpointLayerId: hasActiveBlastAnimation ? nil : (liveStroke?.layerId ?? doc.activeLayerId), dirty: dirty.map { $0.map(DirtyRect.init) }))
+        let layers = renderLayers(view: true)
+        // Emitted light reaches far past any dirty rect (and re-clusters every emitter), so when the
+        // emitters change every tile is recomposited rather than leaving a lighting seam (`controller.ts`).
+        if compositedEmitters[id] != viewEmittersKey {
+            compositedEmitters[id] = viewEmittersKey
+            dirty = nil
+        }
+        c.compositeTiles(layers, rect, sources(), onTile, CompositeCallOptions(checkpointLayerId: hasActiveBlastAnimation ? nil : (liveStroke?.layerId ?? doc.activeLayerId), dirty: dirty.map { $0.map(DirtyRect.init) }))
     }
 
     /// Where a stroke of a stroke layer painted (document pixels), for drawing its pick box; nil when unknown.

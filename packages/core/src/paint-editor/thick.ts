@@ -20,7 +20,8 @@ import { exchangeRates, PaintExchange, TileMedium, type MixerLoad, type PaintTil
 import { SRGB_TO_LINEAR, linearToSrgb8 } from '../paint/wet/film';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
-import { TILE, TiledSurface, finishTile, readRegion, surfaceFromSavedPixels, tileCoord, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
+import { TILE, TiledSurface, finishTile, readRegion, surfaceFromPixels, surfaceFromSavedPixels, tileCoord, tileKeyIn, writeRegion, type RasterRect, type Tile, type TileKey } from '../raster/surface';
+import type { ThickLightingWebGL } from './lighting-gpu';
 import { decodePng, parseDataUrl, pngDataUrl } from '../raster/png';
 import { GLITTER_SIZES, glitterSizeIndex, type FlockSettings, type GlitterSettings, type IridescenceSettings } from './brush-model';
 import type { PaintBrush } from './brushes';
@@ -39,6 +40,8 @@ import { emptyPuff, PUFF_MARSHMALLOW_GLOSS, PuffBuffer, puffSmax } from './puff'
 import { emptyWax, waxBytes } from './wax';
 import { eraseFlockPixel, flockDirection, flockPileByte, layFlockPixel, velvetShade } from './flock';
 import { ageKey, carveAgeCrackHeightTile, isAgeActive, type PaintAgeSettings } from './age';
+import { parseHexColor, rgbToHexColor } from './color';
+import { lightEmittersKey, type LightEmitter } from './light';
 import { sampleReflectionEnv, type ReflectionEnv } from './reflection';
 import { sampleRefractionBackdrop, type RefractionBackdrop } from './refraction';
 
@@ -52,6 +55,46 @@ function outsideTile(channels: 1 | 4): Uint8ClampedArray {
   return (outsideTiles[i] ??= new Uint8ClampedArray(TILE * TILE * channels));
 }
 
+/** Movable 3D point light source in canvas coordinates (px). */
+export interface PaintPointLight {
+  x: number;
+  y: number;
+  z: number;
+  color: string;
+  intensity: number;
+  radius: number;
+}
+
+export const DEFAULT_POINT_LIGHT: Readonly<PaintPointLight> = {
+  x: 0,
+  y: 0,
+  z: 95,
+  color: '#fff5e6',
+  intensity: 1.5,
+  radius: 260,
+};
+
+export function normalizePointLight(raw: Partial<PaintPointLight> = {}, base: PaintPointLight = DEFAULT_POINT_LIGHT): PaintPointLight {
+  const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+  let color = base.color;
+  if (typeof raw.color === 'string') {
+    try {
+      const rgb = parseHexColor(raw.color, 'point light color');
+      color = rgbToHexColor(rgb[0], rgb[1], rgb[2]);
+    } catch {
+      color = base.color;
+    }
+  }
+  return {
+    x: num(raw.x, base.x),
+    y: num(raw.y, base.y),
+    z: Math.min(1000, Math.max(12, num(raw.z, base.z))),
+    color,
+    intensity: Math.min(4, Math.max(0, num(raw.intensity, base.intensity))),
+    radius: Math.min(4096, Math.max(16, num(raw.radius, base.radius))),
+  };
+}
+
 /** Where the light comes from. */
 export interface PaintLighting {
   /** Degrees clockwise from the top of the canvas (315: top left, the default). */
@@ -60,17 +103,31 @@ export interface PaintLighting {
   elevation: number;
   /** How strongly the relief shows, 0 (flat) .. 1 (default 0.7). */
   relief: number;
+  /** Optional movable 3D point light in canvas pixels. */
+  point?: PaintPointLight | null;
+  /** How strongly visible light-paint strokes illuminate and cast shadows onto thick relief (0..1, default 0). */
+  emissiveCast?: number;
 }
 
 export const DEFAULT_LIGHTING: Readonly<PaintLighting> = { azimuth: 315, elevation: 40, relief: 0.7 };
 
 export function normalizeLighting(raw: Partial<PaintLighting> = {}, base: PaintLighting = DEFAULT_LIGHTING): PaintLighting {
   const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
-  return {
+  const out: PaintLighting = {
     azimuth: ((num(raw.azimuth, base.azimuth) % 360) + 360) % 360,
     elevation: Math.min(90, Math.max(5, num(raw.elevation, base.elevation))),
     relief: Math.min(1, Math.max(0, num(raw.relief, base.relief))),
   };
+  if (raw.point === null) {
+    // Explicitly cleared.
+  } else if (raw.point !== undefined) {
+    out.point = normalizePointLight(raw.point, base.point ?? DEFAULT_POINT_LIGHT);
+  } else if (base.point) {
+    out.point = { ...base.point };
+  }
+  const emCast = Math.min(1, Math.max(0, num(raw.emissiveCast, base.emissiveCast ?? 0)));
+  if (emCast > 0) out.emissiveCast = emCast;
+  return out;
 }
 
 /** View tilt (-1..1 on each axis, default 0): shifts the view vector for thin-film iridescence and highlights, not the light. Not saved with the document. */
@@ -141,6 +198,8 @@ const SCULPT_SHADOW_STEPS = 26;
  * bilinear neighbour) and the cavity-AO ring. Dirty rectangles grow by this when sculpt is present.
  */
 export const SCULPT_LIGHT_REACH = SCULPT_SHADOW_STEPS + 2;
+/** How far (px) local point/emissive shadows reach around ridges (48 px max step + 2 px margin). */
+export const LOCAL_SHADOW_REACH = 50;
 const AO_COS = [1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2, 0, Math.SQRT1_2] as const;
 const AO_SIN = [0, Math.SQRT1_2, 1, Math.SQRT1_2, 0, -Math.SQRT1_2, -1, -Math.SQRT1_2] as const;
 
@@ -234,7 +293,18 @@ export function glitterFlakeAt(x: number, y: number, g: number): { nx: number; n
 }
 
 export function lightingKey(l: PaintLighting): string {
-  return `${l.azimuth.toFixed(2)}|${l.elevation.toFixed(2)}|${l.relief.toFixed(3)}`;
+  const pt = l.point ? `|pt:${l.point.x.toFixed(2)},${l.point.y.toFixed(2)},${l.point.z.toFixed(2)},${l.point.color},${l.point.intensity.toFixed(3)},${l.point.radius.toFixed(1)}` : '';
+  const em = (l.emissiveCast ?? 0) > 0 ? `|em:${(l.emissiveCast ?? 0).toFixed(3)}` : '';
+  return `${l.azimuth.toFixed(2)}|${l.elevation.toFixed(2)}|${l.relief.toFixed(3)}${pt}${em}`;
+}
+
+interface LocalLight {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  color: [number, number, number];
+  intensity: number;
 }
 
 const SPECTRAL_BANDS: readonly { ior: number; r: number; g: number; b: number }[] = [
@@ -271,15 +341,18 @@ export function lightTile(
   sculptAround: ((dx: number, dy: number) => Uint8ClampedArray | null) | null = null,
   refraction: Uint8ClampedArray | null = null,
   refractionBackdrop: RefractionBackdrop | null = null,
+  emitters: readonly LightEmitter[] | null = null,
 ): Uint8ClampedArray {
   const out = new Uint8ClampedArray(color);
   const hasRelief = Boolean(height && light.relief > 0);
   const hasReflection = Boolean(reflection && env);
   const hasRefraction = Boolean(refraction && refractionBackdrop);
+  const { lights: localLights, dirScale } = collectLocalLights(light, emitters);
+  const hasLocalLights = localLights.length > 0;
   let hasSculpt = false;
   let sculptNeighborhood: (Uint8ClampedArray | null)[] | null = null;
   let heightNeighborhood: (Uint8ClampedArray | null)[] | null = null;
-  if (hasRelief && (sculpt || sculptAround)) {
+  if (hasRelief && (sculpt || sculptAround || hasLocalLights)) {
     sculptNeighborhood = new Array<Uint8ClampedArray | null>(9).fill(null);
     heightNeighborhood = new Array<Uint8ClampedArray | null>(9).fill(null);
     for (let dy = -1; dy <= 1; dy++) {
@@ -292,7 +365,7 @@ export function lightTile(
       }
     }
   }
-  if (!hasRelief && !film && !flock && !hasReflection && !hasRefraction) return out;
+  if (!hasRelief && !film && !flock && !hasReflection && !hasRefraction && !hasLocalLights) return out;
   const [lx, ly, lz] = lightVector(light);
   const [vx, vy, vz] = viewVector(viewTilt);
   const hv = [lx + vx, ly + vy, lz + vz];
@@ -337,11 +410,55 @@ export function lightTile(
   const raySlope = lz / hLen;
   const sculptReliefPx = SCULPT_BASE_RELIEF_PX * light.relief;
   const sculptFlatDiffuse = 0.35 + 0.65 * Math.max(0.25, lz);
+  let shadowMinX = TILE;
+  let shadowMaxX = -1;
+  let shadowMinY = TILE;
+  let shadowMaxY = -1;
+  if (hasRelief && (hasSculpt || hasLocalLights)) {
+    if (height) {
+      for (let py = 0; py < TILE; py++) {
+        const row = py * TILE;
+        for (let px = 0; px < TILE; px++) {
+          if (height[row + px] > 0) {
+            if (px < shadowMinX) shadowMinX = px;
+            if (px > shadowMaxX) shadowMaxX = px;
+            if (py < shadowMinY) shadowMinY = py;
+            if (py > shadowMaxY) shadowMaxY = py;
+          }
+        }
+      }
+      if (shadowMaxX >= 0) {
+        shadowMinX -= 49;
+        shadowMaxX += 49;
+        shadowMinY -= 49;
+        shadowMaxY += 49;
+      }
+    }
+    if (heightNeighborhood) {
+      if (heightNeighborhood[0] || heightNeighborhood[3] || heightNeighborhood[6]) {
+        shadowMinX = Math.min(shadowMinX, 0);
+        shadowMaxX = Math.max(shadowMaxX, 49);
+      }
+      if (heightNeighborhood[2] || heightNeighborhood[5] || heightNeighborhood[8]) {
+        shadowMinX = Math.min(shadowMinX, TILE - 50);
+        shadowMaxX = Math.max(shadowMaxX, TILE - 1);
+      }
+      if (heightNeighborhood[0] || heightNeighborhood[1] || heightNeighborhood[2]) {
+        shadowMinY = Math.min(shadowMinY, 0);
+        shadowMaxY = Math.max(shadowMaxY, 49);
+      }
+      if (heightNeighborhood[6] || heightNeighborhood[7] || heightNeighborhood[8]) {
+        shadowMinY = Math.min(shadowMinY, TILE - 50);
+        shadowMaxY = Math.max(shadowMaxY, TILE - 1);
+      }
+    }
+  }
   for (let y = 0; y < TILE; y++) {
     for (let x = 0; x < TILE; x++) {
       const p = y * TILE + x;
       const i = p * 4;
       const refr = hasRefraction ? refraction![p] / 255 : 0;
+      if (color[i + 3] === 0 && refr <= 0 && !hasLocalLights && (x < shadowMinX || x > shadowMaxX || y < shadowMinY || y > shadowMaxY)) continue;
       const h = hasRelief ? height![p] : 0;
       const h0Val = h * SCULPT_H_SCALE;
       let maxBlock = 0;
@@ -363,16 +480,9 @@ export function lightTile(
           }
         }
       }
-      const shadowAlpha = maxBlock > 0 ? Math.min(0.62, maxBlock * 0.56) : 0;
-      if (color[i + 3] === 0 && refr <= 0) {
-        if (shadowAlpha > 0) {
-          out[i] = 18;
-          out[i + 1] = 22;
-          out[i + 2] = 32;
-          out[i + 3] = Math.round(shadowAlpha * 255);
-        }
-        continue;
-      }
+      let shadowAlpha = maxBlock > 0 ? Math.min(0.62, maxBlock * 0.56) * dirScale : 0;
+      const wx = origin.x + x + layerOffset.x + 0.5;
+      const wy = origin.y + y + layerOffset.y + 0.5;
       const sc = hasSculpt && sculpt ? sculpt[p] / 255 : 0;
       const fa = film ? film[i + 3] / 255 : 0;
       const gx = hasRelief ? (read(x + 1, y) - read(x - 1, y)) * 0.5 : 0;
@@ -381,7 +491,16 @@ export function lightTile(
       const gb = film ? film[i + 2] : 0;
       const va = flock ? flock[i] / 255 : 0;
       const refl = hasReflection ? reflection![p] / 255 : 0;
-      if (!hasSlope && fa <= 0 && gb === 0 && va <= 0 && refl <= 0 && sc <= 0 && refr <= 0 && !(maxBlock > 0)) continue;
+      if (color[i + 3] === 0 && refr <= 0 && !hasLocalLights) {
+        if (shadowAlpha > 0) {
+          out[i] = 18;
+          out[i + 1] = 22;
+          out[i + 2] = 32;
+          out[i + 3] = Math.round(shadowAlpha * 255);
+        }
+        continue;
+      }
+      if (color[i + 3] > 0 && !hasSlope && fa <= 0 && gb === 0 && va <= 0 && refl <= 0 && sc <= 0 && refr <= 0 && !(maxBlock > 0) && !hasLocalLights) continue;
       let nx = 0;
       let ny = 0;
       let nz = 1;
@@ -391,7 +510,7 @@ export function lightTile(
       let spec = 0;
       let curvature = 0;
       let ao = 1;
-      if (hasSlope || (hasRelief && sc > 0)) {
+      if ((color[i + 3] > 0 || refr > 0) && (hasSlope || (hasRelief && sc > 0))) {
         if (hasSlope) {
           nx = -gx * k;
           ny = -gy * k;
@@ -563,20 +682,104 @@ export function lightTile(
         const nh = Math.max(0, nx * hx + ny * hy + nz * hz);
         refrSpec = (Math.pow(nh, 120) * 1.15 + Math.pow(nh, 22) * 0.2) * (1 - va);
       }
+      let localDiff0 = 0;
+      let localDiff1 = 0;
+      let localDiff2 = 0;
+      let localSpec0 = 0;
+      let localSpec1 = 0;
+      let localSpec2 = 0;
+      let localShadowAlpha = 0;
+      if (hasLocalLights) {
+        const isOpaque = color[i + 3] > 0;
+        const localHScale = sc > 0 || hasSculpt ? SCULPT_H_SCALE : (RELIEF_PX / 255) * light.relief * 0.55;
+        const localReliefPx = sc > 0 || hasSculpt ? sculptReliefPx : Math.max(4, RELIEF_PX * light.relief);
+        const h0Local = h * localHScale;
+        const shininessL = 6 + 90 * gloss;
+        for (let li = 0; li < localLights.length; li++) {
+          const em = localLights[li];
+          const dxL = em.x - wx;
+          const dyL = em.y - wy;
+          const dzL = em.z;
+          const xyDist = Math.hypot(dxL, dyL);
+          const dLen = Math.hypot(dxL, dyL, dzL);
+          const atten = em.intensity / (1 + (dLen * dLen) / (em.radius * em.radius));
+          if (atten < 0.008) continue;
+          const invD = 1 / Math.max(1, dLen);
+          const lxL = dxL * invD;
+          const lyL = dyL * invD;
+          const lzL = dzL * invD;
+          let blockL = 0;
+          if (hasRelief && xyDist >= 2) {
+            const dirX = dxL / xyDist;
+            const dirY = dyL / xyDist;
+            const raySlopeL = lzL / Math.max(0.2, Math.hypot(lxL, lyL));
+            const maxStepsL = Math.min(hasSculpt ? 24 : 18, Math.floor(xyDist * 0.5));
+            for (let step = 1; step <= maxStepsL; step++) {
+              const dist = step * 2.0;
+              const sh = sampleBilinearH(x + dirX * dist, y + dirY * dist);
+              if (!(sh > 0)) continue;
+              const rayH = h0Local + (dist / localReliefPx) * raySlopeL;
+              const diffH = sh * localHScale - rayH;
+              if (diffH > 0) {
+                const occ = Math.min(1, diffH * 3.2 * (1 - (step / (maxStepsL + 2)) * 0.45));
+                if (occ > blockL) blockL = occ;
+                if (blockL >= 0.96) break;
+              }
+            }
+          }
+          if (!isOpaque) {
+            if (blockL > 0) localShadowAlpha = Math.max(localShadowAlpha, blockL * Math.min(1, atten) * 0.52);
+            continue;
+          }
+          const dotNLL = nx * lxL + ny * lyL + nz * lzL;
+          const ndl = Math.max(0, dotNLL);
+          const wrapL = Math.max(0, (dotNLL + 0.35) / 1.35);
+          const diffL = (0.14 + 0.86 * (ndl * 0.78 + wrapL * 0.22)) * (1 - blockL * 0.82) * ao;
+          const hxRaw = lxL + vx;
+          const hyRaw = lyL + vy;
+          const hzRaw = lzL + vz;
+          const hLenL = Math.hypot(hxRaw, hyRaw, hzRaw) || 1;
+          const nhL = Math.max(0, (nx * hxRaw + ny * hyRaw + nz * hzRaw) / hLenL);
+          const specL =
+            hasSlope || (hasRelief && sc > 0)
+              ? (Math.pow(nhL, Math.max(16, shininessL)) * 0.55 + Math.pow(nhL, 16) * 0.14) * (0.25 + 0.75 * gloss) * light.relief * (1 - va) * (1 - blockL * 0.88)
+              : 0;
+          localDiff0 += diffL * em.color[0] * atten;
+          localDiff1 += diffL * em.color[1] * atten;
+          localDiff2 += diffL * em.color[2] * atten;
+          localSpec0 += specL * em.color[0] * atten;
+          localSpec1 += specL * em.color[1] * atten;
+          localSpec2 += specL * em.color[2] * atten;
+        }
+        if (!isOpaque && refr <= 0) {
+          shadowAlpha = Math.max(shadowAlpha, localShadowAlpha);
+          if (shadowAlpha > 0) {
+            out[i] = 18;
+            out[i + 1] = 22;
+            out[i + 2] = 32;
+            out[i + 3] = Math.round(Math.min(0.66, shadowAlpha) * 255);
+          }
+          continue;
+        }
+      }
       const coolShadow = maxBlock > 0 ? 0.62 * maxBlock * 0.035 * (sc > 0 ? sc : 1) : 0;
       for (let c = 0; c < 3; c++) {
         const a = SRGB_TO_LINEAR[color[i + c]];
         const fc = filmRgb ? filmRgb[c] : a;
         const effShade = c === 2 ? shade + coolShadow : shade;
+        const diffAlbedo = fa > 0 ? a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a) : a;
+        const tint = metal * a + (1 - metal);
+        const specTint = fa > 0 ? tint * (1 - fa) + fc * fa : tint;
         let v: number;
         if (hasSlope || (hasRelief && sc > 0)) {
-          const tint = metal * a + (1 - metal);
-          const diff = fa > 0 ? a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a) : a;
-          const specTint = fa > 0 ? tint * (1 - fa) + fc * fa : tint;
-          v = diff * effShade * (1 - 0.35 * metal) + spec * specTint * (1 + metal);
+          v = diffAlbedo * effShade * (1 - 0.35 * metal) + spec * specTint * (1 + metal);
         } else {
-          const base = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a);
-          v = maxBlock > 0 ? base * effShade : base;
+          v = maxBlock > 0 ? diffAlbedo * effShade : diffAlbedo;
+        }
+        if (hasLocalLights) {
+          const ldC = c === 0 ? localDiff0 : c === 1 ? localDiff1 : localDiff2;
+          const lsC = c === 0 ? localSpec0 : c === 1 ? localSpec1 : localSpec2;
+          v = v * dirScale + diffAlbedo * ldC * (1 - 0.35 * metal) + lsC * specTint * (1 + metal);
         }
         if (velvet) {
           const vv = v * velvet.tone + velvet.sheen * (0.12 + 0.6 * a) * (0.5 + 0.5 * shade);
@@ -626,9 +829,216 @@ export function lightTile(
   return out;
 }
 
+function safePointRgb(hex: string): [number, number, number] {
+  try {
+    return parseHexColor(hex, 'point light color');
+  } catch {
+    return [255, 245, 230];
+  }
+}
+
+function collectLocalLights(
+  light: PaintLighting,
+  emitters: readonly LightEmitter[] | null | undefined,
+): { lights: LocalLight[]; dirScale: number } {
+  const lights: LocalLight[] = [];
+  if (light.point && light.point.intensity > 0) {
+    const rgb = safePointRgb(light.point.color);
+    lights.push({
+      x: light.point.x,
+      y: light.point.y,
+      z: light.point.z,
+      radius: light.point.radius,
+      color: [SRGB_TO_LINEAR[rgb[0]], SRGB_TO_LINEAR[rgb[1]], SRGB_TO_LINEAR[rgb[2]]],
+      intensity: light.point.intensity,
+    });
+  }
+  const emCast = light.emissiveCast ?? 0;
+  if (emCast > 0 && emitters?.length) {
+    for (const em of emitters) {
+      if (!(em.intensity * emCast > 0)) continue;
+      lights.push({
+        x: em.x,
+        y: em.y,
+        z: em.z,
+        radius: em.radius,
+        color: em.color,
+        intensity: em.intensity * emCast,
+      });
+    }
+  }
+  const dirScale = light.point && light.point.intensity > 0 ? 0.22 : emCast > 0 && emitters?.length ? 1 - 0.55 * emCast : 1;
+  return { lights, dirScale };
+}
+
+/**
+ * Applies the movable point light and emissive-paint lights to a paper RGBA tile post-cache so the
+ * underlying Perlin grain tile stays cached untouched across interactive drags.
+ */
+export function shadePaperLocalLights(
+  pixels: Uint8ClampedArray,
+  rect: RasterRect,
+  light: PaintLighting,
+  emitters: readonly LightEmitter[] | null = null,
+): Uint8ClampedArray {
+  const { lights: all, dirScale } = collectLocalLights(light, emitters);
+  if (all.length === 0) return pixels;
+  const out = new Uint8ClampedArray(pixels);
+  const { x: rx, y: ry, width: w, height: h } = rect;
+  // Skip, for the whole rect, the lights that do not reach even its nearest pixel (the same cut-off
+  // as below, so the result is unchanged); with none left the paper is only scaled, by a table.
+  const lights = all.filter((em) => {
+    const dx = em.x - Math.min(Math.max(em.x, rx + 0.5), rx + w - 0.5);
+    const dy = em.y - Math.min(Math.max(em.y, ry + 0.5), ry + h - 0.5);
+    const d2 = dx * dx + dy * dy + em.z * em.z;
+    return em.intensity / (1 + d2 / (em.radius * em.radius)) >= 0.008 * (1 - 1e-9);
+  });
+  if (lights.length === 0) {
+    const table = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) table[v] = linearToSrgb8(SRGB_TO_LINEAR[v] * (dirScale + 0));
+    for (let i = 0; i < out.length; i += 4) {
+      if (out[i + 3] === 0) continue;
+      out[i] = table[pixels[i]];
+      out[i + 1] = table[pixels[i + 1]];
+      out[i + 2] = table[pixels[i + 2]];
+    }
+    return out;
+  }
+  for (let py = 0; py < h; py++) {
+    const wy = ry + py + 0.5;
+    for (let px = 0; px < w; px++) {
+      const i = (py * w + px) * 4;
+      if (out[i + 3] === 0) continue;
+      const wx = rx + px + 0.5;
+      let ld0 = 0;
+      let ld1 = 0;
+      let ld2 = 0;
+      for (let li = 0; li < lights.length; li++) {
+        const em = lights[li];
+        const dx = em.x - wx;
+        const dy = em.y - wy;
+        const dz = em.z;
+        const dLen = Math.hypot(dx, dy, dz);
+        const atten = em.intensity / (1 + (dLen * dLen) / (em.radius * em.radius));
+        if (atten < 0.008) continue;
+        const lz = dz / Math.max(1, dLen);
+        const ndl = Math.max(0, lz);
+        const wrap = Math.max(0, (lz + 0.35) / 1.35);
+        const diffL = (0.14 + 0.86 * (ndl * 0.78 + wrap * 0.22)) * atten;
+        ld0 += diffL * em.color[0];
+        ld1 += diffL * em.color[1];
+        ld2 += diffL * em.color[2];
+      }
+      out[i] = linearToSrgb8(SRGB_TO_LINEAR[pixels[i]] * (dirScale + ld0));
+      out[i + 1] = linearToSrgb8(SRGB_TO_LINEAR[pixels[i + 1]] * (dirScale + ld1));
+      out[i + 2] = linearToSrgb8(SRGB_TO_LINEAR[pixels[i + 2]] * (dirScale + ld2));
+    }
+  }
+  return out;
+}
+
+const litTileIds = new WeakMap<Tile, number>();
+let nextLitTileId = 1;
+function litTileId(t: Tile): number {
+  let id = litTileIds.get(t);
+  if (id === undefined) litTileIds.set(t, (id = nextLitTileId++));
+  return id;
+}
+
+function tileBoundsRect(surface: TiledSurface, margin = 0): RasterRect | null {
+  if (surface.tiles.size === 0) return null;
+  let minTx = Infinity;
+  let minTy = Infinity;
+  let maxTx = -Infinity;
+  let maxTy = -Infinity;
+  for (const key of surface.tiles.keys()) {
+    const { tx, ty } = tileCoord(key);
+    if (tx < minTx) minTx = tx;
+    if (ty < minTy) minTy = ty;
+    if (tx > maxTx) maxTx = tx;
+    if (ty > maxTy) maxTy = ty;
+  }
+  return {
+    x: minTx * TILE - margin,
+    y: minTy * TILE - margin,
+    width: (maxTx - minTx + 1) * TILE + 2 * margin,
+    height: (maxTy - minTy + 1) * TILE + 2 * margin,
+  };
+}
+
+function unionTileRects(rects: Array<RasterRect | null>): RasterRect | null {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const r of rects) {
+    if (!r || !(r.width > 0 && r.height > 0)) continue;
+    if (r.x < x0) x0 = r.x;
+    if (r.y < y0) y0 = r.y;
+    if (r.x + r.width > x1) x1 = r.x + r.width;
+    if (r.y + r.height > y1) y1 = r.y + r.height;
+  }
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null;
+}
+
+function channelSignature(prefix: string, surface: TiledSurface | null | undefined): string {
+  if (!surface || surface.tiles.size === 0) return `${prefix}:0`;
+  const parts: string[] = [prefix];
+  const sorted = [...surface.tiles.entries()].sort((a, b) => a[0] - b[0]);
+  for (const [key, tile] of sorted) parts.push(`${key}=${litTileId(tile)}`);
+  return parts.join(',');
+}
+
+/** The tiles a resident GPU layer was uploaded from, per channel (null: channel not uploaded). */
+interface GpuLayerTiles {
+  c: Map<TileKey, Tile>;
+  h: Map<TileKey, Tile> | null;
+  m: Map<TileKey, Tile> | null;
+  s: Map<TileKey, Tile> | null;
+}
+
+/**
+ * The part of `rect` whose tiles differ between two uploads, or 'all' when a channel appeared or
+ * went away (the textures must be rebuilt), or null when no tile in `rect` changed.
+ */
+function changedTilesRect(prev: GpuLayerTiles, cur: GpuLayerTiles, rect: RasterRect): RasterRect | 'all' | null {
+  let dirty: RasterRect | null = null;
+  for (const name of ['c', 'h', 'm', 's'] as const) {
+    const a = prev[name];
+    const b = cur[name];
+    if (!a !== !b) return 'all';
+    if (!a || !b || a === b) continue;
+    const visit = (key: TileKey) => {
+      if (a.get(key) === b.get(key)) return;
+      const { tx, ty } = tileCoord(key);
+      dirty = unionTileRects([dirty, { x: tx * TILE, y: ty * TILE, width: TILE, height: TILE }]);
+    };
+    for (const key of a.keys()) visit(key);
+    for (const key of b.keys()) if (!a.has(key)) visit(key);
+  }
+  return dirty ? clipRect(dirty, rect) : null;
+}
+
+function clipRect(a: RasterRect, b: RasterRect): RasterRect | null {
+  const x0 = Math.max(a.x, b.x);
+  const y0 = Math.max(a.y, b.y);
+  const x1 = Math.min(a.x + a.width, b.x + b.width);
+  const y1 = Math.min(a.y + a.height, b.y + b.height);
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null;
+}
+
+export interface LitCacheGpuOptions {
+  engine: ThickLightingWebGL | null;
+  layerId: string;
+  onGpu?: () => void;
+  onFallback?: (reason: string) => void;
+}
+
 /** Cache of lit tiles for one layer, by the identity of their inputs. */
 export class LitCache {
   private readonly tiles = new Map<TileKey, { inputs: unknown[]; tile: Tile }>();
+  /** The last GPU-lit frame: its key, inputs and output, so a stroke relights only what it changed. */
+  private gpuState: { key: string; lk: string; rect: RasterRect; surfaceKey: string; tiles: GpuLayerTiles; surface: TiledSurface } | null = null;
 
   /**
    * The layer's pixels lit (tiles without relief, film or ferrofluid nearby are the colour tiles
@@ -647,8 +1057,11 @@ export class LitCache {
     offset: { x: number; y: number } = { x: 0, y: 0 },
     env: ReflectionEnv | null = null,
     refractionBackdrop: RefractionBackdrop | null = null,
+    emitters: readonly LightEmitter[] | null = null,
+    gpu?: LitCacheGpuOptions | null,
   ): TiledSurface {
-    if (ferro && ferro.surface.tiles.size > 0) return this.litFerro(color, ch, light, viewTilt, ferro);
+    const activeEmitters = (light.emissiveCast ?? 0) > 0 && emitters?.length ? emitters : null;
+    if (ferro && ferro.surface.tiles.size > 0) return this.litFerro(color, ch, light, viewTilt, ferro, offset, activeEmitters);
     const hasCracks = Boolean(age && isAgeActive(age) && age.cracks > 0 && light.relief > 0);
     const hasRelief = (ch.height.tiles.size > 0 || hasCracks) && light.relief > 0;
     const hasSculpt = hasRelief && (ch.sculpt?.tiles.size ?? 0) > 0;
@@ -656,17 +1069,114 @@ export class LitCache {
     const hasFlock = (ch.flock?.tiles.size ?? 0) > 0;
     const hasReflection = Boolean(env && (ch.reflection?.tiles.size ?? 0) > 0);
     const hasRefraction = Boolean(refractionBackdrop && (ch.refraction?.tiles.size ?? 0) > 0);
-    if (!hasRelief && !hasFilm && !hasFlock && !hasReflection && !hasRefraction) return color;
-    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasCracks ? `|${ageKey(age!)}|${layerCount}` : ''}${hasCracks || hasReflection || hasRefraction ? `|${offset.x},${offset.y}` : ''}`;
+    const hasLocalLights = Boolean((light.point && light.point.intensity > 0) || activeEmitters);
+    if (!hasRelief && !hasFilm && !hasFlock && !hasReflection && !hasRefraction && !hasLocalLights) return color;
+    const emKey = activeEmitters ? `|${lightEmittersKey(activeEmitters)}` : '';
+    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasCracks ? `|${ageKey(age!)}|${layerCount}` : ''}${hasCracks || hasReflection || hasRefraction || hasLocalLights ? `|${offset.x},${offset.y}` : ''}${emKey}`;
+    if (gpu?.engine && !hasFilm && !hasFlock && !hasReflection && !hasRefraction && !hasCracks) {
+      const engine = gpu.engine;
+      const sup = engine.support();
+      if (!sup.available) {
+        gpu.onFallback?.(sup.reason ?? 'WebGL2 unavailable');
+      } else {
+        const rect = unionTileRects([
+          tileBoundsRect(color, 0),
+          hasRelief ? tileBoundsRect(ch.height, hasLocalLights ? LOCAL_SHADOW_REACH : 2) : null,
+          hasSculpt ? tileBoundsRect(ch.sculpt!, hasLocalLights ? LOCAL_SHADOW_REACH : SCULPT_LIGHT_REACH) : null,
+        ]);
+        if (!rect) return color;
+        if (rect.width <= 4096 && rect.height <= 4096) {
+          const surfaceKey = [
+            `${rect.x},${rect.y},${rect.width},${rect.height}`,
+            channelSignature('c', color),
+            channelSignature('h', hasRelief ? ch.height : null),
+            channelSignature('m', ch.material),
+            channelSignature('s', hasSculpt ? ch.sculpt : null),
+          ].join('|');
+          const frameKey = `${surfaceKey}|${lk}`;
+          const prev = this.gpuState;
+          if (prev?.key === frameKey) {
+            gpu.onGpu?.();
+            return prev.surface;
+          }
+          const tiles: GpuLayerTiles = {
+            c: new Map(color.tiles),
+            h: hasRelief ? new Map(ch.height.tiles) : null,
+            m: ch.material.tiles.size > 0 ? new Map(ch.material.tiles) : null,
+            s: hasSculpt ? new Map(ch.sculpt!.tiles) : null,
+          };
+          const gpuLight = hasRelief ? light : { ...light, relief: 0 };
+          const origin = { x: rect.x + offset.x, y: rect.y + offset.y };
+          const emit = activeEmitters ?? [];
+          let outSurface: TiledSurface | null = null;
+          // Same bounds and lighting, some tiles changed (a stroke): upload those tiles and relight
+          // only them plus the reach of the shadows they cast, instead of the whole layer.
+          const sameRect = prev && prev.rect.x === rect.x && prev.rect.y === rect.y && prev.rect.width === rect.width && prev.rect.height === rect.height;
+          if (prev && sameRect && prev.lk === lk && engine.hasLayer(gpu.layerId, prev.surfaceKey)) {
+            const dirty = changedTilesRect(prev.tiles, tiles, rect);
+            if (dirty && dirty !== 'all') {
+              const local = { x: dirty.x - rect.x, y: dirty.y - rect.y, width: dirty.width, height: dirty.height };
+              const updated = engine.updateLayerRegion(
+                gpu.layerId,
+                surfaceKey,
+                local,
+                readRegion(color, dirty),
+                hasRelief ? readRegion(ch.height, dirty) : new Uint8ClampedArray(dirty.width * dirty.height),
+                tiles.m ? readRegion(ch.material, dirty) : null,
+                tiles.s ? readRegion(ch.sculpt!, dirty) : null,
+              );
+              if (updated) {
+                const reach = (hasLocalLights ? LOCAL_SHADOW_REACH : SCULPT_LIGHT_REACH) + 2;
+                const relit = clipRect({ x: dirty.x - reach, y: dirty.y - reach, width: dirty.width + 2 * reach, height: dirty.height + 2 * reach }, rect)!;
+                const px = engine.renderLayer(gpu.layerId, origin, gpuLight, emit, viewTilt, { x: relit.x - rect.x, y: relit.y - rect.y, width: relit.width, height: relit.height });
+                if (px) outSurface = writeRegion(prev.surface, relit, px);
+              }
+            }
+          }
+          if (!outSurface) {
+            let uploaded = engine.hasLayer(gpu.layerId, surfaceKey);
+            if (!uploaded) {
+              const cBytes = readRegion(color, rect);
+              const hBytes = hasRelief ? readRegion(ch.height, rect) : new Uint8ClampedArray(rect.width * rect.height);
+              const mBytes = tiles.m ? readRegion(ch.material, rect) : null;
+              const sBytes = tiles.s ? readRegion(ch.sculpt!, rect) : null;
+              uploaded = engine.uploadLayer(gpu.layerId, surfaceKey, rect.width, rect.height, cBytes, hBytes, mBytes, sBytes);
+            }
+            const px = uploaded ? engine.renderLayer(gpu.layerId, origin, gpuLight, emit, viewTilt) : null;
+            if (px) outSurface = surfaceFromPixels({ width: rect.width, height: rect.height, data: px }, 4, rect.x, rect.y);
+          }
+          if (outSurface) {
+            this.gpuState = { key: frameKey, lk, rect, surfaceKey, tiles, surface: outSurface };
+            gpu.onGpu?.();
+            return outSurface;
+          }
+          this.gpuState = null;
+          gpu.onFallback?.(engine.uploadRefusal ?? 'WebGL2 lighting render failed');
+        } else {
+          gpu.onFallback?.('Layer bounds exceed 4096 px GPU texture limit');
+        }
+      }
+    }
     const out = new Map(color.tiles);
     const keys = new Set<TileKey>();
     for (const key of color.tiles.keys()) keys.add(key);
+    const expandReliefTiles = hasSculpt || (hasRelief && hasLocalLights);
     if (hasSculpt) {
       for (const skey of ch.sculpt!.tiles.keys()) {
         const { tx: stx, ty: sty } = tileCoord(skey);
         for (let dy = -1; dy <= 1; dy++) {
           for (let dx = -1; dx <= 1; dx++) {
             const nk = tileKeyIn(stx + dx, sty + dy);
+            if (nk >= 0) keys.add(nk);
+          }
+        }
+      }
+    } else if (expandReliefTiles) {
+      for (const hkey of ch.height.tiles.keys()) {
+        const { tx: htx, ty: hty } = tileCoord(hkey);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nk = tileKeyIn(htx + dx, hty + dy);
             if (nk >= 0) keys.add(nk);
           }
         }
@@ -695,8 +1205,9 @@ export class LitCache {
         }
       }
       const rfr = hasRefraction ? (ch.refraction!.tiles.get(key) ?? null) : null;
-      if (!tile && !anySculptAround && !rfr) continue;
-      if (!any && !f && !fk && !rf && !anySculptAround && !rfr) continue;
+      const anyLocalShadowAround = hasLocalLights && any;
+      if (!tile && !anySculptAround && !rfr && !anyLocalShadowAround) continue;
+      if (!any && !f && !fk && !rf && !anySculptAround && !rfr && !hasLocalLights) continue;
       const m = hasRelief || rf || anySculptAround || rfr ? (ch.material.tiles.get(key) ?? null) : null;
       const inputs: unknown[] = [tile, lk, m, f, fk, rf, rf ? env : null, scTile, rfr, rfr ? refractionBackdrop : null];
       for (let dy = -1; dy <= 1; dy++) {
@@ -751,6 +1262,7 @@ export class LitCache {
         sculptAroundAt,
         rfr ? expand(rfr, 1) : null,
         rfr ? refractionBackdrop : null,
+        activeEmitters,
       );
       if (!tile) {
         const litEmpty = finishTile(data, 4, 0);
@@ -776,9 +1288,19 @@ export class LitCache {
    * height field. Thick relief is lit even when `light.relief` is 0 here (the spikes need it), and
    * a thin film on the same layer still colours the lit tiles.
    */
-  private litFerro(color: TiledSurface, ch: ThickChannels, light: PaintLighting, viewTilt: PaintViewTilt, ferro: FerroLayerInput): TiledSurface {
+  private litFerro(
+    color: TiledSurface,
+    ch: ThickChannels,
+    light: PaintLighting,
+    viewTilt: PaintViewTilt,
+    ferro: FerroLayerInput,
+    offset: { x: number; y: number } = { x: 0, y: 0 },
+    emitters: readonly LightEmitter[] | null = null,
+  ): TiledSurface {
     const hasFerroSpikes = ferro.magnets.length > 0;
-    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}`;
+    const hasLocalLights = Boolean((light.point && light.point.intensity > 0) || emitters?.length);
+    const emKey = emitters?.length ? `|${lightEmittersKey(emitters)}` : '';
+    const lk = `${lightingKey(light)}|${viewTiltKey(viewTilt)}${hasLocalLights ? `|${offset.x},${offset.y}` : ''}${emKey}`;
     const fk = ferroCacheKey(ferro);
     const out = new Map(color.tiles);
     const keys = new Set<TileKey>();
@@ -860,7 +1382,7 @@ export class LitCache {
       };
 
       const hd = buildHeightTile(tx, ty);
-      const data = lightTile(cd, hd, (dx, dy) => buildHeightTile(tx + dx, ty + dy), md, light, film ? expand(film, 4) : null, viewTilt, { x: tx * TILE, y: ty * TILE });
+      const data = lightTile(cd, hd, (dx, dy) => buildHeightTile(tx + dx, ty + dy), md, light, film ? expand(film, 4) : null, viewTilt, { x: tx * TILE, y: ty * TILE }, null, null, null, offset, null, null, null, null, emitters);
       const lit: Tile = { data, uniform: null };
       this.tiles.set(key, { inputs, tile: lit });
       out.set(key, lit);

@@ -213,6 +213,8 @@ final class PaintStrokeSession: PaintTileTarget {
     /// The tiles shown while the stroke is painted (`currentSurface`), and the keys changed since.
     private var shown: OrderedMap<TileKey, Tile>?
     private var stale: [TileKey] = []
+    /// Pushes so far: what the stroke has painted can only change with one (`currentLight`'s cache key).
+    private(set) var pushCount = 0
     private var staleSet = Set<TileKey>()
 
     /// Sticker brushes: the stickers the stroke sprayed, or nil.
@@ -278,6 +280,18 @@ final class PaintStrokeSession: PaintTileTarget {
 
     /// Ferrofluid paint while the stroke is open.
     func currentFerro() -> TiledSurface? { ferroTwin.map { shadowToFerro($0.currentSurface()) } }
+
+    /// Light paint while the stroke is open.
+    /// The live light in its light form, converted once per change of the twin's surface
+    /// (`stroke.ts` `currentLight`): a new object every call would defeat the emitter cache.
+    private var liveLightConverted: (pushes: Int, light: TiledSurface)?
+    func currentLight() -> TiledSurface? {
+        guard let twin = lightTwin else { return nil }
+        if let c = liveLightConverted, c.pushes == twin.pushCount { return c.light }
+        let light = shadowToLight(twin.currentSurface())
+        liveLightConverted = (twin.pushCount, light)
+        return light
+    }
 
     /// The light twin's session (its own frame: the init's debug frame is large).
     @inline(never)
@@ -747,6 +761,7 @@ final class PaintStrokeSession: PaintTileTarget {
     /// Adds raw pen samples (document pixels); returns the rectangles they painted.
     @discardableResult
     func push(_ pts: [PenPoint]) throws -> [RasterRect] {
+        pushCount += 1
         if closed || pts.isEmpty { return [] }
         let filtered = initValues.inputFilter.map { pts.map($0) } ?? pts
         let start = points.count

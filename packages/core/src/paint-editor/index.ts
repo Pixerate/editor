@@ -48,6 +48,8 @@ export * from './wet';
 export * from './vortex';
 export * from './wet-tools';
 export * from './thick';
+export * from './lighting-gpu';
+export { MAX_LIGHT_EMITTERS, extractLightEmitters, lightEmittersKey, type LightEmitter, type LightEmitterLayerInput } from './light';
 export * from './reflection';
 export { PUFF_STYLES, type PuffStyle } from './brush-model';
 export { bakeInstantPuff, bakePuff, PUFF_MARSHMALLOW_GLOSS, puffFoamAt, puffLobeAt, puffMarshmallowAt, puffSmax, puffThresholdByte, puffThresholdOf } from './puff';

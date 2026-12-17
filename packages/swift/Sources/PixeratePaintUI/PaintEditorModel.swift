@@ -662,10 +662,28 @@ public final class PaintEditorModel {
     /// The light sliders (`PaintUITables.sliders.light`): direction, height and relief.
     public var lightSliders: [PaintUISlidersLightItem] { tables.sliders.light }
     public var lighting: PaintLighting { track(); return controller.lighting }
-    public func lightingValue(_ path: String) -> Double { readPath(lighting.json.objectValue ?? [:], path) }
+    public func lightingValue(_ path: String) -> Double {
+        if path == "emissiveCast" { return lighting.emissiveCast ?? 0 }
+        return readPath(lighting.json.objectValue ?? [:], path)
+    }
     /// Moves the light (not an undo step: thick paint and metallic paper are relit).
     public func setLighting(_ path: String, _ value: Double) {
-        attempt { _ = try controller.setLighting(azimuth: path == "azimuth" ? value : nil, elevation: path == "elevation" ? value : nil, relief: path == "relief" ? value : nil) }
+        attempt {
+            _ = try controller.setLighting(
+                azimuth: path == "azimuth" ? value : nil,
+                elevation: path == "elevation" ? value : nil,
+                relief: path == "relief" ? value : nil,
+                emissiveCast: path == "emissiveCast" ? value : nil
+            )
+        }
+    }
+    /// Places or adjusts the scene's 3D movable point light source (not an undo step).
+    public func setPointLight(x: Double? = nil, y: Double? = nil, z: Double? = nil, color: String? = nil, intensity: Double? = nil, radius: Double? = nil) {
+        attempt { _ = try controller.setPointLight(x: x, y: y, z: z, color: color, intensity: intensity, radius: radius) }
+    }
+    /// Removes the movable point light source (not an undo step).
+    public func clearPointLight() {
+        _ = controller.clearPointLight()
     }
     /// The view tilt sliders (`PaintUITables.sliders.viewTilt`): viewer X and Y tilt for thin-film iridescence and specular highlights.
     public var viewTiltSliders: [PaintUISlidersViewTiltItem] { tables.sliders.viewTilt }

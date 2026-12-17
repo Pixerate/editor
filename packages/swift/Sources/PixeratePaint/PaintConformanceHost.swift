@@ -33,6 +33,7 @@ public final class PaintConformanceHost: ConformanceHost {
         )
         // Authored effects render on the CPU, as the TS evaluator does.
         controller.authoredEffectsGPU = false
+        controller.thickLightingGPU = false
         controller.setEffectsProvider(FakeEffectProvider(paintHints: setup["effectPaintHints"]?.boolValue ?? false))
         if setup["stickers"] == "fake", let p = try? combineStickerProviders([editorStickers(), createFakeStickerProvider()]) {
             controller.setStickersProvider(p)

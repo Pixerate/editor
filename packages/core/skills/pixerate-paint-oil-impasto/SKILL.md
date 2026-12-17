@@ -52,7 +52,9 @@ This skill is the method. `pixerate-paint-editor` has the full tool reference an
    carries no paint) over them to scrape the ridges flat and smear the colours together.
    **Check:** `get_relief` on that layer has `maxHeight` well above 0.
 6. **Light the relief.** `set_lighting` `azimuth` (degrees clockwise from the top: 315 top-left,
-   45 top-right), `elevation` 15-30 to show brushwork, 40-60 for a calmer surface.
+   45 top-right), `elevation` 15-30 to show brushwork, 40-60 for a calmer surface, or
+   `emissiveCast` 0..1 when light paint should illuminate thick ridges (`get_light_emitters`). Use
+   `set_point_light` / `clear_point_light` for a movable 3D point light casting radial shadows.
    **Check:** `get_relief` `lighting` is what you set; `render_preview` to look.
 7. **Finish.** Details and accents; export. `flatten_relief` only if the user wants the colour
    without texture.
@@ -104,7 +106,7 @@ light → short strokes following the form → `set_lighting` → `get_relief`.
 - `add_layer`, `update_layer`: a layer per pass
 - `mix_colors`, `color_harmony`, `add_swatch`, `set_color`: palette
 - `set_brush`, `paint_stroke`, `clean_mixer_brush`: block in, build, blend and impasto strokes
-- `set_lighting`, `set_view_tilt`, `get_view_tilt`, `get_relief`, `flatten_relief`: the relief, thin-film iridescence, glitter and their light / view angle
+- `set_lighting`, `set_point_light`, `clear_point_light`, `get_light_emitters`, `set_view_tilt`, `get_view_tilt`, `get_relief`, `flatten_relief`: the relief, movable point light, emissive light casting, thin-film iridescence, glitter and their light / view angle
 - `set_instant_dry`: strokes that dry as they end
 - `paint_heat`: heat puff paint to puff it
 - `undo_paint`: take back a step

@@ -9,6 +9,8 @@ import type { RasterRect } from '../raster/surface';
 import type { PaintLayer } from './document';
 import { PaperGrain, PaperRegionField, renderPaper, type PaperSettings } from './paper';
 import { ageCompositeRegion, ageKey, agePaperTile, isAgeActive, type AgeFieldLayer, type PaintAgeSettings } from './age';
+import { lightEmittersKey, type LightEmitter } from './light';
+import { lightingKey, shadePaperLocalLights, type PaintLighting } from './thick';
 
 /** The paper as a layer of the compositor (generated, never stored). */
 export interface PaperNode extends CompositorLayer {
@@ -23,6 +25,8 @@ export interface PaperNode extends CompositorLayer {
   light?: { azimuth: number; elevation: number };
   /** Optional time-machine ageing preview on the paper. */
   age?: PaintAgeSettings;
+  /** Optional local point light & emissive light shading applied post-cache. */
+  localLights?: { light: PaintLighting; emitters: readonly LightEmitter[] | null; key: string };
 }
 
 /** An RGBA image under the paint (the tracing image, effect paper), drawn at its opacity and blend. */
@@ -79,13 +83,19 @@ export function paperKey(p: PaperSettings, light?: { azimuth: number; elevation:
 const paperNodes = new WeakMap<PaperSettings, PaperNode>();
 
 /** The paper as a compositor layer (one object per paper settings object and light, so caches hold). */
-export function paperNode(paper: PaperSettings, light?: { azimuth: number; elevation: number }, age?: PaintAgeSettings | null): PaperNode {
+export function paperNode(
+  paper: PaperSettings,
+  light?: { azimuth: number; elevation: number },
+  age?: PaintAgeSettings | null,
+  localLights?: { light: PaintLighting; emitters: readonly LightEmitter[] | null } | null,
+): PaperNode {
   let n = paperNodes.get(paper);
   const metal = (paper.metallic ?? 0) > 0;
   const activeAge = age && isAgeActive(age) ? age : undefined;
   const prevAgeKey = n?.age ? ageKey(n.age) : null;
   const nextAgeKey = activeAge ? ageKey(activeAge) : null;
-  if (!n || prevAgeKey !== nextAgeKey || (metal && (n.light?.azimuth !== light?.azimuth || n.light?.elevation !== light?.elevation))) {
+  const nextLocalKey = localLights ? `${lightingKey(localLights.light)}|${localLights.emitters?.length ? lightEmittersKey(localLights.emitters) : ''}` : null;
+  if (!n || prevAgeKey !== nextAgeKey || (n.localLights?.key ?? null) !== nextLocalKey || (metal && (n.light?.azimuth !== light?.azimuth || n.light?.elevation !== light?.elevation))) {
     n = {
       type: 'paper',
       id: PAPER_NODE_ID,
@@ -96,6 +106,7 @@ export function paperNode(paper: PaperSettings, light?: { azimuth: number; eleva
       paper,
       ...(metal && light ? { light: { azimuth: light.azimuth, elevation: light.elevation } } : {}),
       ...(activeAge ? { age: { ...activeAge } } : {}),
+      ...(localLights && nextLocalKey ? { localLights: { light: localLights.light, emitters: localLights.emitters, key: nextLocalKey } } : {}),
     };
     paperNodes.set(paper, n);
   }
@@ -169,7 +180,11 @@ const PROFILE: CompositorProfile<ViewLayer, RasterSources> = {
     }
   },
   contentTile(layer, r) {
-    if (layer.type === 'paper') return paperTile((layer as PaperNode).paper, r, (layer as PaperNode).light, (layer as PaperNode).age);
+    if (layer.type === 'paper') {
+      const pNode = layer as PaperNode;
+      const base = paperTile(pNode.paper, r, pNode.light, pNode.age);
+      return pNode.localLights ? shadePaperLocalLights(base, r, pNode.localLights.light, pNode.localLights.emitters) : base;
+    }
     if (layer.type === 'image') {
       const { image } = layer as ImageNode;
       const out = new Uint8ClampedArray(r.width * r.height * 4);
@@ -184,7 +199,11 @@ const PROFILE: CompositorProfile<ViewLayer, RasterSources> = {
     return null;
   },
   layerKey(layer) {
-    if (layer.type === 'paper') return paperKey((layer as PaperNode).paper, (layer as PaperNode).light, (layer as PaperNode).age);
+    if (layer.type === 'paper') {
+      const p = layer as PaperNode;
+      const base = paperKey(p.paper, p.light, p.age);
+      return p.localLights ? `${base}|${p.localLights.key}` : base;
+    }
     if (layer.type === 'image') return (layer as ImageNode).version;
     // The field's pixels are already in the signatures of the layers below.
     if (layer.type === 'age') return [ageKey((layer as AgeNode).age), (layer as AgeNode).layerCount];

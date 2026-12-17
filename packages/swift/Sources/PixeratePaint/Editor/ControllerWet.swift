@@ -569,12 +569,103 @@ extension PaintEditorController {
 
     // MARK: - Thick paint
 
+    private func validatePointLightPatch(x: Double?, y: Double?, z: Double?, color: String?, intensity: Double?, radius: Double?) throws {
+        if let x, !x.isFinite { throw PaintEditorError("x \(jsText(x)) must be a finite coordinate.") }
+        if let y, !y.isFinite { throw PaintEditorError("y \(jsText(y)) must be a finite coordinate.") }
+        if let z, !(z.isFinite && z >= 12 && z <= 1000) { throw PaintEditorError("z \(jsText(z)) is out of range; use 12..1000 px.") }
+        if let intensity, !(intensity.isFinite && intensity >= 0 && intensity <= 4) { throw PaintEditorError("intensity \(jsText(intensity)) is out of range; use 0..4.") }
+        if let radius, !(radius.isFinite && radius >= 16 && radius <= 4096) { throw PaintEditorError("radius \(jsText(radius)) is out of range; use 16..4096 px.") }
+        if let color, parseHexColour(color) == nil { throw PaintEditorError("point light color is \(JSONValue.string(color).stringified()); use #rrggbb, e.g. \"#fff5e6\".") }
+    }
+
     /// Moves the light (thick paint and metallic paper are relit). Saved with the document, not an undo step.
-    public func setLighting(azimuth: Double?, elevation: Double?, relief: Double?) throws -> PaintLighting {
+    public func setLighting(azimuth: Double?, elevation: Double?, relief: Double?, emissiveCast: Double? = nil, point: PaintPointLight? = nil, clearPoint: Bool = false) throws -> PaintLighting {
         if let e = elevation, !(e >= 5 && e <= 90) { throw PaintEditorError("elevation \(jsText(e)) is out of range; use 5..90 degrees.") }
         if let r = relief, !(r >= 0 && r <= 1) { throw PaintEditorError("relief \(jsText(r)) is out of range; use 0..1.") }
-        lighting = normalizeLighting(azimuth: azimuth, elevation: elevation, relief: relief, lighting)
+        if let em = emissiveCast, !(em.isFinite && em >= 0 && em <= 1) { throw PaintEditorError("emissiveCast \(jsText(em)) is out of range; use 0..1.") }
+        if let pt = point {
+            try validatePointLightPatch(x: pt.x, y: pt.y, z: pt.z, color: pt.color, intensity: pt.intensity, radius: pt.radius)
+        }
+        lighting = normalizeLighting(azimuth: azimuth, elevation: elevation, relief: relief, emissiveCast: emissiveCast, point: point, clearPoint: clearPoint, lighting)
         return lighting
+    }
+
+    /// Places or moves the scene's 3D movable point light source in canvas pixels. Saved with the document, not an undo step.
+    public func setPointLight(x: Double?, y: Double?, z: Double? = nil, color: String? = nil, intensity: Double? = nil, radius: Double? = nil) throws -> PaintLighting {
+        try validatePointLightPatch(x: x, y: y, z: z, color: color, intensity: intensity, radius: radius)
+        let fallback = lighting.point ?? PaintPointLight(x: Double(doc.canvas.width / 2), y: Double(doc.canvas.height / 2))
+        let nextPt = normalizePointLight(x: x, y: y, z: z, color: color, intensity: intensity, radius: radius, fallback)
+        lighting = normalizeLighting(azimuth: nil, elevation: nil, relief: nil, emissiveCast: nil, point: nextPt, clearPoint: false, lighting)
+        return lighting
+    }
+
+    /// Removes the movable point light source, returning to global directional lighting only. Saved with the document, not an undo step.
+    public func clearPointLight() -> PaintLighting {
+        lighting = normalizeLighting(azimuth: nil, elevation: nil, relief: nil, emissiveCast: nil, point: nil, clearPoint: true, lighting)
+        return lighting
+    }
+
+    /// Extracts up to 16 clustered point emitters from visible layers carrying light paint (`doc.light`, live stroke, and blast view animation when `view` is true).
+    public func extractSceneLightEmitters(_ layers: [PaintLayer]? = nil, view: Bool = false) -> [LightEmitter] {
+        let lightMap = doc.light ?? OrderedMap()
+        let liveLight = view ? liveStroke : nil
+        var collected: [LightEmitterLayerInput] = []
+        func visit(_ list: [PaintLayer], _ parentOpacity: Double) {
+            for layer in list {
+                if !layer.visible || layer.opacity <= 0 { continue }
+                let op = parentOpacity * layer.opacity
+                if let children = layer.children {
+                    visit(children, op)
+                } else if layer.isPixel, !layer.pixelSurface.tiles.isEmpty {
+                    let liveSurf = (liveLight?.open == true && liveLight?.shown.layerId == layer.id) ? liveLight?.shown.currentLight() : nil
+                    let viewSurf = view ? blastViewLight(layer.id, lightMap.get(layer.id)) : lightMap.get(layer.id)
+                    if let lSurf = liveSurf ?? viewSurf, !lSurf.tiles.isEmpty {
+                        collected.append(LightEmitterLayerInput(layerId: layer.id, surface: layer.pixelSurface, light: lSurf, offset: layer.pixelOffset, opacity: op))
+                    }
+                }
+            }
+        }
+        visit(layers ?? (view ? currentLayers() : doc.layers), 1.0)
+        var surfaces: [ObjectIdentifier] = []
+        var scalars: [Double] = [Double(doc.canvas.width), Double(doc.canvas.height)]
+        var layerIds: [String] = []
+        var keep: [TiledSurface] = []
+        for c in collected {
+            surfaces.append(ObjectIdentifier(c.surface))
+            surfaces.append(ObjectIdentifier(c.light))
+            keep.append(c.surface)
+            keep.append(c.light)
+            layerIds.append(c.layerId)
+            scalars.append(Double(c.offset.x))
+            scalars.append(Double(c.offset.y))
+            scalars.append(c.opacity)
+        }
+        if let cached = emitterCache, cached.surfaces == surfaces, cached.scalars == scalars, cached.layerIds == layerIds {
+            return cached.emitters
+        }
+        let emitters = extractLightEmitters(doc.canvas.width, doc.canvas.height, collected)
+        emitterCache = (surfaces, scalars, layerIds, keep, emitters)
+        return emitters
+    }
+
+    /// Current localized scene lights (`get_light_emitters`).
+    public func getLightEmitters() -> JSONObject {
+        let emitters = extractSceneLightEmitters(doc.layers)
+        return [
+            "emissiveCast": .number(lighting.emissiveCast ?? 0),
+            "point": lighting.point?.json ?? .null,
+            "emitters": .array(emitters.map { em in
+                [
+                    "x": .number(em.x),
+                    "y": .number(em.y),
+                    "z": .number(em.z),
+                    "radius": .number(em.radius),
+                    "color": .string(em.hex),
+                    "intensity": .number(em.intensity),
+                    "layerId": .string(em.layerId),
+                ]
+            }),
+        ]
     }
 
     /// The current viewer tilt for thin-film iridescence and specular highlights.
@@ -612,7 +703,15 @@ extension PaintEditorController {
         let ferro = doc.ferro
         let ageCracks = useAge && isAgeActive(age) && age.cracks > 0 && lighting.relief > 0 ? age : nil
         let blastIds = blastChannelLayerIds
-        if thick == nil && liveThick == nil && ferro == nil && liveFerro == nil && ageCracks == nil && blastIds.isEmpty { return layers }
+        let emitters = (lighting.emissiveCast ?? 0) > 0 ? extractSceneLightEmitters(layers, view: view) : nil
+        if view { viewEmittersKey = (emitters?.isEmpty ?? true) ? "" : lightEmittersKey(emitters) }
+        let hasLocalLights = (lighting.point != nil && (lighting.point?.intensity ?? 0) > 0) || !(emitters?.isEmpty ?? true)
+        if thick == nil && liveThick == nil && ferro == nil && liveFerro == nil && ageCracks == nil && blastIds.isEmpty && !hasLocalLights { return layers }
+        let skipFlatBlends: Set<GroupBlendMode> = [
+            .mode(.multiply), .mode(.colorBurn), .mode(.linearBurn), .mode(.darken), .mode(.darkerColor),
+            .mode(.watercolor), .mode(.shadow), .mode(.screen), .mode(.linearDodge), .mode(.colorDodge),
+            .mode(.lighten), .mode(.lighterColor), .mode(.highlight),
+        ]
         var ids = thick?.keys ?? []
         for id in blastIds where !ids.contains(id) { ids.append(id) }
         for id in ferro?.keys ?? [] where !ids.contains(id) { ids.append(id) }
@@ -620,6 +719,11 @@ extension PaintEditorController {
         if let live = liveFerro, !ids.contains(live.layerId) { ids.append(live.layerId) }
         if ageCracks != nil {
             for l in flattenLayers(layers) where l.isPixel && l.visible && !l.pixelSurface.tiles.isEmpty && !ids.contains(l.id) {
+                ids.append(l.id)
+            }
+        }
+        if hasLocalLights {
+            for l in flattenLayers(layers) where l.isPixel && l.visible && !l.pixelSurface.tiles.isEmpty && !skipFlatBlends.contains(l.blend) && !ids.contains(l.id) {
                 ids.append(l.id)
             }
         }
@@ -699,6 +803,24 @@ extension PaintEditorController {
                 }
             }
         }
+        var gpuEngine: ThickLightingMetalEngine? = nil
+        if view && thickLightingGPU {
+            if let existing = lightingMetalEngine {
+                gpuEngine = existing
+            } else {
+                let (eng, sup) = ThickLightingMetalEngine.shared()
+                lightingMetalEngine = eng
+                gpuEngine = eng
+                if eng == nil {
+                    lightingGpuLastFrame = false
+                    lightingGpuFallback = sup.reason ?? "Metal lighting unavailable"
+                }
+            }
+        } else if view && !thickLightingGPU {
+            lightingGpuLastFrame = false
+            lightingGpuFallback = "thickLightingGPU is off"
+        }
+        lightingGpuFrameLayers.removeAll()
         for id in ids {
             guard let l = findLayer(out, id)?.layer, l.isPixel else { continue }
             var ch = (liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))) ?? emptyThickChannels()
@@ -714,11 +836,33 @@ extension PaintEditorController {
             let hasRefl = !(ch.reflection?.tiles.isEmpty ?? true)
             let hasSculpt = !(ch.sculpt?.tiles.isEmpty ?? true)
             let hasRefr = !(ch.refraction?.tiles.isEmpty ?? true)
-            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && !hasSculpt && !hasRefr && ferroInput == nil && !hasCracks { continue }
+            let hasFlatLocal = hasLocalLights && l.visible && !l.pixelSurface.tiles.isEmpty && !skipFlatBlends.contains(l.blend)
+            if ch.height.tiles.isEmpty && ch.film.tiles.isEmpty && (ch.flock?.tiles.isEmpty ?? true) && !hasRefl && !hasSculpt && !hasRefr && ferroInput == nil && !hasCracks && !hasFlatLocal { continue }
             let cache = litCaches[id] ?? LitCache()
             litCaches[id] = cache
-            let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil, hasRefr ? refractionBackdrop : nil)
+            let gpuOpt: LitCacheGpuOptions? = gpuEngine.map { eng in
+                LitCacheGpuOptions(
+                    engine: eng,
+                    layerId: lightingGpuOwner + id,
+                    onGpu: { [weak self] in
+                        guard let self else { return }
+                        self.lightingGpuFrameLayers.insert(self.lightingGpuOwner + id)
+                        self.lightingGpuLastFrame = true
+                        self.lightingGpuFallback = nil
+                    },
+                    onFallback: { [weak self] reason in
+                        self?.lightingGpuLastFrame = false
+                        self?.lightingGpuFallback = reason
+                    }
+                )
+            }
+            let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil, hasRefr ? refractionBackdrop : nil, emitters, gpuOpt)
             if lit !== l.pixelSurface { out = mapLayer(out, id) { $0.withSurface(lit) } }
+        }
+        // Free the textures of layers this frame did not light on the GPU (deleted, emptied or back
+        // on the CPU), so removed layers do not keep them for the editor's lifetime (`controller.ts`).
+        if let gpuEngine {
+            for key in gpuEngine.layerKeys(lightingGpuOwner) where !lightingGpuFrameLayers.contains(key) { gpuEngine.removeLayer(key) }
         }
         return out
     }
@@ -1112,8 +1256,20 @@ func paintWetHandlers(_ c: PaintEditorController) -> [String: PaintToolHandler] 
     h["clear_light"] = { a in .object(try c.clearLight(try ClearLightArguments(a).layerId)) }
     h["set_lighting"] = { a in
         let x = try SetLightingArguments(a)
-        return try c.setLighting(azimuth: x.azimuth, elevation: x.elevation, relief: x.relief).json
+        return try c.setLighting(azimuth: x.azimuth, elevation: x.elevation, relief: x.relief, emissiveCast: a["emissiveCast"]?.numberValue).json
     }
+    h["set_point_light"] = { a in
+        return try c.setPointLight(
+            x: a["x"]?.numberValue,
+            y: a["y"]?.numberValue,
+            z: a["z"]?.numberValue,
+            color: a["color"]?.stringValue,
+            intensity: a["intensity"]?.numberValue,
+            radius: a["radius"]?.numberValue
+        ).json
+    }
+    h["clear_point_light"] = { _ in c.clearPointLight().json }
+    h["get_light_emitters"] = { _ in .object(c.getLightEmitters()) }
     h["get_view_tilt"] = { _ in c.getViewTilt().json }
     h["set_view_tilt"] = { a in
         let x = try SetViewTiltArguments(a)
