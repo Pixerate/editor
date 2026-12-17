@@ -203,4 +203,20 @@ final class PaintInteractiveLightingTests: XCTestCase {
         XCTAssertEqual(c.compositedEmitters[ObjectIdentifier(c.viewCompositor)], c.viewEmittersKey)
         s.cancel()
     }
+
+    /// A light stroke's live light is converted once per push and reused between reads
+    /// (`stroke.ts` `currentLight`), so the emitter cache can hit.
+    func testLiveLightConvertedOncePerPush() throws {
+        let c = try PaintEditorController(width: 256, height: 256)
+        let s = try c.beginStroke(PaintStrokeInit(color: "#40c0ff", brushId: "neon-marker", seed: 2))
+        s.push([PenPoint(x: 40, y: 120, pressure: 1), PenPoint(x: 90, y: 120, pressure: 1)])
+        let session = try XCTUnwrap(c.liveStroke?.session)
+        let first = try XCTUnwrap(session.currentLight())
+        XCTAssertTrue(session.currentLight() === first)
+        s.push([PenPoint(x: 140, y: 120, pressure: 1)])
+        let second = try XCTUnwrap(session.currentLight())
+        XCTAssertFalse(second === first)
+        XCTAssertTrue(session.currentLight() === second)
+        s.cancel()
+    }
 }

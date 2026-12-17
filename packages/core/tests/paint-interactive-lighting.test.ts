@@ -713,6 +713,20 @@ describe('GPU lighting resources and incremental relighting', () => {
     expect(changed).toBeGreaterThan(0);
   });
 
+  it('converts a light stroke’s live light once per change, not on every step or read', () => {
+    const c = new PaintEditorController({ width: 256, height: 256, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 } });
+    const s = c.beginStroke({ brushId: 'neon-marker', color: '#40c0ff', seed: 2 });
+    s.push([{ x: 40, y: 120, pressure: 1, t: 0 }, { x: 90, y: 120, pressure: 1, t: 16 }]);
+    const first = s.currentLight();
+    expect(first).not.toBeNull();
+    expect(s.currentLight()).toBe(first);
+    s.push([{ x: 140, y: 120, pressure: 1, t: 32 }]);
+    const second = s.currentLight();
+    expect(second).not.toBe(first);
+    expect(s.currentLight()).toBe(second);
+    s.end();
+  });
+
   it('a point light at zero intensity changes nothing (sculpt shadows included)', () => {
     const c = new PaintEditorController({ width: 128, height: 128, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 } });
     c.paintStroke({ brushId: 'heavy-mound', color: '#d4863e', seed: 5, brush: { impasto: { sculpt: 1 } }, points: [{ x: 50, y: 64, pressure: 1 }, { x: 80, y: 64, pressure: 1 }] });

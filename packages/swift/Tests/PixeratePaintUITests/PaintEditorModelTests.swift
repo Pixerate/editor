@@ -607,7 +607,7 @@ final class PaintEditorModelTests: XCTestCase {
         XCTAssertEqual(model.wetTiltSliders.map(\.path), ["angle", "direction"])
         XCTAssertEqual(model.wetSpeedSlider.path, "speed")
         XCTAssertEqual(model.wetGpuOptions.map(\.value), ["auto", "off"])
-        XCTAssertEqual(model.lightSliders.map(\.path), ["azimuth", "elevation", "relief"])
+        XCTAssertEqual(model.lightSliders.map(\.path), ["azimuth", "elevation", "relief", "emissiveCast"])
         XCTAssertEqual(model.lightSliders.map(\.label), t.sliders.light.map(\.label))
         // Each row sets what it shows, through the same controller calls as the agent tools.
         model.setWetParam("bloom", 0.9)
