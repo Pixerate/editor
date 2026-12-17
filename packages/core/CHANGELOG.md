@@ -1,5 +1,11 @@
 # @pixerate/editor
 
+## 0.426.2
+
+### Patch Changes
+
+- ff68d51: Drop weak partial matches on multi-word queries in `searchTools` so `search_tools` reports no match instead of unrelated tools, and map `deconstruct` to `split` / `decompose`.
+
 ## 0.426.1
 
 ### Patch Changes
