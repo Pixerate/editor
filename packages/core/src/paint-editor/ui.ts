@@ -911,11 +911,12 @@ export const WET_MEDIUM_LABELS: Readonly<Record<WetMediumKind, string>> = { wate
 /** Labels of the impasto tools. */
 export const IMPASTO_TOOL_LABELS: Readonly<Record<ImpastoTool, string>> = { brush: 'Brush', tube: 'Paint tube', knife: 'Palette knife', roller: 'Roller', gloop: 'Gloop pen', trowel: 'Heavy trowel', prism: 'Prism' };
 
-/** The light sliders (thick paint and metallic paper). */
+/** The light sliders (thick paint, metallic paper, and emissive-paint casting). */
 export const LIGHT_SLIDERS: readonly SliderControl[] = [
   { path: 'azimuth', label: 'Light direction', min: 0, max: 359, step: 1 },
   { path: 'elevation', label: 'Light height', min: 5, max: 90, step: 1 },
   { path: 'relief', label: 'Relief', min: 0, max: 1, step: 0.01 },
+  { path: 'emissiveCast', label: 'Emissive paint light', min: 0, max: 1, step: 0.05 },
 ];
 
 /** The UV blacklight sliders. */

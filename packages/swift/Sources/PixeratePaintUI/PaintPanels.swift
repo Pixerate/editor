@@ -1088,20 +1088,77 @@ private func uvHeatPreviewModel(dark: Bool) -> PaintEditorModel {
     PaintUvHeatPanel(model: uvHeatPreviewModel(dark: true)).padding().frame(width: 280)
 }
 
-/// The light for thick paint, thin-film iridescence and metallic paper (`PaintUITables.sliders.light`; not an undo step), and Flatten relief for the active layer.
+/// The light for thick paint, thin-film iridescence and metallic paper (`PaintUITables.sliders.light`; not an undo step), movable point light, and Flatten relief for the active layer.
 public struct PaintLightPanel: View {
     let model: PaintEditorModel
     public init(model: PaintEditorModel) { self.model = model }
 
     public var body: some View {
+        let pt = model.lighting.point
+        let canvas = model.canvas
         VStack(alignment: .leading, spacing: 8) {
             PanelHeading("Light (thick paint, metallic paper)")
             ForEach(model.lightSliders, id: \.path) { c in
                 PaintSliderRow(label: c.label, value: model.lightingValue(c.path), range: c.min...c.max, step: c.step, onChange: { model.setLighting(c.path, $0) })
             }
+            Toggle("Movable point light", isOn: Binding(
+                get: { pt != nil },
+                set: { on in
+                    if on {
+                        model.setPointLight(x: Double(canvas.width) / 2, y: Double(canvas.height) / 2)
+                    } else {
+                        model.clearPointLight()
+                    }
+                }
+            ))
+            if let pt {
+                VStack(alignment: .leading, spacing: 6) {
+                    GeometryReader { geo in
+                        let nx = Swift.max(0, Swift.min(1, pt.x / Swift.max(1, Double(canvas.width))))
+                        let ny = Swift.max(0, Swift.min(1, pt.y / Swift.max(1, Double(canvas.height))))
+                        ZStack(alignment: .topLeading) {
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(Color.black.opacity(0.6))
+                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.35), lineWidth: 1))
+                            Circle()
+                                .fill(Color(cgColor: cgColor(pt.color)))
+                                .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+                                .frame(width: 12, height: 12)
+                                .position(x: nx * geo.size.width, y: ny * geo.size.height)
+                        }
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 0).onChanged { g in
+                                let rx = Swift.max(0, Swift.min(1, g.location.x / Swift.max(1, geo.size.width)))
+                                let ry = Swift.max(0, Swift.min(1, g.location.y / Swift.max(1, geo.size.height)))
+                                model.setPointLight(x: (rx * Double(canvas.width)).rounded(), y: (ry * Double(canvas.height)).rounded())
+                            }
+                        )
+                    }
+                    .frame(height: 88)
+                    HexColorPicker(label: "Point colour", hex: pt.color) { model.setPointLight(color: $0) }
+                    PaintSliderRow(label: "Point height", value: pt.z, range: 12...1000, step: 2, onChange: { model.setPointLight(z: $0) })
+                    PaintSliderRow(label: "Point intensity", value: pt.intensity, range: 0...4, step: 0.05, onChange: { model.setPointLight(intensity: $0) })
+                    PaintSliderRow(label: "Point radius", value: pt.radius, range: 16...1024, step: 8, onChange: { model.setPointLight(radius: $0) })
+                }
+                .padding(6)
+                .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+            }
             Button("Flatten relief") { model.flattenRelief() }
         }
     }
+}
+
+@MainActor
+private func lightPreviewModel(point: Bool) -> PaintEditorModel {
+    let m = try! PaintEditorModel(controller: PaintEditorController(width: 240, height: 180))
+    m.echoClockRunning = false
+    if point { m.setPointLight(x: 90, y: 60, z: 95, color: "#ffd899", intensity: 1.6, radius: 220) }
+    return m
+}
+
+#Preview("Point light") {
+    PaintLightPanel(model: lightPreviewModel(point: true)).padding().frame(width: 280)
 }
 
 // MARK: - Specialty paint

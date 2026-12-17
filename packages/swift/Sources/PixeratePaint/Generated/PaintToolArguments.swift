@@ -2440,12 +2440,55 @@ public struct SetLightingArguments: Sendable {
     public var elevation: Double?
     /// How strongly the relief shows (default 0.7).
     public var relief: Double?
+    /// How strongly painted light-emitting strokes cast coloured light and shadows onto thick relief, 0..1 (default 0).
+    public var emissiveCast: Double?
 
     /// Reads arguments the registry has already validated against the tool's `inputSchema`.
     public init(_ args: JSONObject) throws {
         azimuth = try args.number("azimuth")
         elevation = try args.number("elevation")
         relief = try args.number("relief")
+        emissiveCast = try args.number("emissiveCast")
+    }
+}
+
+/// Arguments of `set_point_light`.
+public struct SetPointLightArguments: Sendable {
+    /// Horizontal position of the point light, in document pixels.
+    public var x: Double
+    /// Vertical position of the point light, in document pixels.
+    public var y: Double
+    /// Height above the canvas, in pixels 12..1000 (default 95).
+    public var z: Double?
+    /// Point light colour (#rrggbb; default #fff5e6).
+    public var color: String?
+    /// Point light brightness multiplier, 0..4 (default 1.5).
+    public var intensity: Double?
+    /// Falloff radius in pixels, 16..4096 (default 260).
+    public var radius: Double?
+
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+        x = try args.required(try args.number("x"), "x")
+        y = try args.required(try args.number("y"), "y")
+        z = try args.number("z")
+        color = try args.string("color")
+        intensity = try args.number("intensity")
+        radius = try args.number("radius")
+    }
+}
+
+/// Arguments of `clear_point_light`.
+public struct ClearPointLightArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
+    }
+}
+
+/// Arguments of `get_light_emitters`.
+public struct GetLightEmittersArguments: Sendable {
+    /// Reads arguments the registry has already validated against the tool's `inputSchema`.
+    public init(_ args: JSONObject) throws {
     }
 }
 
@@ -5231,6 +5274,9 @@ public func paintToolArguments(_ name: PaintToolName, _ args: JSONObject) throws
     case .setLightSpill: try SetLightSpillArguments(args)
     case .clearLight: try ClearLightArguments(args)
     case .setLighting: try SetLightingArguments(args)
+    case .setPointLight: try SetPointLightArguments(args)
+    case .clearPointLight: try ClearPointLightArguments(args)
+    case .getLightEmitters: try GetLightEmittersArguments(args)
     case .setViewTilt: try SetViewTiltArguments(args)
     case .getViewTilt: try GetViewTiltArguments(args)
     case .getRelief: try GetReliefArguments(args)

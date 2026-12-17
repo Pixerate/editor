@@ -13,6 +13,167 @@ import PixerateRaster
 /// How much the light brightens the paint (linear light × (1 + GLOW × light)).
 public let GLOW = 1.5
 
+/// Maximum number of representative point emitters extracted from painted light strokes (`MAX_LIGHT_EMITTERS`).
+public let MAX_LIGHT_EMITTERS = 16
+
+/// A localized emissive light source clustered from a layer's light-paint strokes (`LightEmitter`).
+public struct LightEmitter: Equatable, Sendable {
+    public var x: Double
+    public var y: Double
+    public var z: Double
+    public var radius: Double
+    /// Linear RGB 0..1.
+    public var color: (Double, Double, Double)
+    /// sRGB #rrggbb color.
+    public var hex: String
+    public var intensity: Double
+    public var layerId: String
+
+    public static func == (lhs: LightEmitter, rhs: LightEmitter) -> Bool {
+        lhs.x == rhs.x && lhs.y == rhs.y && lhs.z == rhs.z && lhs.radius == rhs.radius
+            && lhs.color.0 == rhs.color.0 && lhs.color.1 == rhs.color.1 && lhs.color.2 == rhs.color.2
+            && lhs.hex == rhs.hex && lhs.intensity == rhs.intensity && lhs.layerId == rhs.layerId
+    }
+}
+
+/// One visible layer carrying a light-paint channel for scene emitter extraction.
+public struct LightEmitterLayerInput {
+    public var layerId: String
+    public var surface: TiledSurface
+    public var light: TiledSurface
+    public var offset: LayerOffset
+    public var opacity: Double
+}
+
+private func expandLightTile(_ t: Tile, _ channels: Int) -> [UInt8] {
+    if t.data.count == TILE * TILE * channels { return t.data }
+    let u = t.uniform ?? 0
+    if channels == 1 { return [UInt8](repeating: UInt8(u & 255), count: TILE * TILE) }
+    var out = [UInt8](repeating: 0, count: TILE * TILE * 4)
+    let b0 = UInt8((u >> 24) & 255), b1 = UInt8((u >> 16) & 255), b2 = UInt8((u >> 8) & 255), b3 = UInt8(u & 255)
+    for i in stride(from: 0, to: out.count, by: 4) {
+        out[i] = b0; out[i + 1] = b1; out[i + 2] = b2; out[i + 3] = b3
+    }
+    return out
+}
+
+private let EMITTER_GRID = 8
+
+/**
+ * Deterministically clusters visible `doc.light` pixels into at most `MAX_LIGHT_EMITTERS` (16)
+ * coloured point emitters using an 8x8 canvas grid and fixed sorted tile traversal.
+ */
+public func extractLightEmitters(_ width: Int, _ height: Int, _ layers: [LightEmitterLayerInput]) -> [LightEmitter] {
+    guard width > 0, height > 0, !layers.isEmpty else { return [] }
+    let cellW = Swift.max(1, Int(JS.ceil(Double(width) / Double(EMITTER_GRID))))
+    let cellH = Swift.max(1, Int(JS.ceil(Double(height) / Double(EMITTER_GRID))))
+    struct CellAccum {
+        var sumW = 0.0
+        var sumX = 0.0
+        var sumY = 0.0
+        var sumR = 0.0
+        var sumG = 0.0
+        var sumB = 0.0
+        var layerWeights: [String: Double] = [:]
+    }
+    var cells = [CellAccum](repeating: CellAccum(), count: EMITTER_GRID * EMITTER_GRID)
+
+    for layer in layers {
+        guard layer.opacity > 0, !layer.light.tiles.isEmpty, !layer.surface.tiles.isEmpty else { continue }
+        let keys = layer.light.tiles.keys.sorted()
+        for key in keys {
+            guard let lTile = layer.light.tiles.get(key), let cTile = layer.surface.tiles.get(key) else { continue }
+            if lTile.uniform == 0 || cTile.uniform == 0 { continue }
+            let (tx, ty) = tileCoord(key)
+            let ld = expandLightTile(lTile, 1)
+            let cd = expandLightTile(cTile, 4)
+            for y in stride(from: 0, to: TILE, by: 2) {
+                let gy = ty * TILE + y + layer.offset.y
+                if gy < 0 || gy >= height { continue }
+                for x in stride(from: 0, to: TILE, by: 2) {
+                    let gx = tx * TILE + x + layer.offset.x
+                    if gx < 0 || gx >= width { continue }
+                    let p = y * TILE + x
+                    let lb = ld[p]
+                    let j = p * 4
+                    let a = cd[j + 3]
+                    if lb < 10 || a < 10 { continue }
+                    let w = (Double(lb) / 255.0) * (Double(a) / 255.0) * layer.opacity
+                    if !(w > 0) { continue }
+                    let cx = Swift.min(EMITTER_GRID - 1, gx / cellW)
+                    let cy = Swift.min(EMITTER_GRID - 1, gy / cellH)
+                    let idx = cy * EMITTER_GRID + cx
+                    cells[idx].sumW += w
+                    cells[idx].sumX += (Double(gx) + 0.5) * w
+                    cells[idx].sumY += (Double(gy) + 0.5) * w
+                    cells[idx].sumR += colourToLinear(Double(cd[j]) / 255.0) * w
+                    cells[idx].sumG += colourToLinear(Double(cd[j + 1]) / 255.0) * w
+                    cells[idx].sumB += colourToLinear(Double(cd[j + 2]) / 255.0) * w
+                    cells[idx].layerWeights[layer.layerId, default: 0.0] += w
+                }
+            }
+        }
+    }
+
+    let maxSide = Swift.max(width, height)
+    let radius = Double(Swift.max(80, Swift.min(512, Int(JS.round(Double(maxSide) * 0.42)))))
+    let z = Double(Swift.max(24, Swift.min(140, Int(JS.round(Double(maxSide) * 0.14)))))
+    var candidates: [LightEmitter] = []
+    for cell in cells {
+        guard cell.sumW > 0.5 else { continue }
+        let x = JS.round((cell.sumX / cell.sumW) * 100.0) / 100.0
+        let y = JS.round((cell.sumY / cell.sumW) * 100.0) / 100.0
+        var lr = cell.sumR / cell.sumW
+        var lg = cell.sumG / cell.sumW
+        var lb = cell.sumB / cell.sumW
+        let peak = Swift.max(lr, lg, lb)
+        if peak > 1.0 {
+            lr /= peak; lg /= peak; lb /= peak
+        }
+        lr = JS.round(lr * 10000.0) / 10000.0
+        lg = JS.round(lg * 10000.0) / 10000.0
+        lb = JS.round(lb * 10000.0) / 10000.0
+        let hex = String(
+            format: "#%02x%02x%02x",
+            Int(JS.round(Swift.min(255, Swift.max(0, colourFromLinear(lr) * 255.0)))),
+            Int(JS.round(Swift.min(255, Swift.max(0, colourFromLinear(lg) * 255.0)))),
+            Int(JS.round(Swift.min(255, Swift.max(0, colourFromLinear(lb) * 255.0))))
+        )
+        let intensity = Swift.min(1.8, 0.28 + 0.95 * Swift.min(1.0, (cell.sumW / 180.0).squareRoot()))
+        var bestLayer = ""
+        var bestW = -1.0
+        for (id, lw) in cell.layerWeights {
+            if lw > bestW || (lw == bestW && id < bestLayer) {
+                bestW = lw
+                bestLayer = id
+            }
+        }
+        candidates.append(LightEmitter(x: x, y: y, z: z, radius: radius, color: (lr, lg, lb), hex: hex, intensity: intensity, layerId: bestLayer))
+    }
+
+    candidates.sort { a, b in
+        let sa = a.intensity * Swift.max(a.color.0, a.color.1, a.color.2)
+        let sb = b.intensity * Swift.max(b.color.0, b.color.1, b.color.2)
+        if abs(sb - sa) > 1e-9 { return sa > sb }
+        if a.y != b.y { return a.y < b.y }
+        if a.x != b.x { return a.x < b.x }
+        return a.layerId < b.layerId
+    }
+
+    var picked = Array(candidates.prefix(MAX_LIGHT_EMITTERS))
+    let scale = picked.count > 1 ? 1.0 / (1.0 + Double(picked.count - 1) * 0.35).squareRoot() : 1.0
+    for i in picked.indices {
+        picked[i].intensity = JS.round(picked[i].intensity * scale * 10000.0) / 10000.0
+    }
+    return picked
+}
+
+public func lightEmittersKey(_ emitters: [LightEmitter]?) -> String {
+    guard let emitters, !emitters.isEmpty else { return "" }
+    func fmt(_ v: Double) -> String { jsText(v) }
+    return emitters.map { "\(fmt($0.x)),\(fmt($0.y)),\(fmt($0.z)),\(fmt($0.radius)),\($0.hex),\(fmt($0.intensity))" }.joined(separator: ";")
+}
+
 /// How far a layer's light spills (px; 0 off) and how strongly (0..2).
 public struct LightSpill: Equatable, Sendable {
     public var radius: Double

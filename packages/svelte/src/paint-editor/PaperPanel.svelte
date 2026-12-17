@@ -14,6 +14,7 @@
   let { controller, class: className = '' }: Props = $props();
   const editor = paintEditorState(() => controller);
   const paper = $derived(editor.current.document.paper);
+  const canvas = $derived(editor.current.document.canvas);
   let error = $state<string | null>(null);
   const run = (fn: () => unknown) => attempt(fn, (m) => (error = m));
   const SWATCH = { x: 0, y: 0, width: 64, height: 40 };
@@ -21,6 +22,14 @@
     void editor.current;
     return controller.getLighting();
   });
+  const pointLight = $derived(lighting.point ?? null);
+  const movePointPad = (e: PointerEvent & { currentTarget: HTMLDivElement }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) return;
+    const x = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * canvas.width);
+    const y = Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * canvas.height);
+    run(() => controller.setPointLight({ x, y }));
+  };
   const previews = new Map(PAPER_LIBRARY.map((p) => [p.preset, { ...SWATCH, data: renderPaper({ ...p, shading: Math.max(0.8, p.shading) }, SWATCH) }]));
 </script>
 
@@ -65,8 +74,54 @@
   <div class="flex flex-col gap-1.5" data-testid="light-panel">
     <span class="font-medium text-slate-300">Light (thick paint, iridescence, metallic paper)</span>
     {#each LIGHT_SLIDERS as c (c.path)}
-      <PaintSlider control={c} value={readPath(lighting, c.path)} onchange={(v) => run(() => controller.setLighting({ [c.path]: v }))} />
+      <PaintSlider control={c} value={readPath(lighting, c.path) ?? 0} onchange={(v) => run(() => controller.setLighting({ [c.path]: v }))} />
     {/each}
+    <label class="flex items-center gap-2 pt-1">
+      <input
+        type="checkbox"
+        checked={Boolean(pointLight)}
+        onchange={(e) => run(() => (e.currentTarget.checked ? controller.setPointLight({ x: Math.round(canvas.width / 2), y: Math.round(canvas.height / 2) }) : controller.clearPointLight()))}
+      />
+      Movable point light
+    </label>
+    {#if pointLight}
+      <div class="flex flex-col gap-1.5 rounded bg-slate-900/60 p-2">
+        <div
+          data-testid="point-light-pad"
+          role="slider"
+          aria-label="Point light position"
+          aria-valuenow={Math.round(pointLight.x)}
+          aria-valuetext={`${Math.round(pointLight.x)}, ${Math.round(pointLight.y)}`}
+          tabindex="0"
+          class="relative h-24 w-full cursor-crosshair touch-none rounded border border-slate-700 bg-slate-950"
+          onpointerdown={(e) => {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            movePointPad(e);
+          }}
+          onpointermove={(e) => {
+            if (e.buttons & 1) movePointPad(e);
+          }}
+        >
+          <div
+            class="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white"
+            style={`left: ${Math.max(0, Math.min(100, (pointLight.x / Math.max(1, canvas.width)) * 100))}%; top: ${Math.max(0, Math.min(100, (pointLight.y / Math.max(1, canvas.height)) * 100))}%; background-color: ${pointLight.color};`}
+          ></div>
+        </div>
+        <label class="flex items-center justify-between">
+          <span class="text-slate-400">Point colour</span>
+          <input
+            type="color"
+            aria-label="Point light colour"
+            value={pointLight.color}
+            onchange={(e) => run(() => controller.setPointLight({ color: e.currentTarget.value }))}
+            class="h-6 w-10 rounded bg-transparent"
+          />
+        </label>
+        <PaintSlider control={{ path: 'point.z', label: 'Point height', min: 12, max: 1000, step: 2 }} value={pointLight.z} onchange={(v) => run(() => controller.setPointLight({ z: v }))} />
+        <PaintSlider control={{ path: 'point.intensity', label: 'Point intensity', min: 0, max: 4, step: 0.05 }} value={pointLight.intensity} onchange={(v) => run(() => controller.setPointLight({ intensity: v }))} />
+        <PaintSlider control={{ path: 'point.radius', label: 'Point radius', min: 16, max: 1024, step: 8 }} value={pointLight.radius} onchange={(v) => run(() => controller.setPointLight({ radius: v }))} />
+      </div>
+    {/if}
     <button type="button" class={`self-start ${button}`} onclick={() => run(() => controller.flattenRelief())}>Flatten relief</button>
   </div>
   <TimeMachinePanel {controller} />

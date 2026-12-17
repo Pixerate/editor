@@ -59,12 +59,53 @@ func viewMatrix(_ view: PaintView, _ canvas: PaintCanvas, _ vw: Double, _ vh: Do
     return [A, B, C, D, sx - (A * cx + B * cy), sy - (C * cx + D * cy)]
 }
 
+/// Movable 3D point light source in canvas coordinates (`PaintPointLight`).
+public struct PaintPointLight: Equatable, Sendable {
+    public var x: Double = 0
+    public var y: Double = 0
+    public var z: Double = 95
+    public var color: String = "#fff5e6"
+    public var intensity: Double = 1.5
+    public var radius: Double = 260
+
+    public init(x: Double = 0, y: Double = 0, z: Double = 95, color: String = "#fff5e6", intensity: Double = 1.5, radius: Double = 260) {
+        self.x = x
+        self.y = y
+        self.z = z
+        self.color = color
+        self.intensity = intensity
+        self.radius = radius
+    }
+
+    public var json: JSONValue {
+        ["x": .number(x), "y": .number(y), "z": .number(z), "color": .string(color), "intensity": .number(intensity), "radius": .number(radius)]
+    }
+}
+
+public let DEFAULT_POINT_LIGHT = PaintPointLight()
+
 /// The lighting of thick paint (`thick.ts`): kept for `get_canvas_info`.
 public struct PaintLighting: Equatable, Sendable {
     public var azimuth = 315.0
     public var elevation = 40.0
     public var relief = 0.7
-    public var json: JSONValue { ["azimuth": .number(azimuth), "elevation": .number(elevation), "relief": .number(relief)] }
+    public var point: PaintPointLight? = nil
+    public var emissiveCast: Double? = nil
+
+    public init(azimuth: Double = 315.0, elevation: Double = 40.0, relief: Double = 0.7, point: PaintPointLight? = nil, emissiveCast: Double? = nil) {
+        self.azimuth = azimuth
+        self.elevation = elevation
+        self.relief = relief
+        self.point = point
+        self.emissiveCast = emissiveCast
+    }
+
+    public var json: JSONValue {
+        var o: JSONObject = ["azimuth": .number(azimuth), "elevation": .number(elevation), "relief": .number(relief)]
+        if let point { o["point"] = point.json }
+        if let emissiveCast, emissiveCast > 0 { o["emissiveCast"] = .number(emissiveCast) }
+        return .object(o)
+    }
 }
 
 /// A swatch: a colour and its name.
@@ -324,6 +365,7 @@ public final class PaintEditorController {
     var seedCounter = 1
     var strokeCounter = 1
     public internal(set) var lighting = PaintLighting() { didSet { emit() } }
+    var emitterCache: (surfaces: [ObjectIdentifier], scalars: [Double], layerIds: [String], keep: [TiledSurface], emitters: [LightEmitter])? = nil
     public internal(set) var viewTilt = PaintViewTilt() { didSet { emit() } }
     private var library: LibraryCancellable?
     /// Change listeners (`subscribe`) and how many changes there have been.

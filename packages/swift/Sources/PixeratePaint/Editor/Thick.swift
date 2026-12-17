@@ -88,13 +88,39 @@ public func normalizeViewTilt(x: Double?, y: Double?, _ base: PaintViewTilt = DE
 
 public let DEFAULT_LIGHTING = PaintLighting()
 
+/// Point light normalized into range (`normalizePointLight`).
+public func normalizePointLight(x: Double?, y: Double?, z: Double?, color: String?, intensity: Double?, radius: Double?, _ base: PaintPointLight = DEFAULT_POINT_LIGHT) -> PaintPointLight {
+    func num(_ v: Double?, _ d: Double) -> Double { v.flatMap { $0.isFinite ? $0 : nil } ?? d }
+    var col = base.color
+    if let rawCol = color, let rgb = parseHexColour(rawCol) {
+        col = String(format: "#%02x%02x%02x", rgb[0], rgb[1], rgb[2])
+    }
+    return PaintPointLight(
+        x: num(x, base.x),
+        y: num(y, base.y),
+        z: Swift.min(1000, Swift.max(12, num(z, base.z))),
+        color: col,
+        intensity: Swift.min(4, Swift.max(0, num(intensity, base.intensity))),
+        radius: Swift.min(4096, Swift.max(16, num(radius, base.radius)))
+    )
+}
+
 /// Lighting with every field in range; missing fields from `base`.
-public func normalizeLighting(azimuth: Double?, elevation: Double?, relief: Double?, _ base: PaintLighting = DEFAULT_LIGHTING) -> PaintLighting {
+public func normalizeLighting(azimuth: Double?, elevation: Double?, relief: Double?, emissiveCast: Double? = nil, point: PaintPointLight? = nil, clearPoint: Bool = false, _ base: PaintLighting = DEFAULT_LIGHTING) -> PaintLighting {
     func num(_ v: Double?, _ d: Double) -> Double { v.flatMap { $0.isFinite ? $0 : nil } ?? d }
     var l = PaintLighting()
     l.azimuth = (num(azimuth, base.azimuth).truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
     l.elevation = Swift.min(90, Swift.max(5, num(elevation, base.elevation)))
     l.relief = Swift.min(1, Swift.max(0, num(relief, base.relief)))
+    if clearPoint {
+        l.point = nil
+    } else if let pt = point {
+        l.point = normalizePointLight(x: pt.x, y: pt.y, z: pt.z, color: pt.color, intensity: pt.intensity, radius: pt.radius, base.point ?? DEFAULT_POINT_LIGHT)
+    } else if let basePt = base.point {
+        l.point = basePt
+    }
+    let em = Swift.min(1, Swift.max(0, num(emissiveCast, base.emissiveCast ?? 0)))
+    l.emissiveCast = em > 0 ? em : nil
     return l
 }
 
@@ -223,20 +249,41 @@ private let SPECTRAL_SUM_R = 3.02
 private let SPECTRAL_SUM_G = 3.12
 private let SPECTRAL_SUM_B = 2.54
 
+private struct LocalLight {
+    var x: Double
+    var y: Double
+    var z: Double
+    var radius: Double
+    var color: (Double, Double, Double)
+    var intensity: Double
+}
+
 /**
  * One tile of a thick layer lit (`lightTile`): `color` (RGBA, straight), the height, material and
  * thin-film channels of the tile, and the height of its neighbours for the slopes at the border.
  * Returns a new RGBA tile.
  */
-func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) -> [UInt8]?, _ material: [UInt8]?, _ light: PaintLighting, _ film: [UInt8]? = nil, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ origin: (x: Int, y: Int) = (0, 0), _ flock: [UInt8]? = nil, _ reflection: [UInt8]? = nil, _ env: ReflectionEnv? = nil, _ layerOffset: LayerOffset = LayerOffset(x: 0, y: 0), _ sculpt: [UInt8]? = nil, _ sculptAround: ((Int, Int) -> [UInt8]?)? = nil, _ refraction: [UInt8]? = nil, _ refractionBackdrop: RefractionBackdrop? = nil) -> [UInt8] {
+func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) -> [UInt8]?, _ material: [UInt8]?, _ light: PaintLighting, _ film: [UInt8]? = nil, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ origin: (x: Int, y: Int) = (0, 0), _ flock: [UInt8]? = nil, _ reflection: [UInt8]? = nil, _ env: ReflectionEnv? = nil, _ layerOffset: LayerOffset = LayerOffset(x: 0, y: 0), _ sculpt: [UInt8]? = nil, _ sculptAround: ((Int, Int) -> [UInt8]?)? = nil, _ refraction: [UInt8]? = nil, _ refractionBackdrop: RefractionBackdrop? = nil, _ emitters: [LightEmitter]? = nil) -> [UInt8] {
     var out = color
     let hasHeight = height != nil && light.relief > 0
     let hasReflection = reflection != nil && env != nil
     let hasRefraction = refraction != nil && refractionBackdrop != nil
+    var localLights: [LocalLight] = []
+    if let pt = light.point, pt.intensity > 0 {
+        let rgb = parseHexColour(pt.color) ?? [255, 245, 230]
+        localLights.append(LocalLight(x: pt.x, y: pt.y, z: pt.z, radius: pt.radius, color: (SRGB_TO_LINEAR[rgb[0]], SRGB_TO_LINEAR[rgb[1]], SRGB_TO_LINEAR[rgb[2]]), intensity: pt.intensity))
+    }
+    let emCast = light.emissiveCast ?? 0.0
+    if emCast > 0, let emitters, !emitters.isEmpty {
+        for em in emitters where em.intensity * emCast > 0 {
+            localLights.append(LocalLight(x: em.x, y: em.y, z: em.z, radius: em.radius, color: em.color, intensity: em.intensity * emCast))
+        }
+    }
+    let hasLocalLights = !localLights.isEmpty
     var hasSculpt = false
     var sculptNeighborhood: [[UInt8]?]? = nil
     var heightNeighborhood: [[UInt8]?]? = nil
-    if hasHeight && (sculpt != nil || sculptAround != nil) {
+    if hasHeight && (sculpt != nil || sculptAround != nil || hasLocalLights) {
         var sn = [[UInt8]?](repeating: nil, count: 9)
         var hn = [[UInt8]?](repeating: nil, count: 9)
         for dy in -1...1 {
@@ -251,7 +298,8 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
         sculptNeighborhood = sn
         heightNeighborhood = hn
     }
-    if !hasHeight && film == nil && flock == nil && !hasReflection && !hasRefraction { return out }
+    if !hasHeight && film == nil && flock == nil && !hasReflection && !hasRefraction && !hasLocalLights { return out }
+    let dirScale = light.point != nil ? 0.22 : (emCast > 0 && !(emitters?.isEmpty ?? true) ? 1.0 - 0.55 * emCast : 1.0)
     let (lx, ly, lz) = lightVector(light)
     let (vx, vy, vz) = viewVector(viewTilt)
     let hl = JS.hypot(lx + vx, ly + vy, lz + vz)
@@ -301,11 +349,53 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
     let raySlope = lz / invHLen
     let sculptReliefPx = SCULPT_BASE_RELIEF_PX * light.relief
     let sculptFlatDiffuse = 0.35 + 0.65 * Swift.max(0.25, lz)
+    var shadowMinX = TILE
+    var shadowMaxX = -1
+    var shadowMinY = TILE
+    var shadowMaxY = -1
+    if hasHeight && (hasSculpt || hasLocalLights) {
+        if let height {
+            for py in 0..<TILE {
+                let row = py * TILE
+                for px in 0..<TILE where height[row + px] > 0 {
+                    if px < shadowMinX { shadowMinX = px }
+                    if px > shadowMaxX { shadowMaxX = px }
+                    if py < shadowMinY { shadowMinY = py }
+                    if py > shadowMaxY { shadowMaxY = py }
+                }
+            }
+            if shadowMaxX >= 0 {
+                shadowMinX -= 49
+                shadowMaxX += 49
+                shadowMinY -= 49
+                shadowMaxY += 49
+            }
+        }
+        if let hn = heightNeighborhood {
+            if hn[0] != nil || hn[3] != nil || hn[6] != nil {
+                shadowMinX = Swift.min(shadowMinX, 0)
+                shadowMaxX = Swift.max(shadowMaxX, 49)
+            }
+            if hn[2] != nil || hn[5] != nil || hn[8] != nil {
+                shadowMinX = Swift.min(shadowMinX, TILE - 50)
+                shadowMaxX = Swift.max(shadowMaxX, TILE - 1)
+            }
+            if hn[0] != nil || hn[1] != nil || hn[2] != nil {
+                shadowMinY = Swift.min(shadowMinY, 0)
+                shadowMaxY = Swift.max(shadowMaxY, 49)
+            }
+            if hn[6] != nil || hn[7] != nil || hn[8] != nil {
+                shadowMinY = Swift.min(shadowMinY, TILE - 50)
+                shadowMaxY = Swift.max(shadowMaxY, TILE - 1)
+            }
+        }
+    }
     for y in 0..<TILE {
         for x in 0..<TILE {
             let p = y * TILE + x
             let i = p * 4
             let refr = hasRefraction ? Double(refraction![p]) / 255.0 : 0.0
+            if color[i + 3] == 0 && refr <= 0 && !hasLocalLights && (x < shadowMinX || x > shadowMaxX || y < shadowMinY || y > shadowMaxY) { continue }
             let h: UInt8 = hasHeight ? height![p] : 0
             let h0Val = Double(h) * SCULPT_H_SCALE
             var maxBlock = 0.0
@@ -328,16 +418,9 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
                     }
                 }
             }
-            let shadowAlpha = maxBlock > 0 ? Swift.min(0.62, maxBlock * 0.56) : 0.0
-            if color[i + 3] == 0 && refr <= 0 {
-                if shadowAlpha > 0 {
-                    out[i] = 18
-                    out[i + 1] = 22
-                    out[i + 2] = 32
-                    out[i + 3] = UInt8(JS.round(shadowAlpha * 255.0))
-                }
-                continue
-            }
+            var shadowAlpha = maxBlock > 0 ? Swift.min(0.62, maxBlock * 0.56) * dirScale : 0.0
+            let wx = Double(origin.x + x + layerOffset.x) + 0.5
+            let wy = Double(origin.y + y + layerOffset.y) + 0.5
             let sc = hasSculpt ? (sculpt.map { Double($0[p]) / 255.0 } ?? 0.0) : 0.0
             let fa = film.map { Double($0[i + 3]) / 255 } ?? 0
             let gx = hasHeight ? (read(x + 1, y) - read(x - 1, y)) * 0.5 : 0
@@ -346,9 +429,18 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
             let gb = film.map { Int($0[i + 2]) } ?? 0
             let va = flock.map { Double($0[i]) / 255 } ?? 0
             let refl = hasReflection ? Double(reflection![p]) / 255.0 : 0.0
-            if !hasSlope && fa <= 0 && gb == 0 && va <= 0 && refl <= 0 && sc <= 0 && refr <= 0 && !(maxBlock > 0) { continue }
+            if color[i + 3] == 0 && refr <= 0 && !hasLocalLights {
+                if shadowAlpha > 0 {
+                    out[i] = 18
+                    out[i + 1] = 22
+                    out[i + 2] = 32
+                    out[i + 3] = UInt8(JS.round(shadowAlpha * 255.0))
+                }
+                continue
+            }
+            if color[i + 3] > 0 && !hasSlope && fa <= 0 && gb == 0 && va <= 0 && refl <= 0 && sc <= 0 && refr <= 0 && !(maxBlock > 0) && !hasLocalLights { continue }
             var nx = 0.0, ny = 0.0, nz = 1.0
-            if hasSlope || (hasHeight && sc > 0) {
+            if color[i + 3] > 0 && (hasSlope || (hasHeight && sc > 0)) {
                 if hasSlope {
                     nx = -gx * k
                     ny = -gy * k
@@ -400,8 +492,8 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
             let metal = material.map { Double($0[i + 1]) / 255 } ?? 0
             var shade = 1.0
             var spec = 0.0
-            if hasSlope || (hasHeight && sc > 0) {
-                var ao = 1.0
+            var ao = 1.0
+            if color[i + 3] > 0 && (hasSlope || (hasHeight && sc > 0)) {
                 var curvature = 0.0
                 if sc > 0 {
                     var ringNear = 0.0
@@ -529,21 +621,102 @@ func lightTile(_ color: [UInt8], _ height: [UInt8]?, _ heightAround: (Int, Int) 
                 let nh = Swift.max(0.0, nx * hx + ny * hy + nz * hz)
                 refrSpec = (JS.pow(nh, 120.0) * 1.15 + JS.pow(nh, 22.0) * 0.2) * (1.0 - va)
             }
+            var localDiff0 = 0.0, localDiff1 = 0.0, localDiff2 = 0.0
+            var localSpec0 = 0.0, localSpec1 = 0.0, localSpec2 = 0.0
+            var localShadowAlpha = 0.0
+            if hasLocalLights {
+                let isOpaque = color[i + 3] > 0
+                let localHScale = (sc > 0 || hasSculpt) ? SCULPT_H_SCALE : (RELIEF_PX / 255.0) * light.relief * 0.55
+                let localReliefPx = (sc > 0 || hasSculpt) ? sculptReliefPx : Swift.max(4.0, RELIEF_PX * light.relief)
+                let h0Local = Double(h) * localHScale
+                let shininessL = 6.0 + 90.0 * gloss
+                for em in localLights {
+                    let dxL = em.x - wx
+                    let dyL = em.y - wy
+                    let dzL = em.z
+                    let xyDist = JS.hypot(dxL, dyL)
+                    let dLen = JS.hypot(dxL, dyL, dzL)
+                    let atten = em.intensity / (1.0 + (dLen * dLen) / (em.radius * em.radius))
+                    if atten < 0.008 { continue }
+                    let invD = 1.0 / Swift.max(1.0, dLen)
+                    let lxL = dxL * invD
+                    let lyL = dyL * invD
+                    let lzL = dzL * invD
+                    var blockL = 0.0
+                    if hasHeight && xyDist >= 2.0 {
+                        let dirX = dxL / xyDist
+                        let dirY = dyL / xyDist
+                        let raySlopeL = lzL / Swift.max(0.2, JS.hypot(lxL, lyL))
+                        let maxStepsL = Swift.min(hasSculpt ? 24 : 18, Int(JS.floor(xyDist * 0.5)))
+                        if maxStepsL >= 1 {
+                            for step in 1...maxStepsL {
+                                let dist = Double(step) * 2.0
+                                let sh = sampleBilinearH(Double(x) + dirX * dist, Double(y) + dirY * dist)
+                                if !(sh > 0) { continue }
+                                let rayH = h0Local + (dist / localReliefPx) * raySlopeL
+                                let diffH = sh * localHScale - rayH
+                                if diffH > 0 {
+                                    let occ = Swift.min(1.0, diffH * 3.2 * (1.0 - (Double(step) / Double(maxStepsL + 2)) * 0.45))
+                                    if occ > blockL { blockL = occ }
+                                    if blockL >= 0.96 { break }
+                                }
+                            }
+                        }
+                    }
+                    if !isOpaque {
+                        if blockL > 0 { localShadowAlpha = Swift.max(localShadowAlpha, blockL * Swift.min(1.0, atten) * 0.52) }
+                        continue
+                    }
+                    let dotNLL = nx * lxL + ny * lyL + nz * lzL
+                    let ndl = Swift.max(0.0, dotNLL)
+                    let wrapL = Swift.max(0.0, (dotNLL + 0.35) / 1.35)
+                    let diffL = (0.14 + 0.86 * (ndl * 0.78 + wrapL * 0.22)) * (1.0 - blockL * 0.82) * ao
+                    let hxRaw = lxL + vx
+                    let hyRaw = lyL + vy
+                    let hzRaw = lzL + vz
+                    let hLenL = JS.hypot(hxRaw, hyRaw, hzRaw)
+                    let invHLenL = hLenL != 0 ? hLenL : 1.0
+                    let nhL = Swift.max(0.0, (nx * hxRaw + ny * hyRaw + nz * hzRaw) / invHLenL)
+                    let specL = (hasSlope || (hasHeight && sc > 0))
+                        ? (JS.pow(nhL, Swift.max(16.0, shininessL)) * 0.55 + JS.pow(nhL, 16.0) * 0.14) * (0.25 + 0.75 * gloss) * light.relief * (1.0 - va) * (1.0 - blockL * 0.88)
+                        : 0.0
+                    localDiff0 += diffL * em.color.0 * atten
+                    localDiff1 += diffL * em.color.1 * atten
+                    localDiff2 += diffL * em.color.2 * atten
+                    localSpec0 += specL * em.color.0 * atten
+                    localSpec1 += specL * em.color.1 * atten
+                    localSpec2 += specL * em.color.2 * atten
+                }
+                if !isOpaque && refr <= 0 {
+                    shadowAlpha = Swift.max(shadowAlpha, localShadowAlpha)
+                    if shadowAlpha > 0 {
+                        out[i] = 18
+                        out[i + 1] = 22
+                        out[i + 2] = 32
+                        out[i + 3] = UInt8(JS.round(Swift.min(0.66, shadowAlpha) * 255.0))
+                    }
+                    continue
+                }
+            }
             let fArr: [Double]? = filmRgb.map { [$0.0, $0.1, $0.2] }
             let coolShadow = maxBlock > 0 ? 0.62 * maxBlock * 0.035 * (sc > 0 ? sc : 1) : 0.0
             for c in 0..<3 {
                 let a = SRGB_TO_LINEAR[Int(color[i + c])]
                 let fc = fArr?[c] ?? a
                 let effShade = c == 2 ? shade + coolShadow : shade
+                let diffAlbedo = fa > 0 ? a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a) : a
+                let tint = metal * a + (1 - metal)
+                let specTint = fa > 0 ? tint * (1 - fa) + fc * fa : tint
                 var v: Double
                 if hasSlope || (hasHeight && sc > 0) {
-                    let tint = metal * a + (1 - metal)
-                    let diff = fa > 0 ? a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a) : a
-                    let specTint = fa > 0 ? tint * (1 - fa) + fc * fa : tint
-                    v = diff * effShade * (1 - 0.35 * metal) + spec * specTint * (1 + metal)
+                    v = diffAlbedo * effShade * (1 - 0.35 * metal) + spec * specTint * (1 + metal)
                 } else {
-                    let base = a * (1 - fa * 0.75) + fc * fa * (0.45 + 0.55 * a)
-                    v = maxBlock > 0 ? base * effShade : base
+                    v = maxBlock > 0 ? diffAlbedo * effShade : diffAlbedo
+                }
+                if hasLocalLights {
+                    let ldC = c == 0 ? localDiff0 : c == 1 ? localDiff1 : localDiff2
+                    let lsC = c == 0 ? localSpec0 : c == 1 ? localSpec1 : localSpec2
+                    v = v * dirScale + diffAlbedo * ldC * (1.0 - 0.35 * metal) + lsC * specTint * (1.0 + metal)
                 }
                 if let velvet {
                     let vv = v * velvet.tone + velvet.sheen * (0.12 + 0.6 * a) * (0.5 + 0.5 * shade)
@@ -612,7 +785,7 @@ final class LitCache {
 
     /// The layer's pixels lit (tiles without relief, thin film or ferrofluid nearby are the colour tiles themselves).
     /// Without ferrofluid this is the thick-paint / thin-film pass; with it, `litFerro` (see `thick.ts`).
-    func lit(_ color: TiledSurface, _ ch: ThickChannels, _ light: PaintLighting, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ ferro: FerroLayerInput? = nil, _ age: PaintAgeSettings? = nil, _ layerCount: Int = 1, _ offset: LayerOffset = LayerOffset(x: 0, y: 0), _ env: ReflectionEnv? = nil, _ refractionBackdrop: RefractionBackdrop? = nil) -> TiledSurface {
+    func lit(_ color: TiledSurface, _ ch: ThickChannels, _ light: PaintLighting, _ viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, _ ferro: FerroLayerInput? = nil, _ age: PaintAgeSettings? = nil, _ layerCount: Int = 1, _ offset: LayerOffset = LayerOffset(x: 0, y: 0), _ env: ReflectionEnv? = nil, _ refractionBackdrop: RefractionBackdrop? = nil, _ emitters: [LightEmitter]? = nil) -> TiledSurface {
         if let ferro, !ferro.surface.tiles.isEmpty { return litFerro(color, ch, light, viewTilt, ferro) }
         let hasCracks = age != nil && isAgeActive(age!) && age!.cracks > 0 && light.relief > 0
         let hasHeight = (!ch.height.tiles.isEmpty || hasCracks) && light.relief > 0
@@ -625,8 +798,11 @@ final class LitCache {
         let hasReflection = env != nil && !(reflTiles?.isEmpty ?? true)
         let refrTiles = ch.refraction?.tiles
         let hasRefraction = refractionBackdrop != nil && !(refrTiles?.isEmpty ?? true)
-        if !hasHeight && !hasFilm && !hasFlock && !hasReflection && !hasRefraction { return color }
-        let ck = "\(hasCracks ? "\(ageKey(age!))|\(layerCount)" : "")\(hasCracks || hasReflection || hasRefraction ? "|\(offset.x),\(offset.y)" : "")"
+        let activeEmitters = (light.emissiveCast ?? 0) > 0 && !(emitters?.isEmpty ?? true) ? emitters : nil
+        let hasLocalLights = (light.point != nil && (light.point?.intensity ?? 0) > 0) || activeEmitters != nil
+        if !hasHeight && !hasFilm && !hasFlock && !hasReflection && !hasRefraction && !hasLocalLights { return color }
+        let emKey = activeEmitters != nil ? "|\(lightEmittersKey(activeEmitters))" : ""
+        let ck = "\(hasCracks ? "\(ageKey(age!))|\(layerCount)" : "")\(hasCracks || hasReflection || hasRefraction || hasLocalLights ? "|\(offset.x),\(offset.y)" : "")\(emKey)"
         var out = color.tiles
         var keys = Set<TileKey>()
         var allKeys: [TileKey] = []
@@ -639,6 +815,16 @@ final class LitCache {
                 for dy in -1...1 {
                     for dx in -1...1 {
                         let nk = tileKeyIn(stx + dx, sty + dy)
+                        if nk >= 0, keys.insert(nk).inserted { allKeys.append(nk) }
+                    }
+                }
+            }
+        } else if hasHeight && hasLocalLights {
+            for (hkey, _) in ch.height.tiles {
+                let (htx, hty) = tileCoord(hkey)
+                for dy in -1...1 {
+                    for dx in -1...1 {
+                        let nk = tileKeyIn(htx + dx, hty + dy)
                         if nk >= 0, keys.insert(nk).inserted { allKeys.append(nk) }
                     }
                 }
@@ -667,12 +853,13 @@ final class LitCache {
                 }
             }
             let rfr = hasRefraction ? refrTiles!.get(key) : nil
-            if tile == nil && !anySculptAround && rfr == nil { continue }
             var any = f != nil || fk != nil || rf != nil || rfr != nil || hasCracks || anySculptAround
             if hasHeight && !any {
                 for dy in -1...1 where !any { for dx in -1...1 where !any { if around(dx, dy) != nil { any = true } } }
             }
-            if !any { continue }
+            let anyLocalShadowAround = hasLocalLights && any
+            if tile == nil && !anySculptAround && rfr == nil && !anyLocalShadowAround { continue }
+            if !any && !hasLocalLights { continue }
             let m = hasHeight || rf != nil || anySculptAround || rfr != nil ? ch.material.tiles.get(key) : nil
             var inputs: [ObjectIdentifier?] = [tile.map(ObjectIdentifier.init), m.map(ObjectIdentifier.init), f.map(ObjectIdentifier.init), fk.map(ObjectIdentifier.init), rf.map(ObjectIdentifier.init), rf != nil ? env.map(ObjectIdentifier.init) : nil, scTile.map(ObjectIdentifier.init), rfr.map(ObjectIdentifier.init), rfr != nil ? refractionBackdrop.map(ObjectIdentifier.init) : nil]
             // The tiles the identifiers stand for, held while the entry lives so an identifier can't be reused.
@@ -722,7 +909,7 @@ final class LitCache {
                 let sculptAroundAt: ((Int, Int) -> [UInt8]?)? = hasSculpt ? { dx, dy in
                     sculptTiles?.get(tileKeyIn(tx + dx, ty + dy)).map { expandTile($0, 1) }
                 } : nil
-                let data = lightTile(cd, hd, { dx, dy in heightTileAt(tx + dx, ty + dy) }, w.material.map { expandTile($0, 4) }, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE), w.flock.map { expandTile($0, 4) }, w.reflection.map { expandTile($0, 1) }, w.reflection != nil ? env : nil, offset, w.sculpt.map { expandTile($0, 1) }, sculptAroundAt, w.refraction.map { expandTile($0, 1) }, w.refraction != nil ? refractionBackdrop : nil)
+                let data = lightTile(cd, hd, { dx, dy in heightTileAt(tx + dx, ty + dy) }, w.material.map { expandTile($0, 4) }, light, w.film.map { expandTile($0, 4) }, viewTilt, (tx * TILE, ty * TILE), w.flock.map { expandTile($0, 4) }, w.reflection.map { expandTile($0, 1) }, w.reflection != nil ? env : nil, offset, w.sculpt.map { expandTile($0, 1) }, sculptAroundAt, w.refraction.map { expandTile($0, 1) }, w.refraction != nil ? refractionBackdrop : nil, activeEmitters)
                 if w.tile == nil {
                     buf[i] = finishTile(data, 4, 0)
                 } else {

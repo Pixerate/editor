@@ -17,11 +17,158 @@
  * turns away, and clarity (material A) lets the middle of a bead show the layers below.
  */
 
-import { TILE, TiledSurface, finishTile, readRegion, surfaceFromPixels, surfaceFromSavedPixels, type RasterRect, type Tile, type TileKey } from '../raster/surface';
+import { TILE, TiledSurface, finishTile, readRegion, surfaceFromPixels, surfaceFromSavedPixels, tileCoord, type RasterRect, type Tile, type TileKey } from '../raster/surface';
 import { srgbToLinear, linearToSrgb } from '../color/convert';
 import { decodePng, parseDataUrl, pngDataUrl } from '../raster/png';
+import { rgbToHexColor } from './color';
 import { normalizePaintBrush, type PaintBrush } from './brushes';
 import type { ThickChannels } from './thick';
+
+/** Maximum number of representative point emitters extracted from painted light strokes. */
+export const MAX_LIGHT_EMITTERS = 16;
+
+/** A localized emissive light source clustered from a layer's light-paint strokes. */
+export interface LightEmitter {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  /** Linear RGB 0..1. */
+  color: [number, number, number];
+  /** sRGB #rrggbb color. */
+  hex: string;
+  intensity: number;
+  layerId: string;
+}
+
+/** One visible layer carrying a light-paint channel for scene emitter extraction. */
+export interface LightEmitterLayerInput {
+  layerId: string;
+  surface: TiledSurface;
+  light: TiledSurface;
+  offset: { x: number; y: number };
+  opacity: number;
+}
+
+const EMITTER_GRID = 8;
+
+/**
+ * Deterministically clusters visible `doc.light` pixels into at most `MAX_LIGHT_EMITTERS` (16)
+ * coloured point emitters using an 8x8 canvas grid and fixed sorted tile traversal.
+ */
+export function extractLightEmitters(width: number, height: number, layers: readonly LightEmitterLayerInput[]): LightEmitter[] {
+  if (!(width > 0 && height > 0) || layers.length === 0) return [];
+  const cellW = Math.max(1, Math.ceil(width / EMITTER_GRID));
+  const cellH = Math.max(1, Math.ceil(height / EMITTER_GRID));
+  interface CellAccum {
+    sumW: number;
+    sumX: number;
+    sumY: number;
+    sumR: number;
+    sumG: number;
+    sumB: number;
+    layerWeights: Map<string, number>;
+  }
+  const cells = Array.from({ length: EMITTER_GRID * EMITTER_GRID }, (): CellAccum => ({
+    sumW: 0,
+    sumX: 0,
+    sumY: 0,
+    sumR: 0,
+    sumG: 0,
+    sumB: 0,
+    layerWeights: new Map(),
+  }));
+
+  for (const layer of layers) {
+    if (!(layer.opacity > 0) || layer.light.tiles.size === 0 || layer.surface.tiles.size === 0) continue;
+    const keys = Array.from(layer.light.tiles.keys()).sort((a, b) => a - b);
+    for (const key of keys) {
+      const lTile = layer.light.tiles.get(key);
+      const cTile = layer.surface.tiles.get(key);
+      if (!lTile || !cTile || lTile.uniform === 0 || cTile.uniform === 0) continue;
+      const { tx, ty } = tileCoord(key);
+      const ld = full(lTile, 1);
+      const cd = full(cTile, 4);
+      for (let y = 0; y < TILE; y += 2) {
+        const gy = ty * TILE + y + layer.offset.y;
+        if (gy < 0 || gy >= height) continue;
+        for (let x = 0; x < TILE; x += 2) {
+          const gx = tx * TILE + x + layer.offset.x;
+          if (gx < 0 || gx >= width) continue;
+          const p = y * TILE + x;
+          const lb = ld[p];
+          const j = p * 4;
+          const a = cd[j + 3];
+          if (lb < 10 || a < 10) continue;
+          const w = (lb / 255) * (a / 255) * layer.opacity;
+          if (!(w > 0)) continue;
+          const cx = Math.min(EMITTER_GRID - 1, Math.floor(gx / cellW));
+          const cy = Math.min(EMITTER_GRID - 1, Math.floor(gy / cellH));
+          const cell = cells[cy * EMITTER_GRID + cx];
+          cell.sumW += w;
+          cell.sumX += (gx + 0.5) * w;
+          cell.sumY += (gy + 0.5) * w;
+          cell.sumR += srgbToLinear(cd[j] / 255) * w;
+          cell.sumG += srgbToLinear(cd[j + 1] / 255) * w;
+          cell.sumB += srgbToLinear(cd[j + 2] / 255) * w;
+          cell.layerWeights.set(layer.layerId, (cell.layerWeights.get(layer.layerId) ?? 0) + w);
+        }
+      }
+    }
+  }
+
+  const maxSide = Math.max(width, height);
+  const radius = Math.max(80, Math.min(512, Math.round(maxSide * 0.42)));
+  const z = Math.max(24, Math.min(140, Math.round(maxSide * 0.14)));
+  const candidates: LightEmitter[] = [];
+  for (const cell of cells) {
+    if (!(cell.sumW > 0.5)) continue;
+    const x = Math.round((cell.sumX / cell.sumW) * 100) / 100;
+    const y = Math.round((cell.sumY / cell.sumW) * 100) / 100;
+    let lr = cell.sumR / cell.sumW;
+    let lg = cell.sumG / cell.sumW;
+    let lb = cell.sumB / cell.sumW;
+    const peak = Math.max(lr, lg, lb);
+    if (peak > 1) {
+      lr /= peak;
+      lg /= peak;
+      lb /= peak;
+    }
+    lr = Math.round(lr * 10000) / 10000;
+    lg = Math.round(lg * 10000) / 10000;
+    lb = Math.round(lb * 10000) / 10000;
+    const hex = rgbToHexColor(linearToSrgb(lr) * 255, linearToSrgb(lg) * 255, linearToSrgb(lb) * 255);
+    const intensity = Math.min(1.8, 0.28 + 0.95 * Math.min(1, Math.sqrt(cell.sumW / 180)));
+    let bestLayer = '';
+    let bestW = -1;
+    for (const [id, lw] of cell.layerWeights) {
+      if (lw > bestW || (lw === bestW && id < bestLayer)) {
+        bestW = lw;
+        bestLayer = id;
+      }
+    }
+    candidates.push({ x, y, z, radius, color: [lr, lg, lb], hex, intensity, layerId: bestLayer });
+  }
+
+  candidates.sort((a, b) => {
+    const sa = a.intensity * Math.max(a.color[0], a.color[1], a.color[2]);
+    const sb = b.intensity * Math.max(b.color[0], b.color[1], b.color[2]);
+    if (Math.abs(sb - sa) > 1e-9) return sb - sa;
+    if (a.y !== b.y) return a.y - b.y;
+    if (a.x !== b.x) return a.x - b.x;
+    return a.layerId < b.layerId ? -1 : a.layerId > b.layerId ? 1 : 0;
+  });
+
+  const picked = candidates.slice(0, MAX_LIGHT_EMITTERS);
+  const scale = picked.length > 1 ? 1 / Math.sqrt(1 + (picked.length - 1) * 0.35) : 1;
+  for (const em of picked) em.intensity = Math.round(em.intensity * scale * 10000) / 10000;
+  return picked;
+}
+
+export function lightEmittersKey(emitters: readonly LightEmitter[] | null | undefined): string {
+  if (!emitters?.length) return '';
+  return emitters.map((e) => `${e.x},${e.y},${e.z},${e.radius},${e.hex},${e.intensity}`).join(';');
+}
 
 /** How much brighter full light makes the paint itself (linear light). */
 export const GLOW = 1.5;

@@ -320,6 +320,7 @@ extension PaintEditorController {
 
     /// Whether any layer, or the stroke in progress, has sculpted paint (see `SCULPT_LIGHT_REACH`).
     func sculptPresent() -> Bool {
+        if lighting.point != nil || (lighting.emissiveCast ?? 0) > 0 { return true }
         if let l = liveStroke, l.open, l.shown.initValues.brush.impasto.sculpt > 0 { return true }
         for (_, tc) in doc.thick ?? OrderedMap() where !(tc.sculpt?.tiles.isEmpty ?? true) { return true }
         return false

@@ -244,7 +244,10 @@ extension PaintEditorController {
             brushSources.set(list.enumerated().compactMap { i, x in readBrushSource(x, "brushSources[\(i)]", &problems) })
         }
         let l = ext["lighting"]?.objectValue ?? JSONObject()
-        lighting = normalizeLighting(azimuth: l["azimuth"]?.numberValue, elevation: l["elevation"]?.numberValue, relief: l["relief"]?.numberValue, DEFAULT_LIGHTING)
+        let savedPt = l["point"]?.objectValue.map { p in
+            normalizePointLight(x: p["x"]?.numberValue, y: p["y"]?.numberValue, z: p["z"]?.numberValue, color: p["color"]?.stringValue, intensity: p["intensity"]?.numberValue, radius: p["radius"]?.numberValue, DEFAULT_POINT_LIGHT)
+        }
+        lighting = normalizeLighting(azimuth: l["azimuth"]?.numberValue, elevation: l["elevation"]?.numberValue, relief: l["relief"]?.numberValue, emissiveCast: l["emissiveCast"]?.numberValue, point: savedPt, DEFAULT_LIGHTING)
         let uv = ext["uvLight"]?.objectValue ?? JSONObject()
         uvLight = normalizeUvLight(on: uv["on"]?.boolValue, strength: uv["strength"]?.numberValue, ambient: uv["ambient"]?.numberValue, DEFAULT_UV_LIGHT)
         roomLight = normalizeRoomLight(level: ext["roomLight"]?.objectValue?["level"]?.numberValue, DEFAULT_ROOM_LIGHT)

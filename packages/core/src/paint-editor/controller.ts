@@ -122,7 +122,7 @@ import { describeShy, shyBend, shyBendOf, shyBendRadius, shyBendSource, shyBlend
 import { echoMap, echoStateFromJSON, echoStateToJSON, echoStrength, strokeCenter, MAX_ECHO_ADVANCE, MAX_PENDING_ECHOES, type EchoState, type PendingEcho } from './echo';
 import { affineCopy, applyAffine, strokeEngineCopies, normalizeBrushStroke, strokeToJSON, strokeBounds, variationAffine, varyStroke, IDENTITY_AFFINE, type Affine, type RecordedStroke, type StrokeVariation } from './strokes';
 import { renderBrushThumbnail, type BrushThumbnail } from './thumbnails';
-import { colorHarmony, DEFAULT_SWATCHES, readSwatch, type ColorWheel, type HarmonyColor, type HarmonyKind, type Swatch } from './color';
+import { colorHarmony, DEFAULT_SWATCHES, parseHexColor, readSwatch, type ColorWheel, type HarmonyColor, type HarmonyKind, type Swatch } from './color';
 import {
   defaultGuides,
   normalizePerspective,
@@ -148,7 +148,7 @@ import type { StickerProvider, StickerRef, StickerVariant } from '../stickers/ty
 import { liveStrokeBounds, liveStrokeRefusal } from './live-strokes';
 import { BAKED_STROKE_REASON, strokeTailFromJSON, strokeTailToJSON, withTailLog } from './stroke-tails';
 import { BacklightCache, backlightOf, type BacklitLayer } from './backlight';
-import { DEFAULT_LIGHT_SPILL, LightCache, emptyLight, lightFromJSON, lightInfo, lightToJSON, mergeLight, normalizeLightSpill, scaleLight, type LightSpill } from './light';
+import { DEFAULT_LIGHT_SPILL, LightCache, emptyLight, extractLightEmitters, lightFromJSON, lightInfo, lightToJSON, mergeLight, normalizeLightSpill, scaleLight, type LightEmitter, type LightEmitterLayerInput, type LightSpill } from './light';
 import { DEFAULT_VIEW, normalizeView, viewMatrix, type PaintView } from './view';
 import { brushTakesPaint, brushVortex, isWetBrush } from './brushes';
 import { PaintWetLayers, WET_GPU_MODES, WetStrokeDriver, type PaintWetOptions, type WetEngineInfo, type WetEvent, type WetGpuMode, type WetLayerInfo, type WetLayerSettings } from './wet';
@@ -216,7 +216,7 @@ import { meltWax, MAX_WAX_PASSES, waxTilt } from './wax';
 import { DEFAULT_MARBLING_GROUND, DEFAULT_MARBLING_INKS, MARBLING_PATTERNS, MAX_MARBLING_OPS, marblingBathFromJSON, marblingBathToJSON, marblingBrushOps, marblingCombLines, marblingDragSteps, marblingDrop, marblingInks, marblingPatternOps, EMPTY_MARBLING_STATE, MAX_MARBLING_POINTS, advanceMarbling, renderMarblingState, type MarblingState, type MarblingBath, type MarblingBathInfo, type MarblingOp, type MarblingPattern } from './marbling';
 import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyPhosphor, glowExposure, glowGain, normalizeRoomLight, phosphorFromJSON, phosphorToJSON, sceneUv, type GlowState, type RoomLightSettings } from './glow';
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
-import { DEFAULT_LIGHTING, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, SCULPT_LIGHT_REACH, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintViewTilt, type ThickChannels } from './thick';
+import { DEFAULT_LIGHTING, DEFAULT_POINT_LIGHT, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, normalizeLighting, normalizePointLight, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, SCULPT_LIGHT_REACH, thickFromJSON, thickToJSON, type FilmSettleData, type PaintLighting, type PaintPointLight, type PaintViewTilt, type ThickChannels } from './thick';
 import { buildReflectionEnv, type ReflectionEnv, type ReflectionLayerInput } from './reflection';
 import { buildRefractionBackdrop, type RefractionBackdrop, type RefractionLayerInput } from './refraction';
 import {
@@ -1247,6 +1247,7 @@ export class PaintEditorController {
   /** Where the viewer looks from for thin-film iridescence and specular highlights (editor state, not saved with the document). */
   private viewTilt: PaintViewTilt = { ...DEFAULT_VIEW_TILT };
   private readonly litCaches = new Map<string, LitCache>();
+  private emitterCache: { inputs: unknown[]; emitters: LightEmitter[] } | null = null;
   private reflectionCache: { inputs: unknown[]; env: ReflectionEnv } | null = null;
   private refractionCache: { inputs: unknown[]; backdrop: RefractionBackdrop } | null = null;
   /** The live impasto stroke's channels. */
@@ -1645,6 +1646,7 @@ export class PaintEditorController {
 
   /** Whether any layer, or the stroke in progress, has sculpted paint (see `SCULPT_LIGHT_REACH`). */
   private sculptPresent(): boolean {
+    if (this.lighting.point || (this.lighting.emissiveCast ?? 0) > 0) return true;
     if ((this.session?.init.brush.impasto.sculpt ?? 0) > 0) return true;
     if (this.liveThick?.channels.sculpt?.tiles.size) return true;
     for (const tc of Object.values(this.doc.thick ?? {})) if (tc.sculpt?.tiles.size) return true;
@@ -8611,16 +8613,113 @@ export class PaintEditorController {
 
   /** Where the light comes from for thick paint and metallic paper. */
   getLighting(): PaintLighting {
-    return { ...this.lighting };
+    return {
+      ...this.lighting,
+      ...(this.lighting.point ? { point: { ...this.lighting.point } } : {}),
+    };
+  }
+
+  private validatePointLightPatch(pt: Partial<PaintPointLight>): void {
+    if (pt.x !== undefined && !Number.isFinite(pt.x)) throw new PaintEditorError(`x ${pt.x} must be a finite coordinate.`);
+    if (pt.y !== undefined && !Number.isFinite(pt.y)) throw new PaintEditorError(`y ${pt.y} must be a finite coordinate.`);
+    if (pt.z !== undefined && !(Number.isFinite(pt.z) && pt.z >= 12 && pt.z <= 1000)) throw new PaintEditorError(`z ${pt.z} is out of range; use 12..1000 px.`);
+    if (pt.intensity !== undefined && !(Number.isFinite(pt.intensity) && pt.intensity >= 0 && pt.intensity <= 4)) {
+      throw new PaintEditorError(`intensity ${pt.intensity} is out of range; use 0..4.`);
+    }
+    if (pt.radius !== undefined && !(Number.isFinite(pt.radius) && pt.radius >= 16 && pt.radius <= 4096)) {
+      throw new PaintEditorError(`radius ${pt.radius} is out of range; use 16..4096 px.`);
+    }
+    if (pt.color !== undefined) {
+      try {
+        parseHexColor(pt.color, 'point light color');
+      } catch (err) {
+        throw new PaintEditorError(err instanceof Error ? err.message : String(err));
+      }
+    }
   }
 
   /** Moves the light (thick paint and metallic paper are relit; nothing is repainted). Saved with the document, not an undo step. */
   setLighting(update: Partial<PaintLighting>): PaintLighting {
     if (update.elevation !== undefined && !(update.elevation >= 5 && update.elevation <= 90)) throw new PaintEditorError(`elevation ${update.elevation} is out of range; use 5..90 degrees.`);
     if (update.relief !== undefined && !(update.relief >= 0 && update.relief <= 1)) throw new PaintEditorError(`relief ${update.relief} is out of range; use 0..1.`);
+    if (update.emissiveCast !== undefined && !(Number.isFinite(update.emissiveCast) && update.emissiveCast >= 0 && update.emissiveCast <= 1)) {
+      throw new PaintEditorError(`emissiveCast ${update.emissiveCast} is out of range; use 0..1.`);
+    }
+    if (update.point !== undefined && update.point !== null) {
+      this.validatePointLightPatch(update.point);
+    }
     this.lighting = normalizeLighting(update, this.lighting);
     this.emit('all');
-    return { ...this.lighting };
+    return this.getLighting();
+  }
+
+  /** Places or moves the scene's 3D movable point light source in canvas pixels. Saved with the document, not an undo step. */
+  setPointLight(update: Partial<PaintPointLight>): PaintLighting {
+    this.validatePointLightPatch(update);
+    const fallback: PaintPointLight = this.lighting.point ?? {
+      ...DEFAULT_POINT_LIGHT,
+      x: Math.round(this.doc.canvas.width / 2),
+      y: Math.round(this.doc.canvas.height / 2),
+    };
+    return this.setLighting({ point: normalizePointLight(update, fallback) });
+  }
+
+  /** Removes the movable point light source, returning to global directional lighting only. Saved with the document, not an undo step. */
+  clearPointLight(): PaintLighting {
+    return this.setLighting({ point: null });
+  }
+
+  /** Extracts up to 16 clustered point emitters from visible layers carrying light paint (`doc.light`). */
+  extractSceneLightEmitters(layers: readonly PaintLayer[] = this.doc.layers, view = false): LightEmitter[] {
+    const lightMap = this.doc.light ?? {};
+    const liveLight = view ? this.liveLightMulti : null;
+    const animLight = view ? this.animatedLight : null;
+    const collected: LightEmitterLayerInput[] = [];
+    const visit = (list: readonly PaintLayer[], parentOpacity: number): void => {
+      for (const layer of list) {
+        if (!layer.visible || layer.opacity <= 0) continue;
+        const op = parentOpacity * layer.opacity;
+        if (layer.type === 'group') {
+          visit(layer.children, op);
+        } else if (isPixelLayer(layer)) {
+          const lSurf = liveLight?.has(layer.id) ? (liveLight.get(layer.id) ?? undefined) : animLight?.has(layer.id) ? (animLight.get(layer.id) ?? undefined) : lightMap[layer.id];
+          if (lSurf && lSurf.tiles.size > 0 && layer.surface.tiles.size > 0) {
+            collected.push({ layerId: layer.id, surface: layer.surface, light: lSurf, offset: layer.offset, opacity: op });
+          }
+        }
+      }
+    };
+    visit(layers, 1);
+    const keyInputs: unknown[] = [this.doc.canvas.width, this.doc.canvas.height];
+    for (const c of collected) keyInputs.push(c.layerId, c.surface, c.light, c.offset.x, c.offset.y, c.opacity);
+    if (this.emitterCache && this.emitterCache.inputs.length === keyInputs.length && this.emitterCache.inputs.every((v, i) => v === keyInputs[i])) {
+      return this.emitterCache.emitters;
+    }
+    const emitters = extractLightEmitters(this.doc.canvas.width, this.doc.canvas.height, collected);
+    this.emitterCache = { inputs: keyInputs, emitters };
+    return emitters;
+  }
+
+  /** Current localized scene lights: movable point light, `emissiveCast` factor, and extracted light-paint emitters. */
+  getLightEmitters(): {
+    emissiveCast: number;
+    point: PaintPointLight | null;
+    emitters: Array<{ x: number; y: number; z: number; radius: number; color: string; intensity: number; layerId: string }>;
+  } {
+    const emitters = this.extractSceneLightEmitters(this.doc.layers, false).map((em) => ({
+      x: em.x,
+      y: em.y,
+      z: em.z,
+      radius: em.radius,
+      color: em.hex,
+      intensity: em.intensity,
+      layerId: em.layerId,
+    }));
+    return {
+      emissiveCast: this.lighting.emissiveCast ?? 0,
+      point: this.lighting.point ? { ...this.lighting.point } : null,
+      emitters,
+    };
   }
 
   /** Where the viewer looks from for thin-film iridescence and specular highlights (-1..1; editor state, not saved with the document). */
@@ -9606,7 +9705,7 @@ export class PaintEditorController {
     target.brushSources.set(this.brushSources.all());
     const paper = { ...doc.paper, scale: Math.min(8, doc.paper.scale * scale) };
     target.adopt({ state: { canvas: target.doc.canvas, paper, layers: emptiedLayers(doc.layers), activeLayerId: doc.activeLayerId, strokes: [], ...(doc.authoredEffects ? { authoredEffects: doc.authoredEffects } : {}), ...(doc.paintImages ? { paintImages: doc.paintImages } : {}) }, extensions: {}, problems: [] });
-    target.lighting = { ...this.lighting };
+    target.lighting = this.getLighting();
     target.uvLight = { ...this.uvLight };
     target.roomLight = { ...this.roomLight };
     target.glow = { ...this.glow };
@@ -10302,6 +10401,7 @@ export class PaintEditorController {
         }
       }
     }
+    const emitters = (this.lighting.emissiveCast ?? 0) > 0 ? this.extractSceneLightEmitters(out, view) : null;
     for (const id of ids) {
       const l = findLayer(out, id)?.layer;
       if (!isPixelLayer(l)) continue;
@@ -10327,6 +10427,7 @@ export class PaintEditorController {
         l.offset,
         (ch.reflection?.tiles.size ?? 0) > 0 ? env : null,
         (ch.refraction?.tiles.size ?? 0) > 0 ? refractionBackdrop : null,
+        emitters,
       );
       if (lit !== l.surface) out = mapLayer(out, id, () => ({ ...l, surface: lit }));
     }
@@ -10675,8 +10776,15 @@ export class PaintEditorController {
     const paintImages = paintImagesToJSON(this.doc.paintImages ?? {});
     if (paintImages) ext.paintImages = paintImages;
     else delete ext.paintImages;
-    if (this.lighting.azimuth !== DEFAULT_LIGHTING.azimuth || this.lighting.elevation !== DEFAULT_LIGHTING.elevation || this.lighting.relief !== DEFAULT_LIGHTING.relief) ext.lighting = { ...this.lighting };
-    else delete ext.lighting;
+    if (
+      this.lighting.azimuth !== DEFAULT_LIGHTING.azimuth ||
+      this.lighting.elevation !== DEFAULT_LIGHTING.elevation ||
+      this.lighting.relief !== DEFAULT_LIGHTING.relief ||
+      Boolean(this.lighting.point) ||
+      (this.lighting.emissiveCast ?? 0) > 0
+    ) {
+      ext.lighting = this.getLighting();
+    } else delete ext.lighting;
     const fluor: Record<string, unknown> = {};
     for (const [id, f] of Object.entries(this.doc.fluor ?? {})) {
       if (!findLayer(this.doc.layers, id)) continue;
