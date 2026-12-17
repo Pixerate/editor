@@ -35206,6 +35206,23 @@
             "hint": "Paint lines or dots, then heat them (the heat brush, or a heated surface): where the heat passes the paint's threshold it puffs up into a matte, slightly paler foam, for good. Heat part of a stroke to puff just that part. A low threshold puffs with a little warmth; a high one needs the heat right on it."
           },
           {
+            "kind": "choice",
+            "path": "puff.style",
+            "label": "Style",
+            "ariaLabel": "Brush style",
+            "options": [
+              {
+                "value": "porous",
+                "label": "Porous"
+              },
+              {
+                "value": "marshmallow",
+                "label": "Marshmallow"
+              }
+            ],
+            "value": "porous"
+          },
+          {
             "kind": "slider",
             "path": "puff.expansion",
             "label": "Puff height",

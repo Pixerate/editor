@@ -862,6 +862,7 @@ public final class ScraperStrokeDriver {
                     material: entry.baseThick.material,
                     film: entry.baseThick.film,
                     puff: entry.baseThick.puff,
+                    puffStyle: entry.baseThick.puffStyle,
                     wax: entry.baseThick.wax,
                     flock: entry.baseThick.flock,
                     reflection: entry.baseThick.reflection,

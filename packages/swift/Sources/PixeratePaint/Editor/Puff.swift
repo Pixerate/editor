@@ -27,12 +27,16 @@ private let THRESHOLD_SPAN = 0.9
 private let PUFF_LEVEL = 0.6
 /// Gloss (0..255) a fully puffed pixel ends at: matte foam.
 private let PUFF_GLOSS = 10.0
+/// Gloss (0..255) a fully puffed marshmallow pixel ends at: soft satin skin.
+public let PUFF_MARSHMALLOW_GLOSS = 44.0
 /// How much paler fully puffed paint turns (0..1 toward white).
 private let PUFF_PALE = 0.2
 /// Size of the foam's cells in pixels.
 private let FOAM_CELL = 4.0
 /// Size of macro pillowed foam lobes in pixels.
 private let LOBE_CELL = 11.0
+/// Cell size (px) of smooth billowing marshmallow blobs.
+private let MARSHMALLOW_CELL = 16.0
 
 /// An empty puff channel.
 public func emptyPuff() -> TiledSurface { emptySurface(4, 0) }
@@ -67,6 +71,46 @@ public func puffFoamAt(_ x: Int, _ y: Int) -> Double {
         }
     }
     return Swift.max(0, 1 - best / 0.5)
+}
+
+/// Polynomial smooth maximum (`k` = blend radius; returns `max(a, b)` when `k <= 0`).
+public func puffSmax(_ a: Double, _ b: Double, _ k: Double) -> Double {
+    if k <= 0 { return Swift.max(a, b) }
+    let h = Swift.max(0.0, Swift.min(1.0, 0.5 + (0.5 * (b - a)) / k))
+    return a + (b - a) * h + k * h * (1.0 - h)
+}
+
+/// Coarse smooth marshmallow metaball field at layer pixel `(x, y)` (`MARSHMALLOW_CELL = 16`).
+public func puffMarshmallowAt(_ x: Int, _ y: Int) -> (dome: Double, crease: Double) {
+    let fx = Double(x) / MARSHMALLOW_CELL
+    let fy = Double(y) / MARSHMALLOW_CELL
+    let cx = Int(JS.floor(fx))
+    let cy = Int(JS.floor(fy))
+    var fused = 0.0
+    var top1 = 0.0
+    var top2 = 0.0
+    let rad2 = 0.85
+    for j in -1...1 {
+        for i in -1...1 {
+            let px = Double(cx + i) + 0.12 + 0.76 * PixerateRandom.hash2(cx + i, cy + j, 0x9FA)
+            let py = Double(cy + j) + 0.12 + 0.76 * PixerateRandom.hash2(cx + i, cy + j, 0x9FB)
+            let dx = px - fx
+            let dy = py - fy
+            let d2 = dx * dx + dy * dy
+            if d2 >= rad2 { continue }
+            let lobe = Swift.max(0.0, 1.0 - d2 / rad2).squareRoot()
+            fused = fused == 0.0 ? lobe : puffSmax(fused, lobe, 0.22)
+            if lobe > top1 {
+                top2 = top1
+                top1 = lobe
+            } else if lobe > top2 {
+                top2 = lobe
+            }
+        }
+    }
+    let dome = Swift.max(0.0, Swift.min(1.0, fused))
+    let crease = top2 > 0.08 ? Swift.max(0.0, Swift.min(1.0, 1.0 - (top1 - top2) / 0.24)) : 0.0
+    return (dome, crease * crease)
 }
 
 /// Coarse foam lobes at layer pixel `(x, y)` (`LOBE_CELL = 11`): broader pillowing beneath the fine pores.
@@ -222,6 +266,7 @@ public struct PuffBake {
 public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: LayerOffset, _ field: HeatField) -> PuffBake? {
     guard let puff = ch.puff, !puff.tiles.isEmpty, field.max > 0 else { return nil }
     var puffOut = puff.tiles
+    var puffStyleOut = (ch.puffStyle?.tiles.isEmpty ?? true) ? nil : ch.puffStyle!.tiles
     var heightOut = ch.height.tiles
     var materialOut = ch.material.tiles
     var colorOut = color.tiles
@@ -230,6 +275,8 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
     for (key, tile) in puff.tiles {
         let (tx, ty) = tileCoord(key)
         var p = tile.data
+        var ps = puffStyleOut?.get(key)?.data
+        var psChanged = false
         var h: [UInt8]? = nil
         var m: [UInt8]? = nil
         var c: [UInt8]? = nil
@@ -240,7 +287,13 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
                 let q = yy * TILE + xx
                 let i = q * 4
                 let charge = Double(p[i])
-                if charge == 0 { continue }
+                if charge == 0 {
+                    if ps != nil && ps![q] != 0 {
+                        ps![q] = 0
+                        psChanged = true
+                    }
+                    continue
+                }
                 let expansion = Double(p[i + 1]) / 255
                 let threshold = puffThresholdOf(Double(p[i + 2]))
                 let foam = Double(p[i + 3]) / 255
@@ -253,8 +306,13 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
                 let spent = Swift.max(1, JS.round(charge * f))
                 let used = spent / 255
                 let left = charge - spent
+                let isMarshmallow = (ps?[q] ?? 0) > 127
                 if left <= 0 {
                     for j in 0..<4 { p[i + j] = 0 }
+                    if ps != nil && ps![q] != 0 {
+                        ps![q] = 0
+                        psChanged = true
+                    }
                 } else {
                     p[i] = JS.u8c(left)
                 }
@@ -265,35 +323,59 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
                     c = colorOut.get(key)?.data
                     colorLoaded = true
                 }
-                // Height: multi-scale pillowed dome broken by cellular pores and fine surface grain.
-                let dome = used * (1.35 - 0.35 * used)
-                let bubbles = puffFoamAt(lx, ly)
-                let lobe = puffLobeAt(lx, ly)
-                let pore = Swift.max(0, 1 - bubbles / 0.45)
-                let poreCarve = pore * pore
-                let grain = PixerateRandom.hash2(lx, ly, 0x9F3) - 0.5
-                let pillow = 0.88 + 0.12 * lobe.squareRoot()
-                let foamRelief = 1 - foam * (0.22 * (1 - bubbles.squareRoot()) + 0.42 * poreCarve)
-                // The foam swells the paint toward the top of the height range, so it ends higher than it was
-                // however thick it went on (brush ridges under it soften as it swells over them).
-                let rise = Swift.max(0, dome * expansion * PUFF_RISE * pillow * foamRelief + foam * 0.025 * grain * used)
-                let h0 = Double(h![q])
-                let base = h0 * (1 - PUFF_LEVEL * (spent / charge) * (1 - h0 / 255))
-                h![q] = JS.u8c(Swift.max(h0, Swift.min(255, JS.round(base + (255 - base) * rise))))
-                // Material: matte foam, no metal; a pixel with no material yet becomes solid matte. `k` is
-                // the share of this pixel's charge spent now.
                 let k = spent / charge
                 let gloss = m![i + 3] == 0 ? 77.0 : Double(m![i])
-                m![i] = JS.u8c(JS.round(gloss + (PUFF_GLOSS - gloss) * k))
-                m![i + 1] = JS.u8c(JS.round(Double(m![i + 1]) * (1 - k)))
-                if m![i + 3] == 0 { m![i + 3] = 255 }
-                // Colour: the foam scatters light so peaks turn paler while deep carved pores catch cavity AO.
-                let poreAo = 1 - 0.28 * foam * poreCarve * k
-                if c != nil && c![i + 3] > 0 {
-                    for j in 0..<3 {
-                        let v = Double(c![i + j])
-                        let pale = v + (255 - v) * PUFF_PALE * k
-                        c![i + j] = JS.u8c(JS.round(pale * poreAo))
+                if isMarshmallow {
+                    let mm = puffMarshmallowAt(lx, ly)
+                    let dome = JS.pow(used, 0.72)
+                    let lobe = 0.72 + 0.28 * mm.dome
+                    let rise = Swift.max(0, dome * expansion * 0.92 * lobe)
+                    let h0 = Double(h![q])
+                    let base = h0 * (1 - 0.75 * k * (1 - h0 / 255))
+                    h![q] = JS.u8c(Swift.max(h0, Swift.min(255, JS.round(base + (255 - base) * rise))))
+                    m![i] = JS.u8c(JS.round(gloss + (PUFF_MARSHMALLOW_GLOSS - gloss) * k))
+                    m![i + 1] = JS.u8c(JS.round(Double(m![i + 1]) * (1 - k)))
+                    if m![i + 3] == 0 { m![i + 3] = 255 }
+                    if c != nil && c![i + 3] > 0 {
+                        let maxC = Swift.max(1.0, Double(c![i]), Double(c![i + 1]), Double(c![i + 2]))
+                        let pale = 0.26 * (1 - mm.crease) * k
+                        let sssW = Swift.min(0.85, (mm.crease * 0.9 + (1 - mm.dome) * 0.35) * k)
+                        for j in 0..<3 {
+                            let chC = Double(c![i + j])
+                            let crownC = chC + (255 - chC) * pale
+                            let sssC = chC * (0.62 + 0.28 * (chC / maxC))
+                            c![i + j] = JS.u8c(JS.round(Swift.max(0, Swift.min(255, crownC * (1 - sssW) + sssC * sssW))))
+                        }
+                    }
+                } else {
+                    // Height: multi-scale pillowed dome broken by cellular pores and fine surface grain.
+                    let dome = used * (1.35 - 0.35 * used)
+                    let bubbles = puffFoamAt(lx, ly)
+                    let lobe = puffLobeAt(lx, ly)
+                    let pore = Swift.max(0, 1 - bubbles / 0.45)
+                    let poreCarve = pore * pore
+                    let grain = PixerateRandom.hash2(lx, ly, 0x9F3) - 0.5
+                    let pillow = 0.88 + 0.12 * lobe.squareRoot()
+                    let foamRelief = 1 - foam * (0.22 * (1 - bubbles.squareRoot()) + 0.42 * poreCarve)
+                    // The foam swells the paint toward the top of the height range, so it ends higher than it was
+                    // however thick it went on (brush ridges under it soften as it swells over them).
+                    let rise = Swift.max(0, dome * expansion * PUFF_RISE * pillow * foamRelief + foam * 0.025 * grain * used)
+                    let h0 = Double(h![q])
+                    let base = h0 * (1 - PUFF_LEVEL * k * (1 - h0 / 255))
+                    h![q] = JS.u8c(Swift.max(h0, Swift.min(255, JS.round(base + (255 - base) * rise))))
+                    // Material: matte foam, no metal; a pixel with no material yet becomes solid matte. `k` is
+                    // the share of this pixel's charge spent now.
+                    m![i] = JS.u8c(JS.round(gloss + (PUFF_GLOSS - gloss) * k))
+                    m![i + 1] = JS.u8c(JS.round(Double(m![i + 1]) * (1 - k)))
+                    if m![i + 3] == 0 { m![i + 3] = 255 }
+                    // Colour: the foam scatters light so peaks turn paler while deep carved pores catch cavity AO.
+                    let poreAo = 1 - 0.28 * foam * poreCarve * k
+                    if c != nil && c![i + 3] > 0 {
+                        for j in 0..<3 {
+                            let v = Double(c![i + j])
+                            let pale = v + (255 - v) * PUFF_PALE * k
+                            c![i + j] = JS.u8c(JS.round(pale * poreAo))
+                        }
                     }
                 }
                 pixels += 1
@@ -305,8 +387,11 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
                 if dy > y1 { y1 = dy }
             }
         }
-        if !changed { continue }
+        if !changed && !psChanged { continue }
         if let pt = finishTile(p, 4, 0) { puffOut.set(key, pt) } else { _ = puffOut.delete(key) }
+        if psChanged, let psData = ps {
+            if let pst = finishTile(psData, 1, 0) { puffStyleOut?.set(key, pst) } else { _ = puffStyleOut?.delete(key) }
+        }
         if let h {
             if let ht = finishTile(h, 1, 0) { heightOut.set(key, ht) } else { _ = heightOut.delete(key) }
         }
@@ -320,6 +405,9 @@ public func bakePuff(_ color: TiledSurface, _ ch: ThickChannels, _ offset: Layer
     thick.height = TiledSurface(channels: 1, tiles: heightOut, defaultValue: 0)
     thick.material = TiledSurface(channels: 4, tiles: materialOut, defaultValue: 0)
     thick.puff = TiledSurface(channels: 4, tiles: puffOut, defaultValue: 0)
+    if let puffStyleOut {
+        thick.puffStyle = puffStyleOut.isEmpty ? nil : TiledSurface(channels: 1, tiles: puffStyleOut, defaultValue: 0)
+    }
     return PuffBake(
         color: TiledSurface(channels: 4, tiles: colorOut, defaultValue: color.defaultValue),
         thick: thick,
@@ -411,4 +499,18 @@ public func bakeInstantPuff(_ color: TiledSurface, _ ch: ThickChannels, _ instan
         bounds: RasterRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1),
         pixels: pixels
     )
+}
+
+/// The puff-style mask without the tiles whose puff charge is gone (the eraser removed it), or nil
+/// when none is left (`puff.ts`): `bakePuff` only visits puff tiles, so an orphaned style tile
+/// would turn later porous puff paint there into marshmallow.
+func prunePuffStyle(_ style: TiledSurface?, _ puff: TiledSurface) -> TiledSurface? {
+    guard let style else { return nil }
+    var tiles = OrderedMap<TileKey, Tile>()
+    var dropped = false
+    for (key, tile) in style.tiles {
+        if puff.tiles.get(key) != nil { tiles.set(key, tile) } else { dropped = true }
+    }
+    if !dropped { return style }
+    return tiles.isEmpty ? nil : TiledSurface(channels: 1, tiles: tiles, defaultValue: 0)
 }

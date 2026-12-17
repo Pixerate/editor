@@ -25,7 +25,7 @@ import type { PortalExit, PortalWatch } from './portals';
 import type { WetStrokeDriver } from './wet';
 import type { ScraperStrokeDriver } from './scraper';
 import { FilmBuffer, ThickStrokeDriver, type FilmSettleData, type ThickChannels } from './thick';
-import { PuffBuffer } from './puff';
+import { PuffBuffer, prunePuffStyle } from './puff';
 import { VortexStrokeDriver, type VortexStrokeSummary } from './vortex';
 import {
   RippleStrokeDriver,
@@ -851,7 +851,14 @@ export class PaintStrokeSession {
     const f = this.filmBuffer ?? this.wetDriver?.init.film ?? null;
     if ((f || this.puffBuffer || this.waxBuffer) && this.init.thick) {
       const flock = f?.flockSurface() ?? null;
-      return { ...this.init.thick.channels, ...(f ? { film: f.surface() } : {}), ...(flock ? { flock } : {}), ...(this.puffBuffer ? { puff: this.puffBuffer.surface() } : {}), ...(this.waxBuffer ? { wax: this.waxBuffer.surface() } : {}) };
+      const puff = this.puffBuffer?.surface() ?? null;
+      const out: ThickChannels = { ...this.init.thick.channels, ...(f ? { film: f.surface() } : {}), ...(flock ? { flock } : {}), ...(puff ? { puff } : {}), ...(this.waxBuffer ? { wax: this.waxBuffer.surface() } : {}) };
+      if (puff) {
+        const puffStyle = prunePuffStyle(out.puffStyle, puff);
+        if (puffStyle) out.puffStyle = puffStyle;
+        else delete out.puffStyle;
+      }
+      return out;
     }
     return null;
   }

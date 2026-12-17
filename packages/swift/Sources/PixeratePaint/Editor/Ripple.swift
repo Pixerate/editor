@@ -643,6 +643,7 @@ final class RippleStrokeDriver {
                 let material = wMat.surface
                 let film = wFilm.surface
                 var puff = baseThick.puff
+                var puffStyle = baseThick.puffStyle
                 var wax = baseThick.wax
                 var flock = baseThick.flock
                 var reflection = baseThick.reflection
@@ -652,6 +653,11 @@ final class RippleStrokeDriver {
                     let wPuff = warpTiledSurfaceNearest(p, field, channelOpts)
                     puff = wPuff.surface
                     layerBounds = unionRectOpt(layerBounds, wPuff.bounds)
+                }
+                if let ps = puffStyle {
+                    let wPuffStyle = warpTiledSurfaceNearest(ps, field, channelOpts)
+                    puffStyle = wPuffStyle.surface
+                    layerBounds = unionRectOpt(layerBounds, wPuffStyle.bounds)
                 }
                 if let w = wax {
                     let wWax = warpTiledSurfaceNearest(w, field, channelOpts)
@@ -683,13 +689,14 @@ final class RippleStrokeDriver {
                     surfaceDiffers(material, baseThick.material) ||
                     surfaceDiffers(film, baseThick.film) ||
                     (puff != nil && surfaceDiffers(puff!, baseThick.puff!)) ||
+                    (puffStyle != nil && surfaceDiffers(puffStyle!, baseThick.puffStyle!)) ||
                     (wax != nil && surfaceDiffers(wax!, baseThick.wax!)) ||
                     (flock != nil && surfaceDiffers(flock!, baseThick.flock!)) ||
                     (reflection != nil && surfaceDiffers(reflection!, baseThick.reflection!)) ||
                     (sculpt != nil && surfaceDiffers(sculpt!, baseThick.sculpt!)) ||
                     (refraction != nil && surfaceDiffers(refraction!, baseThick.refraction!))
                 if reliefChanged {
-                    nextThick = ThickChannels(height: height, material: material, film: film, puff: puff, wax: wax, flock: flock, reflection: reflection, sculpt: sculpt, refraction: refraction)
+                    nextThick = ThickChannels(height: height, material: material, film: film, puff: puff, puffStyle: puffStyle, wax: wax, flock: flock, reflection: reflection, sculpt: sculpt, refraction: refraction)
                     layerBounds = unionRectOpt(layerBounds, unionRectOpt(wHeight.bounds, unionRectOpt(wMat.bounds, wFilm.bounds)))
                 }
             }

@@ -10,7 +10,7 @@ import { BLEND_MODES } from '../raster/blend';
 import { BRUSH_ID, BRUSH_ROTATIONS, CULTURE_SPECIES, IMPASTO_TOOLS, LIVE_PATTERN_KINDS, MAX_BRUSH_SIZE, PAINT_FAMILIES, WET_MEDIA } from '../paint-editor/brushes';
 import { DOT_ROTATIONS, DOT_TEXTURE_ORDERS, INVERT_MODES, MAX_DOT_TEXTURES, MAX_STICKER_STAMPS, PARTICLE_KINDS, PARTICLE_RENDERS, RIBBON_PAIRS, STAMP_KINDS, STICKER_FRAME_MODES, VORTEX_DIRECTIONS } from '../paint-editor/mark-settings';
 import { GRAIN_PATTERNS } from '../paint/grain';
-import { BRUSH_FLIPS, BRUSH_GRAIN_MODES, BRUSH_KINDS, BRUSH_MEDIA, BRUSH_SURFACES, BRUSH_TIP_SHAPES, BRUSH_TOOLS, GHOST_TRIGGERS } from './types';
+import { BRUSH_FLIPS, BRUSH_GRAIN_MODES, BRUSH_KINDS, BRUSH_MEDIA, BRUSH_SURFACES, BRUSH_TIP_SHAPES, BRUSH_TOOLS, GHOST_TRIGGERS, PUFF_STYLES } from './types';
 
 /** Most colours in a brush's palette. */
 export const MAX_BRUSH_PALETTE = 16;
@@ -358,6 +358,7 @@ const PUFF = object('Puff paint: thick paint that swells into a raised, matte, f
   threshold: num(0.05, 0.95, 'Canvas temperature at which it puffs, 0.05..0.95 (default 0.5; paint_heat lays 1 at its centre, falling off to its radius).'),
   foam: unit('How bubbly the puffed surface is, 0 (smooth) .. 1 (foamy) (default 0.5).'),
   instant: { type: 'boolean', description: 'Puff immediately when each stroke finishes without needing heat (default false).' },
+  style: oneOf(PUFF_STYLES, 'Surface style: "porous" (default, matte cellular foam) or "marshmallow" (smooth billowing metaball domes with satin skin and subsurface-scattered creases).'),
 });
 
 const GHOST = object('Ghost paint: wet paint that flows and mixes visibly while wet, then fades away without leaving its colour, keeping only the smear it made in the paint it touched (needs behaviour.surface "wet").', {

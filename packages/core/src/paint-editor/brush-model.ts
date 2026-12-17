@@ -439,6 +439,9 @@ function readGlitter(raw: unknown, base: GlitterSettings | null): GlitterSetting
   };
 }
 
+export const PUFF_STYLES = ['porous', 'marshmallow'] as const;
+export type PuffStyle = (typeof PUFF_STYLES)[number];
+
 /**
  * Puff paint: thick paint that swells into a raised, matte, foamy bead where the canvas heat passes
  * its threshold (see `puff.ts`).
@@ -452,6 +455,8 @@ export interface PuffSettings {
   foam: number;
   /** Puff immediately when each stroke finishes without needing heat (omitted when false). */
   instant?: boolean;
+  /** Surface finish (`porous` default, or `marshmallow` billowing metaballs; omitted when `porous`). */
+  style?: PuffStyle;
 }
 
 export const DEFAULT_PUFF: Readonly<PuffSettings> = { expansion: 0.7, threshold: 0.5, foam: 0.5 };
@@ -504,11 +509,14 @@ function readPuff(raw: unknown, base: PuffSettings | null): PuffSettings | null 
   const r = raw as Partial<PuffSettings>;
   const b = base ?? DEFAULT_PUFF;
   const instant = typeof r.instant === 'boolean' ? r.instant : Boolean(b.instant);
+  const style: PuffStyle | undefined =
+    r.style === 'marshmallow' || r.style === 'porous' ? (r.style === 'marshmallow' ? 'marshmallow' : undefined) : b.style;
   return {
     expansion: unit(r.expansion, b.expansion),
     threshold: range(r.threshold, 0.05, 0.95, b.threshold),
     foam: unit(r.foam, b.foam),
     ...(instant ? { instant: true } : {}),
+    ...(style ? { style } : {}),
   };
 }
 

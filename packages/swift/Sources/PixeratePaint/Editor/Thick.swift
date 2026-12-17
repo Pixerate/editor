@@ -25,6 +25,8 @@ public struct ThickChannels {
     public var film: TiledSurface
     /// Unpuffed puff paint per pixel (4 channels: R charge, G expansion, B threshold, A foam; see `Puff.swift`), when any.
     public var puff: TiledSurface?
+    /// Unpuffed puff style mask per pixel (1 channel: 0..127 porous, 128..255 marshmallow), when any.
+    public var puffStyle: TiledSurface?
     /// Encaustic wax per pixel (4 channels: R amount, G melt point, B flow, A blend; see `Wax.swift`), when any.
     public var wax: TiledSurface?
     /// Flocked velvet per pixel (4 channels: R amount, G/B pile direction x/y, A pile length and sheen; see `Flock.swift`), when any.
@@ -36,11 +38,12 @@ public struct ThickChannels {
     /// Optical Snell refraction & chromatic dispersion strength per pixel (1 channel: 0 none .. 255 crystal glass), when any.
     public var refraction: TiledSurface?
 
-    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0), puff: TiledSurface? = nil, wax: TiledSurface? = nil, flock: TiledSurface? = nil, reflection: TiledSurface? = nil, sculpt: TiledSurface? = nil, refraction: TiledSurface? = nil) {
+    public init(height: TiledSurface, material: TiledSurface, film: TiledSurface = emptySurface(4, 0), puff: TiledSurface? = nil, puffStyle: TiledSurface? = nil, wax: TiledSurface? = nil, flock: TiledSurface? = nil, reflection: TiledSurface? = nil, sculpt: TiledSurface? = nil, refraction: TiledSurface? = nil) {
         self.height = height
         self.material = material
         self.film = film
         self.puff = puff
+        self.puffStyle = puffStyle
         self.wax = wax
         self.flock = flock
         self.reflection = reflection
@@ -56,7 +59,7 @@ public func emptyThickChannels() -> ThickChannels {
 /// Whether a layer's thick channels carry any relief, thin-film coat, unpuffed puff paint, wax, flock, reflection, sculpt or refraction.
 public func hasThickChannels(_ ch: ThickChannels?) -> Bool {
     guard let ch else { return false }
-    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty || !(ch.puff?.tiles.isEmpty ?? true) || !(ch.wax?.tiles.isEmpty ?? true) || !(ch.flock?.tiles.isEmpty ?? true) || !(ch.reflection?.tiles.isEmpty ?? true) || !(ch.sculpt?.tiles.isEmpty ?? true) || !(ch.refraction?.tiles.isEmpty ?? true)
+    return !ch.height.tiles.isEmpty || !ch.film.tiles.isEmpty || !(ch.puff?.tiles.isEmpty ?? true) || !(ch.puffStyle?.tiles.isEmpty ?? true) || !(ch.wax?.tiles.isEmpty ?? true) || !(ch.flock?.tiles.isEmpty ?? true) || !(ch.reflection?.tiles.isEmpty ?? true) || !(ch.sculpt?.tiles.isEmpty ?? true) || !(ch.refraction?.tiles.isEmpty ?? true)
 }
 
 /// Viewer tilt for thin-film iridescence and specular highlights (`-1..1` on each axis; `{ 0, 0 }` is straight-on).
@@ -1204,6 +1207,7 @@ private final class ThickCopyState {
     /// Height patch carried by the knife.
     var carried: [Float]?
     var amount = 1.0
+    var lastMarshmallowDist = -1e9
     init(walker: PenDabWalker, exchange: PaintExchange, smudge: SmudgeTip?) {
         self.walker = walker
         self.exchange = exchange
@@ -1229,9 +1233,11 @@ final class ThickStrokeDriver {
     private var reflection = OrderedMap<TileKey, ByteTile>()
     private var sculpt = OrderedMap<TileKey, ByteTile>()
     private var refraction = OrderedMap<TileKey, ByteTile>()
+    private var puffStyle = OrderedMap<TileKey, ByteTile>()
     private let film: FilmBuffer?
     private let puff: PuffBuffer?
     private let instantPuff: Bool
+    private let marshmallowInstant: Bool
     private let wax: PuffBuffer?
     private let waxSettingBytes: (Double, Double, Double)?
     private var paintColor = [0.0, 0.0, 0.0]
@@ -1259,8 +1265,9 @@ final class ThickStrokeDriver {
         makeState = make
         medium = TileMedium(i.target, blend: nil)
         film = b.iridescence != nil || b.glitter != nil || b.flock != nil ? FilmBuffer(i.channels.film, i.target.offset, i.target.selection, i.channels.flock) : nil
-        instantPuff = b.puff?.instant == true
-        puff = b.puff != nil ? PuffBuffer(instantPuff ? emptyPuff() : (i.channels.puff ?? emptyPuff()), i.target.offset) : nil
+        marshmallowInstant = b.puff?.style == "marshmallow" && b.puff?.instant == true
+        instantPuff = b.puff?.instant == true && !marshmallowInstant
+        puff = b.puff != nil && !marshmallowInstant ? PuffBuffer(instantPuff ? emptyPuff() : (i.channels.puff ?? emptyPuff()), i.target.offset) : nil
         wax = b.encaustic != nil ? PuffBuffer(i.channels.wax ?? emptyWax(), i.target.offset) : nil
         waxSettingBytes = b.encaustic.map(waxBytes)
         let isTrowel = b.impasto.tool == "trowel"
@@ -1304,9 +1311,11 @@ final class ThickStrokeDriver {
         for (k, d) in reflection { if let t = finishTile(d.data, 1, 0) { r.set(k, t) } else { _ = r.delete(k) } }
         var s = initValues.channels.sculpt?.tiles ?? OrderedMap<TileKey, Tile>()
         for (k, d) in sculpt { if let t = finishTile(d.data, 1, 0) { s.set(k, t) } else { _ = s.delete(k) } }
+        var ps = initValues.channels.puffStyle?.tiles ?? OrderedMap<TileKey, Tile>()
+        for (k, d) in puffStyle { if let t = finishTile(d.data, 1, 0) { ps.set(k, t) } else { _ = ps.delete(k) } }
         var refr = initValues.channels.refraction?.tiles ?? OrderedMap<TileKey, Tile>()
         for (k, d) in refraction { if let t = finishTile(d.data, 1, 0) { refr.set(k, t) } else { _ = refr.delete(k) } }
-        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: instantPuff ? initValues.channels.puff : (puff?.surface() ?? initValues.channels.puff), wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock, reflection: r.isEmpty ? nil : TiledSurface(channels: 1, tiles: r, defaultValue: 0), sculpt: s.isEmpty ? nil : TiledSurface(channels: 1, tiles: s, defaultValue: 0), refraction: refr.isEmpty ? nil : TiledSurface(channels: 1, tiles: refr, defaultValue: 0))
+        return ThickChannels(height: TiledSurface(channels: 1, tiles: h, defaultValue: 0), material: TiledSurface(channels: 4, tiles: m, defaultValue: 0), film: film?.surface() ?? initValues.channels.film, puff: instantPuff ? initValues.channels.puff : (puff?.surface() ?? initValues.channels.puff), puffStyle: ps.isEmpty ? nil : TiledSurface(channels: 1, tiles: ps, defaultValue: 0), wax: wax?.surface() ?? initValues.channels.wax, flock: film?.flockSurface() ?? initValues.channels.flock, reflection: r.isEmpty ? nil : TiledSurface(channels: 1, tiles: r, defaultValue: 0), sculpt: s.isEmpty ? nil : TiledSurface(channels: 1, tiles: s, defaultValue: 0), refraction: refr.isEmpty ? nil : TiledSurface(channels: 1, tiles: refr, defaultValue: 0))
     }
 
     private lazy var outsideReflection = ByteTile([UInt8](repeating: 0, count: TILE * TILE))
@@ -1338,6 +1347,17 @@ final class ThickStrokeDriver {
         if let t = sculpt.get(key) { return t }
         let t = ByteTile(initValues.channels.sculpt?.tiles.get(key)?.data ?? [UInt8](repeating: 0, count: TILE * TILE))
         sculpt.set(key, t)
+        return t
+    }
+
+    private lazy var outsidePuffStyle = ByteTile([UInt8](repeating: 0, count: TILE * TILE))
+
+    private func puffStyleTile(_ tx: Int, _ ty: Int) -> ByteTile {
+        let key = tileKeyIn(tx, ty)
+        if key < 0 { return outsidePuffStyle }
+        if let t = puffStyle.get(key) { return t }
+        let t = ByteTile(initValues.channels.puffStyle?.tiles.get(key)?.data ?? [UInt8](repeating: 0, count: TILE * TILE))
+        puffStyle.set(key, t)
         return t
     }
 
@@ -1412,16 +1432,23 @@ final class ThickStrokeDriver {
         for d in dabs {
             let rect = dabRect(d.dab, initValues.brush.tip.hardness)
             if rect.width <= 0 || rect.height <= 0 { continue }
-            dab(copy, d, rect)
-            rects.append(rect)
+            if let dirty = dab(copy, d, rect) { rects.append(dirty) }
             dabCount += 1
         }
     }
 
-    private func dab(_ copy: Int, _ d: PenDab, _ rect: RasterRect) {
+    private func dab(_ copy: Int, _ d: PenDab, _ rect: RasterRect) -> RasterRect? {
         let b = initValues.brush
         let im = b.impasto
         let st = state(copy)
+        let nxs = JS.sin(d.direction)
+        let nys = JS.cos(d.direction)
+        let r = Swift.max(0.5, d.dab.radius)
+        if marshmallowInstant {
+            let stepDist = Swift.max(2.0, r * (0.48 - 0.16 * (b.puff?.foam ?? 0.5)))
+            if d.travel - st.lastMarshmallowDist < stepDist { return nil }
+            st.lastMarshmallowDist = d.travel
+        }
         let n = rect.width * rect.height
         var tip = [Float](repeating: 0, count: n)
         var flat = d.dab
@@ -1439,9 +1466,6 @@ final class ThickStrokeDriver {
         }
         let off = initValues.target.offset
         let k = Swift.min(1, d.dab.alpha * d.dab.opacity * b.tip.opacity) * st.amount
-        let nxs = JS.sin(d.direction)
-        let nys = JS.cos(d.direction)
-        let r = Swift.max(0.5, d.dab.radius)
 
         if im.tool == "knife" {
             st.smudge!.dab(medium, SmudgeDab(x: d.dab.x, y: d.dab.y, radius: d.dab.radius, opacity: k), rect, tip)
@@ -1451,9 +1475,12 @@ final class ThickStrokeDriver {
             paintSculpt(rect, tip, k * 0.6, im.sculpt)
             paintRefraction(rect, tip, k * 0.6, im.refraction)
             film?.depositFor(b, rect, tip, k * 0.6, d.pressure, d.direction)
-            if let puff, let ps = b.puff { puff.deposit(rect, tip, k * 0.6, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
+            if let puff, let ps = b.puff {
+                puff.deposit(rect, tip, k * 0.6, ps, dab: (d.dab.x, d.dab.y, d.dab.radius))
+                paintPuffStyle(rect, tip, k * 0.6, ps.style == "marshmallow")
+            }
             if let wax, let wb = waxSettingBytes { wax.depositBytes(rect, tip, k * 0.6, wb, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
-            return
+            return rect
         }
         let thick = im.thickness * (1 - 0.8 * im.thinner)
         // The paint runs out along the stroke (a knife carries none, so it never runs out).
@@ -1476,6 +1503,9 @@ final class ThickStrokeDriver {
         ex.pickUp(medium.sample(rect, tip))
         let total = ex.paint(&paintColor)
         ex.drain()
+        if marshmallowInstant {
+            return applyMarshmallowDab(d, k, flow, nxs, nys, r)
+        }
         // Clear refractive paint (crystal, glass) carries little or no pigment of its own.
         let refrPigment = im.refraction >= 0.85 ? 0.0 : (1.0 - im.refraction) * (1.0 - im.refraction)
         let dep = Swift.min(1, total) * k * (1 - 0.5 * im.thinner) * flow * refrPigment
@@ -1581,8 +1611,165 @@ final class ThickStrokeDriver {
         paintSculpt(rect, tip, k, im.sculpt)
         paintRefraction(rect, tip, k, im.refraction)
         film?.depositFor(b, rect, tip, k, d.pressure, d.direction)
-        if let puff, let ps = b.puff { puff.deposit(rect, tip, k, ps, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
+        if let puff, let ps = b.puff {
+            puff.deposit(rect, tip, k, ps, dab: (d.dab.x, d.dab.y, d.dab.radius))
+            paintPuffStyle(rect, tip, k, ps.style == "marshmallow")
+        }
         if let wax, let wb = waxSettingBytes { wax.depositBytes(rect, tip, k, wb, dab: (d.dab.x, d.dab.y, d.dab.radius)) }
+        return rect
+    }
+
+    private func applyMarshmallowDab(
+        _ d: PenDab,
+        _ k: Double,
+        _ flow: Double,
+        _ nxs: Double,
+        _ nys: Double,
+        _ r: Double
+    ) -> RasterRect {
+        let b = initValues.brush
+        let im = b.impasto
+        let ps = b.puff!
+        let off = initValues.target.offset
+        let seed = initValues.seed
+        let sel = initValues.target.selection
+        let expansion = ps.expansion
+        let foam = ps.foam
+
+        var spheres: [(x: Double, y: Double, r: Double, h: Double)] = []
+        let jA = (PixerateRandom.hash2(d.index, 1, seed) - 0.5) * 0.22 * r
+        let jB = (PixerateRandom.hash2(d.index, 2, seed) - 0.5) * 0.34 * r * foam
+        let s0r = r * (0.85 + 0.55 * expansion) * (0.88 + 0.24 * PixerateRandom.hash2(d.index, 3, seed))
+        let s0h = Swift.min(255.0, Swift.max(16.0, (170.0 + 85.0 * expansion) * Swift.min(1.0, 0.35 + 0.65 * d.pressure) * k))
+        spheres.append((d.dab.x + nys * jA + nxs * jB, d.dab.y - nxs * jA + nys * jB, s0r, s0h))
+
+        var side1 = 1.0
+        if foam >= 0.25 {
+            side1 = PixerateRandom.hash2(d.index, 4, seed) > 0.5 ? 1.0 : -1.0
+            let off1 = r * (0.45 + 0.45 * PixerateRandom.hash2(d.index, 5, seed)) * side1
+            let s1r = r * (0.6 + 0.5 * expansion) * (0.7 + 0.35 * PixerateRandom.hash2(d.index, 6, seed))
+            let s1h = s0h * (0.72 + 0.22 * PixerateRandom.hash2(d.index, 7, seed))
+            spheres.append((d.dab.x + nxs * off1, d.dab.y + nys * off1, s1r, s1h))
+        }
+        if foam >= 0.65 {
+            let side2 = -side1
+            let off2 = r * (0.4 + 0.45 * PixerateRandom.hash2(d.index, 8, seed)) * side2
+            let s2r = r * (0.55 + 0.48 * expansion) * (0.65 + 0.35 * PixerateRandom.hash2(d.index, 9, seed))
+            let s2h = s0h * (0.68 + 0.24 * PixerateRandom.hash2(d.index, 10, seed))
+            spheres.append((d.dab.x + nxs * off2, d.dab.y + nys * off2, s2r, s2h))
+        }
+
+        var minX = Double.infinity
+        var minY = Double.infinity
+        var maxX = -Double.infinity
+        var maxY = -Double.infinity
+        for s in spheres {
+            minX = Swift.min(minX, JS.floor(s.x - s.r))
+            minY = Swift.min(minY, JS.floor(s.y - s.r))
+            maxX = Swift.max(maxX, JS.ceil(s.x + s.r))
+            maxY = Swift.max(maxY, JS.ceil(s.y + s.r))
+        }
+        let sphereRect = RasterRect(
+            x: Int(minX),
+            y: Int(minY),
+            width: Swift.max(1, Int(maxX - minX)),
+            height: Swift.max(1, Int(maxY - minY))
+        )
+        let count = sphereRect.width * sphereRect.height
+        var cov = [Float](repeating: 0, count: count)
+        var field = [Float](repeating: 0, count: count * 3)
+        let kIntra = 12.0 + 18.0 * foam
+        let pr = paintColor[0]
+        let pg = paintColor[1]
+        let pb = paintColor[2]
+        let maxC = Swift.max(0.05, pr, pg, pb)
+        let kClamped = Swift.min(1.0, k)
+
+        var p = 0
+        for yy in 0..<sphereRect.height {
+            let dy = sphereRect.y + yy
+            for xx in 0..<sphereRect.width {
+                defer { p += 1 }
+                let dx = sphereRect.x + xx
+                let selMask: Double
+                if let sel {
+                    selMask = dx >= 0 && dy >= 0 && dx < sel.width && dy < sel.height ? Double(sel.data[dy * sel.width + dx]) / 255.0 : 0.0
+                } else {
+                    selMask = 1.0
+                }
+                if selMask <= 0 { continue }
+                var ch = 0.0
+                var top1 = 0.0
+                var top2 = 0.0
+                for s in spheres {
+                    let sx = (Double(dx) + 0.5 - s.x) / Swift.max(0.5, s.r)
+                    let sy = (Double(dy) + 0.5 - s.y) / Swift.max(0.5, s.r)
+                    let u2 = sx * sx + sy * sy
+                    if u2 >= 1 { continue }
+                    let lobe = s.h * (1.0 - u2).squareRoot()
+                    ch = ch == 0.0 ? lobe : puffSmax(ch, lobe, Swift.min(kIntra, Swift.min(ch, lobe) * 1.5))
+                    if lobe > top1 {
+                        top2 = top1
+                        top1 = lobe
+                    } else if lobe > top2 {
+                        top2 = lobe
+                    }
+                }
+                if ch <= 0.15 { continue }
+                let lx = dx - off.x
+                let ly = dy - off.y
+                let h0 = getH(lx, ly)
+                let lobeSeam = top2 > 2 ? smoothstep(5.0, 0.2, top1 - top2) * 0.42 : 0.0
+                let stackSeam = h0 > 4 && ch > h0 * 0.7 ? smoothstep(14.0, 0.5, Swift.abs(ch - h0)) * 0.48 : 0.0
+                let edgeCov = smoothstep(0.5, 16.0, ch) * selMask
+                let kStack = Swift.min(6.0, Swift.min(h0, ch) * 0.8)
+                let merged = h0 == 0.0 ? ch : puffSmax(h0, ch, kStack)
+                setH(lx, ly, JS.round(Swift.max(0.0, Swift.min(255.0, h0 + (merged - h0) * selMask))))
+
+                let mt = materialTile(lx >> 8, ly >> 8)
+                let mi = ((ly & 255) * TILE + (lx & 255)) * 4
+                let prevG = mt.data[mi + 3] == 0 ? 77.0 : Double(mt.data[mi])
+                mt.data[mi] = JS.u8c(JS.round(prevG + (PUFF_MARSHMALLOW_GLOSS - prevG) * edgeCov))
+                mt.data[mi + 1] = JS.u8c(JS.round(Double(mt.data[mi + 1]) * (1.0 - edgeCov)))
+                mt.data[mi + 2] = 0
+                mt.data[mi + 3] = Swift.max(mt.data[mi + 3], JS.u8c(JS.round(255.0 * edgeCov)))
+
+                if im.sculpt > 0 {
+                    let stTile = sculptTile(lx >> 8, ly >> 8)
+                    let si = (ly & 255) * TILE + (lx & 255)
+                    stTile.data[si] = JS.u8c(JS.round(Double(stTile.data[si]) + (im.sculpt * 255.0 - Double(stTile.data[si])) * edgeCov))
+                }
+
+                let seam = Swift.max(lobeSeam, stackSeam)
+                let sssAmount = Swift.max(0.0, Swift.min(0.85, seam * 1.15 + (1.0 - Swift.min(1.0, ch / 120.0)) * 0.28))
+                for c in 0..<3 {
+                    let baseC = paintColor[c]
+                    let crown = baseC + (1.0 - baseC) * 0.24
+                    let sss = baseC * (0.62 + 0.28 * (baseC / maxC))
+                    field[p * 3 + c] = Float(Swift.max(0.0, Swift.min(1.0, crown * (1.0 - sssAmount) + sss * sssAmount)))
+                }
+                cov[p] = Float(edgeCov * kClamped * flow)
+            }
+        }
+        medium.deposit(sphereRect, cov, 1.0, paintColor, nil, field)
+        return sphereRect
+    }
+
+    /// Marks the puff style under the tip (`thick.ts`): marshmallow sets the mask, porous clears it.
+    private func paintPuffStyle(_ rect: RasterRect, _ tip: [Float], _ k: Double, _ marshmallow: Bool) {
+        if !marshmallow && puffStyle.isEmpty && (initValues.channels.puffStyle?.tiles.isEmpty ?? true) { return }
+        let off = initValues.target.offset
+        let value: UInt8 = marshmallow ? 255 : 0
+        var p = 0
+        for yy in 0..<rect.height {
+            for xx in 0..<rect.width {
+                defer { p += 1 }
+                if Double(tip[p]) * k <= 0 { continue }
+                let lx = rect.x + xx - off.x, ly = rect.y + yy - off.y
+                let t = puffStyleTile(lx >> 8, ly >> 8)
+                t.data[(ly & 255) * TILE + (lx & 255)] = value
+            }
+        }
     }
 
     /// The knife: flattens the relief under it and carries some of it along.
@@ -1704,9 +1891,9 @@ func reliefInfo(_ ch: ThickChannels) -> (bounds: RasterRect?, maxHeight: Int, ti
     )
 }
 
-/// Channels → saved form (`{ rect, height, material, film?, puff?, wax?, flock?, reflection?, sculpt?, refraction? }`, PNG data URLs), or nil when there is no relief, film, puff, wax, flock, reflection, sculpt or refraction.
+/// Channels → saved form (`{ rect, height, material, film?, puff?, puffStyle?, wax?, flock?, reflection?, sculpt?, refraction? }`, PNG data URLs), or nil when there is no relief, film, puff, puff style, wax, flock, reflection, sculpt or refraction.
 func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
-    guard let b = unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(ch.height.bounds, ch.film.bounds), ch.puff?.bounds), ch.wax?.bounds), ch.flock?.bounds), ch.reflection?.bounds), ch.sculpt?.bounds), ch.refraction?.bounds) else { return nil }
+    guard let b = unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(unionRectOpt(ch.height.bounds, ch.film.bounds), ch.puff?.bounds), ch.wax?.bounds), ch.flock?.bounds), ch.reflection?.bounds), ch.sculpt?.bounds), ch.refraction?.bounds), ch.puffStyle?.bounds) else { return nil }
     var out: JSONObject = [
         "rect": b.json,
         "height": .string(pngDataUrl(b.width, b.height, readRegion(ch.height, b), 1)),
@@ -1717,6 +1904,9 @@ func thickToJSON(_ ch: ThickChannels) -> JSONValue? {
     }
     if let puff = ch.puff, puff.bounds != nil {
         out["puff"] = .string(pngDataUrl(b.width, b.height, readRegion(puff, b), 4))
+    }
+    if let puffStyle = ch.puffStyle, puffStyle.bounds != nil {
+        out["puffStyle"] = .string(pngDataUrl(b.width, b.height, readRegion(puffStyle, b), 1))
     }
     if let wax = ch.wax, wax.bounds != nil {
         out["wax"] = .string(pngDataUrl(b.width, b.height, readRegion(wax, b), 4))
@@ -1881,11 +2071,19 @@ func thickFromJSON(_ raw: JSONValue) throws -> ThickChannels {
         let surface = try surfaceAtSavedRect(r["rect"], width: p.width, height: p.height, data: rd, channels: 1)
         if !surface.tiles.isEmpty { refraction = surface }
     }
+    var puffStyle: TiledSurface? = nil
+    if let puffStyleUrl = r["puffStyle"]?.stringValue {
+        let p = try decode(puffStyleUrl, true)
+        let sd = p.channels == 1 ? p.data : (0..<(p.width * p.height)).map { p.data[$0 * 4] }
+        let surface = try surfaceAtSavedRect(r["rect"], width: p.width, height: p.height, data: sd, channels: 1)
+        if !surface.tiles.isEmpty { puffStyle = surface }
+    }
     return ThickChannels(
         height: try surfaceAtSavedRect(r["rect"], width: h.width, height: h.height, data: hd, channels: 1),
         material: try surfaceAtSavedRect(r["rect"], width: m.width, height: m.height, data: m.data, channels: 4),
         film: film,
         puff: puff,
+        puffStyle: puffStyle,
         wax: wax,
         flock: flock,
         reflection: reflection,

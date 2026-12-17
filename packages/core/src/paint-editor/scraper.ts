@@ -347,6 +347,7 @@ export class ScraperStrokeDriver {
           material: entry.baseThick.material,
           film: entry.baseThick.film,
           ...(entry.baseThick.puff ? { puff: entry.baseThick.puff } : {}),
+          ...(entry.baseThick.puffStyle ? { puffStyle: entry.baseThick.puffStyle } : {}),
           ...(entry.baseThick.wax ? { wax: entry.baseThick.wax } : {}),
           ...(entry.baseThick.flock ? { flock: entry.baseThick.flock } : {}),
           ...(entry.baseThick.reflection ? { reflection: entry.baseThick.reflection } : {}),

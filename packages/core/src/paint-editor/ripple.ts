@@ -747,6 +747,7 @@ export class RippleStrokeDriver {
         const material = wMat.surface;
         const film = wFilm.surface;
         let puff = tgt.baseThick.puff;
+        let puffStyle = tgt.baseThick.puffStyle;
         let wax = tgt.baseThick.wax;
         let flock = tgt.baseThick.flock;
         let reflection = tgt.baseThick.reflection;
@@ -756,6 +757,11 @@ export class RippleStrokeDriver {
           const wPuff = warpTiledSurfaceNearest(puff, field, { offset: tgt.offset, selection: init.selection });
           puff = wPuff.surface;
           layerBounds = unionRect(layerBounds, wPuff.bounds);
+        }
+        if (puffStyle) {
+          const wPuffStyle = warpTiledSurfaceNearest(puffStyle, field, { offset: tgt.offset, selection: init.selection });
+          puffStyle = wPuffStyle.surface;
+          layerBounds = unionRect(layerBounds, wPuffStyle.bounds);
         }
         if (wax) {
           const wWax = warpTiledSurfaceNearest(wax, field, { offset: tgt.offset, selection: init.selection });
@@ -787,6 +793,7 @@ export class RippleStrokeDriver {
           surfaceDiffers(material, tgt.baseThick.material) ||
           surfaceDiffers(film, tgt.baseThick.film) ||
           (puff !== undefined && surfaceDiffers(puff, tgt.baseThick.puff!)) ||
+          (puffStyle !== undefined && surfaceDiffers(puffStyle, tgt.baseThick.puffStyle!)) ||
           (wax !== undefined && surfaceDiffers(wax, tgt.baseThick.wax!)) ||
           (flock !== undefined && surfaceDiffers(flock, tgt.baseThick.flock!)) ||
           (reflection !== undefined && surfaceDiffers(reflection, tgt.baseThick.reflection!)) ||
@@ -798,6 +805,7 @@ export class RippleStrokeDriver {
             material,
             film,
             ...(puff ? { puff } : {}),
+            ...(puffStyle ? { puffStyle } : {}),
             ...(wax ? { wax } : {}),
             ...(flock ? { flock } : {}),
             ...(reflection ? { reflection } : {}),

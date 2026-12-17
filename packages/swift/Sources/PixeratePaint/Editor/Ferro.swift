@@ -536,6 +536,7 @@ public func bakeFerroIntoThick(
             material: TiledSurface(channels: 4, tiles: materialTiles, defaultValue: 0),
             film: baseThick.film,
             puff: baseThick.puff,
+            puffStyle: baseThick.puffStyle,
             wax: baseThick.wax,
             flock: baseThick.flock,
             reflection: baseThick.reflection,

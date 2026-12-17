@@ -39594,6 +39594,55 @@
   },
   {
     "brush": "puff-paint",
+    "path": "puff.style",
+    "value": "marshmallow",
+    "result": {
+      "id": "puff-paint",
+      "name": "Puff paint",
+      "description": "Thick puff paint that swells into a raised, matte foam bead when heated. It lies flat until heat reaches it: pass heat over it (paint_heat) and it puffs where the heat passes its threshold; advance_heat spreads the heat so more of it puffs.",
+      "kind": "mark",
+      "medium": "paint",
+      "variety": "puff",
+      "family": "reactive",
+      "tip": {
+        "shape": "round",
+        "size": 16,
+        "hardness": 0.9,
+        "spacing": 0.05
+      },
+      "dynamics": {
+        "smoothing": 0.4,
+        "minSize": 0.6
+      },
+      "behaviour": {
+        "surface": "thick",
+        "thick": {
+          "applicator": "tube",
+          "gloss": 0.35,
+          "load": 1,
+          "drag": 0.1
+        }
+      },
+      "puff": {
+        "expansion": 0.75,
+        "foam": 0.45,
+        "style": "marshmallow"
+      },
+      "colour": {
+        "default": "#ec4899",
+        "palette": [
+          "#ec4899",
+          "#38bdf8",
+          "#facc15",
+          "#22c55e",
+          "#ffffff"
+        ]
+      }
+    },
+    "problems": []
+  },
+  {
+    "brush": "puff-paint",
     "path": "puff.expansion",
     "value": 1,
     "result": {
