@@ -222,10 +222,14 @@ public final class PaintDocumentState {
 
 private let nextLayerId = Locked(1)
 
-/// A new layer id, unique in this session: `pl` and a base-36 counter (the TS core adds the clock).
+/**
+ * A new layer id, as the TS core makes them: `pl`, the clock and a counter, both in base 36. The clock
+ * keeps it apart from the ids in a document saved by an earlier launch, whose counter also began at 1.
+ */
 public func newPaintLayerId() -> String {
     let n = nextLayerId.with { v -> Int in defer { v += 1 }; return v }
-    return "pl\(String(n, radix: 36).leftPad(9))"
+    let ms = Int64((Date().timeIntervalSince1970 * 1000).rounded(.down))
+    return "pl\(String(ms, radix: 36))\(String(n, radix: 36))"
 }
 
 extension String {
