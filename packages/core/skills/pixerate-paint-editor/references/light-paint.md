@@ -11,8 +11,9 @@ particle ones are tuned in [particle-brushes.md](particle-brushes.md)).
   paint's colour at that pixel, so recolouring paint recolours its light. It glows (the paint
   itself is brighter, whatever `set_lighting` says), spills onto everything around and below it
   in each stroke's own colour, and when `set_lighting` `emissiveCast` is above 0 it extracts up to
-  16 localized coloured emitters (`get_light_emitters`) that illuminate thick impasto relief and
-  cast heightfield shadows away from the painted strokes.
+  16 localized coloured emitters (`get_light_emitters`) that light the paper and the paint
+  around them, thin and thick, and cast heightfield shadows from impasto relief away from the
+  painted strokes.
 - **It behaves like paint.** Plain paint over glowing paint dims it; erasers remove it; smudges,
   blenders, the knife, the Mixer Brush and pick-up brushes carry it with the colour they move. A
   smeared neon line glows along the smear. `clear_light` takes it away and keeps the colour.
