@@ -9,5 +9,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['tests/setup-pointer-capture.ts'],
+    // Compile Svelte component libraries from node_modules through the plugin. Since
+    // vite-plugin-svelte 7 they are no longer inlined for us when tests run from the root
+    // `projects` config, and Node then fails on `@xyflow/svelte`'s `.svelte` files.
+    server: { deps: { inline: ['@xyflow/svelte'] } },
   },
 });

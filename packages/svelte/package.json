@@ -231,7 +231,7 @@
   "devDependencies": {
     "@dagrejs/dagre": "^3.1.5",
     "@sveltejs/package": "^3.0.3",
-    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-bubble-menu": "^3.35.2",
     "@tiptap/pm": "^3.35.2",

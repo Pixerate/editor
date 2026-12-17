@@ -1,0 +1,4 @@
+# [svelte/tests] Svelte Component Libraries Must Be Inlined for Vitest From the Root
+- **Issue / Symptom**: After bumping `@sveltejs/vite-plugin-svelte` from 5 to 7, every Svelte test that imports `@xyflow/svelte` failed to load with `TypeError: Unknown file extension ".svelte"` when run from the repo root (`pnpm test`, CI shards), while the same files passed when run from `packages/svelte`.
+- **Root Cause**: Version 5 found Svelte component libraries in `node_modules` and had Vitest inline them so the plugin compiled their `.svelte` files. Version 7 no longer does this for a project started from the root `projects` config, so Node imports the raw `.svelte` file.
+- **Solution / Workaround**: List the library in `test.server.deps.inline` in `packages/svelte/vitest.config.ts` (`['@xyflow/svelte']`). Add any new Svelte component library a test imports to the same list, and check a Svelte test change with the root command, not only from the package.
