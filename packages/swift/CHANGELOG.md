@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.149.1
+
+### Patch Changes
+
+- 5aa40d3: Fix new layers taking the id of a layer already in a painting reopened after a restart. Swift numbered layer ids from 1 at every launch, so hiding, editing or selecting one of the two acted on both. Ids now include the clock, as they do in the TypeScript core.
+
 ## 0.149.0
 
 ### Minor Changes
