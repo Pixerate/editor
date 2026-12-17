@@ -25,7 +25,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Unmount the previous panel first: one left mounted keeps reacting to the controller. A brush
+// panel that outlived `show(PaperPanel)` redrew every brush thumbnail for real (the paper is one of
+// their inputs) once afterEach had restored the stub, ~2.5 s locally and over 10 s on CI.
 const show = (C: any, props: Record<string, unknown>) => {
+  if (component) unmount(component);
   component = mount(C, { target, props });
   flushSync();
 };
