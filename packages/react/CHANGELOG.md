@@ -1,5 +1,18 @@
 # @pixerate/editor-react
 
+## 0.249.0
+
+### Minor Changes
+
+- fcbcb91: Add interactive GPU lighting (`ThickLightingWebGL` on WebGL2 and `ThickLightingMetalEngine` on Apple Metal), a movable 3D point light (`setPointLight` / `clearPointLight`), and emissive-paint light/shadow casting (`emissiveCast` + `extractLightEmitters`) with bit-exact CPU parity, agent tools (`set_point_light`, `clear_point_light`, `get_light_emitters`, `set_lighting.emissiveCast`), and React/Svelte/SwiftUI interactive light controls.
+
+### Patch Changes
+
+- fcbcb91: GPU lighting keeps each editor's layer textures apart and frees them when a layer or editor goes away, stays within a memory budget (`GPU_LIGHTING_PIXEL_BUDGET`, past which layers light on the CPU), and during a stroke uploads and relights only the tiles that changed. The view recomposites in full when light emitters change (no stale lighting at the dirty rect's edge), point-light drags in the panels apply once a frame, metallic paint looks the same live as in exports, a zero-intensity point light no longer weakens sculpt shadows, and Metal readback synchronizes managed textures on Intel and AMD Macs.
+- Updated dependencies [fcbcb91]
+- Updated dependencies [fcbcb91]
+  - @pixerate/editor@0.428.0
+
 ## 0.248.0
 
 ### Minor Changes
