@@ -258,7 +258,7 @@ extension PaintEditorController {
         glow = GlowState(charge: savedCharge.flatMap { $0.isFinite ? Swift.min(1, Swift.max(0, $0)) : nil } ?? DEFAULT_GLOW.charge)
         age = normalizeAge(ext["age"]?.objectValue ?? state.age?.json.objectValue, DEFAULT_AGE)
         if age != DEFAULT_AGE { state = state.with { $0.age = self.age } }
-        for id in litCaches.keys { lightingMetalEngine?.removeLayer(id) }
+        lightingMetalEngine?.removeLayers(lightingGpuOwner)
         litCaches.removeAll()
         uvCaches.removeAll()
         thermoCaches.removeAll()

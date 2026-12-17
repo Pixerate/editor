@@ -175,4 +175,32 @@ final class PaintInteractiveLightingTests: XCTestCase {
         XCTAssertFalse(liveCtrl.extractSceneLightEmitters(nil, view: true).isEmpty)
         sLive.cancel()
     }
+
+    /// A point light at zero intensity changes nothing, sculpt shadows included (`thick.ts`).
+    func testZeroIntensityPointLightChangesNothing() throws {
+        let c = try PaintEditorController(width: 128, height: 128)
+        _ = try c.paintStroke(
+            PaintStrokeInit(color: "#d4863e", brushId: "heavy-mound", brush: ["impasto": ["sculpt": 1]], seed: 5),
+            points: [PenPoint(x: 50, y: 64, pressure: 1), PenPoint(x: 80, y: 64, pressure: 1)]
+        )
+        let before = c.compositePixels().data
+        _ = try c.setPointLight(x: 64, y: 64, intensity: 0)
+        XCTAssertEqual(c.compositePixels().data, before)
+    }
+
+    /// When a stroke changes the light emitters, the next view composite is a full one, not one
+    /// limited to the stroke's grown dirty rect (`controller.ts` `compositeTiles`).
+    func testEmitterChangeRecompositesEverything() throws {
+        let c = try PaintEditorController(width: 1536, height: 256)
+        _ = try c.paintStroke(PaintStrokeInit(color: "#d4863e", brushId: "heavy-mound", seed: 3), points: [PenPoint(x: 790, y: 120, pressure: 1), PenPoint(x: 796, y: 120, pressure: 1)])
+        _ = try c.setLighting(azimuth: nil, elevation: nil, relief: nil, emissiveCast: 1.0)
+        c.compositeTiles { _, _, _, _ in }
+        XCTAssertEqual(c.viewEmittersKey, "")
+        let s = try c.beginStroke(PaintStrokeInit(color: "#40c0ff", brushId: "neon-marker", seed: 2))
+        s.push([PenPoint(x: 1400, y: 120, pressure: 1), PenPoint(x: 1480, y: 120, pressure: 1)])
+        c.compositeTiles { _, _, _, _ in }
+        XCTAssertNotEqual(c.viewEmittersKey, "")
+        XCTAssertEqual(c.compositedEmitters[ObjectIdentifier(c.viewCompositor)], c.viewEmittersKey)
+        s.cancel()
+    }
 }

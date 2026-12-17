@@ -791,16 +791,39 @@ private func collectLocalLights(_ light: PaintLighting, _ emitters: [LightEmitte
             localLights.append(LocalLight(x: em.x, y: em.y, z: em.z, radius: em.radius, color: em.color, intensity: em.intensity * emCast))
         }
     }
-    let dirScale = light.point != nil ? 0.22 : (emCast > 0 && !(emitters?.isEmpty ?? true) ? 1.0 - 0.55 * emCast : 1.0)
+    let dirScale = (light.point?.intensity ?? 0) > 0 ? 0.22 : (emCast > 0 && !(emitters?.isEmpty ?? true) ? 1.0 - 0.55 * emCast : 1.0)
     return (localLights, dirScale)
 }
 
 /// Applies the movable point light and emissive-paint lights to a paper RGBA tile post-cache (`shadePaperLocalLights` in `thick.ts`).
 public func shadePaperLocalLights(_ pixels: [UInt8], _ rect: RasterRect, _ light: PaintLighting, _ emitters: [LightEmitter]? = nil) -> [UInt8] {
-    let (lights, dirScale) = collectLocalLights(light, emitters)
-    if lights.isEmpty { return pixels }
+    let (all, dirScale) = collectLocalLights(light, emitters)
+    if all.isEmpty { return pixels }
     var out = pixels
     let w = rect.width, h = rect.height
+    // Skip, for the whole rect, the lights that do not reach even its nearest pixel (`thick.ts`);
+    // with none left the paper is only scaled, by a table.
+    let rx = Double(rect.x), ry = Double(rect.y)
+    let lights = all.filter { em in
+        let dx = em.x - Swift.min(Swift.max(em.x, rx + 0.5), rx + Double(w) - 0.5)
+        let dy = em.y - Swift.min(Swift.max(em.y, ry + 0.5), ry + Double(h) - 0.5)
+        let d2 = dx * dx + dy * dy + em.z * em.z
+        return em.intensity / (1.0 + d2 / (em.radius * em.radius)) >= 0.008 * (1.0 - 1e-9)
+    }
+    if lights.isEmpty {
+        var table = [UInt8](repeating: 0, count: 256)
+        for v in 0..<256 { table[v] = UInt8(linearToSrgb8(SRGB_TO_LINEAR[v] * (dirScale + 0.0))) }
+        var i = 0
+        while i < out.count {
+            if out[i + 3] != 0 {
+                out[i] = table[Int(pixels[i])]
+                out[i + 1] = table[Int(pixels[i + 1])]
+                out[i + 2] = table[Int(pixels[i + 2])]
+            }
+            i += 4
+        }
+        return out
+    }
     for py in 0..<h {
         let wy = Double(rect.y + py) + 0.5
         for px in 0..<w {
@@ -873,6 +896,47 @@ private func channelSignature(_ prefix: String, _ surface: TiledSurface?, keep: 
     return parts.joined(separator: ",")
 }
 
+/// The tiles a resident GPU layer was uploaded from, per channel (nil: channel not uploaded).
+private struct GpuLayerTiles {
+    var c: [TileKey: Tile]
+    var h: [TileKey: Tile]?
+    var m: [TileKey: Tile]?
+    var s: [TileKey: Tile]?
+}
+
+private func tileDict(_ surface: TiledSurface) -> [TileKey: Tile] {
+    var d: [TileKey: Tile] = [:]
+    for (k, v) in surface.tiles { d[k] = v }
+    return d
+}
+
+private enum ChangedTiles { case none, all, rect(RasterRect) }
+
+/// The part of `rect` whose tiles differ between two uploads (`thick.ts` `changedTilesRect`).
+private func changedTilesRect(_ prev: GpuLayerTiles, _ cur: GpuLayerTiles, _ rect: RasterRect) -> ChangedTiles {
+    var dirty: RasterRect? = nil
+    for (a, b) in [(Optional(prev.c), Optional(cur.c)), (prev.h, cur.h), (prev.m, cur.m), (prev.s, cur.s)] {
+        if (a == nil) != (b == nil) { return .all }
+        guard let a, let b else { continue }
+        func visit(_ key: TileKey) {
+            if a[key] === b[key] { return }
+            let (tx, ty) = tileCoord(key)
+            dirty = unionRects([dirty, RasterRect(x: tx * TILE, y: ty * TILE, width: TILE, height: TILE)])
+        }
+        for key in a.keys { visit(key) }
+        for key in b.keys where a[key] == nil { visit(key) }
+    }
+    guard let dirty else { return .none }
+    if let clipped = clipRect(dirty, rect) { return .rect(clipped) }
+    return .none
+}
+
+private func clipRect(_ a: RasterRect, _ b: RasterRect) -> RasterRect? {
+    let x0 = Swift.max(a.x, b.x), y0 = Swift.max(a.y, b.y)
+    let x1 = Swift.min(a.x + a.width, b.x + b.width), y1 = Swift.min(a.y + a.height, b.y + b.height)
+    return x1 > x0 && y1 > y0 ? RasterRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0) : nil
+}
+
 struct LitCacheGpuOptions {
     var engine: ThickLightingMetalEngine?
     var layerId: String
@@ -883,7 +947,8 @@ struct LitCacheGpuOptions {
 /// Cache of lit tiles for one layer, by the identity of their inputs (`LitCache`).
 final class LitCache {
     private var tiles: [TileKey: (inputs: [ObjectIdentifier?], keep: [Tile], envRef: ReflectionEnv?, refrRef: RefractionBackdrop?, light: PaintLighting, viewTilt: PaintViewTilt, ferroKey: String, tile: Tile)] = [:]
-    private var gpuCached: (key: String, surface: TiledSurface, keep: [Tile])? = nil
+    /// The last GPU-lit frame: its key, inputs and output, so a stroke relights only what it changed.
+    private var gpuState: (key: String, lk: String, rect: RasterRect, surfaceKey: String, tiles: GpuLayerTiles, surface: TiledSurface)? = nil
 
     /// The layer's pixels lit (tiles without relief, thin film or ferrofluid nearby are the colour tiles themselves).
     /// Without ferrofluid this is the thick-paint / thin-film pass; with it, `litFerro` (see `thick.ts`).
@@ -921,28 +986,67 @@ final class LitCache {
                     channelSignature("m", ch.material, keep: &keep),
                     channelSignature("s", hasSculpt ? ch.sculpt : nil, keep: &keep),
                 ].joined(separator: "|")
-                let frameKey = "\(surfaceKey)|\(lightingKey(light))|\(viewTiltKey(viewTilt))\(ck)"
-                if let gc = gpuCached, gc.key == frameKey {
+                let lk = "\(lightingKey(light))|\(viewTiltKey(viewTilt))\(ck)"
+                let frameKey = "\(surfaceKey)|\(lk)"
+                let prev = gpuState
+                if let prev, prev.key == frameKey {
                     gpu.onGpu?()
-                    return gc.surface
+                    return prev.surface
                 }
-                var uploaded = engine.hasLayer(gpu.layerId, surfaceKey: surfaceKey)
-                if !uploaded {
-                    let cBytes = readRegion(color, rect)
-                    let hBytes = hasHeight ? readRegion(ch.height, rect) : [UInt8](repeating: 0, count: rect.width * rect.height)
-                    let mBytes = !ch.material.tiles.isEmpty ? readRegion(ch.material, rect) : nil
-                    let sBytes = hasSculpt ? readRegion(ch.sculpt!, rect) : nil
-                    uploaded = engine.uploadLayer(gpu.layerId, surfaceKey: surfaceKey, width: rect.width, height: rect.height, color: cBytes, heightMap: hBytes, material: mBytes, sculpt: sBytes)
-                }
+                _ = keep
+                let tiles = GpuLayerTiles(
+                    c: tileDict(color),
+                    h: hasHeight ? tileDict(ch.height) : nil,
+                    m: !ch.material.tiles.isEmpty ? tileDict(ch.material) : nil,
+                    s: hasSculpt ? tileDict(ch.sculpt!) : nil
+                )
                 var gpuLight = light
                 if !hasHeight { gpuLight.relief = 0 }
-                if uploaded, let rendered = engine.renderLayer(gpu.layerId, origin: (rect.x + offset.x, rect.y + offset.y), lighting: gpuLight, emitters: activeEmitters ?? [], viewTilt: viewTilt) {
-                    let outSurface = surfaceFromPixels(width: rect.width, height: rect.height, data: rendered, channels: 4, x: rect.x, y: rect.y)
-                    gpuCached = (frameKey, outSurface, keep)
+                let origin = (rect.x + offset.x, rect.y + offset.y)
+                let emit = activeEmitters ?? []
+                var outSurface: TiledSurface? = nil
+                // Same bounds and lighting, some tiles changed (a stroke): upload those tiles and
+                // relight only them plus the reach of their shadows (`thick.ts`).
+                if let prev, prev.rect == rect, prev.lk == lk, engine.hasLayer(gpu.layerId, surfaceKey: prev.surfaceKey),
+                   case .rect(let dirty) = changedTilesRect(prev.tiles, tiles, rect) {
+                    let local = RasterRect(x: dirty.x - rect.x, y: dirty.y - rect.y, width: dirty.width, height: dirty.height)
+                    let updated = engine.updateLayerRegion(
+                        gpu.layerId,
+                        surfaceKey: surfaceKey,
+                        region: local,
+                        color: readRegion(color, dirty),
+                        heightMap: hasHeight ? readRegion(ch.height, dirty) : [UInt8](repeating: 0, count: dirty.width * dirty.height),
+                        material: tiles.m != nil ? readRegion(ch.material, dirty) : nil,
+                        sculpt: tiles.s != nil ? readRegion(ch.sculpt!, dirty) : nil
+                    )
+                    if updated {
+                        let reach = (hasLocalLights ? LOCAL_SHADOW_REACH : SCULPT_LIGHT_REACH) + 2
+                        let relit = clipRect(RasterRect(x: dirty.x - reach, y: dirty.y - reach, width: dirty.width + 2 * reach, height: dirty.height + 2 * reach), rect)!
+                        if let px = engine.renderLayer(gpu.layerId, origin: origin, lighting: gpuLight, emitters: emit, viewTilt: viewTilt, region: RasterRect(x: relit.x - rect.x, y: relit.y - rect.y, width: relit.width, height: relit.height)) {
+                            outSurface = writeRegion(prev.surface, relit, px)
+                        }
+                    }
+                }
+                if outSurface == nil {
+                    var uploaded = engine.hasLayer(gpu.layerId, surfaceKey: surfaceKey)
+                    if !uploaded {
+                        let cBytes = readRegion(color, rect)
+                        let hBytes = hasHeight ? readRegion(ch.height, rect) : [UInt8](repeating: 0, count: rect.width * rect.height)
+                        let mBytes = tiles.m != nil ? readRegion(ch.material, rect) : nil
+                        let sBytes = tiles.s != nil ? readRegion(ch.sculpt!, rect) : nil
+                        uploaded = engine.uploadLayer(gpu.layerId, surfaceKey: surfaceKey, width: rect.width, height: rect.height, color: cBytes, heightMap: hBytes, material: mBytes, sculpt: sBytes)
+                    }
+                    if uploaded, let px = engine.renderLayer(gpu.layerId, origin: origin, lighting: gpuLight, emitters: emit, viewTilt: viewTilt) {
+                        outSurface = surfaceFromPixels(width: rect.width, height: rect.height, data: px, channels: 4, x: rect.x, y: rect.y)
+                    }
+                }
+                if let outSurface {
+                    gpuState = (frameKey, lk, rect, surfaceKey, tiles, outSurface)
                     gpu.onGpu?()
                     return outSurface
                 }
-                gpu.onFallback?("Metal lighting render failed")
+                gpuState = nil
+                gpu.onFallback?(engine.uploadRefusal ?? "Metal lighting render failed")
             } else {
                 gpu.onFallback?("Layer bounds exceed 4096 px GPU texture limit")
             }

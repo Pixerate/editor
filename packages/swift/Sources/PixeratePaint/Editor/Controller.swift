@@ -252,6 +252,9 @@ func rgbToHex(_ r: Double, _ g: Double, _ b: Double) -> String {
 /// `{ x, y }` moved.
 private func movePoint(_ p: LayerOffset, _ dx: Int, _ dy: Int) -> LayerOffset { LayerOffset(x: p.x + dx, y: p.y + dy) }
 
+/// Counter for `lightingGpuOwner` prefixes.
+private let lightingGpuOwnerCounter = Locked(0)
+
 public final class PaintEditorController {
     private var suppressDocEmit = false
     public internal(set) var doc: PaintDocumentState { didSet { if !suppressDocEmit { emit() } } }
@@ -436,6 +439,18 @@ public final class PaintEditorController {
     /// Relight live view frames of thick/sculptural/local lighting on Apple Metal when available (`thickLightingGPU`, default true).
     public var thickLightingGPU = true
     var lightingMetalEngine: ThickLightingMetalEngine? = nil
+    /// Prefix of this editor's slots in the shared Metal engine, so editors never share a layer's textures.
+    let lightingGpuOwner = "paint-editor-\(lightingGpuOwnerCounter.with { n -> Int in n += 1; return n })/"
+    /// Slots the current view frame lit on the GPU (the others are freed after it).
+    var lightingGpuFrameLayers = Set<String>()
+    /// The light emitters of the last view frame, and of the last one each compositor drew (`compositeTiles`).
+    var viewEmittersKey = ""
+    var compositedEmitters: [ObjectIdentifier: String] = [:]
+
+    deinit {
+        // The shared Metal engine outlives editors: free this one's layer textures with it.
+        lightingMetalEngine?.removeLayers(lightingGpuOwner)
+    }
     var lightingGpuLastFrame = false
     var lightingGpuFallback: String? = nil
 

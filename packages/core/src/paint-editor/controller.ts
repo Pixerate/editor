@@ -148,7 +148,7 @@ import type { StickerProvider, StickerRef, StickerVariant } from '../stickers/ty
 import { liveStrokeBounds, liveStrokeRefusal } from './live-strokes';
 import { BAKED_STROKE_REASON, strokeTailFromJSON, strokeTailToJSON, withTailLog } from './stroke-tails';
 import { BacklightCache, backlightOf, type BacklitLayer } from './backlight';
-import { DEFAULT_LIGHT_SPILL, LightCache, emptyLight, extractLightEmitters, lightFromJSON, lightInfo, lightToJSON, mergeLight, normalizeLightSpill, scaleLight, type LightEmitter, type LightEmitterLayerInput, type LightSpill } from './light';
+import { DEFAULT_LIGHT_SPILL, LightCache, emptyLight, extractLightEmitters, lightEmittersKey, lightFromJSON, lightInfo, lightToJSON, mergeLight, normalizeLightSpill, scaleLight, type LightEmitter, type LightEmitterLayerInput, type LightSpill } from './light';
 import { DEFAULT_VIEW, normalizeView, viewMatrix, type PaintView } from './view';
 import { brushTakesPaint, brushVortex, isWetBrush } from './brushes';
 import { PaintWetLayers, WET_GPU_MODES, WetStrokeDriver, type PaintWetOptions, type WetEngineInfo, type WetEvent, type WetGpuMode, type WetLayerInfo, type WetLayerSettings } from './wet';
@@ -218,6 +218,9 @@ import { DEFAULT_GLOW, DEFAULT_ROOM_LIGHT, advanceGlowCharge, daylightOf, emptyP
 import { brushChroma, ChromaCache, mergeChroma, chromaFromJSON, chromaToJSON, chromaUv, emptyChroma, type ChromaLight } from './chromic';
 import { DEFAULT_LIGHTING, DEFAULT_POINT_LIGHT, DEFAULT_VIEW_TILT, emptyThickChannels, FilmBuffer, hasThickChannels, LitCache, LOCAL_SHADOW_REACH, normalizeLighting, normalizePointLight, normalizeViewTilt, oilSettleFlux, reliefInfo, renderFilmSettleSurface, SCULPT_LIGHT_REACH, thickFromJSON, thickToJSON, type FilmSettleData, type LitCacheGpuOptions, type PaintLighting, type PaintPointLight, type PaintViewTilt, type ThickChannels } from './thick';
 import { ThickLightingWebGL } from './lighting-gpu';
+
+/** Counter for `lightingGpuOwner` prefixes. */
+let lightingGpuOwners = 0;
 import { buildReflectionEnv, type ReflectionEnv, type ReflectionLayerInput } from './reflection';
 import { buildRefractionBackdrop, type RefractionBackdrop, type RefractionLayerInput } from './refraction';
 import {
@@ -1326,6 +1329,11 @@ export class PaintEditorController {
   private lightingWebGL: ThickLightingWebGL | null;
   private lightingGpuFallback: string | null = null;
   private lightingGpuLastFrame = false;
+  /** Prefix of this editor's slots in the (shared) GPU lighting engine, so editors never share a layer's textures. */
+  /** The light emitters of the last view frame, and of the last one composited (see `compositeTiles`). */
+  private viewEmittersKey = '';
+  private compositedEmittersKey = '';
+  private readonly lightingGpuOwner = `paint-editor-${++lightingGpuOwners}/`;
   private paperEffectNodeCache: ImageNode | null = null;
   private mutations: MutationEntry[] = [];
   private nextMutationId = 1;
@@ -9815,7 +9823,7 @@ export class PaintEditorController {
     this.authoring?.session.dispose();
     this.authoring = null;
     this.effectPaintPixels.clear();
-    if (this.lightingWebGL) for (const id of this.litCaches.keys()) this.lightingWebGL.dropLayer(id);
+    this.lightingWebGL?.dropLayers(this.lightingGpuOwner);
     this.litCaches.clear();
   }
 
@@ -10372,6 +10380,7 @@ export class PaintEditorController {
     const liveFerro = this.liveFerro;
     const ageCracks = useAge && isAgeActive(this.age) && this.age.cracks > 0 && this.lighting.relief > 0 ? this.age : null;
     const emitters = (this.lighting.emissiveCast ?? 0) > 0 ? this.extractSceneLightEmitters(layers, view) : null;
+    if (view) this.viewEmittersKey = emitters?.length ? lightEmittersKey(emitters) : '';
     const hasLocalLights = Boolean((this.lighting.point && this.lighting.point.intensity > 0) || emitters?.length);
     if (!thick && !live && !liveMulti && !animThick.size && !ferro && !liveFerro && !ageCracks && !hasLocalLights) return layers;
     let out = layers;
@@ -10445,6 +10454,7 @@ export class PaintEditorController {
       this.lightingGpuLastFrame = false;
       this.lightingGpuFallback = 'thickLightingGPU is off';
     }
+    const gpuLayers = new Set<string>();
     for (const id of ids) {
       const l = findLayer(out, id)?.layer;
       if (!isPixelLayer(l)) continue;
@@ -10463,8 +10473,9 @@ export class PaintEditorController {
       const gpuOpt: LitCacheGpuOptions | null = gpuEngine
         ? {
             engine: gpuEngine,
-            layerId: id,
+            layerId: this.lightingGpuOwner + id,
             onGpu: () => {
+              gpuLayers.add(this.lightingGpuOwner + id);
               this.lightingGpuLastFrame = true;
               this.lightingGpuFallback = null;
             },
@@ -10490,6 +10501,9 @@ export class PaintEditorController {
       );
       if (lit !== l.surface) out = mapLayer(out, id, () => ({ ...l, surface: lit }));
     }
+    // Free the GPU textures of layers this frame did not light there (deleted, hidden, emptied or
+    // back on the CPU), so removed layers do not keep their textures for the editor's lifetime.
+    if (gpuEngine) for (const key of gpuEngine.layerKeys(this.lightingGpuOwner)) if (!gpuLayers.has(key)) gpuEngine.dropLayer(key);
     return out;
   }
 
@@ -10616,9 +10630,16 @@ export class PaintEditorController {
    * unpainted pixels stay transparent, for a host that draws the paint over its own surface.
    */
   compositeTiles(rect: RasterRect, onTile: (tx: number, ty: number, data: Uint8ClampedArray, changed: boolean) => void, options: { dirty?: RasterRect[] | 'all'; paper?: boolean } = {}): void {
-    const dirty = options.dirty === 'all' ? undefined : options.dirty;
+    let dirty = options.dirty === 'all' ? undefined : options.dirty;
     const multiChanging = (this.liveMulti && this.liveMulti.size > 1) || Boolean(this.activeBlastAnim);
-    this.viewCompositor.compositeTiles(this.renderLayers({ paper: options.paper }, true), rect, this.sources(), onTile, { dirty, checkpointLayerId: multiChanging ? undefined : (this.live?.layerId ?? this.doc.activeLayerId) });
+    const layers = this.renderLayers({ paper: options.paper }, true);
+    // Emitted light reaches far past any dirty rect (and re-clusters every emitter), so when the
+    // emitters change, every tile is recomposited rather than leaving a lighting seam.
+    if (this.viewEmittersKey !== this.compositedEmittersKey) {
+      this.compositedEmittersKey = this.viewEmittersKey;
+      dirty = undefined;
+    }
+    this.viewCompositor.compositeTiles(layers, rect, this.sources(), onTile, { dirty, checkpointLayerId: multiChanging ? undefined : (this.live?.layerId ?? this.doc.activeLayerId) });
   }
 
   /** The canvas as canvas-sized RGBA (paper included by default), or only `rect` of it. */
@@ -10953,7 +10974,7 @@ export class PaintEditorController {
     ) {
       state = { ...state, age: { ...this.age } };
     }
-    if (this.lightingWebGL) for (const id of this.litCaches.keys()) this.lightingWebGL.dropLayer(id);
+    this.lightingWebGL?.dropLayers(this.lightingGpuOwner);
     this.litCaches.clear();
     this.uvCaches.clear();
     this.thermoCaches.clear();

@@ -20,7 +20,7 @@ import { exchangeRates, PaintExchange, TileMedium, type MixerLoad, type PaintTil
 import { SRGB_TO_LINEAR, linearToSrgb8 } from '../paint/wet/film';
 import { PaintGradientSampler, type PaintGradientSample, type PaintGradientSource } from '../paint/gradient-paint';
 import { effectDabField, sampleEffectAt, type EffectPaintPixels } from './effect-paint';
-import { TILE, TiledSurface, finishTile, readRegion, surfaceFromPixels, surfaceFromSavedPixels, tileCoord, tileKeyIn, type RasterRect, type Tile, type TileKey } from '../raster/surface';
+import { TILE, TiledSurface, finishTile, readRegion, surfaceFromPixels, surfaceFromSavedPixels, tileCoord, tileKeyIn, writeRegion, type RasterRect, type Tile, type TileKey } from '../raster/surface';
 import type { ThickLightingWebGL } from './lighting-gpu';
 import { decodePng, parseDataUrl, pngDataUrl } from '../raster/png';
 import { GLITTER_SIZES, glitterSizeIndex, type FlockSettings, type GlitterSettings, type IridescenceSettings } from './brush-model';
@@ -867,7 +867,7 @@ function collectLocalLights(
       });
     }
   }
-  const dirScale = light.point ? 0.22 : emCast > 0 && emitters?.length ? 1 - 0.55 * emCast : 1;
+  const dirScale = light.point && light.point.intensity > 0 ? 0.22 : emCast > 0 && emitters?.length ? 1 - 0.55 * emCast : 1;
   return { lights, dirScale };
 }
 
@@ -881,10 +881,29 @@ export function shadePaperLocalLights(
   light: PaintLighting,
   emitters: readonly LightEmitter[] | null = null,
 ): Uint8ClampedArray {
-  const { lights, dirScale } = collectLocalLights(light, emitters);
-  if (lights.length === 0) return pixels;
+  const { lights: all, dirScale } = collectLocalLights(light, emitters);
+  if (all.length === 0) return pixels;
   const out = new Uint8ClampedArray(pixels);
   const { x: rx, y: ry, width: w, height: h } = rect;
+  // Skip, for the whole rect, the lights that do not reach even its nearest pixel (the same cut-off
+  // as below, so the result is unchanged); with none left the paper is only scaled, by a table.
+  const lights = all.filter((em) => {
+    const dx = em.x - Math.min(Math.max(em.x, rx + 0.5), rx + w - 0.5);
+    const dy = em.y - Math.min(Math.max(em.y, ry + 0.5), ry + h - 0.5);
+    const d2 = dx * dx + dy * dy + em.z * em.z;
+    return em.intensity / (1 + d2 / (em.radius * em.radius)) >= 0.008 * (1 - 1e-9);
+  });
+  if (lights.length === 0) {
+    const table = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) table[v] = linearToSrgb8(SRGB_TO_LINEAR[v] * (dirScale + 0));
+    for (let i = 0; i < out.length; i += 4) {
+      if (out[i + 3] === 0) continue;
+      out[i] = table[pixels[i]];
+      out[i + 1] = table[pixels[i + 1]];
+      out[i + 2] = table[pixels[i + 2]];
+    }
+    return out;
+  }
   for (let py = 0; py < h; py++) {
     const wy = ry + py + 0.5;
     for (let px = 0; px < w; px++) {
@@ -970,6 +989,44 @@ function channelSignature(prefix: string, surface: TiledSurface | null | undefin
   return parts.join(',');
 }
 
+/** The tiles a resident GPU layer was uploaded from, per channel (null: channel not uploaded). */
+interface GpuLayerTiles {
+  c: Map<TileKey, Tile>;
+  h: Map<TileKey, Tile> | null;
+  m: Map<TileKey, Tile> | null;
+  s: Map<TileKey, Tile> | null;
+}
+
+/**
+ * The part of `rect` whose tiles differ between two uploads, or 'all' when a channel appeared or
+ * went away (the textures must be rebuilt), or null when no tile in `rect` changed.
+ */
+function changedTilesRect(prev: GpuLayerTiles, cur: GpuLayerTiles, rect: RasterRect): RasterRect | 'all' | null {
+  let dirty: RasterRect | null = null;
+  for (const name of ['c', 'h', 'm', 's'] as const) {
+    const a = prev[name];
+    const b = cur[name];
+    if (!a !== !b) return 'all';
+    if (!a || !b || a === b) continue;
+    const visit = (key: TileKey) => {
+      if (a.get(key) === b.get(key)) return;
+      const { tx, ty } = tileCoord(key);
+      dirty = unionTileRects([dirty, { x: tx * TILE, y: ty * TILE, width: TILE, height: TILE }]);
+    };
+    for (const key of a.keys()) visit(key);
+    for (const key of b.keys()) if (!a.has(key)) visit(key);
+  }
+  return dirty ? clipRect(dirty, rect) : null;
+}
+
+function clipRect(a: RasterRect, b: RasterRect): RasterRect | null {
+  const x0 = Math.max(a.x, b.x);
+  const y0 = Math.max(a.y, b.y);
+  const x1 = Math.min(a.x + a.width, b.x + b.width);
+  const y1 = Math.min(a.y + a.height, b.y + b.height);
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null;
+}
+
 export interface LitCacheGpuOptions {
   engine: ThickLightingWebGL | null;
   layerId: string;
@@ -980,7 +1037,8 @@ export interface LitCacheGpuOptions {
 /** Cache of lit tiles for one layer, by the identity of their inputs. */
 export class LitCache {
   private readonly tiles = new Map<TileKey, { inputs: unknown[]; tile: Tile }>();
-  private gpuCached: { key: string; surface: TiledSurface } | null = null;
+  /** The last GPU-lit frame: its key, inputs and output, so a stroke relights only what it changed. */
+  private gpuState: { key: string; lk: string; rect: RasterRect; surfaceKey: string; tiles: GpuLayerTiles; surface: TiledSurface } | null = null;
 
   /**
    * The layer's pixels lit (tiles without relief, film or ferrofluid nearby are the colour tiles
@@ -1036,29 +1094,64 @@ export class LitCache {
             channelSignature('s', hasSculpt ? ch.sculpt : null),
           ].join('|');
           const frameKey = `${surfaceKey}|${lk}`;
-          if (this.gpuCached?.key === frameKey) {
+          const prev = this.gpuState;
+          if (prev?.key === frameKey) {
             gpu.onGpu?.();
-            return this.gpuCached.surface;
+            return prev.surface;
           }
-          let uploaded = engine.hasLayer(gpu.layerId, surfaceKey);
-          if (!uploaded) {
-            const cBytes = readRegion(color, rect);
-            const hBytes = hasRelief ? readRegion(ch.height, rect) : new Uint8ClampedArray(rect.width * rect.height);
-            const mBytes = ch.material.tiles.size > 0 ? readRegion(ch.material, rect) : null;
-            const sBytes = hasSculpt ? readRegion(ch.sculpt!, rect) : null;
-            uploaded = engine.uploadLayer(gpu.layerId, surfaceKey, rect.width, rect.height, cBytes, hBytes, mBytes, sBytes);
-          }
-          if (uploaded) {
-            const gpuLight = hasRelief ? light : { ...light, relief: 0 };
-            const rendered = engine.renderLayer(gpu.layerId, { x: rect.x + offset.x, y: rect.y + offset.y }, gpuLight, activeEmitters ?? [], viewTilt);
-            if (rendered) {
-              const outSurface = surfaceFromPixels({ width: rect.width, height: rect.height, data: rendered }, 4, rect.x, rect.y);
-              this.gpuCached = { key: frameKey, surface: outSurface };
-              gpu.onGpu?.();
-              return outSurface;
+          const tiles: GpuLayerTiles = {
+            c: new Map(color.tiles),
+            h: hasRelief ? new Map(ch.height.tiles) : null,
+            m: ch.material.tiles.size > 0 ? new Map(ch.material.tiles) : null,
+            s: hasSculpt ? new Map(ch.sculpt!.tiles) : null,
+          };
+          const gpuLight = hasRelief ? light : { ...light, relief: 0 };
+          const origin = { x: rect.x + offset.x, y: rect.y + offset.y };
+          const emit = activeEmitters ?? [];
+          let outSurface: TiledSurface | null = null;
+          // Same bounds and lighting, some tiles changed (a stroke): upload those tiles and relight
+          // only them plus the reach of the shadows they cast, instead of the whole layer.
+          const sameRect = prev && prev.rect.x === rect.x && prev.rect.y === rect.y && prev.rect.width === rect.width && prev.rect.height === rect.height;
+          if (prev && sameRect && prev.lk === lk && engine.hasLayer(gpu.layerId, prev.surfaceKey)) {
+            const dirty = changedTilesRect(prev.tiles, tiles, rect);
+            if (dirty && dirty !== 'all') {
+              const local = { x: dirty.x - rect.x, y: dirty.y - rect.y, width: dirty.width, height: dirty.height };
+              const updated = engine.updateLayerRegion(
+                gpu.layerId,
+                surfaceKey,
+                local,
+                readRegion(color, dirty),
+                hasRelief ? readRegion(ch.height, dirty) : new Uint8ClampedArray(dirty.width * dirty.height),
+                tiles.m ? readRegion(ch.material, dirty) : null,
+                tiles.s ? readRegion(ch.sculpt!, dirty) : null,
+              );
+              if (updated) {
+                const reach = (hasLocalLights ? LOCAL_SHADOW_REACH : SCULPT_LIGHT_REACH) + 2;
+                const relit = clipRect({ x: dirty.x - reach, y: dirty.y - reach, width: dirty.width + 2 * reach, height: dirty.height + 2 * reach }, rect)!;
+                const px = engine.renderLayer(gpu.layerId, origin, gpuLight, emit, viewTilt, { x: relit.x - rect.x, y: relit.y - rect.y, width: relit.width, height: relit.height });
+                if (px) outSurface = writeRegion(prev.surface, relit, px);
+              }
             }
           }
-          gpu.onFallback?.('WebGL2 lighting render failed');
+          if (!outSurface) {
+            let uploaded = engine.hasLayer(gpu.layerId, surfaceKey);
+            if (!uploaded) {
+              const cBytes = readRegion(color, rect);
+              const hBytes = hasRelief ? readRegion(ch.height, rect) : new Uint8ClampedArray(rect.width * rect.height);
+              const mBytes = tiles.m ? readRegion(ch.material, rect) : null;
+              const sBytes = tiles.s ? readRegion(ch.sculpt!, rect) : null;
+              uploaded = engine.uploadLayer(gpu.layerId, surfaceKey, rect.width, rect.height, cBytes, hBytes, mBytes, sBytes);
+            }
+            const px = uploaded ? engine.renderLayer(gpu.layerId, origin, gpuLight, emit, viewTilt) : null;
+            if (px) outSurface = surfaceFromPixels({ width: rect.width, height: rect.height, data: px }, 4, rect.x, rect.y);
+          }
+          if (outSurface) {
+            this.gpuState = { key: frameKey, lk, rect, surfaceKey, tiles, surface: outSurface };
+            gpu.onGpu?.();
+            return outSurface;
+          }
+          this.gpuState = null;
+          gpu.onFallback?.(engine.uploadRefusal ?? 'WebGL2 lighting render failed');
         } else {
           gpu.onFallback?.('Layer bounds exceed 4096 px GPU texture limit');
         }

@@ -704,6 +704,7 @@ extension PaintEditorController {
         let ageCracks = useAge && isAgeActive(age) && age.cracks > 0 && lighting.relief > 0 ? age : nil
         let blastIds = blastChannelLayerIds
         let emitters = (lighting.emissiveCast ?? 0) > 0 ? extractSceneLightEmitters(layers, view: view) : nil
+        if view { viewEmittersKey = (emitters?.isEmpty ?? true) ? "" : lightEmittersKey(emitters) }
         let hasLocalLights = (lighting.point != nil && (lighting.point?.intensity ?? 0) > 0) || !(emitters?.isEmpty ?? true)
         if thick == nil && liveThick == nil && ferro == nil && liveFerro == nil && ageCracks == nil && blastIds.isEmpty && !hasLocalLights { return layers }
         let skipFlatBlends: Set<GroupBlendMode> = [
@@ -819,6 +820,7 @@ extension PaintEditorController {
             lightingGpuLastFrame = false
             lightingGpuFallback = "thickLightingGPU is off"
         }
+        lightingGpuFrameLayers.removeAll()
         for id in ids {
             guard let l = findLayer(out, id)?.layer, l.isPixel else { continue }
             var ch = (liveThick?.layerId == id ? liveThick!.channels : blastViewThick(id, thick?.get(id))) ?? emptyThickChannels()
@@ -841,10 +843,12 @@ extension PaintEditorController {
             let gpuOpt: LitCacheGpuOptions? = gpuEngine.map { eng in
                 LitCacheGpuOptions(
                     engine: eng,
-                    layerId: id,
+                    layerId: lightingGpuOwner + id,
                     onGpu: { [weak self] in
-                        self?.lightingGpuLastFrame = true
-                        self?.lightingGpuFallback = nil
+                        guard let self else { return }
+                        self.lightingGpuFrameLayers.insert(self.lightingGpuOwner + id)
+                        self.lightingGpuLastFrame = true
+                        self.lightingGpuFallback = nil
                     },
                     onFallback: { [weak self] reason in
                         self?.lightingGpuLastFrame = false
@@ -854,6 +858,11 @@ extension PaintEditorController {
             }
             let lit = cache.lit(l.pixelSurface, ch, lighting, viewTilt, ferroInput, ageCracks, paintedLayerCount, l.pixelOffset, hasRefl ? env : nil, hasRefr ? refractionBackdrop : nil, emitters, gpuOpt)
             if lit !== l.pixelSurface { out = mapLayer(out, id) { $0.withSurface(lit) } }
+        }
+        // Free the textures of layers this frame did not light on the GPU (deleted, emptied or back
+        // on the CPU), so removed layers do not keep them for the editor's lifetime (`controller.ts`).
+        if let gpuEngine {
+            for key in gpuEngine.layerKeys(lightingGpuOwner) where !lightingGpuFrameLayers.contains(key) { gpuEngine.removeLayer(key) }
         }
         return out
     }

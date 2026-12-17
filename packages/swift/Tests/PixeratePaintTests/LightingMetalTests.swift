@@ -118,4 +118,80 @@ final class LightingMetalTests: XCTestCase {
         _ = c.compositePixels()
         XCTAssertEqual(gpu.framesRendered, beforeCpu)
     }
+
+    /// A region render after a partial upload gives exactly the pixels a full upload and render
+    /// of the same data gives there (`lighting-gpu.ts` incremental relighting).
+    func testRegionUpdateAndRenderMatchFullRender() throws {
+        let gpu = try engine()
+        let w = 256, h = 192
+        var s = makeSceneTiles(width: w, height: h)
+        let light = PaintLighting(azimuth: 300, elevation: 35, relief: 0.9, point: PaintPointLight(x: 90, y: 70, z: 72, color: "#fff0d0", intensity: 1.6, radius: 200))
+        XCTAssertTrue(gpu.uploadLayer("t/a", surfaceKey: "1", width: w, height: h, color: s.color, heightMap: s.height, material: s.material, sculpt: s.sculpt))
+        _ = gpu.renderLayer("t/a", origin: (0, 0), lighting: light)
+        // Change a 40×30 patch, upload only it, relight a region around it.
+        let patch = RasterRect(x: 150, y: 100, width: 40, height: 30)
+        for y in patch.y..<(patch.y + patch.height) {
+            for x in patch.x..<(patch.x + patch.width) {
+                s.height[y * w + x] = 200
+                s.color[(y * w + x) * 4] = 30
+            }
+        }
+        func crop(_ px: [UInt8], _ r: RasterRect, _ ch: Int) -> [UInt8] {
+            var out: [UInt8] = []
+            for y in r.y..<(r.y + r.height) { out += px[((y * w + r.x) * ch)..<((y * w + r.x + r.width) * ch)] }
+            return out
+        }
+        XCTAssertTrue(gpu.updateLayerRegion("t/a", surfaceKey: "2", region: patch, color: crop(s.color, patch, 4), heightMap: crop(s.height, patch, 1), material: crop(s.material, patch, 4), sculpt: crop(s.sculpt, patch, 1)))
+        XCTAssertTrue(gpu.hasLayer("t/a", surfaceKey: "2"))
+        let region = RasterRect(x: 100, y: 50, width: 140, height: 130)
+        let part = try XCTUnwrap(gpu.renderLayer("t/a", origin: (0, 0), lighting: light, region: region))
+        XCTAssertEqual(part.count, region.width * region.height * 4)
+        XCTAssertTrue(gpu.uploadLayer("t/b", surfaceKey: "x", width: w, height: h, color: s.color, heightMap: s.height, material: s.material, sculpt: s.sculpt))
+        let whole = try XCTUnwrap(gpu.renderLayer("t/b", origin: (0, 0), lighting: light))
+        XCTAssertEqual(part, crop(whole, region, 4))
+        // A region outside the layer, or a channel that appears, is refused rather than half applied.
+        XCTAssertNil(gpu.renderLayer("t/a", origin: (0, 0), lighting: light, region: RasterRect(x: 200, y: 0, width: 100, height: 10)))
+        XCTAssertFalse(gpu.updateLayerRegion("t/a", surfaceKey: "3", region: patch, color: crop(s.color, patch, 4), heightMap: crop(s.height, patch, 1), material: nil, sculpt: crop(s.sculpt, patch, 1)))
+        gpu.removeLayers("t/")
+        XCTAssertEqual(gpu.layerKeys(""), [])
+    }
+
+    /// Editors sharing the engine keep their layers in their own slots, and free them when a layer
+    /// or the editor goes away; the memory budget refuses layers past it.
+    func testSlotsPerEditorFreedOnRemovalAndBudget() throws {
+        let gpu = try engine()
+        let a = try PaintEditorController(width: 256, height: 256)
+        let b = try PaintEditorController(width: 256, height: 256)
+        a.lightingMetalEngine = gpu
+        b.lightingMetalEngine = gpu
+        // Same layer ids in both editors (one opened from the other): they must not share textures.
+        _ = try b.loadJSON(.object(a.toJSON()))
+        XCTAssertEqual(a.doc.activeLayerId, b.doc.activeLayerId)
+        for c in [a, b] {
+            _ = try c.paintStroke(PaintStrokeInit(color: "#d4863e", brushId: "heavy-mound", seed: 3), points: [PenPoint(x: 64, y: 64, pressure: 1), PenPoint(x: 70, y: 64, pressure: 1)])
+            _ = try c.setPointLight(x: 40, y: 40)
+            c.compositeTiles { _, _, _, _ in }
+        }
+        XCTAssertEqual(gpu.layerKeys("").count, 2)
+        let extra = try a.addLayer(name: "Extra")
+        _ = try a.paintStroke(PaintStrokeInit(layerId: extra.id, color: "#3366aa", brushId: "heavy-mound", seed: 4), points: [PenPoint(x: 150, y: 150, pressure: 1), PenPoint(x: 156, y: 150, pressure: 1)])
+        a.compositeTiles { _, _, _, _ in }
+        XCTAssertEqual(gpu.layerKeys(a.lightingGpuOwner).count, 2)
+        _ = try a.removeLayer(extra.id)
+        a.compositeTiles { _, _, _, _ in }
+        XCTAssertEqual(gpu.layerKeys(a.lightingGpuOwner).count, 1)
+        XCTAssertEqual(gpu.layerKeys(b.lightingGpuOwner).count, 1)
+        let bOwner = b.lightingGpuOwner
+        gpu.removeLayers(a.lightingGpuOwner)
+        XCTAssertEqual(gpu.layerKeys("").count, 1)
+        XCTAssertEqual(gpu.layerKeys(bOwner).count, 1)
+        gpu.removeLayers(bOwner)
+
+        let big = [UInt8](repeating: 0, count: 4096 * 4096 * 4), bigH = [UInt8](repeating: 0, count: 4096 * 4096)
+        var accepted = 0
+        for i in 0..<4 where gpu.uploadLayer("budget/\(i)", surfaceKey: "k", width: 4096, height: 4096, color: big, heightMap: bigH) { accepted += 1 }
+        XCTAssertEqual(accepted, 3)
+        XCTAssertNotNil(gpu.uploadRefusal)
+        gpu.removeLayers("budget/")
+    }
 }

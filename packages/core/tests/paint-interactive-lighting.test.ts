@@ -572,3 +572,152 @@ describe('interactive lighting, movable point light, and emissive casting', () =
     s.cancel();
   });
 });
+
+/** A WebGL2 stand-in that records uploads, partial uploads, scissors and readbacks. */
+function recordingGl(log: string[]): WebGL2RenderingContext {
+  const n = (name: string) => () => {
+    log.push(name);
+  };
+  const consts = ['VERTEX_SHADER', 'FRAGMENT_SHADER', 'COMPILE_STATUS', 'LINK_STATUS', 'ARRAY_BUFFER', 'STATIC_DRAW', 'FLOAT', 'TEXTURE_2D', 'TEXTURE_MIN_FILTER', 'TEXTURE_MAG_FILTER', 'TEXTURE_WRAP_S', 'TEXTURE_WRAP_T', 'NEAREST', 'CLAMP_TO_EDGE', 'UNPACK_ALIGNMENT', 'R8', 'RED', 'RGBA8', 'RGBA', 'UNSIGNED_BYTE', 'FRAMEBUFFER', 'RENDERBUFFER', 'COLOR_ATTACHMENT0', 'TEXTURE0', 'TEXTURE1', 'TEXTURE2', 'TEXTURE3', 'TRIANGLE_STRIP', 'SCISSOR_TEST'];
+  const gl: Record<string, unknown> = Object.fromEntries(consts.map((k, i) => [k, i + 1]));
+  Object.assign(gl, {
+    isContextLost: () => false,
+    getShaderParameter: () => true,
+    getProgramParameter: () => true,
+    getShaderInfoLog: () => '',
+    getProgramInfoLog: () => '',
+    getAttribLocation: () => 0,
+    getUniformLocation: (_p: unknown, name: string) => ({ name }),
+    texImage2D: (_t: number, _l: number, _f: number, w: number, h: number) => log.push(`texImage2D ${w}x${h}`),
+    texSubImage2D: (_t: number, _l: number, _x: number, _y: number, w: number, h: number) => log.push(`texSubImage2D ${w}x${h}`),
+    scissor: (_x: number, _y: number, w: number, h: number) => log.push(`scissor ${w}x${h}`),
+    readPixels: (_x: number, _y: number, w: number, h: number, _f: number, _t: number, out: Uint8Array) => {
+      log.push(`readPixels ${w}x${h}`);
+      out.fill(180);
+    },
+    drawArrays: n('drawArrays'),
+    deleteTexture: n('deleteTexture'),
+  });
+  for (const k of ['createShader', 'createProgram', 'createVertexArray', 'createBuffer', 'createTexture', 'createFramebuffer', 'createRenderbuffer']) gl[k] = () => ({});
+  for (const k of ['shaderSource', 'compileShader', 'deleteShader', 'attachShader', 'linkProgram', 'deleteProgram', 'bindVertexArray', 'bindBuffer', 'bufferData', 'enableVertexAttribArray', 'vertexAttribPointer', 'bindTexture', 'texParameteri', 'pixelStorei', 'bindFramebuffer', 'bindRenderbuffer', 'renderbufferStorage', 'framebufferRenderbuffer', 'viewport', 'useProgram', 'activeTexture', 'uniform1i', 'uniform1f', 'uniform2f', 'uniform3f', 'uniform4fv', 'enable', 'disable', 'deleteVertexArray', 'deleteBuffer', 'deleteFramebuffer', 'deleteRenderbuffer']) gl[k] ??= () => {};
+  return gl as unknown as WebGL2RenderingContext;
+}
+
+const ALL = { x: 0, y: 0, width: 1024, height: 512 };
+
+describe('GPU lighting resources and incremental relighting', () => {
+  const mound = (c: PaintEditorController, x: number, y: number, layerId?: string) =>
+    c.paintStroke({ ...(layerId ? { layerId } : {}), brushId: 'heavy-mound', color: '#d4863e', seed: 3, points: [{ x, y, pressure: 1 }, { x: x + 6, y, pressure: 1 }] });
+
+  it('keeps each editor’s layers in their own slots and frees them when a layer or editor goes away', () => {
+    const gpu = new ThickLightingWebGL({ context: () => recordingGl([]) });
+    const a = new PaintEditorController({ width: 256, height: 256, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 }, thickLightingGPU: gpu });
+    const b = new PaintEditorController({ width: 256, height: 256, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 }, thickLightingGPU: gpu });
+    // Same layer ids in both editors (one opened from the other): they must not share textures.
+    b.loadJSON(a.toJSON());
+    expect(b.document.activeLayerId).toBe(a.document.activeLayerId);
+    for (const c of [a, b]) {
+      mound(c, 64, 64);
+      c.setPointLight({ x: 40, y: 40 });
+      c.compositeTiles({ x: 0, y: 0, width: 256, height: 256 }, () => {});
+    }
+    expect(gpu.layerKeys('').length).toBe(2);
+
+    const extra = a.addLayer({ name: 'Extra' });
+    mound(a, 150, 150, extra.id);
+    a.compositeTiles({ x: 0, y: 0, width: 256, height: 256 }, () => {});
+    expect(gpu.layerKeys('').length).toBe(3);
+    a.removeLayer(extra.id);
+    a.compositeTiles({ x: 0, y: 0, width: 256, height: 256 }, () => {});
+    expect(gpu.layerKeys('').length).toBe(2);
+
+    a.dispose();
+    expect(gpu.layerKeys('').length).toBe(1);
+    b.dispose();
+    expect(gpu.layerKeys('')).toEqual([]);
+    gpu.dispose();
+  });
+
+  it('refuses layers past the GPU memory budget, so they light on the CPU', () => {
+    const gpu = new ThickLightingWebGL({ context: () => recordingGl([]) });
+    const big = new Uint8ClampedArray(4096 * 4096 * 4);
+    const bigH = new Uint8ClampedArray(4096 * 4096);
+    let accepted = 0;
+    // The budget holds exactly three full 4096² layers.
+    for (let i = 0; i < 4; i++) if (gpu.uploadLayer(`l${i}`, 'k', 4096, 4096, big, bigH)) accepted++;
+    expect(accepted).toBe(3);
+    expect(gpu.uploadRefusal).toMatch(/GPU lighting memory budget reached/);
+    gpu.dropLayer('l0');
+    expect(gpu.uploadLayer('l3', 'k', 4096, 4096, big, bigH)).toBe(true);
+    gpu.dispose();
+  });
+
+  it('relights only what a stroke changed: partial upload and a region readback, not the whole layer', () => {
+    const log: string[] = [];
+    const gpu = new ThickLightingWebGL({ context: () => recordingGl(log) });
+    const c = new PaintEditorController({ width: 1024, height: 512, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 }, thickLightingGPU: gpu });
+    mound(c, 40, 40);
+    mound(c, 980, 480);
+    c.setPointLight({ x: 500, y: 250 });
+    c.compositeTiles(ALL, () => {});
+    const full = log.find((l) => l.startsWith('readPixels'))!;
+    const [fw, fh] = full.slice('readPixels '.length).split('x').map(Number);
+    expect(fw * fh).toBeGreaterThanOrEqual(1024 * 512);
+
+    log.length = 0;
+    mound(c, 600, 300);
+    c.compositeTiles(ALL, () => {});
+    expect(log.some((l) => l.startsWith('texImage2D'))).toBe(false);
+    expect(log).toContain('texSubImage2D 256x256');
+    const reads = log.filter((l) => l.startsWith('readPixels'));
+    expect(reads.length).toBe(1);
+    const [w, h] = reads[0]!.slice('readPixels '.length).split('x').map(Number);
+    expect(w * h).toBeLessThan((fw * fh) / 4);
+
+    // Moving the light relights everything again (uniforms only, no upload).
+    log.length = 0;
+    c.setPointLight({ x: 100, y: 100 });
+    c.compositeTiles(ALL, () => {});
+    expect(log.some((l) => l.startsWith('tex'))).toBe(false);
+    expect(log).toContain(full);
+    c.dispose();
+    gpu.dispose();
+  });
+
+  it('recomposites every tile when the light emitters change, not just the grown dirty rect', () => {
+    const c = new PaintEditorController({ width: 1536, height: 256, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 }, thickLightingGPU: false });
+    // Tile 3 (x 768–1023) straddles the edge of the stroke's grown dirty rect (x ≥ ~880); the mound
+    // sits in the part of it outside the rect.
+    mound(c, 790, 120);
+    c.setLighting({ emissiveCast: 1 });
+    const rect = { x: 0, y: 0, width: 1536, height: 256 };
+    // Without the paper, whose relighting would recomposite every tile anyway (a host drawing its own surface).
+    const tile3 = (dirty: ReturnType<PaintEditorController['takeDirty']>) => {
+      let t: Uint8ClampedArray | null = null;
+      c.compositeTiles(rect, (tx, ty, d) => {
+        if (tx === 3 && ty === 0) t = d.slice();
+      }, { dirty, paper: false });
+      return t!;
+    };
+    const before = tile3(c.takeDirty());
+    // A live stroke of light paint, so the view gets dirty rectangles rather than 'all'.
+    const s = c.beginStroke({ brushId: 'neon-marker', color: '#40c0ff', seed: 2 });
+    s.push([{ x: 1400, y: 120, pressure: 1, t: 0 }, { x: 1480, y: 120, pressure: 1, t: 16 }]);
+    const dirty = c.takeDirty();
+    expect(dirty).not.toBe('all');
+    const after = tile3(dirty);
+    s.end();
+    // The new emitter relights the mound (and all thick paint), so its tile must not stay as it was.
+    let changed = 0;
+    for (let i = 0; i < after.length; i++) if (after[i] !== before[i]) changed++;
+    expect(changed).toBeGreaterThan(0);
+  });
+
+  it('a point light at zero intensity changes nothing (sculpt shadows included)', () => {
+    const c = new PaintEditorController({ width: 128, height: 128, paper: 'smooth', wet: { kernel: 'wasm', threads: 0 } });
+    c.paintStroke({ brushId: 'heavy-mound', color: '#d4863e', seed: 5, brush: { impasto: { sculpt: 1 } }, points: [{ x: 50, y: 64, pressure: 1 }, { x: 80, y: 64, pressure: 1 }] });
+    const before = c.compositePixels().data.slice();
+    c.setPointLight({ x: 64, y: 64, intensity: 0 });
+    expect(c.compositePixels().data).toEqual(before);
+  });
+});

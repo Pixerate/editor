@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { DEFAULT_BACKLIGHT_COLOR, LIGHT_SLIDERS, PAPER_FAMILIES, PAPER_LIBRARY, PAPER_SLIDERS, patchPath, readPath, renderPaper, type PaintEditorController } from '@pixerate/editor/paint-editor';
 import { usePaintEditorState } from './usePaintEditor';
 import { TimeMachinePanel } from './TimeMachinePanel';
@@ -28,13 +28,35 @@ export const PaperPanel: React.FC<PaperPanelProps> = ({ controller, className })
   const lighting = controller.getLighting();
   const pointLight = lighting.point ?? null;
   const previews = useMemo(() => new Map(PAPER_LIBRARY.map((p) => [p.preset, { ...SWATCH, data: renderPaper({ ...p, shading: Math.max(0.8, p.shading) }, SWATCH) }])), []);
-  const movePointPad = (e: React.PointerEvent<HTMLDivElement>) => {
+  // A drag moves the light at most once a frame (pointer events can come several times a frame, and
+  // each move relights the canvas); the press itself moves it at once.
+  const pendingPoint = useRef<{ x: number; y: number } | null>(null);
+  const pointFrame = useRef<number | null>(null);
+  const applyPoint = (p: { x: number; y: number }) => {
+    const cur = controller.getLighting().point;
+    if (cur && cur.x === p.x && cur.y === p.y) return;
+    attempt(() => controller.setPointLight(p));
+  };
+  useEffect(() => () => {
+    if (pointFrame.current !== null) cancelAnimationFrame(pointFrame.current);
+  }, []);
+  const movePointPad = (e: React.PointerEvent<HTMLDivElement>, now = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (!(r.width > 0 && r.height > 0)) return;
     const x = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * canvas.width);
     const y = Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * canvas.height);
-    if (pointLight && pointLight.x === x && pointLight.y === y) return;
-    attempt(() => controller.setPointLight({ x, y }));
+    if (now || typeof requestAnimationFrame !== 'function') {
+      pendingPoint.current = null;
+      applyPoint({ x, y });
+      return;
+    }
+    pendingPoint.current = { x, y };
+    pointFrame.current ??= requestAnimationFrame(() => {
+      pointFrame.current = null;
+      const p = pendingPoint.current;
+      pendingPoint.current = null;
+      if (p) applyPoint(p);
+    });
   };
 
   return (
@@ -102,7 +124,7 @@ export const PaperPanel: React.FC<PaperPanelProps> = ({ controller, className })
               className="relative h-24 w-full cursor-crosshair touch-none rounded border border-slate-700 bg-slate-950"
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture?.(e.pointerId);
-                movePointPad(e);
+                movePointPad(e, true);
               }}
               onPointerMove={(e) => {
                 if (e.buttons & 1) movePointPad(e);

@@ -412,9 +412,16 @@ extension PaintEditorController {
         let c = compositor ?? viewCompositor
         let id = ObjectIdentifier(c)
         // Changed tiles recomposite only where the canvas changed since this compositor's last call.
-        let dirty = compositedVersions[id].flatMap(dirtySince)
+        var dirty = compositedVersions[id].flatMap(dirtySince)
         compositedVersions[id] = version
-        c.compositeTiles(renderLayers(view: true), rect, sources(), onTile, CompositeCallOptions(checkpointLayerId: hasActiveBlastAnimation ? nil : (liveStroke?.layerId ?? doc.activeLayerId), dirty: dirty.map { $0.map(DirtyRect.init) }))
+        let layers = renderLayers(view: true)
+        // Emitted light reaches far past any dirty rect (and re-clusters every emitter), so when the
+        // emitters change every tile is recomposited rather than leaving a lighting seam (`controller.ts`).
+        if compositedEmitters[id] != viewEmittersKey {
+            compositedEmitters[id] = viewEmittersKey
+            dirty = nil
+        }
+        c.compositeTiles(layers, rect, sources(), onTile, CompositeCallOptions(checkpointLayerId: hasActiveBlastAnimation ? nil : (liveStroke?.layerId ?? doc.activeLayerId), dirty: dirty.map { $0.map(DirtyRect.init) }))
     }
 
     /// Where a stroke of a stroke layer painted (document pixels), for drawing its pick box; nil when unknown.

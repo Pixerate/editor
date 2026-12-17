@@ -11,6 +11,10 @@ public struct ThickLightingGpuSupport: Equatable, Sendable {
     public var adapter: String?
 }
 
+/// Pixels the resident layer textures may cover across every editor sharing the engine
+/// (`lighting-gpu.ts` `GPU_LIGHTING_PIXEL_BUDGET`); a layer past it is lit on the CPU.
+public let GPU_LIGHTING_PIXEL_BUDGET = 48 * 1024 * 1024
+
 /// Process-wide shared engine (shader compiles once).
 private let sharedLightingEngine = Locked<(engine: ThickLightingMetalEngine?, support: ThickLightingGpuSupport)?>(nil)
 
@@ -37,6 +41,7 @@ struct LightUniforms {
     float4 pointPos;  // xyz: point pos (px), w: hasPoint (0 or 1)
     float4 pointCol;  // rgb: linear color, w: intensity
     float4 pointMeta; // x: radius, y: emitterCount
+    uint4 region;     // x, y: first pixel lit; z, w: size of the lit region
 };
 
 struct MetalEmitter {
@@ -96,8 +101,10 @@ kernel void thickInteractiveLight(
     texture2d<float, access::write> outTex [[texture(4)]],
     constant LightUniforms& u [[buffer(0)]],
     constant MetalEmitter* emitters [[buffer(1)]],
-    uint2 gid [[thread_position_in_grid]]
+    uint2 rgid [[thread_position_in_grid]]
 ) {
+    if (rgid.x >= u.region.z || rgid.y >= u.region.w) return;
+    uint2 gid = rgid + u.region.xy;
     if (gid.x >= u.dims.x || gid.y >= u.dims.y) return;
     int maxX = int(u.dims.x) - 1;
     int maxY = int(u.dims.y) - 1;
@@ -152,7 +159,8 @@ kernel void thickInteractiveLight(
     float3 N = float3(0.0f, 0.0f, 1.0f);
     float gloss = 0.3f;
     float metal = 0.0f;
-    if (hasMaterial) {
+    // Like the CPU pass: material gloss and metal only where there is relief to catch the light.
+    if (hasMaterial && (hasSlope || sc > 0.0f)) {
         float4 mat = matTex.read(gid);
         gloss = mat.r;
         metal = mat.g;
@@ -336,7 +344,8 @@ private struct MetalLightUniforms {
     var viewVec: SIMD4<Float>    // vx, vy, vz, dirScale
     var pointPos: SIMD4<Float>   // x, y, z, hasPoint
     var pointCol: SIMD4<Float>   // r, g, b, intensity
-    var pointMeta: SIMD4<Float>  // radius, emitterCount, 0, 0
+    var pointMeta: SIMD4<Float>  // radius, emitterCount, origin x, origin y
+    var region: SIMD4<UInt32>    // first pixel x, y; width, height lit
 }
 
 private struct MetalEmitter {
@@ -374,6 +383,9 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
     private var texW = 0
     private var texH = 0
     private var layerSlots: [String: MetalLayerSlot] = [:]
+    private var slotPixels = 0
+    /// Why the last `uploadLayer` refused, or nil.
+    public private(set) var uploadRefusal: String?
 
     private init(device: MTLDevice, queue: MTLCommandQueue, pipeline: MTLComputePipelineState) {
         self.device = device
@@ -434,7 +446,50 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
     public func removeLayer(_ layerId: String) {
         lock.lock()
         defer { lock.unlock() }
-        layerSlots.removeValue(forKey: layerId)
+        if let slot = layerSlots.removeValue(forKey: layerId) { slotPixels -= slot.width * slot.height }
+    }
+
+    /// Resident slot keys that start with `prefix` (one editor's layers).
+    public func layerKeys(_ prefix: String) -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return layerSlots.keys.filter { $0.hasPrefix(prefix) }
+    }
+
+    /// Frees every resident slot whose key starts with `prefix` (an editor going away).
+    public func removeLayers(_ prefix: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        for key in layerSlots.keys where key.hasPrefix(prefix) {
+            if let slot = layerSlots.removeValue(forKey: key) { slotPixels -= slot.width * slot.height }
+        }
+    }
+
+    /// Replaces `region` of a resident layer's textures (`lighting-gpu.ts` `updateLayerRegion`).
+    public func updateLayerRegion(
+        _ layerId: String,
+        surfaceKey: String,
+        region: RasterRect,
+        color: [UInt8],
+        heightMap: [UInt8],
+        material: [UInt8]? = nil,
+        sculpt: [UInt8]? = nil
+    ) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard var slot = layerSlots[layerId] else { return false }
+        if slot.hasMaterial != (material != nil) || slot.hasSculpt != (sculpt != nil) { return false }
+        let (x, y, w, h) = (region.x, region.y, region.width, region.height)
+        guard w > 0, h > 0, x >= 0, y >= 0, x + w <= slot.width, y + h <= slot.height,
+              color.count == w * h * 4, heightMap.count == w * h else { return false }
+        let r = MTLRegionMake2D(x, y, w, h)
+        slot.colorTex.replace(region: r, mipmapLevel: 0, withBytes: color, bytesPerRow: w * 4)
+        slot.heightTex.replace(region: r, mipmapLevel: 0, withBytes: heightMap, bytesPerRow: w)
+        if let material, material.count == w * h * 4 { slot.matTex.replace(region: r, mipmapLevel: 0, withBytes: material, bytesPerRow: w * 4) }
+        if let sculpt, sculpt.count == w * h { slot.sculptTex.replace(region: r, mipmapLevel: 0, withBytes: sculpt, bytesPerRow: w) }
+        slot.surfaceKey = surfaceKey
+        layerSlots[layerId] = slot
+        return true
     }
 
     public func uploadLayer(
@@ -452,9 +507,19 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
         defer { lock.unlock() }
         var slot = layerSlots[layerId]
         let resized = slot == nil || slot!.width != width || slot!.height != height
+        uploadRefusal = nil
+        if resized {
+            let nextPixels = slotPixels - (slot.map { $0.width * $0.height } ?? 0) + width * height
+            if nextPixels > GPU_LIGHTING_PIXEL_BUDGET {
+                uploadRefusal = "GPU lighting memory budget reached (\(GPU_LIGHTING_PIXEL_BUDGET) px of resident layers)"
+                if let old = layerSlots.removeValue(forKey: layerId) { slotPixels -= old.width * old.height }
+                return false
+            }
+        }
         if resized || slot?.surfaceKey != surfaceKey {
             if resized {
                 guard let set = allocTextureSet(width: width, height: height) else { return false }
+                slotPixels += width * height - (slot.map { $0.width * $0.height } ?? 0)
                 slot = MetalLayerSlot(width: width, height: height, colorTex: set.color, heightTex: set.height, matTex: set.mat, sculptTex: set.sculpt, outTex: set.out, hasMaterial: false, hasSculpt: false, surfaceKey: "")
             }
             guard var active = slot else { return false }
@@ -486,11 +551,13 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
         origin: (x: Int, y: Int),
         lighting: PaintLighting,
         emitters: [LightEmitter] = [],
-        viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT
+        viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT,
+        region: RasterRect? = nil
     ) -> [UInt8]? {
         lock.lock()
         defer { lock.unlock() }
         guard let slot = layerSlots[layerId] else { return nil }
+        if let region, region.width <= 0 || region.height <= 0 || region.x < 0 || region.y < 0 || region.x + region.width > slot.width || region.y + region.height > slot.height { return nil }
         return dispatch(
             width: slot.width,
             height: slot.height,
@@ -504,7 +571,8 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
             origin: origin,
             lighting: lighting,
             emitters: emitters,
-            viewTilt: viewTilt
+            viewTilt: viewTilt,
+            region: region
         )
     }
 
@@ -576,9 +644,12 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
         origin: (x: Int, y: Int),
         lighting: PaintLighting,
         emitters: [LightEmitter],
-        viewTilt: PaintViewTilt
+        viewTilt: PaintViewTilt,
+        region lit: RasterRect? = nil
     ) -> [UInt8]? {
-        let region = MTLRegionMake2D(0, 0, width, height)
+        // A region lights and reads back only that part (a stroke's dirty rect), not the whole layer.
+        let rr = lit ?? RasterRect(x: 0, y: 0, width: width, height: height)
+        let region = MTLRegionMake2D(rr.x, rr.y, rr.width, rr.height)
 
         let az = (lighting.azimuth * Double.pi) / 180.0
         let el = (lighting.elevation * Double.pi) / 180.0
@@ -590,7 +661,7 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
 
         let emCast = lighting.emissiveCast ?? 0.0
         let activeEmitters = emCast > 0 ? Array(emitters.prefix(MAX_LIGHT_EMITTERS)) : []
-        let dirScale: Float = lighting.point != nil ? 0.22 : (emCast > 0 && !activeEmitters.isEmpty ? Float(1.0 - 0.55 * emCast) : 1.0)
+        let dirScale: Float = (lighting.point?.intensity ?? 0) > 0 ? 0.22 : (emCast > 0 && !activeEmitters.isEmpty ? Float(1.0 - 0.55 * emCast) : 1.0)
 
         var ptPos = SIMD4<Float>(0, 0, 0, 0)
         var ptCol = SIMD4<Float>(1, 1, 1, 0)
@@ -608,7 +679,8 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
             viewVec: SIMD4<Float>(Float(vxRaw / vl), Float(vyRaw / vl), Float(vzRaw / vl), dirScale),
             pointPos: ptPos,
             pointCol: ptCol,
-            pointMeta: SIMD4<Float>(ptRad, Float(activeEmitters.count), Float(origin.x), Float(origin.y))
+            pointMeta: SIMD4<Float>(ptRad, Float(activeEmitters.count), Float(origin.x), Float(origin.y)),
+            region: SIMD4<UInt32>(UInt32(rr.x), UInt32(rr.y), UInt32(rr.width), UInt32(rr.height))
         )
 
         var emBufData = activeEmitters.map { em in
@@ -633,16 +705,24 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
             enc.setBytes(raw.baseAddress!, length: raw.count, index: 1)
         }
         let tg = MTLSize(width: 16, height: 16, depth: 1)
-        let grid = MTLSize(width: ((width + 15) / 16) * 16, height: ((height + 15) / 16) * 16, depth: 1)
+        let grid = MTLSize(width: ((rr.width + 15) / 16) * 16, height: ((rr.height + 15) / 16) * 16, depth: 1)
         enc.dispatchThreads(grid, threadsPerThreadgroup: tg)
         enc.endEncoding()
+        #if os(macOS)
+        // A managed texture (discrete GPUs on Intel and AMD Macs) must be synchronized before the
+        // CPU reads it, or getBytes can return stale pixels.
+        if outTex.storageMode == .managed, let blit = cmd.makeBlitCommandEncoder() {
+            blit.synchronize(resource: outTex)
+            blit.endEncoding()
+        }
+        #endif
         cmd.commit()
         cmd.waitUntilCompleted()
         if cmd.status != .completed { return nil }
 
         framesRendered += 1
-        var out = [UInt8](repeating: 0, count: width * height * 4)
-        outTex.getBytes(&out, bytesPerRow: width * 4, from: region, mipmapLevel: 0)
+        var out = [UInt8](repeating: 0, count: rr.width * rr.height * 4)
+        outTex.getBytes(&out, bytesPerRow: rr.width * 4, from: region, mipmapLevel: 0)
         return out
     }
 }
@@ -654,8 +734,12 @@ public final class ThickLightingMetalEngine: @unchecked Sendable {
     public private(set) var framesRendered = 0
     public func hasLayer(_ layerId: String, surfaceKey: String) -> Bool { false }
     public func removeLayer(_ layerId: String) {}
+    public var uploadRefusal: String? { nil }
+    public func layerKeys(_ prefix: String) -> [String] { [] }
+    public func removeLayers(_ prefix: String) {}
+    public func updateLayerRegion(_ layerId: String, surfaceKey: String, region: RasterRect, color: [UInt8], heightMap: [UInt8], material: [UInt8]? = nil, sculpt: [UInt8]? = nil) -> Bool { false }
     public func uploadLayer(_ layerId: String, surfaceKey: String, width: Int, height: Int, color: [UInt8], heightMap: [UInt8], material: [UInt8]? = nil, sculpt: [UInt8]? = nil) -> Bool { false }
-    public func renderLayer(_ layerId: String, origin: (x: Int, y: Int), lighting: PaintLighting, emitters: [LightEmitter] = [], viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT) -> [UInt8]? { nil }
+    public func renderLayer(_ layerId: String, origin: (x: Int, y: Int), lighting: PaintLighting, emitters: [LightEmitter] = [], viewTilt: PaintViewTilt = DEFAULT_VIEW_TILT, region: RasterRect? = nil) -> [UInt8]? { nil }
     public static func create() -> (engine: ThickLightingMetalEngine?, support: ThickLightingGpuSupport) {
         (nil, ThickLightingGpuSupport(supported: false, reason: "Metal is unavailable on this platform.", adapter: nil))
     }

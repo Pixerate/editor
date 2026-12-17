@@ -23,13 +23,35 @@
     return controller.getLighting();
   });
   const pointLight = $derived(lighting.point ?? null);
-  const movePointPad = (e: PointerEvent & { currentTarget: HTMLDivElement }) => {
+  // A drag moves the light at most once a frame (pointer events can come several times a frame, and
+  // each move relights the canvas); the press itself moves it at once.
+  let pendingPoint: { x: number; y: number } | null = null;
+  let pointFrame: number | null = null;
+  const applyPoint = (p: { x: number; y: number }) => {
+    const cur = controller.getLighting().point;
+    if (cur && cur.x === p.x && cur.y === p.y) return;
+    run(() => controller.setPointLight(p));
+  };
+  $effect(() => () => {
+    if (pointFrame !== null) cancelAnimationFrame(pointFrame);
+  });
+  const movePointPad = (e: PointerEvent & { currentTarget: HTMLDivElement }, now = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (!(r.width > 0 && r.height > 0)) return;
     const x = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * canvas.width);
     const y = Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * canvas.height);
-    if (pointLight && pointLight.x === x && pointLight.y === y) return;
-    run(() => controller.setPointLight({ x, y }));
+    if (now || typeof requestAnimationFrame !== 'function') {
+      pendingPoint = null;
+      applyPoint({ x, y });
+      return;
+    }
+    pendingPoint = { x, y };
+    pointFrame ??= requestAnimationFrame(() => {
+      pointFrame = null;
+      const p = pendingPoint;
+      pendingPoint = null;
+      if (p) applyPoint(p);
+    });
   };
   const previews = new Map(PAPER_LIBRARY.map((p) => [p.preset, { ...SWATCH, data: renderPaper({ ...p, shading: Math.max(0.8, p.shading) }, SWATCH) }]));
 </script>
@@ -97,7 +119,7 @@
           class="relative h-24 w-full cursor-crosshair touch-none rounded border border-slate-700 bg-slate-950"
           onpointerdown={(e) => {
             e.currentTarget.setPointerCapture?.(e.pointerId);
-            movePointPad(e);
+            movePointPad(e, true);
           }}
           onpointermove={(e) => {
             if (e.buttons & 1) movePointPad(e);
