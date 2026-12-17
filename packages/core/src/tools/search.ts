@@ -291,10 +291,11 @@ export function searchTools(
 		const base = baseToolName(doc.tool.name);
 		const exactName = base === phrase || doc.tool.name === phrase;
 		if (!exactName) {
-			// Reject weak partial matches where most of the query's content words matched nothing:
+			// Reject weak partial matches where a single content word carries the whole match:
 			// e.g. "export layered PSD" matching only "export" on an unrelated exporter, or
-			// "deconstruct image into layers" matching only "image".
-			if (tracked.length >= 3 && matchedTracked < Math.ceil(tracked.length / 2)) continue;
+			// "deconstruct image into layers" matching only "image". Asking for half of the words
+			// instead drops right answers to longer, natural requests (tool-search-eval).
+			if (tracked.length >= 3 && matchedTracked < 2) continue;
 			if (tracked.length === 2 && matchedTracked === 1) {
 				if (!matchedInNameOrTitle || bestTrackedIdf < maxIdf * 0.6) continue;
 			}
