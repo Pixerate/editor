@@ -97,6 +97,7 @@ const SYNONYMS: Record<string, string[]> = {
 	look: ['grade', 'preset'],
 	cinematic: ['grade', 'lut'],
 	save: ['export'],
+	deconstruct: ['split', 'decompose'],
 	find: ['search'],
 	search: ['find'],
 	change: ['update', 'set', 'edit'],
@@ -254,27 +255,54 @@ export function searchTools(
 	}
 
 	const phrase = query.trim().toLowerCase().replace(/\s+/g, '_');
+	const contentWords = words.filter((w) => !COMMON_VERBS.has(w));
+	const tracked = contentWords.length > 0 ? contentWords : words;
+	const trackedSet = new Set(tracked);
+	const maxIdf = Math.log(1 + all.length / 2);
 	const results: ToolSearchResult[] = [];
 	for (const doc of docs) {
 		let score = 0;
 		let matched = 0;
+		let matchedTracked = 0;
+		let bestTrackedIdf = 0;
+		let matchedInNameOrTitle = false;
 		for (const word of words) {
 			// The best field for this word: its weight times the rarity of the term that matched.
 			let best = 0;
+			let wordInNameOrTitle = false;
 			for (const field of fieldNames) {
 				const weight = COMMON_VERBS.has(word) ? Math.min(WEIGHTS[field], WEIGHTS.description) : WEIGHTS[field];
 				const value = matchValue(doc.fields[field], word, alternatives.get(word) ?? [], idf) * weight;
+				if (value > 0 && (field === 'name' || field === 'title')) wordInNameOrTitle = true;
 				best = Math.max(best, value);
 				score += value * 0.1;
 			}
-			if (best > 0) matched++;
+			if (best > 0) {
+				matched++;
+				if (trackedSet.has(word)) {
+					matchedTracked++;
+					bestTrackedIdf = Math.max(bestTrackedIdf, idf.get(word) ?? 0);
+					if (wordInNameOrTitle) matchedInNameOrTitle = true;
+				}
+			}
 			score += best;
 		}
 		if (matched === 0) continue;
+		const base = baseToolName(doc.tool.name);
+		const exactName = base === phrase || doc.tool.name === phrase;
+		if (!exactName) {
+			// Reject weak partial matches where a single content word carries the whole match:
+			// e.g. "export layered PSD" matching only "export" on an unrelated exporter, or
+			// "deconstruct image into layers" matching only "image". Asking for half of the words
+			// instead drops right answers to longer, natural requests (tool-search-eval).
+			if (tracked.length >= 3 && matchedTracked < 2) continue;
+			if (tracked.length === 2 && matchedTracked === 1) {
+				if (!matchedInNameOrTitle || bestTrackedIdf < maxIdf * 0.6) continue;
+			}
+		}
 		// Favour tools that match more of the query, and exact names.
 		score *= 0.5 + (0.5 * matched) / words.length;
-		const base = baseToolName(doc.tool.name);
-		if (base === phrase || doc.tool.name === phrase) score *= 3;
+		if (exactName) score *= 3;
 		results.push({
 			name: doc.tool.name,
 			toolset: doc.toolset.name,

@@ -252,6 +252,33 @@ describe('searchTools', () => {
 		expect(search('storyboard')).toEqual(['video__add_video_clip']);
 		expect(search('silences')).toEqual([]);
 	});
+
+	it('drops weak single-word matches on multi-word queries', () => {
+		const registry = setup();
+		registry.register({
+			id: 'integrations',
+			title: 'Integrations',
+			description: 'External exports.',
+			tools: [tool('export_figma', 'Exports the design to Figma.', false)]
+		});
+		const { tools } = registry.listTools();
+		const sets = registry.toolsets();
+		expect(searchTools(tools, sets, 'export layered PSD')).toEqual([]);
+		expect(searchTools(tools, sets, 'deconstruct video into layers')).toEqual([]);
+		expect(searchTools(tools, sets, 'bake sourdough clip')).toEqual([]);
+
+		// A rare word in the tool name still matches a 2-word query.
+		expect(searchTools(tools, sets, 'gaussian trendline').map((r) => r.name)).toEqual(['chart__add_chart_trendline']);
+
+		// The discovery view reports no match instead of weak unrelated tools.
+		const view = registry.view({ discovery: true });
+		return view.callTool('search_tools', { query: 'export layered PSD' }).then((res) => {
+			expect(data(res)).toEqual({
+				results: [],
+				hint: 'No tool matched. Try other words, or call list_toolsets.'
+			});
+		});
+	});
 });
 
 describe('MCP server skills and instructions', () => {
