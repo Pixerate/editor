@@ -3,7 +3,7 @@ import { ToolRegistry } from '../src/agent';
 import { createColorToolProvider } from '../src/color';
 
 describe('createColorToolProvider', () => {
-	it('registers with ToolRegistry and exposes all 9 tools with complete annotations', () => {
+	it('registers with ToolRegistry and exposes all 11 tools with complete annotations', () => {
 		const registry = new ToolRegistry();
 		registry.register(createColorToolProvider({ id: 'color', namespace: 'color' }));
 		const tools = registry.listTools().tools;
@@ -15,8 +15,10 @@ describe('createColorToolProvider', () => {
 			'color__derive_dual_color',
 			'color__export_dual_colors_css',
 			'color__inspect_color',
+			'color__name_color',
 			'color__pick_text_color',
-			'color__suggest_color_harmony'
+			'color__suggest_color_harmony',
+			'color__suggest_colors'
 		]);
 
 		for (const tool of tools) {
@@ -353,5 +355,24 @@ describe('dual colour tools fail usefully', () => {
 		const res = (await registry.callTool('derive_dual_color', { color: '#1d4ed8', surfaces: { light: '#fff', dark: 'mud' } })) as any;
 		expect(res.isError).toBe(true);
 		expect(res.content[0].text).toMatch(/not a dual colour/);
+	});
+
+	it('name_color resolves studio and css names and rejects unreadable colours', async () => {
+		const ok = (await registry.callTool('name_color', { color: '#6a0dad', dictionary: 'studio' })) as any;
+		expect(ok.isError).toBeUndefined();
+		expect(ok.structuredContent.name).toBe('Royal Violet');
+
+		const bad = (await registry.callTool('name_color', { color: 'nope' })) as any;
+		expect(bad.isError).toBe(true);
+	});
+
+	it('suggest_colors returns companions and validates count bounds', async () => {
+		const ok = (await registry.callTool('suggest_colors', { color: '#1d4ed8', count: 4, paletteCount: 2 })) as any;
+		expect(ok.isError).toBeUndefined();
+		expect(ok.structuredContent.swatches).toHaveLength(4);
+		expect(ok.structuredContent.palettes).toHaveLength(2);
+
+		const bad = (await registry.callTool('suggest_colors', { color: '#1d4ed8', count: 99 })) as any;
+		expect(bad.isError).toBe(true);
 	});
 });

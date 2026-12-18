@@ -6,6 +6,7 @@
 export * from './types.js';
 export * from './convert.js';
 export * from './named.js';
+export * from './name.js';
 export * from './parse.js';
 export * from './format.js';
 export * from './gamut.js';

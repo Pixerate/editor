@@ -12,7 +12,8 @@ import { colorHarmony, HARMONY_KINDS, type ColorWheel, type HarmonyKind } from '
 import { mixColors } from './mix.js';
 import { rgbToHsl, rgbToOklab, oklabToOklch } from './convert.js';
 import { inSrgbGamut, toSrgbGamut } from './gamut.js';
-import { suggestAccessibleForeground } from './suggest.js';
+import { suggestAccessibleForeground, suggestColors } from './suggest.js';
+import { nameColor, type ColorNameDictionary } from './name.js';
 import { inkSide } from './ink.js';
 import {
 	parseDualColor,
@@ -544,19 +545,112 @@ export function createColorToolProvider(options: ColorToolProviderOptions = {}):
 		}
 	};
 
+	const nameColorTool: AgentTool = {
+		name: 'name_color',
+		title: 'Name colour',
+		description:
+			'Finds the closest human-readable colour name in OKLab perceptual space from the studio pigment/design palette or CSS named colours, returning the qualified name, matched anchor name, hex, and ΔE OK distance.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				color: { type: 'string', description: COLOR_PARAM_DESC },
+				dictionary: {
+					type: 'string',
+					enum: ['studio', 'css'],
+					description: "Dictionary to match against ('studio' curated palette or 'css' standard names). Default 'studio'."
+				},
+				qualifiers: {
+					type: 'boolean',
+					description: 'Whether to prepend lightness/chroma modifiers (Pale, Light, Deep, Dark, Muted, Vivid) when distance exceeds 0.065 ΔE OK. Default true.'
+				}
+			},
+			required: ['color'],
+			additionalProperties: false
+		},
+		annotations: { title: 'Name colour', ...READ },
+		handler: (args: Record<string, any>) => {
+			const { color, dictionary = 'studio', qualifiers = true } = args;
+			requireColor(color, 'color');
+			if (dictionary !== 'studio' && dictionary !== 'css') {
+				fail(`Unknown dictionary "${String(dictionary)}"; expected "studio" or "css".`);
+			}
+			const result = nameColor(color, {
+				dictionary: dictionary as ColorNameDictionary,
+				qualifiers: Boolean(qualifiers)
+			});
+			if (!result) fail(`"${String(color)}" is not a colour I can read.`);
+			return result;
+		}
+	};
+
+	const suggestColorsTool: AgentTool = {
+		name: 'suggest_colors',
+		title: 'Suggest companion colours and palettes',
+		description:
+			'Generates gamut-safe OKLCH companion swatch suggestions (with perceptual names and harmony roles) and multi-colour palette sequences around a base colour.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				color: { type: 'string', description: `Base colour. ${COLOR_PARAM_DESC}` },
+				count: {
+					type: 'integer',
+					minimum: 1,
+					maximum: 8,
+					description: 'Number of companion swatch suggestions to return (1–8). Default 4.'
+				},
+				paletteCount: {
+					type: 'integer',
+					minimum: 0,
+					maximum: 4,
+					description: 'Number of 3-colour palette sequences to return (0–4). Default 2.'
+				},
+				wheel: {
+					type: 'string',
+					enum: ['rgb', 'ryb'],
+					description: "Colour wheel for hue rotation ('rgb' perceptual default or artistic 'ryb')."
+				}
+			},
+			required: ['color'],
+			additionalProperties: false
+		},
+		annotations: { title: 'Suggest companion colours and palettes', ...READ },
+		handler: (args: Record<string, any>) => {
+			const { color, count = 4, paletteCount = 2, wheel = 'rgb' } = args;
+			requireColor(color, 'color');
+			if (!Number.isInteger(count) || count < 1 || count > 8) {
+				fail(`"count" must be an integer between 1 and 8, got ${count}.`);
+			}
+			if (!Number.isInteger(paletteCount) || paletteCount < 0 || paletteCount > 4) {
+				fail(`"paletteCount" must be an integer between 0 and 4, got ${paletteCount}.`);
+			}
+			if (wheel !== 'rgb' && wheel !== 'ryb') {
+				fail(`Unknown wheel "${String(wheel)}"; expected "rgb" or "ryb".`);
+			}
+			const result = suggestColors(color, {
+				count,
+				paletteCount,
+				wheel: wheel as ColorWheel
+			});
+			if (!result) fail(`"${String(color)}" is not a colour I can read.`);
+			return result;
+		}
+	};
+
 	return {
 		id,
 		namespace,
 		title: 'Colour',
 		description:
-			'Inspect colours, check contrast and accessibility, audit palettes, suggest harmonies, and interpolate colour blends.',
+			'Inspect colours, check contrast and accessibility, audit palettes, name colours, suggest harmonies and companions, and interpolate colour blends.',
 		skill: 'pixerate-color',
 		tools: [
 			inspectColor,
+			nameColorTool,
 			checkColorContrast,
 			pickTextColor,
 			checkColorPalette,
 			suggestColorHarmony,
+			suggestColorsTool,
 			blendColors,
 			deriveDualColorTool,
 			checkDualColorContrastTool,
