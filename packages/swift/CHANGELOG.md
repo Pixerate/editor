@@ -1,5 +1,11 @@
 # @pixerate/swift
 
+## 0.150.0
+
+### Minor Changes
+
+- 5f5b31f: Add perceptual OKLab colour naming (`nameColor`, `STUDIO_COLOR_NAMES`, `name_color`), creative OKLCH companion & palette suggestions (`suggestColors`, `suggest_colors`), the Luminous Color Orb picker (`ColorOrb` / `LuminousColorOrbView` with optional opacity slider and optional release-pulse hook), standalone/inline `GradientStopBar` / `GradientStopBarView`, composable `LuminousFillEditor` / `LuminousFillEditorView`, and the native `PixerateColor` & `PixerateColorUI` Swift libraries.
+
 ## 0.149.1
 
 ### Patch Changes
