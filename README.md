@@ -681,23 +681,26 @@ Every feature is available from core and from both framework packages, except wh
 </details>
 
 <details>
-<summary><strong>Colour and gradients</strong> (13)</summary>
+<summary><strong>Colour and gradients</strong> (16)</summary>
 
 | Feature | Core | React | Svelte | Swift |
 | :--- | :---: | :---: | :---: | :---: |
-| CSS Color 4 parsing, formatting & conversions (hex, rgb, hsl, OKLab, OKLCH, Display P3, names, tokens) | `parseColor`, `formatColor`, `normalizeColor`, `rgbToOklab`, … (`/color`) | Via core | Via core | Planned (#533) |
-| Perceptual gamut mapping (CSS Color 4 OKLCH chroma search) | `inSrgbGamut`, `toSrgbGamut`, `deltaEOK` (`/color`) | Via core | Via core | Planned (#533) |
-| WCAG 2 contrast (alpha composited) | `contrastRatio`, `contrastLevel`, `readableTextColor` (`/color`) | `contrastAgainst` on `<ColorPicker />` | `contrastAgainst` on `<ColorPicker />` | Planned (#533) |
+| CSS Color 4 parsing, formatting & conversions (hex, rgb, hsl, OKLab, OKLCH, Display P3, names, tokens) | `parseColor`, `formatColor`, `normalizeColor`, `rgbToOklab`, … (`/color`) | Via core | Via core | `parseColor`, `formatColor`, `normalizeColor`, `rgbToOklab`, … (PixerateColor) |
+| Perceptual gamut mapping (CSS Color 4 OKLCH chroma search) | `inSrgbGamut`, `toSrgbGamut`, `deltaEOK` (`/color`) | Via core | Via core | `inSrgbGamut`, `toSrgbGamut`, `deltaEOK` (PixerateColor) |
+| WCAG 2 contrast (alpha composited) | `contrastRatio`, `contrastLevel`, `readableTextColor` (`/color`) | `contrastAgainst` on `<ColorPicker />` | `contrastAgainst` on `<ColorPicker />` | `contrastRatio`, `contrastLevel`, `readableTextColor` (PixerateColor) |
 | Colour-vision simulation & palette checks (Machado 2009: protanopia, deuteranopia, tritanopia) | `simulateColorVision`, `checkPaletteColors` (`/color`) | Via core | Via core | Planned (#533) |
-| Colour harmonies on the RGB & RYB wheels, perceptual mixing | `colorHarmony`, `HARMONY_KINDS`, `mixColors` (`/color`) | Via core | Via core | Planned (#533) |
+| Colour harmonies on the RGB & RYB wheels, perceptual mixing | `colorHarmony`, `HARMONY_KINDS`, `mixColors` (`/color`) | Via core | Via core | `colorHarmony`, `mixColors` (PixerateColor) |
 | Dual light/dark colours (`{ light, dark }`, `light-dark()`), derivation, contrast in both schemes, CSS export (`light-dark()`, `@media`, class) | `parseDualColor`, `resolveColor`, `deriveDualColor`, `checkDualColorContrast`, `dualColorsToCss` (`/color`) | `useColorScheme`, `useResolvedColor` (`/color`) | `createColorScheme`, `resolvedColor` (`/color`) | Planned (#533) |
 | Colour picker (area, hue, alpha, text entry, swatches, recents, eyedropper, keyboard) | Headless model: `pickerStateFromColor`, `pickerKeyStep`, `pushRecentColor` (`/color`) | `<ColorPicker />` (`/color`) | `<ColorPicker />` (`/color`) | Planned (#533) |
 | Dual colour picker (Light/Dark switch, same-in-both, derive) | `dualPickerView`, `setDualColorSide` (`/color`) | `<DualColorPicker />` (`/color`) | `<DualColorPicker />` (`/color`) | Planned (#533) |
 | Gradient model & controller (linear, radial, conic, stops, midpoints, interpolation, dual stops, CSS / SVG, undo) | `GradientController`, `createGradient`, `gradientToCss`, `parseCssGradient`, `checkGradient` (`/gradient`) | `useGradientController` (`/gradient`) | `createGradientController` (`/gradient`) | Planned (#533) |
 | Gradient editor & fill picker (stops bar, drag, keyboard, angle dial, presets, CSS output) | `stopFromTrackPosition`, `gradientKeyStep`, `angleFromPointer`, `GRADIENT_PRESETS` (`/gradient`) | `<GradientEditor />`, `<FillPicker />` (`/gradient`) | `<GradientEditor />`, `<FillPicker />` (`/gradient`) | Planned (#533) |
-| Gradients from sampled colours (perceptual stop reduction in OKLab with noise smoothing, line sampling from any pixel reader, angle snapping; `set_gradient_from_samples` and image `sample_gradient` agent tools) | `simplifyGradientStops`, `fitGradientStops`, `sampleGradientFromLine` (`/gradient`) | Via core | Via core | Planned (#533) |
+| Gradients from sampled colours (perceptual stop reduction in OKLab with noise smoothing, line sampling from any pixel reader, angle snapping; `set_gradient_from_samples` and image `sample_gradient` agent tools) | `simplifyGradientStops`, `fitGradientStops`, `sampleGradientFromLine` (`/gradient`) | Via core | Via core | `fitGradientStops`, `sampleGradientFromLine` (PixerateColor) |
 | Colour & gradient agent tools (inspect, contrast, palette, harmony, blend, dual colours, gradient edits) | `createColorToolProvider`, `createGradientToolProvider` | `useAgentToolProvider` | `useAgentToolProvider` | Planned (#533) |
 | Text Colour on a Fill (`contrast` for any colour the module reads, dual colours included; `ink` / `inkSide` pick the ink that reads on a fill by contrast or by a brightness threshold; the chart's label colour and the spreadsheet's conditional-format text use it; the house-style `min-contrast` check suggests the ink that passes; `pick_text_color` agent tool) | `contrast`, `ink`, `inkSide` (`/color`), `pick_text_color` | ✅ (`pick_text_color` in the colour agent tools) | ✅ (`pick_text_color` in the colour agent tools) | Planned (#533) |
+| Perceptual OKLab colour naming (`STUDIO_COLOR_NAMES` + CSS names, lightness/chroma qualifiers) & creative OKLCH companion/palette suggestions (`name_color`, `suggest_colors` agent tools) | `nameColor`, `suggestColors`, `STUDIO_COLOR_NAMES` (`/color`) | `<ColorSuggestionsTray />` (`/color`) | `<ColorSuggestionsTray />` (`/color`) | `nameColor`, `suggestColors` (PixerateColor); `ColorSuggestionsTrayView` (PixerateColorUI) |
+| Luminous colour orb (upper colour crown, unobstructed SV orb, hue arc, optional opacity slider, release pulse hook, delayed interruptible suggestions) | `pickerStateFromColor`, `pickerKeyStep`, `nameColor`, `suggestColors` (`/color`) | `<ColorOrb />` (`/color`) | `<ColorOrb />` (`/color`) | `ColorPickerState` (PixerateColor); `LuminousColorOrbView` (PixerateColorUI) |
+| Inline & standalone gradient stop bar & luminous fill editor (1-stop solid strip morphing to 2+ stop draggable OKLab/OKLCH/sRGB ramp, optional gradient toggle) | `GradientStop`, `GradientInterpolation`, `mixColors` (`/gradient`, `/color`) | `<GradientStopBar />`, `<LuminousFillEditor />` (`/gradient`) | `<GradientStopBar />`, `<LuminousFillEditor />` (`/gradient`) | `ColorGradientStop`, `GradientInterpolationSpace` (PixerateColor); `GradientStopBarView`, `LuminousFillEditorView` (PixerateColorUI) |
 
 </details>
 

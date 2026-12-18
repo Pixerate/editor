@@ -13,6 +13,8 @@ let package = Package(
     products: [
         .library(name: "PixerateCore", targets: ["PixerateCore"]),
         .library(name: "PixerateCoreUI", targets: ["PixerateCoreUI"]),
+        .library(name: "PixerateColor", targets: ["PixerateColor"]),
+        .library(name: "PixerateColorUI", targets: ["PixerateColorUI"]),
         .library(name: "PixerateContracts", targets: ["PixerateContracts"]),
         .library(name: "PixerateRaster", targets: ["PixerateRaster"]),
         .library(name: "PixeratePaint", targets: ["PixeratePaint"]),
@@ -32,6 +34,12 @@ let package = Package(
         // Shared SwiftUI views over PixerateCore: the MCP server settings (`MCPAgentServerSettingsView`)
         // for an `MCPAppBridge`.
         .target(name: "PixerateCoreUI", dependencies: ["PixerateCore"], path: "packages/swift/Sources/PixerateCoreUI", swiftSettings: settings),
+        // Headless colour math, OKLab/OKLCH gamut mapping, perceptual naming, harmony, mixing,
+        // creative suggestions, picker state and gradient line sampling. Foundation only.
+        .target(name: "PixerateColor", path: "packages/swift/Sources/PixerateColor", swiftSettings: settings),
+        // Native SwiftUI Luminous Color Orb, delayed suggestions tray and standalone/inline
+        // gradient stop bar over PixerateColor. Zero external visual-effects dependency.
+        .target(name: "PixerateColorUI", dependencies: ["PixerateColor"], path: "packages/swift/Sources/PixerateColorUI", swiftSettings: settings),
         // The @pixerate/conformance files (contracts and recorded scenarios), bundled as they are.
         .target(
             name: "PixerateContracts",
@@ -91,6 +99,12 @@ let package = Package(
             dependencies: ["PixerateCore", "PixerateContracts"],
             path: "packages/swift/Tests/PixerateCoreTests",
             resources: [.copy("Fixtures")],
+            swiftSettings: settings
+        ),
+        .testTarget(
+            name: "PixerateColorTests",
+            dependencies: ["PixerateColor"],
+            path: "packages/swift/Tests/PixerateColorTests",
             swiftSettings: settings
         ),
         .testTarget(

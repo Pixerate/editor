@@ -2820,21 +2820,21 @@
           "core": "`parseColor`, `formatColor`, `normalizeColor`, `rgbToOklab`, … (`/color`)",
           "react": "Via core",
           "svelte": "Via core",
-          "swift": "Planned (#533)"
+          "swift": "`parseColor`, `formatColor`, `normalizeColor`, `rgbToOklab`, … (PixerateColor)"
         },
         {
           "feature": "Perceptual gamut mapping (CSS Color 4 OKLCH chroma search)",
           "core": "`inSrgbGamut`, `toSrgbGamut`, `deltaEOK` (`/color`)",
           "react": "Via core",
           "svelte": "Via core",
-          "swift": "Planned (#533)"
+          "swift": "`inSrgbGamut`, `toSrgbGamut`, `deltaEOK` (PixerateColor)"
         },
         {
           "feature": "WCAG 2 contrast (alpha composited)",
           "core": "`contrastRatio`, `contrastLevel`, `readableTextColor` (`/color`)",
           "react": "`contrastAgainst` on `<ColorPicker />`",
           "svelte": "`contrastAgainst` on `<ColorPicker />`",
-          "swift": "Planned (#533)"
+          "swift": "`contrastRatio`, `contrastLevel`, `readableTextColor` (PixerateColor)"
         },
         {
           "feature": "Colour-vision simulation & palette checks (Machado 2009: protanopia, deuteranopia, tritanopia)",
@@ -2848,7 +2848,7 @@
           "core": "`colorHarmony`, `HARMONY_KINDS`, `mixColors` (`/color`)",
           "react": "Via core",
           "svelte": "Via core",
-          "swift": "Planned (#533)"
+          "swift": "`colorHarmony`, `mixColors` (PixerateColor)"
         },
         {
           "feature": "Dual light/dark colours (`{ light, dark }`, `light-dark()`), derivation, contrast in both schemes, CSS export (`light-dark()`, `@media`, class)",
@@ -2890,7 +2890,7 @@
           "core": "`simplifyGradientStops`, `fitGradientStops`, `sampleGradientFromLine` (`/gradient`)",
           "react": "Via core",
           "svelte": "Via core",
-          "swift": "Planned (#533)"
+          "swift": "`fitGradientStops`, `sampleGradientFromLine` (PixerateColor)"
         },
         {
           "feature": "Colour & gradient agent tools (inspect, contrast, palette, harmony, blend, dual colours, gradient edits)",
@@ -2905,6 +2905,27 @@
           "react": "✅ (`pick_text_color` in the colour agent tools)",
           "svelte": "✅ (`pick_text_color` in the colour agent tools)",
           "swift": "Planned (#533)"
+        },
+        {
+          "feature": "Perceptual OKLab colour naming (`STUDIO_COLOR_NAMES` + CSS names, lightness/chroma qualifiers) & creative OKLCH companion/palette suggestions (`name_color`, `suggest_colors` agent tools)",
+          "core": "`nameColor`, `suggestColors`, `STUDIO_COLOR_NAMES` (`/color`)",
+          "react": "`<ColorSuggestionsTray />` (`/color`)",
+          "svelte": "`<ColorSuggestionsTray />` (`/color`)",
+          "swift": "`nameColor`, `suggestColors` (PixerateColor); `ColorSuggestionsTrayView` (PixerateColorUI)"
+        },
+        {
+          "feature": "Luminous colour orb (upper colour crown, unobstructed SV orb, hue arc, optional opacity slider, release pulse hook, delayed interruptible suggestions)",
+          "core": "`pickerStateFromColor`, `pickerKeyStep`, `nameColor`, `suggestColors` (`/color`)",
+          "react": "`<ColorOrb />` (`/color`)",
+          "svelte": "`<ColorOrb />` (`/color`)",
+          "swift": "`ColorPickerState` (PixerateColor); `LuminousColorOrbView` (PixerateColorUI)"
+        },
+        {
+          "feature": "Inline & standalone gradient stop bar & luminous fill editor (1-stop solid strip morphing to 2+ stop draggable OKLab/OKLCH/sRGB ramp, optional gradient toggle)",
+          "core": "`GradientStop`, `GradientInterpolation`, `mixColors` (`/gradient`, `/color`)",
+          "react": "`<GradientStopBar />`, `<LuminousFillEditor />` (`/gradient`)",
+          "svelte": "`<GradientStopBar />`, `<LuminousFillEditor />` (`/gradient`)",
+          "swift": "`ColorGradientStop`, `GradientInterpolationSpace` (PixerateColor); `GradientStopBarView`, `LuminousFillEditorView` (PixerateColorUI)"
         }
       ]
     },
