@@ -42,6 +42,15 @@ describe('nameColor', () => {
 		expect(css?.dictionary).toBe('css');
 	});
 
+	it('does not stack a qualifier on CSS names that already carry one', () => {
+		const res = nameColor('#002200', { dictionary: 'css' });
+		expect(res?.baseName).toBe('darkslategray');
+		expect(res?.deltaE).toBeGreaterThan(0.065);
+		expect(res?.name).toBe('darkslategray');
+		// A base name without a qualifier still gets one.
+		expect(nameColor('#330000', { dictionary: 'css' })?.name).toBe('Dark maroon');
+	});
+
 	it('accepts multiple CSS input formats and rejects unreadable strings', () => {
 		const fromOklch = nameColor('oklch(62% 0.19 250)');
 		expect(fromOklch?.hex).toMatch(/^#[0-9a-f]{6}$/);

@@ -133,6 +133,37 @@ describe("React ColorOrb, GradientStopBar & LuminousFillEditor", () => {
     expect(nextStops).toHaveLength(2);
   });
 
+  it("disables the space, reverse and remove controls when disabled", async () => {
+    const onChangeStops = vi.fn();
+    const onChangeInterpolation = vi.fn();
+    await act(async () => {
+      root.render(
+        <GradientStopBar
+          stops={[
+            { id: "a", offset: 0, color: "#000000" },
+            { id: "b", offset: 1, color: "#ffffff" },
+          ]}
+          onSelectStop={() => {}}
+          onChangeStops={onChangeStops}
+          onChangeInterpolation={onChangeInterpolation}
+          disabled
+        />,
+      );
+    });
+    const buttons = Array.from(container.querySelectorAll("button")).filter(
+      (b) => !b.getAttribute("aria-label")?.startsWith("Gradient stop"),
+    );
+    expect(buttons.length).toBeGreaterThanOrEqual(5);
+    await act(async () => {
+      for (const b of buttons) {
+        expect(b.disabled).toBe(true);
+        b.click();
+      }
+    });
+    expect(onChangeStops).not.toHaveBeenCalled();
+    expect(onChangeInterpolation).not.toHaveBeenCalled();
+  });
+
   it("composes LuminousFillEditor with optional gradient bar and opacity", async () => {
     const onChangeStops = vi.fn();
     await act(async () => {

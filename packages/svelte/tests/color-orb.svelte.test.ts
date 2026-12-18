@@ -111,6 +111,32 @@ describe("Svelte ColorOrb, GradientStopBar & LuminousFillEditor", () => {
     expect(onChangeStops.mock.calls[0][0]).toHaveLength(2);
   });
 
+  it("disables the space, reverse and remove controls when disabled", () => {
+    const onChangeStops = vi.fn();
+    const onChangeInterpolation = vi.fn();
+    const { target } = render(GradientStopBar, {
+      stops: [
+        { id: "a", offset: 0, color: "#000000" },
+        { id: "b", offset: 1, color: "#ffffff" },
+      ],
+      onSelectStop: () => {},
+      onChangeStops,
+      onChangeInterpolation,
+      disabled: true,
+    });
+    const buttons = Array.from(target.querySelectorAll("button")).filter(
+      (b) => !b.getAttribute("aria-label")?.startsWith("Gradient stop"),
+    ) as HTMLButtonElement[];
+    expect(buttons.length).toBeGreaterThanOrEqual(5);
+    for (const b of buttons) {
+      expect(b.disabled).toBe(true);
+      b.click();
+    }
+    flushSync();
+    expect(onChangeStops).not.toHaveBeenCalled();
+    expect(onChangeInterpolation).not.toHaveBeenCalled();
+  });
+
   it("composes LuminousFillEditor with optional gradient bar and opacity", () => {
     const { target } = render(LuminousFillEditor, {
       stops: [{ id: "s1", offset: 0, color: "#ff6600" }],

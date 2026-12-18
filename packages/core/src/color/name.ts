@@ -120,7 +120,8 @@ interface CompiledEntry {
 	lab: Oklab;
 }
 
-const QUALIFIER_PREFIX_RE = /^(?:pale|light|dark|deep|muted|soft|vivid|medium)\b/i;
+// No word boundary: CSS names run qualifiers into the base (`darkblue`, `lightgreen`, `mediumpurple`).
+const QUALIFIER_PREFIX_RE = /^(?:pale|light|dark|deep|muted|soft|vivid|medium)/i;
 
 let cachedStudio: CompiledEntry[] | null = null;
 let cachedCss: CompiledEntry[] | null = null;

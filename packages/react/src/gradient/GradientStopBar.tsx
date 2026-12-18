@@ -335,6 +335,7 @@ export function GradientStopBar({
                     key={sp}
                     type="button"
                     aria-pressed={active}
+                    disabled={disabled}
                     onClick={() => onChangeInterpolation(sp)}
                     style={{
                       border: 0,
@@ -345,7 +346,7 @@ export function GradientStopBar({
                       fontWeight: active ? 600 : 500,
                       padding: "3px 7px",
                       borderRadius: "6px",
-                      cursor: "pointer",
+                      cursor: disabled ? "default" : "pointer",
                     }}
                   >
                     {label}
@@ -363,6 +364,7 @@ export function GradientStopBar({
                 type="button"
                 aria-label="Reverse gradient"
                 title="Reverse gradient"
+                disabled={disabled}
                 onClick={() =>
                   onChangeStops(
                     stops.map((s) => ({ ...s, offset: round2(1 - s.offset) })).sort((a, b) => a.offset - b.offset),
@@ -389,6 +391,7 @@ export function GradientStopBar({
               <button
                 type="button"
                 aria-label="Remove selected stop"
+                disabled={disabled}
                 onClick={() => {
                   const remaining = stops.filter((s) => s.id !== activeId);
                   onChangeStops(remaining, remaining[0]?.id);

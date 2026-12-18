@@ -28,6 +28,10 @@ final class PixerateColorTests: XCTestCase {
 
         let unqual = nameColor("#00ff44", qualifiers: false)
         XCTAssertEqual(unqual?.name, unqual?.baseName)
+
+        // Matches the TS core: no qualifier stacked on a CSS name that has one.
+        XCTAssertEqual(nameColor("#002200", dictionary: .css)?.name, "darkslategray")
+        XCTAssertEqual(nameColor("#330000", dictionary: .css)?.name, "Dark maroon")
     }
 
     func testSuggestColorsBalancesAndSeparates() {

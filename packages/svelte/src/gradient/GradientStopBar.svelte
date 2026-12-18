@@ -267,6 +267,7 @@
               <button
                 type="button"
                 aria-pressed={active}
+                {disabled}
                 onclick={() => (onchangeinterpolation ?? onChangeInterpolation)?.(sp)}
                 style="border: 0; background: {active ? 'rgba(255, 255, 255, 0.14)' : 'transparent'}; color: {active ? 'inherit' : 'var(--pixerate-color-muted, rgba(244, 244, 247, 0.68))'}; font: inherit; font-size: 10.5px; font-weight: {active ? 600 : 500}; padding: 3px 7px; border-radius: 6px; cursor: pointer;"
               >
@@ -284,6 +285,7 @@
               type="button"
               aria-label="Reverse gradient"
               title="Reverse gradient"
+              {disabled}
               onclick={() =>
                 emitStops(
                   stops.map((s) => ({ ...s, offset: round2(1 - s.offset) })).sort((a, b) => a.offset - b.offset),
@@ -297,6 +299,7 @@
             <button
               type="button"
               aria-label="Remove selected stop"
+              {disabled}
               onclick={() => {
                 const remaining = stops.filter((s) => s.id !== activeId);
                 emitStops(remaining, remaining[0]?.id);
