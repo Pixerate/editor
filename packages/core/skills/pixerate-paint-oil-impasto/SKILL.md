@@ -67,6 +67,7 @@ This skill is the method. `pixerate-paint-editor` has the full tool reference an
 | Large, thin block-in | `oil-flat`, `bristle-flat` |
 | Soft blended form | `oil-round` with pick-up; `blender` |
 | Visible bristle ridges | `impasto-brush`, `bristle-round` |
+| Acrylic: flat opaque colour that covers what is under it | `acrylic` (picks up no paint, so each layer stays clean with no drying step; to mix on the canvas use an oil brush) |
 | Scraped, smeared texture | `palette-knife` (a tool: lay thick paint first, then knife it) |
 | Blobs of paint straight from the tube | `paint-tube` |
 | Heavy sculptural slabs, cast shadows & marbled trowel ribbons | `heavy-impasto`, `heavy-trowel` (across-tip multi-colour gradient), `heavy-mound` |

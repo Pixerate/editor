@@ -80,6 +80,25 @@ describe('thick paint', () => {
     expect(readPixel(m, 150, 200)[1]).toBeGreaterThan(200);
   });
 
+  it('acrylic covers the paint under it without mixing, in lower relief than oil impasto', () => {
+    const over = (brushId: string) => {
+      const c = editor();
+      c.paintStroke({ points: line(), brushId: 'impasto-brush', brush: { size: 80 }, color: '#f1c40f' });
+      c.paintStroke({ points: line(), brushId, color: '#1d4ed8' });
+      const [r, g, b, a] = layerPx(c, 200, 128);
+      const alone = editor();
+      alone.paintStroke({ points: line(), brushId, color: '#1d4ed8' });
+      return { off: Math.abs(r - 0x1d) + Math.abs(g - 0x4e) + Math.abs(b - 0xd8), alpha: a, relief: alone.reliefOf()!.maxHeight };
+    };
+    const acrylic = over('acrylic');
+    const oil = over('impasto-brush');
+    expect(acrylic.alpha).toBe(255);
+    expect(acrylic.off).toBeLessThan(6);
+    expect(oil.off).toBeGreaterThan(40);
+    expect(acrylic.relief).toBeGreaterThan(10);
+    expect(acrylic.relief).toBeLessThan(oil.relief);
+  });
+
   it('paint runs out along the stroke with a low load, and thinner flattens it', () => {
     const c = editor();
     c.paintStroke({ points: line(), brushId: 'impasto-brush', brush: { impasto: { load: 0, thickness: 1 } }, color: '#8e44ad' });

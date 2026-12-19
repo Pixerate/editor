@@ -8,7 +8,8 @@
   stroke dry as it ends (strokes stay exactly as laid).
 - **Thick paint** (`engine: "impasto"`, category `impasto`) gives a layer relief (height) and
   material (gloss, metallic) next to its colour, lit at render time by `set_lighting`
-  (azimuth, elevation, relief). Tools: `impasto-brush` (bristle ridges), `paint-tube` (blobs),
+  (azimuth, elevation, relief). Tools: `impasto-brush` (bristle ridges), `acrylic`
+  (opaque, satin and low relief; covers the paint under it without mixing), `paint-tube` (blobs),
   `palette-knife` (scrapes the relief flat and smears the paint), `paint-roller` (flat stippled
   band), `gloop-pen` (glossy bead), `metallic-paint` (highlights in the paint's colour), plus
   sculptural heavy-body presets (`behaviour.thick.sculpt` 0..1: 26-step directional cast shadows,
