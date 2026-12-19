@@ -254,6 +254,13 @@ export const BRUSH_PRESETS: readonly Brush[] = [
     dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.55 },
     behaviour: { surface: 'thick', exchange: { pickup: 0.4 }, thick: { gloss: 0.45, load: 0.92 } },
   },
+  // Opaque and satin, with low relief. No pick-up: it covers the paint under it, as over dry acrylic; oil mixes with it.
+  {
+    id: 'acrylic', name: 'Acrylic', kind: 'mark', medium: 'paint', variety: 'acrylic', family: 'thick',
+    tip: { shape: 'flat', size: 32, hardness: 0.8, spacing: 0.06, angle: 90, roundness: 0.45 },
+    dynamics: { smoothing: 0.25, rotation: 'stroke', minSize: 0.55 },
+    behaviour: { surface: 'thick', thick: { thickness: 0.35, gloss: 0.3, load: 0.95 } },
+  },
   {
     id: 'paint-tube', name: 'Paint tube', kind: 'mark', medium: 'paint', variety: 'oil', family: 'thick',
     tip: { shape: 'round', size: 22, hardness: 0.9, spacing: 0.05 },

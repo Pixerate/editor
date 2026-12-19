@@ -476,6 +476,7 @@ const REFERENCE: { type: BrushType; host: BrushHost; preset: string; brief?: str
   { type: "wet", host: "paint", preset: "watercolor-wash" },
   { type: "wet", host: "vector", preset: "gouache" },
   { type: "thick", host: "paint", preset: "paint-roller" },
+  { type: "thick", host: "paint", preset: "acrylic", brief: "An everyday acrylic: opaque, so it covers the paint under it without mixing with it." },
   { type: "spray", host: "paint", preset: "airbrush" },
   { type: "glow", host: "paint", preset: "neon-marker" },
   { type: "iridescent", host: "paint", preset: "soap-film", brief: "Its colour is a thin-film shimmer that shifts with the light." },

@@ -574,6 +574,21 @@
               "category": "impasto",
               "engine": "impasto",
               "family": "thick",
+              "id": "acrylic",
+              "kind": "mark",
+              "marks": "continuous",
+              "medium": "paint",
+              "name": "Acrylic",
+              "size": 32,
+              "surface": "thick",
+              "tip": "flat",
+              "variety": "acrylic"
+            },
+            {
+              "builtin": true,
+              "category": "impasto",
+              "engine": "impasto",
+              "family": "thick",
               "id": "paint-tube",
               "kind": "mark",
               "marks": "continuous",
@@ -2520,7 +2535,7 @@
             }
           ],
           "host": "paint",
-          "total": 168
+          "total": 169
         }
       }
     },
